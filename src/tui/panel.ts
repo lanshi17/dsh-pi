@@ -14,11 +14,13 @@ import type {
   PanelsServiceLike,
 } from '../contracts.js'
 
-/** One rendered Hub line. */
+/** One rendered Hub row: text, or a horizontal rule between sections. */
 export interface HubLine {
   readonly text: string
   readonly tone?: 'accent' | 'success' | 'warning' | 'error' | 'subtle'
   readonly bold?: boolean
+  /** Render this row as a `Divider` instead of `Text`. */
+  readonly divider?: boolean
 }
 
 /** Live handle for the registered panel. */
@@ -35,6 +37,10 @@ export interface HubPanelOptions {
 
 const SUB_ID = 'hub'
 const TITLE = 'Pi Hub'
+/** Rows per roster before folding the rest into a count. */
+const MAX_ROSTER_ROWS = 8
+/** Todo rows before folding the rest into a count. */
+const MAX_TODO_ROWS = 5
 
 /**
  * Turn a curated dsh-TUI snapshot into Hub lines.
@@ -68,13 +74,40 @@ export function buildHubLines(
       tone: 'warning',
     })
   }
-  if (agents.length === 0 && jobs.length === 0) {
+  if (snapshot.goal !== undefined) {
+    const goal = snapshot.goal
+    lines.push({ text: '', divider: true })
+    lines.push({ text: truncate('Goal', max), tone: 'accent', bold: true })
+    lines.push({ text: truncate(`  ${goal.objective}`, max), tone: 'subtle' })
+    lines.push({
+      text: truncate(`  ${goal.phase} · round ${String(goal.roundsStarted)}/${String(goal.maxGoalRounds)}`, max),
+      tone: 'subtle',
+    })
+  }
+  const todos = snapshot.todos.filter(todo => todo.content.trim() !== '')
+  if (todos.length > 0) {
+    const done = todos.filter(todo => todo.status === 'completed' || todo.status === 'done').length
+    lines.push({ text: '', divider: true })
+    lines.push({ text: truncate(`Todos ${String(done)}/${String(todos.length)}`, max), tone: 'accent', bold: true })
+    for (const todo of todos.slice(0, MAX_TODO_ROWS)) {
+      lines.push({
+        text: truncate(`  ${todoGlyph(todo.status)} ${todo.content}`, max),
+        tone: todoTone(todo.status),
+      })
+    }
+    if (todos.length > MAX_TODO_ROWS) {
+      lines.push({ text: truncate(`  … ${String(todos.length - MAX_TODO_ROWS)} more`, max), tone: 'subtle' })
+    }
+  }
+  if (agents.length === 0 && jobs.length === 0 && todos.length === 0 && snapshot.goal === undefined) {
     lines.push({ text: 'No subagents or background jobs in this session.', tone: 'subtle' })
   }
   if (agents.length > 0) {
-    lines.push({ text: '', tone: 'subtle' })
+    const ordered = [...agents].sort(rosterOrder)
+    const shown = ordered.slice(0, MAX_ROSTER_ROWS)
+    lines.push({ text: '', divider: true })
     lines.push({ text: truncate(`Agents (${String(agents.length)})`, max), tone: 'accent', bold: true })
-    for (const agent of agents) {
+    for (const agent of shown) {
       const model = agent.model === undefined || agent.model === '' ? '' : ` · ${agent.model}`
       const age = formatDuration(agentDuration(agent, now))
       lines.push({
@@ -82,16 +115,24 @@ export function buildHubLines(
         tone: statusTone(agent.status),
       })
     }
+    if (ordered.length > shown.length) {
+      lines.push({ text: truncate(`  … ${String(ordered.length - shown.length)} more`, max), tone: 'subtle' })
+    }
   }
   if (jobs.length > 0) {
-    lines.push({ text: '', tone: 'subtle' })
+    const ordered = [...jobs].sort(rosterOrder)
+    const shown = ordered.slice(0, MAX_ROSTER_ROWS)
+    lines.push({ text: '', divider: true })
     lines.push({ text: truncate(`Jobs (${String(jobs.length)})`, max), tone: 'accent', bold: true })
-    for (const job of jobs) {
+    for (const job of shown) {
       const detail = job.progress === undefined || job.progress === '' ? '' : ` · ${job.progress}`
       lines.push({
         text: truncate(`  ${statusGlyph(job.status)} ${job.id} ${job.label}${detail} · ${formatDuration(now - job.startedAt)}`, max),
         tone: statusTone(job.status),
       })
+    }
+    if (ordered.length > shown.length) {
+      lines.push({ text: truncate(`  … ${String(ordered.length - shown.length)} more`, max), tone: 'subtle' })
     }
   }
   lines.push({ text: '', tone: 'subtle' })
@@ -110,6 +151,47 @@ export function compactHubLabel(snapshot: PanelSnapshotLike, countRules: () => n
   const jobs = snapshot.backgroundJobs.filter(job => isLive(job.status)).length
   const busy = agents + jobs
   return `π ${busy === 0 ? 'idle' : `${String(busy)} live`} · ${String(safeCount(countRules))}r`
+}
+
+/**
+ * Map a todo status to one glyph.
+ * @param status - host todo status.
+ * @returns a single-cell glyph.
+ */
+export function todoGlyph(status: string): string {
+  switch (status) {
+    case 'completed':
+    case 'done':
+      return '✓'
+    case 'in_progress':
+    case 'in-progress':
+    case 'running':
+      return '●'
+    case 'cancelled':
+    case 'canceled':
+      return '–'
+    default:
+      return '○'
+  }
+}
+
+/**
+ * Map a todo status to a theme tone.
+ * @param status - host todo status.
+ * @returns a semantic theme key.
+ */
+export function todoTone(status: string): HubLine['tone'] {
+  switch (status) {
+    case 'completed':
+    case 'done':
+      return 'success'
+    case 'in_progress':
+    case 'in-progress':
+    case 'running':
+      return 'warning'
+    default:
+      return 'subtle'
+  }
 }
 
 /**
@@ -215,16 +297,99 @@ export function makePiHubPanel(options: HubPanelOptions): ReactNamespace.Compone
     } catch {
       lines = [{ text: 'Pi Hub could not read the session snapshot.', tone: 'error' }]
     }
+
+    // The panel owns its window: the host's key dispatcher feeds ↑/↓, PgUp/PgDn
+    // and Home/End while the panel is focused, and the Box's wheel handler does
+    // the same for the mouse. One row is reserved for the scroll indicator.
+    const height = Math.max(3, Math.floor(props.height))
+    const viewport = Math.max(3, height - 1)
+    const [offset, setOffset] = props.React.useState(0)
+    const offsetRef = props.React.useRef(0)
+    const clamped = clampOffset(offset, lines.length, viewport)
+    props.React.useEffect(() => {
+      offsetRef.current = clamped
+    }, [clamped])
+    props.React.useEffect(() => {
+      if (offset !== clamped) setOffset(clamped)
+    }, [offset, clamped])
+    props.React.useEffect(() => {
+      if (!props.focused || !props.visible) return undefined
+      return props.host.onKey(event => {
+        const next = scrollOffset(event.key, offsetRef.current, lines.length, viewport)
+        if (next === undefined) return
+        event.preventDefault()
+        offsetRef.current = next
+        setOffset(next)
+      })
+    }, [props.host, props.focused, props.visible, lines.length, viewport])
+    const window = windowFor(lines, clamped, viewport)
+    const dividerWidth = Math.max(1, props.width - 2)
+    const rows = window.lines.map((line, index) => line.divider === true
+      ? create(props.ui.Divider, { key: String(window.start + index), width: dividerWidth, color: 'subtle' })
+      : create(
+        props.ui.Text,
+        { key: String(window.start + index), color: line.tone, bold: line.bold === true },
+        line.text,
+      ))
+    const scrollable = lines.length > viewport
+    const wheel = (event: unknown): void => {
+      const delta = typeof (event as { deltaY?: unknown }).deltaY === 'number' ? (event as { deltaY: number }).deltaY : 0
+      if (delta === 0) return
+      const next = clampOffset(offsetRef.current + (delta > 0 ? 3 : -3), lines.length, viewport)
+      if (next === offsetRef.current) return
+      offsetRef.current = next
+      setOffset(next)
+    }
     return create(
       props.ui.Box,
-      { flexDirection: 'column', flexGrow: 1, paddingX: 1 },
-      lines.map((line, index) => create(
-        props.ui.Text,
-        { key: String(index), color: line.tone, bold: line.bold === true },
-        line.text,
-      )),
+      { flexDirection: 'column', flexGrow: 1, paddingX: 1, onWheel: wheel },
+      ...rows,
+      scrollable
+        ? create(
+          props.ui.Text,
+          { color: 'subtle', wrap: 'truncate-end' },
+          `↑↓ ${String(window.start + 1)}-${String(window.end)}/${String(lines.length)}`,
+        )
+        : null,
     ) as ReactNamespace.ReactNode
   }
+}
+
+/** Clamp a scroll offset so the viewport stays inside `total` lines. */
+export function clampOffset(offset: number, total: number, viewport: number): number {
+  const max = Math.max(0, total - Math.max(1, viewport))
+  if (!Number.isFinite(offset)) return 0
+  return Math.min(Math.max(0, Math.floor(offset)), max)
+}
+
+/** Next offset for one key event; `undefined` means the key is not ours. */
+export function scrollOffset(
+  key: Readonly<Record<string, boolean>>,
+  offset: number,
+  total: number,
+  viewport: number,
+): number | undefined {
+  const size = Math.max(1, viewport)
+  const max = Math.max(0, total - size)
+  if (key['upArrow'] === true) return clampOffset(offset - 1, total, size)
+  if (key['downArrow'] === true) return clampOffset(offset + 1, total, size)
+  if (key['pageUp'] === true) return clampOffset(offset - size, total, size)
+  if (key['pageDown'] === true) return clampOffset(offset + size, total, size)
+  if (key['home'] === true) return 0
+  if (key['end'] === true) return max
+  return undefined
+}
+
+/** Slice `lines` to the visible window. */
+export function windowFor<T>(
+  lines: readonly T[],
+  offset: number,
+  viewport: number,
+): { readonly lines: readonly T[]; readonly start: number; readonly end: number } {
+  const size = Math.max(1, viewport)
+  const start = clampOffset(offset, lines.length, size)
+  const end = Math.min(lines.length, start + size)
+  return { lines: lines.slice(start, end), start, end }
 }
 
 /**
@@ -307,6 +472,15 @@ export function registerHubPanel(
 
 function agentDuration(agent: { readonly startedAt: number; readonly completedAt?: number }, now: number): number {
   return (agent.completedAt ?? now) - agent.startedAt
+}
+
+/** Live rows first, then oldest first, so a long-running job stays visible. */
+function rosterOrder(
+  left: { readonly status: string; readonly startedAt: number },
+  right: { readonly status: string; readonly startedAt: number },
+): number {
+  const liveOrder = Number(!isLive(left.status)) - Number(!isLive(right.status))
+  return liveOrder !== 0 ? liveOrder : left.startedAt - right.startedAt
 }
 
 function isLive(status: string): boolean {

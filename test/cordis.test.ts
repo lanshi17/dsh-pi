@@ -124,7 +124,7 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   const tool = tools.tools[0]
   assert.ok(tool)
   const toolExec = { agent: { session: { header: { cwd: root } } } }
-  assert.equal(await tool.execute({ action: 'list' }, toolExec), '[project] Keep the real Cordis test')
+  assert.equal(await tool.execute({ action: 'list' }, toolExec), '[project #1] Keep the real Cordis test')
   assert.equal(await tool.execute({ action: 'add', text: 'Tool rule', scope: 'user' }, toolExec), 'Added user rule #1: Tool rule')
   assert.match(readFileSync(join(root, 'user.md'), 'utf8'), /- Tool rule/u)
 
@@ -133,4 +133,27 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   assert.equal(skills.skills.length, 0)
   assert.equal(commands.commands.length, 0)
   assert.equal(tools.tools.length, 0)
+})
+
+test('magic keyword notices compose into a real Cordis pre-step waterfall', async () => {
+  const ctx = new Context()
+  await ctx.plugin({
+    name: 'dsh-pi-keywords-test',
+    apply: pluginCtx => {
+      apply(pluginCtx, { magicKeywords: true })
+    },
+  })
+  const message = {
+    role: 'user',
+    content: [{ type: 'text', text: 'ultrathink the migration before editing' }],
+    source: { kind: 'user' },
+  }
+  const decision = await ctx.waterfall('agent/pre-step', { messages: [message], agent: {} }, async () => ({
+    kind: 'enter' as const,
+    messages: [message],
+  }))
+  assert.equal(decision.kind, 'enter')
+  assert.equal(decision.messages?.length, 2)
+  assert.equal((decision.messages?.[1] as { source: { kind: string } }).source.kind, 'dsh-pi-magic-keyword')
+  await ctx.fiber.dispose()
 })

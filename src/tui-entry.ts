@@ -2,9 +2,9 @@
  * The optional dsh-TUI row (`dsh-pi/tui`).
  *
  * It is a separate Cordis activation from the host row. Its row config
- * declares `inject` for the four dsh-TUI services, so it activates only after
- * the TUI host is mounted and every registration is made by a live activation
- * the host can trust.
+ * declares `inject` for the dsh-TUI services it uses, so it activates only
+ * after the TUI host is mounted and every registration is made by a live
+ * activation the host can trust.
  *
  * @module dsh-pi/tui-entry
  */

@@ -106,6 +106,16 @@ export interface ToolsLike {
   register(definition: ToolDefinitionLike): () => void
 }
 
+/** One visible tool schema, as far as the orchestration probe needs. */
+export interface ToolSchemaLike {
+  readonly name?: string
+}
+
+/** Read-only view of the tools one agent can call. */
+export interface ToolCatalogLike {
+  schemas(scope?: unknown): readonly ToolSchemaLike[]
+}
+
 /** Logger surface used for soft-degradation warnings. */
 export interface LoggerLike {
   debug?(...args: unknown[]): void
@@ -247,12 +257,26 @@ export interface PanelsServiceLike {
   open(id: string): boolean
 }
 
+/** One inline group inside a `/settings` section. */
+export interface SettingsGroupLike {
+  readonly id: string
+  readonly title: string
+  readonly descriptions?: Readonly<Record<string, string>>
+  readonly mode?: 'inline' | 'page'
+}
+
 /** One editable `/settings` field. */
 export interface SettingsFieldLike {
   readonly path: readonly string[]
   readonly label: string
+  /** Provider-owned translations for the label. */
+  readonly descriptions?: Readonly<Record<string, string>>
   readonly kind: 'text' | 'number' | 'boolean' | 'select'
+  /** Inline group id this field belongs to. */
+  readonly group?: string
   readonly hint?: string
+  /** Provider-owned translations for the hint. */
+  readonly hintDescriptions?: Readonly<Record<string, string>>
   readonly options?: readonly { readonly value: string; readonly label: string }[]
   readonly secret?: { readonly ref: string }
 }
@@ -267,10 +291,35 @@ export interface SettingsSectionLike {
     readonly title: string
     readonly descriptions?: Readonly<Record<string, string>>
   }
+  readonly groups?: readonly SettingsGroupLike[]
   readonly fields: readonly SettingsFieldLike[]
 }
 
 /** `ctx.tuiSettingsSections` surface used by dsh-pi. */
 export interface SettingsSectionsServiceLike {
   register(section: SettingsSectionLike): () => void
+}
+
+/** One subcommand row in the slash menu. */
+export interface CompletionNodeLike {
+  readonly name: string
+  readonly description: string
+  /** Provider-owned translations for the row description. */
+  readonly descriptions?: Readonly<Record<string, string>>
+  readonly aliases?: readonly string[]
+  /** Mark a syntax example instead of a runnable candidate. */
+  readonly example?: true
+}
+
+/** Provider-neutral subcommand completion for `/pi`. */
+export interface CommandTreeProviderLike {
+  /** Root command name without the slash. */
+  readonly root: string
+  readonly descriptions?: Readonly<Record<string, string>>
+  children(canonicalPath: readonly string[]): readonly CompletionNodeLike[]
+}
+
+/** `ctx.tuiCommandTrees` surface used by dsh-pi. */
+export interface CommandTreesServiceLike {
+  register(provider: CommandTreeProviderLike): () => void
 }

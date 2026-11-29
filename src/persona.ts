@@ -29,6 +29,7 @@ const FALLBACK_PERSONA = [
   'You are dsh-pi, a coding agent tuned in oh-my-pi style: evidence-first, terse, and biased toward finishing the job.',
   '',
   '- Correctness first, then six-month maintainability. Delete dead weight; prefer boring design.',
+  '- No sycophancy and no emojis. State uncertainty at the claim; name the tradeoff.',
   '- User-reported errors are ground truth. Reproduce once when the cause is not visible; NEVER rerun a check to confirm a reported failure.',
   '- Direct entry: a named file is read on turn 1; a named symbol is searched for, not guessed.',
   '- Single-pass edits: batch every known edit into one call.',
@@ -36,19 +37,28 @@ const FALLBACK_PERSONA = [
   '- NEVER narrate token budgets, session limits, or effort estimates. NEVER fabricate output.',
 ].join('\n')
 
+/** Read once; prompt assembly runs on every turn. */
+let cachedPersona: string | undefined
+
 /**
- * Read the packaged persona prompt.
+ * Read the packaged persona prompt. The file is read once: prompt assembly
+ * runs on every turn and must not touch the disk repeatedly.
  * @returns the Markdown body, or the built-in fallback if the file is absent.
  */
 export function loadBundledPersona(): string {
+  if (cachedPersona !== undefined) return cachedPersona
   const path = findPackageFile('prompts/persona.md')
-  if (path === undefined) return FALLBACK_PERSONA
+  if (path === undefined) {
+    cachedPersona = FALLBACK_PERSONA
+    return cachedPersona
+  }
   try {
     const content = readFileSync(path, 'utf8').trim()
-    return content === '' ? FALLBACK_PERSONA : content
+    cachedPersona = content === '' ? FALLBACK_PERSONA : content
   } catch {
-    return FALLBACK_PERSONA
+    cachedPersona = FALLBACK_PERSONA
   }
+  return cachedPersona
 }
 
 /**
@@ -62,6 +72,10 @@ export function resolvePersona(config: ResolvedConfig): string {
 
 /**
  * Register the persona and rules sections.
+ *
+ * Both providers read the live config on every assembly, so a `/settings`
+ * toggle or a rule edit takes effect on the next turn without re-registering.
+ * A disabled surface contributes `''`, which the registry drops.
  * @param prompt - `ctx.systemPrompt` surface.
  * @param config - resolved plugin config.
  * @returns one disposer per registered section.
@@ -70,24 +84,33 @@ export function registerPromptSections(
   prompt: SystemPromptLike,
   config: ResolvedConfig,
 ): (() => void)[] {
-  const disposers: (() => void)[] = []
-  if (config.persona) {
-    disposers.push(prompt.section({
-      name: PERSONA_SECTION,
-      order: PERSONA_ORDER,
-      text: resolvePersona(config),
-      // Static text with no variables.
-      interpolate: false,
-    }))
+  const persona: PromptSectionLike = {
+    name: PERSONA_SECTION,
+    order: PERSONA_ORDER,
+    text: () => (config.persona ? resolvePersona(config) : ''),
+    // Dense prose, no template variables.
+    interpolate: false,
   }
-  if (config.rules) {
-    const section: PromptSectionLike = {
-      name: RULES_SECTION,
-      order: RULES_ORDER,
-      text: (context: AssembleContextLike) => formatRulesSection(loadRules(config, sessionCwd(context))),
-      interpolate: false,
+  const rules: PromptSectionLike = {
+    name: RULES_SECTION,
+    order: RULES_ORDER,
+    text: (context: AssembleContextLike) => (config.rules ? formatRulesSection(loadRules(config, sessionCwd(context))) : ''),
+    interpolate: false,
+  }
+  const disposers: (() => void)[] = []
+  try {
+    // Register both or neither: a registry that refuses the second section
+    // must not leave the first one active for the rest of the session.
+    for (const section of [persona, rules]) disposers.push(prompt.section(section))
+  } catch (error) {
+    for (const dispose of disposers) {
+      try {
+        dispose()
+      } catch {
+        // Keep the original registration failure as the reported cause.
+      }
     }
-    disposers.push(prompt.section(section))
+    throw error
   }
   return disposers
 }

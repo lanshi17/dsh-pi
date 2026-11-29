@@ -33,6 +33,8 @@ export interface FakeContext {
   readonly warnings: unknown[][]
   readonly effects: (() => void)[]
   readonly injected: string[]
+  /** Registered event listeners, keyed by event name. */
+  readonly listeners: Map<string, Set<(...args: unknown[]) => unknown>>
   disposeAll(): void
 }
 
@@ -83,7 +85,7 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
       effects.push(dispose)
       return dispose
     },
-    on(event: string, listener: (...args: unknown[]) => void): () => void {
+    on(event: string, listener: (...args: unknown[]) => unknown): () => void {
       const set = listeners.get(event) ?? new Set()
       set.add(listener)
       listeners.set(event, set)
@@ -101,6 +103,7 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     warnings,
     effects,
     injected,
+    listeners,
     disposeAll() {
       for (const dispose of [...effects].reverse()) {
         try {

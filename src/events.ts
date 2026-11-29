@@ -1,13 +1,41 @@
 /**
- * Coordination events between the host row (`dsh-pi`) and the optional
+ * Event contracts and the host-row coordination events.
+ *
+ * The `dsh-pi/*` events connect the host row (`dsh-pi`) and the optional
  * dsh-TUI row (`dsh-pi-tui`). They are separate Cordis activations: the host
- * row loads in every DSH profile, while the TUI row waits for the four
- * dsh-TUI services before registering its surfaces.
+ * row loads in every DSH profile, while the TUI row waits for the dsh-TUI
+ * services before registering its surfaces.
+ *
+ * The `agent/pre-step` shapes are the narrow subset dsh-pi consumes. They are
+ * declared structurally instead of importing `@deepseek-ai/dsh-agent`, so the
+ * bundle keeps its thin, host-independent dependency graph.
  *
  * @module dsh-pi/events
  */
 
 import type {} from '@deepseek-ai/cordis'
+
+/** One admitted message, as far as keyword matching is concerned. */
+export interface AgentMessageLike {
+  readonly id?: string
+  readonly role?: string
+  readonly content?: unknown
+  readonly source?: { readonly kind?: string; readonly [key: string]: unknown }
+}
+
+/** Payload of `agent/pre-step`. */
+export interface PreStepPayloadLike {
+  readonly messages: readonly AgentMessageLike[]
+  /** The agent proposing the step; used to scope a tools-registry probe. */
+  readonly agent?: unknown
+}
+
+/** Decision returned by `agent/pre-step`; `reject` blocks the step. */
+export interface PreStepDecisionLike {
+  readonly kind: string
+  readonly messages?: readonly AgentMessageLike[]
+  readonly [key: string]: unknown
+}
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
@@ -17,5 +45,13 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/open-hub'(): void
     /** The session directory a command ran in; the counter reads that rule set. */
     'dsh-pi/cwd'(cwd: string): void
+    /**
+     * Append hidden, user-attributed context to the step about to be taken.
+     * The dsh-pi listener appends magic-keyword notices after `next()`.
+     */
+    'agent/pre-step'(
+      payload: PreStepPayloadLike,
+      next: () => Promise<PreStepDecisionLike>,
+    ): Promise<PreStepDecisionLike>
   }
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -7,9 +7,16 @@ import { resolveConfig } from '../src/config.js'
 import {
   addRule,
   clearRules,
+  editRule,
+  formatRuleList,
   formatRulesSection,
+  MAX_PROMPT_BYTES,
+  MAX_PROMPT_RULES,
   loadRules,
   parseRuleLines,
+  ruleBudget,
+  ruleFileUnreadable,
+  removeRule,
   sanitizeRuleText,
 } from '../src/rules.js'
 
@@ -114,4 +121,108 @@ test('rejects empty and oversized rules', t => {
   t.after(cleanup)
   assert.throws(() => addRule('project', '   ', config, root), /empty/u)
   assert.throws(() => addRule('project', 'x'.repeat(501), config, root), /longer/u)
+})
+
+test('removes one rule by index and keeps prose and order', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  const file = join(root, 'project-rules.md')
+  writeFileSync(file, '# notes\n\nSome prose.\n\n- First rule\n- Second rule\n- Third rule\n', 'utf8')
+
+  const removed = removeRule('project', 2, config, root)
+  assert.equal(removed.removed, true)
+  assert.equal(removed.rule?.text, 'Second rule')
+  const raw = readFileSync(file, 'utf8')
+  assert.match(raw, /# notes/u)
+  assert.match(raw, /Some prose\./u)
+  assert.match(raw, /- First rule/u)
+  assert.doesNotMatch(raw, /Second rule/u)
+  assert.match(raw, /- Third rule/u)
+  assert.deepEqual(parseRuleLines(raw), ['First rule', 'Third rule'])
+
+  const missing = removeRule('project', 9, config, root)
+  assert.equal(missing.removed, false)
+  assert.deepEqual(parseRuleLines(readFileSync(file, 'utf8')), ['First rule', 'Third rule'])
+  assert.throws(() => removeRule('project', 0, config, root), /positive integer/u)
+
+  removeRule('project', 1, config, root)
+  removeRule('project', 1, config, root)
+  assert.match(readFileSync(file, 'utf8'), /# notes/u)
+  assert.match(readFileSync(file, 'utf8'), /Some prose\./u)
+})
+
+test('the prompt section caps the number of injected rules', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  const file = join(root, 'project-rules.md')
+  const rules = Array.from({ length: MAX_PROMPT_RULES + 25 }, (_, index) => `- Rule number ${String(index + 1)}`)
+  writeFileSync(file, `${rules.join('\n')}\n`, 'utf8')
+
+  const section = formatRulesSection(loadRules(config, root))
+  const injected = section.split('\n').filter(line => line.startsWith('- Rule number '))
+  assert.equal(injected.length, MAX_PROMPT_RULES)
+  assert.match(section, /25 more rules omitted from this prompt/u)
+  assert.match(section, /<\/dsh-pi-rules>/u)
+})
+
+test('edits one rule by index and keeps prose and order', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  const file = join(root, 'project-rules.md')
+  writeFileSync(file, '# notes\n\nSome prose.\n\n- First rule\n- Second rule\n- Third rule\n', 'utf8')
+
+  const edited = editRule('project', 2, 'Second rule, rewritten', config, root)
+  assert.equal(edited.updated, true)
+  assert.equal(edited.previous?.text, 'Second rule')
+  assert.equal(edited.rule?.text, 'Second rule, rewritten')
+  const raw = readFileSync(file, 'utf8')
+  assert.match(raw, /# notes/u)
+  assert.match(raw, /Some prose\./u)
+  assert.deepEqual(parseRuleLines(raw), ['First rule', 'Second rule, rewritten', 'Third rule'])
+
+  const unchanged = editRule('project', 1, 'First rule', config, root)
+  assert.equal(unchanged.updated, false)
+  assert.equal(unchanged.previous?.text, 'First rule')
+
+  assert.throws(() => editRule('project', 1, 'Third rule', config, root), /already exists/u)
+  assert.throws(() => editRule('project', 1, '  ', config, root), /empty/u)
+  const missing = editRule('project', 9, 'Nope', config, root)
+  assert.equal(missing.updated, false)
+})
+
+test('ruleBudget reports the prompt budget', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  const file = join(root, 'project-rules.md')
+  writeFileSync(file, `${Array.from({ length: MAX_PROMPT_RULES + 1 }, (_, index) => `- Rule ${String(index)}`).join('\n')}\n`, 'utf8')
+  const budget = ruleBudget(loadRules(config, root))
+  assert.equal(budget.rules, MAX_PROMPT_RULES + 1)
+  assert.ok(budget.bytes > 0)
+  assert.equal(budget.over, true)
+  assert.equal(ruleBudget(loadRules(resolveConfig({ projectRulesPath: join(root, 'missing.md') }), root)).over, false)
+  assert.ok(MAX_PROMPT_BYTES > MAX_PROMPT_RULES)
+})
+
+test('rule list includes per-scope indices for remove/edit', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  addRule('project', 'First project rule', config, root)
+  addRule('project', 'Second project rule', config, root)
+  addRule('user', 'Only user rule', config, root)
+  const list = formatRuleList(loadRules(config, root))
+  assert.match(list, /^\[project #1\] First project rule$/mu)
+  assert.match(list, /^\[project #2\] Second project rule$/mu)
+  assert.match(list, /^\[user #1\] Only user rule$/mu)
+})
+
+test('ruleFileUnreadable distinguishes missing, readable, and unreadable paths', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  const file = join(root, 'project-rules.md')
+  assert.equal(ruleFileUnreadable(file), false)
+  writeFileSync(file, '- Readable\n', 'utf8')
+  assert.equal(ruleFileUnreadable(file), false)
+  const directory = join(root, 'as-directory.md')
+  mkdirSync(directory)
+  assert.equal(ruleFileUnreadable(directory), true)
 })

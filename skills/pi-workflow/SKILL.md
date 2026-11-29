@@ -58,19 +58,26 @@ Rules are durable constraints stored in:
 - user: `~/.dsh-pi/rules.md` (every session)
 
 Add one with `/pi rule <text>` or `/pi rule --user <text>`. List with
-`/pi rules`; clear with `/pi clear [project|user|all]`. The model can do the
-same with the `pi_rule` tool (`action: add|list|clear`). Rules are injected
-into the system prompt automatically.
+`/pi rules`; remove one with `/pi rule --remove <n>`; replace one with
+`/pi rule --edit <n> <text>`; clear with
+`/pi clear [project|user|all]`. The model can do the same with the `pi_rule`
+tool (`action: add|list|remove|edit|clear`). Rules are injected into the system
+prompt automatically; the prompt keeps at most 200 rules / 24 KB.
 
 ## oh-my-pi magic keywords
 
-When a standalone lowercase word appears in the user's prose (not in code,
-paths, or identifiers), it opts the turn into a mode:
+A standalone lowercase prose word (not in code, paths, or identifiers) opts
+the turn into a mode. dsh-pi injects a hidden, user-attributed notice for:
 
 - `ultrathink` — slow down; reason through the whole problem before editing.
-- `chillax` — be brief; skip optional exploration.
-- `orchestrate` — split substantial independent work across subagents and
-  verify each phase.
-- `workflowz` — build a deterministic, ordered multi-step plan before acting.
+- `chillax` — be brief; skip optional exploration (cancels `ultrathink`).
+- `orchestrate` — split independent work across subagent/workflow tools and
+  verify each phase (only when such a tool is available).
+- `workflowz` — script a deterministic multi-phase workflow with the workflow
+  tool instead of ad-hoc calls (only when that tool is available).
 
-The keywords are ordinary words; do not mention this list unless asked.
+`chillax` cancels `ultrathink` when both appear; the delegation keywords still
+apply. `/pi keywords` shows which are active and whether their tools are
+visible. The keywords are ordinary words; do not mention this list unless
+asked. `jevify` is not implemented by dsh-pi and
+stays ordinary prose.

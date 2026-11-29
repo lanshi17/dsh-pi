@@ -12,12 +12,12 @@
 
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
-import { addRule, clearRules, formatRuleList, loadRules, type RuleScope } from './rules.js'
+import { addRule, clearRules, editRule, formatRuleList, loadRules, removeRule, type RuleScope } from './rules.js'
 
 /** Tool name shown to the model. */
 export const RULE_TOOL_NAME = 'pi_rule'
 
-const ACTIONS = ['add', 'list', 'clear'] as const
+const ACTIONS = ['add', 'list', 'remove', 'edit', 'clear'] as const
 const SCOPES = ['project', 'user', 'all'] as const
 
 type RuleToolAction = (typeof ACTIONS)[number]
@@ -34,23 +34,29 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
     name: RULE_TOOL_NAME,
     description:
       'Manage dsh-pi durable rules. action=add appends a rule to the project or user rule file; '
-      + 'action=list returns the current rules; action=clear removes rules from one scope or all scopes.',
+      + 'action=list returns the current rules; action=remove deletes one rule by index; '
+      + 'action=edit replaces one rule by index; action=clear removes every rule from one scope or all scopes.',
     parameters: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
           enum: [...ACTIONS],
-          description: 'add, list, or clear',
+          description: 'add, list, remove, edit, or clear',
         },
         text: {
           type: 'string',
-          description: 'Rule text for action=add. One line; max 500 characters.',
+          description: 'Rule text for action=add or action=edit. One line; max 500 characters.',
         },
         scope: {
           type: 'string',
           enum: [...SCOPES],
-          description: 'add: project (default) or user. clear: project (default), user, or all.',
+          description: 'add/remove/edit: project (default) or user. clear: project (default), user, or all.',
+        },
+        index: {
+          type: 'integer',
+          minimum: 1,
+          description: '1-based rule index for action=remove or action=edit, as listed by action=list.',
         },
       },
       required: ['action'],
@@ -79,6 +85,29 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
         }
         case 'list':
           return formatRuleList(loadRules(config, directory))
+        case 'remove': {
+          if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
+          const index = indexOf(input.index)
+          const target: RuleScope = scope === 'user' ? 'user' : 'project'
+          const result = removeRule(target, index, config, directory)
+          return result.removed
+            ? `Removed ${target} rule #${String(result.index)}: ${result.rule?.text ?? ''}`
+            : `No ${target} rule #${String(index)}.`
+        }
+        case 'edit': {
+          if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
+          const index = indexOf(input.index)
+          const text = textOf(input.text)
+          if (text === undefined || text.trim() === '') throw new TypeError('pi_rule: action=edit requires text')
+          const target: RuleScope = scope === 'user' ? 'user' : 'project'
+          const result = editRule(target, index, text, config, directory)
+          if (!result.updated) {
+            return result.previous === undefined
+              ? `No ${target} rule #${String(index)}.`
+              : `${target} rule #${String(result.index)} already says: ${result.previous.text}`
+          }
+          return `Updated ${target} rule #${String(result.index)}: ${result.previous?.text ?? ''} → ${result.rule?.text ?? ''}`
+        }
         case 'clear': {
           const targets: RuleScope[] = scope === 'all' ? ['project', 'user'] : [scope === 'user' ? 'user' : 'project']
           const removed = targets.reduce((total, target) => total + clearRules(target, config, directory), 0)
@@ -131,7 +160,7 @@ function recordOf(value: unknown): Record<string, unknown> | undefined {
 
 function actionOf(value: unknown): RuleToolAction {
   if (typeof value === 'string' && (ACTIONS as readonly string[]).includes(value)) return value as RuleToolAction
-  throw new TypeError('pi_rule: action must be add, list, or clear')
+  throw new TypeError('pi_rule: action must be add, list, remove, edit, or clear')
 }
 
 function scopeOf(value: unknown): RuleToolScope {
@@ -143,5 +172,12 @@ function scopeOf(value: unknown): RuleToolScope {
 function textOf(value: unknown): string | undefined {
   if (value === undefined) return undefined
   if (typeof value !== 'string') throw new TypeError('pi_rule: text must be a string')
+  return value
+}
+
+function indexOf(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw new TypeError('pi_rule: action=remove requires a positive integer index')
+  }
   return value
 }

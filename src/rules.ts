@@ -6,7 +6,7 @@
  * @module dsh-pi/rules
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import type { ResolvedConfig } from './config.js'
@@ -36,8 +36,43 @@ export interface AddRuleResult {
   readonly index: number
 }
 
+/** Result of deleting one rule by its 1-based index. */
+export interface RemoveRuleResult {
+  readonly removed: boolean
+  /** The deleted rule; absent when the index matched nothing. */
+  readonly rule?: Rule
+  readonly index: number
+}
+
+/** Result of replacing one rule by its 1-based index. */
+export interface EditRuleResult {
+  readonly updated: boolean
+  /** The rule text before the edit; absent when the index matched nothing. */
+  readonly previous?: Rule
+  /** The new rule; absent when nothing changed. */
+  readonly rule?: Rule
+  readonly index: number
+}
+
 /** Longest accepted rule, in characters. */
 export const MAX_RULE_LENGTH = 500
+
+/**
+ * Rules injected into one system prompt. A file edited by hand can grow
+ * without bound; the prompt must not. The section reports what it omitted.
+ */
+export const MAX_PROMPT_RULES = 200
+/** Byte budget for the rule text of one prompt section. */
+export const MAX_PROMPT_BYTES = 24_000
+
+/** Prompt-budget facts for one loaded rule set. */
+export interface RuleBudget {
+  readonly rules: number
+  /** Bytes the injected bullets would occupy, including the leading `- `. */
+  readonly bytes: number
+  /** Whether the prompt section will omit rules. */
+  readonly over: boolean
+}
 
 /** Prompt tag wrapping the rules block. */
 const RULES_TAG = 'dsh-pi-rules'
@@ -73,6 +108,25 @@ export function readRuleFile(file: string, scope: RuleScope): Rule[] {
     return []
   }
   return parseRuleLines(content).map(text => ({ scope, text, file }))
+}
+
+/**
+ * Whether a rule path exists but cannot be read as a file.
+ * @param file - absolute rules path.
+ * @returns true for a directory or an unreadable file; false when absent or readable.
+ */
+export function ruleFileUnreadable(file: string): boolean {
+  try {
+    statSync(file)
+  } catch {
+    return false
+  }
+  try {
+    readFileSync(file, 'utf8')
+    return false
+  } catch {
+    return true
+  }
 }
 
 /**
@@ -165,32 +219,165 @@ export function clearRules(
   const removed = lines.length - kept.length
   if (removed === 0) return 0
   const remaining = kept.join('\n').replace(/\n{3,}/gu, '\n\n').trimEnd()
-  if (remaining === '' || remaining === '# dsh-pi rules') {
-    try {
-      rmSync(file, { force: true })
-    } catch {
-      // Leave the bytes in place; the caller reports only what it removed.
-    }
-  } else {
-    writeAtomic(file, `${remaining}\n`)
-  }
+  writeRemaining(file, remaining)
   return removed
+}
+
+/**
+ * Delete one rule by its 1-based index, preserving every non-rule line and
+ * the relative order of the remaining rules.
+ * @param scope - project or user file.
+ * @param index - 1-based rule index as shown by `/pi rules`.
+ * @param config - resolved plugin config.
+ * @param cwd - session directory for a relative project path.
+ * @returns whether the index matched, the deleted rule, and the index tried.
+ */
+export function removeRule(
+  scope: RuleScope,
+  index: number,
+  config: ResolvedConfig,
+  cwd: string = process.cwd(),
+): RemoveRuleResult {
+  if (!Number.isInteger(index) || index < 1) {
+    throw new TypeError('rule index must be a positive integer')
+  }
+  const file = ruleFilePath(scope, config, cwd)
+  const raw = readSafely(file)
+  if (raw === '') return { removed: false, index }
+  const lines = raw.split(/\r?\n/u)
+  let seen = 0
+  let target = -1
+  for (let line = 0; line < lines.length; line += 1) {
+    if (!RULE_LINE.test(lines[line] ?? '')) continue
+    seen += 1
+    if (seen === index) {
+      target = line
+      break
+    }
+  }
+  if (target === -1) return { removed: false, index }
+  const match = RULE_LINE.exec(lines[target] ?? '')
+  const text = sanitizeRuleText(match?.[1] ?? '')
+  lines.splice(target, 1)
+  const remaining = lines.join('\n').replace(/\n{3,}/gu, '\n\n').trimEnd()
+  writeRemaining(file, remaining)
+  return { removed: true, rule: { scope, text, file }, index }
 }
 
 
 /**
- * Compact rule list for the model-callable tool.
+ * Replace one rule by its 1-based index, preserving every non-rule line, the
+ * order of the other rules, and the file's prose.
+ * @param scope - project or user file.
+ * @param index - 1-based rule index as shown by `/pi rules`.
+ * @param rawText - replacement text; normalized like an added rule.
+ * @param config - resolved plugin config.
+ * @param cwd - session directory for a relative project path.
+ * @returns whether the index matched, the previous rule, and the new rule.
+ * @throws TypeError when the text is empty, oversized, or duplicates another rule.
+ */
+export function editRule(
+  scope: RuleScope,
+  index: number,
+  rawText: string,
+  config: ResolvedConfig,
+  cwd: string = process.cwd(),
+): EditRuleResult {
+  if (!Number.isInteger(index) || index < 1) {
+    throw new TypeError('rule index must be a positive integer')
+  }
+  const text = sanitizeRuleText(rawText)
+  if (text === '') throw new TypeError('rule text is empty')
+  if (text.length > MAX_RULE_LENGTH) {
+    throw new TypeError(`rule text is longer than ${String(MAX_RULE_LENGTH)} characters`)
+  }
+  const file = ruleFilePath(scope, config, cwd)
+  const raw = readSafely(file)
+  if (raw === '') return { updated: false, index }
+  const lines = raw.split(/\r?\n/u)
+  let seen = 0
+  let target = -1
+  for (let line = 0; line < lines.length; line += 1) {
+    if (!RULE_LINE.test(lines[line] ?? '')) continue
+    seen += 1
+    if (seen === index) {
+      target = line
+      break
+    }
+  }
+  if (target === -1) return { updated: false, index }
+  const match = RULE_LINE.exec(lines[target] ?? '')
+  const previousText = sanitizeRuleText(match?.[1] ?? '')
+  if (previousText === text) {
+    return { updated: false, previous: { scope, text: previousText, file }, index }
+  }
+  const others = raw
+    .split(/\r?\n/u)
+    .map((candidate, lineIndex) => (lineIndex === target ? undefined : RULE_LINE.exec(candidate)?.[1]))
+    .map(value => (value === undefined ? '' : sanitizeRuleText(value)))
+    .filter(value => value !== '')
+  if (others.includes(text)) throw new TypeError(`rule already exists: ${text}`)
+  lines[target] = `- ${text}`
+  writeAtomic(file, `${lines.join('\n').replace(/\n{3,}/gu, '\n\n').trimEnd()}\n`)
+  return {
+    updated: true,
+    previous: { scope, text: previousText, file },
+    rule: { scope, text, file },
+    index,
+  }
+}
+
+/**
+ * Measure a rule set against the prompt budget.
+ * @param set - loaded rules.
+ * @returns rule count, injected bytes, and whether the section truncates.
+ */
+export function ruleBudget(set: RuleSet): RuleBudget {
+  let bytes = 0
+  for (const rule of set.all) bytes += Buffer.byteLength(`- ${rule.text}\n`, 'utf8')
+  return Object.freeze({
+    rules: set.all.length,
+    bytes,
+    over: set.all.length > MAX_PROMPT_RULES || bytes > MAX_PROMPT_BYTES,
+  })
+}
+
+/**
+ * Compact rule list for the model-callable tool. Applies the same prompt
+ * budget as the system-prompt section so a tool call cannot return an
+ * unbounded list.
  * @param set - loaded rules.
  * @returns one labeled line per rule, or a no-rules sentence.
  */
 export function formatRuleList(set: RuleSet): string {
   if (set.all.length === 0) return 'No rules.'
-  return [...set.project.map(rule => `[project] ${rule.text}`), ...set.user.map(rule => `[user] ${rule.text}`)].join('\n')
+  const lines: string[] = []
+  let bytes = 0
+  let omitted = 0
+  const scoped: readonly { readonly entry: Rule; readonly scope: RuleScope; readonly index: number }[] = [
+    ...set.project.map((entry, index) => ({ entry, scope: 'project' as const, index: index + 1 })),
+    ...set.user.map((entry, index) => ({ entry, scope: 'user' as const, index: index + 1 })),
+  ]
+  for (const rule of scoped) {
+    const line = `[${rule.scope} #${String(rule.index)}] ${rule.entry.text}`
+    const size = Buffer.byteLength(line, 'utf8') + 1
+    if (lines.length >= MAX_PROMPT_RULES || bytes + size > MAX_PROMPT_BYTES) {
+      omitted += 1
+      continue
+    }
+    lines.push(line)
+    bytes += size
+  }
+  if (omitted > 0) lines.push(`… ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted (show with /pi rules)`)
+  return lines.join('\n')
 }
 
 /**
  * Render rules as one system-prompt section. Empty rules produce an empty
  * string so the registry contributes nothing (no token cost, no cache churn).
+ * The block stops at {@link MAX_PROMPT_RULES} rules or {@link MAX_PROMPT_BYTES}
+ * bytes and names what it left out, so a hand-edited file cannot balloon the
+ * prompt unnoticed.
  * @param set - loaded rules.
  * @returns the complete `<dsh-pi-rules>` block or `''`.
  */
@@ -200,13 +387,33 @@ export function formatRulesSection(set: RuleSet): string {
     `<${RULES_TAG}>`,
     'These local rules are authoritative. Apply them before general guidance.',
   ]
+  let accepted = 0
+  let bytes = 0
+  let omitted = 0
+
+  const emit = (rule: Rule): boolean => {
+    const line = `- ${escapeClosingTag(rule.text)}`
+    const size = Buffer.byteLength(line, 'utf8') + 1
+    if (accepted >= MAX_PROMPT_RULES || (accepted > 0 && bytes + size > MAX_PROMPT_BYTES)) {
+      omitted += 1
+      return false
+    }
+    lines.push(line)
+    accepted += 1
+    bytes += size
+    return true
+  }
+
   if (set.project.length > 0) {
     lines.push('', 'Project rules (this workspace):')
-    for (const rule of set.project) lines.push(`- ${escapeClosingTag(rule.text)}`)
+    for (const rule of set.project) emit(rule)
   }
   if (set.user.length > 0) {
     lines.push('', 'User rules (everywhere):')
-    for (const rule of set.user) lines.push(`- ${escapeClosingTag(rule.text)}`)
+    for (const rule of set.user) emit(rule)
+  }
+  if (omitted > 0) {
+    lines.push('', `- ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted from this prompt; show them with /pi rules.`)
   }
   lines.push(`</${RULES_TAG}>`)
   return lines.join('\n')
@@ -249,4 +456,22 @@ function writeAtomic(file: string, content: string): void {
   const temporary = `${file}.${String(process.pid)}.${String(Date.now())}.tmp`
   writeFileSync(temporary, content, 'utf8')
   renameSync(temporary, file)
+}
+
+/**
+ * Persist a pruned rules file. An empty body or the plugin's bare header
+ * leaves nothing to read, so the file is removed instead of written.
+ * @param file - absolute rules path.
+ * @param remaining - file text after the removed lines.
+ */
+function writeRemaining(file: string, remaining: string): void {
+  if (remaining === '' || remaining === '# dsh-pi rules') {
+    try {
+      rmSync(file, { force: true })
+    } catch {
+      // Leave the bytes in place; the caller reports only what it removed.
+    }
+    return
+  }
+  writeAtomic(file, `${remaining}\n`)
 }

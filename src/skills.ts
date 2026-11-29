@@ -112,7 +112,7 @@ export function registerBundledSkills(skills: SkillsLike, logger: LoggerLike): (
  * @returns the body.
  */
 export function stripFrontmatter(raw: string): string {
-  if (!raw.startsWith('---')) return raw
+  if (!/^---\r?\n/u.test(raw)) return raw
   const end = raw.indexOf('\n---', 3)
   if (end === -1) return raw
   const after = raw.indexOf('\n', end + 4)

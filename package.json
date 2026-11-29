@@ -1,7 +1,17 @@
 {
   "name": "dsh-pi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An oh-my-pi flavoured TUI, persona, durable rules and pi_rule tool for DeepSeek Harness, built on dsh-TUI.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek",
+    "deepseek-harness",
+    "tui",
+    "pi",
+    "oh-my-pi",
+    "coding-agent"
+  ],
   "type": "module",
   "main": "lib/types/index.js",
   "types": "lib/types/index.d.ts",
@@ -14,6 +24,7 @@
     "cordis.patch.yml",
     "dsh-plugin.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
@@ -26,6 +37,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "check:manifest": "node scripts/check-manifest.mjs",
+    "doctor": "node scripts/doctor.mjs",
     "check": "pnpm run typecheck && pnpm run typecheck:test && pnpm run check:manifest && pnpm run test",
     "pack:dry": "npm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
@@ -33,6 +45,15 @@
     "postinstall": "node scripts/patch-dsh-tui.mjs"
   },
   "license": "MIT",
+  "author": "lanshi17",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lanshi17/dsh-pi.git"
+  },
+  "homepage": "https://github.com/lanshi17/dsh-pi#readme",
+  "bugs": {
+    "url": "https://github.com/lanshi17/dsh-pi/issues"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

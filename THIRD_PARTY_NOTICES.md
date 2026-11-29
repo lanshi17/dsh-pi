@@ -11,6 +11,10 @@ The adaptations remove oh-my-pi-specific commands (`omp compress`), probe
 scripts, and local paths so the instructions stand alone inside DeepSeek
 Harness. The substantive prompt-authoring and compression rules are unchanged.
 
+The magic-keyword behavior (`ultrathink`, `chillax`, `orchestrate`,
+`workflowz`) in `src/magic-keywords.ts` is adapted from oh-my-pi's
+magic-keywords feature; the notice wording is dsh-pi's own.
+
 oh-my-pi license:
 
 ```
