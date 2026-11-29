@@ -23,6 +23,7 @@ import {
 import { Service, type Context, type Fiber, type FiberState } from '@deepseek-ai/cordis'
 import { resetContributionState, setContributionState } from '../registry-state.js'
 import { matchesConfiguredIdentity } from './identity.ts'
+import { openPiHub, openPiStats } from './pi.ts'
 import {
   assembleContextFor,
   type Agent,
@@ -257,7 +258,7 @@ export abstract class TuiExtensionService extends Service {
 }
 
 export const name = 'ui-tui'
-export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt']
+export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'subagents', 'jobs', 'goals']
 
 /** Model guidance for path-only file references selected through the TUI. */
 export const FILE_REFERENCE_PROMPT = 'Paths prefixed with @ are files explicitly referenced by the user. Use the read tool when their contents are needed; do not claim to have inspected a file before reading it.'
@@ -328,7 +329,7 @@ export function createTuiChat(
   const agent = ctx.agents.get(sessionId)
   if (agent === undefined) throw new Error(`ui-tui: session "${sessionId}" is not running`)
   const resolved = resolveTuiConfig(config)
-  const palette = createPalette(resolved.theme.color)
+  const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
   const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
   const chat = new Container()
@@ -414,7 +415,6 @@ export function createTuiChat(
   // no subtitle. The banner itself sweeps in on start (see startBannerReveal).
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   const header = new HeaderComponent(
-    agent,
     () => sessionTitle ?? config.welcome,
     palette,
     resolved.theme.color && resolved.theme.truecolor,
@@ -422,7 +422,7 @@ export function createTuiChat(
   const formattedCwd = displayText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
   const branch = runtime.gitBranch?.(cwd) ?? gitBranch(cwd)
   const promptValues: TuiPromptValueHandle[] = [
-    ctx.tuiPrompt.register('cwd', palette.bold(palette.accent(formattedCwd))),
+    ctx.tuiPrompt.register('cwd', `  ${palette.bold(palette.accent(formattedCwd))}`),
     ctx.tuiPrompt.register('git/worktree', branch === undefined ? undefined : palette.dim(` (${displayText(branch)})`)),
     ctx.tuiPrompt.register('token_meter/cache_hit_rate'),
     ctx.tuiPrompt.register('model'),
@@ -439,12 +439,12 @@ export function createTuiChat(
   }
   const updatePromptValues = (): void => {
     const renderTime = now()
-    cwdValue.set(palette.bold(palette.accent(formattedCwd)))
+    cwdValue.set(`  ${palette.bold(palette.accent(formattedCwd))}`)
     gitValue.set(branch === undefined ? undefined : palette.dim(` (${displayText(branch)})`))
     const rate = cacheHitRate(tokens)
     const usage = `↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
     const selection = currentSelection()
-    modelValue.set(`  ${palette.dim(displayText(selection === undefined ? 'model unset' : compactTargetLabel(selection)))}`)
+    modelValue.set(`${palette.accent('⬢')} ${palette.dim(displayText(selection === undefined ? 'model unset' : compactTargetLabel(selection)))}`)
     tokenValue.set(`  ${palette.dim(rate === undefined ? usage : `${usage}  cache ${rate}%`)}`)
     const contextWindow = modelController.contextWindow()
     contextValue.set(contextWindow === undefined ? undefined : `  ${palette.dim(
@@ -602,6 +602,31 @@ export function createTuiChat(
     isDisposed,
   })
   updatePromptValues()
+
+  // `/pi hub` and `/pi stats` are host-row commands; the row emits and the
+  // terminal renders, so the panels stay in the terminal's modal queue.
+  const piPanelDeps = {
+    ctx,
+    agent,
+    overlayManager,
+    palette,
+    cwd,
+    ...branch === undefined ? {} : { branch },
+    tokens: () => tokens,
+    contextWindow: () => modelController.contextWindow(),
+    isDisposed,
+    requestRender,
+  }
+  const disposePiPanels = [
+    ctx.on('dsh-pi/open-hub', () => {
+      void openPiHub(piPanelDeps).catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: Pi Hub failed: ${errorChain(error)}`)
+      })
+    }),
+    ctx.on('dsh-pi/open-stats', () => {
+      openPiStats(piPanelDeps)
+    }),
+  ]
 
   const renderStatus = (): void => {
     streaming?.invalidate()
@@ -1102,7 +1127,7 @@ export function createTuiChat(
   const applyColorScheme = (scheme: TerminalColorScheme): void => {
     if (scheme === currentScheme) return
     currentScheme = scheme
-    Object.assign(palette, createPalette(resolved.theme.color, scheme))
+    Object.assign(palette, createPalette(resolved.theme.color, scheme, resolved.theme.palette))
     Object.assign(mdTheme, markdownTheme(palette))
     // `setStatus` below re-derives `editor.borderColor` from the new palette.
     rebuildTranscript(false)
@@ -1893,6 +1918,7 @@ export function createTuiChat(
     disposeError()
     disposeAgent()
     disposeSchemeListener()
+    for (const dispose of disposePiPanels) dispose()
     modelController.detach()
   }
 
@@ -2004,7 +2030,7 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
       // The host row's `/pi` probes read one in-process record of what the
       // terminal actually mounted. Hub, settings sections and the stats scene
       // live in the terminal extension surface and are not mounted yet.
-      setContributionState({ active: true, themes: 1, hub: false, footer: true, settings: 0, completion: true, scene: false })
+      setContributionState({ active: true, themes: 1, hub: true, footer: true, settings: 0, completion: true, scene: true })
       return () => {
         resetContributionState()
         controller.dispose()

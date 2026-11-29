@@ -46,16 +46,17 @@ Status keys:
 | Sessions | `/resume` | session scan with workspace scope and projection-cache titles |
 | Questions | `ask_user_question` | inline question panel with options, descriptions and paging |
 | Visibility | tool/reasoning toggles | `/details`, `Ctrl+R`, `Ctrl+O` |
-| Palette | omp dark/light | 16-color ANSI roles plus SGR attributes so the UI follows the terminal scheme; brand mark and welcome gradient stay truecolor |
+| Palette | omp dark/light | `omp` flavor pins oh-my-pi's accent/status hues (dark and light); `ansi` follows the terminal's 16 colors |
+| Welcome card | gradient mark + wordmark | 12×5 gradient block mark, two-line wordmark, version, one rotating tip |
+| Pi Hub | Agent Hub | overlay roster of live agents, background jobs, durable goal and current plan |
+| Pi stats | status line / Agent Hub | overlay with model/effort, workspace/branch, token buckets, cache-hit rate, context occupancy, event counters, goal and plan |
 
 ## Status
 
 The host row is shipped and covered by tests. The terminal front door is a
-port of DeepSeek Harness's former official terminal and is in progress: the
-transcript, editor, tool cards, questions, model picker, sessions and footer
-are the target of `src/terminal/`; Pi Hub and the Pi stats dashboard are not
-ported yet and their `/pi` subcommands report the surface as unavailable
-instead of pretending.
+port of DeepSeek Harness's former official terminal: transcript, editor, tool
+cards, questions, model picker, sessions, footer, Pi Hub and Pi stats are all
+owned by `src/terminal/`.
 
 ## Host-owned (documented, not forked)
 
@@ -76,6 +77,7 @@ instead of pretending.
 | date | change |
 | --- | --- |
 | 2026-11-29 | Standalone terminal: `@deepseek-harness-pi/dsh-pi`, own profile, in-tree front door, dsh-TUI dependency removed |
+| 2026-11-29 | omp welcome card and palette, Pi Hub and Pi stats overlays over the live session |
 | 2026-11-29 | Five-keyword parity (`jevify` added), oh-my-pi non-prose masking, tool gating per keyword, tests |
 | 2026-11-29 | Curated memory (`pi_memory`, `<dsh-pi-memory>`, `/pi memory`), secret redaction, newest-first caps, 500-entry prune, tests |
 | 2026-11-29 | `/pi review`, `/pi commit`, `/pi handoff` workflow prompts queued through `agent.followup`, tests |

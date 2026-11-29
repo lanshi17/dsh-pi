@@ -30,6 +30,7 @@ import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
 import { displayInlineText, displayText } from './text.ts'
 import { gradientText, type Palette } from './theme.ts'
+import { pluginVersion } from '../../version.js'
 import type { JsonValue, TodoItem } from '../compat.ts'
 import { contentText, type ParsedArguments } from './content.ts'
 import {
@@ -125,17 +126,75 @@ function messageHeader(label: string, color: (text: string) => string, palette: 
   return palette.bold(palette.underline(color(displayText(label))))
 }
 
+/** oh-my-pi's welcome logo: a 12x5 block mark painted with the brand gradient. */
+const OMP_LOGO = [
+  '████████████',
+  '   ██  ██   ',
+  '   ██  ██   ',
+  '   ▒▒  ██   ',
+  '       ██   ',
+] as const
+const OMP_LOGO_WIDTH = 12
+/** Two-line wordmark beside the mark; oh-my-pi's card names the product this way. */
+const OMP_WORDMARK = ['DeepSeek', 'Harness'] as const
+const OMP_LOCKUP_GAP = 4
+/** Narrower banners drop the words before the mark. */
+const OMP_TIP_MIN_COLUMNS = 44
+/** oh-my-pi's brand gradient stops: pink -> violet -> cyan. */
+const OMP_STOPS = [[248, 79, 204], [147, 98, 244], [0, 219, 228]] as const
+/** One tip per day, oh-my-pi's rotation. */
+const OMP_TIPS = [
+  'Press ctrl+o for the full startup help; / opens every command.',
+  '/pi manages rules, memory, workflows and the Pi Hub.',
+  'Drop ultrathink in a message for harder multi-step reasoning.',
+  'Start a prompt with ! to run it as bash without leaving the session.',
+  '/pi stats opens the live session dashboard.',
+  '/pi rule remembers a working preference for this project.',
+  'Press shift+tab to cycle the reasoning effort.',
+] as const
+const OMP_TIP = OMP_TIPS[Math.max(0, new Date().getDate() - 1) % OMP_TIPS.length] ?? OMP_TIPS[0]
+
+/** Diagonal gradient across the mark; returns `r;g;b` for a truecolor SGR. */
+function markColorAt(x: number, y: number): string {
+  const spanX = Math.max(1, OMP_LOGO_WIDTH - 1)
+  const spanY = Math.max(1, OMP_LOGO.length - 1)
+  const position = (x / spanX + y / spanY) / 2
+  const at = position * (OMP_STOPS.length - 1)
+  const index = Math.min(OMP_STOPS.length - 2, Math.floor(at))
+  const fraction = at - index
+  const from = OMP_STOPS[index] as readonly [number, number, number]
+  const to = OMP_STOPS[index + 1] as readonly [number, number, number]
+  const channels = [0, 1, 2].map(channel => Math.round(
+    (from[channel] as number) + ((to[channel] as number) - (from[channel] as number)) * fraction,
+  ))
+  return `${channels[0]};${channels[1]};${channels[2]}`
+}
+
+/** Paint one mark row cell by cell; spaces stay unpainted so they cost no SGR. */
+function paintMarkRow(row: string, y: number, gradient: boolean, palette: Palette): string {
+  if (!gradient) return palette.accent(row)
+  let painted = ''
+  for (const [x, cell] of [...row].entries()) {
+    painted += cell === ' ' ? cell : `\x1b[38;2;${markColorAt(x, y)}m${cell}`
+  }
+  return `${painted}\x1b[39m`
+}
+
+/** Prefix one line with the padding that centers `visibleLength` cells. */
+function centered(line: string, visibleLength: number, usable: number): string {
+  return `${' '.repeat(Math.max(0, Math.floor((usable - visibleLength) / 2)))}${line}`
+}
+
 /**
- * Borderless startup banner: product title, an optional configured subtitle,
- * and the session id. No box frame — each line renders as plain left-padded
- * text (matching transcript notices) so it reads on any theme.
+ * oh-my-pi's welcome card: the gradient block mark beside the two-line
+ * DeepSeek Harness wordmark, the version under it, and one rotating tip.
+ * A configured subtitle stands in for the tip until a session title exists.
  */
 export class HeaderComponent implements Component {
   /** Columns of the banner currently revealed; `undefined` renders it whole. */
   private revealWidth: number | undefined
 
   constructor(
-    private readonly agent: Agent,
     private readonly subtitle: () => string | undefined,
     private readonly palette: Palette,
     private readonly gradient: boolean,
@@ -152,23 +211,42 @@ export class HeaderComponent implements Component {
   invalidate(): void {}
 
   render(width: number): string[] {
-    const usable = Math.max(1, width - 2)
-    const name = this.gradient
-      ? this.palette.bold(gradientText('DEEPSEEK'))
-      : this.palette.bold(this.palette.accent('DEEPSEEK'))
-    const title = `${name} ${this.palette.bold('HARNESS')}`
-    const detail = displayText(this.agent.session.id)
+    const usable = Math.max(0, width - 2)
+    const lines = this.lockup(usable)
     const subtitle = this.subtitle()
-    const lines = [
-      title,
-      ...subtitle === undefined ? [] : [this.palette.dim(displayText(subtitle))],
-      this.palette.dim(detail),
-    ]
-      .flatMap(line => wrapTextWithAnsi(line, usable))
-      .map(line => ` ${truncateToWidth(line, usable, '')}`)
-    if (this.revealWidth === undefined) return lines
-    const revealed = this.revealWidth
-    return lines.map(line => truncateToWidth(line, revealed, ''))
+    if (subtitle !== undefined) {
+      for (const line of wrapTextWithAnsi(displayText(subtitle), usable)) {
+        lines.push(centered(this.palette.dim(line), line.length, usable))
+      }
+    } else if (usable >= OMP_TIP_MIN_COLUMNS) {
+      const tip = `Tip: ${OMP_TIP}`
+      for (const line of wrapTextWithAnsi(tip, usable)) {
+        lines.push(centered(this.palette.italic(this.palette.dim(line)), line.length, usable))
+      }
+    }
+    const padded = lines.map(line => ` ${truncateToWidth(line, usable, '')}`)
+    const clip = this.revealWidth
+    return clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
+  }
+
+  /** The mark and wordmark block, centered; empty below the mark's own width. */
+  private lockup(usable: number): string[] {
+    if (usable < OMP_LOGO_WIDTH) return []
+    const version = `v${pluginVersion()}`
+    const marks = OMP_LOGO.map((row, y) => paintMarkRow(row, y, this.gradient, this.palette))
+    const wordmarkWidth = Math.max(...OMP_WORDMARK.map(line => line.length))
+    const hasLockup = usable >= OMP_LOGO_WIDTH + OMP_LOCKUP_GAP + Math.max(wordmarkWidth, version.length)
+    if (!hasLockup) {
+      const rows = marks.map(row => centered(row, OMP_LOGO_WIDTH, usable))
+      rows.push(centered(this.palette.dim(version), version.length, usable))
+      return rows
+    }
+    const words = OMP_WORDMARK.map(line => this.palette.bold(this.palette.text(line)))
+    const right = ['', '', words[0] ?? '', words[1] ?? '', this.palette.dim(version)]
+    const gap = ' '.repeat(OMP_LOCKUP_GAP)
+    const blockWidth = OMP_LOGO_WIDTH + OMP_LOCKUP_GAP + Math.max(wordmarkWidth, version.length)
+    const pad = ' '.repeat(Math.max(0, Math.floor((usable - blockWidth) / 2)))
+    return marks.map((row, y) => `${pad}${row}${gap}${right[y] ?? ''}`)
   }
 }
 

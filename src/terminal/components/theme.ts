@@ -95,33 +95,76 @@ export interface RoleSpec {
  * @param scheme - Active terminal color scheme; only `code` differs between them.
  * @returns The SGR spec for every color and attribute role.
  */
-export function paletteSpec(scheme: TerminalColorScheme): {
+export type PaletteFlavor = 'ansi' | 'omp'
+
+/** oh-my-pi's dark palette roles (packages/tui dark.json, accent/status hues). */
+const OMP_DARK = {
+  accent: '#a798d7',
+  code: '#69add0',
+  success: '#68b78d',
+  warning: '#cd9a22',
+  error: '#ea7f81',
+} as const
+
+/** oh-my-pi's light palette roles, darkened for 4.5:1 on paper. */
+const OMP_LIGHT = {
+  accent: '#4f7070',
+  code: '#466a91',
+  success: '#4e744e',
+  warning: '#86631f',
+  error: '#aa5555',
+} as const
+
+/** 24-bit SGR foreground open code for one `#rrggbb` color. */
+function truecolorOpen(hex: string): string {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return `38;2;${(value >> 16) & 0xff};${(value >> 8) & 0xff};${value & 0xff}`
+}
+
+/**
+ * Color roles for one palette flavor.
+ * @param scheme - active terminal color scheme.
+ * @param flavor - `ansi` follows the terminal's 16 colors; `omp` pins oh-my-pi's.
+ */
+function colorSpecs(scheme: TerminalColorScheme, flavor: PaletteFlavor): Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>> {
+  if (flavor === 'omp') {
+    const colors = scheme === 'light' ? OMP_LIGHT : OMP_DARK
+    const fg = (hex: string): RoleSpec => ({
+      open: truecolorOpen(hex),
+      close: '39',
+      purpose: `oh-my-pi ${scheme} ${hex}`,
+    })
+    return {
+      text: { open: '', close: '', purpose: 'Body text, the terminal default foreground' },
+      dim: { open: '2;39', close: '22;39', purpose: 'The one recessed tone: tool bodies, chrome, footers' },
+      accent: fg(colors.accent),
+      brand: { open: '34', close: '39', purpose: 'DeepSeek brand art when truecolor is unavailable' },
+      code: fg(colors.code),
+      success: fg(colors.success),
+      warning: fg(colors.warning),
+      error: fg(colors.error),
+    }
+  }
+  return {
+    text: { open: '', close: '', purpose: 'Body text, the terminal default foreground' },
+    dim: { open: '2;39', close: '22;39', purpose: 'The one recessed tone: tool bodies, chrome, footers' },
+    accent: { open: '95', close: '39', purpose: 'The one emphasis color: role headers, prompt, borders' },
+    brand: { open: '34', close: '39', purpose: 'DeepSeek brand art when truecolor is unavailable' },
+    code: scheme === 'light'
+      ? { open: '34', close: '39', purpose: 'Inline code and code blocks in prose' }
+      : { open: '36', close: '39', purpose: 'Inline code and code blocks in prose' },
+    success: { open: '32', close: '39', purpose: 'Succeeded calls, and a diff\'s added lines' },
+    warning: { open: '33', close: '39', purpose: 'Pending calls and warnings' },
+    error: { open: '31', close: '39', purpose: 'Failures, signals, and a diff\'s removed lines' },
+  }
+}
+
+export function paletteSpec(scheme: TerminalColorScheme, flavor: PaletteFlavor = 'ansi'): {
   readonly colors: Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>>
   readonly attributes: Readonly<Record<typeof ATTRIBUTE_ROLES[number], RoleSpec>>
 } {
   return {
-    colors: {
-      // The terminal's own foreground, emitted as no escape at all: ordinary body
-      // text must inherit whatever the user's theme uses.
-      text: { open: '', close: '', purpose: 'Body text, the terminal default foreground' },
-      // SGR 2 over an explicit default foreground, closing both groups it sets.
-      // The attribute fades relative to whatever the terminal's own foreground is,
-      // which is the only way to land *below* `text` on both schemes: ANSI 90
-      // (bright black) is a fixed hue that many light themes render heavier than
-      // their default foreground, which made every "dim" surface the most
-      // prominent text on screen.
-      dim: { open: '2;39', close: '22;39', purpose: 'The one recessed tone: tool bodies, chrome, footers' },
-      accent: { open: '95', close: '39', purpose: 'The one emphasis color: role headers, prompt, borders' },
-      brand: { open: '34', close: '39', purpose: 'DeepSeek brand art when truecolor is unavailable' },
-      // ANSI 36 (cyan) is difficult to read on a light background — use ANSI 34
-      // (blue) which is legible on both light and dark schemes.
-      code: scheme === 'light'
-        ? { open: '34', close: '39', purpose: 'Inline code and code blocks in prose' }
-        : { open: '36', close: '39', purpose: 'Inline code and code blocks in prose' },
-      success: { open: '32', close: '39', purpose: 'Succeeded calls, and a diff\'s added lines' },
-      warning: { open: '33', close: '39', purpose: 'Pending calls and warnings' },
-      error: { open: '31', close: '39', purpose: 'Failures, signals, and a diff\'s removed lines' },
-    },
+    colors: colorSpecs(scheme, flavor),
     attributes: {
       bold: { open: '1', close: '22', purpose: 'Emphasis; composes with any color' },
       italic: { open: '3', close: '23', purpose: 'Reasoning text' },
@@ -152,8 +195,8 @@ function ansi(spec: RoleSpec, enabled: boolean): (text: string) => string {
  * @param scheme - Active terminal color scheme; adjusts the code role.
  * @returns The role palette for the given scheme.
  */
-export function createPalette(enabled: boolean, scheme: TerminalColorScheme = 'dark'): Palette {
-  const spec = paletteSpec(scheme)
+export function createPalette(enabled: boolean, scheme: TerminalColorScheme = 'dark', flavor: PaletteFlavor = 'ansi'): Palette {
+  const spec = paletteSpec(scheme, flavor)
   const roles = {} as Record<string, unknown>
   for (const name of COLOR_ROLES) roles[name] = ansi(spec.colors[name], enabled)
   for (const name of ATTRIBUTE_ROLES) roles[name] = ansi(spec.attributes[name], enabled)

@@ -47,7 +47,10 @@ dsh-pi --resume <session>
 | Sessions | `/resume` scans persisted sessions in the current workspace or across workspaces, using the projection cache when the profile mounts it. |
 | Questions | `ask_user_question` renders inline between the transcript and the editor with numbered options, descriptions and paging. |
 | Diagnostics | `/status` appends a point-in-time card; `/details` cycles tool-card and reasoning visibility. |
-| Colors | The built-in palette uses the terminal's own 16 colors and SGR attributes, so the UI follows the terminal's light/dark scheme; the brand mark and welcome gradient are the only truecolor exceptions. |
+| Pi Hub | `/pi hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
+| Pi stats | `/pi stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
+| Welcome | The oh-my-pi welcome card: a 12×5 gradient block mark beside the two-line DeepSeek Harness wordmark, the version and one rotating tip (a configured `welcome` line stands in until a session title exists). |
+| Colors | The default `omp` palette pins oh-my-pi's accent and status hues (dark and light); `palette: ansi` follows the terminal's own 16 colors. Body text stays the terminal's foreground. |
 
 The front door is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
@@ -82,6 +85,8 @@ application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 | `/pi clear` | Clear the project rule file. |
 | `/pi memory` | List curated memory entries. |
 | `/pi skills` | Bundled skills plus the host's discovered catalog. |
+| `/pi hub` | Open the Pi Hub overlay. |
+| `/pi stats` | Open the Pi stats overlay. |
 | `/pi persona` | The working-style prompt actually in use. |
 | `/pi keywords` | Magic keyword state and tool-gated availability. |
 | `/pi doctor` | Diagnostics for the host row, profile and package. |
@@ -146,8 +151,9 @@ The `tui` row accepts the terminal settings from
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
 
-Edit either row in the profile's `cordis.patch.yml`, or through the DSH
-settings surface where one is mounted.
+`theme.palette` selects `omp` (default) or `ansi`. Edit either row in the
+profile's `cordis.patch.yml`, or through the DSH settings surface where one is
+mounted.
 
 ## Architecture
 

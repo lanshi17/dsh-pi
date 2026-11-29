@@ -14,8 +14,10 @@ import {
 
 /** Theme and prompt-template settings for the pi-tui terminal mode. */
 export interface TuiThemeConfig {
-  /** Apply the built-in ANSI color palette. */
+  /** Apply the built-in color palette. */
   color?: boolean
+  /** `omp` pins oh-my-pi's accent/status hues; `ansi` follows the terminal's 16 colors. */
+  palette?: 'ansi' | 'omp'
   /** Paint the startup banner with the 24-bit DeepSeek brand gradient. */
   truecolor?: boolean
   /** Left-aligned template on the row above the editor. */
@@ -85,14 +87,16 @@ const fileSearchMaxEntriesSchema = z.number().step(1).min(1).default(DEFAULT_FIL
 const fileSearchExcludedDirectoriesSchema = z.array(z.string()).default([...DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES])
 const showHardwareCursorSchema = z.boolean().default(false)
 const colorSchema = z.boolean().default(true)
+const paletteSchema = z.union(['ansi', 'omp'] as const).default('omp')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
 const truecolorSchema = z.boolean()
-const DEFAULT_LEFT_PROMPT = '${cwd}${git/worktree}${model}${token_meter/cache_hit_rate}${context}'
+const DEFAULT_LEFT_PROMPT = '${model}${cwd}${git/worktree}${token_meter/cache_hit_rate}${context}'
 const DEFAULT_RIGHT_PROMPT = '${queued}'
 const DEFAULT_INPUT_PROMPT = '${symbol} ${indicator}'
 const DEFAULT_INPUT_PLACEHOLDER = 'press enter to steer and esc to cancel'
 const TuiThemeConfigSchema: z<TuiThemeConfig> = z.object({
   color: colorSchema,
+  palette: paletteSchema,
   truecolor: truecolorSchema,
   leftPrompt: z.string().default(DEFAULT_LEFT_PROMPT),
   rightPrompt: z.string().default(DEFAULT_RIGHT_PROMPT),
@@ -167,6 +171,7 @@ export const Config: z<Config> = z.object({
 /** Fully defaulted TUI theme settings. */
 export interface ResolvedTuiThemeConfig {
   color: boolean
+  palette: 'ansi' | 'omp'
   truecolor: boolean
   leftPrompt: string
   rightPrompt: string
@@ -222,6 +227,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     showHardwareCursor: config?.showHardwareCursor ?? false,
     theme: {
       color: config?.theme?.color ?? true,
+      palette: config?.theme?.palette ?? 'omp',
       truecolor: config?.theme?.truecolor ?? false,
       leftPrompt: config?.theme?.leftPrompt ?? DEFAULT_LEFT_PROMPT,
       rightPrompt: config?.theme?.rightPrompt ?? DEFAULT_RIGHT_PROMPT,
