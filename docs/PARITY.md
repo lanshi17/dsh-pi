@@ -71,6 +71,7 @@ owned by `src/terminal/`.
 | Time-traveling stream rules (TTSR) | Needs pre-stream abort/retry on the assistant stream; DSH exposes no listener-owned abort there. dsh-pi can only inject pre-step reminders |
 | Advisor second-model reviewer | Needs a second routed model per turn; the pre-step decision cannot change `modelSelection` |
 | Compaction, checkpoint/rewind, sessions, worktrees | DSH core/session packages own the durable log |
+| Money cost per turn (`$`) | `TokenUsage` carries token buckets, not prices, and this profile mounts no cost inventory; the footer reports tokens and cache-hit rate instead |
 
 ## History
 
