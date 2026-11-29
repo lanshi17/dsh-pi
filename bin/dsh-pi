@@ -18,7 +18,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +28,9 @@ const args = process.argv.slice(2)
 const command = args[0]
 const WINDOWS = process.platform === 'win32'
 const PROFILE = 'dsh-pi'
+/** Pre-0.11 bundle names the launcher migrates away from. */
+const LEGACY_TUI = '@deepseek-harness-tui/dsh-tui'
+const LEGACY_PLUGIN = 'dsh-pi'
 
 const USAGE = `dsh-pi — a standalone oh-my-pi flavoured terminal for DeepSeek Harness.
 
@@ -169,6 +172,37 @@ function ensureBuild() {
   runChecked('pnpm', ['build'], { cwd: ROOT })
 }
 
+/**
+ * Rewrite a pre-0.11 profile (`dsh-pi` + dsh-TUI bundles) into the standalone
+ * profile. The launcher owns this profile, so removing the legacy plugin and
+ * renderer is part of upgrading it.
+ * @param dir - profile directory.
+ * @returns whether the manifest changed.
+ */
+function migrateLegacyProfile(dir) {
+  const manifestPath = join(dir, 'package.json')
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  } catch {
+    return false
+  }
+  const dependencies = manifest.dependencies ?? {}
+  const bundles = Array.isArray(manifest.dsh?.profile?.bundles) ? manifest.dsh.profile.bundles : []
+  const legacyDependencies = [LEGACY_TUI, LEGACY_PLUGIN].filter(name => name in dependencies)
+  const legacyBundles = bundles.filter(entry => entry === LEGACY_TUI || entry === LEGACY_PLUGIN)
+  if (legacyDependencies.length === 0 && legacyBundles.length === 0) return false
+
+  for (const name of legacyDependencies) delete dependencies[name]
+  const nextBundles = bundles.filter(entry => entry !== LEGACY_TUI && entry !== LEGACY_PLUGIN)
+  if (!nextBundles.includes('@deepseek-ai/dsh-base')) nextBundles.unshift('@deepseek-ai/dsh-base')
+  manifest.dependencies = dependencies
+  manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: nextBundles } }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  process.stdout.write(`dsh-pi setup: removed the legacy dsh-TUI profile layer from ${dir}\n`)
+  return true
+}
+
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
 function ensureProfile() {
   if (dshVersion() === undefined) {
@@ -178,11 +212,13 @@ function ensureProfile() {
   const dir = profileDir()
   const name = packageName()
   ensureBuild()
-  if (dir !== undefined && existsSync(join(dir, 'package.json')) && profileLinksThisCheckout(dir)) {
-    if (name !== undefined && profileBundles(dir).includes(name)) return
+  if (dir !== undefined && existsSync(join(dir, 'package.json'))) {
+    const migrated = migrateLegacyProfile(dir)
+    if (!migrated && profileLinksThisCheckout(dir) && name !== undefined && profileBundles(dir).includes(name)) return
   }
   process.stdout.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT])
+  if (dir !== undefined) runChecked('dsh', ['plugin', '--profile', PROFILE, 'install'])
 }
 
 function runDoctor(argv) {
