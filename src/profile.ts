@@ -3,7 +3,7 @@
  *
  * The in-TUI doctor otherwise sees only the plugin's own services. The profile
  * context names the running profile directory, which is enough to report the
- * dsh-TUI version, whether the Pi brand patch is applied, and which bundles the
+ * dsh-TUI version, whether the omp brand patch is applied, and which bundles the
  * profile composes. Everything is read-only and best-effort.
  *
  * @module dsh-pi/profile
@@ -25,7 +25,7 @@ export interface ProfileProbe {
   readonly bundles: readonly string[]
   /** Installed dsh-TUI version, when the package is present. */
   readonly tuiVersion?: string
-  /** Whether the installed dsh-TUI carries the Pi brand patch. */
+  /** Whether the installed dsh-TUI carries the omp brand patch. */
   readonly patchApplied?: boolean
 }
 

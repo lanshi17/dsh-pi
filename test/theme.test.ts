@@ -93,9 +93,9 @@ const REQUIRED_THEME_KEYS = [
   'subagentStatusFailed',
 ] as const
 
-test('both Pi palettes cover every semantic theme key', () => {
-  assert.deepEqual(THEMES.map(theme => theme.name), ['pi', 'pi-paper'])
-  assert.deepEqual(THEMES.map(theme => theme.base), ['dark', 'light'])
+test('every dsh-pi palette covers every semantic theme key', () => {
+  assert.deepEqual(THEMES.map(theme => theme.name), ['omp', 'omp-paper', 'pi', 'pi-paper', 'pi-contrast', 'pi-paper-contrast'])
+  assert.deepEqual(THEMES.map(theme => theme.base), ['dark', 'light', 'dark', 'light', 'dark', 'light'])
   for (const theme of THEMES) {
     const colors = theme.colors ?? {}
     const missing = REQUIRED_THEME_KEYS.filter(key => typeof colors[key] !== 'string' || colors[key] === '')

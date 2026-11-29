@@ -17,10 +17,28 @@ export type RuleScope = 'project' | 'user'
 /** One parsed rule. */
 export interface Rule {
   readonly scope: RuleScope
+  /** Full text as written, including a leading `[when: …]` marker. */
   readonly text: string
+  /** Text injected when the rule is unconditional; marker removed. */
+  readonly body: string
+  /** Case-insensitive prose terms that gate a conditional rule. */
+  readonly when?: readonly string[]
   /** Absolute path of the file the rule was read from. */
   readonly file: string
 }
+
+/** One parsed rules-file line. */
+export interface ParsedRuleLine {
+  /** Full sanitized text, marker included. */
+  readonly text: string
+  /** Injection body (marker stripped for a valid conditional rule). */
+  readonly body: string
+  /** Conditional terms; absent for an unconditional rule. */
+  readonly when?: readonly string[]
+}
+
+/** Optional `[when: term|term]` prefix. */
+const WHEN_PREFIX = /^\s*\[when:\s*([^\]]+)\]\s*/iu
 
 /** Rules grouped by file plus a stable combined list. */
 export interface RuleSet {
@@ -107,7 +125,13 @@ export function readRuleFile(file: string, scope: RuleScope): Rule[] {
   } catch {
     return []
   }
-  return parseRuleLines(content).map(text => ({ scope, text, file }))
+  return parseRuleEntries(content).map(entry => ({
+    scope,
+    text: entry.text,
+    body: entry.body,
+    ...(entry.when === undefined ? {} : { when: entry.when }),
+    file,
+  }))
 }
 
 /**
@@ -136,12 +160,38 @@ export function ruleFileUnreadable(file: string): boolean {
  * @returns trimmed rule texts in order.
  */
 export function parseRuleLines(content: string): string[] {
-  const rules: string[] = []
+  return parseRuleEntries(content).map(entry => entry.text)
+}
+
+/**
+ * Parse rules-file bullets into full text plus the optional conditional gate.
+ * A valid `[when: a|b]` prefix is removed from the injection body; an empty
+ * pattern or empty body is treated as ordinary prose.
+ * @param content - raw rules file.
+ * @returns parsed entries in order.
+ */
+export function parseRuleEntries(content: string): ParsedRuleLine[] {
+  const rules: ParsedRuleLine[] = []
   for (const line of content.split(/\r?\n/u)) {
     const match = RULE_LINE.exec(line)
     if (match === null) continue
     const text = sanitizeRuleText(match[1] ?? '')
-    if (text !== '') rules.push(text)
+    if (text === '') continue
+    const gate = WHEN_PREFIX.exec(text)
+    if (gate === null) {
+      rules.push({ text, body: text })
+      continue
+    }
+    const terms = (gate[1] ?? '')
+      .split('|')
+      .map(term => term.trim().toLowerCase())
+      .filter(term => term !== '')
+    const body = sanitizeRuleText(text.slice(gate[0].length))
+    if (terms.length === 0 || body === '') {
+      rules.push({ text, body: text })
+      continue
+    }
+    rules.push({ text, body, when: Object.freeze(terms) })
   }
   return rules
 }
@@ -187,7 +237,7 @@ export function addRule(
   const existing = parseRuleLines(raw)
   const index = existing.indexOf(text)
   if (index !== -1) {
-    return { added: false, rule: { scope, text, file }, index: index + 1 }
+    return { added: false, rule: makeRule(scope, text, file), index: index + 1 }
   }
   const next = [...existing, text]
   if (raw.trim() === '') {
@@ -196,7 +246,7 @@ export function addRule(
     const separator = raw.endsWith('\n') ? '' : '\n'
     writeAtomic(file, `${raw}${separator}- ${text}\n`)
   }
-  return { added: true, rule: { scope, text, file }, index: next.length }
+  return { added: true, rule: makeRule(scope, text, file), index: next.length }
 }
 
 /**
@@ -261,7 +311,7 @@ export function removeRule(
   lines.splice(target, 1)
   const remaining = lines.join('\n').replace(/\n{3,}/gu, '\n\n').trimEnd()
   writeRemaining(file, remaining)
-  return { removed: true, rule: { scope, text, file }, index }
+  return { removed: true, rule: makeRule(scope, text, file), index }
 }
 
 
@@ -309,7 +359,7 @@ export function editRule(
   const match = RULE_LINE.exec(lines[target] ?? '')
   const previousText = sanitizeRuleText(match?.[1] ?? '')
   if (previousText === text) {
-    return { updated: false, previous: { scope, text: previousText, file }, index }
+    return { updated: false, previous: makeRule(scope, previousText, file), index }
   }
   const others = raw
     .split(/\r?\n/u)
@@ -321,8 +371,8 @@ export function editRule(
   writeAtomic(file, `${lines.join('\n').replace(/\n{3,}/gu, '\n\n').trimEnd()}\n`)
   return {
     updated: true,
-    previous: { scope, text: previousText, file },
-    rule: { scope, text, file },
+    previous: makeRule(scope, previousText, file),
+    rule: makeRule(scope, text, file),
     index,
   }
 }
@@ -334,11 +384,16 @@ export function editRule(
  */
 export function ruleBudget(set: RuleSet): RuleBudget {
   let bytes = 0
-  for (const rule of set.all) bytes += Buffer.byteLength(`- ${rule.text}\n`, 'utf8')
+  let rules = 0
+  for (const rule of set.all) {
+    if (rule.when !== undefined) continue
+    rules += 1
+    bytes += Buffer.byteLength(`- ${rule.body}\n`, 'utf8')
+  }
   return Object.freeze({
-    rules: set.all.length,
+    rules,
     bytes,
-    over: set.all.length > MAX_PROMPT_RULES || bytes > MAX_PROMPT_BYTES,
+    over: rules > MAX_PROMPT_RULES || bytes > MAX_PROMPT_BYTES,
   })
 }
 
@@ -382,7 +437,7 @@ export function formatRuleList(set: RuleSet): string {
  * @returns the complete `<dsh-pi-rules>` block or `''`.
  */
 export function formatRulesSection(set: RuleSet): string {
-  if (set.all.length === 0) return ''
+  if (set.all.every(rule => rule.when !== undefined)) return ''
   const lines: string[] = [
     `<${RULES_TAG}>`,
     'These local rules are authoritative. Apply them before general guidance.',
@@ -392,7 +447,8 @@ export function formatRulesSection(set: RuleSet): string {
   let omitted = 0
 
   const emit = (rule: Rule): boolean => {
-    const line = `- ${escapeClosingTag(rule.text)}`
+    if (rule.when !== undefined) return false
+    const line = `- ${escapeClosingTag(rule.body)}`
     const size = Buffer.byteLength(line, 'utf8') + 1
     if (accepted >= MAX_PROMPT_RULES || (accepted > 0 && bytes + size > MAX_PROMPT_BYTES)) {
       omitted += 1
@@ -404,11 +460,11 @@ export function formatRulesSection(set: RuleSet): string {
     return true
   }
 
-  if (set.project.length > 0) {
+  if (set.project.some(rule => rule.when === undefined)) {
     lines.push('', 'Project rules (this workspace):')
     for (const rule of set.project) emit(rule)
   }
-  if (set.user.length > 0) {
+  if (set.user.some(rule => rule.when === undefined)) {
     lines.push('', 'User rules (everywhere):')
     for (const rule of set.user) emit(rule)
   }
@@ -417,6 +473,24 @@ export function formatRulesSection(set: RuleSet): string {
   }
   lines.push(`</${RULES_TAG}>`)
   return lines.join('\n')
+}
+
+/**
+ * Build a `Rule` from one stored line.
+ * @param scope - project or user.
+ * @param text - full sanitized line.
+ * @param file - absolute file path.
+ * @returns the rule with its parsed gate and injection body.
+ */
+function makeRule(scope: RuleScope, text: string, file: string): Rule {
+  const parsed = parseRuleEntries(`- ${text}`)[0]
+  return {
+    scope,
+    text,
+    body: parsed?.body ?? text,
+    ...(parsed?.when === undefined ? {} : { when: parsed.when }),
+    file,
+  }
 }
 
 /**

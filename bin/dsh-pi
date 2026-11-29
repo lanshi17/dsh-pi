@@ -16,6 +16,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -24,7 +25,7 @@ const args = process.argv.slice(2)
 const command = args[0]
 const WINDOWS = process.platform === 'win32'
 
-const USAGE = `dsh-pi — a Pi-styled TUI on DeepSeek Harness.
+const USAGE = `dsh-pi — an oh-my-pi-styled TUI on DeepSeek Harness.
 
 Usage:
   dsh-pi                 launch the dsh-pi profile
@@ -35,6 +36,19 @@ Usage:
 
 Any other argument is passed to the dsh profile app:
   dsh-pi --resume <session>`
+
+/** dsh-TUI's persisted `/theme` choice, when it is a safe theme name. */
+function persistedTheme() {
+  try {
+    const parsed = JSON.parse(readFileSync(join(homedir(), '.dsh-tui', 'theme.json'), 'utf8'))
+    const theme = parsed?.theme
+    return typeof theme === 'string' && /^[a-z][a-z0-9_-]*(?::[a-z][a-z0-9_-]*)?$/u.test(theme)
+      ? theme
+      : undefined
+  } catch {
+    return undefined
+  }
+}
 
 function packageVersion() {
   try {
@@ -64,7 +78,7 @@ function runChecked(commandName, argv, options = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
-/** Install the installed dsh-TUI's Pi brand; a failure is reported by doctor. */
+/** Install the installed dsh-TUI's omp brand; a failure is reported by doctor. */
 function patchBrand() {
   const script = join(ROOT, 'scripts', 'patch-dsh-tui.mjs')
   if (!existsSync(script)) return
@@ -124,14 +138,19 @@ switch (command) {
 }
 
 patchBrand()
+// The `pi` brand maps to omp/omp-paper by default. Passing the persisted
+// `/theme` choice through DSH_TUI_THEME locks that mapping, so an explicit
+// choice survives the next launch instead of being replaced by the brand pair.
+const forcedTheme = process.env.DSH_TUI_THEME
+const theme = forcedTheme !== undefined && forcedTheme !== '' ? forcedTheme : persistedTheme()
 const child = spawn('dsh', ['--profile', 'dsh-pi', ...args], {
   stdio: 'inherit',
   shell: WINDOWS,
   env: {
     ...process.env,
     DSH_TUI_BRAND: process.env.DSH_TUI_BRAND ?? 'pi',
-    DSH_TUI_THEME: process.env.DSH_TUI_THEME ?? 'pi',
     DSH_TUI_NO_LAUNCHPAD: '1',
+    ...(theme === undefined ? {} : { DSH_TUI_THEME: theme }),
   },
 })
 child.on('error', error => {

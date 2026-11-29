@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * Apply the dsh-pi brand to an installed dsh-TUI package.
+ * Apply the dsh-pi / omp brand to an installed dsh-TUI package.
  *
  * dsh-TUI exposes themes and panels, but its launchpad wordmark, splash words,
- * mascot art and bottom version label are compiled into the package. This
- * script adds a `pi` brand to the installed 0.20.x files:
+ * mascot art, footer, terminal title and bottom version label are compiled into
+ * the package. This script adds an `omp`-flavoured `pi` brand named
+ * `DeepSeek Harness` to the installed 0.20.x files:
  *
- *   - PI / AGENT splash words and a Pi tagline;
- *   - a Pi block-art mascot instead of the whale / girl portraits;
- *   - `✦ dsh-pi` header and `dsh-pi v…` bottom label;
- *   - the `pi` / `pi-paper` brand theme pair and brand setting option.
+ *   - the gradient block mark + `DeepSeek Harness` wordmark welcome card;
+ *   - the one-row omp status bar (model · effort, folder, branch, tokens,
+ *     cost, context);
+ *   - a padded full-width user band and the `DeepSeek Harness` terminal title;
+ *   - the `omp` / `omp-paper` brand theme pair and brand setting option
+ *     (`pi` / `pi-paper` stay registered as selectable violet themes).
  *
  * It is idempotent and version-guarded: a different dsh-TUI version is left
  * untouched, and the launcher still starts. Run it after a dsh-TUI update.
@@ -17,7 +20,7 @@
  * Usage: node scripts/patch-dsh-tui.mjs [dsh-tui-package-dir]
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
@@ -55,7 +58,7 @@ if (typeof pkg.version !== 'string' || !pkg.version.startsWith('0.20.')) {
 }
 
 // Stage every edit first: a missing target on a future 0.20.x release must not
-// leave the TUI half-patched (for example a PiArt import without PiArt.js).
+// leave the TUI half-patched (for example a PiHeader import without PiHeader.js).
 const pending = new Map()
 const read = file => pending.get(file) ?? readFileSync(join(packageDir, file), 'utf8')
 const stage = (file, text) => pending.set(file, text)
@@ -71,6 +74,24 @@ const replace = (file, from, to) => {
 const stageGenerated = (file, text) => {
   if (existsSync(join(packageDir, file)) && read(file) === text) return false
   stage(file, text)
+  return true
+}
+/** Apply the first candidate still present; `to` may already be installed. */
+const replaceAny = (file, candidates, to) => {
+  const source = read(file)
+  if (source.includes(to)) return false
+  for (const from of candidates) {
+    if (!source.includes(from)) continue
+    stage(file, source.split(from).join(to))
+    return true
+  }
+  throw new Error(`dsh-pi brand patch: target not found in ${file}: ${to.slice(0, 80)}`)
+}
+/** Remove an earlier patch's text; false when it is already gone. */
+const drop = (file, text) => {
+  const source = read(file)
+  if (!source.includes(text)) return false
+  stage(file, source.split(text).join(''))
   return true
 }
 const PI_EXPAND_ICON = String.raw`children: "\u26F6"`
@@ -93,18 +114,26 @@ try {
   changed += Number(replace('lib/types/branding.js',
     "if (setting === 'claude' || setting === 'deepseek' || setting === 'codex')",
     "if (setting === 'claude' || setting === 'deepseek' || setting === 'codex' || setting === 'pi')"))
-  changed += Number(replace('lib/types/branding.js',
+  changed += Number(replaceAny('lib/types/branding.js', [
     "    codex: Object.freeze({ top: 'CODEX', bottom: 'HARNESS', plain: 'Codex' }),\n});",
-    "    codex: Object.freeze({ top: 'CODEX', bottom: 'HARNESS', plain: 'Codex' }),\n    pi: Object.freeze({ top: 'PI', bottom: 'AGENT', plain: 'Pi Agent' }),\n});"))
-  changed += Number(replace('lib/types/branding.js',
+    "    codex: Object.freeze({ top: 'CODEX', bottom: 'HARNESS', plain: 'Codex' }),\n    pi: Object.freeze({ top: 'PI', bottom: 'AGENT', plain: 'Pi Agent' }),\n});",
+    "    codex: Object.freeze({ top: 'CODEX', bottom: 'HARNESS', plain: 'Codex' }),\n    pi: Object.freeze({ top: 'OMP', bottom: 'AGENT', plain: 'omp' }),\n});",
+  ], "    codex: Object.freeze({ top: 'CODEX', bottom: 'HARNESS', plain: 'Codex' }),\n    pi: Object.freeze({ top: 'DEEPSEEK', bottom: 'HARNESS', plain: 'DeepSeek Harness' }),\n});"))
+  // omp's palette pair is the brand default; `pi`/`pi-paper` remain registered
+  // as selectable violet themes. The second candidate migrates installs
+  // patched before the omp pair existed.
+  changed += Number(replaceAny('lib/types/branding.js', [
     "    codex: CODEX_BRAND_THEMES,\n});",
-    "    codex: CODEX_BRAND_THEMES,\n    pi: Object.freeze({ dark: 'pi', light: 'pi-paper' }),\n});"))
+    "    codex: CODEX_BRAND_THEMES,\n    pi: Object.freeze({ dark: 'pi', light: 'pi-paper' }),\n});",
+  ], "    codex: CODEX_BRAND_THEMES,\n    pi: Object.freeze({ dark: 'omp', light: 'omp-paper' }),\n});"))
   changed += Number(replace('lib/types/branding.js',
     "    claude: Object.freeze({ zh: '创造精彩，守护关键。', en: \"Create what's exciting.\\nMaintain what's essential.\" }),\n});",
     "    claude: Object.freeze({ zh: '创造精彩，守护关键。', en: \"Create what's exciting.\\nMaintain what's essential.\" }),\n    pi: Object.freeze({ zh: '你的 agent，你的终端。', en: 'Your agent, your terminal.' }),\n});"))
-  changed += Number(replace('lib/types/branding.js',
+  changed += Number(replaceAny('lib/types/branding.js', [
     "    { value: 'codex', label: 'Codex (lavender)', descriptions: { zh: 'Codex（薰衣草紫）' } },\n];",
-    "    { value: 'codex', label: 'Codex (lavender)', descriptions: { zh: 'Codex（薰衣草紫）' } },\n    { value: 'pi', label: 'Pi (orange)', descriptions: { zh: 'Pi（橙）' } },\n];"))
+    "    { value: 'codex', label: 'Codex (lavender)', descriptions: { zh: 'Codex（薰衣草紫）' } },\n    { value: 'pi', label: 'Pi (orange)', descriptions: { zh: 'Pi（橙）' } },\n];",
+    "    { value: 'codex', label: 'Codex (lavender)', descriptions: { zh: 'Codex（薰衣草紫）' } },\n    { value: 'pi', label: 'omp (amber)', descriptions: { zh: 'omp（琥珀）' } },\n];",
+  ], "    { value: 'codex', label: 'Codex (lavender)', descriptions: { zh: 'Codex（薰衣草紫）' } },\n    { value: 'pi', label: 'DeepSeek Harness (amber)', descriptions: { zh: 'DeepSeek Harness（琥珀）' } },\n];"))
 
   changed += Number(replace('lib/types/components/shimmer.js',
     "export const LAVENDER_PAPER_FLASH = { r: 122, g: 106, b: 214 }; // #7A6AD6 浅底高光",
@@ -125,9 +154,22 @@ try {
     "    I: ['···██╗····', '···██║····', '···██║····', '···██║····', '···╚═╝····'],",
     "    G: ['·██████╗··', '██╔════╝··', '██║··███╗·', '╚██████╔╝·', '·╚═════╝··'],\n    T: ['████████╗·', '╚══██╔══╝·', '···██║····', '···██║····', '···╚═╝····'],\n    I: ['···██╗····', '···██║····', '···██║····', '···██║····', '···╚═╝····'],"))
 
+  // The compact welcome header replaced the PiArt mascot splash; drop the
+  // generated mascot, its import and its unreachable portrait branch, and skip
+  // the terminal-image probe this profile never draws.
+  changed += Number(drop('lib/types/components/LogoV2.js', "\nimport { PiArt } from './PiArt.js';"))
+  changed += Number(drop('lib/types/components/LogoV2.js', "    const piArt = brand === 'pi';\n"))
+  changed += Number(replaceAny('lib/types/components/LogoV2.js', [
+    'useTerminalImages(portraitMode && !piArt)',
+    'useTerminalImages(portraitMode)',
+  ], "useTerminalImages(portraitMode && brand !== 'pi')"))
+  changed += Number(replaceAny('lib/types/components/LogoV2.js', [
+    'useMaidPortraits(portraitMode && imagesAvailable && !piArt,',
+    'useMaidPortraits(portraitMode && imagesAvailable,',
+  ], "useMaidPortraits(portraitMode && imagesAvailable && brand !== 'pi',"))
   changed += Number(replace('lib/types/components/LogoV2.js',
-    "import { ClaudeGirlArt } from './ClaudeGirl.js';",
-    "import { ClaudeGirlArt } from './ClaudeGirl.js';\nimport { PiArt } from './PiArt.js';"))
+    "(claudeArt ? _jsx(ClaudeGirlArt, { width: WHALE_BOX_WIDTH }) : piArt ? _jsx(PiArt, { width: WHALE_BOX_WIDTH }) : _jsx(WhaleGirlArt, { width: WHALE_BOX_WIDTH }))",
+    "(claudeArt ? _jsx(ClaudeGirlArt, { width: WHALE_BOX_WIDTH }) : _jsx(WhaleGirlArt, { width: WHALE_BOX_WIDTH }))"))
   changed += Number(replace('lib/types/components/LogoV2.js',
     ", PALE, sweep } from './shimmer.js';",
     ", PALE, PI_BRIGHT, PI_FLASH, PI_ORANGE, PI_PALE, PI_PAPER, PI_PAPER_FLASH, PI_PAPER_LIGHT, sweep } from './shimmer.js';"))
@@ -137,19 +179,21 @@ try {
   changed += Number(replace('lib/types/components/LogoV2.js',
     "            : undefined;\n    const brandBase = brandLadder?.base ?? wordmarkRGB;",
     "            : brand === 'pi'\n                ? (brandPaper\n                    ? { base: PI_PAPER, start: PI_PAPER, mid: PI_PAPER_LIGHT, end: PI_ORANGE, flash: PI_PAPER_FLASH }\n                    : { base: PI_ORANGE, start: PI_ORANGE, mid: PI_BRIGHT, end: PI_PALE, flash: PI_FLASH })\n                : undefined;\n    const brandBase = brandLadder?.base ?? wordmarkRGB;"))
-  changed += Number(replace('lib/types/components/LogoV2.js',
-    "    const claudeArt = brand === 'claude';\n    const portraitMode = whaleGirl || brand !== 'deepseek';\n    const imagesAvailable = useTerminalImages(portraitMode);\n    const portraits = useMaidPortraits(portraitMode && imagesAvailable, portraitAssetsOf(brand));",
-    "    const claudeArt = brand === 'claude';\n    const piArt = brand === 'pi';\n    const portraitMode = whaleGirl || brand !== 'deepseek';\n    const imagesAvailable = useTerminalImages(portraitMode && !piArt);\n    const portraits = useMaidPortraits(portraitMode && imagesAvailable && !piArt, portraitAssetsOf(brand));"))
-  changed += Number(replace('lib/types/components/LogoV2.js',
-    "(claudeArt ? _jsx(ClaudeGirlArt, { width: WHALE_BOX_WIDTH }) : _jsx(WhaleGirlArt, { width: WHALE_BOX_WIDTH }))",
-    "(claudeArt ? _jsx(ClaudeGirlArt, { width: WHALE_BOX_WIDTH }) : piArt ? _jsx(PiArt, { width: WHALE_BOX_WIDTH }) : _jsx(WhaleGirlArt, { width: WHALE_BOX_WIDTH }))"))
-  changed += Number(replace('lib/types/components/LogoV2.js', "sweep('✦ dsh-TUI'", "sweep('✦ dsh-pi'"))
-  changed += Number(replace('lib/types/screens/Launchpad.js', "`dsh-tui v${tuiVersion}`", "`dsh-pi v${tuiVersion}`"))
+  changed += Number(replaceAny('lib/types/components/LogoV2.js', [
+    "sweep('✦ dsh-TUI'",
+    "sweep('✦ dsh-pi'",
+  ], "sweep('✦ DeepSeek Harness'"))
+  changed += Number(replaceAny('lib/types/screens/Launchpad.js', [
+    "`dsh-tui v${tuiVersion}`",
+    "`dsh-pi v${tuiVersion}`",
+  ], "`DeepSeek Harness v${tuiVersion}`"))
 
-  // Pi's real header is a compact 4x2 half-block mark, not a giant splash.
-  changed += Number(replace('lib/types/components/LogoV2.js',
-    "import { PiArt } from './PiArt.js';",
-    "import { PiArt } from './PiArt.js';\nimport { PiHeader } from './PiHeader.js';"))
+  // The compact welcome header replaces the giant DEEPSEEK/HARNESS splash for
+  // this profile.
+  changed += Number(replaceAny('lib/types/components/LogoV2.js', [
+    "import { ClaudeGirlArt } from './ClaudeGirl.js';",
+    "import { ClaudeGirlArt } from './ClaudeGirl.js';\nimport { PiArt } from './PiArt.js';",
+  ], "import { ClaudeGirlArt } from './ClaudeGirl.js';\nimport { PiHeader } from './PiHeader.js'"))
   changed += Number(replace('lib/types/components/LogoV2.js',
     "    return (_jsxs(Box, { ref: ref, flexDirection: \"column\", marginTop: 1,",
     "    if (brand === 'pi')\n        return _jsx(PiHeader, { version: VERSION, chrome });\n    return (_jsxs(Box, { ref: ref, flexDirection: \"column\", marginTop: 1,"))
@@ -232,15 +276,6 @@ try {
     '    return (_jsxs("ink-box", { style: { flexDirection: \'column\', width: \'100%\', flexShrink: 0 }, onWheel:',
     '    if (getActiveBrand() === \'pi\')\n        return (_jsxs("ink-box", { style: { flexDirection: \'column\', width: \'100%\', flexShrink: 0, paddingX: 1 }, onWheel: onWheelStep !== undefined ? handleWheel : undefined, children: [rows.map((row, index) => (_jsxs(Box, { flexDirection: "row", width: "100%", onClick: onRowPick ? () => onRowPick(index) : undefined, onMouseEnter: onRowPick ? () => setHoveredRow(index) : undefined, onMouseLeave: onRowPick ? () => setHoveredRow(current => (current === index ? -1 : current)) : undefined, backgroundColor: onRowPick !== undefined && hoveredRow === index ? \'userMessageBackgroundHover\' : undefined, children: [row] }, index))), footer === null || footer === undefined ? null : _jsx(Text, { dimColor: true, wrap: "truncate-end", children: footer })] }));\n    return (_jsxs("ink-box", { style: { flexDirection: \'column\', width: \'100%\', flexShrink: 0 }, onWheel:'))
 
-  // Pi's tool row is a simple padded tool card; the dsh-tui card carries
-  // session-specific hover/diff chrome that Pi does not show.
-  changed += Number(replace('lib/types/components/messages/AssistantToolUseMessage.js',
-    "import { Box, Text, useTerminalSize } from '../../ui.js';",
-    "import { Box, Text, useTerminalSize } from '../../ui.js';\nimport { getActiveBrand } from '../../branding.js';\nimport { PiToolCard } from '../PiToolCard.js';"))
-  changed += Number(replace('lib/types/components/messages/AssistantToolUseMessage.js',
-    "    return (_jsx(Box, { ref: viewportRef, flexDirection: \"row\", justifyContent: \"space-between\", marginTop: marginTopOnTurn ? 1 : 0,",
-    "    if (getActiveBrand() === 'pi')\n        return _jsx(PiToolCard, { tool, marginTopOnTurn });\n    return (_jsx(Box, { ref: viewportRef, flexDirection: \"row\", justifyContent: \"space-between\", marginTop: marginTopOnTurn ? 1 : 0,"))
-
   // Pi's assistant text has no leading black-circle bullet; it is just the
   // markdown block.
   changed += Number(replace('lib/types/components/messages/AssistantTextMessage.js',
@@ -250,8 +285,26 @@ try {
     "export function AssistantTextMessage({ text, marginTopOnTurn, isSelected = false, isExpanded = false, }) {\n    return (_jsx(Box,",
     "export function AssistantTextMessage({ text, marginTopOnTurn, isSelected = false, isExpanded = false, }) {\n    if (getActiveBrand() === 'pi')\n        return _jsx(Box, { marginTop: marginTopOnTurn ? 1 : 0, width: '100%', backgroundColor: isSelected ? 'messageActionsBackground' : isExpanded ? 'userMessageBackgroundHover' : undefined, children: _jsx(Markdown, { children: text }) });\n    return (_jsx(Box,"))
 
-  // Pi renders the user turn as a full-width tinted block without the
-  // dsh-tui `❯` pointer.
+  // The window/tab title carries the brand name instead of dsh-tui's whale.
+  changed += Number(replace('lib/types/components/ChatTitle.js',
+    "import { useTerminalTitle } from '../ink/hooks/use-terminal-title.js';",
+    "import { useTerminalTitle } from '../ink/hooks/use-terminal-title.js';\nimport { getActiveBrand } from '../branding.js';"))
+  changed += Number(replaceAny('lib/types/components/ChatTitle.js', [
+    "useTerminalTitle(`${working ? FRAMES[frame] : '\u2726'} \u{1F40B} ${title}`);",
+    "useTerminalTitle(`${working ? FRAMES[frame] : '\u2726'} ${getActiveBrand() === 'pi' ? '\u03C0' : '\u{1F40B}'} ${title}`);",
+  ], "useTerminalTitle(`${working ? FRAMES[frame] : '\u2726'} ${getActiveBrand() === 'pi' ? 'DeepSeek Harness' : '\u{1F40B}'} ${title}`);"))
+
+  // 0.9.0 replaced every tool card with a minimal custom box. omp's cards are
+  // rich (diffs, folds, file paths), and dsh-TUI's native card already wears
+  // the omp tool surfaces, so drop the override on upgrade.
+  changed += Number(drop('lib/types/components/messages/AssistantToolUseMessage.js',
+    "\nimport { getActiveBrand } from '../../branding.js';"))
+  changed += Number(drop('lib/types/components/messages/AssistantToolUseMessage.js',
+    "\nimport { PiToolCard } from '../PiToolCard.js';"))
+  changed += Number(drop('lib/types/components/messages/AssistantToolUseMessage.js',
+    "    if (getActiveBrand() === 'pi')\n        return _jsx(PiToolCard, { tool, marginTopOnTurn });\n"))
+
+  // The user turn is a full-width tinted band without dsh-tui's `❯` pointer.
   changed += Number(replace('lib/types/components/messages/UserPromptMessage.js',
     "import { POINTER } from '../../terminal-utils/figures.js';",
     "import { POINTER } from '../../terminal-utils/figures.js';\nimport { getActiveBrand } from '../../branding.js';"))
@@ -261,9 +314,12 @@ try {
   changed += Number(replace('lib/types/components/messages/UserPromptMessage.js',
     "    const lines = wrapWidth(text, Math.max(1, columns - prefixWidth - 3));",
     "    const lines = wrapWidth(text, Math.max(1, columns - prefixWidth - (piMode ? 2 : 3)));"))
-  changed += Number(replace('lib/types/components/messages/UserPromptMessage.js',
+  // omp pads the user band one row above and below the text. The second
+  // candidate migrates installs patched before the padding existed.
+  changed += Number(replaceAny('lib/types/components/messages/UserPromptMessage.js', [
     "backgroundColor: isSelected ? 'messageActionsBackground' : undefined, paddingRight: 1,",
-    "backgroundColor: isSelected ? 'messageActionsBackground' : (piMode ? 'userMessageBackground' : undefined), width: piMode ? '100%' : undefined, paddingLeft: piMode ? 1 : 0, paddingRight: 1,"))
+    "backgroundColor: isSelected ? 'messageActionsBackground' : (piMode ? 'userMessageBackground' : undefined), width: piMode ? '100%' : undefined, paddingLeft: piMode ? 1 : 0, paddingRight: 1,",
+  ], "backgroundColor: isSelected ? 'messageActionsBackground' : (piMode ? 'userMessageBackground' : undefined), width: piMode ? '100%' : undefined, paddingY: piMode ? 1 : 0, paddingLeft: piMode ? 1 : 0, paddingRight: 1,"))
   changed += Number(replace('lib/types/components/messages/UserPromptMessage.js',
     'color: "userPromptLabel", bold: true, wrap: "truncate-end"',
     'color: piMode ? "text" : "userPromptLabel", bold: !piMode, wrap: "truncate-end"'))
@@ -280,194 +336,188 @@ try {
     "    return (_jsx(Box, { paddingX: 1, width: columns, flexShrink: 0,",
     "    if (getActiveBrand() === 'pi')\n        return _jsx(PiFooter, { channel });\n    return (_jsx(Box, { paddingX: 1, width: columns, flexShrink: 0,"))
 
-  const artPath = join(packageDir, 'lib/types/components/PiArt.js')
-  if (!existsSync(artPath)) {
-    stage('lib/types/components/PiArt.js', `/**
- * Pi mascot: a block-art pi glyph for the dsh-pi brand.
+  const headerText = `/**
+ * DeepSeek Harness' welcome card in omp's shell: the pink-to-cyan gradient
+ * block mark beside the two-line DeepSeek Harness wordmark, with the
+ * version under it and one rotating tip.
  * Generated by dsh-pi scripts/patch-dsh-tui.mjs.
  */
 import React from 'react';
-import { Box, Text } from '../ui.js';
+import { Box, Text, useTerminalSize } from '../ui.js';
 
-const ART = Object.freeze([
-  '████████████████████████████████████████',
-  '████████████████████████████████████████',
-  '████████████████████████████████████████',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-  '        ████████        ████████        ',
-]);
+const LOGO = ['████████████', '   ██  ██   ', '   ██  ██   ', '   ▒▒  ██   ', '       ██   '];
+const WORDMARK = ['DeepSeek', 'Harness'];
+const STOPS = [[248, 79, 204], [147, 98, 244], [0, 219, 228]];
+const LOGO_WIDTH = 12;
+const WORDMARK_WIDTH = Math.max(...WORDMARK.map(line => line.length));
+const LOCKUP_GAP = 4;
+const TIP_MIN_COLUMNS = 44;
+const TIPS = [
+  'Press ctrl+o for the full startup help; / opens every command.',
+  '/pi manages rules, memory, workflows and the Pi Hub.',
+  'Drop ultrathink in a message for harder multi-step reasoning.',
+  'Start a prompt with ! to run it as bash without leaving the session.',
+  'Press ctrl+x to copy the last assistant message.',
+  '/pi stats opens the live session dashboard.',
+  '/pi rule remembers a working preference for this project.',
+  'Press shift+tab to cycle the reasoning effort.',
+];
+const TIP = TIPS[Math.max(0, new Date().getDate() - 1) % TIPS.length];
 
-export function PiArt({ width = 40 } = {}) {
-  return React.createElement(
-    Box,
-    { width, flexDirection: 'column', alignItems: 'center' },
-    ART.map((line, index) => React.createElement(Text, { key: index, color: 'accent' }, line)),
-  );
+const lerp = (from, to, fraction) => Math.round(from + (to - from) * fraction);
+const hex = channels => '#' + channels
+  .map(value => Math.max(0, Math.min(255, value)).toString(16).padStart(2, '0'))
+  .join('');
+function gradientAt(x, y) {
+  const spanX = Math.max(1, LOGO_WIDTH - 1);
+  const spanY = Math.max(1, LOGO.length - 1);
+  const position = (x / spanX + y / spanY) / 2;
+  const at = position * (STOPS.length - 1);
+  const index = Math.min(STOPS.length - 2, Math.floor(at));
+  const fraction = at - index;
+  const from = STOPS[index];
+  const to = STOPS[index + 1];
+  return hex([0, 1, 2].map(channel => lerp(from[channel], to[channel], fraction)));
 }
-`)
-    changed += 1
-  }
-
-  const logoPath = join(packageDir, 'lib/types/components/PiLogo.js')
-  if (!existsSync(logoPath)) {
-    stage('lib/types/components/PiLogo.js', `/**
- * Pi's 4x2 half-block mark, colors fixed across themes (earendil-works/pi).
- * Generated by dsh-pi scripts/patch-dsh-tui.mjs.
- */
-import React from 'react';
-import { Box, Text } from '../ui.js';
-
-const CORAL = '#e48a7a';
-const BLUE = '#4f8eb3';
-const YELLOW = '#eab65d';
-
-export function PiLogo() {
+function Logo() {
   return React.createElement(
     Box,
     { flexDirection: 'column', flexShrink: 0 },
-    React.createElement(
-      Text,
-      null,
-      React.createElement(Text, { color: CORAL }, '▀▀█'),
-      ' ',
-    ),
-    React.createElement(
-      Text,
-      null,
-      React.createElement(Text, { color: BLUE }, '█▀'),
-      ' ',
-      React.createElement(Text, { color: YELLOW }, '█'),
-    ),
+    LOGO.map((row, y) => React.createElement(
+      Box,
+      { key: y, flexDirection: 'row' },
+      [...row].map((cell, x) => React.createElement(Text, { key: x, color: gradientAt(x, y) }, cell)),
+    )),
   );
 }
-`)
-    changed += 1
-  }
-
-  const headerPath = join(packageDir, 'lib/types/components/PiHeader.js')
-  const headerText = `/**
- * Pi's compact launch header: the 4x2 mark, version and key hints.
- * Generated by dsh-pi scripts/patch-dsh-tui.mjs.
- */
-import React from 'react';
-import { Box, Text } from '../ui.js';
-import { PiLogo } from './PiLogo.js';
-
-const HINTS = 'escape interrupt · ctrl+c/ctrl+d clear/exit · / commands · ! bash · ctrl+o more';
-
-export function PiHeader({ version = '${piVersion}', chrome = 'full' } = {}) {
-  const shown = process.env.DSH_TUI_PI_VERSION ?? version;
-  const mark = React.createElement(
-    Box,
-    { flexDirection: 'row', alignItems: 'flex-start', gap: 1 },
-    React.createElement(PiLogo),
-    React.createElement(
-      Box,
-      { flexDirection: 'column' },
-      React.createElement(Text, { dimColor: true }, 'v' + shown),
-      chrome === 'minimal' ? null : React.createElement(Text, { color: 'subtle', wrap: 'truncate-end' }, HINTS),
-    ),
-  );
-  if (chrome === 'minimal') return mark;
+function Wordmark({ version }) {
   return React.createElement(
     Box,
-    { flexDirection: 'column', marginTop: 0, marginBottom: 1 },
-    mark,
-    React.createElement(Text, { color: 'subtle', wrap: 'truncate-end' }, 'Press ctrl+o to show full startup help and loaded resources.'),
-    React.createElement(
+    { flexDirection: 'column', marginLeft: LOCKUP_GAP, marginTop: 2 },
+    WORDMARK.map((row, y) => React.createElement(Text, { key: y, bold: true, color: 'text' }, row)),
+    React.createElement(Text, { color: 'inactive' }, 'v' + version),
+  );
+}
+
+export function PiHeader({ version = '${piVersion}', chrome = 'full' } = {}) {
+  const { columns } = useTerminalSize();
+  const shown = process.env.DSH_TUI_PI_VERSION ?? version;
+  const room = Math.max(0, columns - 2);
+  const versionWidth = ('v' + shown).length;
+  const hasLockup = room >= LOGO_WIDTH + LOCKUP_GAP + Math.max(WORDMARK_WIDTH, versionWidth);
+  const hasLogo = room >= LOGO_WIDTH;
+  const lockup = hasLockup
+    ? React.createElement(
+        Box,
+        { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', width: '100%' },
+        React.createElement(Logo),
+        React.createElement(Wordmark, { version: shown }),
+      )
+    : hasLogo
+      ? React.createElement(
+          Box,
+          { flexDirection: 'column', alignItems: 'center', width: '100%' },
+          React.createElement(Logo),
+          React.createElement(Text, { color: 'inactive' }, 'v' + shown),
+        )
+      : null;
+  if (chrome === 'minimal') return lockup;
+  return React.createElement(
+    Box,
+    { flexDirection: 'column', marginTop: 1, marginBottom: 1, width: '100%' },
+    lockup,
+    room < TIP_MIN_COLUMNS ? null : React.createElement(
       Box,
-      { marginTop: 1 },
-      React.createElement(Text, { color: 'text' }, 'Pi can explain its own features and look up its docs. Ask it how to use or extend Pi.'),
+      { marginTop: 1, width: '100%', flexDirection: 'column', alignItems: 'center' },
+      React.createElement(Text, { color: 'subtle', italic: true, wrap: 'wrap' }, 'Tip: ' + TIP),
     ),
   );
 }
 `
-  if (!existsSync(headerPath) || readFileSync(headerPath, 'utf8') !== headerText) {
-    stage('lib/types/components/PiHeader.js', headerText)
-    changed += 1
-  }
+  if (stageGenerated('lib/types/components/PiHeader.js', headerText)) changed += 1
 
-  const footerPath = join(packageDir, 'lib/types/components/PiFooter.js')
-  if (!existsSync(footerPath)) {
-    stage('lib/types/components/PiFooter.js', `/**
- * Pi's two-row footer: cwd above, context and model below.
+  const footerText = `/**
+ * omp's status bar: the model and thinking effort on the left, then the
+ * folder, git branch, token total, cost and context occupancy.
  * Generated by dsh-pi scripts/patch-dsh-tui.mjs.
  */
 import React from 'react';
-import { Box, Text } from '../ui.js';
+import { Box, Text, useTerminalSize } from '../ui.js';
 
-const formatPiTokens = count => {
+const SEP = ' > ';
+const PATH_MAX = 34;
+
+const shortCount = count => {
   if (count < 1000) return String(count);
   if (count < 10000) return (count / 1000).toFixed(1) + 'k';
   if (count < 1000000) return Math.round(count / 1000) + 'k';
   if (count < 10000000) return (count / 1000000).toFixed(1) + 'M';
   return Math.round(count / 1000000) + 'M';
 };
+const shortPath = (path, max) => (path.length > max ? '…' + path.slice(-(max - 1)) : path);
+const formatCost = report => {
+  if (report === undefined || report === null || !Number.isFinite(report.amount)) return '';
+  const digits = report.amount < 1 ? 3 : 2;
+  return report.currency === 'USD'
+    ? '$' + report.amount.toFixed(digits)
+    : report.amount.toFixed(digits) + ' ' + report.currency;
+};
 
 export function PiFooter({ channel } = {}) {
-  const cwd = channel?.displayCwd ?? channel?.cwd ?? '';
-  const window = Number(channel?.contextWindow ?? 0);
+  const { columns } = useTerminalSize();
+  const cwd = String(channel?.displayCwd ?? channel?.cwd ?? '');
+  const model = String(channel?.modelDisplay ?? channel?.model ?? 'no-model');
+  const effort = typeof channel?.reasoningEffort === 'string' ? channel.reasoningEffort : '';
+  const branch = typeof channel?.gitBranch === 'string' ? channel.gitBranch : '';
+  const tokens = channel?.tokens ?? {};
+  const total = Number(tokens.input ?? 0) + Number(tokens.output ?? 0);
   const usage = channel?.lastUsage;
   const used = usage === undefined
     ? 0
     : Number(usage.input ?? 0) + Number(usage.cacheRead ?? 0) + Number(usage.cacheWrite ?? 0);
-  const percent = window > 0 ? (used / window * 100).toFixed(1) : '0.0';
-  const context = percent + '%/' + formatPiTokens(window) + ' (auto)';
-  const model = channel?.modelDisplay ?? channel?.model ?? 'no-model';
-  const effort = channel?.reasoningEffort === undefined ? '' : ' • ' + channel.reasoningEffort;
-  const providerName = String(channel?.provider ?? '').replace(/-official$/u, '');
-  const provider = providerName === '' ? '' : '(' + providerName + ') ';
+  const window = Number(channel?.contextWindow ?? 0);
+  const percent = window > 0 ? (used / window) * 100 : 0;
+  const contextTone = percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'text';
+  const cost = formatCost(channel?.costReport);
+  const stats = [total > 0 ? '🪙 ' + shortCount(total) : '', cost].filter(Boolean).join('  ');
+  const showPath = columns >= 60 && cwd !== '';
+  const showBranch = columns >= 80 && branch !== '';
+  const showEffort = columns >= 50 && effort !== '';
+  const pathMax = Math.max(12, Math.min(PATH_MAX, columns - model.length - branch.length - 40));
   return React.createElement(
     Box,
-    { flexDirection: 'column', width: '100%', flexShrink: 0 },
-    React.createElement(Text, { color: 'subtle', wrap: 'truncate-end' }, cwd),
+    { flexDirection: 'row', width: '100%', flexShrink: 0, paddingX: 1, justifyContent: 'space-between' },
     React.createElement(
       Box,
-      { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
-      React.createElement(Text, { color: 'subtle' }, context),
-      React.createElement(Text, { color: 'text', wrap: 'truncate-end' }, provider + model + effort),
+      { flexShrink: 1, marginRight: 2, overflow: 'hidden' },
+      React.createElement(
+        Text,
+        { wrap: 'truncate-end' },
+        React.createElement(Text, { color: 'accent' }, '⬢ ' + model),
+        showEffort ? React.createElement(Text, { color: 'subtle' }, ' · ' + effort) : null,
+        showPath
+          ? React.createElement(Text, { color: 'activity' }, SEP + '📁 ' + shortPath(cwd, pathMax))
+          : null,
+        showBranch ? React.createElement(Text, { color: 'warning' }, SEP + '⑂ ' + branch) : null,
+      ),
+    ),
+    React.createElement(
+      Box,
+      { flexShrink: 0 },
+      React.createElement(
+        Text,
+        { wrap: 'truncate-end' },
+        stats === '' ? null : React.createElement(Text, { color: 'subtle' }, stats + '  '),
+        window > 0
+          ? React.createElement(Text, { color: contextTone }, percent.toFixed(1) + '%/' + shortCount(window))
+          : null,
+        window > 0 ? React.createElement(Text, { color: 'inactive' }, ' (auto)') : null,
+      ),
     ),
   );
 }
-`)
-    changed += 1
-  }
-
-  const toolPath = join(packageDir, 'lib/types/components/PiToolCard.js')
-  if (!existsSync(toolPath)) {
-    stage('lib/types/components/PiToolCard.js', `/**
- * A Pi-style tool card: padded pending/success/error surface with the tool
- * name, one-line args and the rendered output.
- * Generated by dsh-pi scripts/patch-dsh-tui.mjs.
- */
-import React from 'react';
-import { Box, Text } from '../ui.js';
-
-const MAX_RESULT_LINES = 10;
-
-export function PiToolCard({ tool, marginTopOnTurn = false }) {
-  const args = String(tool?.argsText ?? tool?.argsFull ?? '').trim();
-  const result = String(tool?.resultText ?? tool?.resultFull ?? '').trim();
-  const lines = result === '' ? [] : result.split(String.fromCharCode(10)).slice(0, MAX_RESULT_LINES);
-  const state = tool?.status === 'error' ? 'error' : tool?.status === 'running' ? 'warning' : 'success';
-  const mark = state === 'error' ? '✗' : state === 'running' ? '…' : '✓';
-  return React.createElement(
-    Box,
-    { flexDirection: 'column', marginTop: marginTopOnTurn ? 1 : 1, width: '100%', paddingX: 1, backgroundColor: 'toolCardBackground' },
-    React.createElement(Text, { bold: true, color: 'text', wrap: 'truncate-end' }, mark + ' ' + String(tool?.name ?? 'tool')),
-    args === '' ? null : React.createElement(Text, { color: 'subtle', wrap: 'truncate-end' }, args),
-    lines.map((line, index) => React.createElement(Text, { key: index, color: state === 'error' ? 'error' : 'text', wrap: 'truncate-end' }, line)),
-  );
-}
-`)
-    changed += 1
-  }
+`
+  if (stageGenerated('lib/types/components/PiFooter.js', footerText)) changed += 1
 
   const pickerPath = join(packageDir, 'lib/types/components/PiSessionPicker.js')
   if (!existsSync(pickerPath)) {
@@ -513,6 +563,10 @@ export function PiSessionPicker({ columns, rows, sessions, sessionIndex, selecte
     changed += 1
   }
 
+  const staleGenerated = ['PiToolCard.js', 'PiArt.js']
+    .filter(name => existsSync(join(packageDir, 'lib/types/components', name)))
+  if (staleGenerated.length > 0) changed += 1
+
   if (checkOnly) {
     process.stdout.write(changed === 0
       ? `dsh-pi: brand patch already applied (${pkg.version})\n`
@@ -521,6 +575,8 @@ export function PiSessionPicker({ columns, rows, sessions, sessionIndex, selecte
   }
 
   for (const [file, text] of pending) writeFileSync(join(packageDir, file), text)
+  // Delete superseded generated components only after every staged edit landed.
+  for (const name of staleGenerated) unlinkSync(join(packageDir, 'lib/types/components', name))
 
   if (!quiet) {
     process.stdout.write(changed === 0

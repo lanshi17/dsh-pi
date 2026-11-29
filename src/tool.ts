@@ -35,7 +35,8 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
     description:
       'Manage dsh-pi durable rules. action=add appends a rule to the project or user rule file; '
       + 'action=list returns the current rules; action=remove deletes one rule by index; '
-      + 'action=edit replaces one rule by index; action=clear removes every rule from one scope or all scopes.',
+      + 'action=edit replaces one rule by index; action=clear removes every rule from one scope or all scopes. '
+      + 'A rule text starting with [when: term|term] is conditional: it is injected only when the user prompt contains one of the terms.',
     parameters: {
       type: 'object',
       properties: {

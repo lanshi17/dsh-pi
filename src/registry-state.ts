@@ -17,13 +17,14 @@ export interface TuiConfigSnapshot {
   readonly hubPanel: boolean
   readonly commandTree: boolean
   readonly settingsSection: boolean
+  readonly statsScene: boolean
 }
 
 /** What the TUI row currently owns. */
 export interface ContributionState {
   /** The TUI row's effective config; absent before that row activates. */
   readonly config?: TuiConfigSnapshot
-  /** Accepted Pi themes (0–2). */
+  /** Accepted runtime themes (0–6). */
   readonly themes: number
   /** Whether the Pi Hub panel is registered. */
   readonly hub: boolean
@@ -33,6 +34,8 @@ export interface ContributionState {
   readonly settings: number
   /** Whether the `/pi` completion provider is registered. */
   readonly completion: boolean
+  /** Whether the `/pi stats` full-screen scene is registered. */
+  readonly scene: boolean
 }
 
 const EMPTY: ContributionState = Object.freeze({
@@ -41,6 +44,7 @@ const EMPTY: ContributionState = Object.freeze({
   footer: false,
   settings: 0,
   completion: false,
+  scene: false,
 })
 
 let current: ContributionState = EMPTY

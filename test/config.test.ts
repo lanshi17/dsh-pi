@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Config, DEFAULT_PROJECT_RULES, DEFAULT_USER_RULES, resolveConfig } from '../src/config.js'
+import {
+  Config,
+  DEFAULT_PROJECT_COMMANDS,
+  DEFAULT_PROJECT_MEMORY,
+  DEFAULT_PROJECT_RULES,
+  DEFAULT_USER_COMMANDS,
+  DEFAULT_USER_MEMORY,
+  DEFAULT_USER_RULES,
+  resolveConfig,
+} from '../src/config.js'
 import { settingsSections } from '../src/tui/settings.js'
 
 test('schema defaults match the resolved view', () => {
@@ -8,11 +17,17 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.persona, true)
   assert.equal(resolved.rules, true)
   assert.equal(resolved.skills, true)
+  assert.equal(resolved.memory, true)
+  assert.equal(resolved.commands, true)
   assert.equal(resolved.magicKeywords, true)
   assert.equal(resolved.magicKeywordsUltrathink, true)
   assert.equal(resolved.magicKeywordsChillax, true)
   assert.equal(resolved.projectRulesPath, DEFAULT_PROJECT_RULES)
   assert.equal(resolved.userRulesPath, DEFAULT_USER_RULES)
+  assert.equal(resolved.projectMemoryPath, DEFAULT_PROJECT_MEMORY)
+  assert.equal(resolved.userMemoryPath, DEFAULT_USER_MEMORY)
+  assert.equal(resolved.projectCommandsDir, DEFAULT_PROJECT_COMMANDS)
+  assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
 })
 

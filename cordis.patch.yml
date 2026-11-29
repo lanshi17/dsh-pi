@@ -1,4 +1,4 @@
-# dsh-pi bundle patch: a Pi-styled TUI on top of dsh-TUI.
+# dsh-pi bundle patch: an oh-my-pi-styled TUI on top of dsh-TUI.
 #
 # The host row loads in every DSH profile (persona, rules, skills, magic
 # keywords, /pi, pi_rule). The TUI row injects the dsh-TUI services it requires,
@@ -31,3 +31,4 @@
         hubPanel: true
         settingsSection: true
         commandTree: true
+        statsScene: true

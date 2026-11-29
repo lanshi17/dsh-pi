@@ -41,9 +41,30 @@ export interface SkillRegistrationLike {
   readonly source: string
 }
 
+/** One invocation-neutral skill row from `ctx.skills.list()`. */
+export interface SkillSummaryLike {
+  readonly name: string
+  readonly description: string
+  readonly provider?: string
+  readonly source?: string
+  readonly path?: string
+  readonly invocation?: {
+    readonly modelInvocable?: boolean
+    readonly userInvocable?: boolean
+  }
+}
+
+/** Lookup options for the skill catalog. */
+export interface SkillViewOptionsLike {
+  readonly cwd?: string
+  readonly scope?: unknown
+}
+
 /** `ctx.skills` surface used by dsh-pi. */
 export interface SkillsLike {
   register(skill: SkillRegistrationLike): () => void
+  /** Optional catalog read; older hosts expose only `register`. */
+  list?(options?: SkillViewOptionsLike): Promise<readonly SkillSummaryLike[]>
 }
 
 /** One slash-command result. */
@@ -55,8 +76,12 @@ export type CommandResultLike =
 export interface CommandInvocationLike {
   readonly agent?: {
     readonly session?: {
+      /** Stable Session identity used to scope subagent tree operations. */
+      readonly id?: string
       readonly header?: { readonly cwd?: string }
     }
+    /** Queue one ordinary follow-up turn on the calling agent. */
+    followup?(message: unknown): void
   }
   readonly rawInput: string
   readonly signal: AbortSignal
@@ -74,6 +99,32 @@ export interface CommandDefinitionLike {
 /** `ctx.commands` surface used by dsh-pi. */
 export interface CommandsLike {
   register(definition: CommandDefinitionLike): () => void
+}
+
+/** One recursive subagent catalog row, as far as the command needs. */
+export interface SubagentDescendantLike {
+  readonly kind: string
+  readonly id: string
+  readonly activity: string
+  readonly mode: string
+  readonly label?: string
+  readonly name?: string
+  readonly depth: number
+  readonly path?: string
+  readonly hasChildren: boolean
+}
+
+/** `ctx.subagents` surface used by the human agent controls. */
+export interface SubagentsLike {
+  listDescendants(rootSessionId: string, signal?: AbortSignal): Promise<readonly SubagentDescendantLike[]>
+  resolveName(caller: unknown, name: string, signal: AbortSignal): Promise<string>
+  sendMessage(
+    sender: unknown,
+    targetId: string,
+    content: readonly { readonly type: 'text'; readonly text: string }[],
+    options: { readonly signal: AbortSignal },
+  ): Promise<string>
+  interrupt(targetSessionId: string, authority: { readonly kind: 'ancestor'; readonly agent: unknown }): void
 }
 
 /** One text block rendered as a tool result. */
@@ -322,4 +373,112 @@ export interface CommandTreeProviderLike {
 /** `ctx.tuiCommandTrees` surface used by dsh-pi. */
 export interface CommandTreesServiceLike {
   register(provider: CommandTreeProviderLike): () => void
+}
+
+/** Narrow session view a plugin scene reads. Every field is optional so a
+ *  host revising the channel shape degrades to missing rows, not a crash. */
+export interface SceneChannelLike {
+  readonly version: number
+  subscribe(listener: () => void): () => void
+  readonly cwd?: string
+  readonly displayCwd?: string
+  readonly workingDirectory?: string
+  readonly gitBranch?: string
+  readonly working?: boolean
+  readonly modelDisplay?: string
+  readonly reasoningEffort?: string
+  readonly tokens?: {
+    readonly input?: number
+    readonly output?: number
+    readonly cacheRead?: number
+    readonly cacheWrite?: number
+  }
+  readonly contextOccupancy?: {
+    readonly usedTokens?: number
+    readonly contextWindow?: number
+  }
+  readonly activeToolCount?: number
+  readonly tps?: number
+  readonly subagents?: readonly { readonly status?: string }[]
+  readonly backgroundJobs?: readonly { readonly status?: string }[]
+  readonly goal?: {
+    readonly objective?: string
+    readonly phase?: string
+    readonly roundsStarted?: number
+    readonly maxGoalRounds?: number
+    readonly budget?: {
+      readonly tokensUsed?: number
+      readonly tokenBudget?: number | null
+      readonly timeUsedSeconds?: number
+    }
+  }
+  readonly mode?: {
+    readonly id?: string
+    readonly label?: string
+    readonly plan?: boolean
+    readonly sandbox?: string
+    readonly approval?: string
+  }
+  readonly compaction?: {
+    readonly phase?: string
+    readonly outputChars?: number
+    readonly startedAt?: number
+  }
+  readonly contextBreakdown?: {
+    readonly systemTokens?: number
+    readonly toolsTokens?: number
+    readonly messageTokens?: number
+  }
+  readonly todos?: readonly { readonly content?: string; readonly status?: string }[]
+  readonly lastUsage?: {
+    readonly input: number
+    readonly output: number
+    readonly cacheRead: number
+    readonly cacheWrite: number
+    readonly at: number
+  }
+  readonly costReport?: {
+    readonly currency: string
+    readonly amount: number
+    readonly source: string
+  }
+  readonly turnOutcome?: string
+  readonly turnUsage?: {
+    readonly input: number
+    readonly output: number
+    readonly cacheRead: number
+    readonly cacheWrite: number
+    readonly retries?: number
+    readonly durationMs?: number
+    readonly model?: string
+  }
+}
+
+/** Renderer pieces a scene uses. */
+export interface SceneUiLike {
+  readonly Box: ReactNamespace.ComponentType<Record<string, unknown>>
+  readonly Text: ReactNamespace.ComponentType<Record<string, unknown>>
+  readonly useInput: (handler: (input: string, key: Record<string, boolean>) => void) => void
+  readonly useTerminalSize?: () => { readonly columns: number; readonly rows: number }
+}
+
+/** Props every dsh-TUI scene receives. */
+export interface ScenePropsLike {
+  readonly React: typeof ReactNamespace
+  readonly ui: SceneUiLike
+  readonly channel: SceneChannelLike
+  close(): void
+}
+
+/** Full-screen scene descriptor accepted by `ctx.tuiScenes.register()`. */
+export interface SceneDescriptorLike {
+  readonly id: string
+  readonly title?: string
+  component: ReactNamespace.ComponentType<ScenePropsLike>
+}
+
+/** `ctx.tuiScenes` surface used by dsh-pi. */
+export interface ScenesServiceLike {
+  register(descriptor: SceneDescriptorLike): () => void
+  open(id: string): boolean
 }

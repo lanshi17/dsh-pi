@@ -10,6 +10,12 @@ import z from '@deepseek-ai/schemastery'
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = '.dsh-pi/rules.md'
 export const DEFAULT_USER_RULES = '~/.dsh-pi/rules.md'
+/** Where dsh-pi stores the default memory files. */
+export const DEFAULT_PROJECT_MEMORY = '.dsh-pi/memory.jsonl'
+export const DEFAULT_USER_MEMORY = '~/.dsh-pi/memory.jsonl'
+/** Where dsh-pi looks for prompt-command Markdown files. */
+export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
+export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 
 /** Raw plugin config as accepted from a Cordis row. */
 export interface Config {
@@ -21,6 +27,10 @@ export interface Config {
   rules?: boolean
   /** Register the bundled oh-my-pi skills. */
   skills?: boolean
+  /** Inject agent-curated project and user memory into the system prompt. */
+  memory?: boolean
+  /** Register Markdown prompt commands from the project and user command dirs. */
+  commands?: boolean
   /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
   magicKeywords?: boolean
   /** Recognize `ultrathink` in a user prompt. */
@@ -31,7 +41,9 @@ export interface Config {
   magicKeywordsOrchestrate?: boolean
   /** Recognize `workflowz` when the workflow tool is available. */
   magicKeywordsWorkflowz?: boolean
-  /** Register the `pi` and `pi-paper` runtime themes with dsh-TUI. */
+  /** Recognize `jevify` when batch-classification tooling is available. */
+  magicKeywordsJevify?: boolean
+  /** Register the `omp`/`omp-paper` (default) and `pi`/`pi-paper` runtime themes with dsh-TUI. */
   theme?: boolean
   /** Show the `π` footer field. */
   statusField?: boolean
@@ -41,10 +53,20 @@ export interface Config {
   commandTree?: boolean
   /** Register the `dsh-pi` page in `/settings`. */
   settingsSection?: boolean
+  /** Register the full-screen Pi session stats scene. */
+  statsScene?: boolean
   /** Project rules file, relative to the session directory. */
   projectRulesPath?: string
   /** User rules file; a leading `~` expands to the home directory. */
   userRulesPath?: string
+  /** Project memory file, relative to the session directory. */
+  projectMemoryPath?: string
+  /** User memory file; a leading `~` expands to the home directory. */
+  userMemoryPath?: string
+  /** Project prompt-command directory, relative to the boot directory. */
+  projectCommandsDir?: string
+  /** User prompt-command directory; a leading `~` expands to the home directory. */
+  userCommandsDir?: string
 }
 
 /** Fully resolved config; all defaults applied. */
@@ -53,18 +75,26 @@ export interface ResolvedConfig {
   readonly personaText: string
   readonly rules: boolean
   readonly skills: boolean
+  readonly memory: boolean
+  readonly commands: boolean
   readonly magicKeywords: boolean
   readonly magicKeywordsUltrathink: boolean
   readonly magicKeywordsChillax: boolean
   readonly magicKeywordsOrchestrate: boolean
   readonly magicKeywordsWorkflowz: boolean
+  readonly magicKeywordsJevify: boolean
   readonly theme: boolean
   readonly statusField: boolean
   readonly hubPanel: boolean
   readonly commandTree: boolean
   readonly settingsSection: boolean
+  readonly statsScene: boolean
   readonly projectRulesPath: string
   readonly userRulesPath: string
+  readonly projectMemoryPath: string
+  readonly userMemoryPath: string
+  readonly projectCommandsDir: string
+  readonly userCommandsDir: string
 }
 
 /**
@@ -86,18 +116,26 @@ export const Config: Schemastery<Config> = z.object({
   personaText: z.string().default('').volatile(),
   rules: z.boolean().default(true).volatile(),
   skills: z.boolean().default(true).volatile(),
+  memory: z.boolean().default(true).volatile(),
+  commands: z.boolean().default(true).volatile(),
   magicKeywords: z.boolean().default(true).volatile(),
   magicKeywordsUltrathink: z.boolean().default(true).volatile(),
   magicKeywordsChillax: z.boolean().default(true).volatile(),
   magicKeywordsOrchestrate: z.boolean().default(true).volatile(),
   magicKeywordsWorkflowz: z.boolean().default(true).volatile(),
+  magicKeywordsJevify: z.boolean().default(true).volatile(),
   theme: z.boolean().default(true).volatile(),
   statusField: z.boolean().default(true).volatile(),
   hubPanel: z.boolean().default(true).volatile(),
   commandTree: z.boolean().default(true).volatile(),
   settingsSection: z.boolean().default(true),
+  statsScene: z.boolean().default(true).volatile(),
   projectRulesPath: z.string().default(DEFAULT_PROJECT_RULES).volatile(),
   userRulesPath: z.string().default(DEFAULT_USER_RULES).volatile(),
+  projectMemoryPath: z.string().default(DEFAULT_PROJECT_MEMORY).volatile(),
+  userMemoryPath: z.string().default(DEFAULT_USER_MEMORY).volatile(),
+  projectCommandsDir: z.string().default(DEFAULT_PROJECT_COMMANDS).volatile(),
+  userCommandsDir: z.string().default(DEFAULT_USER_COMMANDS).volatile(),
 }) as unknown as Schemastery<Config>
 
 /**
@@ -135,6 +173,12 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     get skills() {
       return bool('skills', true)
     },
+    get memory() {
+      return bool('memory', true)
+    },
+    get commands() {
+      return bool('commands', true)
+    },
     get magicKeywords() {
       return bool('magicKeywords', true)
     },
@@ -149,6 +193,9 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get magicKeywordsWorkflowz() {
       return bool('magicKeywordsWorkflowz', true)
+    },
+    get magicKeywordsJevify() {
+      return bool('magicKeywordsJevify', true)
     },
     get theme() {
       return bool('theme', true)
@@ -165,11 +212,26 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     get settingsSection() {
       return bool('settingsSection', true)
     },
+    get statsScene() {
+      return bool('statsScene', true)
+    },
     get projectRulesPath() {
       return path('projectRulesPath', DEFAULT_PROJECT_RULES)
     },
     get userRulesPath() {
       return path('userRulesPath', DEFAULT_USER_RULES)
+    },
+    get projectMemoryPath() {
+      return path('projectMemoryPath', DEFAULT_PROJECT_MEMORY)
+    },
+    get userMemoryPath() {
+      return path('userMemoryPath', DEFAULT_USER_MEMORY)
+    },
+    get projectCommandsDir() {
+      return path('projectCommandsDir', DEFAULT_PROJECT_COMMANDS)
+    },
+    get userCommandsDir() {
+      return path('userCommandsDir', DEFAULT_USER_COMMANDS)
     },
   })
 }

@@ -21,12 +21,15 @@ export interface StatusFieldHandle {
  * @param service - `ctx.tuiStatus`.
  * @param countRules - reads the current total rule count.
  * @param openHub - opens the Pi Hub when the field is clicked.
+ * @param countMemory - reads the current memory entry count; omitted by
+ *   older callers.
  * @returns the live handle, or undefined when the host refuses the field.
  */
 export function registerStatusField(
   service: StatusServiceLike,
   countRules: () => number,
   openHub: () => boolean,
+  countMemory?: () => number,
 ): StatusFieldHandle | undefined {
   let disposer: (() => void) | undefined
   let disposed = false
@@ -34,10 +37,12 @@ export function registerStatusField(
   const apply = (): boolean => {
     if (disposed) return false
     const count = safeCount(countRules)
+    const memories = countMemory === undefined ? 0 : safeCount(countMemory)
     const text = count === 0 ? 'π' : `π ${String(count)}`
-    const detail = count === 0
-      ? 'dsh-pi · no rules · /pi rule <text>'
-      : `dsh-pi · ${String(count)} rule${count === 1 ? '' : 's'} · /pi rules`
+    const rulesDetail = count === 0
+      ? 'DeepSeek Harness · no rules · /pi rule <text>'
+      : `DeepSeek Harness · ${String(count)} rule${count === 1 ? '' : 's'} · /pi rules`
+    const detail = memories === 0 ? rulesDetail : `${rulesDetail} · ${String(memories)} memor${memories === 1 ? 'y' : 'ies'}`
     try {
       const next = service.setField(STATUS_KEY, text, {
         slot: 'left-tail',

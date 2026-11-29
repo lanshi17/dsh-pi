@@ -1,6 +1,6 @@
 {
   "name": "dsh-pi",
-  "version": "0.2.0",
+  "version": "0.10.0",
   "description": "An oh-my-pi flavoured TUI, persona, durable rules and pi_rule tool for DeepSeek Harness, built on dsh-TUI.",
   "keywords": [
     "dsh",
@@ -23,6 +23,7 @@
     "scripts",
     "cordis.patch.yml",
     "dsh-plugin.json",
+    "docs",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -38,11 +39,12 @@
     "test": "node --import tsx --test test/*.test.ts",
     "check:manifest": "node scripts/check-manifest.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "check": "pnpm run typecheck && pnpm run typecheck:test && pnpm run check:manifest && pnpm run test",
+    "check": "pnpm run build && pnpm run typecheck:test && pnpm run check:manifest && pnpm run check:package && pnpm run test",
     "pack:dry": "npm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
-    "postinstall": "node scripts/patch-dsh-tui.mjs"
+    "postinstall": "node scripts/patch-dsh-tui.mjs",
+    "check:package": "node scripts/check-package.mjs"
   },
   "license": "MIT",
   "author": "lanshi17",
@@ -87,5 +89,6 @@
   },
   "bin": {
     "dsh-pi": "./bin/dsh-pi"
-  }
+  },
+  "packageManager": "pnpm@11.7.0"
 }

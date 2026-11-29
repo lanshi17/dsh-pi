@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { PanelSnapshotLike } from '../src/contracts.js'
 import {
+  activitySummary,
   buildHubLines,
   clampOffset,
   compactHubLabel,
@@ -50,8 +51,50 @@ test('Hub lines include the header, attention, agents, jobs and footer', () => {
   assert.match(text, /Jobs \(2\)/u)
   assert.match(text, /● bg-1 bun test · 70% · 1m/u)
   assert.match(text, /✓ bg-2 lint · 10s/u)
-  assert.match(text, /rules 3 · \/pi rules · \/pi help/u)
+  assert.match(text, /rules 3 · \/agents · \/pi help/u)
   assert.ok(buildHubLines(snapshot(), NOW, 80, () => 3).some(line => line.divider === true))
+})
+
+test('Hub surfaces the live activity line', () => {
+  const withActivity = {
+    ...snapshot(),
+    activity: {
+      phase: 'tool',
+      line: '⏵ read src/index.ts',
+      label: 'read',
+      detail: 'src/index.ts',
+      phrase: 'reading',
+      toolCount: 4,
+      live: true,
+      phaseStartedAt: NOW - 2_000,
+      turnStartedAt: NOW - 9_000,
+      updatedAt: NOW,
+      lang: 'en',
+    },
+  }
+  const lines = buildHubLines(withActivity, NOW, 80, () => 0)
+  const activity = lines.find(line => line.text.includes('read src/index.ts'))
+  assert.ok(activity)
+  assert.equal(activity?.tone, 'accent')
+  assert.match(activity?.text ?? '', /4 tools/u)
+})
+
+test('activitySummary derives a line and ignores idle or empty projections', () => {
+  assert.equal(activitySummary(undefined), undefined)
+  assert.equal(activitySummary({ phase: 'idle', line: 'ignored' }), undefined)
+  assert.equal(activitySummary({ phase: 'thinking' }), undefined)
+  const derived = activitySummary({ phase: 'thinking', label: 'grep', detail: 'panic' })
+  assert.deepEqual(derived, { text: 'grep · panic', tone: 'warning' })
+  const phrase = activitySummary({ phase: 'done', phrase: 'settled', toolCount: 1 })
+  assert.deepEqual(phrase, { text: 'settled · 1 tool', tone: 'success' })
+  assert.equal(activitySummary({ phase: 'tool', toolCount: -3 }), undefined)
+})
+
+test('Hub reports the memory count next to rules when the caller provides one', () => {
+  const text = buildHubLines(snapshot(), NOW, 80, () => 3, () => 2).map(line => line.text).join('\n')
+  assert.match(text, /rules 3 · memory 2 · \/agents · \/pi help/u)
+  const withoutMemory = buildHubLines(snapshot(), NOW, 80, () => 3).map(line => line.text).join('\n')
+  assert.match(withoutMemory, /rules 3 · \/agents · \/pi help/u)
 })
 
 test('Hub handles an empty session and compact labels', () => {

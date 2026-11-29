@@ -130,6 +130,9 @@ else record('FAIL', 'build', 'missing lib/types/index.js; run: pnpm build')
 const userRules = join(homedir(), '.dsh-pi', 'rules.md')
 record(existsSync(userRules) ? 'PASS' : 'INFO', 'user rules', existsSync(userRules) ? userRules : `${userRules} (none yet)`)
 
+const userMemory = join(homedir(), '.dsh-pi', 'memory.jsonl')
+record(existsSync(userMemory) ? 'PASS' : 'INFO', 'user memory', existsSync(userMemory) ? userMemory : `${userMemory} (none yet)`)
+
 const summary = failures === 0
   ? warnings === 0 ? 'All checks passed.' : `Passed with ${String(warnings)} warning${warnings === 1 ? '' : 's'}.`
   : `${String(failures)} failure${failures === 1 ? '' : 's'}, ${String(warnings)} warning${warnings === 1 ? '' : 's'}.`

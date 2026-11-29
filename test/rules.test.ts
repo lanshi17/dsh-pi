@@ -13,6 +13,7 @@ import {
   MAX_PROMPT_BYTES,
   MAX_PROMPT_RULES,
   loadRules,
+  parseRuleEntries,
   parseRuleLines,
   ruleBudget,
   ruleFileUnreadable,
@@ -225,4 +226,41 @@ test('ruleFileUnreadable distinguishes missing, readable, and unreadable paths',
   const directory = join(root, 'as-directory.md')
   mkdirSync(directory)
   assert.equal(ruleFileUnreadable(directory), true)
+})
+
+test('conditional rules are parsed but stay out of the always-on section', t => {
+  const { root, config, cleanup } = fixture()
+  t.after(cleanup)
+  writeFileSync(join(root, 'project-rules.md'), [
+    '# rules',
+    '',
+    '- [when: deploy|release] Run the release checklist first.',
+    '- Always run the focused test.',
+    '- [when: ] not a valid gate',
+  ].join('\n'), 'utf8')
+
+  const entries = parseRuleEntries('- [when: deploy|release] Run the release checklist first.')
+  assert.deepEqual(entries, [{
+    text: '[when: deploy|release] Run the release checklist first.',
+    body: 'Run the release checklist first.',
+    when: ['deploy', 'release'],
+  }])
+  assert.deepEqual(parseRuleLines('- [when: ] not a valid gate'), ['[when: ] not a valid gate'])
+
+  const set = loadRules(config, root)
+  assert.equal(set.project.length, 3)
+  assert.deepEqual(set.project[0]?.when, ['deploy', 'release'])
+  assert.equal(set.project[0]?.body, 'Run the release checklist first.')
+  assert.equal(set.project[2]?.when, undefined)
+  const section = formatRulesSection(set)
+  assert.match(section, /Always run the focused test/u)
+  assert.match(section, /not a valid gate/u)
+  assert.doesNotMatch(section, /release checklist/u)
+  assert.equal(ruleBudget(set).rules, 2)
+  assert.match(formatRuleList(set), /\[when: deploy\|release\] Run the release checklist/u)
+
+  writeFileSync(join(root, 'project-rules.md'), '- [when: deploy] Deploy only.\n', 'utf8')
+  const conditionalOnly = loadRules(config, root)
+  assert.equal(formatRulesSection(conditionalOnly), '')
+  assert.equal(ruleBudget(conditionalOnly).rules, 0)
 })

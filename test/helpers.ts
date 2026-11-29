@@ -35,6 +35,8 @@ export interface FakeContext {
   readonly injected: string[]
   /** Registered event listeners, keyed by event name. */
   readonly listeners: Map<string, Set<(...args: unknown[]) => unknown>>
+  /** Deliver one event to the listeners registered for it. */
+  emit(event: string, ...args: unknown[]): void
   disposeAll(): void
 }
 
@@ -104,6 +106,9 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     effects,
     injected,
     listeners,
+    emit(event: string, ...args: unknown[]): void {
+      for (const listener of listeners.get(event) ?? []) listener(...args)
+    },
     disposeAll() {
       for (const dispose of [...effects].reverse()) {
         try {

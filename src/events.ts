@@ -43,8 +43,17 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/rules-changed'(): void
     /** A `/pi` command wants the Pi Hub panel opened. */
     'dsh-pi/open-hub'(): void
+    /** A `/pi stats` command wants the Pi session scene opened. */
+    'dsh-pi/open-stats'(): void
     /** The session directory a command ran in; the counter reads that rule set. */
     'dsh-pi/cwd'(cwd: string): void
+    /**
+     * A Session was created. dsh-pi loads its Markdown prompt commands from
+     * that Session's directory once, so the command set follows the workspace.
+     */
+    'agent/created'(payload: { readonly agent?: unknown }): void
+    /** The merged skill catalog changed; `/pi skills` should re-read it. */
+    'skills/change'(): void
     /**
      * Append hidden, user-attributed context to the step about to be taken.
      * The dsh-pi listener appends magic-keyword notices after `next()`.

@@ -4,7 +4,7 @@
  * That row declares `inject` for the dsh-TUI services it uses, so it activates
  * only after the dsh-TUI host is mounted and its registrations come from a live
  * activation the host trusts. On a headless/Web profile the row stays pending;
- * the host row still injects persona, rules, skills and keyword notices.
+ * the host row still injects persona, rules, memory, skills and keyword notices.
  *
  * @module dsh-pi/tui
  */
@@ -15,17 +15,21 @@ import type {
   CommandTreesServiceLike,
   LoggerLike,
   PanelsServiceLike,
+  ScenesServiceLike,
   SettingsSectionsServiceLike,
   StatusServiceLike,
   ThemeServiceLike,
 } from '../contracts.js'
 import '../events.js'
 import { resetContributionState, setContributionState } from '../registry-state.js'
+import { loadMemory } from '../memory.js'
 import { loadRules } from '../rules.js'
+import { createCountReader } from './counts.js'
 import { whenService } from '../services.js'
 import { registerPiCommandTree } from './command-tree.js'
 import { registerHubPanel, type HubPanelHandle } from './panel.js'
 import { registerSettingsSections } from './settings.js'
+import { registerStatsScene, type StatsSceneHandle } from './stats.js'
 import { registerStatusField, type StatusFieldHandle } from './status.js'
 import { registerThemes } from './theme.js'
 
@@ -45,21 +49,36 @@ export function registerTuiContributions(ctx: Context, config: ResolvedConfig, l
       hubPanel: config.hubPanel,
       commandTree: config.commandTree,
       settingsSection: config.settingsSection,
+      statsScene: config.statsScene,
     },
   })
   let hub: HubPanelHandle | undefined
   let status: StatusFieldHandle | undefined
+  let stats: StatsSceneHandle | undefined
   let currentCwd = process.cwd()
-  const countRules = (): number => loadRules(config, currentCwd).all.length
+  const counts = createCountReader({
+    cwd: () => currentCwd,
+    loadRules: cwd => loadRules(config, cwd).all.length,
+    loadMemory: cwd => loadMemory(config, cwd).all.length,
+  })
+  const countRules = (): number => counts.countRules()
+  const countMemory = (): number => counts.countMemory()
 
   ctx.on('dsh-pi/rules-changed', () => {
+    counts.invalidate()
     status?.refresh()
   })
   ctx.on('dsh-pi/open-hub', () => {
     hub?.open()
   })
+  ctx.on('dsh-pi/open-stats', () => {
+    stats?.open()
+  })
   ctx.on('dsh-pi/cwd', (cwd: unknown) => {
-    if (typeof cwd === 'string' && cwd.trim() !== '') currentCwd = cwd
+    if (typeof cwd === 'string' && cwd.trim() !== '') {
+      currentCwd = cwd
+      counts.invalidate()
+    }
   })
 
   if (config.theme) {
@@ -76,7 +95,7 @@ export function registerTuiContributions(ctx: Context, config: ResolvedConfig, l
 
   if (config.hubPanel) {
     whenService<PanelsServiceLike>(ctx, 'tuiPanels', service => {
-      hub = registerHubPanel(service, { countRules }, logger)
+      hub = registerHubPanel(service, { countRules, countMemory }, logger)
       setContributionState({ hub: hub !== undefined })
       if (hub === undefined) {
         logger.warn?.('dsh-pi: the Pi Hub panel was refused by the host')
@@ -92,7 +111,7 @@ export function registerTuiContributions(ctx: Context, config: ResolvedConfig, l
 
   if (config.statusField) {
     whenService<StatusServiceLike>(ctx, 'tuiStatus', service => {
-      status = registerStatusField(service, countRules, () => hub?.open() ?? false)
+      status = registerStatusField(service, countRules, () => hub?.open() ?? false, countMemory)
       setContributionState({ footer: status !== undefined })
       if (status === undefined) {
         logger.warn?.('dsh-pi: the footer field was refused by the host')
@@ -103,6 +122,22 @@ export function registerTuiContributions(ctx: Context, config: ResolvedConfig, l
         status = undefined
         setContributionState({ footer: false })
       }, 'dsh-pi footer field')
+    })
+  }
+
+  if (config.statsScene) {
+    whenService<ScenesServiceLike>(ctx, 'tuiScenes', service => {
+      stats = registerStatsScene(service, logger)
+      setContributionState({ scene: stats !== undefined })
+      if (stats === undefined) {
+        logger.warn?.('dsh-pi: the Pi stats scene was refused by the host')
+        return
+      }
+      ctx.effect(() => () => {
+        stats?.dispose()
+        stats = undefined
+        setContributionState({ scene: false })
+      }, 'dsh-pi stats scene')
     })
   }
 

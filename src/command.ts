@@ -25,12 +25,30 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type {
   CommandDefinitionLike,
+  SkillSummaryLike,
   CommandInvocationLike,
   CommandResultLike,
   CommandsLike,
   LoggerLike,
 } from './contracts.js'
 import { keywordAvailability } from './magic-keywords.js'
+import {
+  addMemory,
+  clearMemory,
+  editMemory,
+  formatMemoryList,
+  loadMemory,
+  MAX_MEMORY_LENGTH,
+  MAX_PROMPT_ENTRIES as MEMORY_PROMPT_ENTRIES,
+  MAX_PROMPT_BYTES as MEMORY_PROMPT_BYTES,
+  exportMemoryToFile,
+  importMemoryFromFile,
+  memoryBudget,
+  memoryFileUnreadable,
+  memoryFilePath,
+  removeMemory,
+  type MemoryScope,
+} from './memory.js'
 import type { ProfileProbe } from './profile.js'
 import { contributionState } from './registry-state.js'
 import { findPackageFile } from './package-files.js'
@@ -52,6 +70,7 @@ import {
 import { getService } from './services.js'
 import { BUNDLED_SKILLS } from './skills.js'
 import { pluginVersion } from './version.js'
+import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
 
 /** Slash-command name. */
 export const COMMAND_NAME = 'pi'
@@ -63,6 +82,7 @@ export interface TuiProbe {
   readonly footer: boolean
   readonly settings: boolean
   readonly completions: boolean
+  readonly scenes: boolean
 }
 
 /** Dependencies the command closes over. */
@@ -73,6 +93,8 @@ export interface PiCommandOptions {
   readonly refreshStatus?: () => void
   /** Open the Pi Hub panel when the host provides one. */
   readonly openHub?: () => boolean
+  /** Open the Pi session stats scene when the host provides one. */
+  readonly openStats?: () => boolean
   /** Track the session directory for the footer counter. */
   readonly setCwd?: (cwd: string) => void
   /** Read the live TUI services for `/pi doctor`. */
@@ -83,6 +105,10 @@ export interface PiCommandOptions {
   readonly probeProfile?: () => ProfileProbe | undefined
   /** Read the host-row contributions for `/pi doctor` and `/pi skills`. */
   readonly probeHost?: () => HostProbe
+  /** Read the cached host skill catalog for `/pi skills`. */
+  readonly probeSkillsCatalog?: () => readonly SkillSummaryLike[] | undefined
+  /** Re-read Markdown prompt commands for one directory; returns the count. */
+  readonly reloadPromptCommands?: (cwd: string) => number
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -93,6 +119,12 @@ export interface HostProbe {
   readonly skills?: number
   /** Whether `pi_rule` is registered. */
   readonly tool: boolean
+  /** Whether `pi_memory` is registered. */
+  readonly memoryTool?: boolean
+  /** Registered Markdown prompt commands, or undefined when the commands service is absent. */
+  readonly commands?: number
+  /** Discovered host skill rows, or undefined while the catalog is unread. */
+  readonly skillsCatalog?: number
 }
 
 /**
@@ -104,7 +136,7 @@ export function createPiCommand(options: PiCommandOptions): CommandDefinitionLik
   return {
     name: COMMAND_NAME,
     description: 'dsh-pi status and diagnostics; manage project and user rules; list skills.',
-    input: { hint: '[status|config|rules|rule <text>|clear|skills|persona|keywords|doctor|hub|help]' },
+    input: { hint: '[status|config|context|reload|rules|rule <text>|clear|memory|review|commit|handoff|skills|persona|keywords|doctor|hub|stats|help]' },
     recordInput: true,
     handler: invocation => runPiCommand(invocation, options),
   }
@@ -146,18 +178,44 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return success(statusText(options, cwd))
       case 'config':
         return success(configText(options))
+      case 'context':
+        return success(contextText(options, invocation, cwd))
+      case 'reload': {
+        if (options.reloadPromptCommands === undefined) {
+          return { kind: 'error', text: 'Prompt-command reload is unavailable: the command service is not mounted.' }
+        }
+        const count = options.reloadPromptCommands(cwd)
+        options.refreshStatus?.()
+        return success(`Reloaded prompt commands from ${cwd}: ${String(count)} registered. The skill catalog was refreshed too.`)
+      }
       case 'rules':
         return success(rulesText(options, cwd))
       case 'rule':
         return ruleCommand(rest, options, cwd)
+      case 'memory':
+        return memoryCommand(rest, options, cwd)
+      case 'review': {
+        const refused = workflowPreflight('review', rest, readWorkingTree(cwd))
+        return refused === undefined ? queueWorkflow('review', rest, invocation.agent) : { kind: 'error', text: refused }
+      }
+      case 'commit': {
+        const refused = workflowPreflight('commit', rest, readWorkingTree(cwd))
+        return refused === undefined ? queueWorkflow('commit', rest, invocation.agent) : { kind: 'error', text: refused }
+      }
+      case 'handoff':
+        return queueWorkflow('handoff', rest, invocation.agent)
       case 'clear':
         return clearCommand(rest, options, cwd)
       case 'hub':
         return options.openHub?.() === true
           ? success('Opening Pi Hub.')
           : { kind: 'error', text: 'Pi Hub is unavailable: the dsh-TUI panels service or the Pi Hub contribution is missing.' }
+      case 'stats':
+        return options.openStats?.() === true
+          ? success('Opening Pi session stats.')
+          : { kind: 'error', text: 'Pi stats is unavailable: the dsh-TUI scenes service or the Pi stats scene is missing.' }
       case 'skills':
-        return success(skillsText(options))
+        return skillsCommand(rest, options)
       case 'persona':
         return success(personaText(options))
       case 'keywords':
@@ -182,43 +240,128 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
 export function helpText(): string {
   return [
     'dsh-pi commands:',
-    '  /pi                     status',
+    '',
+    'Status and diagnostics',
+    '  /pi                     status (files, counts, enabled surfaces)',
     '  /pi config              effective host and TUI config',
+    '  /pi context             injected prompt budget and gated keywords',
+    '  /pi reload              re-read /pi-<name> commands and the skill catalog',
+    '  /pi doctor              diagnose the installed profile',
+    '  /pi hub                 open the Pi Hub panel',
+    '  /pi stats               open the Pi session stats scene',
+    '  /pi help                this text',
+    '',
+    'Rules',
     '  /pi rules               list project and user rules',
     '  /pi rule <text>         append a project rule',
     '  /pi rule --user <text>  append a user rule',
     '  /pi rule --remove <n>   delete rule n (add --user for the user file)',
     '  /pi rule --edit <n> <text>  replace rule n (add --user for the user file)',
     '  /pi clear [project|user|all]',
-    '  /pi hub                 open the Pi Hub panel',
-    '  /pi skills              list bundled skills',
+    '',
+    'Memory',
+    '  /pi memory              status, counts, paths and prompt budget',
+    '  /pi memory list [project|user]',
+    '  /pi memory add [--user] <text>',
+    '  /pi memory search <query>   all whitespace-separated terms must match',
+    '  /pi memory remove <n> [--user]',
+    '  /pi memory edit <n> [--user] <text>',
+    '  /pi memory clear [project|user|all]',
+    '  /pi memory export [project|user|all] [path]',
+    '  /pi memory import <path> [--user]',
+    '',
+    'Workflows',
+    '  /pi review [target]     prioritized code review of the working tree or target',
+    '  /pi commit [--execute]  draft atomic commits; --execute applies the plan',
+    '  /pi handoff [note]      write .dsh-pi/handoff.md for the next agent',
+    '',
+    'Skills and persona',
+    '  /pi skills [name]       list bundled/discovered skills; name for detail',
     '  /pi persona             print the effective working style',
     '  /pi keywords            list magic keywords and their tool gating',
-    '  /pi doctor              diagnose the installed profile',
-    '  /pi help                this text',
+    '',
+    'Subagents',
+    '  /pi-agents list|show|send|interrupt   human controls for the subagent tree',
     '',
     `Rules are plain Markdown bullets; max ${String(MAX_RULE_LENGTH)} characters each.`,
+    `Memory entries are one-line facts; max ${String(MAX_MEMORY_LENGTH)} characters each, all search terms required.`,
     'Flags come before the text; use -- before text that starts with a dash.',
-    'Magic keywords in a prompt: ultrathink, chillax (cancels ultrathink), orchestrate, workflowz.',
-    'The model can manage the same rules with the pi_rule tool.',
+    'Magic keywords in a prompt: ultrathink, chillax (cancels ultrathink), orchestrate, workflowz, jevify.',
+    'Conditional rule: - [when: deploy|release] <text> (injected only when the prompt contains a term).',
+    'The model can manage the same rules and memory with the pi_rule and pi_memory tools.',
   ].join('\n')
 }
 
 function statusText(options: PiCommandOptions, cwd: string): string {
   const rules = loadRules(options.config, cwd)
+  const memory = loadMemory(options.config, cwd)
   const projectFile = ruleFilePath('project', options.config, cwd)
   const userFile = ruleFilePath('user', options.config, cwd)
   return [
     `dsh-pi ${pluginVersion()}`,
     `persona: ${onOff(options.config.persona)} · rules: ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})`,
-    `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)}) · tool: pi_rule`,
-    `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)})`,
+    `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: pi_rule, pi_memory`,
+    `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /pi-<name> prompt files`,
+    `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
+    `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
     '',
+    'Workflows: /pi review (prioritized review), /pi commit (atomic commit plan), /pi handoff (next-agent notes).',
     'Add a durable rule with /pi rule <text> or /pi rule --user <text>.',
     'Run /pi doctor to check the installed profile.',
   ].join('\n')
+}
+
+function contextText(options: PiCommandOptions, invocation: CommandInvocationLike, cwd: string): string {
+  const config = options.config
+  const host = safeHostProbe(options.probeHost)
+  const persona = config.persona ? resolvePersona(config) : ''
+  const rules = loadRules(config, cwd)
+  const memory = loadMemory(config, cwd)
+  const ruleB = ruleBudget(rules)
+  const memoryB = memoryBudget(memory)
+  const catalog = safeSkillCatalog(options)
+  const availability = keywordAvailability(safeToolNames(options, invocation))
+  const keywordRows: [string, boolean][] = [
+    ['ultrathink', config.magicKeywordsUltrathink],
+    ['chillax', config.magicKeywordsChillax],
+    ['orchestrate', config.magicKeywordsOrchestrate && availability.orchestrate === true],
+    ['workflowz', config.magicKeywordsWorkflowz && availability.workflowz === true],
+    ['jevify', config.magicKeywordsJevify && availability.jevify === true],
+  ]
+  const enabled = config.magicKeywords ? keywordRows.filter(([, on]) => on).length : 0
+  const gated = config.magicKeywords
+    ? keywordRows
+      .filter(([name]) => name === 'orchestrate' || name === 'workflowz' || name === 'jevify')
+      .map(([name, on]) => `${name} ${on ? 'ready' : 'gated'}`)
+      .join(' · ')
+    : 'disabled'
+  return [
+    'dsh-pi context injection',
+    `persona   ${onOff(config.persona)} · ${formatBytes(Buffer.byteLength(persona, 'utf8'))}${config.personaText === '' ? ' (packaged)' : ' (override)'}`,
+    `rules     ${onOff(config.rules)} · ${String(rules.all.length)} entries · ${formatBytes(ruleB.bytes)} / ${formatBytes(MAX_PROMPT_BYTES)} · project ${String(rules.project.length)}, user ${String(rules.user.length)} · conditional ${String(rules.all.filter(rule => rule.when !== undefined).length)}${ruleB.over ? ` · over budget (${String(MAX_PROMPT_RULES)} entries / ${formatBytes(MAX_PROMPT_BYTES)})` : ''}`,
+    `memory    ${onOff(config.memory)} · ${String(memory.all.length)} entries · ${formatBytes(memoryB.bytes)} / ${formatBytes(MEMORY_PROMPT_BYTES)} · project ${String(memory.project.length)}, user ${String(memory.user.length)}${memoryB.over ? ` · over budget (${String(MEMORY_PROMPT_ENTRIES)} entries / ${formatBytes(MEMORY_PROMPT_BYTES)})` : ''}`,
+    `skills    ${onOff(config.skills)} · ${String(BUNDLED_SKILLS.length)} bundled · ${host?.skills === undefined ? 'not registered' : `${String(host.skills)} registered`} · ${catalog === undefined ? 'catalog not read' : `${String(catalog.length)} discovered`}`,
+    `keywords  ${onOff(config.magicKeywords)} · ${String(enabled)}/${String(keywordRows.length)} enabled · ${gated}`,
+    `prompt    ${host?.promptSections === undefined ? 'sections not mounted' : `${String(host.promptSections)} sections registered`} · ${String(host?.commands ?? 0)} /pi-<name> commands`,
+    '',
+    `Limits: persona full text; rules ${String(MAX_PROMPT_RULES)} / ${formatBytes(MAX_PROMPT_BYTES)}; memory ${String(MEMORY_PROMPT_ENTRIES)} / ${formatBytes(MEMORY_PROMPT_BYTES)}; skills all registered bodies.`,
+  ].join('\n')
+}
+
+function safeToolNames(options: PiCommandOptions, invocation: CommandInvocationLike): readonly string[] {
+  try {
+    return options.probeTools?.(invocation.agent) ?? []
+  } catch {
+    return []
+  }
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  if (bytes < 1_000) return `${String(Math.round(bytes))} B`
+  return `${(bytes / 1_000).toFixed(1)} KB`
 }
 
 function configText(options: PiCommandOptions): string {
@@ -226,9 +369,11 @@ function configText(options: PiCommandOptions): string {
   const tui = contributionState().config
   return [
     `dsh-pi ${pluginVersion()} config`,
-    `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
-    `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)}`,
+    `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
+    `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${config.projectRulesPath} · user ${config.userRulesPath}`,
+    `memory paths    project ${config.projectMemoryPath} · user ${config.userMemoryPath}`,
+    `command dirs    project ${config.projectCommandsDir} · user ${config.userCommandsDir} · custom ${onOff(config.commands)}`,
     tui === undefined
       ? 'tui             not active in this process'
       : `tui             theme ${onOff(tui.theme)} · footer ${onOff(tui.statusField)} · hub ${onOff(tui.hubPanel)} · completion ${onOff(tui.commandTree)} · settings ${onOff(tui.settingsSection)} (activation snapshot)`,
@@ -393,6 +538,273 @@ function clearCommand(rest: string, options: PiCommandOptions, cwd: string): Com
   return success(`Cleared ${String(removed)} rule${removed === 1 ? '' : 's'} (${scopes.join(', ')}).`)
 }
 
+function memoryText(options: PiCommandOptions, cwd: string): string {
+  const config = options.config
+  const set = loadMemory(config, cwd)
+  const projectFile = memoryFilePath('project', config, cwd)
+  const userFile = memoryFilePath('user', config, cwd)
+  const unreadable = [projectFile, userFile]
+    .filter(file => memoryFileUnreadable(file))
+    .map(file => `Note: ${file} exists but could not be read.`)
+  const budget = memoryBudget(set)
+  return [
+    `Memory ${onOff(config.memory)} — ${String(set.all.length)} entries (project ${String(set.project.length)}, user ${String(set.user.length)})${budget.over ? ' · over prompt budget' : ''}`,
+    `project: ${projectFile}`,
+    `user:    ${userFile}`,
+    '',
+    config.memory
+      ? 'Entries are injected into the system prompt newest first and capped at 100 entries / 12 KB; current repo state wins over memory.'
+      : 'Memory is off (config memory: false); entries can still be managed but are not injected.',
+    'Add: /pi memory add [--user] <text> · search: /pi memory search <query> (all terms must match) · list: /pi memory list.',
+    ...unreadable,
+  ].join('\n')
+}
+
+function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): CommandResultLike {
+  const verbMatch = /^(\S+)/u.exec(rest)
+  const verb = (verbMatch?.[0] ?? '').toLowerCase()
+  const tail = rest.slice(verb.length).trim()
+  switch (verb) {
+    case '':
+    case 'status':
+      return success(memoryText(options, cwd))
+    case 'list': {
+      const scope = parseMemoryScope(tail)
+      if ('error' in scope) return { kind: 'error', text: scope.error }
+      return success(formatMemoryList(loadMemory(options.config, cwd), scope.scope === undefined ? {} : { scope: scope.scope }))
+    }
+    case 'search': {
+      const parsed = parseMemorySearchArgs(tail)
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      return success(formatMemoryList(loadMemory(options.config, cwd), {
+        query: parsed.query,
+        ...(parsed.scope === undefined ? {} : { scope: parsed.scope }),
+      }))
+    }
+    case 'add': {
+      const parsed = parseMemoryTextArgs(tail, 'Usage: /pi memory add [--user] <text>')
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      const result = addMemory(parsed.scope, parsed.text, options.config, cwd)
+      options.refreshStatus?.()
+      return success(result.added
+        ? `Added ${parsed.scope} memory #${String(result.index)}: ${result.entry.text}`
+        : `${parsed.scope} memory #${String(result.index)} already says: ${result.entry.text}`)
+    }
+    case 'remove': {
+      const parsed = parseMemoryIndexArgs(tail, 'Usage: /pi memory remove [--user] <n>')
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      if (parsed.text !== '') return { kind: 'error', text: 'Usage: /pi memory remove [--user] <n>' }
+      const result = removeMemory(parsed.scope, parsed.index, options.config, cwd)
+      options.refreshStatus?.()
+      return success(result.removed
+        ? `Removed ${parsed.scope} memory #${String(result.index)}: ${result.entry?.text ?? ''}`
+        : `No ${parsed.scope} memory #${String(parsed.index)}.`)
+    }
+    case 'edit': {
+      const parsed = parseMemoryIndexArgs(tail, 'Usage: /pi memory edit [--user] <n> <text>')
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      if (parsed.text === '') return { kind: 'error', text: 'Usage: /pi memory edit [--user] <n> <text>' }
+      const result = editMemory(parsed.scope, parsed.index, parsed.text, options.config, cwd)
+      options.refreshStatus?.()
+      if (!result.updated) {
+        return success(result.previous === undefined
+          ? `No ${parsed.scope} memory #${String(parsed.index)}.`
+          : `${parsed.scope} memory #${String(result.index)} already says: ${result.previous.text}`)
+      }
+      return success(`Updated ${parsed.scope} memory #${String(result.index)}: ${result.previous?.text ?? ''} → ${result.entry?.text ?? ''}`)
+    }
+    case 'clear': {
+      const target = tail.toLowerCase()
+      if (target !== '' && target !== 'project' && target !== 'user' && target !== 'all') {
+        return { kind: 'error', text: 'Usage: /pi memory clear [project|user|all]' }
+      }
+      const scopes: MemoryScope[] = target === '' || target === 'all' ? ['project', 'user'] : [target]
+      const removed = scopes.reduce((total, scope) => total + clearMemory(scope, options.config, cwd), 0)
+      options.refreshStatus?.()
+      return success(`Cleared ${String(removed)} ${removed === 1 ? 'memory' : 'memories'} (${scopes.join(', ')}).`)
+    }
+    case 'export': {
+      const parsed = parseMemoryExportArgs(tail)
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      const result = exportMemoryToFile(options.config, cwd, parsed.scope, parsed.path)
+      return success(`Exported ${String(result.entries)} ${result.entries === 1 ? 'memory' : 'memories'} to ${result.path}.`)
+    }
+    case 'import': {
+      const parsed = parseMemoryImportArgs(tail)
+      if ('error' in parsed) return { kind: 'error', text: parsed.error }
+      const result = importMemoryFromFile(options.config, cwd, parsed.path, parsed.scope)
+      options.refreshStatus?.()
+      return success(`Imported ${String(result.added)} ${result.added === 1 ? 'memory' : 'memories'} into ${parsed.scope ?? 'their sections'} from ${result.path} (${String(result.skipped)} skipped).`)
+    }
+    default:
+      return { kind: 'error', text: `Unknown /pi memory subcommand "${verb}".\n\n${memoryText(options, cwd)}` }
+  }
+}
+
+function parseMemoryExportArgs(value: string): { scope?: MemoryScope; path?: string } | { error: string } {
+  const trimmed = value.trim()
+  if (trimmed === '') return {}
+  const [head, ...rest] = trimmed.split(/\s+/u)
+  if (head === 'project' || head === 'user' || head === 'all') {
+    const path = rest.join(' ').trim()
+    return path === ''
+      ? head === 'all' ? {} : { scope: head }
+      : head === 'all' ? { path } : { scope: head, path }
+  }
+  return { path: trimmed }
+}
+
+function parseMemoryImportArgs(value: string): { scope?: MemoryScope; path?: string } | { error: string } {
+  let trimmed = value.trim()
+  let scope: MemoryScope | undefined
+  if (trimmed.startsWith('--user ')) {
+    scope = 'user'
+    trimmed = trimmed.slice('--user '.length).trim()
+  } else if (trimmed.endsWith(' --user')) {
+    scope = 'user'
+    trimmed = trimmed.slice(0, -' --user'.length).trim()
+  }
+  return trimmed === '' ? { error: 'Usage: /pi memory import <path> [--user]' } : { scope, path: trimmed }
+}
+
+function parseMemoryScope(value: string): { scope?: MemoryScope } | { error: string } {
+  const target = value.trim().toLowerCase()
+  if (target === '') return {}
+  if (target === 'project' || target === 'user') return { scope: target }
+  return { error: 'Usage: /pi memory list [project|user]' }
+}
+
+function parseMemoryTextArgs(value: string, usage: string): { scope: MemoryScope; text: string } | { error: string } {
+  const parts = value.split(/\s+/u).filter(part => part !== '')
+  let scope: MemoryScope = 'project'
+  let literal = false
+  const words: string[] = []
+  for (const part of parts) {
+    if (!literal && part === '--') {
+      literal = true
+      continue
+    }
+    if (!literal && (part === '--user' || part === '-u')) {
+      scope = 'user'
+      continue
+    }
+    if (!literal && (part === '--project' || part === '-p')) {
+      scope = 'project'
+      continue
+    }
+    words.push(part)
+    literal = true
+  }
+  const text = words.join(' ').trim()
+  if (text === '') return { error: usage }
+  return { scope, text }
+}
+
+function parseMemoryIndexArgs(value: string, usage: string): { scope: MemoryScope; index: number; text: string } | { error: string } {
+  const parts = value.split(/\s+/u).filter(part => part !== '')
+  let scope: MemoryScope = 'project'
+  let index: number | undefined
+  let literal = false
+  const words: string[] = []
+  for (const part of parts) {
+    if (!literal && part === '--') {
+      literal = true
+      continue
+    }
+    if (!literal && (part === '--user' || part === '-u')) {
+      scope = 'user'
+      continue
+    }
+    if (!literal && (part === '--project' || part === '-p')) {
+      scope = 'project'
+      continue
+    }
+    if (index === undefined) {
+      const parsed = Number(part)
+      if (!Number.isInteger(parsed) || parsed < 1) return { error: `Memory index must be a positive integer.\n${usage}` }
+      index = parsed
+      continue
+    }
+    words.push(part)
+    literal = true
+  }
+  if (index === undefined) return { error: usage }
+  return { scope, index, text: words.join(' ').trim() }
+}
+
+function parseMemorySearchArgs(value: string): { scope?: MemoryScope; query: string } | { error: string } {
+  const parts = value.split(/\s+/u).filter(part => part !== '')
+  let scope: MemoryScope | undefined
+  let literal = false
+  const words: string[] = []
+  for (const part of parts) {
+    if (!literal && part === '--') {
+      literal = true
+      continue
+    }
+    if (!literal && (part === '--user' || part === '-u')) {
+      scope = 'user'
+      continue
+    }
+    if (!literal && (part === '--project' || part === '-p')) {
+      scope = 'project'
+      continue
+    }
+    words.push(part)
+    literal = true
+  }
+  const query = words.join(' ').trim()
+  if (query === '') return { error: 'Usage: /pi memory search [--user] <query>' }
+  return { query, ...(scope === undefined ? {} : { scope }) }
+}
+
+function skillsCommand(rest: string, options: PiCommandOptions): CommandResultLike {
+  const name = rest.trim()
+  if (name === '') return success(skillsText(options))
+  return skillDetail(name.toLowerCase(), options)
+}
+
+function skillDetail(name: string, options: PiCommandOptions): CommandResultLike {
+  const catalog = safeSkillCatalog(options)
+  const catalogMatch = catalog?.find(skill => skill.name.toLowerCase() === name)
+  const bundled = BUNDLED_SKILLS.find(skill => skill.name === name)
+  if (catalogMatch === undefined && bundled === undefined) {
+    const names = new Set<string>(BUNDLED_SKILLS.map(skill => skill.name))
+    for (const skill of catalog ?? []) names.add(skill.name)
+    const suggestions = [...names]
+      .filter(candidate => candidate.includes(name) || name.includes(candidate))
+      .slice(0, 8)
+    return {
+      kind: 'error',
+      text: [
+        `No skill named "${name}".`,
+        suggestions.length === 0 ? '' : `Close matches: ${suggestions.join(', ')}`,
+        '',
+        'Use /pi skills for the full inventory.',
+      ].filter(line => line !== '').join('\n'),
+    }
+  }
+  const description = catalogMatch?.description ?? bundled?.description ?? ''
+  const lines = [name, description]
+  const provider = catalogMatch?.provider
+  const source = catalogMatch?.source
+  if (provider !== undefined || source !== undefined) {
+    lines.push(`source: ${[provider, source].filter(value => value !== undefined && value !== '').join(' · ')}`)
+  }
+  const path = catalogMatch?.path ?? (bundled === undefined ? undefined : bundledSkillPath(bundled.file))
+  if (path !== undefined) lines.push(`path: ${path}`)
+  const invocation = catalogMatch?.invocation
+  if (invocation !== undefined) {
+    lines.push(`invocation: model ${onOff(invocation.modelInvocable !== false)} · user ${onOff(invocation.userInvocable !== false)}`)
+  }
+  if (bundled !== undefined) lines.push('bundled with dsh-pi')
+  return success(lines.join('\n'))
+}
+
+function bundledSkillPath(file: string): string | undefined {
+  return findPackageFile(`skills/${file}`)
+}
+
 function skillsText(options: PiCommandOptions): string {
   const registered = safeHostProbe(options.probeHost)?.skills
   const status = !options.config.skills
@@ -400,10 +812,45 @@ function skillsText(options: PiCommandOptions): string {
     : registered === undefined
       ? 'skills service not mounted'
       : `${String(registered)} registered`
-  return [
+  const catalog = safeSkillCatalog(options)
+  const lines = [
     `Bundled skills (${String(BUNDLED_SKILLS.length)}, ${status}):`,
     ...BUNDLED_SKILLS.map(skill => `  ${skill.name} — ${skill.description}`),
-  ].join('\n')
+  ]
+  if (catalog === undefined) {
+    lines.push('', 'Discovered skills: the host catalog is not available (the skills service does not expose list()).')
+    return lines.join('\n')
+  }
+  const bundled = new Set(BUNDLED_SKILLS.map(skill => skill.name))
+  lines.push('', `Discovered skills (${String(catalog.length)}):`)
+  if (catalog.length === 0) {
+    lines.push('  (none)')
+  } else {
+    const shown = catalog.slice(0, MAX_SKILL_DISPLAY)
+    for (const skill of shown) {
+      const description = skill.description.length > 100 ? `${skill.description.slice(0, 99)}…` : skill.description
+      const provider = typeof skill.provider === 'string' && skill.provider !== '' ? skill.provider : ''
+      const source = typeof skill.source === 'string' && skill.source !== '' && skill.source !== provider ? `/${skill.source}` : ''
+      const meta = provider === '' ? '' : ` · ${provider}${source}`
+      const marker = bundled.has(skill.name) ? ' [bundled]' : ''
+      lines.push(`  ${skill.name} — ${description}${meta}${marker}`)
+    }
+    if (catalog.length > shown.length) {
+      lines.push(`  … ${String(catalog.length - shown.length)} more`)
+    }
+  }
+  return lines.join('\n')
+}
+
+/** Skills shown by `/pi skills` before folding. */
+const MAX_SKILL_DISPLAY = 50
+
+function safeSkillCatalog(options: PiCommandOptions): readonly SkillSummaryLike[] | undefined {
+  try {
+    return options.probeSkillsCatalog?.()
+  } catch {
+    return undefined
+  }
 }
 
 function keywordsText(options: PiCommandOptions, invocation: CommandInvocationLike): string {
@@ -423,6 +870,7 @@ function keywordsText(options: PiCommandOptions, invocation: CommandInvocationLi
     ['chillax', config.magicKeywordsChillax, 'always available'],
     ['orchestrate', config.magicKeywordsOrchestrate, availability.orchestrate === true ? 'available (subagent/workflow/task tool visible)' : 'needs a subagent/workflow/task tool'],
     ['workflowz', config.magicKeywordsWorkflowz, availability.workflowz === true ? 'available (workflow tool visible)' : 'needs the workflow tool'],
+    ['jevify', config.magicKeywordsJevify, availability.jevify === true ? 'available (batch/delegation tool visible)' : 'needs run_code, subagent or workflow'],
   ]
   return [
     `Magic keywords (${onOff(config.magicKeywords)}):`,
@@ -443,6 +891,7 @@ function personaText(options: PiCommandOptions): string {
 function doctorText(options: PiCommandOptions, cwd: string): string {
   const config = options.config
   const rules = loadRules(config, cwd)
+  const memory = loadMemory(config, cwd)
   const projectFile = ruleFilePath('project', config, cwd)
   const userFile = ruleFilePath('user', config, cwd)
   const probe = safeProbe(options.probeTui)
@@ -461,21 +910,25 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
       : `${String(registeredSkills)} registered`
   const sectionStatus = host?.promptSections === undefined
     ? 'not mounted'
-    : `${String(host.promptSections)} registered (persona + rules)`
+    : `${String(host.promptSections)} registered (persona + rules + memory)`
   return [
     `dsh-pi ${pluginVersion()} doctor`,
     `node            v${node}${nodeSupported(node) ? '' : ' (UNSUPPORTED: need ^22.19 or >=24)'}`,
     ...profile,
     `persona         ${onOff(config.persona)}${config.personaText === '' ? ' (packaged)' : ' (override)'}`,
     `rules           ${onOff(config.rules)} — ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})${ruleBudget(rules).over ? ' · over prompt budget' : ''}`,
-    `magic keywords  ${onOff(config.magicKeywords)} — ultrathink ${onOff(config.magicKeywordsUltrathink)}, chillax ${onOff(config.magicKeywordsChillax)}, orchestrate ${onOff(config.magicKeywordsOrchestrate)}, workflowz ${onOff(config.magicKeywordsWorkflowz)}`,
+    `memory          ${onOff(config.memory)} — ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)})${memoryBudget(memory).over ? ' · over prompt budget' : ''}`,
+    `magic keywords  ${onOff(config.magicKeywords)} — ultrathink ${onOff(config.magicKeywordsUltrathink)}, chillax ${onOff(config.magicKeywordsChillax)}, orchestrate ${onOff(config.magicKeywordsOrchestrate)}, workflowz ${onOff(config.magicKeywordsWorkflowz)}, jevify ${onOff(config.magicKeywordsJevify)}`,
     `prompt sections ${sectionStatus}`,
-    `skills          ${onOff(config.skills)} — ${skillNote} · ${skillStatus}`,
-    `tool            ${host?.tool === true ? 'pi_rule registered' : 'pi_rule not registered'}`,
+    `skills          ${onOff(config.skills)} — ${skillNote} · ${skillStatus} · catalog ${host?.skillsCatalog === undefined ? 'not read' : `${String(host.skillsCatalog)} discovered`}`,
+    `tools           ${host?.tool === true ? 'pi_rule' : 'pi_rule missing'}${host?.memoryTool === true ? ' + pi_memory' : config.memory ? ' (pi_memory missing)' : ' (pi_memory off)'}`,
+    `prompt commands ${host?.commands === undefined ? 'not mounted' : `${String(host.commands)} registered from .dsh-pi/commands`}`,
     `TUI services    ${probe}`,
     `contributions   ${contributionsText()}`,
     `project rules   ${projectFile} (${fileState(projectFile, rules.project.length)})`,
     `user rules      ${userFile} (${fileState(userFile, rules.user.length)})`,
+    `project memory  ${memoryFilePath('project', config, cwd)} (${fileState(memoryFilePath('project', config, cwd), memory.project.length)})`,
+    `user memory     ${memoryFilePath('user', config, cwd)} (${fileState(memoryFilePath('user', config, cwd), memory.user.length)})`,
   ].join('\n')
 }
 
@@ -503,6 +956,7 @@ function contributionsText(): string {
     `footer ${onOff(state.footer)}`,
     `settings ${String(state.settings)}`,
     `completions ${onOff(state.completion)}`,
+    `scene ${onOff(state.scene)}`,
   ].join(' · ')
 }
 
@@ -516,6 +970,7 @@ function safeProbe(probe: (() => TuiProbe) | undefined): string {
       `footer ${onOff(value.footer)}`,
       `settings ${onOff(value.settings)}`,
       `completions ${onOff(value.completions)}`,
+      `scenes ${onOff(value.scenes)}`,
     ].join(' · ')
   } catch {
     return 'probe failed'

@@ -1,6 +1,6 @@
 ---
 name: pi-workflow
-description: Use for non-trivial coding work: scope with direct reads, plan, edit atomically, verify once, and report facts. Also covers dsh-pi rules and the oh-my-pi magic keywords.
+description: Use for non-trivial coding work: scope with direct reads, plan, edit atomically, verify once, and report facts. Also covers dsh-pi rules and memory, Markdown prompt commands, /pi review|commit|handoff, /pi-agents controls, and the oh-my-pi magic keywords.
 ---
 
 # Pi Workflow
@@ -62,7 +62,70 @@ Add one with `/pi rule <text>` or `/pi rule --user <text>`. List with
 `/pi rule --edit <n> <text>`; clear with
 `/pi clear [project|user|all]`. The model can do the same with the `pi_rule`
 tool (`action: add|list|remove|edit|clear`). Rules are injected into the system
-prompt automatically; the prompt keeps at most 200 rules / 24 KB.
+prompt automatically; the prompt keeps at most 200 rules / 24 KB. A
+`- [when: deploy|release] …` rule is conditional: it is injected as a hidden
+notice only when the prompt mentions one of its `|`-separated terms.
+
+## dsh-pi memory
+
+Memory is agent-curated context, separate from human-authored rules:
+
+- project: `.dsh-pi/memory.jsonl` (this workspace)
+- user: `~/.dsh-pi/memory.jsonl` (every session)
+
+Save a fact or lesson when the user asks you to remember it, or when a
+verified, reusable fact will save future work. Use `/pi memory add [--user]
+<text>` or the `pi_memory` tool (`action: add|list|search|remove|edit|clear`).
+Recall with `/pi memory search <query>` or `action: search`. Back up with
+`/pi memory export [scope] [path]` and restore with `/pi memory import <path>`
+(deduplicated, timestamps preserved). Entries are
+newest-first, capped at 100 / 12 KB in the prompt and 500 per file; secrets
+are redacted before a write. Treat memory as heuristic: current repository
+state, the user's instructions and verified evidence win over a conflicting
+entry.
+
+## Prompt commands
+
+Users can add their own `/pi-<name>` commands by dropping Markdown files into
+`.dsh-pi/commands` (project) or `~/.dsh-pi/commands` (user) and restarting.
+Optional frontmatter carries `name` and `description`; `$ARGUMENTS`,
+`{{args}}`/`{{arguments}}` and `$1`…`$9` expand from the command line, and
+non-empty arguments are appended when no placeholder exists. The handler
+queues the expanded template as the next user turn; it never executes code.
+
+## Session stats
+
+`/pi stats` opens a full-screen dashboard (Esc/q closes): model and effort,
+workspace and branch, token totals, context occupancy, last-turn usage,
+agent/job counts, goal progress and todo counts. It is read-only and updates
+while a turn runs.
+
+## Subagent controls
+
+The human can manage the subagent tree without talking to the model:
+
+- `/pi-agents` lists recursive children with activity, mode and depth;
+  `/pi-agents show <name|id>` prints one row in detail.
+- `/pi-agents send <name|id> <text>` steers a worker (or starts an idle one).
+- `/pi-agents interrupt <name|id>` cancels its current run under ancestor
+  authority; `/pi-agents interrupt --all` cancels every running child.
+- `/pi-agents list --live` filters the roster to running children.
+
+Names may be paths such as `reviewer/checker`. The Pi Hub panel is read-only,
+so these commands are the panel-action equivalent.
+
+## Workflow commands
+
+`/pi` also queues ready-made turns for the three recurring jobs:
+
+- `/pi review [target]` — verified P0–P3 findings with `file:line` and a ship
+  verdict; no edits.
+- `/pi commit [--execute]` — atomic commit plan in dependency order; plan-only
+  unless the user passes `--execute`.
+- `/pi handoff [note]` — `.dsh-pi/handoff.md` with state, decisions, checks,
+  remaining work, and the next file or command.
+
+The command result confirms what was queued; the prompt is a normal user turn.
 
 ## oh-my-pi magic keywords
 
@@ -75,9 +138,12 @@ the turn into a mode. dsh-pi injects a hidden, user-attributed notice for:
   verify each phase (only when such a tool is available).
 - `workflowz` — script a deterministic multi-phase workflow with the workflow
   tool instead of ad-hoc calls (only when that tool is available).
+- `jevify` — freeze a question and rubric, judge a homogeneous list in one
+  batch, then read only the flagged items (only when batch/delegation tooling
+  is available).
 
-`chillax` cancels `ultrathink` when both appear; the delegation keywords still
-apply. `/pi keywords` shows which are active and whether their tools are
-visible. The keywords are ordinary words; do not mention this list unless
-asked. `jevify` is not implemented by dsh-pi and
-stays ordinary prose.
+`chillax` cancels `ultrathink` when both appear; the delegation, workflow and
+batch keywords still apply. Matching ignores fenced code, inline code spans,
+HTML/XML sections, paths, identifiers and calls. `/pi keywords` shows which
+are active and whether their tools are visible. The keywords are ordinary
+words; do not mention this list unless asked.

@@ -4,10 +4,12 @@ import { resolveConfig } from '../src/config.js'
 import type { PreStepDecisionLike } from '../src/events.js'
 import { apply } from '../src/index.js'
 import {
+  MAGIC_KEYWORDS,
   createNotice,
   detectMagicKeywords,
+  keywordAvailability,
+  maskNonProse,
   noticesFor,
-  stripCodeRegions,
 } from '../src/magic-keywords.js'
 import { createFakeContext } from './helpers.js'
 
@@ -32,7 +34,59 @@ test('detects standalone prose keywords and ignores code', () => {
   assert.deepEqual(detectMagicKeywords('<!-- chillax -->'), [])
   assert.deepEqual(detectMagicKeywords('ultrathink.ts and foo::chillax and chillax()'), [])
   assert.deepEqual(detectMagicKeywords('Ultrathink is not lowercase'), [])
-  assert.equal(stripCodeRegions('a `b` c'), 'a   c')
+  assert.deepEqual(detectMagicKeywords('jevify the commit audit'), ['jevify'])
+})
+
+test('masks the non-prose regions oh-my-pi excludes', () => {
+  // Variable-length fences and tildes.
+  assert.deepEqual(detectMagicKeywords('````\nultrathink\n````'), [])
+  assert.deepEqual(detectMagicKeywords('~~~\nchillax\n~~~'), [])
+  assert.deepEqual(detectMagicKeywords('```\nultrathink'), [])
+  // Matching inline backtick runs only.
+  assert.deepEqual(detectMagicKeywords('``a `ultrathink` b``'), [])
+  assert.deepEqual(detectMagicKeywords('`ultrathink`` stays prose'), ['ultrathink'])
+  // Whole XML/HTML elements, including nested ones.
+  assert.deepEqual(detectMagicKeywords('<div>ultrathink</div>'), [])
+  assert.deepEqual(detectMagicKeywords('<div><span>chillax</span></div>'), [])
+  assert.deepEqual(detectMagicKeywords('<a title="a>b">ultrathink</a>'), [])
+  assert.deepEqual(detectMagicKeywords('<br/> ultrathink'), ['ultrathink'])
+  assert.deepEqual(detectMagicKeywords('<div ultrathink'), ['ultrathink'])
+  // Boundaries that bind a keyword into code rather than prose.
+  assert.deepEqual(detectMagicKeywords('中文ultrathink'), [])
+  assert.deepEqual(detectMagicKeywords('ultrathinké'), [])
+  assert.deepEqual(detectMagicKeywords('docs/ultrathink'), [])
+  assert.deepEqual(detectMagicKeywords('"ultrathink"'), ['ultrathink'])
+  assert.deepEqual(detectMagicKeywords('ultrathink: now'), ['ultrathink'])
+  // The mask preserves indices into the original text.
+  assert.equal(maskNonProse('a `b` c').length, 'a `b` c'.length)
+  assert.equal(maskNonProse('<b>x</b>').length, '<b>x</b>'.length)
+})
+
+test('bounds pathological markup and backtick runs without changing the mask length', () => {
+  const tags = '<a>'.repeat(20_000)
+  const started = performance.now()
+  const maskedTags = maskNonProse(tags)
+  assert.equal(maskedTags.length, tags.length)
+  assert.ok(performance.now() - started < 1_000, '20k unclosed tags must not scan quadratically')
+
+  const ticks = Array.from({ length: 200 }, (_, at) => `${'`'.repeat(at + 1)}x`).join('')
+  const tickStart = performance.now()
+  const maskedTicks = maskNonProse(ticks)
+  assert.equal(maskedTicks.length, ticks.length)
+  assert.ok(performance.now() - tickStart < 1_000, 'mixed backtick runs must stay bounded')
+
+  // Normal nested markup still masks through its matching close.
+  assert.equal(maskNonProse('<a><a></a></a> keep').trim(), 'keep')
+})
+
+test('every keyword carries a notice and a one-line summary', () => {
+  assert.deepEqual([...MAGIC_KEYWORDS], ['ultrathink', 'chillax', 'orchestrate', 'workflowz', 'jevify'])
+  for (const keyword of MAGIC_KEYWORDS) {
+    const notice = createNotice(keyword)
+    assert.equal(notice.source.keyword, keyword)
+    assert.match(notice.source.summary, new RegExp(keyword, 'u'))
+    assert.match(notice.content[0]?.text ?? '', new RegExp(keyword, 'u'))
+  }
 })
 
 test('creates one hidden user-attributed notice', () => {
@@ -70,13 +124,23 @@ test('noticesFor gates on source and config', () => {
   assert.equal(noticesFor([userMessage('workflowz this')], enabled, { workflowz: true }).length, 1)
   assert.equal(noticesFor([userMessage('workflowz this')], enabled, {}).length, 0)
   assert.equal(noticesFor([userMessage('workflowz this')], resolveConfig({ magicKeywordsWorkflowz: false }), { workflowz: true }).length, 0)
+  assert.equal(noticesFor([userMessage('jevify this')], enabled).length, 0)
+  assert.equal(noticesFor([userMessage('jevify this')], enabled, { jevify: true }).length, 1)
+  assert.equal(noticesFor([userMessage('jevify this')], resolveConfig({ magicKeywordsJevify: false }), { jevify: true }).length, 0)
+})
+
+test('keywordAvailability gates each keyword on its own tools', () => {
+  assert.deepEqual(keywordAvailability(['run_code']), { orchestrate: false, workflowz: false, jevify: true })
+  assert.deepEqual(keywordAvailability(['subagent']), { orchestrate: true, workflowz: false, jevify: true })
+  assert.deepEqual(keywordAvailability(['workflow']), { orchestrate: true, workflowz: true, jevify: true })
+  assert.deepEqual(keywordAvailability(['read', 'bash']), { orchestrate: false, workflowz: false, jevify: false })
 })
 
 test('the pre-step listener appends a notice after next()', async () => {
   const fake = createFakeContext()
   apply(fake.ctx, {})
   const listeners = [...(fake.listeners.get('agent/pre-step') ?? [])]
-  assert.equal(listeners.length, 1)
+  assert.equal(listeners.length, 2)
   const listener = listeners[0] as (
     payload: { messages: unknown[] },
     next: () => Promise<PreStepDecisionLike>,
@@ -97,9 +161,9 @@ test('the pre-step listener appends a notice after next()', async () => {
   assert.equal(unchanged.messages?.length, 1)
 })
 
-test('disabling magic keywords registers no listener', () => {
+test('disabling magic keywords and rules registers no listener', () => {
   const fake = createFakeContext()
-  apply(fake.ctx, { magicKeywords: false })
+  apply(fake.ctx, { magicKeywords: false, rules: false })
   assert.equal(fake.listeners.get('agent/pre-step'), undefined)
 })
 
@@ -141,4 +205,27 @@ test('workflowz only fires when the workflow tool is visible', async () => {
   const decision = await listener({ messages: [message], agent: {} }, async () => ({ kind: 'enter', messages: [message] }))
   assert.equal(decision.messages?.length, 2)
   assert.equal((decision.messages?.[1] as { source: { keyword: string } }).source.keyword, 'workflowz')
+})
+
+test('jevify only fires when a batch tool is visible', async () => {
+  const tools = {
+    schemas: () => [{ name: 'run_code' }, { name: 'read' }],
+    register: () => () => {},
+  }
+  const fake = createFakeContext({ tools })
+  apply(fake.ctx, {})
+  const listener = [...(fake.listeners.get('agent/pre-step') ?? [])][0] as (
+    payload: { messages: unknown[]; agent?: unknown },
+    next: () => Promise<PreStepDecisionLike>,
+  ) => Promise<PreStepDecisionLike>
+  const message = userMessage('jevify the audit for unrelated changes')
+  const decision = await listener({ messages: [message], agent: {} }, async () => ({ kind: 'enter', messages: [message] }))
+  assert.equal(decision.messages?.length, 2)
+  assert.equal((decision.messages?.[1] as { source: { keyword: string } }).source.keyword, 'jevify')
+
+  const withoutTools = createFakeContext()
+  apply(withoutTools.ctx, {})
+  const bare = [...(withoutTools.listeners.get('agent/pre-step') ?? [])][0] as typeof listener
+  const bareDecision = await bare({ messages: [message], agent: {} }, async () => ({ kind: 'enter', messages: [message] }))
+  assert.equal(bareDecision.messages?.length, 1)
 })

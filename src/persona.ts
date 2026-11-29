@@ -1,10 +1,10 @@
 /**
- * System-prompt contributions: the dsh-pi working style and the dynamic
- * project/user rules block.
+ * System-prompt contributions: the dsh-pi working style, the dynamic
+ * project/user rules block, and agent-curated memory.
  *
- * Both sections are optional. The rules section uses a provider function so
- * `/pi rule` takes effect on the next assembly without re-registering the
- * section or restarting the session.
+ * Every section is optional and reads the live config. The rules and memory
+ * sections use provider functions so a mutation takes effect on the next
+ * assembly without re-registering the section or restarting the session.
  *
  * @module dsh-pi/persona
  */
@@ -13,16 +13,20 @@ import { readFileSync } from 'node:fs'
 import type { ResolvedConfig } from './config.js'
 import type { AssembleContextLike, PromptSectionLike, SystemPromptLike } from './contracts.js'
 import { findPackageFile } from './package-files.js'
+import { formatMemorySection, loadMemory } from './memory.js'
 import { formatRulesSection, loadRules } from './rules.js'
 
 /** Stable section name for the working style. */
 export const PERSONA_SECTION = 'dsh-pi:persona'
 /** Stable section name for rules. */
 export const RULES_SECTION = 'dsh-pi:rules'
+/** Stable section name for curated memory. */
+export const MEMORY_SECTION = 'dsh-pi:memory'
 
 /** Section order: after identity/persona, before plan and tool guidance. */
 const PERSONA_ORDER = 60
 const RULES_ORDER = 61
+const MEMORY_ORDER = 62
 
 /** Fallback if the packaged prompt file cannot be read. */
 const FALLBACK_PERSONA = [
@@ -97,11 +101,17 @@ export function registerPromptSections(
     text: (context: AssembleContextLike) => (config.rules ? formatRulesSection(loadRules(config, sessionCwd(context))) : ''),
     interpolate: false,
   }
+  const memory: PromptSectionLike = {
+    name: MEMORY_SECTION,
+    order: MEMORY_ORDER,
+    text: (context: AssembleContextLike) => (config.memory ? formatMemorySection(loadMemory(config, sessionCwd(context))) : ''),
+    interpolate: false,
+  }
   const disposers: (() => void)[] = []
   try {
-    // Register both or neither: a registry that refuses the second section
-    // must not leave the first one active for the rest of the session.
-    for (const section of [persona, rules]) disposers.push(prompt.section(section))
+    // Register all or none: a registry that refuses a later section must not
+    // leave the earlier ones active for the rest of the session.
+    for (const section of [persona, rules, memory]) disposers.push(prompt.section(section))
   } catch (error) {
     for (const dispose of disposers) {
       try {

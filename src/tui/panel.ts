@@ -33,6 +33,8 @@ export interface HubPanelHandle {
 /** Dependencies the panel reads on render. */
 export interface HubPanelOptions {
   readonly countRules: () => number
+  /** Total curated memory entries; omitted by older callers. */
+  readonly countMemory?: () => number
 }
 
 const SUB_ID = 'hub'
@@ -48,6 +50,8 @@ const MAX_TODO_ROWS = 5
  * @param now - wall clock for live durations.
  * @param width - available terminal cells.
  * @param countRules - total active rules.
+ * @param countMemory - total curated memory entries; when absent the footer
+ *   omits the memory segment.
  * @returns lines ready for `Text`.
  */
 export function buildHubLines(
@@ -55,6 +59,7 @@ export function buildHubLines(
   now: number,
   width: number,
   countRules: () => number,
+  countMemory?: () => number,
 ): HubLine[] {
   const max = Math.max(12, width - 2)
   const lines: HubLine[] = []
@@ -67,6 +72,10 @@ export function buildHubLines(
     text: truncate(`${work} · ${String(agents.length)} agent${agents.length === 1 ? '' : 's'}${live === 0 ? '' : ` (${String(live)} live)`} · ${String(jobs.length)} job${jobs.length === 1 ? '' : 's'}`, max),
     tone: 'subtle',
   })
+  const activity = activitySummary(snapshot.activity)
+  if (activity !== undefined) {
+    lines.push({ text: truncate(activity.text, max), tone: activity.tone })
+  }
   const attention = snapshot.attention.approvals + snapshot.attention.questions
   if (attention > 0) {
     lines.push({
@@ -136,8 +145,60 @@ export function buildHubLines(
     }
   }
   lines.push({ text: '', tone: 'subtle' })
-  lines.push({ text: truncate(`rules ${String(safeCount(countRules))} · /pi rules · /pi help`, max), tone: 'subtle' })
+  const memory = countMemory === undefined ? '' : ` · memory ${String(safeCount(countMemory))}`
+  lines.push({ text: truncate(`rules ${String(safeCount(countRules))}${memory} · /agents · /pi help`, max), tone: 'subtle' })
   return lines
+}
+
+/**
+ * Narrow dsh-TUI's working-activity projection to one Hub line.
+ *
+ * The host's `line` is already rendered for its own status row; use it when
+ * present, otherwise compose the structured `label`/`detail`/`phrase` fields.
+ * An idle projection adds nothing.
+ * @param activity - the snapshot's activity record, when the host published one.
+ * @returns the line text and tone, or undefined when there is nothing to show.
+ */
+export function activitySummary(
+  activity: Readonly<Record<string, unknown>> | undefined,
+): HubLine | undefined {
+  if (activity === undefined) return undefined
+  const phase = typeof activity.phase === 'string' ? activity.phase.trim() : ''
+  if (phase === '' || phase === 'idle') return undefined
+  const line = typeof activity.line === 'string' ? activity.line.trim() : ''
+  const label = typeof activity.label === 'string' ? activity.label.trim() : ''
+  const detail = typeof activity.detail === 'string' ? activity.detail.trim() : ''
+  const phrase = typeof activity.phrase === 'string' ? activity.phrase.trim() : ''
+  let text = line !== ''
+    ? line
+    : label !== '' && detail !== ''
+      ? `${label} · ${detail}`
+      : label !== '' ? label : phrase
+  if (text === '') return undefined
+  const count = typeof activity.toolCount === 'number' && Number.isFinite(activity.toolCount)
+    ? Math.floor(activity.toolCount)
+    : 0
+  if (count > 0) text += ` · ${String(count)} tool${count === 1 ? '' : 's'}`
+  return { text, tone: activityTone(phase) }
+}
+
+/**
+ * Map an activity phase to a theme tone.
+ * @param phase - `waiting`, `thinking`, `tool` or `done`.
+ * @returns a semantic theme key.
+ */
+function activityTone(phase: string): HubLine['tone'] {
+  switch (phase) {
+    case 'tool':
+      return 'accent'
+    case 'waiting':
+    case 'thinking':
+      return 'warning'
+    case 'done':
+      return 'success'
+    default:
+      return 'subtle'
+  }
 }
 
 /**
@@ -293,7 +354,7 @@ export function makePiHubPanel(options: HubPanelOptions): ReactNamespace.Compone
     const now = props.ui.useAnimationTime(props.visible ? 1000 : null) || Date.now()
     let lines: HubLine[]
     try {
-      lines = buildHubLines(props.host.snapshot(), now, props.width, options.countRules)
+      lines = buildHubLines(props.host.snapshot(), now, props.width, options.countRules, options.countMemory)
     } catch {
       lines = [{ text: 'Pi Hub could not read the session snapshot.', tone: 'error' }]
     }

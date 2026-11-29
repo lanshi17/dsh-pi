@@ -12,8 +12,25 @@ scripts, and local paths so the instructions stand alone inside DeepSeek
 Harness. The substantive prompt-authoring and compression rules are unchanged.
 
 The magic-keyword behavior (`ultrathink`, `chillax`, `orchestrate`,
-`workflowz`) in `src/magic-keywords.ts` is adapted from oh-my-pi's
+`workflowz`, `jevify`) in `src/magic-keywords.ts` is adapted from oh-my-pi's
 magic-keywords feature; the notice wording is dsh-pi's own.
+
+Curated memory (`src/memory.ts`, `src/memory-tool.ts`) adapts the *idea* of
+oh-my-pi's project-scoped memory — durable facts injected as heuristic context
+— to a small JSONL store. It does not port oh-my-pi's extraction,
+consolidation or recall pipeline. The non-prose mask
+(fenced code, inline code spans, HTML/XML elements) follows oh-my-pi's
+`markdown-prose` matcher so a keyword in code never triggers a notice.
+
+The visual shell in `src/tui/theme.ts` and the generated dsh-TUI components
+(`PiHeader.js`, `PiFooter.js`, written by
+`scripts/patch-dsh-tui.mjs`) adapt oh-my-pi's terminal identity: the palette
+values from `packages/tui/src/theme/data/{dark,light}.json`, the block mark and
+gradient stops, the welcome-card lockup (gradient mark, wordmark, version,
+rotating tip), the welcome-tip format and copy, and the status-bar segment
+order. The wordmark text is DeepSeek Harness, not oh-my-pi's. dsh-pi's
+implementation is a React/dsh-TUI rendering of those ideas, not a copy of
+oh-my-pi's renderer.
 
 oh-my-pi license:
 
