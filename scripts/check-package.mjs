@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
   'lib/types/index.js',
-  'lib/types/tui-entry.js',
+  'lib/types/terminal/index.js',
   'lib/types/memory.js',
   'lib/types/memory-tool.js',
   'lib/types/custom-commands.js',
@@ -48,6 +48,9 @@ const FORBIDDEN = [
   'deepseek-harness/',
   'tsconfig',
   'pnpm-lock.yaml',
+  // Deleted sources must not survive in a rebuilt lib.
+  'lib/types/tui/',
+  'lib/types/tui-entry',
 ]
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'

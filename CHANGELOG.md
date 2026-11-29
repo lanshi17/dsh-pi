@@ -2,11 +2,24 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.11.2] — 2026-11-30
+
+### Fixed
+
+- The published tarball no longer carries stale compiled modules from deleted
+  sources. `prebuild` removes `lib/` before `tsc`, so a removed source cannot
+  leave a reachable-looking module behind, and the package gate now rejects
+  `lib/types/tui*`.
+- `scripts/check-package.mjs` requires the in-tree terminal entry
+  (`lib/types/terminal/index.js`) instead of the deleted dsh-TUI entry.
+
 ## [0.11.1] — 2026-11-30
 
-First registry publication of the standalone terminal.
+Version-only release; no functional change.
 
-## [Unreleased] — 0.11.0
+## [0.11.0] — 2026-11-30
+
+First registry publication of the standalone terminal.
 
 ### Changed
 
