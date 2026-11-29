@@ -1,148 +1,331 @@
 # Changelog
 
-Published release history is limited to the release lines still tagged and published:
-`v0.4.1`, `v0.4.0`, `v0.3.0`, `v0.2.0` and `v0.1.0`.
+All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [0.4.1] — 2026-11-19
+## [0.10.0] — 2026-11-29
 
-### Fixes
+### Added
 
-- **The console starts from the directory it was launched in**: opening `booth` binds the
-  ticket-directory root to that exact working directory, so a root left over from an earlier
-  launch elsewhere no longer receives the work. No Git checkout is required. The binding is shown
-  in the transcript and agent instructions wait for it; an explicit
-  `/setup owner/name <directory>` still chooses a different root until the next console launch.
-- **Copying reaches the operator's clipboard over ssh and tmux**: copies are sent to the terminal
-  with an OSC 52 sequence, so the clipboard that changes is the client machine's, not the remote
-  host's. `Ctrl+G` (or `/copy`) enters copy mode — arrows move, `Space` marks a range, `Enter`
-  copies, `Esc` cancels — and `/copy all` copies the whole transcript. A terminal that ignores
-  OSC 52 still falls back to `wl-copy`/`xclip`/`xsel`/`pbcopy` on the host.
+- `omp` and `omp-paper` runtime themes, taken from oh-my-pi's
+  `packages/tui/src/theme/data/{dark,light}.json`: amber accent, blue borders,
+  near-black page, omp's tool-card and user-band surfaces, and omp's syntax
+  palette. The pair is the profile default; the earendil-works/pi violet
+  `pi`/`pi-paper` pair and both high-contrast variants stay registered and
+  selectable in `/theme`.
+- The omp welcome card replaces the compact Pi header: a 12×5 block mark
+  painted with oh-my-pi's pink→violet→cyan diagonal gradient, a two-line
+  `DeepSeek Harness` wordmark, the version, and a day-rotated `Tip:` line.
+  Narrow terminals fall back to the mark and version, then to nothing, like
+  omp's lockup.
+- The omp status bar replaces the two-row footer: `⬢ model · effort`, the
+  folder, the git branch, the session token total, the reported cost, and the
+  context percentage/window with the auto marker. The left side truncates
+  before the right side, and the path budget reserves room for the branch.
+- dsh-TUI's native tool cards keep their rich rendering (header args, output,
+  diffs, folds, file paths) and now use the omp tool surfaces. The 0.9.0
+  minimal-card override is removed on upgrade.
+- User turns get one row of padding above and below their full-width band.
+- The terminal window/tab title uses the `DeepSeek Harness` name instead of
+  dsh-TUI's whale glyph while the pi/omp brand is active.
 
-### Changes
+### Changed
 
-- **The mouse belongs to the terminal**: the mouse is no longer captured, so the terminal's own
-  selection, copy shortcuts, wheel handling and bracketed paste work directly, including a drag
-  that crosses the window. In-app mouse selection and the `Ctrl+V` clipboard fallback are gone;
-  `PgUp`/`PgDn` scroll the transcript, and key-driven copy mode handles text that the terminal's
-  selection cannot reach.
+- The on-screen brand is the full DSH name, **DeepSeek Harness**: the welcome
+  wordmark, terminal title, brand picker option, splash wordmark, launchpad
+  label, and footer detail all say `DeepSeek Harness`; the package, profile id,
+  and `/pi` commands stay `dsh-pi`. The `omp` / `omp-paper` theme ids still name
+  the palette, so persisted `/theme` choices keep working.
+- `bin/dsh-pi` no longer pins `DSH_TUI_THEME`; the `pi` brand maps to
+  `omp`/`omp-paper` through dsh-TUI's brand default, so a persisted `/theme`
+  choice survives a relaunch.
+- The brand patch refreshes every generated component (welcome, footer) when
+  its checked-in template changes, instead of only creating missing files;
+  existing installs receive the new shell on the next launch. It also deletes
+  the superseded `PiToolCard.js` and `PiArt.js` components, and skips the
+  terminal-image probe this profile never draws.
+- The brand patch gained an idempotent `replaceAny` migration so a re-run can
+  upgrade a dsh-TUI package patched by an earlier dsh-pi release.
+- The launcher reads `~/.dsh-tui/theme.json` and passes a valid saved `/theme`
+  choice through `DSH_TUI_THEME`, so the brand default cannot replace it on the
+  next launch; an explicit env override still wins. Four launcher tests cover
+  the default, saved, explicit and invalid cases.
+- `/settings` labels the theme row `omp themes` and documents the six
+  registered palettes; the README, parity ledger and startup sample describe
+  the omp shell.
 
-## [0.4.0] — 2026-11-19
+## [0.9.0] — 2026-11-29
 
-Everything since `v0.3.0`; the `0.3.x` patch tags were retired.
+### Added
 
-### New features
+- Conditional rules: a `- [when: deploy|release] …` bullet stays out of the
+  always-on prompt and is injected as a hidden notice only when the admitted
+  user text contains one of the case-insensitive terms. Invalid/empty gates
+  stay ordinary rules; the unconditional prompt budget ignores conditional
+  entries, and `/pi context` reports their count.
+- `/pi memory export [project|user|all] [path]` writes a portable Markdown
+  snapshot (default `.dsh-pi/memory-export.md`), and
+  `/pi memory import <path> [--user]` merges one back with deduplication,
+  redaction, timestamp preservation and the 500-entry cap. Import also accepts
+  native JSONL or a JSON array of `{at,text,scope?}` records for migration.
+  Import/export are capped at 256 KB.
+- `/pi stats`: a full-screen, read-only Pi session dashboard registered through
+  `ctx.tuiScenes`. It shows state/tools/tps, model and effort, workspace and git
+  branch, token totals, context occupancy %, last-turn usage, agent/job counts,
+  goal progress and budget, todo counts, mode/plan/sandbox/approval, compaction
+  progress, context composition, the backend cost report, and the last turn's
+  outcome, usage, retries, duration and model; Esc/q closes it. The scene
+  subscribes to the host channel so a running turn updates live.
+- `/pi-agents list --live` filters the roster to running children, and
+  `/pi-agents interrupt --all` cancels every running child and reports the
+  count/names. Both are covered by tests.
+- `/pi reload` re-reads Markdown prompt commands from the project and user
+  command dirs without restarting, disposes the previous registrations first,
+  and refreshes the discovered skill catalog. A disabled `commands` setting
+  disposes the current set and reports zero.
+- High-contrast theme pair `pi-contrast` (black page) and `pi-paper-contrast`
+  (white page): every semantic key is present, body text is ≥ 7:1, and all
+  semantic colors are ≥ 4.5:1.
+- `/pi context` reports the injected prompt budget: persona bytes, rule and
+  memory entries/bytes against their caps, bundled/discovered skill counts,
+  registered prompt sections and `/pi-<name>` commands, and live magic-keyword
+  gating (ready vs gated per tool).
 
-- **Transcript copy and paste**: dragging over the transcript selects output and puts it on the
-  system clipboard on release (`Ctrl+Shift+C` or `Ctrl+Insert` copies again); the alert row
-  reports the result. `Ctrl+V`/`Shift+Insert` read the clipboard through
-  `wl-paste`/`xclip`/`xsel`/`pbpaste` when the terminal does not send a bracketed-paste event.
-  Wide CJK characters and wrapped rows copy as they appear on screen.
-- **CSS Agent support**: `booth css` and `/css` read CSS Agent's loopback `/v1/health` and
-  `/v1/subagent/manifest`, and an optional `SubagentProtocol.snapshot()` feed
-  (`BOOTH_CSS_DIR`, `BOOTH_CSS_FEED`). Protocol, roles, report states, activation limits and
-  live CSS tickets are shown; an outage never hides the team's own work.
-- **Subagent board**: `booth subagents` and `/subagents` list every working and waiting worker
-  Session with its stage, latest report summary, worker Session and update time. Pages follow
-  the service's cursor instead of the first 50 rows; CSS Agent's `subagent/1` tickets appear
-  beside them when a snapshot feed is configured.
-- **Component supervisor**: `booth` owns a small authenticated loopback supervisor. Components
-  register their ID, process, management URL, and version, renew a lease, and disappear
-  automatically after a crash.
-- **Component inspection**: `booth components` and `booth components --json` show the components
-  currently registered with the supervisor.
-- **dsh-superagent registration**: the bundled agent registers after its runtime is ready,
-  renews its lease while running, and unregisters during graceful shutdown. `booth restart`
-  replaces the agent component while keeping the supervisor alive.
+### Changed
 
-### Improvements
+- The Pi Hub footer count and the `π` footer detail share one count reader:
+  rule and memory files are read together and reused for two seconds, so a
+  visible Hub no longer performs up to four synchronous reads per render.
+  `dsh-pi/rules-changed`, `/pi` mutations, and a session-directory change
+  invalidate it immediately; external edits still appear within the TTL.
+- `/pi memory search` and `pi_memory action=search` now require every
+  whitespace-separated term (in any order, case-insensitive) instead of one
+  contiguous substring.
+- `/pi help` is grouped by Status and diagnostics / Rules / Memory / Workflows /
+  Skills and persona / Subagents instead of one flat list.
+- `/pi status` reports the registered Markdown prompt-command count.
+- The bundled `pi-workflow` skill description now advertises memory, prompt
+  commands, workflows and `/pi-agents` as well as rules and magic keywords.
+- `/pi review` with no target and `/pi commit` refuse a clean git working tree
+  before queueing a model turn. A directory outside any repository is refused
+  too (`git rev-parse --is-inside-work-tree`, language-neutral); a missing
+  `git` is treated as unknown and never blocks. The Pi Hub footer now hints
+  `/agents` for the full dsh-TUI dashboard.
+- Tool error paths for `pi_rule`/`pi_memory` (invalid action/scope, missing
+  text/query/index, out-of-range edits, exec-cwd resolution) are covered.
+- `pnpm check` now builds first and runs a package-integrity gate
+  (`scripts/check-package.mjs`): the dry-run tarball must contain every runtime
+  artifact and no source, tests, reference checkouts, lockfile, or local state.
+- Added a GitHub Actions CI workflow (Node 22.19 + 24, frozen lockfile,
+  `pnpm run check`).
+- Memory redaction covers more credential families: Stripe `sk_live_`/`sk_test_`,
+  Google `AIza`/`ya29.`, npm, Hugging Face, PyPI, SendGrid, Twilio, Slack app
+  and webhook secrets, and DigitalOcean tokens; negative cases (`sk-learn`,
+  short `SK123`) stay untouched.
+- Parity ledger closed: every dsh-pi-owned oh-my-pi surface is shipped and
+  tested; the remaining items are host-owned and documented with their
+  equivalents. `pnpm check` also passes on Node 22.19 and 24.
+- 129 unit/integration tests.
 
-- **The working row times only real work**: the bottom-left spinner appears for a foreground
-  command or a subagent whose stage is `working`. A portal judgement still pending and a ticket
-  waiting for a person no longer leave a counter running; the header pulse and transcript still
-  report those states.
-- **Scrollable transcript**: the mouse wheel scrolls the console three rows at a time, alongside
-  `PgUp`/`PgDn`; an open modal keeps the wheel. The alert line reports a scrolled view and how to
-  return to the newest output. `↑`/`↓` stay with command history.
-- **Specific interaction feedback**: the working row names the action (`loading /subagents`,
-  `restarting the service`) and, when idle, the worker that is producing output. The team pulse
-  distinguishes `running` from `active`.
-- **Progress between stages**: a followed ticket prints each new worker report summary once,
-  so work between `working` and `closed` is no longer silent.
-- **Reliable conversation history**: legacy inbox and outbox records are imported idempotently
-  into the local conversation archive, with locking, partial-record recovery, bounded transcript
-  rendering, and background session recovery.
-- **Faster startup checks**: independent GitHub and Feishu setup checks run concurrently where
-  safe, while preserving prerequisite error ordering and cancellation.
-- **More responsive console**: local replies are polled independently from slow management API
-  calls; decisions and model catalog requests no longer wait behind ticket pages.
-- **Safer lifecycle operations**: startup, restart, readiness probes, PID reuse checks, and
-  cross-process lifecycle locking now fail clearly without targeting unrelated processes.
-- **Older DSH compatibility**: router delegation tools are filtered to the tools available on
-  the host, so persisted sessions can recover on older DSH installations.
+### Fixed
 
-### Migration notes
+- Markdown memory import no longer treats a leading `[note]` as a timestamp and
+  silently drops it; only valid dates are consumed.
+- A malformed backend cost report renders `? ? · ?` in `/pi stats` instead of
+  throwing.
+- Keyword masking no longer degrades quadratically on pathological prompts:
+  scans for an element close or an inline-code close share a per-pass budget
+  (`max(100k, 4×length)` characters). 60 KB of unclosed `<a>` tags now masks in
+  ~10 ms instead of ~5.7 s; normal prompts keep exact semantics.
 
-- CSS Agent reads are optional and loopback-only; without `BOOTH_CSS_URL` booth probes the
-  documented default `http://127.0.0.1:8765` and reports it down until a service answers.
-- Source builds apply the bundled superagent integration patches during `booth init`.
-- The supervisor stores its private token and component registry under `BOOTH_STATE_DIR`.
-  Existing booth state is retained and legacy conversation files remain in place after import.
+## [0.8.0] — 2026-11-29
 
-## [0.3.0] — 2026-11-11
+### Added
 
-### New features
+- `/pi skills` now lists the host's discovered skill catalog beside the four
+  bundled skills: each row carries name, description, provider/source labels,
+  and a `[bundled]` marker. The list is capped at 50 rows and names omissions.
+- `/pi skills <name>` prints one skill's description, source, file path,
+  invocation policy, and bundled marker, with close-match suggestions when the
+  name is unknown.
+- `/pi-agents show <name|id>` (alias `info`) prints one roster row in detail —
+  id, path, name/label, mode, activity, depth and children — and
+  disambiguates duplicate labels.
+- The catalog is cached and refreshed on `skills/change` and when a `/pi`
+  command reports a new session directory; `/pi doctor` reports the discovered
+  count.
+- Older hosts without `skills.list()` fall back to the bundled inventory with
+  an explicit note.
 
-- **Choose the worker per instruction**: dsh is the default. `booth send --agent` or an
-  instruction beginning with `@omp`, `@claude`, `@codex` or `@cursor-agent` hands the line to
-  that coding agent.
-- **Decider routing**: the portal and subagents offer choices to `booth decide`, backed by
-  CommandCode's `typesafe/jev` (`/systemone`). `--provider` and `--model` override the route.
-- **Provider screen**: `/provider` configures language models, typesafe, web search and document
-  handling on one screen; common providers are preset, and selecting one opens its key form.
-- **Login list**: `/login` filters by name (`/login gemini` opens that form); local Ollama and
-  LM Studio presets start with a placeholder key.
-- **Installer**: one `curl … | sh` command installs dependencies, prepares the profile and
-  starts the service.
-- **Executor sizing**: concurrency follows the machine's core count rather than a fixed three;
-  subagents use CommandCode's `deepseek/deepseek-v4.1-flash`.
+### Changed
 
-## [0.2.0] — 2026-11-06
+- 102 unit/integration tests.
 
-### New features
+## [0.7.0] — 2026-11-29
 
-- **One provider configuration**: `/provider`, the header and `booth provider` read the service's
-  `GET /models` catalog, the same one the web panel shows; booth no longer writes
-  `provider.json` or passes a generated `provider.yml` to `--patch`.
-- **Model selection**: `/model` writes `agent-default-model` into
-  `~/.dsh/profiles/<name>/cordis.patch.yml`, the layer DSH already composes.
-- **Credential references**: the API-key branch of `/login` writes
-  `llm-pi-ai.providers.<id>` and stores the secret in `~/.dsh/.credentials.yaml` under
-  `refs.BOOTH_<ID>_KEY`.
-- **OAuth default**: a successful account login removes booth's `agent-default-model`.
-- **Lifecycle cleanup**: `booth up` no longer passes `--patch` or injects `BOOTH_KEY_*`.
+### Added
 
-### Migration notes
+- Markdown prompt commands: `.dsh-pi/commands/*.md` (project) and
+  `~/.dsh-pi/commands/*.md` (user) register as `/pi-<name>` commands at boot.
+  Frontmatter `name`/`description` are honored; `$ARGUMENTS`, `{{args}}`,
+  `{{arguments}}` and `$1`…`$9` expand from the command line, and unplaced
+  arguments are appended as a trailing line.
+- The handler queues the expanded template through `agent.followup`; it never
+  executes code, so the normal tool surface and approval policy apply.
+- Discovery caps: 32 commands, 64 KB per file, 32 KB of body text, 48-character
+  names; malformed files are skipped with a warning. Project files shadow
+  same-named user files.
+- `commands`, `projectCommandsDir`, `userCommandsDir` config, a Prompt commands
+  settings group, and a `/pi doctor` line reporting the registered count.
 
-- The default model now lives in the DSH profile. An existing `provider.json` is migrated once
-  and renamed `provider.json.migrated`; it is no longer read.
+### Changed
 
-## [0.1.0] — 2026-11-05
+- `/pi config` shows the command dirs and toggle.
+- 100 unit/integration tests.
 
-### New features
+## [0.6.0] — 2026-11-29
 
-- **First release**: bare text (or `/send`) hands an instruction to dsh-superagent, and its
-  judgement, ticket progress and replies come back on the same screen.
-- **Conversation continuity**: follow-up instructions continue the same ticket across restarts;
-  `/new` starts another. `/setup owner/repo` configures the repository, allow list and console
-  Source once.
-- **Login and evaluation**: `/login` supports DeepSeek account PKCE and API keys; `/eval
-  off|observe|auto` decides how much work proceeds without a person.
-- **Work inspection**: `/agents` shows router/worker orchestration, parallelism and memory
-  locations.
-- **Console editing**: fuzzy command palette, readline editing with a kill ring, restart-safe
-  `Ctrl+R` history, and a braille spinner working row.
+### Added
 
-[0.4.0]: https://github.com/lanshi17/dsh-booth/releases/tag/v0.4.0
-[0.3.0]: https://github.com/lanshi17/dsh-booth/releases/tag/v0.3.0
-[0.2.0]: https://github.com/lanshi17/dsh-booth/releases/tag/v0.2.0
-[0.1.0]: https://github.com/lanshi17/dsh-booth/releases/tag/v0.1.0
+- `/pi-agents` human subagent controls: `list` (recursive roster with
+  activity, mode and depth), `send`/`steer` (resolve a name or id and deliver
+  one text message), and `interrupt`/`kill` (exact ancestor authority), all
+  backed by `ctx.subagents`.
+- A composition without `ctx.subagents`, a missing Session id, name
+  resolution failures and delivery failures return explicit command errors.
+
+### Changed
+
+- The `/pi` help lists the subagent controls; the bundled `pi-workflow` skill
+  documents them.
+- 95 unit/integration tests.
+
+## [0.5.0] — 2026-11-29
+
+### Added
+
+- `/pi review [target]`, `/pi commit [--execute] [note]`, and
+  `/pi handoff [note]`: structured prompts queued on the calling agent through
+  `agent.followup`, so the normal tool surface and approval policy apply and
+  the expanded instructions are visible in the transcript.
+- `/pi` completion rows for the three workflows and the `--execute` flag.
+- A missing `agent.followup` (read-only/headless clients) and a throwing inbox
+  fail with a clear error instead of a silent no-op.
+
+### Changed
+
+- The `/pi` help and input hint list the workflow commands; the bundled
+  `pi-workflow` skill documents them.
+- Pi Hub footer and the `π` footer field detail report the curated memory count
+  next to the rule count.
+- 89 unit/integration tests.
+
+## [0.4.0] — 2026-11-29
+
+### Added
+
+- Curated memory: project (`.dsh-pi/memory.jsonl`) and user
+  (`~/.dsh-pi/memory.jsonl`) entries, injected as a `<dsh-pi-memory>` section
+  newest first, capped at 100 entries / 12 KB.
+- `pi_memory` tool (`add`, `list`, `search`, `remove`, `edit`, `clear`).
+  Entries are one line, at most 1,000 characters; each file keeps at most 500
+  entries and prunes the oldest. Common secrets are redacted before a write and
+  when a hand-edited file is read.
+- `/pi memory [status|list|add|search|remove|edit|clear]` with command-tree
+  completion, a Memory group in `/settings`, and `projectMemoryPath` /
+  `userMemoryPath` config.
+- A memory prompt section after rules. It states that current repository state,
+  user instructions and verified evidence win over memory.
+
+### Changed
+
+- Prompt sections are now three (persona, rules, memory); `/pi status`,
+  `/pi config` and `/pi doctor` report memory counts, paths, tool registration
+  and the prompt budget.
+- 83 unit/integration tests.
+
+## [0.3.0] — 2026-11-29
+
+### Added
+
+- `jevify` magic keyword: freeze a question and rubric, judge homogeneous
+  items in one batch, then read only the flagged items. It is tool-gated on
+  `run_code`, `subagent`, `subagent_fork` or `workflow`, matching oh-my-pi's
+  "the contract needs batch tooling" rule.
+- `magicKeywordsJevify`, its `/settings → dsh-pi` row, `/pi keywords` gating
+  line, and notice summary.
+- `docs/PARITY.md`: an itemized oh-my-pi parity ledger with shipped surfaces,
+  the prioritized backlog, and host-owned features dsh-pi deliberately does not
+  fork.
+
+### Changed
+
+- Magic-keyword matching now mirrors oh-my-pi's markdown-prose mask: fences of
+  any length (backtick and tilde), matching-length inline backtick runs, and
+  nested HTML/XML comments, tags and elements are all excluded; the mask keeps
+  the original length so a match's index still addresses the prompt.
+- Keyword boundaries are Unicode-aware (`\p{L}`/`\p{N}`), so a keyword glued
+  to letters in any script stays part of that identifier; `foo::keyword`,
+  `keyword()`, extensions and paths still do not trigger.
+- `orchestrate` also fires when `subagent_fork` is visible.
+- The Pi Hub shows dsh-TUI's live working-activity line (phase-toned), deriving
+  it from `label`/`detail`/`phrase` when the host line is absent.
+- 72 unit/integration tests.
+
+## [0.2.0] — 2026-11-29
+
+### Added
+
+- Magic keywords `ultrathink`, `chillax`, `orchestrate`, and `workflowz`:
+  hidden per-turn `notice` messages on `agent/pre-step`, tool-gated for the
+  delegation keywords, each individually configurable.
+- `/pi rule --remove <n> [--user]`, `/pi rule --edit <n> <text>`, and the
+  `pi_rule` tool's `remove` / `edit` actions; `list` reports per-scope indices.
+- `/pi doctor` (including the running profile/bundles, installed dsh-TUI
+  version, Pi patch state, the TUI contributions actually registered, the
+  prompt-section/skill/tool registrations), `/pi config`, `/pi keywords`, and
+  `/pi persona` subcommands.
+- `/pi` subcommand completion (top level, rule flags, clear scopes) through
+  dsh-TUI's command-tree service, with Chinese descriptions.
+- Pi Hub goal and todo blocks, live-first roster ordering, row folding,
+  section dividers, and keyboard/wheel window scrolling.
+- `dsh-pi doctor` CLI (text and `--json`), `--check` mode for the brand
+  patch, and launcher `--help` / `--version` / `doctor` / `setup` commands;
+  `setup` installs dependencies, builds, and installs both profile bundles.
+- The launcher is a Node entry, so npm's Windows shim works like the POSIX bin.
+
+### Changed
+
+- `/settings → dsh-pi` is editable: every exposed field is a DSH volatile
+  setting and `resolveConfig` is a live view, so prompt, rule, keyword, and
+  path edits apply on the next turn.
+- Rules are capped at 200 entries / 24 KB per prompt; the section and
+  `/pi rules` report what is omitted; the listing caps at 50 per scope and
+  flags an unreadable rule path.
+- `chillax` cancels `ultrathink` but leaves the delegation keywords active.
+- The working style adds no-sycophancy and no-emoji communication rules.
+- `/settings → dsh-pi` fields carry Chinese labels and hints (English fallback)
+  and inline Prompt / Magic keywords / Rule files groups.
+- Both Pi palettes cover every semantic dsh-TUI theme key; the light palette
+  is contrast-tuned (all semantic text colors ≥ 4.5:1 on the page background).
+- `/pi` completion is soft-probed; an older dsh-TUI without the command-tree
+  service still activates the themes, footer, Hub and settings.
+- 66 unit/integration tests (config volatility, rules, keywords, theme keys,
+  Hub rendering, real Cordis composition, fake dsh-TUI services).
+
+### Fixed
+
+- The dsh-pi settings page no longer renders as “namespace not served”.
+- `persona` and `rules` prompt sections read the live config instead of a
+  snapshot taken at activation.
+- A refused second prompt section now unwinds the first instead of leaving it
+  registered for the session.
+- `dsh-pi setup` reports a missing executable instead of exiting silently.
+
+## [0.1.0] — 2026-11-28
+
+### Added
+
+- Pi dark/light themes, brand patch for installed dsh-TUI 0.20.x, Pi welcome
+  shell, two-row footer, and the Pi Hub panel.
+- oh-my-pi working style, project/user durable rules, four bundled skills,
+  `/pi` status and rule management, and the `pi_rule` tool.

@@ -1,0 +1,162 @@
+#!/usr/bin/env node
+/**
+ * dsh-pi launcher.
+ *
+ * A Node entry (not a shell script) so npm's Windows shim works and the same
+ * code path runs everywhere.
+ *
+ *   dsh-pi                 apply the brand patch, then boot the profile
+ *   dsh-pi doctor [args]   diagnose the profile, patch and package
+ *   dsh-pi setup           create the profile and install both bundles
+ *   dsh-pi --version       print the dsh-pi version
+ *   dsh-pi --help          this text
+ *
+ * Any other argument is passed through to the dsh profile app.
+ */
+
+import { spawn, spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const command = args[0]
+const WINDOWS = process.platform === 'win32'
+
+const USAGE = `dsh-pi — an oh-my-pi-styled TUI on DeepSeek Harness.
+
+Usage:
+  dsh-pi                 launch the dsh-pi profile
+  dsh-pi doctor          diagnose the profile, patch and package
+  dsh-pi setup           create the profile and install dsh-tui + dsh-pi
+  dsh-pi --version       print the dsh-pi version
+  dsh-pi --help          show this help
+
+Any other argument is passed to the dsh profile app:
+  dsh-pi --resume <session>`
+
+/** dsh-TUI's persisted `/theme` choice, when it is a safe theme name. */
+function persistedTheme() {
+  try {
+    const parsed = JSON.parse(readFileSync(join(homedir(), '.dsh-tui', 'theme.json'), 'utf8'))
+    const theme = parsed?.theme
+    return typeof theme === 'string' && /^[a-z][a-z0-9_-]*(?::[a-z][a-z0-9_-]*)?$/u.test(theme)
+      ? theme
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function packageVersion() {
+  try {
+    const value = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
+    return typeof value === 'string' ? value : 'unknown'
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Run one child with inherited stdio; `shell` only where PATH needs it. */
+function runInherit(commandName, argv, options = {}) {
+  return spawnSync(commandName, argv, {
+    stdio: 'inherit',
+    shell: WINDOWS,
+    ...options,
+  })
+}
+
+/** Run a setup step, reporting a missing executable distinctly from an exit code. */
+function runChecked(commandName, argv, options = {}) {
+  const result = runInherit(commandName, argv, options)
+  if (result.error !== undefined) {
+    process.stderr.write(`dsh-pi setup: could not run ${commandName}: ${result.error.message}\n`)
+    process.exit(1)
+  }
+  if (result.status !== 0) process.exit(result.status ?? 1)
+}
+
+/** Install the installed dsh-TUI's omp brand; a failure is reported by doctor. */
+function patchBrand() {
+  const script = join(ROOT, 'scripts', 'patch-dsh-tui.mjs')
+  if (!existsSync(script)) return
+  spawnSync(process.execPath, [script, '--quiet'], { stdio: 'ignore' })
+}
+
+function runDoctor(argv) {
+  const script = join(ROOT, 'scripts', 'doctor.mjs')
+  const result = spawnSync(process.execPath, [script, ...argv], { stdio: 'inherit' })
+  process.exit(result.status ?? 1)
+}
+
+function runSetup() {
+  const dshProbe = spawnSync('dsh', ['--version'], { stdio: 'ignore', shell: WINDOWS })
+  if (dshProbe.status !== 0) {
+    process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
+    process.exit(1)
+  }
+  if (!existsSync(join(ROOT, 'node_modules'))) {
+    process.stdout.write('dsh-pi setup: installing dependencies\n')
+    runChecked('pnpm', ['install'], { cwd: ROOT })
+  }
+  if (!existsSync(join(ROOT, 'lib', 'types', 'index.js'))) {
+    process.stdout.write('dsh-pi setup: building the package\n')
+    runChecked('pnpm', ['build'], { cwd: ROOT })
+  }
+  process.stdout.write('dsh-pi setup: installing @deepseek-harness-tui/dsh-tui\n')
+  runChecked('dsh', ['plugin', '--profile', 'dsh-pi', 'add', '@deepseek-harness-tui/dsh-tui'])
+  process.stdout.write(`dsh-pi setup: installing ${ROOT}\n`)
+  runChecked('dsh', ['plugin', '--profile', 'dsh-pi', 'add', ROOT])
+  patchBrand()
+  process.stdout.write('dsh-pi setup: done. Start with: dsh-pi\n')
+}
+
+switch (command) {
+  case '-h':
+  case '--help':
+  case 'help':
+    process.stdout.write(`${USAGE}\n`)
+    process.exit(0)
+    break
+  case '-V':
+  case '--version':
+  case 'version':
+    process.stdout.write(`${packageVersion()}\n`)
+    process.exit(0)
+    break
+  case 'doctor':
+    runDoctor(args.slice(1))
+    break
+  case 'setup':
+    runSetup()
+    process.exit(0)
+    break
+  default:
+    break
+}
+
+patchBrand()
+// The `pi` brand maps to omp/omp-paper by default. Passing the persisted
+// `/theme` choice through DSH_TUI_THEME locks that mapping, so an explicit
+// choice survives the next launch instead of being replaced by the brand pair.
+const forcedTheme = process.env.DSH_TUI_THEME
+const theme = forcedTheme !== undefined && forcedTheme !== '' ? forcedTheme : persistedTheme()
+const child = spawn('dsh', ['--profile', 'dsh-pi', ...args], {
+  stdio: 'inherit',
+  shell: WINDOWS,
+  env: {
+    ...process.env,
+    DSH_TUI_BRAND: process.env.DSH_TUI_BRAND ?? 'pi',
+    DSH_TUI_NO_LAUNCHPAD: '1',
+    ...(theme === undefined ? {} : { DSH_TUI_THEME: theme }),
+  },
+})
+child.on('error', error => {
+  process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)
+  process.exit(1)
+})
+child.on('exit', (code, signal) => {
+  process.exit(code ?? (signal === null ? 0 : 1))
+})

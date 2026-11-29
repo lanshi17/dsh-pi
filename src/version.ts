@@ -1,0 +1,30 @@
+/**
+ * Package version for `/pi status`, read from the shipped manifest once.
+ *
+ * @module dsh-pi/version
+ */
+
+import { readFileSync } from 'node:fs'
+import { findPackageFile } from './package-files.js'
+
+let cached: string | undefined
+
+/**
+ * Read the package version.
+ * @returns the `package.json` version, or `0.0.0` when the file is unavailable.
+ */
+export function pluginVersion(): string {
+  if (cached !== undefined) return cached
+  const path = findPackageFile('package.json')
+  if (path === undefined) {
+    cached = '0.0.0'
+    return cached
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { version?: unknown }
+    cached = typeof parsed.version === 'string' && parsed.version !== '' ? parsed.version : '0.0.0'
+  } catch {
+    cached = '0.0.0'
+  }
+  return cached
+}

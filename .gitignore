@@ -1,4 +1,13 @@
-/target
-*.log
-/.env
-/.env.local
+node_modules/
+lib/
+*.tgz
+.DS_Store
+.dsh-pi/
+
+# Reference checkouts used while building this plugin.
+/dsh-TUI/
+/oh-my-pi/
+/deepseek-harness/
+
+# Previous local eval artifacts.
+/.omp/

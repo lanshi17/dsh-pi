@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { resolveConfig } from '../src/config.js'
+import { loadBundledPersona, resolvePersona } from '../src/persona.js'
+
+test('the packaged persona loads and carries the house style', () => {
+  const persona = loadBundledPersona()
+  assert.match(persona, /coding agent tuned in oh-my-pi style/u)
+  assert.match(persona, /No sycophancy/u)
+  assert.match(persona, /NEVER narrate token budgets/u)
+  assert.doesNotMatch(persona, /^---/u)
+})
+
+test('personaText is a live override', () => {
+  let text = 'First persona'
+  const config = resolveConfig({ personaText: { get: () => text } as unknown as string })
+  assert.equal(resolvePersona(config), 'First persona')
+  text = 'Second persona'
+  assert.equal(resolvePersona(config), 'Second persona')
+  assert.equal(resolvePersona(resolveConfig({ personaText: '   ' })), loadBundledPersona())
+})

@@ -1,0 +1,252 @@
+/**
+ * Plugin configuration: every knob has a default, so a bundle installed
+ * without config still degrades to a useful baseline.
+ *
+ * @module dsh-pi/config
+ */
+
+import z from '@deepseek-ai/schemastery'
+
+/** Where dsh-pi stores the default rule files. */
+export const DEFAULT_PROJECT_RULES = '.dsh-pi/rules.md'
+export const DEFAULT_USER_RULES = '~/.dsh-pi/rules.md'
+/** Where dsh-pi stores the default memory files. */
+export const DEFAULT_PROJECT_MEMORY = '.dsh-pi/memory.jsonl'
+export const DEFAULT_USER_MEMORY = '~/.dsh-pi/memory.jsonl'
+/** Where dsh-pi looks for prompt-command Markdown files. */
+export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
+export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
+
+/** Raw plugin config as accepted from a Cordis row. */
+export interface Config {
+  /** Inject the dsh-pi working style into the system prompt. */
+  persona?: boolean
+  /** Override the built-in persona text. Empty keeps the packaged prompt. */
+  personaText?: string
+  /** Inject project and user rules into the system prompt. */
+  rules?: boolean
+  /** Register the bundled oh-my-pi skills. */
+  skills?: boolean
+  /** Inject agent-curated project and user memory into the system prompt. */
+  memory?: boolean
+  /** Register Markdown prompt commands from the project and user command dirs. */
+  commands?: boolean
+  /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
+  magicKeywords?: boolean
+  /** Recognize `ultrathink` in a user prompt. */
+  magicKeywordsUltrathink?: boolean
+  /** Recognize `chillax` in a user prompt. */
+  magicKeywordsChillax?: boolean
+  /** Recognize `orchestrate` when delegation tools are available. */
+  magicKeywordsOrchestrate?: boolean
+  /** Recognize `workflowz` when the workflow tool is available. */
+  magicKeywordsWorkflowz?: boolean
+  /** Recognize `jevify` when batch-classification tooling is available. */
+  magicKeywordsJevify?: boolean
+  /** Register the `omp`/`omp-paper` (default) and `pi`/`pi-paper` runtime themes with dsh-TUI. */
+  theme?: boolean
+  /** Show the `π` footer field. */
+  statusField?: boolean
+  /** Register the Pi Hub side panel. */
+  hubPanel?: boolean
+  /** Add `/pi` subcommand completion to the slash menu. */
+  commandTree?: boolean
+  /** Register the `dsh-pi` page in `/settings`. */
+  settingsSection?: boolean
+  /** Register the full-screen Pi session stats scene. */
+  statsScene?: boolean
+  /** Project rules file, relative to the session directory. */
+  projectRulesPath?: string
+  /** User rules file; a leading `~` expands to the home directory. */
+  userRulesPath?: string
+  /** Project memory file, relative to the session directory. */
+  projectMemoryPath?: string
+  /** User memory file; a leading `~` expands to the home directory. */
+  userMemoryPath?: string
+  /** Project prompt-command directory, relative to the boot directory. */
+  projectCommandsDir?: string
+  /** User prompt-command directory; a leading `~` expands to the home directory. */
+  userCommandsDir?: string
+}
+
+/** Fully resolved config; all defaults applied. */
+export interface ResolvedConfig {
+  readonly persona: boolean
+  readonly personaText: string
+  readonly rules: boolean
+  readonly skills: boolean
+  readonly memory: boolean
+  readonly commands: boolean
+  readonly magicKeywords: boolean
+  readonly magicKeywordsUltrathink: boolean
+  readonly magicKeywordsChillax: boolean
+  readonly magicKeywordsOrchestrate: boolean
+  readonly magicKeywordsWorkflowz: boolean
+  readonly magicKeywordsJevify: boolean
+  readonly theme: boolean
+  readonly statusField: boolean
+  readonly hubPanel: boolean
+  readonly commandTree: boolean
+  readonly settingsSection: boolean
+  readonly statsScene: boolean
+  readonly projectRulesPath: string
+  readonly userRulesPath: string
+  readonly projectMemoryPath: string
+  readonly userMemoryPath: string
+  readonly projectCommandsDir: string
+  readonly userCommandsDir: string
+}
+
+/**
+ * Schema used by the DSH settings service.
+ *
+ * Every field a `/settings` page edits is marked `.volatile()`: DSH only
+ * projects volatile fields into a live form, and a namespace without one is
+ * rendered as "namespace not served". `settingsSection` stays non-volatile on
+ * purpose — the page is registered by this schema, so removing it at runtime
+ * would orphan the page that edits it.
+ *
+ * A volatile field is a stable reference at runtime (`{ get() }`), not a
+ * plain value; `resolveConfig` unwraps it on every read so a live edit is
+ * picked up by the next prompt assembly, keyword match, or `/pi` call. The
+ * public `Config` type keeps the snapshot type a row author writes.
+ */
+export const Config: Schemastery<Config> = z.object({
+  persona: z.boolean().default(true).volatile(),
+  personaText: z.string().default('').volatile(),
+  rules: z.boolean().default(true).volatile(),
+  skills: z.boolean().default(true).volatile(),
+  memory: z.boolean().default(true).volatile(),
+  commands: z.boolean().default(true).volatile(),
+  magicKeywords: z.boolean().default(true).volatile(),
+  magicKeywordsUltrathink: z.boolean().default(true).volatile(),
+  magicKeywordsChillax: z.boolean().default(true).volatile(),
+  magicKeywordsOrchestrate: z.boolean().default(true).volatile(),
+  magicKeywordsWorkflowz: z.boolean().default(true).volatile(),
+  magicKeywordsJevify: z.boolean().default(true).volatile(),
+  theme: z.boolean().default(true).volatile(),
+  statusField: z.boolean().default(true).volatile(),
+  hubPanel: z.boolean().default(true).volatile(),
+  commandTree: z.boolean().default(true).volatile(),
+  settingsSection: z.boolean().default(true),
+  statsScene: z.boolean().default(true).volatile(),
+  projectRulesPath: z.string().default(DEFAULT_PROJECT_RULES).volatile(),
+  userRulesPath: z.string().default(DEFAULT_USER_RULES).volatile(),
+  projectMemoryPath: z.string().default(DEFAULT_PROJECT_MEMORY).volatile(),
+  userMemoryPath: z.string().default(DEFAULT_USER_MEMORY).volatile(),
+  projectCommandsDir: z.string().default(DEFAULT_PROJECT_COMMANDS).volatile(),
+  userCommandsDir: z.string().default(DEFAULT_USER_COMMANDS).volatile(),
+}) as unknown as Schemastery<Config>
+
+/**
+ * Resolve a row config into a live view.
+ *
+ * Values are read through getters on every access: the DSH loader mutates the
+ * volatile references in place for a settings edit, so a snapshot taken at
+ * activation would freeze the first values forever.
+ * @param input - raw row config; absent keys fall back to the schema defaults.
+ * @returns a frozen view whose properties always read the current value.
+ */
+export function resolveConfig(input: Config = {}): ResolvedConfig {
+  const raw = input as unknown as Record<string, unknown>
+  const bool = (key: keyof Config, fallback: boolean): boolean => {
+    const value = unwrap(raw[key])
+    return typeof value === 'boolean' ? value : fallback
+  }
+  const path = (key: keyof Config, fallback: string): string => {
+    const value = unwrap(raw[key])
+    if (typeof value !== 'string') return fallback
+    const trimmed = value.trim()
+    return trimmed === '' ? fallback : trimmed
+  }
+  return Object.freeze({
+    get persona() {
+      return bool('persona', true)
+    },
+    get personaText() {
+      const value = unwrap(raw.personaText)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get rules() {
+      return bool('rules', true)
+    },
+    get skills() {
+      return bool('skills', true)
+    },
+    get memory() {
+      return bool('memory', true)
+    },
+    get commands() {
+      return bool('commands', true)
+    },
+    get magicKeywords() {
+      return bool('magicKeywords', true)
+    },
+    get magicKeywordsUltrathink() {
+      return bool('magicKeywordsUltrathink', true)
+    },
+    get magicKeywordsChillax() {
+      return bool('magicKeywordsChillax', true)
+    },
+    get magicKeywordsOrchestrate() {
+      return bool('magicKeywordsOrchestrate', true)
+    },
+    get magicKeywordsWorkflowz() {
+      return bool('magicKeywordsWorkflowz', true)
+    },
+    get magicKeywordsJevify() {
+      return bool('magicKeywordsJevify', true)
+    },
+    get theme() {
+      return bool('theme', true)
+    },
+    get statusField() {
+      return bool('statusField', true)
+    },
+    get hubPanel() {
+      return bool('hubPanel', true)
+    },
+    get commandTree() {
+      return bool('commandTree', true)
+    },
+    get settingsSection() {
+      return bool('settingsSection', true)
+    },
+    get statsScene() {
+      return bool('statsScene', true)
+    },
+    get projectRulesPath() {
+      return path('projectRulesPath', DEFAULT_PROJECT_RULES)
+    },
+    get userRulesPath() {
+      return path('userRulesPath', DEFAULT_USER_RULES)
+    },
+    get projectMemoryPath() {
+      return path('projectMemoryPath', DEFAULT_PROJECT_MEMORY)
+    },
+    get userMemoryPath() {
+      return path('userMemoryPath', DEFAULT_USER_MEMORY)
+    },
+    get projectCommandsDir() {
+      return path('projectCommandsDir', DEFAULT_PROJECT_COMMANDS)
+    },
+    get userCommandsDir() {
+      return path('userCommandsDir', DEFAULT_USER_COMMANDS)
+    },
+  })
+}
+
+/** Read a plain value or a DSH volatile reference. */
+function unwrap(value: unknown): unknown {
+  if (typeof value === 'object' && value !== null) {
+    const reference = value as { get?: unknown }
+    if (typeof reference.get === 'function') {
+      try {
+        return (reference.get as () => unknown)()
+      } catch {
+        return undefined
+      }
+    }
+  }
+  return value
+}

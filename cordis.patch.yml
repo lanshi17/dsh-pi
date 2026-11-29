@@ -1,0 +1,34 @@
+# dsh-pi bundle patch: an oh-my-pi-styled TUI on top of dsh-TUI.
+#
+# The host row loads in every DSH profile (persona, rules, skills, magic
+# keywords, /pi, pi_rule). The TUI row injects the dsh-TUI services it requires,
+# so it activates only after the TUI host is mounted; on headless/Web profiles
+# it stays pending. `tuiCommandTrees` is optional and soft-probed at runtime,
+# so an older dsh-TUI still gets the themes, footer, Hub and settings.
+#
+# Row ids are also settings namespaces; keep them aligned with
+# src/tui/settings.ts.
+- insert:
+    - id: dsh-pi
+      name: 'dsh-pi'
+      config:
+        persona: true
+        rules: true
+        skills: true
+        magicKeywords: true
+
+    - id: dsh-pi-tui
+      name: 'dsh-pi/tui'
+      inject:
+        - tuiThemes
+        - tuiStatus
+        - tuiPanels
+        - tuiSettingsSections
+      config:
+        theme: true
+        # Pi has no π footer field; keep the Hub, settings and completion.
+        statusField: false
+        hubPanel: true
+        settingsSection: true
+        commandTree: true
+        statsScene: true
