@@ -1,10 +1,10 @@
 /**
  * Event contracts and the host-row coordination events.
  *
- * The `dsh-pi/*` events connect the host row (`dsh-pi`) and the optional
- * dsh-TUI row (`dsh-pi-tui`). They are separate Cordis activations: the host
- * row loads in every DSH profile, while the TUI row waits for the dsh-TUI
- * services before registering its surfaces.
+ * The `dsh-pi/*` events connect the host row (`dsh-pi`) and the built-in
+ * terminal row. They are separate Cordis activations in one process: the
+ * host row loads first, the terminal row publishes the surfaces the `/pi`
+ * commands open.
  *
  * The `agent/pre-step` shapes are the narrow subset dsh-pi consumes. They are
  * declared structurally instead of importing `@deepseek-ai/dsh-agent`, so the
@@ -20,7 +20,7 @@ export interface AgentMessageLike {
   readonly id?: string
   readonly role?: string
   readonly content?: unknown
-  readonly source?: { readonly kind?: string; readonly [key: string]: unknown }
+  readonly source?: { readonly kind?: string }
 }
 
 /** Payload of `agent/pre-step`. */
@@ -47,20 +47,7 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/open-stats'(): void
     /** The session directory a command ran in; the counter reads that rule set. */
     'dsh-pi/cwd'(cwd: string): void
-    /**
-     * A Session was created. dsh-pi loads its Markdown prompt commands from
-     * that Session's directory once, so the command set follows the workspace.
-     */
-    'agent/created'(payload: { readonly agent?: unknown }): void
     /** The merged skill catalog changed; `/pi skills` should re-read it. */
     'skills/change'(): void
-    /**
-     * Append hidden, user-attributed context to the step about to be taken.
-     * The dsh-pi listener appends magic-keyword notices after `next()`.
-     */
-    'agent/pre-step'(
-      payload: PreStepPayloadLike,
-      next: () => Promise<PreStepDecisionLike>,
-    ): Promise<PreStepDecisionLike>
   }
 }

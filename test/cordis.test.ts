@@ -12,14 +12,6 @@ import type {
 } from '../src/contracts.js'
 import { apply } from '../src/index.js'
 
-declare module '@deepseek-ai/cordis' {
-  interface Context {
-    systemPrompt: FakeSystemPrompt
-    skills: FakeSkills
-    commands: FakeCommands
-    tools: FakeTools
-  }
-}
 
 class FakeSystemPrompt extends Service {
   readonly sections: PromptSectionLike[] = []
@@ -99,10 +91,12 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   })
   await new Promise(resolve => setTimeout(resolve, 20))
 
-  const systemPrompt = ctx.systemPrompt
-  const skills = ctx.skills
-  const commands = ctx.commands
-  const tools = ctx.tools
+  // The host packages also augment these service names; read the doubles through
+  // the untyped lookup and cast at this boundary.
+  const systemPrompt = ctx.get('systemPrompt') as unknown as FakeSystemPrompt
+  const skills = ctx.get('skills') as unknown as FakeSkills
+  const commands = ctx.get('commands') as unknown as FakeCommands
+  const tools = ctx.get('tools') as unknown as FakeTools
 
   assert.deepEqual(systemPrompt.sections.map(section => section.name), ['dsh-pi:persona', 'dsh-pi:rules', 'dsh-pi:memory'])
   assert.equal(skills.skills.length, 4)
@@ -148,8 +142,14 @@ test('magic keyword notices compose into a real Cordis pre-step waterfall', asyn
     content: [{ type: 'text', text: 'ultrathink the migration before editing' }],
     source: { kind: 'user' },
   }
-  const decision = await ctx.waterfall('agent/pre-step', { messages: [message], agent: {} }, async () => ({
-    kind: 'enter' as const,
+  // Test double for the overloaded waterfall: the listener only reads `messages`.
+  const waterfall = ctx.waterfall as unknown as (
+    name: 'agent/pre-step',
+    payload: { messages: unknown[]; agent: unknown },
+    next: () => Promise<{ kind: 'enter'; messages: unknown[] }>,
+  ) => Promise<{ kind: 'enter'; messages?: unknown[] }>
+  const decision = await waterfall('agent/pre-step', { messages: [message], agent: {} }, async () => ({
+    kind: 'enter',
     messages: [message],
   }))
   assert.equal(decision.kind, 'enter')

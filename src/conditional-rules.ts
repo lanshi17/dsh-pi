@@ -12,6 +12,9 @@
 
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
+import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
+import { MessageId } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-llm/message'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike } from './contracts.js'
 import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from './events.js'
@@ -19,6 +22,17 @@ import { loadRules, type Rule, type RuleSet } from './rules.js'
 
 /** Producer source stamped on conditional-rule notices. */
 export const CONDITIONAL_NOTICE_SOURCE = 'dsh-pi-conditional-rule'
+
+declare module '@deepseek-ai/dsh-llm/message' {
+  interface MessageSourceMap {
+    'dsh-pi-conditional-rule': {
+      readonly kind: 'dsh-pi-conditional-rule'
+      readonly form: 'notice'
+      readonly summary: string
+      readonly terms: readonly string[]
+    }
+  }
+}
 
 /** Most conditional notices injected on one step. */
 export const MAX_CONDITIONAL_NOTICES = 20
@@ -31,7 +45,7 @@ export interface ConditionalMatch {
 
 /** A hidden, user-attributed conditional-rule notice. */
 export interface ConditionalNotice {
-  readonly id: string
+  readonly id: MessageId
   readonly role: 'user'
   readonly content: readonly { readonly type: 'text'; readonly text: string }[]
   readonly source: {
@@ -74,7 +88,7 @@ export function createConditionalNotice(match: ConditionalMatch): ConditionalNot
   const rule = match.rule
   const text = rule.body.replace(/<\/system-reminder>/giu, '<\\/system-reminder>')
   return Object.freeze({
-    id: randomUUID(),
+    id: MessageId(randomUUID()),
     role: 'user',
     content: Object.freeze([
       Object.freeze({
@@ -108,8 +122,8 @@ export function registerConditionalRules(
   try {
     return ctx.on('agent/pre-step', async (
       payload: PreStepPayloadLike,
-      next: () => Promise<PreStepDecisionLike>,
-    ): Promise<PreStepDecisionLike> => {
+      next: () => Promise<PreStepDecision>,
+    ): Promise<PreStepDecision> => {
       const decision = await next()
       if (decision.kind === 'reject') return decision
       try {

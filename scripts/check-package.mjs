@@ -46,7 +46,6 @@ const FORBIDDEN = [
   '.dsh-pi/',
   'oh-my-pi/',
   'deepseek-harness/',
-  'dsh-TUI/',
   'tsconfig',
   'pnpm-lock.yaml',
 ]

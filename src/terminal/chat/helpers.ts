@@ -1,0 +1,241 @@
+/**
+ * Zero-state helpers for the interactive chat channel: prompt-directory and
+ * Git-branch formatting, transcript/tool-call derivations over the session log,
+ * session-reference context cards, the placeholder editor, and banner-reveal
+ * timing constants. None of these close over channel state.
+ * @module dsh-pi/terminal/chat/helpers
+ */
+
+import { execFileSync } from 'node:child_process'
+import { homedir } from 'node:os'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
+import {
+  CURSOR_MARKER,
+  Editor,
+  truncateToWidth,
+  visibleWidth,
+  type EditorOptions,
+  type EditorTheme,
+  type TUI,
+} from '@earendil-works/pi-tui'
+import { isCompactCheckpointSource } from '../compat.ts'
+import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+
+/** Fixed-width input prefixes, mirroring the editor patch this port previously used. */
+export interface HintEditorPrompt {
+  /** Prefix rendered on the first input row. */
+  first: string
+  /** Prefix rendered on rows introduced by an explicit newline. */
+  continuation: string
+}
+
+/** Editor options plus the removed frame/prompt surface this front door renders itself. */
+export interface HintEditorOptions extends EditorOptions {
+  /** Omit the editor's horizontal frame; defaults to `horizontal`. */
+  frame?: 'horizontal' | 'none'
+  /** Fixed-width prefixes for the first input row and explicit newlines. */
+  prompt?: HintEditorPrompt
+}
+
+const ANSI_PATTERN = /\x1b\[[0-9;]*m/gu
+
+/** Whether one rendered row is the editor's top/bottom frame or scroll indicator. */
+function isFrameLine(line: string, width: number): boolean {
+  const plain = line.replace(ANSI_PATTERN, '')
+  return plain.includes('─') && visibleWidth(plain) === width && /^[─\s↓↑0-9more.]+$/u.test(plain)
+}
+
+/**
+ * Editor that renders a borderless frame and fixed-width prompt prefixes
+ * itself, and shows a placeholder without making it editable content. The
+ * installed pi-tui Editor has no `frame`/`prompt` options, so the removed
+ * patched surface is reconstructed here from the documented render shape.
+ */
+export class HintEditor extends Editor {
+  /** Placeholder shown in the empty input row; `undefined` hides it. */
+  hint: string | undefined
+  /** Prompt text rendered before the placeholder, matching the live prompt width. */
+  hintPrefix = ''
+  private readonly frame: 'horizontal' | 'none'
+  private prompt: HintEditorPrompt | undefined
+
+  constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
+    const { frame = 'horizontal', prompt, ...editorOptions } = options
+    super(tui, theme, editorOptions)
+    this.frame = frame
+    if (prompt !== undefined) this.setPrompt(prompt)
+  }
+
+  /**
+   * Replace the fixed-width first and continuation input prefixes.
+   * @param prompt - Prefixes; both must have the same visible width.
+   */
+  setPrompt(prompt: HintEditorPrompt): void {
+    if (visibleWidth(prompt.first) !== visibleWidth(prompt.continuation)) {
+      throw new Error('Editor prompt prefixes must have equal visible widths')
+    }
+    this.prompt = prompt
+    this.invalidate()
+  }
+
+  override render(width: number): string[] {
+    const prompt = this.prompt
+    const promptWidth = prompt === undefined ? 0 : visibleWidth(prompt.first)
+    if (this.frame === 'horizontal' && prompt === undefined) {
+      // The TUI always mounts a borderless, prompt-prefixed editor; keep the
+      // stock rendering for any other caller.
+      const lines = super.render(width)
+      const hintRow = this.hintRow(width, 0, '')
+      if (hintRow !== undefined) lines[0] = hintRow
+      return lines
+    }
+    const innerWidth = Math.max(1, width - promptWidth)
+    const raw = super.render(innerWidth)
+    // The first row is always the top frame or its scroll indicator. The last
+    // frame-shaped row before any autocomplete rows is the bottom frame.
+    let bottom = raw.length
+    for (let index = 1; index < raw.length; index += 1) {
+      if (isFrameLine(raw[index] as string, innerWidth)) {
+        bottom = index
+        break
+      }
+    }
+    const content = raw.slice(1, bottom)
+    const autocomplete = raw.slice(bottom + 1)
+    const padding = Math.min(this.getPaddingX(), Math.max(0, Math.floor((innerWidth - 1) / 2)))
+    const pickPrefix = (index: number): string => prompt === undefined ? ''
+      : index === 0 ? prompt.first : prompt.continuation
+    const prefixed = content.map((line, index) => insertAfterPadding(line, padding, pickPrefix(index)))
+    const hintRow = this.hintRow(width, padding, this.hintPrefix !== '' ? this.hintPrefix : prompt?.first ?? '')
+    if (hintRow !== undefined && prefixed.length > 0) prefixed[0] = hintRow
+    for (const line of autocomplete) {
+      prefixed.push(insertAfterPadding(line, padding, ' '.repeat(promptWidth)))
+    }
+    return prefixed
+  }
+
+  /** The placeholder row for an empty editor, or `undefined` when it is not shown. */
+  private hintRow(width: number, padding: number, prefix: string): string | undefined {
+    if (this.hint === undefined || this.getText() !== '') return undefined
+    /* v8 ignore next -- the mounted editor is focused whenever its empty-input hint is rendered. */
+    const marker = this.focused ? CURSOR_MARKER : ''
+    const prefixWidth = visibleWidth(prefix)
+    const available = Math.max(0, width - padding - prefixWidth)
+    const placeholder = truncateToWidth(this.hint, available, '')
+    const used = padding + prefixWidth + visibleWidth(placeholder)
+    return `${' '.repeat(padding)}${prefix}${marker}${placeholder}${' '.repeat(Math.max(0, width - used))}`
+  }
+}
+
+/** Insert one prefix after the editor's leading padding columns. */
+function insertAfterPadding(line: string, padding: number, prefix: string): string {
+  if (prefix === '') return line
+  if (line.length <= padding) return `${line}${' '.repeat(padding - line.length)}${prefix}`
+  return `${line.slice(0, padding)}${prefix}${line.slice(padding)}`
+}
+
+/**
+ * Format the session working directory as a prompt label: `~` for home,
+ * `~/rel` for a home-relative path, the raw path otherwise.
+ * @param cwd - operational working directory from the session header.
+ * @returns unescaped prompt label.
+ */
+export function formatCwd(cwd: string | undefined): string {
+  if (cwd === undefined) return 'cwd unset'
+  const home = homedir()
+  const rel = relative(resolve(home), resolve(cwd))
+  if (rel === '') return '~'
+  /* v8 ignore next -- Windows cross-drive coverage; POSIX relative() cannot return an absolute path. */
+  if (isAbsolute(rel)) return cwd
+  if (rel !== '..' && !rel.startsWith(`..${sep}`)) return `~${sep}${rel}`
+  return cwd
+}
+
+/**
+ * Resolve the current Git branch for the prompt context line.
+ * @param cwd - operational working directory to query.
+ * @returns branch name, or `undefined` outside a worktree or on any failure.
+ */
+export function gitBranch(cwd: string): string | undefined {
+  try {
+    const branch = execFileSync('git', ['branch', '--show-current'], {
+      cwd,
+      encoding: 'utf8',
+      env: scrubbedParentEnv(),
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 1_000,
+    }).trim()
+    /* v8 ignore next -- detached-HEAD behavior is exercised by the runtime smoke, not the unit checkout. */
+    return branch === '' ? undefined : branch
+  } catch (_gitUnavailableOrOutsideWorktree) {
+    return undefined
+  }
+}
+
+/**
+ * Tool-call ids whose owning assistant message is append-origin, so its tool
+ * cards stay paired in the transcript after a replacement shadowed the message
+ * on the model surface.
+ * @param session - session whose events to scan.
+ * @returns the set of transcript tool-call ids.
+ */
+export function transcriptToolCallIds(session: Session): Set<string> {
+  const ids = new Set<string>()
+  for (const event of session.snapshotEvents()) {
+    if (!isAppendSurfaceEvent(event) || event.type !== 'assistant/message') continue
+    for (const block of event.data.message.content) {
+      if (block.type === 'tool-call') ids.add(block.id)
+    }
+  }
+  return ids
+}
+
+/**
+ * Whether an event is a landed compaction checkpoint. Recognition goes through
+ * {@link isCompactCheckpointSource} — the compaction seam's backend-independent
+ * contract for the source every backend stamps on its replacement user message —
+ * rather than the shape of the replacement. Other replacements (a pruned
+ * `tool/result`, a regenerated `assistant/message`) rewrite one node for the
+ * model and mark no boundary in the conversation.
+ *
+ * Both current call sites already test the replacement themselves. The check
+ * keeps the exported predicate true to its name for a third caller, rather than
+ * making that caller repeat it.
+ * @param event - event to test.
+ * @returns true when the event compacted a surface range.
+ */
+export function isCompactCheckpoint(event: SessionEvent): boolean {
+  return event.type === 'user/message'
+    && isCompactCheckpointSource(event.data.source)
+    && isReplacementSurfaceEvent(event)
+}
+
+/**
+ * Read a session-reference context card's display labels from an event source.
+ * @param source - event source to inspect.
+ * @returns per-reference labels, or `undefined` when the source is not a reference card.
+ */
+export function sessionReferenceCard(source: unknown): string[] | undefined {
+  if (typeof source !== 'object' || source === null) return undefined
+  const record = source as Record<string, unknown>
+  if (record['kind'] !== 'session-reference' || !Array.isArray(record['references'])) return undefined
+  const references = record['references'] as unknown[]
+  const labels: string[] = []
+  for (const reference of references) {
+    if (typeof reference !== 'object' || reference === null) return undefined
+    const entry = reference as Record<string, unknown>
+    const sessionId = entry['sessionId']
+    const label = entry['label']
+    if (typeof sessionId !== 'string' || typeof label !== 'string') return undefined
+    labels.push(label === sessionId ? sessionId : `${label} (${sessionId})`)
+  }
+  return labels
+}
+
+/** Milliseconds between banner sweep-reveal frames (~60 fps). */
+export const BANNER_REVEAL_INTERVAL_MS = 15
+
+/** Number of sweep frames the banner reveal spreads the terminal width over. */
+export const BANNER_REVEAL_STEPS = 24

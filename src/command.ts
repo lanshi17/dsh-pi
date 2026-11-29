@@ -75,7 +75,7 @@ import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-co
 /** Slash-command name. */
 export const COMMAND_NAME = 'pi'
 
-/** Which dsh-TUI surfaces are live at call time. */
+/** Which built-in terminal surfaces are live at call time. */
 export interface TuiProbe {
   readonly themes: boolean
   readonly hub: boolean
@@ -209,11 +209,11 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
       case 'hub':
         return options.openHub?.() === true
           ? success('Opening Pi Hub.')
-          : { kind: 'error', text: 'Pi Hub is unavailable: the dsh-TUI panels service or the Pi Hub contribution is missing.' }
+          : { kind: 'error', text: 'Pi Hub is unavailable: this terminal build does not mount the Pi Hub surface.' }
       case 'stats':
         return options.openStats?.() === true
           ? success('Opening Pi session stats.')
-          : { kind: 'error', text: 'Pi stats is unavailable: the dsh-TUI scenes service or the Pi stats scene is missing.' }
+          : { kind: 'error', text: 'Pi stats is unavailable: this terminal build does not mount the stats scene.' }
       case 'skills':
         return skillsCommand(rest, options)
       case 'persona':
@@ -366,7 +366,7 @@ function formatBytes(bytes: number): string {
 
 function configText(options: PiCommandOptions): string {
   const config = options.config
-  const tui = contributionState().config
+  const terminal = contributionState()
   return [
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
@@ -374,11 +374,11 @@ function configText(options: PiCommandOptions): string {
     `paths           project ${config.projectRulesPath} · user ${config.userRulesPath}`,
     `memory paths    project ${config.projectMemoryPath} · user ${config.userMemoryPath}`,
     `command dirs    project ${config.projectCommandsDir} · user ${config.userCommandsDir} · custom ${onOff(config.commands)}`,
-    tui === undefined
-      ? 'tui             not active in this process'
-      : `tui             theme ${onOff(tui.theme)} · footer ${onOff(tui.statusField)} · hub ${onOff(tui.hubPanel)} · completion ${onOff(tui.commandTree)} · settings ${onOff(tui.settingsSection)} (activation snapshot)`,
+    terminal.active
+      ? `terminal        themes ${String(terminal.themes)} · footer ${onOff(terminal.footer)} · hub ${onOff(terminal.hub)} · completion ${onOff(terminal.completion)} · settings ${String(terminal.settings)} · scene ${onOff(terminal.scene)}`
+      : 'terminal        not active in this process',
     '',
-    'Edit these in /settings → dsh-pi or the profile patch.',
+    'Edit these in the profile patch (cordis.patch.yml).',
   ].join('\n')
 }
 
@@ -856,7 +856,7 @@ function safeSkillCatalog(options: PiCommandOptions): readonly SkillSummaryLike[
 function keywordsText(options: PiCommandOptions, invocation: CommandInvocationLike): string {
   const config = options.config
   if (!config.magicKeywords) {
-    return 'Magic keywords are off (config magicKeywords: false).\nEnable them in /settings → dsh-pi.'
+    return 'Magic keywords are off (config magicKeywords: false).\nEnable them in the profile patch (cordis.patch.yml).'
   }
   let names: readonly string[] = []
   try {
@@ -882,7 +882,7 @@ function keywordsText(options: PiCommandOptions, invocation: CommandInvocationLi
 
 function personaText(options: PiCommandOptions): string {
   if (!options.config.persona) {
-    return 'The dsh-pi working style is off (config persona: false).\nEnable it in /settings → dsh-pi.'
+    return 'The dsh-pi working style is off (config persona: false).\nEnable it in the profile patch (cordis.patch.yml).'
   }
   const source = options.config.personaText !== '' ? 'config personaText' : 'packaged prompts/persona.md'
   return [`Working style — ${source}`, '', resolvePersona(options.config)].join('\n')
@@ -923,7 +923,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
     `skills          ${onOff(config.skills)} — ${skillNote} · ${skillStatus} · catalog ${host?.skillsCatalog === undefined ? 'not read' : `${String(host.skillsCatalog)} discovered`}`,
     `tools           ${host?.tool === true ? 'pi_rule' : 'pi_rule missing'}${host?.memoryTool === true ? ' + pi_memory' : config.memory ? ' (pi_memory missing)' : ' (pi_memory off)'}`,
     `prompt commands ${host?.commands === undefined ? 'not mounted' : `${String(host.commands)} registered from .dsh-pi/commands`}`,
-    `TUI services    ${probe}`,
+    `terminal        ${probe}`,
     `contributions   ${contributionsText()}`,
     `project rules   ${projectFile} (${fileState(projectFile, rules.project.length)})`,
     `user rules      ${userFile} (${fileState(userFile, rules.user.length)})`,
@@ -942,10 +942,10 @@ function safeProfile(probe: (() => ProfileProbe | undefined) | undefined): strin
   }
   if (value === undefined) return ['profile         not running from a dsh profile']
   const bundles = value.bundles.length === 0 ? 'none' : value.bundles.join(', ')
-  const tui = value.tuiVersion === undefined
-    ? 'dsh-tui         not installed'
-    : `dsh-tui         ${value.tuiVersion} · ${value.patchApplied === true ? 'Pi patch applied' : value.patchApplied === false ? 'Pi patch missing (run scripts/patch-dsh-tui.mjs)' : 'patch not checked'}`
-  return [`profile         ${value.dir}`, `profile bundles ${bundles}`, tui]
+  const version = value.dshPiVersion === undefined
+    ? 'dsh-pi          version not readable'
+    : `dsh-pi          ${value.dshPiVersion}`
+  return [`profile         ${value.dir}`, `profile bundles ${bundles}`, version]
 }
 
 function contributionsText(): string {

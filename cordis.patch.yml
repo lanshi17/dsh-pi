@@ -1,34 +1,47 @@
-# dsh-pi bundle patch: an oh-my-pi-styled TUI on top of dsh-TUI.
+# dsh-pi bundle patch: the standalone pi terminal application.
 #
-# The host row loads in every DSH profile (persona, rules, skills, magic
-# keywords, /pi, pi_rule). The TUI row injects the dsh-TUI services it requires,
-# so it activates only after the TUI host is mounted; on headless/Web profiles
-# it stays pending. `tuiCommandTrees` is optional and soft-probed at runtime,
-# so an older dsh-TUI still gets the themes, footer, Hub and settings.
+# One bundle is the whole product over `dsh-base`: the DSH agent plane (the
+# patched rows below), the built-in pi terminal front door, its prompt
+# provider, the ask-user tool, and the dsh-pi host extension (persona, rules,
+# memory, skills, magic keywords, /pi, pi_rule, pi_memory).
 #
-# Row ids are also settings namespaces; keep them aligned with
-# src/tui/settings.ts.
+# No external terminal renderer is involved. A patch replaces the targeted
+# row's whole `config`, so each row below restates every key it owns. `base`
+# ships `agent-loop.agents: []`; this bundle creates the one agent the
+# terminal drives and lets `agent-default-model` / the saved settings section
+# pick the route.
+
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        cwd: !!js process.cwd()
+
 - insert:
+    # `/resume` reads the durable session index.
+    - id: session-reference
+      name: '@deepseek-ai/dsh-session-reference'
+
+    # The keyboard-backed provider behind ask_user_question, and the front
+    # door that renders it.
+    - id: tui-prompt
+      name: '@deepseek-harness-pi/dsh-pi/terminal/prompt'
+
+    - id: tui
+      name: '@deepseek-harness-pi/dsh-pi/terminal'
+      config:
+        sessionId: main
+        showReasoning: true
+        maxToolOutputLines: 6
+        title: DeepSeek Harness
+
+    - id: tool-ask-user
+      name: '@deepseek-ai/dsh-tool-ask-user'
+
     - id: dsh-pi
-      name: 'dsh-pi'
+      name: '@deepseek-harness-pi/dsh-pi'
       config:
         persona: true
         rules: true
         skills: true
         magicKeywords: true
-
-    - id: dsh-pi-tui
-      name: 'dsh-pi/tui'
-      inject:
-        - tuiThemes
-        - tuiStatus
-        - tuiPanels
-        - tuiSettingsSections
-      config:
-        theme: true
-        # Pi has no π footer field; keep the Hub, settings and completion.
-        statusField: false
-        hubPanel: true
-        settingsSection: true
-        commandTree: true
-        statsScene: true

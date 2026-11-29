@@ -3,7 +3,7 @@
  * Offline manifest guard for dsh-pi.
  *
  * The authoritative validator remains the Community v0.15 parser
- * (`@dsh-std/manifest`) plus the dsh-TUI admission checklist. This script is
+ * (`@dsh-std/manifest`) plus the terminal admission checklist. This script is
  * the dependency-free subset that catches the shape mistakes those reject most
  * often, so a fresh checkout can check itself before installing anything.
  *

@@ -2,7 +2,7 @@
  * Human controls for the subagent tree: `/pi-agents list|send|interrupt`.
  *
  * oh-my-pi's Agent Hub lets a person watch the roster, steer a worker, or kill
- * a stuck one without talking to the model. dsh-TUI's panel API exposes the
+ * a stuck one without talking to the model. the terminal's panel API exposes the
  * roster read-only, so dsh-pi exposes the same controls through a command
  * backed by DSH's own `ctx.subagents` seam: `listDescendants` for discovery,
  * `resolveName` for addresses, `sendMessage` for steering, and `interrupt`

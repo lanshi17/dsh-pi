@@ -17,6 +17,9 @@
 
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
+import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
+import { MessageId } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-llm/message'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolCatalogLike } from './contracts.js'
 import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from './events.js'
@@ -36,6 +39,17 @@ const BATCH_TOOLS: ReadonlySet<string> = new Set(['run_code', 'subagent', 'subag
 
 /** Producer source stamped on every injected notice. */
 const NOTICE_SOURCE = 'dsh-pi-magic-keyword'
+
+declare module '@deepseek-ai/dsh-llm/message' {
+  interface MessageSourceMap {
+    'dsh-pi-magic-keyword': {
+      readonly kind: 'dsh-pi-magic-keyword'
+      readonly keyword: MagicKeyword
+      readonly form: 'notice'
+      readonly summary: string
+    }
+  }
+}
 
 /** One-line account shown by a `notice` context row. */
 const SUMMARIES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
@@ -76,7 +90,7 @@ const NOTICES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
 
 /** A message this listener can safely inject. */
 export interface InjectedNotice {
-  readonly id: string
+  readonly id: MessageId
   readonly role: 'user'
   readonly content: readonly { readonly type: 'text'; readonly text: string }[]
   readonly source: {
@@ -430,7 +444,7 @@ export function detectMagicKeywords(
  */
 export function createNotice(keyword: MagicKeyword): InjectedNotice {
   const notice: InjectedNotice = {
-    id: randomUUID(),
+    id: MessageId(randomUUID()),
     role: 'user',
     content: Object.freeze([Object.freeze({ type: 'text' as const, text: `<system-reminder>\n${NOTICES[keyword]}\n</system-reminder>` })]),
     source: Object.freeze({
@@ -500,8 +514,8 @@ export function registerMagicKeywords(
   try {
     return ctx.on('agent/pre-step', async (
       payload: PreStepPayloadLike,
-      next: () => Promise<PreStepDecisionLike>,
-    ): Promise<PreStepDecisionLike> => {
+      next: () => Promise<PreStepDecision>,
+    ): Promise<PreStepDecision> => {
       const decision = await next()
       if (decision.kind === 'reject') return decision
       try {

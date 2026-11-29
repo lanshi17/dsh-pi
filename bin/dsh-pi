@@ -5,17 +5,20 @@
  * A Node entry (not a shell script) so npm's Windows shim works and the same
  * code path runs everywhere.
  *
- *   dsh-pi                 apply the brand patch, then boot the profile
- *   dsh-pi doctor [args]   diagnose the profile, patch and package
- *   dsh-pi setup           create the profile and install both bundles
+ *   dsh-pi                 boot the dsh-pi profile
+ *   dsh-pi setup           create or repair the profile, then build dsh-pi
+ *   dsh-pi doctor [args]   diagnose the profile, build and package
  *   dsh-pi --version       print the dsh-pi version
  *   dsh-pi --help          this text
  *
  * Any other argument is passed through to the dsh profile app.
+ *
+ * dsh-pi owns its terminal front door, so the profile is
+ * `dsh-base` + this bundle. There is no external renderer to install or patch.
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,31 +27,19 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const command = args[0]
 const WINDOWS = process.platform === 'win32'
+const PROFILE = 'dsh-pi'
 
-const USAGE = `dsh-pi — an oh-my-pi-styled TUI on DeepSeek Harness.
+const USAGE = `dsh-pi — a standalone oh-my-pi flavoured terminal for DeepSeek Harness.
 
 Usage:
   dsh-pi                 launch the dsh-pi profile
-  dsh-pi doctor          diagnose the profile, patch and package
-  dsh-pi setup           create the profile and install dsh-tui + dsh-pi
+  dsh-pi setup           create or repair the profile, then build dsh-pi
+  dsh-pi doctor          diagnose the profile, build and package
   dsh-pi --version       print the dsh-pi version
   dsh-pi --help          show this help
 
 Any other argument is passed to the dsh profile app:
   dsh-pi --resume <session>`
-
-/** dsh-TUI's persisted `/theme` choice, when it is a safe theme name. */
-function persistedTheme() {
-  try {
-    const parsed = JSON.parse(readFileSync(join(homedir(), '.dsh-tui', 'theme.json'), 'utf8'))
-    const theme = parsed?.theme
-    return typeof theme === 'string' && /^[a-z][a-z0-9_-]*(?::[a-z][a-z0-9_-]*)?$/u.test(theme)
-      ? theme
-      : undefined
-  } catch {
-    return undefined
-  }
-}
 
 function packageVersion() {
   try {
@@ -57,6 +48,23 @@ function packageVersion() {
   } catch {
     return 'unknown'
   }
+}
+
+function packageName() {
+  try {
+    const value = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).name
+    return typeof value === 'string' ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
+function profileDir() {
+  const home = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== ''
+    ? resolve(process.env.DSH_HOME)
+    : join(homedir(), '.dsh')
+  return join(home, 'profiles', PROFILE)
 }
 
 /** Run one child with inherited stdio; `shell` only where PATH needs it. */
@@ -78,11 +86,103 @@ function runChecked(commandName, argv, options = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
-/** Install the installed dsh-TUI's omp brand; a failure is reported by doctor. */
-function patchBrand() {
-  const script = join(ROOT, 'scripts', 'patch-dsh-tui.mjs')
-  if (!existsSync(script)) return
-  spawnSync(process.execPath, [script, '--quiet'], { stdio: 'ignore' })
+function dshVersion() {
+  const result = spawnSync('dsh', ['--version'], {
+    stdio: 'pipe',
+    shell: WINDOWS,
+    encoding: 'utf8',
+  })
+  return result.status === 0 ? String(result.stdout).trim().split('\n')[0] : undefined
+}
+
+/** The profile manifest's declared bundles, or an empty list. */
+function profileBundles(dir) {
+  try {
+    const parsed = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    const bundles = parsed?.dsh?.profile?.bundles
+    return Array.isArray(bundles) ? bundles.filter(entry => typeof entry === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** Whether this checkout's folder is already the profile's dsh-pi dependency. */
+function profileLinksThisCheckout(dir) {
+  const dependencies = (() => {
+    try {
+      return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))?.dependencies ?? {}
+    } catch {
+      return {}
+    }
+  })()
+  return Object.values(dependencies).some(spec =>
+    typeof spec === 'string' && spec.startsWith('link:') && resolve(spec.slice('link:'.length)) === ROOT)
+}
+
+/** Newest mtime under `dir`, walking at most a few directories deep. */
+function newestMtime(dir) {
+  let newest = 0
+  const walk = (current, depth) => {
+    let entries
+    try {
+      entries = readdirSync(current, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+      const path = join(current, entry.name)
+      if (entry.isDirectory()) {
+        if (depth < 8) walk(path, depth + 1)
+        continue
+      }
+      try {
+        newest = Math.max(newest, statSync(path).mtimeMs)
+      } catch {
+        // A file that vanished mid-walk cannot make the build stale.
+      }
+    }
+  }
+  walk(dir, 0)
+  return newest
+}
+
+/** Whether the shipped `lib` is older than the checkout's sources. */
+function buildIsStale() {
+  const entry = join(ROOT, 'lib', 'types', 'index.js')
+  if (!existsSync(entry)) return true
+  if (!existsSync(join(ROOT, 'src'))) return false
+  try {
+    return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs
+  } catch {
+    return true
+  }
+}
+
+function ensureBuild() {
+  if (!buildIsStale()) return
+  if (!existsSync(join(ROOT, 'node_modules'))) {
+    process.stdout.write('dsh-pi setup: installing dependencies\n')
+    runChecked('pnpm', ['install'], { cwd: ROOT })
+  }
+  process.stdout.write('dsh-pi setup: building the package\n')
+  runChecked('pnpm', ['build'], { cwd: ROOT })
+}
+
+/** Create or repair the base-backed dsh-pi profile and install this bundle. */
+function ensureProfile() {
+  if (dshVersion() === undefined) {
+    process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
+    process.exit(1)
+  }
+  const dir = profileDir()
+  const name = packageName()
+  ensureBuild()
+  if (dir !== undefined && existsSync(join(dir, 'package.json')) && profileLinksThisCheckout(dir)) {
+    if (name !== undefined && profileBundles(dir).includes(name)) return
+  }
+  process.stdout.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
+  runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT])
 }
 
 function runDoctor(argv) {
@@ -92,24 +192,7 @@ function runDoctor(argv) {
 }
 
 function runSetup() {
-  const dshProbe = spawnSync('dsh', ['--version'], { stdio: 'ignore', shell: WINDOWS })
-  if (dshProbe.status !== 0) {
-    process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
-    process.exit(1)
-  }
-  if (!existsSync(join(ROOT, 'node_modules'))) {
-    process.stdout.write('dsh-pi setup: installing dependencies\n')
-    runChecked('pnpm', ['install'], { cwd: ROOT })
-  }
-  if (!existsSync(join(ROOT, 'lib', 'types', 'index.js'))) {
-    process.stdout.write('dsh-pi setup: building the package\n')
-    runChecked('pnpm', ['build'], { cwd: ROOT })
-  }
-  process.stdout.write('dsh-pi setup: installing @deepseek-harness-tui/dsh-tui\n')
-  runChecked('dsh', ['plugin', '--profile', 'dsh-pi', 'add', '@deepseek-harness-tui/dsh-tui'])
-  process.stdout.write(`dsh-pi setup: installing ${ROOT}\n`)
-  runChecked('dsh', ['plugin', '--profile', 'dsh-pi', 'add', ROOT])
-  patchBrand()
+  ensureProfile()
   process.stdout.write('dsh-pi setup: done. Start with: dsh-pi\n')
 }
 
@@ -137,21 +220,11 @@ switch (command) {
     break
 }
 
-patchBrand()
-// The `pi` brand maps to omp/omp-paper by default. Passing the persisted
-// `/theme` choice through DSH_TUI_THEME locks that mapping, so an explicit
-// choice survives the next launch instead of being replaced by the brand pair.
-const forcedTheme = process.env.DSH_TUI_THEME
-const theme = forcedTheme !== undefined && forcedTheme !== '' ? forcedTheme : persistedTheme()
-const child = spawn('dsh', ['--profile', 'dsh-pi', ...args], {
+ensureProfile()
+const child = spawn('dsh', ['--profile', PROFILE, ...args], {
   stdio: 'inherit',
   shell: WINDOWS,
-  env: {
-    ...process.env,
-    DSH_TUI_BRAND: process.env.DSH_TUI_BRAND ?? 'pi',
-    DSH_TUI_NO_LAUNCHPAD: '1',
-    ...(theme === undefined ? {} : { DSH_TUI_THEME: theme }),
-  },
+  env: { ...process.env },
 })
 child.on('error', error => {
   process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)

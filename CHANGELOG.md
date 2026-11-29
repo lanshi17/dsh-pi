@@ -2,6 +2,25 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased] — 0.11.0
+
+### Changed
+
+- dsh-pi is now a standalone terminal application instead of a dsh-TUI
+  plugin. The package is published as `@deepseek-harness-pi/dsh-pi`, its
+  profile is `dsh-base` + this bundle, and `dsh-pi` boots it. Installing
+  `@deepseek-ai/dsh` and `@deepseek-harness-pi/dsh-pi` is the whole setup.
+- The terminal front door moved in-tree: `src/terminal/` is a port of DeepSeek
+  Harness's former `@deepseek-ai/dsh-tui` application, adapted to the published
+  0.2.x service API and rendered through `@earendil-works/pi-tui`.
+- No part of dsh-pi declares, installs, patches or probes
+  `@deepseek-harness-tui/dsh-tui` any more. `scripts/patch-dsh-tui.mjs`, the
+  `postinstall` hook, the `DSH_TUI_*` environment hand-off and the plugin's
+  theme/footer/panel/settings service registrations are gone.
+- `dsh-pi doctor` now checks the dsh-pi profile (`dsh-base` + dsh-pi), the
+  bundled terminal build and the package files; it no longer inspects dsh-TUI
+  version or patch state.
+
 ## [0.10.0] — 2026-11-29
 
 ### Added

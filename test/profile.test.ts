@@ -8,31 +8,26 @@ import { createFakeContext } from './helpers.js'
 
 function fixture(): { dir: string; cleanup(): void } {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-profile-'))
-  mkdirSync(join(dir, 'node_modules', '@deepseek-harness-tui', 'dsh-tui', 'lib', 'types'), { recursive: true })
+  mkdirSync(join(dir, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), { recursive: true })
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-tui/dsh-tui', 'dsh-pi'] } },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
   }))
   writeFileSync(
-    join(dir, 'node_modules', '@deepseek-harness-tui', 'dsh-tui', 'package.json'),
-    JSON.stringify({ name: '@deepseek-harness-tui/dsh-tui', version: '0.20.2' }),
-  )
-  writeFileSync(
-    join(dir, 'node_modules', '@deepseek-harness-tui', 'dsh-tui', 'lib', 'types', 'branding.js'),
-    "export const BRAND_SETTING_VALUES = ['auto', 'deepseek', 'claude', 'codex', 'pi'];\n",
+    join(dir, 'node_modules', '@deepseek-harness-pi', 'dsh-pi', 'package.json'),
+    JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '0.11.0' }),
   )
   return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
 
-test('probeProfile reads bundles, dsh-tui version and patch state', t => {
+test('probeProfile reads bundles and the installed dsh-pi version', t => {
   const { dir, cleanup } = fixture()
   t.after(cleanup)
   const fake = createFakeContext({ profileContext: { dir } })
   const probe = probeProfile(fake.ctx)
   assert.ok(probe)
   assert.equal(probe.dir, dir)
-  assert.deepEqual(probe.bundles, ['@deepseek-ai/dsh-base', '@deepseek-harness-tui/dsh-tui', 'dsh-pi'])
-  assert.equal(probe.tuiVersion, '0.20.2')
-  assert.equal(probe.patchApplied, true)
+  assert.deepEqual(probe.bundles, ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'])
+  assert.equal(probe.dshPiVersion, '0.11.0')
 })
 
 test('probeProfile degrades without a profile context', () => {
@@ -40,13 +35,10 @@ test('probeProfile degrades without a profile context', () => {
   assert.equal(probeProfile(fake.ctx), undefined)
 })
 
-test('probeProfile reports an unpatched dsh-TUI', t => {
+test('probeProfile omits the version when the profile does not install dsh-pi', t => {
   const { dir, cleanup } = fixture()
   t.after(cleanup)
-  writeFileSync(
-    join(dir, 'node_modules', '@deepseek-harness-tui', 'dsh-tui', 'lib', 'types', 'branding.js'),
-    "export const BRAND_SETTING_VALUES = ['auto', 'deepseek'];\n",
-  )
+  rmSync(join(dir, 'node_modules', '@deepseek-harness-pi'), { recursive: true, force: true })
   const fake = createFakeContext({ profileContext: { dir } })
-  assert.equal(probeProfile(fake.ctx)?.patchApplied, false)
+  assert.equal(probeProfile(fake.ctx)?.dshPiVersion, undefined)
 })

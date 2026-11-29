@@ -1,8 +1,8 @@
 /**
- * In-process record of the dsh-TUI contributions this plugin actually
- * registered.
+ * In-process record of the terminal contributions the built-in front door
+ * actually registered.
  *
- * The host row and the TUI row are separate Cordis activations in one process.
+ * The host row and the terminal row are separate Cordis activations in one process.
  * `/pi doctor` runs in the host row, so a module-level record is the simplest
  * way to report what the TUI row managed to register — service presence alone
  * cannot tell a refused duplicate theme from a live one.
@@ -10,20 +10,10 @@
  * @module dsh-pi/registry-state
  */
 
-/** The TUI row's resolved config, shared for `/pi config` and `/pi doctor`. */
-export interface TuiConfigSnapshot {
-  readonly theme: boolean
-  readonly statusField: boolean
-  readonly hubPanel: boolean
-  readonly commandTree: boolean
-  readonly settingsSection: boolean
-  readonly statsScene: boolean
-}
-
-/** What the TUI row currently owns. */
+/** What the terminal row currently owns. */
 export interface ContributionState {
-  /** The TUI row's effective config; absent before that row activates. */
-  readonly config?: TuiConfigSnapshot
+  /** Whether the built-in terminal row is mounted and drawing. */
+  readonly active: boolean
   /** Accepted runtime themes (0–6). */
   readonly themes: number
   /** Whether the Pi Hub panel is registered. */
@@ -39,6 +29,7 @@ export interface ContributionState {
 }
 
 const EMPTY: ContributionState = Object.freeze({
+  active: false,
   themes: 0,
   hub: false,
   footer: false,
@@ -62,7 +53,7 @@ export function contributionState(): ContributionState {
   return current
 }
 
-/** Reset every field; used by the TUI row's activation and tests. */
+/** Reset every field; used by the terminal row's activation and tests. */
 export function resetContributionState(): void {
   current = EMPTY
 }

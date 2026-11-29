@@ -15,8 +15,9 @@ const manifest = JSON.parse(readFileSync(new URL('../dsh-plugin.json', import.me
 const files = Array.isArray(pkg['files']) ? pkg['files'] as string[] : []
 
 test('package.json and dsh-plugin.json agree', () => {
-  assert.equal(manifest.id, pkg['name'])
-  assert.equal(manifest.name, pkg['name'])
+  // The npm package is scoped; the DSH plugin id stays the stable short name.
+  assert.equal(manifest.id, 'dsh-pi')
+  assert.equal(manifest.name, 'dsh-pi')
   assert.equal(manifest.version, pkg['version'])
   assert.equal(manifest.facets.host.entry, 'lib/types/index.js')
   assert.equal(manifest.facets.host.apiVersion, 'v1alpha1')

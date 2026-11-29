@@ -41,7 +41,6 @@ import { contributionState } from './registry-state.js'
 import { getService, whenService } from './services.js'
 import { registerBundledSkills } from './skills.js'
 import { registerRuleTool } from './tool.js'
-import { pluginVersion } from './version.js'
 
 export { Config } from './config.js'
 
@@ -54,9 +53,6 @@ export const name = 'dsh-pi'
  * @param input - row config; every key has a default.
  */
 export function apply(ctx: Context, input: ConfigInput = {}): void {
-  // The patched dsh-TUI header reads this before its first paint; the host row
-  // loads before the interactive front door renders.
-  process.env.DSH_TUI_PI_VERSION ??= pluginVersion()
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
   let registeredSkills: number | undefined
@@ -129,7 +125,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         ctx.emit('dsh-pi/rules-changed')
       },
       openHub: () => {
-        if (getService(ctx, 'tuiPanels') === undefined) return false
+        if (contributionState().hub !== true) return false
         ctx.emit('dsh-pi/open-hub')
         return true
       },
@@ -141,14 +137,17 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       setCwd: cwd => {
         ctx.emit('dsh-pi/cwd', cwd)
       },
-      probeTui: () => ({
-        themes: getService(ctx, 'tuiThemes') !== undefined,
-        hub: getService(ctx, 'tuiPanels') !== undefined,
-        footer: getService(ctx, 'tuiStatus') !== undefined,
-        settings: getService(ctx, 'tuiSettingsSections') !== undefined,
-        completions: getService(ctx, 'tuiCommandTrees') !== undefined,
-        scenes: getService(ctx, 'tuiScenes') !== undefined,
-      }),
+      probeTui: () => {
+        const state = contributionState()
+        return {
+          themes: state.themes > 0,
+          hub: state.hub,
+          footer: state.footer,
+          settings: state.settings > 0,
+          completions: state.completion,
+          scenes: state.scene,
+        }
+      },
       probeProfile: () => probeProfile(ctx),
       probeSkillsCatalog: () => skillCatalog,
       reloadPromptCommands: cwd => {
@@ -184,6 +183,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     // re-reads them without restarting; the command names are process-global.
     ctx.on('agent/created', payload => {
       loadCommands(sessionCwdOf(payload.agent))
+      return undefined
     })
     ctx.effect(() => () => {
       for (const disposer of disposers) disposer()

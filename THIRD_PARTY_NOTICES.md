@@ -22,15 +22,23 @@ consolidation or recall pipeline. The non-prose mask
 (fenced code, inline code spans, HTML/XML elements) follows oh-my-pi's
 `markdown-prose` matcher so a keyword in code never triggers a notice.
 
-The visual shell in `src/tui/theme.ts` and the generated dsh-TUI components
-(`PiHeader.js`, `PiFooter.js`, written by
-`scripts/patch-dsh-tui.mjs`) adapt oh-my-pi's terminal identity: the palette
-values from `packages/tui/src/theme/data/{dark,light}.json`, the block mark and
-gradient stops, the welcome-card lockup (gradient mark, wordmark, version,
-rotating tip), the welcome-tip format and copy, and the status-bar segment
-order. The wordmark text is DeepSeek Harness, not oh-my-pi's. dsh-pi's
-implementation is a React/dsh-TUI rendering of those ideas, not a copy of
-oh-my-pi's renderer.
+The terminal front door under `src/terminal/` is adapted from DeepSeek
+Harness's former terminal application (`@deepseek-ai/dsh-tui` in the
+[deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)
+repository), MIT-licensed, Copyright (c) 2026 DeepSeek. It was removed
+upstream and is maintained here as dsh-pi's own renderer, ported to the
+published 0.2.x service API.
+
+The terminal renders through
+[`@earendil-works/pi-tui`](https://github.com/earendil-works/pi-tui)
+(MIT-licensed, Copyright (c) 2025 Mario Zechner and contributors), the same
+rendering library the upstream DeepSeek Harness front door used.
+
+The visual identity adapts oh-my-pi's palette values from
+`packages/tui/src/theme/data/{dark,light}.json`, the block mark and gradient
+stops, the welcome-card lockup (gradient mark, wordmark, version, rotating
+tip), the welcome-tip format and copy, and the status-bar segment order. The
+wordmark text is DeepSeek Harness, not oh-my-pi's.
 
 oh-my-pi license:
 

@@ -43,18 +43,6 @@ export interface Config {
   magicKeywordsWorkflowz?: boolean
   /** Recognize `jevify` when batch-classification tooling is available. */
   magicKeywordsJevify?: boolean
-  /** Register the `omp`/`omp-paper` (default) and `pi`/`pi-paper` runtime themes with dsh-TUI. */
-  theme?: boolean
-  /** Show the `π` footer field. */
-  statusField?: boolean
-  /** Register the Pi Hub side panel. */
-  hubPanel?: boolean
-  /** Add `/pi` subcommand completion to the slash menu. */
-  commandTree?: boolean
-  /** Register the `dsh-pi` page in `/settings`. */
-  settingsSection?: boolean
-  /** Register the full-screen Pi session stats scene. */
-  statsScene?: boolean
   /** Project rules file, relative to the session directory. */
   projectRulesPath?: string
   /** User rules file; a leading `~` expands to the home directory. */
@@ -83,12 +71,6 @@ export interface ResolvedConfig {
   readonly magicKeywordsOrchestrate: boolean
   readonly magicKeywordsWorkflowz: boolean
   readonly magicKeywordsJevify: boolean
-  readonly theme: boolean
-  readonly statusField: boolean
-  readonly hubPanel: boolean
-  readonly commandTree: boolean
-  readonly settingsSection: boolean
-  readonly statsScene: boolean
   readonly projectRulesPath: string
   readonly userRulesPath: string
   readonly projectMemoryPath: string
@@ -124,12 +106,6 @@ export const Config: Schemastery<Config> = z.object({
   magicKeywordsOrchestrate: z.boolean().default(true).volatile(),
   magicKeywordsWorkflowz: z.boolean().default(true).volatile(),
   magicKeywordsJevify: z.boolean().default(true).volatile(),
-  theme: z.boolean().default(true).volatile(),
-  statusField: z.boolean().default(true).volatile(),
-  hubPanel: z.boolean().default(true).volatile(),
-  commandTree: z.boolean().default(true).volatile(),
-  settingsSection: z.boolean().default(true),
-  statsScene: z.boolean().default(true).volatile(),
   projectRulesPath: z.string().default(DEFAULT_PROJECT_RULES).volatile(),
   userRulesPath: z.string().default(DEFAULT_USER_RULES).volatile(),
   projectMemoryPath: z.string().default(DEFAULT_PROJECT_MEMORY).volatile(),
@@ -196,24 +172,6 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get magicKeywordsJevify() {
       return bool('magicKeywordsJevify', true)
-    },
-    get theme() {
-      return bool('theme', true)
-    },
-    get statusField() {
-      return bool('statusField', true)
-    },
-    get hubPanel() {
-      return bool('hubPanel', true)
-    },
-    get commandTree() {
-      return bool('commandTree', true)
-    },
-    get settingsSection() {
-      return bool('settingsSection', true)
-    },
-    get statsScene() {
-      return bool('statsScene', true)
     },
     get projectRulesPath() {
       return path('projectRulesPath', DEFAULT_PROJECT_RULES)

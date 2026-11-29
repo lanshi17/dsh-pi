@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * dsh-pi doctor: diagnose the profile, the dsh-TUI brand patch and the
- * installed package.
+ * dsh-pi doctor: diagnose the runtime, the dsh-pi profile and the installed
+ * package.
  *
  * Prints one PASS/WARN/FAIL line per check and exits non-zero when a FAIL
- * makes the TUI unusable. It never writes: the brand patch is probed with
- * `--check`, and the profile is only read.
+ * makes the terminal unusable. It never writes: the profile is only read and
+ * `dsh --version` is the only child process.
  *
- * Usage: node scripts/doctor.mjs
+ * Usage: node scripts/doctor.mjs [--json]
  */
 
 import { spawnSync } from 'node:child_process'
@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
 const PROFILE = join(DSH_HOME, 'profiles', 'dsh-pi')
-const TUI = join(PROFILE, 'node_modules', '@deepseek-harness-tui', 'dsh-tui')
+const PACKAGE = '@deepseek-harness-pi/dsh-pi'
+const INSTALLED = join(PROFILE, 'node_modules', ...PACKAGE.split('/'))
 
 const json = process.argv.includes('--json')
 const lines = []
@@ -59,10 +60,9 @@ if (nodeSupported(node)) record('PASS', 'node', `v${node}`)
 else record('FAIL', 'node', `v${node} is unsupported; need ^22.19 or >=24`)
 
 const dsh = spawnSync('dsh', ['--version'], { encoding: 'utf8', timeout: 20_000 })
-const dshVersion = dsh.status === 0 ? dsh.stdout.trim() : ''
-const dshSupported = /^0\.2\./u.test(dshVersion)
+const dshVersion = dsh.status === 0 ? dsh.stdout.trim().split('\n')[0] ?? '' : ''
 if (dsh.error !== undefined || dsh.status !== 0) record('FAIL', 'dsh', 'not found on PATH; install DeepSeek Harness first')
-else if (!dshSupported) record('WARN', 'dsh', `${dshVersion || 'unknown'} is outside the supported 0.2.x range`)
+else if (!/^0\.2\./u.test(dshVersion)) record('WARN', 'dsh', `${dshVersion || 'unknown'} is outside the supported 0.2.x range`)
 else record('PASS', 'dsh', dshVersion)
 
 if (!existsSync(PROFILE)) {
@@ -77,36 +77,22 @@ if (!existsSync(PROFILE)) {
   } catch {
     bundles = []
   }
-  const requiredBundles = ['@deepseek-harness-tui/dsh-tui', 'dsh-pi']
-  const missingBundles = requiredBundles.filter(bundle => !bundles.includes(bundle))
-  if (missingBundles.length === 0) record('PASS', 'bundles', 'dsh-tui + dsh-pi')
+  const missingBundles = ['@deepseek-ai/dsh-base', PACKAGE].filter(bundle => !bundles.includes(bundle))
+  if (missingBundles.length === 0) record('PASS', 'bundles', 'dsh-base + dsh-pi')
   else record('FAIL', 'bundles', `missing ${missingBundles.join(', ')}; run: dsh-pi setup`)
 
-  const tuiVersion = packageVersion(TUI)
-  if (tuiVersion === undefined) record('FAIL', 'dsh-tui', `not installed at ${TUI}`)
-  else if (tuiVersion.startsWith('0.20.')) record('PASS', 'dsh-tui', tuiVersion)
-  else record('WARN', 'dsh-tui', `${tuiVersion} is outside the supported 0.20.x range`)
+  const installedVersion = packageVersion(INSTALLED)
+  if (installedVersion === undefined) record('FAIL', 'plugin', `not installed at ${INSTALLED}`)
+  else record('PASS', 'plugin', installedVersion)
 
   let linked = false
   try {
-    const target = realpathSync(join(PROFILE, 'node_modules', 'dsh-pi'))
-    linked = resolve(target) === ROOT
+    linked = resolve(realpathSync(INSTALLED)) === ROOT
   } catch {
     linked = false
   }
-  if (linked) record('PASS', 'plugin link', 'node_modules/dsh-pi → this checkout')
-  else record('WARN', 'plugin link', `the profile resolves another copy; run: dsh plugin --profile dsh-pi add ${ROOT}`)
-
-  const patch = spawnSync(process.execPath, [join(ROOT, 'scripts', 'patch-dsh-tui.mjs'), '--check'], {
-    encoding: 'utf8',
-    timeout: 30_000,
-    env: { ...process.env, DSH_HOME },
-  })
-  const patchText = `${patch.stdout}${patch.stderr}`.trim()
-  if (/already applied/u.test(patchText)) record('PASS', 'brand patch', 'applied')
-  else if (/needs/u.test(patchText)) record('WARN', 'brand patch', 'needs applying; run: node scripts/patch-dsh-tui.mjs')
-  else if (patch.error !== undefined || patch.status !== 0) record('WARN', 'brand patch', patchText || 'could not be checked')
-  else record('WARN', 'brand patch', patchText || 'unknown state')
+  if (linked) record('PASS', 'plugin link', `${PACKAGE} → this checkout`)
+  else record('INFO', 'plugin link', `the profile resolves another copy; run: dsh plugin --profile dsh-pi add ${ROOT}`)
 }
 
 const packageFiles = [
@@ -120,12 +106,13 @@ const missingFiles = packageFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFiles.length === 0) record('PASS', 'package files', `${String(packageFiles.length)} prompts/skills`)
 else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 
-const hasDeps = existsSync(join(ROOT, 'node_modules', '@deepseek-ai', 'schemastery'))
-if (hasDeps) record('PASS', 'dependencies', 'node_modules installed')
+if (existsSync(join(ROOT, 'node_modules', '@earendil-works', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
 else record('FAIL', 'dependencies', 'missing node_modules; run: pnpm install')
 
-if (existsSync(join(ROOT, 'lib', 'types', 'index.js'))) record('PASS', 'build', 'lib/types/index.js')
-else record('FAIL', 'build', 'missing lib/types/index.js; run: pnpm build')
+for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js']) {
+  if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
+  else record('FAIL', 'build', `missing ${entry}; run: pnpm build`)
+}
 
 const userRules = join(homedir(), '.dsh-pi', 'rules.md')
 record(existsSync(userRules) ? 'PASS' : 'INFO', 'user rules', existsSync(userRules) ? userRules : `${userRules} (none yet)`)

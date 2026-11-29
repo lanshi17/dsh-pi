@@ -25,11 +25,11 @@ export function getService<T>(ctx: Context, name: string): T | undefined {
 /**
  * Run a callback once an optional service is available.
  *
- * The direct path runs in the plugin's own activation, which is what dsh-TUI's
+ * The direct path runs in the plugin's own activation, which is what the terminal's
  * caller-bound services require. When the service is not mounted yet, the
  * `ctx.inject` callback is used only as a readiness gate: the actual service
  * read and registration are deferred to a microtask, after the child
- * activation's context token has been restored. Calling a dsh-TUI service
+ * activation's context token has been restored. Calling a terminal service
  * synchronously from inside an inject callback makes it see that anonymous
  * child activation, and the host rejects the registration as non-plugin.
  *

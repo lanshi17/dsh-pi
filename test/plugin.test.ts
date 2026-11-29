@@ -127,7 +127,7 @@ test('/pi manages rules and reports status without a UI', t => {
   const config = command.handler(invocation(root, ' config')) as CommandResultLike
   assert.equal(config.kind, 'success')
   assert.match(config.kind === 'success' ? config.text ?? '' : '', /host\s+persona on/u)
-  assert.match(config.kind === 'success' ? config.text ?? '' : '', /tui\s+not active in this process/u)
+  assert.match(config.kind === 'success' ? config.text ?? '' : '', /terminal\s+not active in this process/u)
 
   const context = command.handler(invocation(root, ' context')) as CommandResultLike
   assert.equal(context.kind, 'success')
@@ -142,7 +142,7 @@ test('/pi manages rules and reports status without a UI', t => {
   const doctor = command.handler(invocation(root, ' doctor')) as CommandResultLike
   assert.equal(doctor.kind, 'success')
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /dsh-pi .* doctor/u)
-  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /TUI services/u)
+  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /terminal/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /project rules/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /prompt sections 3 registered/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /4 registered/u)
