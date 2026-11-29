@@ -2,6 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.11.1] — 2026-11-30
+
+First registry publication of the standalone terminal.
+
 ## [Unreleased] — 0.11.0
 
 ### Changed
