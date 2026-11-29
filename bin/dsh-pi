@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Launch the dsh-pi TUI profile with the Pi brand unless the user chose one
+# explicitly. The brand patch makes dsh-TUI show PI/AGENT, the Pi mascot and
+# the `✦ dsh-pi` wordmark; it is idempotent and version-guarded.
+# The profile is created by:
+#   dsh plugin --profile dsh-pi add @deepseek-harness-tui/dsh-tui
+#   dsh plugin --profile dsh-pi add .
+SELF=$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")
+ROOT=$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)
+if command -v node >/dev/null 2>&1 && [ -f "$ROOT/scripts/patch-dsh-tui.mjs" ]; then
+  node "$ROOT/scripts/patch-dsh-tui.mjs" >/dev/null 2>&1 || true
+fi
+exec env DSH_TUI_BRAND="${DSH_TUI_BRAND:-pi}" DSH_TUI_THEME="${DSH_TUI_THEME:-pi}" DSH_TUI_NO_LAUNCHPAD=1 dsh --profile dsh-pi "$@"

@@ -1,13 +1,12 @@
-/target
-*.log
-/.env
-/.env.local
-/build/
-
 node_modules/
-/build-asan/
-/build-release/
+*.tgz
+.DS_Store
+.dsh-pi/
 
-# Local reference checkouts, not part of the build.
-/deepseek-harness/
+# Reference checkouts used while building this plugin.
+/dsh-TUI/
 /oh-my-pi/
+/deepseek-harness/
+
+# Previous local eval artifacts.
+/.omp/

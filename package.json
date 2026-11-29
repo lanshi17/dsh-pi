@@ -1,0 +1,70 @@
+{
+  "name": "dsh-pi",
+  "version": "0.1.0",
+  "description": "An oh-my-pi flavoured TUI, persona, durable rules and pi_rule tool for DeepSeek Harness, built on dsh-TUI.",
+  "type": "module",
+  "main": "lib/types/index.js",
+  "types": "lib/types/index.d.ts",
+  "files": [
+    "lib",
+    "skills",
+    "prompts",
+    "bin",
+    "scripts",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": "^22.19 || >=24",
+    "dsh": ">=0.2.0-rc.1 <0.3.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "check:manifest": "node scripts/check-manifest.mjs",
+    "check": "pnpm run typecheck && pnpm run typecheck:test && pnpm run check:manifest && pnpm run test",
+    "pack:dry": "npm pack --dry-run",
+    "typecheck:test": "tsc -p tsconfig.test.json",
+    "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
+    "postinstall": "node scripts/patch-dsh-tui.mjs"
+  },
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1 || ^4.1.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@deepseek-ai/schemastery": "^3.19.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "@types/react": "^19.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "import": "./lib/types/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./tui": {
+      "types": "./lib/types/tui-entry.d.ts",
+      "import": "./lib/types/tui-entry.js"
+    }
+  },
+  "bin": {
+    "dsh-pi": "./bin/dsh-pi"
+  }
+}
