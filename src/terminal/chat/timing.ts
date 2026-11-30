@@ -278,6 +278,18 @@ export const TIMING_BUCKET_GLYPHS: Record<TimingBucket, string> = {
   tools: '⚙',
 }
 
+/** Working-indicator presets selectable with `/activity`. */
+export const ACTIVITY_FLAVORS = ['ohm', 'dots', 'braille'] as const
+/** One working-indicator preset. */
+export type ActivityFlavor = (typeof ACTIVITY_FLAVORS)[number]
+
+/** Glyphs per preset, keyed by the open step's timing bucket. */
+export const ACTIVITY_GLYPHS: Record<ActivityFlavor, Record<TimingBucket, string>> = {
+  ohm: TIMING_BUCKET_GLYPHS,
+  dots: { ttft: '◌', thinking: '◍', responding: '●', tools: '◆' },
+  braille: { ttft: '⠂', thinking: '⠒', responding: '⠿', tools: '⣿' },
+}
+
 /** Status glyph for a live standalone compaction bracket. */
 const COMPACTING_GLYPH = '⊙'
 
@@ -331,10 +343,11 @@ export function runningPhaseGlyph(
   running: boolean,
   compacting: boolean,
   livePhase?: TimingBucket,
+  glyphs: Record<TimingBucket, string> = TIMING_BUCKET_GLYPHS,
 ): string | undefined {
   if (running) {
     const bucket = livePhase ?? openStepPhase(events) ?? 'ttft'
-    return TIMING_BUCKET_GLYPHS[bucket]
+    return glyphs[bucket]
   }
   return compacting ? COMPACTING_GLYPH : undefined
 }

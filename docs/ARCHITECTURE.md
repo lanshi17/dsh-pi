@@ -42,6 +42,12 @@ The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 when `agent-loop` publishes the configured agent. Agent lifecycle, session
 persistence and the model-facing `ask_user_question` tool stay in the host.
 
+`src/terminal/screen.ts` owns the alternate screen: fullscreen is the default
+screen mode (the transcript viewport is budgeted to the terminal's rows
+already), and exiting replays the transcript into the normal screen's
+scrollback. `src/terminal/config.ts` exposes `fullscreen` and
+`fullscreenExitTranscript` for deployments that want the inline mode back.
+
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar
 is a template, not hard-coded rows.

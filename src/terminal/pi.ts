@@ -16,7 +16,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type {} from '@deepseek-ai/dsh-tool-todo'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { Key, matchesKey, truncateToWidth } from '@earendil-works/pi-tui'
+import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { cacheHitRate, formatTokens } from './chat/tokens.ts'
 import { compactTargetLabel } from './components/dialogs.ts'
@@ -26,10 +26,14 @@ import type { TuiOverlayManager } from './extension/overlay-manager.ts'
 import type { TuiComponent, TuiOverlayHost } from './extension/types.ts'
 
 /** One rendered panel row: text plus the palette role that paints it. */
-interface PanelRow {
+export interface PanelRow {
   readonly text: string
   readonly tone?: 'accent' | 'success' | 'warning' | 'error' | 'dim'
   readonly bold?: boolean
+  /** Case-insensitive text to underline inside the row (search hits). */
+  readonly highlight?: string
+  /** Whether interactive navigation may land on this row. Defaults to true. */
+  readonly selectable?: boolean
 }
 
 /** Collaborators the Pi panels read at open time. */
@@ -229,35 +233,127 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
   ]
 }
 
+/** Actions an interactive panel row callback can perform. */
+export interface PiPanelController {
+  /** Selected row index at activation time. */
+  readonly index: number
+  /** Replace the rows in place, keeping the panel open. */
+  setRows(rows: readonly PanelRow[]): void
+  /** Replace the panel title in place. */
+  setTitle(title: string): void
+  /** Close the panel. */
+  close(): void
+}
+
+/** Optional interactive actions for a panel. */
+export interface PiPanelActions {
+  /** Enter on the selected row. */
+  readonly activate?: (controller: PiPanelController) => void
+  /** Verb shown in the footer after `Enter`. */
+  readonly actionLabel?: string
+  /** `d`/Delete on the selected row. */
+  readonly remove?: (controller: PiPanelController) => void
+  /** `h` on the selected row. */
+  readonly toggleHidden?: (controller: PiPanelController) => void
+  /** `r` on the selected row. */
+  readonly run?: (controller: PiPanelController) => void
+  /** Initial selected row (for pickers with a current value). */
+  readonly initialIndex?: number
+}
+
 /** One scrollable panel overlay. */
-class PiPanel implements TuiComponent {
+export class PiPanel implements TuiComponent {
   private offset = 0
+  private selected = 0
+  private lastLineCount = 0
+  private rows: readonly PanelRow[]
 
   constructor(
-    private readonly rows: readonly PanelRow[],
+    rows: readonly PanelRow[],
     private readonly palette: Palette,
     private readonly host: TuiOverlayHost,
-    private readonly title: string,
-  ) {}
+    private title: string,
+    private readonly actions?: PiPanelActions,
+  ) {
+    this.rows = rows
+    this.selected = actions?.initialIndex === undefined
+      ? this.firstSelectable()
+      : this.clampSelectable(actions.initialIndex)
+  }
+
+  /** Replace the title after an in-place mutation. */
+  setTitle(title: string): void {
+    this.title = title
+    this.host.invalidate()
+  }
+
+  /** Replace rows after an in-place action such as a visibility toggle. */
+  setRows(rows: readonly PanelRow[]): void {
+    this.rows = rows
+    this.selected = this.clampSelectable(this.selected)
+    this.host.invalidate()
+  }
 
   invalidate(): void {}
 
   render(width: number): string[] {
     const usable = Math.max(10, width)
     const viewport = Math.max(4, this.host.viewport.rows - 4)
-    const maxOffset = Math.max(0, this.rows.length - viewport)
+    const interactive = this.actions?.activate !== undefined
+    const contentWidth = Math.max(10, usable - (interactive ? 2 : 0))
+    // Rows wrap to the panel width before scrolling: a long goal, session title
+    // or search snippet stays readable instead of being cut at the right edge.
+    const rowLines = this.rows.map((row, rowIndex) => wrapTextWithAnsi(row.text, contentWidth)
+      .map((line, lineIndex) => {
+        const active = interactive && rowIndex === this.selected && this.isSelectable(rowIndex)
+        const marker = !interactive
+          ? ''
+          : active && lineIndex === 0
+            ? this.palette.accent('❯ ')
+            : '  '
+        const painted = active
+          ? this.palette.bold(this.paint(row, line))
+          : this.paint(row, line)
+        return `${marker}${painted}`
+      }))
+    const starts: number[] = []
+    let total = 0
+    for (const lines of rowLines) {
+      starts.push(total)
+      total += lines.length
+    }
+    this.lastLineCount = total
+    if (interactive) {
+      this.selected = this.clampSelectable(this.selected)
+      const start = starts[this.selected] ?? 0
+      const height = rowLines[this.selected]?.length ?? 1
+      if (height >= viewport) this.offset = start
+      else if (start < this.offset) this.offset = start
+      else if (start + height > this.offset + viewport) this.offset = start + height - viewport
+    }
+    const maxOffset = Math.max(0, total - viewport)
     this.offset = Math.min(this.offset, maxOffset)
-    const visible = this.rows.slice(this.offset, this.offset + viewport)
-    const body = visible.map(row => truncateToWidth(this.paint(row), usable, ''))
-    const position = this.rows.length <= viewport
+    const rows = rowLines.flat()
+    const visible = rows.slice(this.offset, this.offset + viewport)
+    const position = total <= viewport
       ? ''
-      : ` ${String(this.offset + 1)}–${String(Math.min(this.rows.length, this.offset + viewport))}/${String(this.rows.length)}`
+      : ` ${String(this.offset + 1)}–${String(Math.min(total, this.offset + viewport))}/${String(total)}`
+    // Narrow panels drop the paging keys before the essential close hint.
+    const hint = interactive
+      ? usable < 30
+        ? '↑/↓ · Enter · Esc'
+        : usable < 48
+          ? `↑/↓ · Enter ${this.actions?.actionLabel ?? 'view'}${this.actionHints()}${position} · Esc close`
+          : `↑/↓ select · Enter ${this.actions?.actionLabel ?? 'view'}${this.actionHints()}${position} · Home/End · Esc close`
+      : usable < 30
+        ? '↑/↓ · Esc'
+        : usable < 48 ? `↑/↓ · Esc close${position}` : `↑/↓ PgUp/PgDn Home/End${position} · Esc close`
     return [
-      this.palette.bold(this.palette.accent(this.title)),
+      truncateToWidth(this.palette.bold(this.palette.accent(this.title)), usable, '…'),
       '',
-      ...body,
+      ...visible,
       '',
-      this.palette.dim(`↑/↓ PgUp/PgDn Home/End${position} · Esc close`),
+      truncateToWidth(this.palette.dim(hint), usable, ''),
     ]
   }
 
@@ -267,28 +363,162 @@ class PiPanel implements TuiComponent {
       this.host.close()
       return
     }
+    if (this.actions?.activate !== undefined) {
+      const page = Math.max(1, Math.floor(viewport / 2))
+      if (matchesKey(data, Key.up)) this.selected = this.stepSelection(-1)
+      else if (matchesKey(data, Key.down)) this.selected = this.stepSelection(1)
+      else if (matchesKey(data, Key.pageUp)) this.selected = this.pageSelection(-page)
+      else if (matchesKey(data, Key.pageDown)) this.selected = this.pageSelection(page)
+      else if (matchesKey(data, Key.home)) this.selected = this.firstSelectable()
+      else if (matchesKey(data, Key.end)) this.selected = this.lastSelectable()
+      else if (matchesKey(data, Key.enter)) {
+        if (this.isSelectable(this.selected)) this.actions.activate(this.controller())
+        return
+      }
+      else if (this.actions.remove !== undefined
+        && this.isSelectable(this.selected)
+        && (data.toLowerCase() === 'd' || matchesKey(data, Key.delete))) {
+        this.actions.remove(this.controller())
+        return
+      }
+      else if (this.actions.toggleHidden !== undefined
+        && this.isSelectable(this.selected)
+        && data.toLowerCase() === 'h') {
+        this.actions.toggleHidden(this.controller())
+        return
+      }
+      else if (this.actions.run !== undefined
+        && this.isSelectable(this.selected)
+        && data.toLowerCase() === 'r') {
+        this.actions.run(this.controller())
+        return
+      }
+      this.host.invalidate()
+      return
+    }
+    const maxOffset = Math.max(0, this.lastLineCount - viewport)
     if (matchesKey(data, Key.up)) this.offset = Math.max(0, this.offset - 1)
-    else if (matchesKey(data, Key.down)) this.offset = Math.min(Math.max(0, this.rows.length - viewport), this.offset + 1)
+    else if (matchesKey(data, Key.down)) this.offset = Math.min(maxOffset, this.offset + 1)
     else if (matchesKey(data, Key.pageUp)) this.offset = Math.max(0, this.offset - viewport)
-    else if (matchesKey(data, Key.pageDown)) this.offset = Math.min(Math.max(0, this.rows.length - viewport), this.offset + viewport)
+    else if (matchesKey(data, Key.pageDown)) this.offset = Math.min(maxOffset, this.offset + viewport)
     else if (matchesKey(data, Key.home)) this.offset = 0
-    else if (matchesKey(data, Key.end)) this.offset = Math.max(0, this.rows.length - viewport)
+    else if (matchesKey(data, Key.end)) this.offset = maxOffset
     this.host.invalidate()
   }
 
-  private paint(row: PanelRow): string {
+  private isSelectable(index: number): boolean {
+    return this.rows[index]?.selectable !== false
+  }
+
+  private firstSelectable(): number {
+    return this.rows.findIndex(row => row.selectable !== false)
+  }
+
+  private lastSelectable(): number {
+    for (let index = this.rows.length - 1; index >= 0; index -= 1) {
+      if (this.isSelectable(index)) return index
+    }
+    return 0
+  }
+
+  private clampSelectable(index: number): number {
+    if (this.rows.length === 0) return 0
+    const clamped = Math.min(Math.max(0, index), this.rows.length - 1)
+    if (this.isSelectable(clamped)) return clamped
+    const forward = this.stepFrom(clamped, 1)
+    return forward === clamped ? this.stepFrom(clamped, -1) : forward
+  }
+
+  private stepFrom(index: number, direction: -1 | 1): number {
+    for (let at = index + direction; at >= 0 && at < this.rows.length; at += direction) {
+      if (this.isSelectable(at)) return at
+    }
+    return index
+  }
+
+  private stepSelection(direction: -1 | 1): number {
+    return this.stepFrom(this.selected, direction)
+  }
+
+  private pageSelection(count: number): number {
+    let next = this.selected
+    for (let step = 0; step < count; step += 1) {
+      const candidate = this.stepFrom(next, count < 0 ? -1 : 1)
+      if (candidate === next) break
+      next = candidate
+    }
+    return next
+  }
+
+  /** Footer fragment for the optional non-Enter actions. */
+  private actionHints(): string {
+    const parts: string[] = []
+    if (this.actions?.remove !== undefined) parts.push('d remove')
+    if (this.actions?.toggleHidden !== undefined) parts.push('h hide/show')
+    if (this.actions?.run !== undefined) parts.push('r run')
+    return parts.length === 0 ? '' : ` · ${parts.join(' · ')}`
+  }
+
+  /** Snapshot of the mutable actions an interactive row callback can take. */
+  private controller(): PiPanelController {
+    return {
+      index: this.selected,
+      setRows: rows => this.setRows(rows),
+      setTitle: title => this.setTitle(title),
+      close: () => this.host.close(),
+    }
+  }
+
+  private paint(row: PanelRow, line: string): string {
+    // Underline (SGR 4/24) is the one attribute that composes inside `dim`
+    // without resetting it, so a search hit stays highlighted on dim rows too.
+    const marked = row.highlight === undefined || row.highlight === ''
+      ? line
+      : underlineMatches(line, row.highlight, this.palette)
     const colored = row.tone === undefined
-      ? row.text
-      : row.tone === 'dim' ? this.palette.dim(row.text) : this.palette[row.tone](row.text)
+      ? marked
+      : row.tone === 'dim' ? this.palette.dim(marked) : this.palette[row.tone](marked)
     return row.bold === true ? this.palette.bold(colored) : colored
   }
 }
 
+/** Underline every case-insensitive occurrence of `needle` in one plain line. */
+function underlineMatches(line: string, needle: string, palette: Palette): string {
+  const haystack = line.toLowerCase()
+  const target = needle.toLowerCase()
+  let output = ''
+  let cursor = 0
+  for (;;) {
+    const at = haystack.indexOf(target, cursor)
+    if (at < 0) break
+    output += line.slice(cursor, at) + palette.underline(line.slice(at, at + target.length))
+    cursor = at + target.length
+  }
+  return output + line.slice(cursor)
+}
+
+/** Open a scrollable read-only panel over the live session. */
+export function openRowsPanel(
+  deps: PiPanelDeps,
+  title: string,
+  rows: readonly PanelRow[],
+  options: Parameters<TuiOverlayManager['open']>[0]['options'],
+  actions?: PiPanelActions,
+): void {
+  openPanel(deps, title, rows, options, actions)
+}
+
 /** Open one panel overlay, ignoring a second request while the terminal is closing. */
-function openPanel(deps: PiPanelDeps, title: string, rows: readonly PanelRow[], options: Parameters<TuiOverlayManager['open']>[0]['options']): void {
+function openPanel(
+  deps: PiPanelDeps,
+  title: string,
+  rows: readonly PanelRow[],
+  options: Parameters<TuiOverlayManager['open']>[0]['options'],
+  actions?: PiPanelActions,
+): void {
   if (deps.isDisposed()) return
   deps.overlayManager.open({
-    create: host => new PiPanel(rows, deps.palette, host, title),
+    create: host => new PiPanel(rows, deps.palette, host, title, actions),
     options: options ?? {},
   }, 'overlay')
   deps.requestRender()

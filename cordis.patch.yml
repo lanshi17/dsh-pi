@@ -16,6 +16,9 @@
     agents:
       - id: main
         cwd: !!js process.cwd()
+        # A launcher that can resume passes the target session here; the agent
+        # then rehydrates that log instead of minting a fresh session.
+        resumeSessionId: !!js process.env.DSH_RESUME_SESSION
 
 - insert:
     # `/resume` reads the durable session index.

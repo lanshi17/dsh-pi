@@ -80,6 +80,16 @@ test('every documented /pi subcommand answers without throwing', t => {
   for (const verb of ['status', 'config', 'context', 'reload', 'rules', 'rule', 'clear', 'memory', 'review', 'commit', 'handoff', 'skills', 'persona', 'keywords', 'doctor', 'hub', 'stats', 'help']) {
     assert.match(hint, new RegExp(verb, 'u'), `input hint is missing ${verb}`)
   }
+
+  const help = run(' help') as { kind: string; text?: string }
+  assert.match(help.text ?? '', /Tab completes these subcommands/u)
+
+  const typo = run(' memry') as { kind: string; text?: string }
+  assert.equal(typo.kind, 'error')
+  assert.match(typo.text ?? '', /Did you mean "memory"\?/u)
+  const memoryTypo = run(' memory lst') as { kind: string; text?: string }
+  assert.equal(memoryTypo.kind, 'error')
+  assert.match(memoryTypo.text ?? '', /Did you mean "list"\?/u)
 })
 
 test('/pi memory manages entries without a UI', t => {

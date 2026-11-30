@@ -151,72 +151,6 @@ export function formatDiagnosticCount(value: number, singular: string): string {
   return `${String(value)} ${singular}${value === 1 ? '' : 's'}`
 }
 
-/**
- * Render a fixed-width filled meter bar for a percentage.
- * @param percent - Percentage in [0, 100].
- * @param palette - Active role palette.
- * @returns The rendered meter.
- */
-export function diagnosticMeter(percent: number, palette: Palette): string {
-  const width = 16
-  const filled = Math.round(Math.min(100, Math.max(0, percent)) / 100 * width)
-  return `${palette.dim('[')}${palette.accent('█'.repeat(filled))}${palette.dim(`${'░'.repeat(width - filled)}]`)}`
-}
-
-/** One `label: value` row of a status card group. */
-export type StatusCardRow = readonly [label: string, value: string]
-
-/** Bordered, grouped field card for one point-in-time status snapshot. */
-export class StatusCardComponent implements Component {
-  constructor(
-    private readonly groups: readonly (readonly StatusCardRow[])[],
-    private readonly palette: Palette,
-  ) {}
-
-  invalidate(): void {}
-
-  render(width: number): string[] {
-    const labels = this.groups.flatMap(group => group.map(([label]) => `${label}:`))
-    const naturalLabelWidth = Math.max(...labels.map(label => label.length))
-    const naturalBodyWidth = Math.max(...this.groups.flatMap(group => group.map(([, value]) =>
-      1 + naturalLabelWidth + 2 + visibleWidth(value))))
-    const cardWidth = Math.min(
-      Math.max(8, width),
-      Math.max('Session status'.length + 5, naturalBodyWidth + 4),
-    )
-    const innerWidth = Math.max(1, cardWidth - 4)
-    const labelWidth = Math.min(
-      naturalLabelWidth,
-      Math.max(1, Math.floor(innerWidth / 3)),
-    )
-    const body: string[] = []
-    for (const [groupIndex, group] of this.groups.entries()) {
-      if (groupIndex > 0) body.push('')
-      for (const [label, value] of group) {
-        const plainLabel = truncateToWidth(`${label}:`, labelWidth, '')
-        const prefix = ` ${this.palette.dim(plainLabel.padEnd(labelWidth))}  `
-        const continuation = ' '.repeat(1 + labelWidth + 2)
-        const valueWidth = Math.max(1, innerWidth - visibleWidth(prefix))
-        const wrapped = wrapTextWithAnsi(value, valueWidth)
-        for (const [lineIndex, line] of wrapped.entries()) {
-          body.push(`${lineIndex === 0 ? prefix : continuation}${line}`)
-        }
-      }
-    }
-
-    const title = truncateToWidth('Session status', Math.max(1, cardWidth - 5), '')
-    const topTail = '─'.repeat(Math.max(0, cardWidth - visibleWidth(title) - 5))
-    const top = `${this.palette.dim('╭─ ')}${this.palette.bold(this.palette.accent(title))}${this.palette.dim(` ${topTail}╮`)}`
-    const lines = [top]
-    for (const line of body) {
-      const clipped = truncateToWidth(line, innerWidth, '')
-      lines.push(`${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`)
-    }
-    lines.push(this.palette.dim(`╰${'─'.repeat(Math.max(0, cardWidth - 2))}╯`))
-    return lines
-  }
-}
-
 /** The left/right template line rendered above the editor. */
 export class PromptContextComponent implements Component {
   constructor(
@@ -520,6 +454,7 @@ export interface ResumeCandidate {
  * @param currentId - The current session id.
  * @param cwd - The CURRENT session's workspace, which decides the picker scope this row falls in.
  * @param formatWorkspace - Renders THIS record's own cwd as its prompt-style label.
+ * @param canAdoptLive - Whether the host can move the channel onto a live session in place.
  * @returns The summarized resume candidate.
  */
 export function summarizeResumeCandidate(
@@ -529,10 +464,11 @@ export function summarizeResumeCandidate(
   currentId: SessionId,
   cwd: string | undefined,
   formatWorkspace: (cwd: string | undefined) => string,
+  canAdoptLive = false,
 ): ResumeCandidate {
   let disabledReason: string | undefined
   if (record.header.id === currentId) disabledReason = 'current session'
-  else if (record.live) disabledReason = 'session is already live in this runtime'
+  else if (record.live && !canAdoptLive) disabledReason = 'session is already live in this runtime'
   else if (record.header.cwd === undefined) disabledReason = 'session has no recorded workspace'
   return {
     record,
@@ -560,12 +496,24 @@ export type ResumeScope = 'workspace' | 'all'
  * and `setCandidates` swaps the scanned rows in without replacing the overlay.
  */
 export class ResumePicker implements Component, Focusable {
+  private static readonly PREVIEW_ROWS = 5
+  /** Heading + border + preview rows + border. */
+  private static readonly PREVIEW_HEIGHT = ResumePicker.PREVIEW_ROWS + 3
   private readonly search = new Input()
   private pasteBuffer: string | undefined
   private selectedIndex = 0
   private error = ''
   private scope: ResumeScope = 'workspace'
   private candidates: readonly ResumeCandidate[] | undefined
+  private previewMode = false
+  private previewId: string | undefined
+  private previewTitle = ''
+  private previewLines: readonly string[] = []
+  private previewError = ''
+  private previewLoading = false
+  private previewLoaded = false
+  private previewOffset = 0
+  private previewWorkspace = ''
   focused = false
 
   constructor(
@@ -576,8 +524,11 @@ export class ResumePicker implements Component, Focusable {
     private readonly palette: Palette,
     private readonly done: (candidate: ResumeCandidate) => void,
     private readonly cancel: () => void,
+    private readonly preview?: (candidate: ResumeCandidate, force?: boolean) => void,
+    initialScope: ResumeScope = 'workspace',
   ) {
     this.candidates = candidates
+    this.scope = initialScope
   }
 
   invalidate(): void {
@@ -593,7 +544,87 @@ export class ResumePicker implements Component, Focusable {
     this.selectedIndex = 0
     // A still-loading error is false the moment rows exist.
     this.error = ''
+    this.refreshPreview()
     this.invalidate()
+  }
+
+  /**
+   * Fill the preview pane for one candidate. A response for a candidate the
+   * user already moved past is ignored.
+   * @param id - session id the preview was requested for.
+   * @param lines - one-line message excerpts, oldest first.
+   * @param error - why the preview could not be read, when it failed.
+   */
+  setPreview(id: string, lines: readonly string[], error?: string): void {
+    if (this.previewId !== id) return
+    this.previewLines = lines
+    this.previewError = error ?? ''
+    this.previewLoading = false
+    this.previewLoaded = true
+    this.previewOffset = 0
+    this.invalidate()
+  }
+
+  /** Toggle the preview pane and start loading the current row's tail. */
+  private togglePreview(): void {
+    if (this.preview === undefined) {
+      this.error = 'Preview is not available in this session.'
+      return
+    }
+    if (!this.previewMode && this.viewportRows() < 20) {
+      this.error = 'Preview needs a taller terminal.'
+      return
+    }
+    this.previewMode = !this.previewMode
+    this.error = ''
+    if (!this.previewMode) {
+      this.previewId = undefined
+      this.previewTitle = ''
+      this.previewWorkspace = ''
+      this.previewLines = []
+      this.previewError = ''
+      this.previewLoading = false
+      this.previewLoaded = false
+      this.previewOffset = 0
+      return
+    }
+    this.refreshPreview()
+  }
+
+  /**
+   * Request a preview for the highlighted row when the pane is open.
+   * @param force - bypass the controller's cache and reload the log.
+   */
+  private refreshPreview(force = false): void {
+    if (!this.previewMode) return
+    const selected = this.filtered()[this.selectedIndex]
+    if (selected === undefined) {
+      this.previewId = undefined
+      this.previewTitle = ''
+      this.previewWorkspace = ''
+      this.previewLines = []
+      this.previewError = ''
+      this.previewLoading = false
+      this.previewLoaded = false
+      return
+    }
+    const id = String(selected.record.header.id)
+    if (!force && id === this.previewId && this.previewLoaded) return
+    this.previewId = id
+    this.previewTitle = selected.title
+    this.previewWorkspace = selected.workspaceLabel
+    this.previewLines = []
+    this.previewError = ''
+    this.previewLoading = true
+    this.previewLoaded = false
+    this.previewOffset = 0
+    if (selected.disabledReason !== undefined) {
+      this.previewLoading = false
+      this.previewError = selected.disabledReason
+      this.previewLoaded = true
+      return
+    }
+    this.preview?.(selected, force)
   }
 
   /** Candidates in the active scope, before the search query narrows them. */
@@ -619,7 +650,10 @@ export class ResumePicker implements Component, Focusable {
     // The all-workspaces scope adds a per-row workspace line, so a row costs
     // one more terminal row there than in the single-workspace scope.
     const rowHeight = this.scope === 'all' ? 4 : 3
-    const candidateBudget = Math.max(1, Math.floor((Math.max(1, this.viewportRows()) - 13) / rowHeight))
+    const previewRows = this.previewMode ? ResumePicker.PREVIEW_HEIGHT : 0
+    const candidateBudget = Math.max(1, Math.floor(
+      (Math.max(1, this.viewportRows()) - 13 - previewRows) / rowHeight,
+    ))
     return Math.min(this.maxVisible, candidateBudget)
   }
 
@@ -652,6 +686,37 @@ export class ResumePicker implements Component, Focusable {
   handleInput(data: string): void {
     if (this.handleBracketedPaste(data)) return
     const filtered = this.filtered()
+    if (matchesKey(data, Key.ctrl('p'))) {
+      this.togglePreview()
+      this.invalidate()
+      return
+    }
+    if (this.previewMode && matchesKey(data, Key.ctrl('r'))) {
+      if (this.filtered()[this.selectedIndex] !== undefined) {
+        this.refreshPreview(true)
+        this.invalidate()
+      }
+      return
+    }
+    if (this.previewMode && this.previewOffset > 0 && matchesKey(data, Key.ctrl('e'))) {
+      this.previewOffset = 0
+      this.invalidate()
+      return
+    }
+    if (this.previewMode && !this.previewLoading && this.previewError === ''
+      && this.previewLines.length > ResumePicker.PREVIEW_ROWS) {
+      const maxOffset = this.previewLines.length - ResumePicker.PREVIEW_ROWS
+      if (matchesKey(data, Key.pageUp)) {
+        this.previewOffset = Math.min(maxOffset, this.previewOffset + ResumePicker.PREVIEW_ROWS)
+        this.invalidate()
+        return
+      }
+      if (matchesKey(data, Key.pageDown)) {
+        this.previewOffset = Math.max(0, this.previewOffset - ResumePicker.PREVIEW_ROWS)
+        this.invalidate()
+        return
+      }
+    }
     if (matchesKey(data, Key.ctrl('c'))) {
       this.cancel()
       return
@@ -696,6 +761,7 @@ export class ResumePicker implements Component, Focusable {
         this.error = ''
       }
     }
+    this.refreshPreview()
     this.invalidate()
   }
 
@@ -777,15 +843,183 @@ export class ResumePicker implements Component, Focusable {
     }
     if (this.candidates === undefined) push(this.palette.dim('Loading sessions…'))
     else if (filtered.length === 0) push(this.palette.warning('No matching sessions.'))
+    if (this.previewMode) lines.push(...this.renderPreview(contentWidth, indent))
     if (this.error !== '') {
       lines.push('')
       push(this.palette.error(displayText(this.error)))
     }
 
-    const footer = `${indent}${this.palette.dim('Type to search  •  ↑/↓ navigate  •  Tab scope  •  Enter resume  •  Esc clear/cancel')}`
+    const paging = this.previewMode && this.previewLines.length > ResumePicker.PREVIEW_ROWS
+    const footerParts = this.previewMode
+      ? [
+          '↑/↓',
+          'Ctrl+P hide',
+          'Ctrl+R refresh',
+          ...paging ? ['PgUp/PgDn page'] : [],
+          ...this.previewOffset > 0 ? ['Ctrl+E latest'] : [],
+          'Enter resume',
+          'Esc',
+        ]
+      : [
+          'Type to search',
+          '↑/↓',
+          'Tab scope',
+          ...this.preview === undefined ? [] : ['Ctrl+P preview'],
+          'Enter resume',
+          'Esc clear/cancel',
+        ]
+    const footer = `${indent}${this.palette.dim(footerParts.join('  •  '))}`
     while (lines.length < height - 2) lines.push('')
-    lines.push(footer, '')
+    lines.push(truncateToWidth(footer, width, '…'), '')
     return lines.slice(0, height)
+  }
+
+  /** The fixed-height preview box under the candidate list. */
+  private renderPreview(contentWidth: number, indent: string): string[] {
+    const width = Math.max(1, contentWidth)
+    const innerWidth = Math.max(1, width - 4)
+    const body: string[] = []
+    const total = this.previewLines.length
+    const start = Math.max(0, total - ResumePicker.PREVIEW_ROWS - this.previewOffset)
+    const end = Math.min(total, start + ResumePicker.PREVIEW_ROWS)
+    if (this.previewLoading) body.push(this.palette.dim('Loading preview…'))
+    else if (this.previewError !== '') body.push(this.palette.warning(displayText(this.previewError)))
+    else if (this.previewId === undefined) body.push(this.palette.dim('No session selected.'))
+    else if (total === 0) body.push(this.palette.dim('No messages in this session.'))
+    else body.push(...this.previewLines.slice(start, end).map(line => displayText(line)))
+    while (body.length < ResumePicker.PREVIEW_ROWS) body.push('')
+    const range = total > ResumePicker.PREVIEW_ROWS && this.previewError === '' && !this.previewLoading
+      ? ` · ${String(start + 1)}–${String(end)}/${String(total)}`
+      : ''
+    const workspace = this.scope === 'all' && this.previewWorkspace !== ''
+      ? ` · ${displayText(this.previewWorkspace)}`
+      : ''
+    const heading = truncateToWidth(
+      displayText(`${this.previewTitle === '' ? 'Preview' : `Preview · ${this.previewTitle}`}${range}${workspace}`),
+      width,
+      '…',
+    )
+    const lines = [
+      `${indent}${this.palette.dim(heading)}`,
+      `${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, width - 2))}╮`)}`,
+    ]
+    for (const line of body.slice(0, ResumePicker.PREVIEW_ROWS)) {
+      const clipped = truncateToWidth(line, innerWidth, '…')
+      lines.push(`${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`)
+    }
+    lines.push(`${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, width - 2))}╯`)}`)
+    return lines
+  }
+}
+
+/** Centered yes/no confirmation for destructive commands. */
+export class ConfirmPrompt implements Component, Focusable {
+  focused = false
+
+  constructor(
+    private readonly palette: Palette,
+    private readonly title: string,
+    private readonly detail: string,
+    private readonly confirm: () => void,
+    private readonly cancel: () => void,
+    private readonly confirmLabel = 'overwrite',
+  ) {}
+
+  invalidate(): void {}
+
+  render(width: number): string[] {
+    const usable = Math.max(16, width)
+    const detailWidth = Math.max(1, usable - 4)
+    const title = truncateToWidth(displayText(this.title), Math.max(1, usable - 2), '…')
+    const keys = truncateToWidth(`y/Enter ${this.confirmLabel} · n/Esc cancel`, Math.max(1, usable - 2), '…')
+    return [
+      '',
+      `  ${this.palette.bold(this.palette.warning(title))}`,
+      '',
+      ...wrapTextWithAnsi(displayText(this.detail), detailWidth).map(line => `  ${line}`),
+      '',
+      `  ${this.palette.dim(keys)}`,
+      '',
+    ]
+  }
+
+  handleInput(data: string): void {
+    const key = data.toLowerCase()
+    if (key === 'y' || matchesKey(data, Key.enter)) {
+      this.confirm()
+      return
+    }
+    if (key === 'n' || matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl('c'))) {
+      this.cancel()
+    }
+  }
+}
+
+/** Centered search box for the session transcript (`/find`, `Ctrl+F`). */
+export class FindPrompt implements Component, Focusable {
+  private readonly input = new Input()
+  private error = ''
+  focused = false
+
+  constructor(
+    private readonly palette: Palette,
+    private readonly done: (query: string) => void,
+    private readonly cancel: () => void,
+    initial = '',
+    private readonly title = 'Search transcript',
+  ) {
+    if (initial !== '') {
+      this.input.setValue(initial)
+      // Input.setValue keeps the old cursor; move it to the end for editing.
+      this.input.handleInput('\x1b[F')
+    }
+    this.input.onSubmit = (value) => {
+      const query = value.trim()
+      if (query === '') {
+        this.error = 'Type text to search the transcript.'
+        return
+      }
+      this.done(query)
+    }
+    this.input.onEscape = () => { this.cancel() }
+  }
+
+  invalidate(): void {
+    this.input.invalidate()
+  }
+
+  render(width: number): string[] {
+    this.input.focused = this.focused
+    const usable = Math.max(12, width)
+    const horizontalPadding = usable >= 16 ? 2 : 0
+    const contentWidth = Math.max(1, usable - horizontalPadding * 2)
+    const indent = ' '.repeat(horizontalPadding)
+    const innerWidth = Math.max(1, contentWidth - 4)
+    const searchContent = this.input.render(innerWidth).join('').replace(/^> /u, '⌕ ')
+    const clipped = truncateToWidth(searchContent, innerWidth, '')
+    return [
+      '',
+      `${indent}${this.palette.bold(this.palette.accent(this.title))}`,
+      '',
+      `${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, contentWidth - 2))}╮`)}`,
+      `${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`,
+      `${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, contentWidth - 2))}╯`)}`,
+      '',
+      `${indent}${this.palette.dim('Enter search · Esc close')}`,
+      ...(this.error === '' ? [] : ['', `${indent}${this.palette.warning(this.error)}`]),
+      '',
+    ]
+  }
+
+  handleInput(data: string): void {
+    if (matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl('c'))) {
+      this.cancel()
+      return
+    }
+    const previous = this.input.getValue()
+    this.input.focused = this.focused
+    this.input.handleInput(data)
+    if (this.input.getValue() !== previous) this.error = ''
   }
 }
 

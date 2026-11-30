@@ -64,6 +64,23 @@ export interface TuiConfig {
   fileSearchExcludedDirectories?: string[]
   /** Show the terminal's hardware cursor at the pi editor's IME marker. */
   showHardwareCursor?: boolean
+  /** Start the prompt editor in Vim normal mode (Esc leaves insert). */
+  vim?: boolean
+  /** Desktop notification when a turn completes: off, OSC 9, or a bell. */
+  notify?: 'off' | 'osc9' | 'bell'
+  /** Working-indicator glyph preset. */
+  activity?: 'ohm' | 'dots' | 'braille'
+  /**
+   * Own the alternate screen for the session's lifetime (oh-my-pi's
+   * `fullscreen` screen mode). On by default; `false` keeps the transcript in
+   * the terminal's own scrollback.
+   */
+  fullscreen?: boolean
+  /**
+   * Replay the transcript into the normal screen's scrollback on exit, so the
+   * conversation survives the process. Only applies in fullscreen mode.
+   */
+  fullscreenExitTranscript?: boolean
   /** Color and prompt-template settings. */
   theme?: TuiThemeConfig
   /** Terminal window title while the UI is mounted; a logged session title prefixes it. */
@@ -86,6 +103,11 @@ const fileSearchMaxResultsSchema = z.number().step(1).min(1).default(DEFAULT_FIL
 const fileSearchMaxEntriesSchema = z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_ENTRIES)
 const fileSearchExcludedDirectoriesSchema = z.array(z.string()).default([...DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES])
 const showHardwareCursorSchema = z.boolean().default(false)
+const vimSchema = z.boolean().default(false)
+const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
+const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
+const fullscreenSchema = z.boolean().default(true)
+const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union(['ansi', 'omp'] as const).default('omp')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
@@ -122,6 +144,11 @@ const tuiConfigSchemaFields = {
   fileSearchMaxEntries: fileSearchMaxEntriesSchema,
   fileSearchExcludedDirectories: fileSearchExcludedDirectoriesSchema,
   showHardwareCursor: showHardwareCursorSchema,
+  vim: vimSchema,
+  notify: notifySchema,
+  activity: activitySchema,
+  fullscreen: fullscreenSchema,
+  fullscreenExitTranscript: fullscreenExitTranscriptSchema,
   theme: TuiThemeConfigSchema,
   title: titleSchema,
 }
@@ -164,6 +191,8 @@ export const Config: z<Config> = z.object({
   fileSearchMaxEntries: tuiConfigSchemaFields.fileSearchMaxEntries,
   fileSearchExcludedDirectories: tuiConfigSchemaFields.fileSearchExcludedDirectories,
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
+  fullscreen: tuiConfigSchemaFields.fullscreen,
+  fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
   theme: tuiConfigSchemaFields.theme,
   title: tuiConfigSchemaFields.title,
 })
@@ -197,6 +226,11 @@ export interface ResolvedTuiConfig {
   fileSearchMaxEntries: number
   fileSearchExcludedDirectories: string[]
   showHardwareCursor: boolean
+  vim: boolean
+  notify: 'off' | 'osc9' | 'bell'
+  activity: 'ohm' | 'dots' | 'braille'
+  fullscreen: boolean
+  fullscreenExitTranscript: boolean
   theme: ResolvedTuiThemeConfig
   title: string
 }
@@ -225,6 +259,11 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     fileSearchMaxEntries: config?.fileSearchMaxEntries ?? DEFAULT_FILE_SEARCH_MAX_ENTRIES,
     fileSearchExcludedDirectories: [...(config?.fileSearchExcludedDirectories ?? DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES)],
     showHardwareCursor: config?.showHardwareCursor ?? false,
+    vim: config?.vim ?? false,
+    notify: config?.notify ?? 'off',
+    activity: config?.activity ?? 'ohm',
+    fullscreen: config?.fullscreen ?? true,
+    fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     theme: {
       color: config?.theme?.color ?? true,
       palette: config?.theme?.palette ?? 'omp',

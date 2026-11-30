@@ -18,7 +18,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +28,8 @@ const args = process.argv.slice(2)
 const command = args[0]
 const WINDOWS = process.platform === 'win32'
 const PROFILE = 'dsh-pi'
+/** Bound on restarts in one invocation; a session that keeps asking is a loop. */
+const HANDOFF_LIMIT = 5
 /** Pre-0.11 bundle names the launcher migrates away from. */
 const LEGACY_TUI = '@deepseek-harness-tui/dsh-tui'
 const LEGACY_PLUGIN = 'dsh-pi'
@@ -42,7 +44,11 @@ Usage:
   dsh-pi --help          show this help
 
 Any other argument is passed to the dsh profile app:
-  dsh-pi --resume <session>`
+  dsh-pi --resume <session>   reopen a persisted session in its own workspace
+
+The launcher owns the process boundary: when /resume asks for a session it
+cannot switch to in place, the app exits and this launcher re-execs into the
+chosen session's workspace.`
 
 function packageVersion() {
   try {
@@ -62,12 +68,102 @@ function packageName() {
   }
 }
 
-/** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
-function profileDir() {
-  const home = process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== ''
+/** `$DSH_HOME`, matching dsh's own default. */
+function dshHome() {
+  return process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== ''
     ? resolve(process.env.DSH_HOME)
     : join(homedir(), '.dsh')
-  return join(home, 'profiles', PROFILE)
+}
+
+/** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
+function profileDir() {
+  return join(dshHome(), 'profiles', PROFILE)
+}
+
+/**
+ * Where the app asks for a restart into another session. The app cannot run
+ * its parent, so the request outlives one process as a file.
+ */
+function handoffPath() {
+  return join(dshHome(), 'state', 'dsh-pi-handoff.json')
+}
+
+/** Split `--resume <id>` / `--resume=<id>` out of the arguments for the app. */
+function splitResume(argv) {
+  const rest = []
+  let resume
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--resume') {
+      resume = argv[index + 1]
+      index += 1
+      continue
+    }
+    if (arg.startsWith('--resume=')) {
+      resume = arg.slice('--resume='.length)
+      continue
+    }
+    rest.push(arg)
+  }
+  return { resume: resume === undefined || resume === '' ? undefined : resume, rest }
+}
+
+/**
+ * Read the handoff a finished app left behind, if it left a usable one. A
+ * `new` request asks for a cold start in `cwd` (a fresh session); a resume
+ * request carries the session id to reopen. The earlier id-only shape stays
+ * readable.
+ */
+function readHandoff(file) {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'))
+    const cwd = typeof parsed?.cwd === 'string' ? parsed.cwd : undefined
+    if (parsed?.kind === 'new') return { fresh: true, cwd }
+    if (typeof parsed?.id !== 'string' || parsed.id === '') return undefined
+    return { id: parsed.id, cwd }
+  } catch {
+    return undefined
+  }
+}
+
+/** Run the app, then either exit or restart into the session it asked for. */
+async function runApp(argv) {
+  const parsed = splitResume(argv)
+  const { rest } = parsed
+  let resume = parsed.resume
+  const handoff = handoffPath()
+  for (let attempt = 0; attempt <= HANDOFF_LIMIT; attempt += 1) {
+    rmSync(handoff, { force: true })
+    const env = { ...process.env, DSH_PI_LAUNCHED: '1', DSH_PI_HANDOFF_FILE: handoff }
+    if (resume === undefined) delete env.DSH_RESUME_SESSION
+    else env.DSH_RESUME_SESSION = resume
+    const code = await new Promise((resolveExit) => {
+      const child = spawn('dsh', ['--profile', PROFILE, ...rest], {
+        stdio: 'inherit',
+        shell: WINDOWS,
+        env,
+      })
+      child.on('error', (error) => {
+        process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)
+        resolveExit(1)
+      })
+      child.on('exit', (exitCode, signal) => resolveExit(exitCode ?? (signal === null ? 0 : 1)))
+    })
+    const next = readHandoff(handoff)
+    rmSync(handoff, { force: true })
+    if (next === undefined) return code
+    if (next.cwd !== undefined) {
+      try {
+        process.chdir(next.cwd)
+      } catch (error) {
+        process.stderr.write(`dsh-pi: cannot reopen the session workspace ${next.cwd}: ${error.message}\n`)
+        return code
+      }
+    }
+    resume = next.fresh === true ? undefined : next.id
+  }
+  process.stderr.write('dsh-pi: session handoff repeated too many times; stopping\n')
+  return 1
 }
 
 /** Run one child with inherited stdio; `shell` only where PATH needs it. */
@@ -257,15 +353,4 @@ switch (command) {
 }
 
 ensureProfile()
-const child = spawn('dsh', ['--profile', PROFILE, ...args], {
-  stdio: 'inherit',
-  shell: WINDOWS,
-  env: { ...process.env },
-})
-child.on('error', error => {
-  process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)
-  process.exit(1)
-})
-child.on('exit', (code, signal) => {
-  process.exit(code ?? (signal === null ? 0 : 1))
-})
+process.exit(await runApp(args))

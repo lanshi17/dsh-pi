@@ -30,7 +30,11 @@ boots the profile. `dsh-pi setup` does the same explicitly, and
 `dsh-pi doctor` checks the runtime, the profile, the bundled terminal build
 and the package files.
 
-Arguments after `dsh-pi` are passed to the profile app:
+`--resume <session>` reopens a persisted session in its own workspace, and the
+launcher owns that process boundary: it hands the identity to the agent through
+`DSH_RESUME_SESSION`, restarts the app in the session's workspace, and prints
+`Resume this session: dsh-pi --resume <id>` when a session exits. Other
+arguments are passed to the profile app unchanged.
 
 ```sh
 dsh-pi --resume <session>
@@ -41,16 +45,27 @@ dsh-pi --resume <session>
 | Surface | What you get |
 | --- | --- |
 | Transcript | Markdown responses, reasoning blocks, padded user turns, and tool cards following each tool's `presentCall` / `presentResult` intent (terminal, diff and generic cards). A landed compaction checkpoint adds one dim marker where the model stopped seeing the history instead of erasing it. |
-| Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, and bracketed paste. Submitting while the agent runs steers the turn; `Ctrl+C` or `Esc` cancels it. |
+| Screen | Fullscreen by default: the terminal owns the alternate screen for the session (oh-my-pi's `fullscreen` screen mode), so the transcript viewport takes the whole window and the shell's scrollback stays untouched; on exit the conversation is written back into scrollback. `fullscreen: false` in the `tui` row keeps the inline mode, where frames stay in the terminal's own history. |
+| Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, hint-driven argument completion (`/pi ` including nested `/pi memory`/`/pi rule` arguments, `/details `, `/goal `, `/plan `, `/permission` presets, `/find --role` values, `/save` flags), and bracketed paste. Submitting while the agent runs steers the turn; `Ctrl+C` or `Esc` cancels it, and `Ctrl+C` on an idle prompt clears the buffer together with any open completion list. |
+| Scrolling | The wheel (three lines per notch), `PgUp`/`PgDn` (single-line input, or whenever the view is already scrolled), `Ctrl+Home`/`Ctrl+End` (top/bottom) or `/scroll up|down|top|bottom` review older transcript rows in a pinned window; the editor and footer stay put, an indicator shows how many rows remain below, and submitting a prompt returns to the live bottom. Fullscreen owns the alternate screen, which has no scrollback of its own, so the app enables mouse reporting and routes the wheel itself; most terminals keep text selection on `Shift`+drag. Arrow keys stay with prompt history. |
 | Status line | Turn phase, elapsed time, running step total and the steering queue above the editor; the footer packs model · effort, cwd, git branch, tokens, cache-hit rate and context occupancy. |
-| Model picker | `/model` lists the advisory `ctx.llm` catalog with a filter box; `Shift+Tab` cycles the focused model's advertised reasoning efforts. Selection is local to this terminal session. |
-| Sessions | `/resume` scans persisted sessions in the current workspace or across workspaces, using the projection cache when the profile mounts it. |
+| Model picker | `/model` lists the advisory `ctx.llm` catalog with a filter box; `Tab` completes a known `provider/model` route from the same cached catalog; `Shift+Tab` cycles the focused model's advertised reasoning efforts. A new session starts on the host's stored default (`agent-default-model`), and selecting a route persists it as that default, so a restart keeps it. |
+| Sessions | `/resume` scans persisted sessions in the current workspace or across workspaces, using the projection cache when the profile mounts it. `Ctrl+P` opens a preview of the highlighted session's last messages (each row stamped with its local `MM-DD HH:MM` time); `PgUp`/`PgDn` page further back, `Ctrl+E` returns to the newest messages, `Ctrl+R` forces a fresh read, the heading shows the visible range (and the workspace in all-workspaces scope), and previews are cached (15 s TTL, 10 sessions) while the picker is open. `/new` starts a fresh conversation in the same workspace in-process: the app creates the agent/session through the same factory the loop uses at boot, checkpoints the conversation it is leaving, swaps the mounted transcript to the new one, and the previous conversation stays in `/resume`. A session that is still live in this process (the boot conversation, or one a previous `/new` left behind) is adopted in place instead of restarting. Hidden aliases are listed at the bottom of `/help`: `/search`, `/hist`, `/cls`, `/keys`. `/title <text>` pins a session title. |
 | Questions | `ask_user_question` renders inline between the transcript and the editor with numbered options, descriptions and paging. |
-| Diagnostics | `/status` appends a point-in-time card; `/details` cycles tool-card and reasoning visibility. |
+| History | `/history [query]` or `Ctrl+P` opens a searchable list of submitted prompts, seeded from the session log and `.dsh-pi/history.jsonl` (redacted, capped at 100); `Enter` inserts the full prompt into the editor (including original line breaks), and `r` runs the selected prompt immediately. New prompts append asynchronously, so a read-only workspace never blocks a submission. `/history --clear` asks for confirmation and removes the persisted file; Row numbers are positions in the full history, so a filtered view still agrees with `/history --delete <n>`; `--delete` removes that entry from both the picker and disk, and `d`/Delete removes the selected row inside the panel. |
+| Search | `/find [--role you\|assistant\|tool\|result] [text]` (or `Ctrl+F`) scans prompts, assistant replies, tool calls and tool results, then opens a scrollable match list with turn numbers, occurrence counts (`×N`), one-line snippets and underlined hits (`↑`/`↓`, `PgUp`/`PgDn`, `Home`/`End`, `Esc`). With no argument it opens a search box; the editor draft is preserved. Matches are selectable: `Enter` opens that turn through `/view`, scrolls to the hit and underlines the matched text (whole-line fallback when the phrase wraps). |
+| Turn view | `/view <turn>` rebuilds the transcript around one past turn (with a `viewing turn N` banner and `/view all` to return live); live output stays out of the frozen view until it is closed. Inspection commands (`/scroll`, `/theme`, `/details`, `/find`, `/save`, `/status`, `/title`, `/help`, `/model`) keep the view; prompts and workflow commands return live. |
+| Diagnostics | `/status` opens a scrollable point-in-time panel (summary fields, system prompt, registered tools); `/status print` appends the same text to the transcript; `/details` cycles tool-card and reasoning visibility. |
+| Tool cards | `/tool [all\|running\|ok\|failed\|hidden] [query]` (or `Ctrl+T` for all) opens a selectable card list grouped under `— turn N —` headers, showing each card's title, running/ok/failed status and (for failures) a one-line cause; the panel title summarizes total/running/failed/hidden counts; a query filters titles, tool names and failure causes (prefix `title:`, `name:`, `error:` or `turn:` narrows the field; `turn:` matches exactly and rejects non-numeric values), and a bare word searches all three. `Enter` expands/collapses the selected card in place (a hidden card reopens expanded), `h` hides/restores it, and the panel stays open for more actions; a title that differs from the tool name is shown as `title [name]`; `Esc` closes. It does not change the global `/details` mode. |
+| Clipboard | `/copy [n\|code [n\|lang]]` sends the nth newest settled assistant reply, the nth newest fenced code block, or the newest block of a language through OSC 52, so copying works over SSH when the client terminal supports clipboard writes. |
+| Save | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` writes the complete session, one turn, or the turn currently open through `/view` as Markdown, raw JSONL (`--json`) or one JSON document (`--json-doc`), independent of `/clear`; the default goes to a new `.dsh-pi/exports/<session>-<time>.*` file; explicit paths support `~/`, directories are rejected and an existing file asks for confirmation (`--force` skips the prompt). Tab completes the path argument. |
 | Pi Hub | `/pi hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
 | Pi stats | `/pi stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
 | Welcome | The oh-my-pi welcome card: a 12×5 gradient block mark beside the two-line DeepSeek Harness wordmark, the version and one rotating tip (a configured `welcome` line stands in until a session title exists). |
-| Colors | The default `omp` palette pins oh-my-pi's accent and status hues (dark and light); `palette: ansi` follows the terminal's own 16 colors. Body text stays the terminal's foreground. |
+| Colors | The default `omp` palette pins oh-my-pi's accent and status hues (dark and light); `palette: ansi` follows the terminal's own 16 colors. Body text stays the terminal's foreground. `/theme` opens a picker with the current flavor preselected (`/theme omp`/`/theme ansi` select directly) and switches the flavor for this session; the profile's `theme.palette` keeps a choice across launches. |
+
+Feature-by-feature parity with the community `dsh-TUI` terminal is tracked in
+[`docs/PARITY-DSH-TUI.md`](docs/PARITY-DSH-TUI.md) with phases and host-owned gaps.
 
 The front door is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
@@ -60,15 +75,52 @@ application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 
 | Command | Meaning |
 | --- | --- |
-| `/help` | List every command currently registered, with descriptions. |
-| `/model [model\|provider/model]` | Open the model picker, or select directly. |
-| `/resume` | Pick a persisted session to resume. |
-| `/status` | Append a session diagnostics card. |
-| `/details [collapsed\|expanded\|hidden] [reasoning on\|off]` | Cycle tool-card and reasoning visibility. |
-| `/clear` | Clear the transcript. |
+| `/help [command\|text]` | List every registered command, grouped by Terminal, dsh-pi, Skills and Host; `/help <command>` describes one command, and `/help <text>` searches names, descriptions and argument hints. |
+| `/model [model\|provider/model]` | Open the model picker, or select directly; Tab completes advertised routes. |
+| `/new` | Start a new conversation in this workspace without leaving the terminal: a fresh agent/session is created in-process, the current one is checkpointed and stays resumable, and the transcript swaps to the new conversation. |
+| `/fork` | Copy this conversation into a new session (seeded from the turn-closed log, `parentSession` recorded) and switch to it in-process; the source stays resumable. |
+| `/rewind [turn]` | Fork the log up to just before a chosen turn and switch to it; with no argument, lists the rewindable turns. The current session is untouched. |
+| `/tree` | Show this session's lineage — ancestors, the current session, and its forks — in a scrollable panel. |
+| `/resume` | Pick a persisted session to resume; `Ctrl+P` previews its last messages. Enter reopens the chosen session in its own workspace: the launcher restarts the app there and the transcript comes back with its model route. |
+| `/title [text]` | Show the session title, or pin a new one for this session. |
+| `/rename <text>` | Alias of `/title` for the dsh-TUI habit; empty prints the current title. |
+| `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` | Write the full session, one turn, the current `/view` turn as Markdown, JSONL or JSON, or a code block with `--code[:<n>|<lang>]` (default under `.dsh-pi/exports/`, code files include the language in the name; existing explicit paths prompt for confirmation; `--force` skips it); Tab completes paths. |
+| `/export [path]` | Save this session as Markdown (alias of `/save`). |
+| `/copy [n\|code [n\|lang]]` | Copy an assistant reply or code block (by position or language) via OSC 52. |
+| `/status [panel\|print]` | Open a scrollable diagnostics panel, or append the same fields/prompt/tools to the transcript with `print`. |
+| `/details [collapsed\|expanded\|hidden] [reasoning on\|off]` | Cycle global tool-card and reasoning visibility. |
+| `/tool [all\|running\|ok\|failed\|hidden] [query]` | Filter/query tool cards (`name:`, `title:`, `error:`, `turn:` prefixes) and pick one to expand/collapse (`Ctrl+T` opens all). |
+| `/history [--clear\|--delete <n>\|<query>]` | Search/insert a previous prompt (`Ctrl+P`); `--delete <n>` removes one record, `--clear` removes the persisted file after confirmation. |
+| `/find [--role <role>] [text]` | Search this session's transcript, optionally only one speaker bucket; no argument opens a search box prefilled with the last query. `Ctrl+F` does the same, and `Enter` on a match opens its turn. |
+| `/theme [omp\|ansi]` | Open a palette picker, or switch directly for this session. |
+| `/tokens` | Show this session's token usage (input/output, cache read/write and hit rate) and context occupancy. |
+| `/trace` | Open the tail of this session's event log — seq, local time, event type — in a scrollable panel. |
+| `/tips` | Print the rotating keyboard and workflow tips. |
+| `/recap` | Queue a bounded recap turn over the conversation so far (decisions, files, checks, next step). |
+| `/init` | Queue a turn that reads the workspace and writes or merges `AGENTS.md`. |
+| `/agents` | Open the Pi Hub: live agent roster, background jobs, goal and plan. |
+| `/jobs` | List this session's background jobs with status, progress and failure detail. |
+| `/timeline [turn]` | Open the turn index (number, time, prompt); `Enter` opens that turn via `/view`, or pass a turn number to jump directly. |
+| `/panel [on\|off]` | Toggle the right-hand session panel (`Ctrl+B`): model, cwd, tokens, cache, context, goal and jobs beside the transcript. |
+| `/agentview` | Open the session picker across all workspaces (`Tab` narrows to this one). |
+| `/activity [ohm\|dots\|braille]` | Switch the working-indicator glyph preset; persisted in `~/.dsh-pi/settings.json`. |
+| `/home`, `/workspace` | List workspaces with session counts; resuming a session switches there. |
+| `/add-dir` | Show the resolved sandbox scope (mode, workspace root, extra writable roots). |
+| `/settings` | Toggle fullscreen, exit replay, reasoning, palette, cursor, Vim keybindings and completion notifications; saved to `~/.dsh-pi/settings.json` and re-applied on launch. |
+| `/vim [on\|off]` | Toggle Vim normal/insert handling in the editor (motions, inserts, `dd`/`x`/`D`, counts, `u`); persisted in `~/.dsh-pi/settings.json`. |
+| Markdown | Responses render Mermaid `flowchart`/`graph` blocks as Unicode text diagrams (boxed chains, node/edge lists for branches), `$…$` math as Unicode, and standalone `![alt](path)` images through Kitty/Sixel with a text fallback. |
+| `/provider`, `/mcp`, `/plugin`, `/preset`, `/login` | Read-only host status panels: LLM adapters, MCP servers, Loader entries, agent presets, stored credential records (addresses/kinds only). Unmounted services say so. |
+| `/hooks`, `/update`, `/migrate`, `/terminal-setup` | Guidance: where hooks run, how to update, import status, and the terminal capabilities this front door expects. |
+| `/effort [id]` | List the current model's reasoning levels, or set one; the choice persists as the default. |
+| `/palette` | Print every color and attribute role with its SGR pair. |
+| `/view [all\|<turn>]` | Show only one past turn; `all` restores the live transcript. |
+| `/scroll [top\|bottom\|up [n]\|down [n]]` | Scroll the transcript; no argument returns to the live bottom. `PgUp`/`PgDn` do the same on a single-line input. |
+| `/clear` | Clear the transcript view. Session history is unchanged, the clear survives later theme/reasoning rebuilds, and `/find` still searches everything. |
 | `/exit` | Leave the terminal. |
+| `/q` | Alias of `/exit`. |
 | `/pi …` | dsh-pi's own control surface (below). |
 | `/pi-<name>` | A Markdown prompt command (below). |
+| `/search`, `/hist`, `/cls`, `/keys` | Hidden aliases for `/find`, `/history`, `/clear`, `/help`. |
 
 ### `/pi`
 
@@ -94,7 +146,10 @@ application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 | `/pi help` | Full usage. |
 
 `/pi-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
-cannot: roster, steer and cancel subagents.
+cannot: roster, steer and cancel subagents. Tab completes `/pi` subcommands and
+their own arguments (memory verbs and scopes, rule flags, workflow targets,
+`skills <name>` from the invocable catalog), and completes live subagent names
+after `send`, `show` and `interrupt` (plus `--live` after `list`).
 
 ## Working style, rules, memory
 
@@ -151,9 +206,16 @@ The `tui` row accepts the terminal settings from
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
 
-`theme.palette` selects `omp` (default) or `ansi`. Edit either row in the
-profile's `cordis.patch.yml`, or through the DSH settings surface where one is
-mounted.
+`fullscreen` (default `true`) owns the terminal's alternate screen, so the
+session fills the window and the shell's scrollback is untouched until exit;
+`fullscreen: false` draws inline into that scrollback instead.
+`fullscreenExitTranscript` (default `true`) replays the conversation into the
+normal screen when a fullscreen session exits, so it stays visible after the
+process ends.
+
+`theme.palette` selects `omp` (default) or `ansi`; `/theme` changes it for the
+running session only. Edit either row in the profile's `cordis.patch.yml`, or
+through the DSH settings surface where one is mounted.
 
 ## Architecture
 
@@ -200,6 +262,18 @@ test/                  node:test suites
 不安装、不修改、也不依赖任何其他终端渲染器。除了终端，它还提供 pi 工作风格、
 持久规则、跨会话记忆、内置技能、`ultrathink`/`chillax`/`orchestrate`/
 `workflowz`/`jevify` 魔法关键词、`/pi` 命令族、`pi_rule` 与 `pi_memory` 工具。
+
+编辑器里 Tab 会补全命令名、`/pi`/`/details`/`/goal`/`/plan` 等命令的参数、
+`@file` 和 `/skill:` 名称；`/help` 按来源分组列出命令，`/help <command>`
+查看单条命令，输错命令、`/pi` 子命令或技能名时会给出最接近的建议。
+`PgUp`/`PgDn`（单行输入时）或 `/scroll up|down|top|bottom` 可在应用内翻看历史，
+编辑器与状态栏保持固定；`/tool [all|running|ok|failed|hidden] [query]`（或 `Ctrl+T`）可筛选并单独展开/折叠某张工具卡片，支持 `name:`/`title:`/`error:`/`turn:` 前缀；
+`/copy [n|code [n|lang]]` 通过 OSC 52 复制第 n 条最新助手回复、第 n 个最新代码块或指定语言的最新代码块（SSH 下也可用，需终端支持剪贴板写入）；
+`/save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]`（`--code` 将指定代码块写入文件） 可把完整会话、指定轮或当前 `/view` 轮导出为 Markdown、JSONL 或单 JSON 文档（覆盖已有文件会先确认），`/title <text>` 可给当前会话命名，`/new` 在当前工作区直接开新会话（进程内创建新 agent/session 并切换，不重启；旧会话先落盘，之后仍可在 `/resume` 里找回），`/resume` 里按 `Ctrl+P` 可预览选中会话的最后几条消息，预览内用 `PgUp`/`PgDn` 翻页、`Ctrl+E` 回到最新；
+`/fork` 复制当前会话为新分支并原地切换，`/rewind [turn]` 回退到某轮之前（当前会话保留），`/tree` 查看会话谱系；`/tokens` 查看本会话 token 与上下文占用，`/trace` 查看事件轨迹，`/tips` 看快捷提示，`/recap` 生成阶段小结，`/init` 生成 AGENTS.md，`/rename`、`/export`、`/q` 分别是 `/title`、`/save`、`/exit` 的别名；
+`/theme` 打开配色选择器（或 `/theme omp|ansi` 直接切换），`/palette` 查看每个颜色角色；
+`/model` 后按 Tab 可补全已注册的 `provider/model` 路由；`/find <text>`（或 `Ctrl+F`）
+搜索本次会话的提问、回复、工具调用和结果（可用 `--role` 限定角色），并在可滚动面板中查看命中片段；选中后进入该轮并高亮命中行。
 
 安装：
 

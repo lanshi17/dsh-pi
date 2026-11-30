@@ -48,6 +48,26 @@ export interface TuiRuntime {
   /** Host-owned process handoff; absent leaves the session selectable but not resumable in place. */
   handoffResume?: TuiResumeHost['handoff']
   /**
+   * Host-owned in-process replacement: create a fresh agent/session and move
+   * the mounted channel onto it. Resolves once the new conversation is live;
+   * rejects with the reason the swap did not happen, leaving the current one
+   * mounted. Absent hosts fall back to a cold restart through the launcher.
+   */
+  newSession?: () => Promise<void>
+  /**
+   * Host-owned in-process adoption of a session that is already live in this
+   * runtime (the boot agent, or one this mount created): move the channel onto
+   * it without a restart. Absent hosts treat live sessions as unresumable.
+   */
+  adoptSession?: (sessionId: SessionId) => Promise<void>
+  /**
+   * Host-owned copy of the mounted conversation into a fresh session, seeded
+   * through `boundary` (inclusive) or the whole log, then switched to. Rejects
+   * with a user-facing reason when the cut is not forkable. Absent leaves
+   * `/fork` and `/rewind` unavailable.
+   */
+  forkSession?: (options: { boundary?: number; title?: string }) => Promise<void>
+  /**
    * Line the host wants printed once the terminal is released on exit, such as
    * the command that resumes this session. Absent prints nothing. The host owns
    * the wording; the TUI owns rendering and escapes terminal controls, so

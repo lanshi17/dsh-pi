@@ -1,0 +1,182 @@
+/**
+ * User-level terminal settings that outlive the profile: `~/.dsh-pi/settings.json`.
+ *
+ * The profile patch is deployment configuration; this file is the person's
+ * own choices from `/settings`, layered over the profile row at mount and
+ * live-applied where the terminal can (palette, reasoning). It only carries
+ * presentation keys the picker exposes — never secrets, prompts or routes.
+ * @module dsh-pi/terminal/settings-file
+ */
+
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import type { Config, TuiThemeConfig } from './config.ts'
+
+/** Presentation settings `/settings` owns. */
+export interface TuiSettings {
+  readonly fullscreen?: boolean
+  readonly fullscreenExitTranscript?: boolean
+  readonly showReasoning?: boolean
+  readonly showHardwareCursor?: boolean
+  readonly vim?: boolean
+  readonly notify?: 'off' | 'osc9' | 'bell'
+  readonly activity?: 'ohm' | 'dots' | 'braille'
+  readonly palette?: NonNullable<TuiThemeConfig['palette']>
+}
+
+/** Current values the picker renders. */
+export interface SettingsSnapshot {
+  readonly fullscreen: boolean
+  readonly fullscreenExitTranscript: boolean
+  readonly showReasoning: boolean
+  readonly showHardwareCursor: boolean
+  readonly vim: boolean
+  readonly notify: 'off' | 'osc9' | 'bell'
+  readonly activity: 'ohm' | 'dots' | 'braille'
+  readonly palette: NonNullable<TuiThemeConfig['palette']>
+}
+
+/** One panel row: what to show and what activating it would do. */
+export interface SettingsRow {
+  readonly key: keyof SettingsSnapshot
+  readonly label: string
+  readonly value: string
+  /** Whether the change is live or only on the next launch. */
+  readonly live: boolean
+}
+
+/**
+ * Default settings path, beside the user's rules and memory.
+ * @param home - home directory override (tests).
+ * @returns the absolute settings file path.
+ */
+export function settingsFilePath(home: string = homedir()): string {
+  return join(home, '.dsh-pi', 'settings.json')
+}
+
+/** Whether a parsed value is a plain object. */
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
+
+/**
+ * Read the settings file, tolerating absence and corruption.
+ * @param file - settings path.
+ * @returns the recognized keys only.
+ */
+export function readTuiSettings(file: string): TuiSettings {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return {}
+  }
+  const record = recordOf(parsed)
+  if (record === undefined) return {}
+  const settings: { -readonly [K in keyof TuiSettings]: TuiSettings[K] } = {}
+  for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim'] as const) {
+    if (typeof record[key] === 'boolean') settings[key] = record[key]
+  }
+  if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
+  if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
+  if (record.palette === 'omp' || record.palette === 'ansi') settings.palette = record.palette
+  return settings
+}
+
+/**
+ * Layer the user's settings over the profile row.
+ * @param config - profile configuration.
+ * @param settings - user settings.
+ * @returns a new config; the input is not mutated.
+ */
+export function mergeTuiSettings(config: Config, settings: TuiSettings): Config {
+  const merged: Config = { ...config }
+  if (settings.fullscreen !== undefined) merged.fullscreen = settings.fullscreen
+  if (settings.fullscreenExitTranscript !== undefined) merged.fullscreenExitTranscript = settings.fullscreenExitTranscript
+  if (settings.showReasoning !== undefined) merged.showReasoning = settings.showReasoning
+  if (settings.showHardwareCursor !== undefined) merged.showHardwareCursor = settings.showHardwareCursor
+  if (settings.vim !== undefined) merged.vim = settings.vim
+  if (settings.notify !== undefined) merged.notify = settings.notify
+  if (settings.activity !== undefined) merged.activity = settings.activity
+  if (settings.palette !== undefined) merged.theme = { ...config.theme, palette: settings.palette }
+  return merged
+}
+
+/**
+ * Persist one patch, merged with whatever is already on disk.
+ * @param file - settings path.
+ * @param patch - keys to replace.
+ * @throws when the directory or file cannot be written.
+ */
+export function writeTuiSettings(file: string, patch: TuiSettings): void {
+  const next: Record<string, unknown> = { ...readFileRaw(file), ...patch }
+  mkdirSync(dirname(file), { recursive: true })
+  const temporary = `${file}.${process.pid}.tmp`
+  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`)
+  renameSync(temporary, file)
+}
+
+/** Existing file object, or an empty one. */
+function readFileRaw(file: string): Record<string, unknown> {
+  try {
+    return recordOf(JSON.parse(readFileSync(file, 'utf8'))) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Read the values the picker shows.
+ * @param config - effective configuration.
+ * @returns the current values.
+ */
+export function settingsSnapshot(config: Config): SettingsSnapshot {
+  return {
+    fullscreen: config.fullscreen ?? true,
+    fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
+    showReasoning: config.showReasoning ?? true,
+    showHardwareCursor: config.showHardwareCursor ?? false,
+    vim: config.vim ?? false,
+    notify: config.notify ?? 'off',
+    activity: config.activity ?? 'ohm',
+    palette: config.theme?.palette ?? 'omp',
+  }
+}
+
+/**
+ * Toggle or cycle one setting.
+ * @param snapshot - current values.
+ * @param key - row that was activated.
+ * @returns the patch to persist.
+ */
+export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSnapshot): TuiSettings {
+  switch (key) {
+    case 'fullscreen': return { fullscreen: !snapshot.fullscreen }
+    case 'fullscreenExitTranscript': return { fullscreenExitTranscript: !snapshot.fullscreenExitTranscript }
+    case 'showReasoning': return { showReasoning: !snapshot.showReasoning }
+    case 'showHardwareCursor': return { showHardwareCursor: !snapshot.showHardwareCursor }
+    case 'vim': return { vim: !snapshot.vim }
+    case 'notify': return { notify: snapshot.notify === 'off' ? 'osc9' : snapshot.notify === 'osc9' ? 'bell' : 'off' }
+    case 'activity': return { activity: snapshot.activity === 'ohm' ? 'dots' : snapshot.activity === 'dots' ? 'braille' : 'ohm' }
+    case 'palette': return { palette: snapshot.palette === 'omp' ? 'ansi' : 'omp' }
+  }
+}
+
+/**
+ * Render the settings panel rows.
+ * @param snapshot - current values.
+ * @returns one selectable row per setting, in display order.
+ */
+export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
+  return [
+    { key: 'fullscreen', label: 'Fullscreen alternate screen', value: snapshot.fullscreen ? 'on' : 'off', live: false },
+    { key: 'fullscreenExitTranscript', label: 'Replay transcript on exit', value: snapshot.fullscreenExitTranscript ? 'on' : 'off', live: false },
+    { key: 'showReasoning', label: 'Reasoning blocks', value: snapshot.showReasoning ? 'shown' : 'hidden', live: true },
+    { key: 'palette', label: 'Palette flavor', value: snapshot.palette, live: true },
+    { key: 'showHardwareCursor', label: 'Hardware cursor', value: snapshot.showHardwareCursor ? 'on' : 'off', live: false },
+    { key: 'vim', label: 'Vim keybindings', value: snapshot.vim ? 'on' : 'off', live: true },
+    { key: 'notify', label: 'Task notifications', value: snapshot.notify, live: true },
+    { key: 'activity', label: 'Working indicator', value: snapshot.activity, live: true },
+  ]
+}

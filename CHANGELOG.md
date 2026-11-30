@@ -2,6 +2,288 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- Local markdown images render in the transcript: a standalone
+  `![alt](path)` line loads `png`/`jpeg`/`gif`/`webp` from the workspace (8 MB
+  cap) through pi-tui's Kitty/Sixel path, with `[Image: …]` text fallback on
+  terminals without graphics and an `[image: alt]` marker for missing files.
+- `/activity` switches the working-indicator glyph preset (ohm / dots /
+  braille); the choice is live and persisted in `~/.dsh-pi/settings.json`,
+  and the `/settings` panel exposes the same toggle.
+- `/agentview` opens the resume picker across every workspace, while `/home`
+  and `/workspace` list workspaces with session counts (current one marked)
+  and explain that switching workspaces means resuming a session there.
+  `/add-dir` resolves and displays the sandbox mode, workspace root and extra
+  writable roots for this session.
+- `Ctrl+B` (or `/panel [on|off]`) toggles a persistent right-hand session
+  column: model, cwd, token totals, cache hit rate, context occupancy, goal
+  and background jobs. The transcript keeps its full-height budget and wraps
+  into the narrower column; the editor and footer stay pinned.
+- Mermaid blocks render as text diagrams: `flowchart`/`graph` parse into
+  nodes and edges, a linear chain draws boxed Unicode labels with arrows, a
+  branch falls back to a node/edge list, and unrecognized directives stay as
+  `?` notes instead of being dropped.
+- Host status commands: `/provider` (registered adapters and the active
+  route), `/mcp` (managed server states), `/plugin` (Loader inventory),
+  `/preset` (declared presets), `/login` (credential record addresses and
+  kinds only), plus `/hooks`, `/update`, `/migrate` and `/terminal-setup`
+  guidance. Commands whose host service is not mounted say so instead of
+  failing.
+- LaTeX math renders as Unicode in the transcript: `$…$` and `$$…$$` become
+  symbols, superscripts, subscripts, fractions and roots before Markdown
+  (`\alpha + \beta`, `x^{n+1}`, `\frac{a+b}{c}`), while fenced blocks, inline
+  code and prose dollars stay literal.
+- Turn-complete notifications: `notify` in `/settings` (off / osc9 / bell)
+  emits an OSC 9 desktop notification or a bell when a turn completes,
+  including no rewritten screen output.
+- `/vim` adds a normal/insert layer to the prompt editor: motions
+  (`h j k l w b 0 $ G gg`), inserts (`i a I A o O`), edits (`x X dd D C s`),
+  undo (`u`) and counts. Normal mode never types into the prompt, `/` or `!`
+  on an empty prompt opens insert, `Esc` returns to normal, and the choice
+  persists in `~/.dsh-pi/settings.json` (also toggled from `/settings`).
+- `/timeline [turn]` opens the turn index (turn number, local time, prompt)
+  with `Enter` jumping to that turn through `/view`; a numeric argument jumps
+  directly.
+- `/settings` toggles fullscreen, exit-transcript replay, reasoning blocks,
+  palette flavor and the hardware cursor in a panel. Choices persist to
+  `~/.dsh-pi/settings.json`, layer over the profile row on every launch, and
+  apply live where the terminal can (palette, reasoning); the rest take effect
+  on the next launch.
+- `/jobs` opens this session's background jobs (status, label, kind, start
+  time, progress or failure detail) from the host registry, and `/effort`
+  lists or sets the current model's catalog-advertised reasoning levels,
+  persisting the choice as the default for new sessions.
+- Session family in the terminal: `/fork` seeds a new session from the
+  turn-closed copy of this log (`parentSession`, `isSeeded`, exact inherited
+  count) and swaps the channel onto it; `/rewind [turn]` forks the prefix just
+  before a chosen turn, lists turns when called bare, and leaves the source
+  session intact; `/tree` opens the lineage panel (ancestors, current,
+  descendants) over the session store. All three run in-process through the
+  same channel-swap seam as `/new`.
+- dsh-TUI command-surface parity, phase 1: `/rename` (alias of `/title`),
+  `/export` (alias of `/save`), `/q` (alias of `/exit`), `/tokens` (session
+  usage and context occupancy), `/trace` (event-log tail in a scrollable
+  panel), `/tips`, `/recap` (a bounded recap turn), `/init` (AGENTS.md turn)
+  and `/agents` (the Pi Hub roster). `docs/PARITY-DSH-TUI.md` records the full
+  dsh-TUI gap matrix, its phases, and the surfaces that are host-owned or not
+  applicable to a DSH-only front door.
+- `/new` starts a fresh conversation in the current workspace in-process: the
+  mount creates a new agent/session through the same factory the loop uses at
+  boot, checkpoints the conversation it is leaving (so `/resume` lists its
+  final title and route), tears the old channel down without exiting, and
+  mounts the new one on the same terminal. The previous session stays
+  resumable, and a session still live in this process (the boot conversation,
+  or one an earlier `/new` left behind) is adopted in place from `/resume`
+  instead of restarting. A host without the in-process registry falls back to
+  a launcher cold start through the handoff file (now carrying a `kind`; the
+  launcher still accepts the older id-only shape).
+- The transcript scrolls with the mouse wheel. Fullscreen owns the alternate
+  screen, so the terminal's own scrollback cannot help there: the app now
+  enables button reporting (DEC 1000, SGR 1006) whenever it owns the alternate
+  buffer, routes wheel notches through the transcript viewport (three lines
+  each), swallows every other mouse report so a click cannot reach the editor
+  as text, and restores the terminal's mouse mode on exit. Arrow keys keep
+  driving prompt history; most terminals select text with `Shift`+drag while
+  reporting is on. `PgUp`/`PgDn` also keep scrolling once the view is scrolled,
+  even with a multi-line draft in the editor.
+- Fullscreen is the default screen mode, matching oh-my-pi: the terminal owns
+  the alternate screen (DEC 1049) for the session, so the transcript viewport
+  fills the window while the shell's scrollback stays untouched, and the
+  conversation is written into scrollback when the session exits. The terminal
+  restores the normal screen on dispose, on exit and from a process `exit`
+  handler, so a crash cannot strand the shell in the alternate buffer.
+  `fullscreen: false` keeps the inline mode, and `fullscreenExitTranscript:
+  false` leaves the normal screen empty on exit.
+- Slash-command argument completion derived from each command's advertised
+  `input.hint`: `/pi `, `/details `, `/goal `, `/plan ` and every mounted host
+  command with an enumerated hint complete their arguments on Tab. Nested
+  groups such as `reasoning [on|off]` expand, `<placeholders>` are never
+  offered, and accepting a prefix that still needs arguments leaves the caret
+  ready for the next Tab. `/help ` completes command names.
+- `/help [command]` renders grouped sections (Terminal, dsh-pi, Skills, Host)
+  with aligned usage and wrapped descriptions, and describes one command on
+  request, including whether Tab can complete its arguments. A query that is
+  not an exact command name searches names, descriptions and argument hints, so
+  `/help search` finds `/find`.
+- Unknown slash commands, `/pi` subcommands, `/pi memory` subcommands and
+  `/skill:<name>` invocations suggest the closest registered name.
+- `/theme` with no argument opens a selectable palette picker (current flavor
+  marked `●` and preselected), while `/theme omp|ansi` still switches directly; both repaint the
+  running session, repainting the transcript, editor, dialogs and footer in place.
+  Argument completion for it comes from the same hint path as every other
+  command.
+- `/permission ` completes the live preset names advertised by the mounted
+  `permissionPresets` service; `/find ` suggests `--role` and its four values,
+  and `/save ` suggests `--turn`/`--view`/`--json`/`--json-doc`/`--force`
+  ahead of path candidates.
+- `/model ` completes known `provider/model` routes from a cached provider
+  catalog, matching the provider, model id or display name as a prefix. The
+  cache is dropped when adapters or the selected route change.
+- `/save --json` exports the raw durable events as newline-delimited JSON,
+  while `--json-doc` (`--json-object`) writes one pretty-printed
+  `{sessionId,title,cwd,createdAt,exportedAt,events}` document. Generated
+  filenames use `.jsonl`/`.json`; both compose with `--turn` and `--view`.
+- `/copy code [n|lang]` copies the nth newest complete fenced code block
+  (backtick or tilde; last block by default) or the newest block of a language
+  (`js`/`ts`/`py`/`bash` aliases normalized).
+- `/copy [n]` sends the nth newest settled assistant reply (default 1) through
+  OSC 52 (reasoning and tool blocks excluded, 20 replies retained, 100k-character
+  cap); terminals without clipboard support simply ignore the sequence.
+- `/save --code[:<n>|<lang>] [path]` writes the newest/selected fenced code block (language-derived
+  extension, default `.dsh-pi/exports/<session>-code-<lang>-<time>.<ext>`) with the same overwrite
+  confirmation and `--force` behavior; transcript-only flags are rejected.
+- `/save` expands a leading `~/` to the home directory, rejects an explicit
+  directory with a clear message, and completes `~/` paths while preserving the
+  prefix.
+- `/save --force` (`-f`) lets an explicit output path overwrite an existing
+  file without prompting; without it the terminal asks `Overwrite existing
+  file?` (y/Enter vs n/Esc). Generated default paths keep their numeric suffix
+  behavior, and the completion notice says `Overwrote`.
+- `/save --view` exports the turn that was open in `/view` when the command was
+  submitted; the view is captured before the submission returns to the live
+  transcript. Inspection commands (`/scroll`, `/theme`, `/details`, `/find`,
+  `/save`, `/status`, `/title`, `/help`, `/model`) keep the turn view open,
+  while prompts and model-triggering workflow commands return live.
+- `/save ` completes its path argument from the current directory (directories
+  keep the completion open, hidden entries need a dot prefix), preserving a
+  `--turn <n>` scope.
+- `/save [--turn <n>] [path]` writes the complete session transcript as
+  Markdown (turns, human/assistant prose, tool calls, tool results and errors)
+  with a generated header. `--turn` restricts the export to one turn and marks
+  the filename/title. The default path is
+  `.dsh-pi/exports/<session>-<time>.md`; an explicit existing path is refused
+  and default collisions get a numeric suffix.
+- `/title [text]` shows the current session title or pins a new one through the
+  mounted `sessionTitle` service; the window title, welcome header and `/resume`
+  list update through the usual `session/title` event.
+- `/view [all|<turn>]` isolates one past turn in the transcript, with a
+  `viewing turn N` banner; live events are frozen out until `/view all` or a
+  submitted prompt returns to the live transcript. `/find` row turn numbers
+  feed directly into it.
+- `Ctrl+P` opens the prompt-history picker when no overlay or completion menu is
+  active, mirroring the shortcut inside `/resume`.
+- `/help` lists the hidden aliases in its footer so they stay discoverable.
+- Hidden command aliases: `/search` → `/find`, `/hist` → `/history`, `/cls` →
+  `/clear`, `/keys` → `/help`. They are invocable but omitted from `/help` and
+  completion.
+- `/history` supports `r` on a selected row to run that prompt immediately,
+  while `Enter` still inserts it for editing.
+- `/history` rows keep their full-history position numbers under a filter, so
+  `/history --delete <n>` and the displayed numbers agree.
+- `/history --delete <n>` removes the nth newest prompt from the live picker and
+  the persisted file (matched by redacted text); inside the panel, `d`/Delete
+  removes the selected row in place, refreshing numbering and the count title.
+- `/history --clear` confirms and deletes the persisted prompt-history file (the
+  in-memory picker clears immediately; the editor's up-arrow list keeps entries
+  until exit).
+- `/history [query]` opens a searchable, selectable list of submitted prompts
+  (seeded from the session log and capped at 100), inserting the full original
+  text — line breaks included — into the editor. New prompts append to
+  `.dsh-pi/history.jsonl` after secret redaction, load back at startup (also
+  seeding up-arrow history), and the file opportunistically prunes to 500
+  records. Append failures are absorbed so a read-only workspace cannot block a
+  submission.
+- `/tool` titles summarize the total and running/failed/hidden counts; `/tool
+  [all|running|ok|failed|hidden] [query]` (and `Ctrl+T` for all) opens a
+  selectable tool-card list showing each card's settled title,
+  `running`/`ok`/`failed` status and a bounded failure cause
+  (`name: code: reason`); the query matches titles, tool names and failure causes (with `title:`,
+  `name:` and `error:` field prefixes), and a bare word searches all three; `Enter` toggles one card between its collapsed preview and full body
+  (a hidden card reopens expanded) without changing the global `/details` mode.
+  `/save` notices now name the exported scope (`session` or `turn N`).
+- `/status` now opens a scrollable panel instead of appending the diagnostics
+  card, full system prompt and tool list to the transcript. The summary fields
+  stay aligned and the prompt/tool sections can be scrolled and closed with Esc;
+  `/status print` keeps the old transcript-output shape for copying or saving.
+- `/pi skills ` completes invocable skill names from the live catalog, with
+  each skill's description.
+- `/pi-agents` completes live subagent names after `send`, `show`, `info`,
+  `steer` and `interrupt`, including `path`/name/label addresses and their
+  activity; `list ` completes `--live`.
+- In-app transcript scrolling: `PgUp`/`PgDn` on a single-line input,
+  `Ctrl+Home`/`Ctrl+End` for the top/live bottom (and
+  `/scroll up|down|top|bottom`, or a bare `/scroll` to follow the live bottom)
+  move a pinned window over older rows. The editor, todo strip and footer stay
+  put, a dim indicator reports how many rows remain below, and new output never
+  drags the reader away from the anchored window. While following, rendering is
+  unchanged so the terminal's own scrollback keeps accumulating.
+- `/resume` previews are cached (LRU, 10 sessions, 15 s TTL) while the picker is open;
+  `Ctrl+R` bypasses the cache and re-reads the highlighted session, so
+  browsing back and forth does not reread logs; the heading includes the
+  workspace path in all-workspaces scope.
+- Scrollable panel titles truncate with `…` on narrow terminals instead of
+  overflowing.
+- `/resume` gained a `Ctrl+P` preview pane: it reads only the highlighted
+  session's log and shows up to 40 human/assistant messages, each stamped with
+  its local `MM-DD HH:MM` time, with loading, error and current-session states. `PgUp`/`PgDn` page older excerpts, `Ctrl+E` returns to the newest, the heading
+  reports the visible range, and stale reads for a row the user already left are
+  dropped. The footer is width-budgeted and swaps to a compact preview key
+  legend while the pane is open.
+- `/pi` completion now reaches subcommand arguments: `memory` verbs and their
+  `project`/`user`/`all` scopes, `rule` flags, and `commit --execute`. The
+  advertised hint stays short; the terminal uses a nested grammar from
+  `src/pi-grammar.ts`.
+- `F3`/`Shift+F3` walk to the next/previous occurrence of the last `/find`
+  query, visiting multiple hits on the same rendered line before moving on,
+  wrapping at the ends and underlining only the focused occurrence.
+- `/find` (and `Ctrl+F`) reopens its prompt with the last query prefilled and
+  the cursor at the end; a role-scoped prompt shows the role in its title.
+- `/find` rows show a `×N` occurrence count when an event contains the query
+  more than once.
+- `/find --role you|assistant|tool|result` restricts the search to one speaker
+  bucket; `--role` completes its four values on Tab.
+- `/find [text]` searches human prompts, assistant replies, tool calls and
+  tool results in the current session and opens the matches in a wrapped,
+  scrollable, selectable panel with turn numbers, one-line snippets and
+  underlined hits. `Enter` closes the list, opens the selected turn through `/view`, scrolls the
+  window to the matched line and underlines the matched text (whole-line fallback
+  when the phrase wraps or Markdown rewrote it); rebuilds clear the stale mark. With no argument, and through `Ctrl+F`, it opens a centered search
+  box that leaves the editor draft untouched.
+
+### Fixed
+
+- A new session starts on the host's stored default model instead of `unset`,
+  and `/model` writes the choice back, so a restart keeps it. A prompt sent
+  with no route is refused with "Run /model", not the host's internal
+  `AgentOptions.provider` error.
+- `/resume` reopens the chosen session: the terminal hands the identity to the
+  launcher through a request file, the launcher restarts the app in that
+  session's workspace with `DSH_RESUME_SESSION`, and the agent rehydrates the
+  log. `dsh-pi --resume <id>` works the same way, and an exiting session prints
+  `Resume this session: dsh-pi --resume <id>`. Without the launcher, the
+  picker prints that command instead of a dead end.
+- The `Ctrl+P` resume preview publishes its result: the pane is off the
+  picker's input-driven render path, so a preview that landed from a promise
+  never repainted and stayed on "Loading preview…" forever. A read that does
+  not answer now gives up after 8 s with a message.
+- `Ctrl+C` on an idle prompt clears the buffer, dismisses the completion list
+  and repaints; previously the cleared prompt stayed on screen and a second
+  press exited.
+- A completion the user already typed in full (`/theme ansi`, `/details
+  expanded`, `/model provider/model`) no longer swallows the Enter that should
+  run the command.
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
+
+### Changed
+
+- The `/details` hint enumerates reasoning as a nested alternative
+  (`reasoning [on|off]`) so argument completion reaches both values.
+- `/pi help` documents Tab completion; `/help` drops the duplicate `/quit`
+  alias from the listing while keeping it invocable.
+- `/palette` now reads its SGR pairs through the active flavor instead of always
+  printing the `ansi` table, so an `omp` session no longer shows the wrong codes.
+- Pi Hub, Pi stats and the new transcript search panel wrap long rows to the
+  panel width before scrolling, so a long goal, title or snippet is readable
+  instead of cut at the right edge.
+
 ## [0.11.2] — 2026-11-30
 
 ### Fixed
@@ -20,6 +302,15 @@ Version-only release; no functional change.
 ## [0.11.0] — 2026-11-30
 
 First registry publication of the standalone terminal.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -63,6 +354,15 @@ First registry publication of the standalone terminal.
 - User turns get one row of padding above and below their full-width band.
 - The terminal window/tab title uses the `DeepSeek Harness` name instead of
   dsh-TUI's whale glyph while the pi/omp brand is active.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -125,6 +425,15 @@ First registry publication of the standalone terminal.
   memory entries/bytes against their caps, bundled/discovered skill counts,
   registered prompt sections and `/pi-<name>` commands, and live magic-keyword
   gating (ready vs gated per tool).
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -192,6 +501,15 @@ First registry publication of the standalone terminal.
 - Older hosts without `skills.list()` fall back to the bundled inventory with
   an explicit note.
 
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
+
 ### Changed
 
 - 102 unit/integration tests.
@@ -213,6 +531,15 @@ First registry publication of the standalone terminal.
 - `commands`, `projectCommandsDir`, `userCommandsDir` config, a Prompt commands
   settings group, and a `/pi doctor` line reporting the registered count.
 
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
+
 ### Changed
 
 - `/pi config` shows the command dirs and toggle.
@@ -228,6 +555,15 @@ First registry publication of the standalone terminal.
   backed by `ctx.subagents`.
 - A composition without `ctx.subagents`, a missing Session id, name
   resolution failures and delivery failures return explicit command errors.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -246,6 +582,15 @@ First registry publication of the standalone terminal.
 - `/pi` completion rows for the three workflows and the `--execute` flag.
 - A missing `agent.followup` (read-only/headless clients) and a throwing inbox
   fail with a clear error instead of a silent no-op.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -272,6 +617,15 @@ First registry publication of the standalone terminal.
 - A memory prompt section after rules. It states that current repository state,
   user instructions and verified evidence win over memory.
 
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
+
 ### Changed
 
 - Prompt sections are now three (persona, rules, memory); `/pi status`,
@@ -292,6 +646,15 @@ First registry publication of the standalone terminal.
 - `docs/PARITY.md`: an itemized oh-my-pi parity ledger with shipped surfaces,
   the prioritized backlog, and host-owned features dsh-pi deliberately does not
   fork.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 
@@ -328,6 +691,15 @@ First registry publication of the standalone terminal.
   patch, and launcher `--help` / `--version` / `doctor` / `setup` commands;
   `setup` installs dependencies, builds, and installs both profile bundles.
 - The launcher is a Node entry, so npm's Windows shim works like the POSIX bin.
+
+### Fixed
+
+- `/clear` now hides history durably: toggling theme, reasoning or tool-card
+  details no longer replays the cleared transcript. The running turn's live
+  assistant stream is detached and re-attached across the rebuild instead of
+  disappearing, and `/find` still searches the cleared events.
+- Palette and terminal color-scheme repaints use the same stream-preserving
+  rebuild, so a live reply no longer drops out when the theme changes.
 
 ### Changed
 

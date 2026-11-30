@@ -1,0 +1,98 @@
+/**
+ * `/new`: start a fresh conversation in the current workspace without leaving
+ * the terminal. The host owns agent creation and the channel swap
+ * ({@link TuiRuntime.newSession}); this controller guards the request, then
+ * hands it over. Hosts without an in-process registry fall back to the
+ * launcher's cold restart through the handoff file.
+ * @module dsh-pi/terminal/chat/new-session
+ */
+
+import type { TUI } from '@earendil-works/pi-tui'
+import type { Agent } from '@deepseek-ai/dsh-agent'
+import { errorChain } from '@deepseek-ai/dsh-llm'
+import type { ChatChannelDeps, ChannelNotice } from './channel.ts'
+import { checkpointSessionCache } from './checkpoint.ts'
+import type { HintEditor } from './helpers.ts'
+import { handoffFileFromEnv, writeNewSessionHandoff } from './handoff.ts'
+import type { TuiRuntime } from '../runtime.ts'
+import type { ScreenController } from '../screen.ts'
+
+/** Collaborators the new-conversation handoff needs. */
+export interface NewSessionDeps extends ChatChannelDeps, ChannelNotice {
+  readonly agent: Agent
+  readonly runtime: TuiRuntime
+  readonly ui: TUI
+  readonly editor: HintEditor
+  /** Alternate-screen owner; released for the handoff and re-entered if it fails. */
+  readonly screen: ScreenController
+}
+
+let handoffInFlight = false
+
+/**
+ * Leave this session and let the launcher boot a fresh one in the same
+ * workspace. Refuses while a turn is running (the handoff would strand it) and
+ * without a launcher to restart into.
+ * @param deps - channel collaborators, terminal handles and runtime.
+ * @returns resolution once the handoff is requested, or after the notice that
+ *   explains why it was refused.
+ */
+export async function startNewSession(deps: NewSessionDeps): Promise<void> {
+  if (handoffInFlight) return
+  const { ctx, agent, runtime, ui, editor, screen, appendNotice, isDisposed } = deps
+  if (agent.status !== 'idle') {
+    appendNotice('A new conversation requires the current turn to finish or be cancelled first.', 'warning')
+    return
+  }
+  const hostNewSession = runtime.newSession
+  if (hostNewSession !== undefined) {
+    handoffInFlight = true
+    appendNotice('Starting a new conversation…')
+    try {
+      await hostNewSession()
+    } catch (error: unknown) {
+      if (!isDisposed()) appendNotice(`New conversation failed: ${errorChain(error)}`, 'error')
+    } finally {
+      handoffInFlight = false
+    }
+    return
+  }
+  const handoffFile = handoffFileFromEnv()
+  if (handoffFile === undefined) {
+    appendNotice('This host cannot start a new conversation in place; restart dsh-pi.', 'warning')
+    return
+  }
+  handoffInFlight = true
+  let terminalReleased = false
+  try {
+    // The session is persisted from here on; checkpoint before the process
+    // gives it up so a later listing sees its final title and route.
+    await checkpointSessionCache(ctx, agent.session, ctx.logger)
+    if (isDisposed()) return
+    const cwd = agent.session.header.cwd ?? process.cwd()
+    await runtime.terminal.drainInput(100, 20)
+    // Disposal can run while terminal draining is pending.
+    if (isDisposed()) return
+    ui.stop()
+    // The launcher re-execs into its own UI, which enters its own alternate
+    // screen: restore the normal one first, without replaying this session.
+    screen.leave()
+    terminalReleased = true
+    writeNewSessionHandoff(handoffFile, cwd)
+    runtime.exit(0)
+  } catch (error: unknown) {
+    if (!isDisposed()) {
+      if (terminalReleased) {
+        screen.enter()
+        ui.start()
+        // The renderer kept geometry from before the release; a re-entered
+        // alternate screen is blank, so the next frame must be a full one.
+        ui.requestRender(true)
+        ui.setFocus(editor)
+      }
+      appendNotice(`New conversation handoff failed: ${errorChain(error)}`, 'error')
+    }
+  } finally {
+    handoffInFlight = false
+  }
+}

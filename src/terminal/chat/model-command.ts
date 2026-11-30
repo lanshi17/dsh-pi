@@ -7,6 +7,7 @@
  * @module dsh-pi/terminal/chat/model-command
  */
 
+import type { AutocompleteItem } from '@earendil-works/pi-tui'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { errorChain, LlmError, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { TuiOverlaySession } from '../extension/types.ts'
@@ -33,6 +34,10 @@ export interface ModelController {
   contextWindow(): number | undefined
   /** Queue a `/model` command; empty argument opens the selector. */
   queueModelCommand(raw: string): void
+  /** Queue an `/effort` command; empty argument lists the advertised levels. */
+  setEffort(raw: string): void
+  /** Complete a typed `/model` route from the cached provider catalog. */
+  argumentCompletions(prefix: string): Promise<AutocompleteItem[]>
   /** Drop the pending context-window resolution (shutdown). */
   resetContextResolution(): void
   /** Forget the tracked selector overlay (shutdown). */
@@ -45,6 +50,60 @@ type ContextResolution =
   | { readonly kind: 'resolved'; readonly contextWindow: number | undefined }
   | { readonly kind: 'error'; readonly error: unknown }
 
+/** Filter the advertised catalog for a typed `/model` route token. */
+export function modelArgumentCompletions(
+  choices: readonly ModelChoice[],
+  prefix: string,
+): AutocompleteItem[] {
+  const argument = prefix.trim()
+  // `/model` accepts at most one route token; a second token is free text.
+  if (/\s/u.test(argument)) return []
+  const needle = argument.toLowerCase()
+  return choices
+    .filter((choice) => {
+      const qualified = `${choice.provider}/${choice.model}`.toLowerCase()
+      // A route the user already typed in full leaves nothing to complete:
+      // offering it would make Enter accept a no-op instead of running the
+      // command. `/model <provider>/<model>` is the exact-match form the
+      // command resolves, so only that form suppresses the suggestion.
+      if (qualified === needle) return false
+      return qualified.startsWith(needle)
+        || choice.model.toLowerCase().startsWith(needle)
+        || choice.modelName.toLowerCase().startsWith(needle)
+    })
+    .map(choice => ({
+      value: targetLabel(choice),
+      label: choice.modelName === '' ? choice.model : choice.modelName,
+      description: `${choice.provider}/${choice.model}`,
+    }))
+}
+
+/**
+ * The host's durable default-model service, when the profile mounts it.
+ * dsh-pi reads it structurally: the terminal has no dependency on the plugin
+ * that owns it, and a deployment without one keeps session-local selection.
+ */
+interface AgentDefaultModelLike {
+  /** The stored default route, or `undefined` when none was ever saved. */
+  currentSelection(): ModelSelection | undefined
+  /** Persist a route for later sessions; resolves once the profile write settles. */
+  saveSelection(next: ModelSelection): Promise<void>
+}
+
+/**
+ * Match one advertised reasoning level by id, then by name (case-insensitive).
+ * @param efforts - levels advertised by the current model.
+ * @param argument - what the user typed.
+ * @returns the matching level, or undefined.
+ */
+export function matchEffort<T extends { readonly id: string; readonly name: string }>(
+  efforts: readonly T[],
+  argument: string,
+): T | undefined {
+  const needle = argument.trim().toLowerCase()
+  return efforts.find(effort => effort.id === needle) ?? efforts.find(effort => effort.name.toLowerCase() === needle)
+}
+
 /**
  * Build the model-selection controller for one chat channel.
  * @param deps - channel collaborators and the driven agent.
@@ -53,7 +112,26 @@ type ContextResolution =
 export function createModelController(deps: ModelControllerDeps): ModelController {
   const { ctx, agent, resolved, palette, overlayManager } = deps
   const current = (): ModelSelection | undefined => agent.model.current()
+  /* v8 ignore next 3 -- profiles without the default-model plugin keep session-local selection */
+  const defaultModel = (): AgentDefaultModelLike | undefined => {
+    try {
+      return (ctx.get as unknown as (name: string, strict: false) => unknown)('agentDefaultModel', false) as AgentDefaultModelLike | undefined
+    } catch {
+      return undefined
+    }
+  }
+  // A brand-new session has no recorded route, and the host never applies its
+  // stored default on this front door's behalf: without this seed every new
+  // conversation starts unset and its first prompt is rejected for having no
+  // provider/model. A resumed session already carries its own route.
+  if (current() === undefined) {
+    const seed = defaultModel()?.currentSelection()
+    if (seed !== undefined) agent.model.select(seed)
+  }
   let contextWindow: number | undefined
+  // One catalog read backs every keystroke of `/model <Tab>`; it is dropped
+  // when adapters or the route change so a stale route is never suggested.
+  let choiceCache: Promise<ModelChoice[]> | undefined
   let contextResolution: Promise<ContextResolution> | undefined
   let modelOverlay: TuiOverlaySession | undefined
   let modelCommands = Promise.resolve()
@@ -94,10 +172,22 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
   // unrelated topology changes stay silent. The disposer rides the channel's
   // detachListeners() through detach(), matching the sibling listeners.
   const disposeAdapterListener = ctx.on('llm/adapters-updated', () => {
+    choiceCache = undefined
     if (deps.isDisposed() || !awaitingAdapter) return
     resolveContextWindow(current())
   })
   resolveContextWindow(current())
+
+  // Selection is durable only when the host exposes its default-model store:
+  // `/model` must survive a restart, otherwise every new conversation starts
+  // unset again. A failure is a notice, never a failed selection.
+  const persistSelection = (selection: ModelSelection): void => {
+    const store = defaultModel()
+    if (store === undefined) return
+    void store.saveSelection(selection).catch((error: unknown) => {
+      if (!deps.isDisposed()) deps.appendNotice(`Could not save the default model: ${errorChain(error)}`, 'warning')
+    })
+  }
 
   const selectModel = (
     selected: ModelChoice,
@@ -113,11 +203,14 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       deps.appendNotice(`Model is already ${targetLabel(selected)}${reasoning === undefined ? '' : ` with reasoning effort ${displayText(reasoning)}`}.`)
       return
     }
-    agent.model.select({
+    const selection: ModelSelection = {
       provider: selected.provider,
       model: selected.model,
       ...reasoningEffort === undefined ? {} : { reasoningEffort },
-    })
+    }
+    agent.model.select(selection)
+    persistSelection(selection)
+    choiceCache = undefined
     resolveContextWindow(current())
     deps.requestRender()
     const reasoning = targetReasoningLabel(selected, reasoningEffort)
@@ -198,13 +291,68 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     selectModel(selected)
   }
 
+  const handleEffortCommand = async (raw: string): Promise<void> => {
+    const selected = current()
+    if (selected === undefined) {
+      deps.appendNotice('No model is selected; run /model first.', 'warning')
+      return
+    }
+    const choices = await readModelChoices(ctx, selected)
+    if (deps.isDisposed()) return
+    const choice = choices.find(candidate => candidate.provider === selected.provider && candidate.model === selected.model)
+    if (choice === undefined) {
+      deps.appendNotice(`No catalog entry for ${targetLabel(selected)}; pick it with /model first.`, 'warning')
+      return
+    }
+    const efforts = choice.reasoning?.efforts ?? []
+    if (efforts.length === 0) {
+      deps.appendNotice(`Model ${targetLabel(selected)} advertises no reasoning levels.`, 'warning')
+      return
+    }
+    const argument = raw.trim()
+    if (argument === '') {
+      const lines = [`Reasoning effort for ${targetLabel(selected)}: ${selected.reasoningEffort ?? 'default'}`]
+      for (const effort of efforts) {
+        lines.push(`${effort.id === selected.reasoningEffort ? '●' : ' '} ${effort.id} · ${effort.name}`)
+      }
+      lines.push('Set with /effort <id>.')
+      deps.appendNotice(lines.join('\n'))
+      return
+    }
+    const match = matchEffort(efforts, argument)
+    if (match === undefined) {
+      deps.appendNotice(`Unknown effort "${argument}". Available: ${efforts.map(effort => effort.id).join(', ')}.`, 'warning')
+      return
+    }
+    selectModel(choice, { effort: match.id as never })
+  }
+
   return {
     contextWindow: () => contextWindow,
+    async argumentCompletions(prefix: string): Promise<AutocompleteItem[]> {
+      try {
+        choiceCache ??= readModelChoices(ctx, current()).catch((error: unknown) => {
+          choiceCache = undefined
+          throw error
+        })
+        return modelArgumentCompletions(await choiceCache, prefix)
+      } catch {
+        // Completion is advisory: an unavailable catalog leaves the typed text alone.
+        return []
+      }
+    },
     queueModelCommand(raw: string): void {
       modelCommands = modelCommands.then(async () => {
         await handleModelCommand(raw)
       }).catch((error: unknown) => {
         if (!deps.isDisposed()) deps.appendNotice(`Could not read the model catalog: ${errorChain(error)}`, 'error')
+      })
+    },
+    setEffort(raw: string): void {
+      modelCommands = modelCommands.then(async () => {
+        await handleEffortCommand(raw)
+      }).catch((error: unknown) => {
+        if (!deps.isDisposed()) deps.appendNotice(`Could not set the reasoning effort: ${errorChain(error)}`, 'error')
       })
     },
     resetContextResolution(): void {

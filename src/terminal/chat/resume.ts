@@ -20,8 +20,12 @@ import type {
 } from '@deepseek-ai/dsh-session-query'
 import type { HintEditor } from './helpers.ts'
 import { formatCwd } from './helpers.ts'
+import { checkpointSessionCache } from './checkpoint.ts'
+import { handoffFileFromEnv, writeResumeHandoff } from './handoff.ts'
+import { summarizeSessionPreview } from './session-preview.ts'
 import type { TuiOverlaySession } from '../extension/types.ts'
 import type { TuiRuntime } from '../runtime.ts'
+import type { ScreenController } from '../screen.ts'
 import {
   ResumePicker,
   summarizeResumeCandidate,
@@ -42,14 +46,19 @@ export interface ResumeControllerDeps extends ChatChannelDeps, ChannelNotice {
   readonly sessionQuery: (this: void) => SessionQueryEngine | undefined
   readonly ui: TUI
   readonly editor: HintEditor
+  /** Alternate-screen owner; released for the handoff and re-entered if it fails. */
+  readonly screen: ScreenController
   /** Current agent status, re-read at each resume precondition point. */
   agentStatus(): AgentStatus
 }
 
 /** Session-resume controller for one chat channel. */
 export interface ResumeController {
-  /** Open the searchable session selector, scoped to this workspace until the user widens it. */
-  showResume(): void
+  /**
+   * Open the searchable session selector; `scope: 'all'` starts across
+   * workspaces instead of the current one.
+   */
+  showResume(options?: { scope?: 'workspace' | 'all' }): void
 }
 
 /**
@@ -60,11 +69,88 @@ export interface ResumeController {
 export function createResumeController(deps: ResumeControllerDeps): ResumeController {
   const {
     ctx, agent, runtime, resolved, palette, overlayManager,
-    sessionQuery, ui, editor,
+    sessionQuery, ui, editor, screen,
   } = deps
   let resumeOverlay: TuiOverlaySession | undefined
   let resumeInFlight = false
   let resumeScan = 0
+  // The active picker and a generation counter drop a preview read that settles
+  // after the user moved to another row or closed the selector.
+  let previewPicker: ResumePicker | undefined
+  let previewGeneration = 0
+  const previewCache = new Map<string, { lines: readonly string[]; at: number }>()
+  const PREVIEW_CACHE_LIMIT = 10
+  const PREVIEW_CACHE_TTL_MS = 15_000
+  // A session store that never answers must not leave the pane spinning: the
+  // host's read is not cancellable, so the wait is bounded and reported.
+  const PREVIEW_TIMEOUT_MS = 8_000
+
+  /**
+   * Publish one preview result. The pane is not on the render path of the
+   * picker's own input handling, so a result that lands from a promise or a
+   * timer must ask for the frame itself — without this the pane keeps its
+   * "Loading preview…" placeholder forever.
+   */
+  const publishPreview = (
+    picker: ResumePicker,
+    id: string,
+    lines: readonly string[],
+    error?: string,
+  ): void => {
+    picker.setPreview(id, lines, error)
+    deps.requestRender()
+  }
+
+  const requestPreview = (candidate: ResumeCandidate, force = false): void => {
+    const picker = previewPicker
+    if (picker === undefined) return
+    const id = String(candidate.record.header.id)
+    if (force) previewCache.delete(id)
+    const cached = previewCache.get(id)
+    if (cached !== undefined) {
+      if (Date.now() - cached.at > PREVIEW_CACHE_TTL_MS) {
+        previewCache.delete(id)
+      } else {
+        // Refresh insertion order so the bound evicts the least recently used.
+        previewCache.delete(id)
+        previewCache.set(id, cached)
+        publishPreview(picker, id, cached.lines)
+        return
+      }
+    }
+    const query = sessionQuery()
+    if (query === undefined) {
+      publishPreview(picker, id, [], 'Preview unavailable: session query is not mounted.')
+      return
+    }
+    const generation = ++previewGeneration
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled || generation !== previewGeneration) return
+      settled = true
+      publishPreview(picker, id, [], `Preview unavailable: the session store did not answer within ${PREVIEW_TIMEOUT_MS / 1000} s.`)
+    }, PREVIEW_TIMEOUT_MS)
+    const finish = (): void => {
+      settled = true
+      clearTimeout(timer)
+    }
+    void query.readSession(candidate.record.header.id).then(
+      (result) => {
+        if (generation !== previewGeneration) return
+        const lines = summarizeSessionPreview(result.events, 40, true)
+        if (previewCache.size >= PREVIEW_CACHE_LIMIT) {
+          const oldest = previewCache.keys().next().value
+          if (oldest !== undefined) previewCache.delete(oldest)
+        }
+        previewCache.set(id, { lines, at: Date.now() })
+        publishPreview(picker, id, lines)
+      },
+      (error: unknown) => {
+        if (generation !== previewGeneration) return
+        publishPreview(picker, id, [], `Preview unavailable: ${errorChain(error)}`)
+      },
+    ).finally(finish)
+  }
 
   /** Label any session's own workspace the way the prompt labels the current one. */
   const workspaceLabel = (cwd: string | undefined): string =>
@@ -82,6 +168,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
     agent.session.id,
     agent.session.header.cwd,
     workspaceLabel,
+    runtime.adoptSession !== undefined,
   )
 
   /** The disabled fallback row for a session whose title read failed. */
@@ -234,12 +321,28 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
     resumeInFlight = true
     let terminalReleased = false
     try {
-      const checked = await preflightResume(candidate.record.header.id)
-      const hostHandoff = runtime.handoffResume
-      if (hostHandoff === undefined) {
+      // A session already live in this runtime (the boot agent, or one `/new`
+      // created earlier) needs no restart: the host moves the channel onto it.
+      if (candidate.record.live && runtime.adoptSession !== undefined) {
         await overlay.close()
         resumeOverlay = undefined
-        deps.appendNotice('Session is resumable, but this host cannot hand it off in place.', 'warning')
+        if (deps.isDisposed()) return
+        await runtime.adoptSession(candidate.record.header.id)
+        return
+      }
+      const checked = await preflightResume(candidate.record.header.id)
+      const hostHandoff = runtime.handoffResume
+      // Without an in-process handoff the launcher restarts into the chosen
+      // session: it spawns this app, so it owns the process boundary. The
+      // request travels as a file because the child cannot run its parent.
+      const handoffFile = handoffFileFromEnv()
+      if (hostHandoff === undefined && handoffFile === undefined) {
+        await overlay.close()
+        resumeOverlay = undefined
+        deps.appendNotice([
+          `Session is resumable. Restart into it with: dsh-pi --resume ${checked.id}`,
+          `workspace: ${checked.cwd}`,
+        ].join('\n'), 'warning')
         return
       }
       /* v8 ignore next -- shutdown during preflight invalidates an awaited service read or reaches this guard */
@@ -248,22 +351,41 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       // Disposal can run while the flush promise is pending.
       if (deps.isDisposed()) return
       if (agent.status !== 'idle') throw new Error(`Resume requires an idle agent (status: ${agent.status}).`)
+      // This process is about to give the session up: leave the cache current
+      // while its projections are still live, so listing it later shows the
+      // title it ended on rather than the last throttled checkpoint.
+      await checkpointSessionCache(ctx, agent.session, ctx.logger)
       await overlay.close()
       resumeOverlay = undefined
       await runtime.terminal.drainInput(100, 20)
       // Disposal can run while terminal draining is pending.
       if (deps.isDisposed()) return
       ui.stop()
+      // The host re-execs into its own UI, which enters its own alternate
+      // screen: restore the normal one first, without replaying this session.
+      screen.leave()
       terminalReleased = true
       // The host re-execs into the session's own workspace: process cwd, not the
       // restored session header, is what the filesystem and shell tools resolve
       // against.
-      await hostHandoff(checked.id, checked.cwd)
-      throw new Error('resume host returned without replacing the process')
+      if (hostHandoff !== undefined) {
+        await hostHandoff(checked.id, checked.cwd)
+        throw new Error('resume host returned without replacing the process')
+      }
+      /* v8 ignore next 2 -- the guard above returns when neither handoff exists */
+      if (handoffFile === undefined) throw new Error('resume handoff lost its launcher request file')
+      writeResumeHandoff(handoffFile, checked)
+      // The launcher re-execs into the session's own workspace; this process
+      // has already released the alternate screen and must not replay.
+      runtime.exit(0)
     } catch (error: unknown) {
       if (!deps.isDisposed()) {
         if (terminalReleased) {
+          screen.enter()
           ui.start()
+          // The renderer kept geometry from before the release; a re-entered
+          // alternate screen is blank, so the next frame must be a full one.
+          ui.requestRender(true)
           ui.setFocus(editor)
           deps.appendNotice(`Resume handoff failed: ${errorChain(error)}`, 'error')
         } else {
@@ -278,7 +400,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
   }
 
   return {
-    showResume(): void {
+    showResume(options?: { scope?: 'workspace' | 'all' }): void {
       if (agent.status !== 'idle') {
         deps.appendNotice('Resume requires the current turn to finish or be cancelled first.', 'warning')
         return
@@ -289,6 +411,9 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
         return
       }
       const scan = ++resumeScan
+      previewPicker = undefined
+      previewGeneration += 1
+      previewCache.clear()
       void resumeOverlay?.close()
       // The picker opens before the scan settles so the terminal stops feeding
       // the editor immediately; a queued activation (the closing predecessor
@@ -306,7 +431,10 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
             palette,
             (candidate) => { void handoffResume(candidate, session) },
             () => { void session.close() },
+            requestPreview,
+            options?.scope ?? 'workspace',
           )
+          previewPicker = picker
           return picker
         },
         options: {
@@ -322,6 +450,8 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       const scanAbort = new AbortController()
       void session.closed.then(() => {
         scanAbort.abort()
+        previewGeneration += 1
+        if (previewPicker === picker) previewPicker = undefined
         /* v8 ignore next -- overlay FIFO closes this session before a replacement can become the tracked resume overlay */
         if (resumeOverlay === session) resumeOverlay = undefined
       })

@@ -32,7 +32,7 @@ Status keys:
 | Slash control surface | `/settings`, `/skills`, `/status` | `/pi` status/config/rules/rule/clear/memory/review/commit/handoff/skills/persona/keywords/doctor/help |
 | Bundled workflows | `/review`, `/commit`, handoff | `/pi review`, `/pi commit`, `/pi handoff` queue one structured user turn on the calling agent |
 | Prompt commands | `commands/*.md` | `.dsh-pi/commands/*.md` and `~/.dsh-pi/commands/*.md` become `/pi-<name>` commands; `$ARGUMENTS`/`$1`…`$9` expansion, project precedence, caps |
-| Agent Hub controls | Agent Hub | `/pi-agents list|show|send|interrupt` (plus `list --live` and `interrupt --all`) over `ctx.subagents` |
+| Agent Hub controls | Agent Hub | `/pi-agents list|show|send|interrupt` (plus `list --live` and `interrupt --all`) over `ctx.subagents`; live agent names complete after the verb |
 | Diagnostics | `omp doctor` | `/pi doctor`, `dsh-pi doctor [--json]` |
 
 ## Terminal-owned
@@ -40,13 +40,20 @@ Status keys:
 | Surface | oh-my-pi source | terminal implementation |
 | --- | --- | --- |
 | Transcript | markdown chat | markdown responses, reasoning blocks, padded user turns, compaction markers, per-tool cards from `presentCall` / `presentResult` |
-| Editor | prompt editor | multiline editor, history, bracketed paste, `@file` completion, steering while the agent runs, `Esc`/`Ctrl+C` cancel |
+| Editor | prompt editor | multiline editor, history, bracketed paste, `@file` completion, hint-driven slash-argument completion (including nested `/pi memory`/`/pi rule` arguments, `/permission` presets, `/find --role` values and `/save` flags), `/help [command]` sections plus text search, steering while the agent runs, `Esc`/`Ctrl+C` cancel |
 | Footer | status line | prompt-template footer: model · effort, cwd, git branch, tokens, cache-hit rate, context occupancy |
-| Model picker | `/model` | advisory `ctx.llm` catalog with filter box and advertised reasoning efforts |
-| Sessions | `/resume` | session scan with workspace scope and projection-cache titles |
+| Model picker | `/model` | advisory `ctx.llm` catalog with filter box and advertised reasoning efforts; the host default seeds a new session and a selection is written back to it |
+| Sessions | `/resume`, `/new` | session scan with workspace scope, projection-cache titles, a timestamped, paged, 15 s-cached `Ctrl+P` tail preview (`Ctrl+R` refreshes, an 8 s wait bound reports when the store does not answer) (with `Ctrl+E` back to latest) and `/title` pinning; Enter returns the identity to the launcher, which restarts the app in that workspace. `/new` creates a fresh DSH agent/session in-process, checkpoints the session it leaves and swaps the mounted channel to the new one, keeping the old conversation resumable |
 | Questions | `ask_user_question` | inline question panel with options, descriptions and paging |
-| Visibility | tool/reasoning toggles | `/details`, `Ctrl+R`, `Ctrl+O` |
-| Palette | omp dark/light | `omp` flavor pins oh-my-pi's accent/status hues (dark and light); `ansi` follows the terminal's 16 colors |
+| History | prompt history | `/history [query]` / `Ctrl+P` lists submitted prompts from the log and redacted `.dsh-pi/history.jsonl`, then inserts one into the editor or runs it with `r`; `d`/Delete removes the selected row in the panel; `--delete <n>` removes one record and `--clear` confirms before deleting the file | `/find [text]` and `Ctrl+F` over prompts, replies, tool calls and results, rendered in a wrapped selectable panel with occurrence counts; `Enter` opens the turn via `/view`, scrolls to the hit and underlines the matched text |
+| Diagnostics | status card | `/status` uses the same scrollable panel (aligned fields, system prompt, registered tools); `print` appends the text instead |
+| Visibility | tool/reasoning toggles | `/details`, `Ctrl+R`, `Ctrl+O` for global modes; `/tool [all|running|ok|failed|hidden] [query]`/`Ctrl+T` lists turn-grouped titles/status/failure causes and hidden counts, searches titles/names/causes/turns (with field prefixes) and toggles/hides cards in place while the panel stays open; rebuilds reuse a durable `/clear` marker and preserve the in-flight stream |
+| Screen | `tui.screen`, `tui.exitTranscript` | Fullscreen by default: the alternate screen is owned for the session, the transcript viewport takes the whole window, and the conversation is replayed into scrollback on exit; `fullscreen: false` draws inline in the terminal's own history |
+| Scrolling | transcript pager | mouse wheel (SGR/X10 reports routed by the app, since the alternate screen has no scrollback), `PgUp`/`PgDn` on a single-line input or once the view is scrolled, `Ctrl+Home`/`Ctrl+End`, `/scroll` command, pinned editor/footer, an anchor-preserving window and a remaining-rows indicator |
+| Turn view | transcript filter | `/view <turn>` isolates one past turn (banner + `/view all`), freezing live events; inspection commands keep it, prompts/workflows return live |
+| Clipboard | terminal clipboard | `/copy [n\|code [n\|lang]]` sends an assistant answer or code block via OSC 52 |
+| Export | transcript Markdown | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` renders the durable log (or one turn/current view) as Markdown, JSONL or one JSON document, or writes a code block with `--code[:<n>|<lang>]`, independent of clear state; the path argument completes from disk and expands `~/`; explicit overwrites confirm unless `--force` |
+| Palette | omp dark/light | `omp` flavor pins oh-my-pi's accent/status hues (dark and light); `ansi` follows the terminal's 16 colors; `/theme` opens a picker (direct `omp`/`ansi` also works) for the session, `/palette` prints every role |
 | Welcome card | gradient mark + wordmark | 12×5 gradient block mark, two-line wordmark, version, one rotating tip |
 | Pi Hub | Agent Hub | overlay roster of live agents, background jobs, durable goal and current plan |
 | Pi stats | status line / Agent Hub | overlay with model/effort, workspace/branch, token buckets, cache-hit rate, context occupancy, event counters, goal and plan |
@@ -88,3 +95,12 @@ owned by `src/terminal/`.
 | 2026-11-29 | Keyword masking bounds pathological unclosed markup/backtick scans (60 KB of `<a>`: 5.7 s → 10 ms) |
 | 2026-11-29 | Conditional rules (`[when: …]`) with per-step hidden notices |
 | 2026-11-29 | Package-integrity gate in `pnpm check` and a Node 22.19/24 CI workflow |
+| 2026-11-30 | Hint-driven slash-argument completion, grouped `/help [command]`, and nearest-name suggestions for unknown commands, `/pi` verbs, `/pi memory` verbs and `/skill:` names |
+| 2026-11-30 | Session-local `/theme omp\|ansi` repaint, and `/palette` now reports the real flavor's SGR pairs |
+| 2026-11-30 | `/find <text>` transcript search, and scrollable panels now wrap long rows instead of truncating them |
+| 2026-11-30 | Durable `/clear` marker across rebuilds, stream-preserving repaints, the `Ctrl+F` search box, `/help` text search, nested `/pi` argument completion and the `/resume` preview pane |
+| 2026-11-30 | In-app transcript scrolling with a pinned footer, anchored window, remaining-rows indicator and `/scroll` command |
+| 2026-11-30 | Single-turn transcript view (`/view`), `/pi skills` completion and searchable prompt history (`/history`) |
+| 2026-11-30 | `/new` in-process fresh conversation (new agent via the loop's factory, channel swap, projection-cache checkpoint) and an exit-time cache checkpoint so `/resume` shows the title a session ended on |
+| 2026-11-30 | Per-card tool expansion (`/tool`, `Ctrl+T`), Markdown export (`/save`), session rename (`/title`) |
+| 2026-11-30 | Fullscreen by default: alternate-screen ownership, transcript replay into scrollback on exit, `fullscreen`/`fullscreenExitTranscript` toggles |

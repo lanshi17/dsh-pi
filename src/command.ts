@@ -51,6 +51,9 @@ import {
 } from './memory.js'
 import type { ProfileProbe } from './profile.js'
 import { contributionState } from './registry-state.js'
+import { closestMatches, joinChoices } from './suggest.js'
+import { PI_MEMORY_SUBCOMMANDS, PI_SUBCOMMANDS, PI_SUBCOMMAND_HINT } from './pi-grammar.js'
+export { PI_MEMORY_SUBCOMMANDS, PI_SUBCOMMANDS } from './pi-grammar.js'
 import { findPackageFile } from './package-files.js'
 import { resolvePersona } from './persona.js'
 import {
@@ -136,7 +139,7 @@ export function createPiCommand(options: PiCommandOptions): CommandDefinitionLik
   return {
     name: COMMAND_NAME,
     description: 'dsh-pi status and diagnostics; manage project and user rules; list skills.',
-    input: { hint: '[status|config|context|reload|rules|rule <text>|clear|memory|review|commit|handoff|skills|persona|keywords|doctor|hub|stats|help]' },
+    input: { hint: `[${PI_SUBCOMMAND_HINT}]` },
     recordInput: true,
     handler: invocation => runPiCommand(invocation, options),
   }
@@ -224,8 +227,11 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return success(doctorText(options, cwd))
       case 'help':
         return success(helpText())
-      default:
-        return { kind: 'error', text: `Unknown /pi subcommand "${verb}".\n\n${helpText()}` }
+      default: {
+        const suggestions = closestMatches(verb, PI_SUBCOMMANDS)
+        const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+        return { kind: 'error', text: `Unknown /pi subcommand "${verb}".${hint}\n\n${helpText()}` }
+      }
     }
   } catch (error) {
     options.logger.warn?.(`dsh-pi: /pi failed: ${messageOf(error)}`)
@@ -282,6 +288,8 @@ export function helpText(): string {
     '',
     'Subagents',
     '  /pi-agents list|show|send|interrupt   human controls for the subagent tree',
+    '',
+    'In the terminal, Tab completes these subcommands and their arguments; /help <command> describes one command.',
     '',
     `Rules are plain Markdown bullets; max ${String(MAX_RULE_LENGTH)} characters each.`,
     `Memory entries are one-line facts; max ${String(MAX_MEMORY_LENGTH)} characters each, all search terms required.`,
@@ -636,8 +644,11 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
       options.refreshStatus?.()
       return success(`Imported ${String(result.added)} ${result.added === 1 ? 'memory' : 'memories'} into ${parsed.scope ?? 'their sections'} from ${result.path} (${String(result.skipped)} skipped).`)
     }
-    default:
-      return { kind: 'error', text: `Unknown /pi memory subcommand "${verb}".\n\n${memoryText(options, cwd)}` }
+    default: {
+      const suggestions = closestMatches(verb, PI_MEMORY_SUBCOMMANDS)
+      const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+      return { kind: 'error', text: `Unknown /pi memory subcommand "${verb}".${hint}\n\n${memoryText(options, cwd)}` }
+    }
   }
 }
 

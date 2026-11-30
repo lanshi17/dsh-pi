@@ -7,6 +7,7 @@
 
 import {
   Container,
+  Image,
   Markdown,
   Spacer,
   Text,
@@ -28,6 +29,9 @@ import type {
 } from '@deepseek-ai/dsh-tools'
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
+import { mathToUnicode } from '../chat/math.ts'
+import { markdownSegments, renderMermaid } from '../chat/mermaid.ts'
+import { readLocalImage, splitImages } from '../chat/images.ts'
 import { displayInlineText, displayText } from './text.ts'
 import { gradientText, type Palette } from './theme.ts'
 import { pluginVersion } from '../../version.js'
@@ -143,7 +147,7 @@ const OMP_TIP_MIN_COLUMNS = 44
 /** oh-my-pi's brand gradient stops: pink -> violet -> cyan. */
 const OMP_STOPS = [[248, 79, 204], [147, 98, 244], [0, 219, 228]] as const
 /** One tip per day, oh-my-pi's rotation. */
-const OMP_TIPS = [
+export const OMP_TIPS = [
   'Press ctrl+o for the full startup help; / opens every command.',
   '/pi manages rules, memory, workflows and the Pi Hub.',
   'Drop ultrathink in a message for harder multi-step reasoning.',
@@ -250,19 +254,49 @@ export class HeaderComponent implements Component {
   }
 }
 
+/** Render markdown with mermaid diagrams and local images. */
+function markdownBody(
+  text: string,
+  mdTheme: MarkdownTheme,
+  color: (value: string) => string,
+  cwd: string,
+): Component[] {
+  const children: Component[] = []
+  for (const part of splitImages(text)) {
+    if (part.kind === 'image' && part.ref !== undefined) {
+      const loaded = cwd === '' ? undefined : readLocalImage(part.ref.path, cwd)
+      if (loaded === undefined) {
+        children.push(new Text(color(`[image: ${part.ref.alt === '' ? part.ref.path : part.ref.alt}]`), 0, 0))
+      } else {
+        children.push(new Image(loaded.base64, loaded.mime, { fallbackColor: color }, {
+          filename: loaded.filename,
+          maxWidthCells: 60,
+          maxHeightCells: 20,
+        }))
+      }
+      continue
+    }
+    for (const segment of markdownSegments(part.text)) {
+      children.push(segment.kind === 'mermaid'
+        ? new Text(renderMermaid(segment.text).join('\n'), 0, 0)
+        : new Markdown(segment.text, 0, 0, mdTheme, { color }))
+    }
+  }
+  return children
+}
+
 /**
  * A user or steering prompt in the transcript. An underlined accent role header
  * plus blank-line spacing separate it from surrounding blocks; body lines carry
  * no prefix or indent, so a terminal drag-select copies the prompt verbatim.
  */
 export class UserMessageComponent extends Container {
-  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label = 'You') {
+  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label = 'You', cwd = '') {
     super()
     this.addChild(new Text(messageHeader(label, palette.accent, palette), 0, 0))
-    this.addChild(new Markdown(displayText(text), 0, 0, mdTheme, { color: value => palette.text(value) }, {
-      preserveOrderedListMarkers: true,
-      preserveBackslashEscapes: true,
-    }))
+    for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
+      this.addChild(child)
+    }
   }
 }
 
@@ -278,9 +312,10 @@ function assistantMessageChildren(
   foldedContinuation: boolean,
   palette: Palette,
   mdTheme: MarkdownTheme,
+  cwd: string,
 ): Component[] {
   const reasoning = displayText(textBlocks(content, 'reasoning').trim())
-  const text = displayText(textBlocks(content, 'text').trim())
+  const text = mathToUnicode(displayText(textBlocks(content, 'text').trim()))
   const showsReasoning = reasoning !== '' && showReasoning
   if (foldedContinuation && !showsReasoning && text === '') return []
   const children: Component[] = [new Spacer(1)]
@@ -293,7 +328,7 @@ function assistantMessageChildren(
       new Markdown(reasoning, 0, 0, mdTheme, { color: value => palette.dim(value), italic: true }),
     )
   }
-  if (text) children.push(new Markdown(text, 0, 0, mdTheme, { color: value => palette.text(value) }))
+  if (text) children.push(...markdownBody(text, mdTheme, value => palette.text(value), cwd))
   return children
 }
 
@@ -363,6 +398,7 @@ export class StreamingAssistantComponent extends Container {
     private showReasoning: boolean,
     private readonly palette: Palette,
     private readonly mdTheme: MarkdownTheme,
+    private readonly cwd: string,
   ) {
     super()
     this.timing = new StepTimingComponent(position, events, tracker, now, palette)
@@ -469,6 +505,7 @@ export class StreamingAssistantComponent extends Container {
       this.foldedContinuation,
       this.palette,
       this.mdTheme,
+      this.cwd,
     )
     for (const child of children) this.addChild(child)
   }
@@ -490,6 +527,71 @@ interface CardBody {
  * `collapsed` previews the first body lines, `expanded` shows everything.
  */
 export type ToolCardVisibility = 'hidden' | 'collapsed' | 'expanded'
+
+/** `/tool` status filter. */
+export type ToolCardFilter = 'all' | 'running' | 'ok' | 'failed' | 'hidden'
+
+/** The status fields a tool-card filter reads. */
+export interface ToolCardStatus {
+  readonly hasResult: boolean
+  readonly isError: boolean
+  /** Card title, when the caller has one. */
+  readonly title?: string
+  /** Failure cause, when the result failed. */
+  readonly errorLabel?: string
+  /** Tool name, when the caller has one. */
+  readonly name?: string
+  /** Current visibility, when the caller has one. */
+  readonly visibility?: ToolCardVisibility
+  /** Originating turn, when the caller has one. */
+  readonly turn?: number
+}
+
+/**
+ * Validate the structured part of a `/tool` query before opening the panel.
+ * @param query - user query, possibly with a field prefix.
+ * @returns a usage message, or `undefined` when the query is valid.
+ */
+export function validateToolCardQuery(query: string): string | undefined {
+  const field = /^turn:(.*)$/iu.exec(query.trim())
+  if (field === null) return undefined
+  const value = (field[1] ?? '').trim()
+  if (value === '') return 'turn: needs a number, e.g. /tool turn:3'
+  if (!/^\d+$/u.test(value) || Number(value) < 1) {
+    return `Invalid turn "${value}"; use a positive number, e.g. /tool turn:3`
+  }
+  return undefined
+}
+
+/**
+ * Whether a tool card belongs to one status filter and (optionally) a query.
+ * @param card - card status getters.
+ * @param filter - requested status bucket.
+ * @param query - case-insensitive title/name/failure/turn query; empty matches all.
+ * @returns true when the card should be listed.
+ */
+export function matchesToolCardFilter(
+  card: ToolCardStatus,
+  filter: ToolCardFilter,
+  query = '',
+): boolean {
+  if (filter === 'hidden' && card.visibility !== 'hidden') return false
+  if (filter === 'running' && card.hasResult) return false
+  if (filter === 'ok' && (!card.hasResult || card.isError)) return false
+  if (filter === 'failed' && !card.isError) return false
+  const field = /^(name|title|error|turn):(.*)$/iu.exec(query.trim())
+  const needle = (field?.[2] ?? query).trim().toLowerCase()
+  if (needle === '') return true
+  const matches = (value: string | undefined): boolean =>
+    (value ?? '').toLowerCase().includes(needle)
+  switch (field?.[1]?.toLowerCase()) {
+    case 'name': return matches(card.name)
+    case 'title': return matches(card.title)
+    case 'error': return matches(card.errorLabel)
+    case 'turn': return card.turn !== undefined && String(card.turn) === needle
+    default: return matches(card.title) || matches(card.name) || matches(card.errorLabel)
+  }
+}
 
 /**
  * Transcript card with a width-keyed rendered-row cache. pi-tui re-renders
@@ -529,6 +631,7 @@ abstract class CachedCardComponent implements Component {
 /** A tool call and its result, rendered as a collapsible status card. */
 export class ToolCardComponent extends CachedCardComponent {
   private result: ToolResult | undefined
+  private errorInfo: { name: string; code: string; reason?: string } | undefined
   private visibility: ToolCardVisibility = 'collapsed'
   private callView: ToolCallView
   private resultView: ToolResultView | undefined
@@ -566,6 +669,7 @@ export class ToolCardComponent extends CachedCardComponent {
   updateResult(event: Extract<SessionEvent, { type: 'tool/result' }>['data']): void {
     this.diffBodyCache = undefined
     this.dropLines()
+    this.errorInfo = event.error
     const message = event.message
     this.result = {
       content: [...message.content],
@@ -589,6 +693,48 @@ export class ToolCardComponent extends CachedCardComponent {
   setVisibility(visibility: ToolCardVisibility): void {
     this.visibility = visibility
     this.dropLines()
+  }
+
+  /** Current card visibility, used by the `/tool` picker. */
+  get visibilityState(): ToolCardVisibility {
+    return this.visibility
+  }
+
+  /** Whether the tool result has landed. */
+  get hasResult(): boolean {
+    return this.result !== undefined
+  }
+
+  /** Whether the landed result is an error. */
+  get isError(): boolean {
+    return this.result?.isError === true
+  }
+
+  /** One-line failure cause (`name: code: reason`), when the result failed. */
+  get errorLabel(): string | undefined {
+    if (this.errorInfo === undefined) return undefined
+    const parts = [this.errorInfo.name, this.errorInfo.code]
+    if (this.errorInfo.reason !== undefined && this.errorInfo.reason !== '') parts.push(this.errorInfo.reason)
+    const joined = parts.filter(part => part !== '').join(': ')
+    return joined === '' ? undefined : joined
+  }
+
+  /** One-line card title: the settled result title, else the call title. */
+  get title(): string {
+    const view = this.resultView ?? this.callView
+    return 'title' in view && typeof view.title === 'string' && view.title.trim() !== ''
+      ? view.title
+      : this.name
+  }
+
+  /**
+   * Flip one card between its collapsed preview and full body. A hidden card
+   * reopens expanded.
+   * @returns the resulting visibility.
+   */
+  toggleExpanded(): ToolCardVisibility {
+    this.setVisibility(this.visibility === 'expanded' ? 'collapsed' : 'expanded')
+    return this.visibility
   }
 
   protected renderLines(width: number): string[] {

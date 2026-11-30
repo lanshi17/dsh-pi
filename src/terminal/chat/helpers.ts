@@ -22,6 +22,7 @@ import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+import { createVimState, vimKey } from './vim.ts'
 
 /** Fixed-width input prefixes, mirroring the editor patch this port previously used. */
 export interface HintEditorPrompt {
@@ -37,6 +38,8 @@ export interface HintEditorOptions extends EditorOptions {
   frame?: 'horizontal' | 'none'
   /** Fixed-width prefixes for the first input row and explicit newlines. */
   prompt?: HintEditorPrompt
+  /** Start in Vim normal mode (Esc leaves insert). */
+  vim?: boolean
 }
 
 const ANSI_PATTERN = /\x1b\[[0-9;]*m/gu
@@ -60,12 +63,51 @@ export class HintEditor extends Editor {
   hintPrefix = ''
   private readonly frame: 'horizontal' | 'none'
   private prompt: HintEditorPrompt | undefined
+  /** Whether normal/insert handling is active; toggled by `/vim`. */
+  vimEnabled: boolean
+  private vimState = createVimState()
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
-    const { frame = 'horizontal', prompt, ...editorOptions } = options
+    const { frame = 'horizontal', prompt, vim = false, ...editorOptions } = options
     super(tui, theme, editorOptions)
     this.frame = frame
+    this.vimEnabled = vim
     if (prompt !== undefined) this.setPrompt(prompt)
+  }
+
+  /** Current Vim mode (always `insert` while Vim handling is off). */
+  get vimMode(): 'normal' | 'insert' {
+    return this.vimEnabled ? this.vimState.mode : 'insert'
+  }
+
+  /**
+   * Turn the Vim layer on or off. Enabling starts in normal mode; disabling
+   * restores the editor's own emacs-style handling with no residue.
+   * @param enabled - whether normal-mode handling applies.
+   */
+  setVimEnabled(enabled: boolean): void {
+    this.vimEnabled = enabled
+    this.vimState = createVimState()
+    this.invalidate()
+  }
+
+  override handleInput(data: string): void {
+    if (!this.vimEnabled) {
+      super.handleInput(data)
+      return
+    }
+    // A slash command (or `!` bash line) typed on an empty prompt opens insert
+    // mode: the command line stays reachable without leaving normal mode first.
+    if (this.vimState.mode === 'normal' && this.getText() === '' && (data === '/' || data === '!')) {
+      this.vimState.mode = 'insert'
+      super.handleInput(data)
+      this.invalidate()
+      return
+    }
+    const decision = vimKey(this.vimState, data)
+    for (const key of decision.keys ?? []) super.handleInput(key)
+    if (!decision.handled) super.handleInput(data)
+    if (decision.mode !== undefined) this.invalidate()
   }
 
   /**
@@ -118,12 +160,15 @@ export class HintEditor extends Editor {
 
   /** The placeholder row for an empty editor, or `undefined` when it is not shown. */
   private hintRow(width: number, padding: number, prefix: string): string | undefined {
-    if (this.hint === undefined || this.getText() !== '') return undefined
+    const vimNormal = this.vimEnabled && this.vimState.mode === 'normal'
+    if (this.getText() !== '') return undefined
+    if (this.hint === undefined && !vimNormal) return undefined
     /* v8 ignore next -- the mounted editor is focused whenever its empty-input hint is rendered. */
     const marker = this.focused ? CURSOR_MARKER : ''
     const prefixWidth = visibleWidth(prefix)
     const available = Math.max(0, width - padding - prefixWidth)
-    const placeholder = truncateToWidth(this.hint, available, '')
+    const label = vimNormal ? `NORMAL · ${this.hint ?? 'press i to insert'}` : this.hint ?? ''
+    const placeholder = truncateToWidth(label, available, '')
     const used = padding + prefixWidth + visibleWidth(placeholder)
     return `${' '.repeat(padding)}${prefix}${marker}${placeholder}${' '.repeat(Math.max(0, width - used))}`
   }

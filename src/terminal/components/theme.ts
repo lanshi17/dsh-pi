@@ -337,14 +337,16 @@ const PALETTE_SAMPLE = 'The quick brown fox 0123'
  * @param palette - Active role palette, used to paint each sample.
  * @param scheme - Active color scheme, reported in the heading and selecting the spec.
  * @param colorEnabled - Whether ANSI is emitted; reported so an unstyled listing is not confusing.
+ * @param flavor - Active palette flavor; reported beside the scheme.
  * @returns The rendered rows, without a trailing blank.
  */
 export function renderPalette(
   palette: Palette,
   scheme: TerminalColorScheme,
   colorEnabled: boolean,
+  flavor: PaletteFlavor = 'ansi',
 ): string[] {
-  const spec = paletteSpec(scheme)
+  const spec = paletteSpec(scheme, flavor)
   const width = Math.max(...[...COLOR_ROLES, ...ATTRIBUTE_ROLES].map(name => name.length))
   // Two rows per role: the painted sample beside its name and SGR pair, then the
   // purpose indented under it. Splitting the purpose onto its own row keeps every
@@ -356,7 +358,7 @@ export function renderPalette(
   const purpose = (role: RoleSpec): string => `  ${palette.dim(`    ${role.purpose}`)}`
   const rows = [
     palette.bold(palette.accent('Palette')),
-    palette.dim(`${scheme} scheme · color ${colorEnabled ? 'on' : 'off'}`),
+    palette.dim(`${scheme} scheme · ${flavor} flavor · color ${colorEnabled ? 'on' : 'off'}`),
     '',
     palette.dim('Colors — exactly one per span; they never nest inside each other.'),
   ]

@@ -1,0 +1,337 @@
+/**
+ * Fixed-height window over the rolling transcript. The terminal front door
+ * mounts this instead of the bare chat container so history can be scrolled
+ * inside the app; the editor, todo strip and footer stay pinned to the bottom.
+ * @module dsh-pi/terminal/components/transcript-viewport
+ */
+
+import { truncateToWidth, type Component } from '@earendil-works/pi-tui'
+import type { Palette } from './theme.ts'
+
+/** Scrolling state shared with the key/command handlers. */
+export interface TranscriptScrollState {
+  /**
+   * Absolute first visible line while scrolled back, or `undefined` while
+   * following the live bottom. An absolute anchor keeps the reader on the same
+   * content as new output streams in below.
+   */
+  offsetFromTop: number | undefined
+}
+
+/** Create the initial, bottom-following scroll state. */
+export function createTranscriptScrollState(): TranscriptScrollState {
+  return { offsetFromTop: undefined }
+}
+
+/**
+ * Render a window of a source component with exactly the rows the caller
+ * budgets, padding short content at the bottom so the pinned UI below it does
+ * not drift upward.
+ */
+const ANSI_SEQUENCE = /\x1b\[[0-9;]*[A-Za-z]/gu
+const OSC_SEQUENCE = /\x1b\][^\u0007]*(?:\u0007|\x1b\\)/gu
+const ANSI_TOKEN = /^\x1b(?:\[[0-9;]*[A-Za-z]|\][^\u0007]*(?:\u0007|\x1b\\))/u
+
+/** Strip styling and collapse whitespace for line-level search. */
+function plainLine(line: string): string {
+  return line.replace(ANSI_SEQUENCE, '').replace(OSC_SEQUENCE, '').replace(/\s+/gu, ' ').trim()
+}
+
+/**
+ * Underline one text fragment inside a rendered line without dropping its
+ * existing SGR styling.
+ *
+ * ANSI sequences are skipped while mapping the plain match back to raw
+ * offsets, so a highlighted word inside a colored Markdown run keeps the
+ * surrounding color. A missing fragment falls back to underlining the whole
+ * line, which is still a visible search hit.
+ *
+ * @param line - rendered line, possibly containing SGR/OSC sequences.
+ * @param needle - plain text to underline.
+ * @param underline - attribute wrapper; must compose with colors (SGR 4/24).
+ * @returns the line with the fragment underlined.
+ */
+export function underlineTextInStyledLine(
+  line: string,
+  needle: string,
+  underline: (text: string) => string,
+  occurrence?: number,
+): string {
+  const target = needle.trim().toLowerCase()
+  if (target === '') return underline(line)
+  let plain = ''
+  const rawIndex: number[] = []
+  for (let index = 0; index < line.length;) {
+    if (line[index] === '\x1b') {
+      const token = ANSI_TOKEN.exec(line.slice(index))
+      index += token === null ? 1 : token[0].length
+      continue
+    }
+    rawIndex.push(index)
+    plain += line[index]
+    index += 1
+  }
+  rawIndex.push(line.length)
+  const haystack = plain.toLowerCase()
+  const ranges: { start: number; end: number }[] = []
+  for (let from = 0; from < haystack.length;) {
+    const at = haystack.indexOf(target, from)
+    if (at < 0) break
+    const start = rawIndex[at]
+    const lastRaw = rawIndex[at + target.length - 1]
+    if (start !== undefined && lastRaw !== undefined) {
+      // Close before any ANSI reset that trails the last matched glyph, so a
+      // color span's closing escape stays outside the underline.
+      ranges.push({ start, end: lastRaw + ((line.codePointAt(lastRaw) ?? 0) > 0xffff ? 2 : 1) })
+    }
+    from = at + target.length
+  }
+  if (ranges.length === 0) return underline(line)
+  if (occurrence !== undefined) {
+    const range = ranges[occurrence]
+    return range === undefined
+      ? line
+      : `${line.slice(0, range.start)}${underline(line.slice(range.start, range.end))}${line.slice(range.end)}`
+  }
+  let output = ''
+  let cursor = 0
+  for (const range of ranges) {
+    output += line.slice(cursor, range.start) + underline(line.slice(range.start, range.end))
+    cursor = range.end
+  }
+  return output + line.slice(cursor)
+}
+
+export class TranscriptViewport implements Component {
+  private lastLineCount = 0
+  private lastBudget = 0
+  private lastStart = 0
+  private lastWidth = 80
+  private focusLine: number | undefined
+  private focusOccurrence: number | undefined
+  private focusText = ''
+
+  constructor(
+    private readonly source: Component,
+    private readonly budget: (width: number) => number,
+    private readonly state: TranscriptScrollState,
+    /** Decorate the absolute line containing a search hit. */
+    private readonly mark?: (line: string, needle: string, occurrence?: number) => string,
+  ) {}
+
+  invalidate(): void {
+    this.source.invalidate?.()
+  }
+
+  render(width: number): string[] {
+    return this.renderWindow(width, this.budget(width))
+  }
+
+  /**
+   * Render an explicit window budget, for the side-panel split where the
+   * transcript is narrower but keeps the full-width height budget.
+   * @param width - transcript column width.
+   * @param requestedBudget - exact rows to fill.
+   * @returns windowed lines.
+   */
+  renderWindow(width: number, requestedBudget: number): string[] {
+    const lines = this.source.render(width)
+    this.lastWidth = Math.max(10, width)
+    const budget = Math.max(1, requestedBudget)
+    this.lastLineCount = lines.length
+    this.lastBudget = budget
+    const maxStart = Math.max(0, lines.length - budget)
+    // Following the live bottom renders the transcript unchanged: the
+    // terminal's own scrollback keeps accumulating exactly as before. Only a
+    // scrolled window is sliced and padded to pin the UI below it.
+    if (this.state.offsetFromTop === undefined) {
+      this.lastStart = maxStart
+      return this.decorate(lines, 0)
+    }
+    const anchored = Math.min(this.state.offsetFromTop, maxStart)
+    if (anchored >= maxStart) {
+      this.state.offsetFromTop = undefined
+      this.lastStart = maxStart
+      return lines
+    }
+    this.state.offsetFromTop = anchored
+    this.lastStart = anchored
+    const visible = lines.slice(anchored, anchored + budget)
+    while (visible.length < budget) visible.push('')
+    return this.decorate(visible, anchored)
+  }
+
+  /** Whether the window is above the live bottom. */
+  get scrolled(): boolean {
+    return this.state.offsetFromTop !== undefined
+  }
+
+  /** Rows one PageUp/PageDown moves through. */
+  pageSize(): number {
+    return Math.max(1, this.lastBudget - 1)
+  }
+
+  /** Display rows between the visible window and the live bottom. */
+  linesBelow(): number {
+    if (this.state.offsetFromTop === undefined) return 0
+    const maxStart = Math.max(0, this.lastLineCount - this.lastBudget)
+    return Math.max(0, maxStart - this.state.offsetFromTop)
+  }
+
+  /**
+   * Move the window by a signed line count.
+   * @param lines - negative scrolls toward older output, positive toward the bottom.
+   * @returns whether the position changed.
+   */
+  scrollBy(lines: number): boolean {
+    const maxStart = Math.max(0, this.lastLineCount - this.lastBudget)
+    const current = this.state.offsetFromTop ?? maxStart
+    const next = Math.min(maxStart, Math.max(0, current + lines))
+    if (next >= maxStart) {
+      if (this.state.offsetFromTop === undefined) return false
+      this.state.offsetFromTop = undefined
+      return true
+    }
+    if (this.state.offsetFromTop === next) return false
+    this.state.offsetFromTop = next
+    return true
+  }
+
+  /** Anchor the window to the live bottom. */
+  scrollToBottom(): boolean {
+    if (this.state.offsetFromTop === undefined) return false
+    this.state.offsetFromTop = undefined
+    return true
+  }
+
+  /**
+   * Scroll the window to the first rendered line containing a text fragment.
+   *
+   * ANSI styling is stripped and whitespace collapsed before matching, so a
+   * snippet found in the session log still matches its Markdown rendering and a
+   * phrase split across wrapped rows still matches. Missing text leaves the
+   * window untouched.
+   *
+   * @param needle - plain text fragment to locate.
+   * @returns whether a matching line was found.
+   */
+  scrollToText(needle: string, highlight = needle): boolean {
+    const target = needle.replace(/\s+/gu, ' ').trim().toLowerCase()
+    if (target === '') return false
+    const lines = this.source.render(this.lastWidth)
+    const starts: number[] = []
+    let joined = ''
+    for (const line of lines) {
+      const plain = line.replace(ANSI_SEQUENCE, '').replace(OSC_SEQUENCE, '').replace(/\s+/gu, ' ').trim()
+      starts.push(joined.length)
+      joined += `${plain} `
+    }
+    const at = joined.toLowerCase().indexOf(target)
+    if (at < 0) return false
+    let lineIndex = 0
+    while (lineIndex + 1 < starts.length && (starts[lineIndex + 1] ?? 0) <= at) lineIndex += 1
+    const maxStart = Math.max(0, lines.length - Math.max(1, this.budget(this.lastWidth)))
+    const next = Math.max(0, lineIndex)
+    this.state.offsetFromTop = next >= maxStart ? undefined : next
+    this.focusLine = lineIndex
+    this.focusOccurrence = undefined
+    this.focusText = highlight
+    this.lastLineCount = lines.length
+    this.lastStart = this.state.offsetFromTop ?? maxStart
+    return true
+  }
+
+  /**
+   * Move the highlight to the next or previous rendered line containing a
+   * fragment, wrapping at the ends.
+   *
+   * @param needle - plain text fragment.
+   * @param direction - `1` for the next line, `-1` for the previous.
+   * @returns whether a matching line exists.
+   */
+  findNext(needle: string, direction: -1 | 1): boolean {
+    const target = needle.replace(/\s+/gu, ' ').trim().toLowerCase()
+    if (target === '') return false
+    const lines = this.source.render(this.lastWidth)
+    const positions: { line: number; occurrence: number }[] = []
+    for (const [index, line] of lines.entries()) {
+      const plain = plainLine(line).toLowerCase()
+      let occurrence = 0
+      for (let from = 0; from < plain.length;) {
+        const at = plain.indexOf(target, from)
+        if (at < 0) break
+        positions.push({ line: index, occurrence })
+        occurrence += 1
+        from = at + target.length
+      }
+    }
+    if (positions.length === 0) return false
+    const currentLine = this.focusLine
+    const currentOccurrence = this.focusOccurrence
+    let next: { line: number; occurrence: number } | undefined
+    if (currentLine === undefined) {
+      next = direction > 0 ? positions[0] : positions[positions.length - 1]
+    } else if (direction > 0) {
+      next = positions.find(position => position.line > currentLine
+        || (position.line === currentLine
+          && (currentOccurrence === undefined || position.occurrence > currentOccurrence)))
+        ?? positions[0]
+    } else {
+      next = [...positions].reverse().find(position => position.line < currentLine
+        || (position.line === currentLine
+          && (currentOccurrence === undefined || position.occurrence < currentOccurrence)))
+        ?? positions[positions.length - 1]
+    }
+    if (next === undefined) return false
+    const budget = Math.max(1, this.budget(this.lastWidth))
+    const maxStart = Math.max(0, lines.length - budget)
+    this.focusLine = next.line
+    this.focusOccurrence = next.occurrence
+    this.focusText = needle
+    this.state.offsetFromTop = next.line >= maxStart ? undefined : next.line
+    this.lastLineCount = lines.length
+    this.lastStart = this.state.offsetFromTop ?? maxStart
+    return true
+  }
+
+  /** Drop the search-hit highlight without moving the window. */
+  clearFocus(): void {
+    this.focusLine = undefined
+    this.focusOccurrence = undefined
+    this.focusText = ''
+  }
+
+  /** Apply the optional highlight to one absolute source line. */
+  private decorate(lines: string[], start: number): string[] {
+    if (this.mark === undefined || this.focusLine === undefined) return lines
+    return lines.map((line, index) => start + index === this.focusLine
+      ? this.mark!(line, this.focusText, this.focusOccurrence)
+      : line)
+  }
+
+  /** Jump to the oldest retained row. */
+  scrollToTop(): boolean {
+    if (this.lastLineCount <= this.lastBudget) return false
+    if (this.state.offsetFromTop === 0) return false
+    this.state.offsetFromTop = 0
+    return true
+  }
+}
+
+/** One-line indicator rendered under a scrolled transcript window. */
+export class ScrollIndicator implements Component {
+  constructor(
+    private readonly viewport: TranscriptViewport,
+    private readonly palette: Palette,
+  ) {}
+
+  invalidate(): void {}
+
+  render(width: number): string[] {
+    if (!this.viewport.scrolled) return []
+    const below = this.viewport.linesBelow()
+    return [truncateToWidth(this.palette.dim(
+      `↑ scrolled back${below > 0 ? ` · ${String(below)} more line${below === 1 ? '' : 's'}` : ''} · /scroll bottom to follow`,
+    ), Math.max(1, width), '…')]
+  }
+}
