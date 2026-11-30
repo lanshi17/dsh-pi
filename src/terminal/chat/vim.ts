@@ -123,7 +123,7 @@ export function vimKey(state: VimState, data: string): VimDecision {
     case '0': clear(state); return { handled: true, keys: [HOME] }
     case '$': clear(state); return { handled: true, keys: [END] }
     case 'G': clear(state); return { handled: true, keys: repeat(PAGE_DOWN, 64) }
-    case 'd': state.pending = 'd'; state.count = 0; return { handled: true }
+    case 'd': state.pending = 'd'; return { handled: true }
     case 'g': state.pending = 'g'; state.count = 0; return { handled: true }
     case 'i': state.mode = 'insert'; clear(state); return { handled: true, mode: 'insert' }
     case 'a': state.mode = 'insert'; clear(state); return { handled: true, keys: [RIGHT], mode: 'insert' }

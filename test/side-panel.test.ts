@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import { SidePanel, SplitTranscript } from '../src/terminal/components/side-panel.ts'
 import type { TranscriptViewport } from '../src/terminal/components/transcript-viewport.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
@@ -47,4 +48,21 @@ test('open split keeps the height, pads the left, and draws the divider', () => 
   assert.equal(rows.length, 3)
   assert.match(rows[0] ?? '', /^L0\s+│ P0$/u)
   assert.match(rows[2] ?? '', /^L2\s+│\s*$/u)
+})
+
+test('every split row fits the terminal width exactly', () => {
+  const transcript = {
+    render: () => [''],
+    renderWindow: (width: number, height: number) => Array.from({ length: height }, () => 'x'.repeat(width)),
+    invalidate: () => {},
+  } as unknown as TranscriptViewport
+  const panel = new SidePanel(() => ['y'.repeat(200)], () => 2, palette)
+  const split = new SplitTranscript(transcript, panel, () => 2, text => text, () => true)
+  for (const width of [40, 60, 80, 100, 120]) {
+    const rows = split.render(width)
+    assert.equal(rows.length, 2)
+    for (const row of rows) {
+      assert.equal(visibleWidth(row), width, `row fits ${width} columns: ${JSON.stringify(row)}`)
+    }
+  }
 })

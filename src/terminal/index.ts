@@ -3268,7 +3268,9 @@ const WHEEL_LINES = 3
   /** Emit the configured completion notification without drawing anything. */
   const notifyTurnComplete = (): void => {
     if (notificationMode === 'off') return
-    const text = `${sessionTitle ?? 'DeepSeek Harness'} · turn complete`
+    // OSC 9 is line-bounded: strip controls and newlines, like every other
+    // terminal-bound string, or a crafted title can escape the sequence.
+    const text = displayText(`${sessionTitle ?? 'DeepSeek Harness'} · turn complete`).replace(/[\r\n]+/gu, ' ')
     try {
       runtime.terminal.write(notificationMode === 'bell' ? '\x07' : `\x1b]9;${text}\x07`)
     } catch (error: unknown) {
@@ -3894,6 +3896,8 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
   let mountedAgent: Agent | undefined
   let mountedHandle: AgentHandle | undefined
   let switching = false
+  /** Launcher-seeded first turn applies to the boot mount only, never a swap. */
+  let pendingInitialSkill = config.initialSkill
 
   const stopWaiting = (): void => {
     disposeCreated()
@@ -3906,7 +3910,9 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
   const present = (agent: Agent, handle?: AgentHandle): void => {
     mountedAgent = agent
     mountedHandle = handle
-    mounted = createTuiChat(ctx, config, {
+    const mountConfig = pendingInitialSkill === undefined ? config : { ...config, initialSkill: pendingInitialSkill }
+    pendingInitialSkill = undefined
+    mounted = createTuiChat(ctx, mountConfig, {
       ...runtime,
       // In-process `/new` and live-session resume: the host owns agent creation
       // and the channel swap, so the chat only asks and keeps its boundary.

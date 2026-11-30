@@ -53,15 +53,23 @@ export class SplitTranscript implements Component {
     this.panel.invalidate()
   }
 
-  /** Panel width for a terminal width: ~30%, clamped to a readable band. */
+  /**
+   * Panel width for a terminal width: ~30%, clamped to a readable band and
+   * leaving room for the transcript, the divider and its gap.
+   * @param width - terminal columns.
+   * @returns panel columns.
+   */
   panelWidth(width: number): number {
-    return Math.min(40, Math.max(24, Math.floor(width * 0.3)))
+    const desired = Math.min(40, Math.max(24, Math.floor(width * 0.3)))
+    return Math.max(8, Math.min(desired, width - 12))
   }
 
   render(width: number): string[] {
     if (!this.open()) return this.transcript.render(width)
     const panelWidth = this.panelWidth(width)
-    const leftWidth = Math.max(20, width - panelWidth - 1)
+    // left + '│' + ' ' + right must equal width exactly: pi-tui refuses a
+    // rendered line wider than the terminal.
+    const leftWidth = Math.max(1, width - panelWidth - 2)
     const height = Math.max(1, this.height())
     const left = this.transcript.renderWindow(leftWidth, height)
     const right = this.panel.render(panelWidth)
