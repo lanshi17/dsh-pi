@@ -5,6 +5,7 @@ import { DshTransport, describeError } from './dsh-transport.mjs';
 const PROVIDER = 'dsh-bridge';
 const MODEL = 'agent';
 const TOOL_WIDGET = 'dsh-bridge-tool';
+const LOGIN_WIDGET = 'dsh-bridge-login';
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
 const frontendCommands = new Set(['dsh', 'dsh-session', 'copy', 'hotkeys', 'changelog', 'queue', 'quit', 'exit']);
 const sessionCommands = new Set(['new', 'fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
@@ -13,7 +14,27 @@ function isBridge(model) {
   return model?.provider === PROVIDER && model.id === MODEL && model.api === PROVIDER;
 }
 
+function isLoginCommand(text) {
+  return /^\/(?:dsh\s+\/?)?login(?:\s|:|$)/i.test(text);
+}
+
+function loginLines({ auth, model }) {
+  if (auth) {
+    return [auth.configured ? 'DSH API key was configured at launch.' : 'DSH setup: API key required.',
+      `Set ${auth.reference} in your shell before launching dsh-pi,`,
+      'or run `dsh web` and save the key in the Models page.',
+      'Restart dsh-pi after setup. Do not paste credentials into the chat.'];
+  }
+  if (model?.startsWith('deepseek-account/')) {
+    return ['DSH manages the DeepSeek account for this model.',
+      'Run `dsh web` to sign in to your DeepSeek account, then restart dsh-pi.'];
+  }
+  return ['DSH manages model credentials, not OMP.',
+    'Run `dsh web` and open Models, or configure your DSH profile.'];
+}
+
 function promptRequest(text, images) {
+  if (isLoginCommand(text)) return { type: 'login' };
   const command = /^\/(dsh|dsh-session)(?:[\s:]([\s\S]*))?$/.exec(text);
   if (command) {
     if (images?.length) throw new Error('DSH commands do not accept attachments');
@@ -78,6 +99,8 @@ async function streamDsh(stream, model, transport, transportError, admission, op
     const request = promptRequest(admission.text, admission.images);
     if (request.type === 'session') {
       delta('text', describeSession(await transport.ready(signal)));
+    } else if (request.type === 'login') {
+      delta('text', loginLines(await transport.ready(signal)).join('\n'));
     } else {
       // Only OMP's admission is used; don't forward its synthetic context, history or tools.
       await options?.onPayload?.(request, model, signal);
@@ -167,8 +190,9 @@ export default function dshExtension(pi) {
     }
     if (ctx.hasUI) {
       ctx.ui.setStatus(PROVIDER, 'DSH: connecting');
-      void transport.ready().then(({ model }) => {
-        ctx.ui.setStatus(PROVIDER, model ? `DSH: ${model}` : 'DSH');
+      void transport.ready().then(ready => {
+        ctx.ui.setStatus(PROVIDER, ready.model ? `DSH: ${ready.model}` : 'DSH');
+        if (ready.auth?.configured === false) ctx.ui.setWidget(LOGIN_WIDGET, loginLines(ready));
       }, error => {
         ctx.ui.setStatus(PROVIDER, 'DSH: unavailable');
         ctx.ui.notify(describeError(error), 'error');
@@ -213,8 +237,18 @@ export default function dshExtension(pi) {
   pi.on('session_before_branch', refuseSessionChange);
   pi.on('session_before_tree', refuseSessionChange);
   pi.on('session_before_compact', refuseSessionChange);
-  pi.on('input', (event, ctx) => {
+  pi.on('input', async (event, ctx) => {
     const text = event.text.trimStart();
+    if (ctx.hasUI && isLoginCommand(text)) {
+      try {
+        const ready = await transport?.ready();
+        if (!ready) throw transportError ?? new Error('DSH is unavailable.');
+        ctx.ui.setWidget(LOGIN_WIDGET, loginLines(ready));
+      } catch (error) {
+        ctx.ui.notify(describeError(error), 'error');
+      }
+      return { handled: true };
+    }
     if (text.startsWith('!') || /^\$\$?\s/.test(text)) {
       ctx.ui.notify(LOCAL_DISABLED, 'warning');
       return { handled: true };

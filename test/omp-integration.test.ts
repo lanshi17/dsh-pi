@@ -220,10 +220,10 @@ function startApp(home: string, command: string, extraEnv: NodeJS.ProcessEnv = {
     },
   }
 }
-function startOmp(home: string): AppRun {
+function startOmp(home: string, extraEnv: NodeJS.ProcessEnv = {}): AppRun {
   const overlays = join(home, 'omp-test.yml')
-  writeFileSync(overlays, 'startup:\n  quiet: true\ntui:\n  motion: none\n')
-  return startApp(home, `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}`, { PI_CONFIG_FILES: overlays })
+  writeFileSync(overlays, 'tui:\n  motion: none\n')
+  return startApp(home, `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}`, { PI_CONFIG_FILES: overlays, ...extraEnv })
 }
 
 async function ompCli(home: string, args: readonly string[], stdin?: string, cwd = join(home, 'ws')): Promise<{
@@ -246,6 +246,52 @@ async function ompCli(home: string, args: readonly string[], stdin?: string, cwd
   child.once('close', code => resolve({ code, stdout, stderr }))
   return await promise
 }
+
+test('first launch explains DSH login before a prompt and hides OMP login tips', { skip: !canBootOmp() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  createProfile(home, 0, 'dsh-pi')
+  writeFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), '[]\n')
+  const app = startOmp(home, Object.fromEntries([['DEEPSEEK_API_KEY', undefined]]))
+  try {
+    const startup = await app.waitFor(text => stripAnsi(text).includes('save the key in the Models page'))
+    assert.match(stripAnsi(startup), /DSH setup: API key required\./u)
+    assert.match(stripAnsi(startup), /Set DEEPSEEK_API_KEY in your shell/u)
+    assert.doesNotMatch(stripAnsi(startup), /Tip:/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+  const cliHelp = await ompCli(home, ['-p', '/dsh /login'])
+  assert.equal(cliHelp.code, 0, cliHelp.stderr)
+  assert.match(cliHelp.stdout, /(?:Set DEEPSEEK_API_KEY|configured at launch)/u)
+})
+
+test('a configured DSH credential stays out of the UI and /login shows DSH instructions', { skip: !canBootOmp() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-login-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  createProfile(home, 0, 'dsh-pi')
+  writeFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: llm-deepseek\n  config:\n    apiKeyEnv: UX_TEST_CREDENTIAL\n')
+  const marker = 'credential-fixture-not-for-display'
+  const reference = 'UX_TEST_CREDENTIAL'
+  writeFileSync(join(home, '.credentials.yaml'), `version: 1\nrefs:\n  ${reference}: ${marker}\n`, { mode: 0o600 })
+  const app = startOmp(home, { [reference]: undefined })
+  try {
+    const startup = await app.waitFor(text => stripAnsi(text).includes('DSH: deepseek-official/'))
+    assert.doesNotMatch(stripAnsi(startup), /API key required|Tip:/u)
+    app.write('/login\r')
+    const guidance = await app.waitFor(text => stripAnsi(text).includes('Set UX_TEST_CREDENTIAL in your shell'))
+    assert.match(stripAnsi(guidance), /configured at launch/u)
+    assert.doesNotMatch(guidance, new RegExp(marker, 'u'))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
 
 test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { skip: !canBootOmp() }, async t => {
   const seen: ProviderRequest[] = []

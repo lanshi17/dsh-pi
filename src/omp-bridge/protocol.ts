@@ -12,8 +12,14 @@ export interface HistoryMessage {
   text: string
 }
 
+/** Host-only credential lookup projected without a credential value. */
+export interface ModelAuthSetup {
+  reference: string
+  configured: boolean
+}
+
 export type Response =
-  | { type: 'ready'; sessionId: string; model?: string; history?: HistoryMessage[] }
+  | { type: 'ready'; sessionId: string; model?: string; auth?: ModelAuthSetup; history?: HistoryMessage[] }
   | { type: 'text' | 'thinking'; id: string; text: string }
   | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }

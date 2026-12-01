@@ -5,6 +5,8 @@ followUpMode: one-at-a-time
 images:
   autoResize: false
 startup:
+  # The upstream welcome tips advertise OMP credentials, which this frontend never uses.
+  quiet: true
   setupWizard: false
   showSplash: false
   checkUpdate: false

@@ -24,6 +24,12 @@ The first launch creates `$DSH_HOME/profiles/dsh-pi` (`~/.dsh/profiles/dsh-pi`
 by default) from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` does
 this explicitly; `dsh-pi doctor` checks both runtimes and the profile.
 
+On first launch, if the default DeepSeek API route has no key, the OMP terminal
+shows setup instructions before you send a prompt. `/login` repeats the DSH
+instructions; it does not open OMP's account picker. Set `DEEPSEEK_API_KEY` in
+the launch environment, or run `dsh web` and save it on the **Models** page.
+Restart `dsh-pi` after setup. Do not paste credentials into the chat.
+
 ```sh
 dsh-pi                                 # original OMP interactive terminal
 dsh-pi -p 'Summarize this repository'    # one-shot answer on stdout

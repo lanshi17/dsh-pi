@@ -6,13 +6,14 @@ import type {} from '@deepseek-ai/dsh-agent-loop'
 import type { PromptContentPart } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-cmdline'
 import type {} from '@deepseek-ai/dsh-commands'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { createUserMessage, errorChain, type ContentBlock, type MessageId, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { isReplacementSurfaceEvent, SessionId, SessionLogOffset, type TurnEndReason } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import { Questions } from './omp-bridge/questions.js'
-import { readRequest, type HistoryMessage, type Request, type Response } from './omp-bridge/protocol.js'
+import { readRequest, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
 
 export const name = 'omp-bridge'
@@ -41,6 +42,34 @@ const AGENT_STARTUP_TIMEOUT_MS = 10_000
 const ROOT_DISPOSE_TIMEOUT_MS = 5_000
 const HISTORY_EVENT_LIMIT = 500
 const HISTORY_CHARACTER_LIMIT = 128 * 1024
+
+/** Read the official route's live credential reference without resolving its value or requesting a model. */
+async function modelAuthSetup(ctx: Context, provider: string): Promise<ModelAuthSetup | undefined> {
+  if (provider !== 'deepseek-official') return undefined
+  try {
+    const credentials = ctx.get('credentials')
+    const directory = ctx.get('llm')?.listConfigurableProviders().find(route => route.provider === provider)
+    if (credentials === undefined || directory === undefined || directory.settingsPath.length !== 0) return undefined
+    // The provider directory exposes the local row id, not the Loader's qualified id.
+    const loader = ctx.get('loader') as {
+      entries(): Iterable<{ options: { id?: string; name?: string }; fiber?: { config: unknown } }>
+    } | undefined
+    let name: string | undefined
+    for (const entry of loader?.entries() ?? []) {
+      if (!entry.fiber || entry.options.id !== directory.settingsNs || entry.options.name !== '@deepseek-ai/dsh-llm-deepseek-api-key') continue
+      const config = entry.fiber.config as { apiKeyEnv?: string | { get(): string } } | undefined
+      const value = config?.apiKeyEnv
+      name = (typeof value === 'string' ? value : value?.get()) ?? 'DEEPSEEK_API_KEY'
+      break
+    }
+    if (name === undefined) return undefined
+    const reference = credentialRef(name)
+    return { reference, configured: (await credentials.describe(reference)).configured }
+  } catch {
+    // The real request owns credential errors; an unavailable check must not block the interface.
+    return undefined
+  }
+}
 
 function report(error: string): void {
   process.stderr.write(`${name}: ${error}\n`)
@@ -203,11 +232,14 @@ export function apply(ctx: Context, config: Config = {}): void {
       route = ctx.agentDefaultModel.currentSelection()
       agent.model.select(route)
     }
+    const auth = await modelAuthSetup(ctx, route.provider)
+    if (closing) return
     clearTimeout(startupTimer)
     ready = true
     send({
       type: 'ready', sessionId: agent.session.id,
       model: `${route.provider}/${route.model}`,
+      ...(auth === undefined ? {} : { auth }),
       ...(history === undefined ? {} : { history }),
     })
   }

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.11.2",
+  "version": "0.12.1",
   "description": "The oh-my-pi terminal and CLI for DeepSeek Harness, as a DSH plugin.",
   "keywords": [
     "dsh",
@@ -76,6 +76,7 @@
     "@deepseek-ai/dsh-attachment": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-cmdline": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-commands": ">=0.2.2-rc.5 <0.3.0",
+    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-goal": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-jobs": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-llm": ">=0.2.2-rc.5 <0.3.0",
@@ -105,6 +106,7 @@
     "@deepseek-ai/dsh-attachment": "0.2.2-rc.5",
     "@deepseek-ai/dsh-cmdline": "0.2.2-rc.5",
     "@deepseek-ai/dsh-commands": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
     "@deepseek-ai/dsh-goal": "0.2.2-rc.5",
     "@deepseek-ai/dsh-jobs": "0.2.2-rc.5",
     "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
