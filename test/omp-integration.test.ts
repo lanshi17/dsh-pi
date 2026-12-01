@@ -226,12 +226,12 @@ function startOmp(home: string): AppRun {
   return startApp(home, `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}`, { PI_CONFIG_FILES: overlays })
 }
 
-async function ompCli(home: string, args: readonly string[], stdin?: string): Promise<{
+async function ompCli(home: string, args: readonly string[], stdin?: string, cwd = join(home, 'ws')): Promise<{
   code: number | null, stdout: string, stderr: string
 }> {
   const signal = AbortSignal.timeout(30_000)
   const child = spawn(process.execPath, [launcher, ...args], {
-    cwd: join(home, 'ws'),
+    cwd,
     env: testEnv(home),
     stdio: ['pipe', 'pipe', 'pipe'],
     signal,
@@ -269,11 +269,25 @@ test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { ski
     app.write('\u0004')
     assert.equal(await exit, 0)
 
-    const result = await ompCli(home, ['--resume', session, '-p', 'What did you remember?'])
+    const other = join(home, 'other workspace')
+    mkdirSync(other)
+    writeFileSync(join(home, 'ws', 'attached.txt'), 'CORRECT RESUMED WORKSPACE', 'utf8')
+    writeFileSync(join(other, 'attached.txt'), 'INCORRECT INVOCATION WORKSPACE', 'utf8')
+    const result = await ompCli(home, ['--resume', session, '-p', '@attached.txt', 'What did you remember?'], undefined, other)
     assert.equal(result.code, 0, result.stderr)
     assert.equal(result.stdout.trim(), 'TOOL DONE')
     assert.ok(seen.at(-1)?.messages?.some(message => message.role === 'user'
       && JSON.stringify(message.content).includes('Remember the host proof')))
+    assert.match(JSON.stringify(seen.at(-1)), /CORRECT RESUMED WORKSPACE/u)
+    assert.doesNotMatch(JSON.stringify(seen.at(-1)), /INCORRECT INVOCATION WORKSPACE/u)
+
+    const mismatch = await ompCli(home, ['--resume', session, '--cwd', other, '-p', 'Do not submit'])
+    assert.notEqual(mismatch.code, 0)
+    assert.match(mismatch.stderr, /--cwd does not match/u)
+    const missing = await ompCli(home, ['--resume', 'missing-session', '-p', 'Do not submit'])
+    assert.notEqual(missing.code, 0)
+    assert.equal(missing.stdout, '')
+    assert.match(missing.stderr, /DSH session "missing-session" does not exist/u)
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }

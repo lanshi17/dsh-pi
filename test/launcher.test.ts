@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,6 +47,9 @@ function relaunch(request: object): { status: number | null; launches: string[];
       dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${ROOT}` },
       dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
     }))
+    const scope = join(profile, 'node_modules', '@deepseek-harness-pi')
+    mkdirSync(scope, { recursive: true })
+    symlinkSync(ROOT, join(scope, 'dsh-pi'), 'dir')
     const log = join(dir, 'launches.txt')
     const done = join(dir, 'handoff-done')
     const fake = join(bin, 'dsh')

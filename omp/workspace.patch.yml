@@ -1,0 +1,7 @@
+# Applied after host.patch.yml for the pre-launch session header lookup.
+- id: agent-loop
+  config:
+    agents: []
+- id: dsh-pi-omp-bridge
+  config:
+    workspaceLookup: true

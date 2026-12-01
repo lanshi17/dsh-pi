@@ -3,6 +3,7 @@ import { UserQuestionError, type AskUserQuestionAnswer, type AskUserQuestionItem
 import type { Response } from './protocol.js'
 
 type Question = Extract<Response, { type: 'question' }>
+type Withdrawal = Extract<Response, { type: 'question-withdrawn' }>
 interface PendingQuestion {
   frame: Question
   signal: AbortSignal
@@ -12,11 +13,12 @@ interface PendingQuestion {
 /** Several tools can ask concurrently, but the frontend has one dialog at a time. */
 export class Questions {
   private readonly queue: PendingQuestion[] = []
+  private displayed?: PendingQuestion
 
-  constructor(private readonly send: (response: Question) => void) {}
+  constructor(private readonly send: (response: Question | Withdrawal) => void) {}
 
   answer(id: string, questionId: string, value: string | null): void {
-    const pending = this.queue[0]
+    const pending = this.displayed
     if (pending?.frame.id !== id || pending.frame.questionId !== questionId) return
     const options = pending.frame.options
     pending.settle(value !== null && (options.length === 0 || options.includes(value)) ? value : null)
@@ -32,17 +34,26 @@ export class Questions {
       signal,
       settle: (value) => {
         signal.removeEventListener('abort', onAbort)
-        const index = this.queue.indexOf(pending)
-        this.queue.splice(index, 1)
-        resolve(value)
-        const next = this.queue[0]
-        if (index === 0 && next !== undefined && !next.signal.aborted) this.send(next.frame)
+        this.queue.splice(this.queue.indexOf(pending), 1)
+        if (this.displayed === pending) {
+          this.displayed = undefined
+          if (signal.aborted) this.send({ type: 'question-withdrawn', id, questionId: frame.questionId })
+        }
+        resolve(signal.aborted ? null : value)
+        this.showNext()
       },
     }
     signal.addEventListener('abort', onAbort, { once: true })
     this.queue.push(pending)
-    if (this.queue.length === 1) this.send(frame)
+    this.showNext()
     return promise
+  }
+
+  private showNext(): void {
+    const next = this.queue[0]
+    if (this.displayed !== undefined || next === undefined || next.signal.aborted) return
+    this.displayed = next
+    this.send(next.frame)
   }
 
   async answerBatch(id: string, items: readonly AskUserQuestionItem[], signal: AbortSignal): Promise<AskUserQuestionAnswer> {

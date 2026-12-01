@@ -11,12 +11,12 @@ in-tree interface remains available as `dsh-pi legacy`.
 
 ## Install
 
-Requirements: Node `^22.19 || >=24`, DSH `>=0.2.2-rc.5 <0.3.0`, and a
-current [OMP installation](https://omp.sh) with `omp` on `PATH` (verified
-with OMP 19.4.0). `DSH_PI_OMP` can point to another OMP executable.
+Requirements: Node `^22.19 || >=24`, DSH `>=0.2.2-rc.5 <0.3.0`, `pnpm` for
+profile installation, and [OMP](https://omp.sh) on `PATH` (verified with
+OMP 19.4.0). `DSH_PI_OMP` and `DSH_PI_DSH` can point to other executables.
 
 ```sh
-npm install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+npm install -g pnpm@11 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
@@ -38,8 +38,8 @@ In the OMP terminal, `/dsh-session` shows the DSH session ID and
 configuration for providers, credentials and permissions; the OMP model
 selector is scoped to the bridge. OMP does not save a second conversation.
 Start `dsh-pi` again for a fresh session, or pass `--resume` with the DSH
-ID to continue one; `/dsh-session` also shows recent history on a resumed
-session. Running `dsh --profile dsh-pi` directly still uses the legacy row.
+ID to reopen it in its saved workspace; `/dsh-session` shows recent history
+on a resumed session. Running `dsh --profile dsh-pi` still uses the legacy row.
 Tool status, approval prompts and questions come from DSH. Text and reasoning are
 shown when DSH commits a model step, so discarded attempts never appear as
 part of the answer. Print and JSON mode cannot answer interactive prompts.
@@ -282,7 +282,7 @@ JSON 事件。界面中 `/dsh-session` 查看 DSH 会话 ID，`/dsh /pi status` 
 先安装 [oh-my-pi](https://omp.sh)，确保 `omp` 在 `PATH` 中，再安装 DSH 和插件：
 
 ```sh
-npm install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+npm install -g pnpm@11 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 

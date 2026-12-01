@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
+import { dshInvocation } from './dsh-child.mjs';
 
 const READY_TIMEOUT_MS = 30_000;
 const CANCEL_TIMEOUT_MS = 3_000;
@@ -39,8 +40,9 @@ export class DshTransport {
   constructor() {
     const patch = process.env.DSH_PI_OMP_PATCH;
     if (!patch) throw new Error('DSH_PI_OMP_PATCH is not set; start this extension through dsh-pi');
-    const executable = process.env.DSH_PI_DSH || 'dsh';
-    this.#child = spawn(executable, ['--profile', process.env.DSH_PI_PROFILE || 'dsh-pi', '--patch', patch], {
+    const { command, args, env } = dshInvocation(['--profile', process.env.DSH_PI_PROFILE || 'dsh-pi', '--patch', patch]);
+    this.#child = spawn(command, args, {
+      env,
       stdio: ['pipe', 'pipe', 'inherit'],
       shell: false,
     });
@@ -82,10 +84,10 @@ export class DshTransport {
     if (this.#active) throw new Error('DSH is still processing another request');
     const id = randomUUID();
     const result = Promise.withResolvers();
-    const active = { id, result, onUpdate, onQuestion, dialog: new AbortController() };
+    const active = { id, result, onUpdate, onQuestion };
     const cancel = () => {
       active.cancelled = true;
-      active.dialog.abort();
+      this.#dismissDialog(active);
       this.#send({ type: 'cancel', id });
       active.cancelTimer = setTimeout(() => {
         this.#fail(new Error('DSH did not acknowledge cancellation; the bridge was closed'));
@@ -153,7 +155,7 @@ export class DshTransport {
     const active = this.#active;
     if (!active) return;
     this.#active = undefined;
-    active.dialog.abort();
+    this.#dismissDialog(active);
     if (error) active.result.reject(error);
     else active.result.resolve(packet);
   }
@@ -200,16 +202,21 @@ export class DshTransport {
             !Array.isArray(packet.options) || !packet.options.every(option => typeof option === 'string')) {
           throw new Error('invalid question');
         }
-        if (active.question) throw new Error('overlapping questions');
+        if (active.dialog) throw new Error('overlapping questions');
         if (!active.cancelled) {
-          active.question = true;
-          void this.#answer(active, packet);
+          const dialog = { id: packet.questionId, controller: new AbortController() };
+          active.dialog = dialog;
+          void this.#answer(active, packet, dialog);
         }
+        return;
+      case 'question-withdrawn':
+        if (typeof packet.questionId !== 'string' || !packet.questionId) throw new Error('invalid question withdrawal');
+        if (active.dialog?.id === packet.questionId) this.#dismissDialog(active);
         return;
       case 'done':
         if (!['completed', 'cancelled'].includes(packet.reason) ||
             (packet.text !== undefined && typeof packet.text !== 'string')) throw new Error('invalid completion');
-        if (active.question && !active.cancelled) throw new Error('completion with an unanswered question');
+        if (active.dialog) throw new Error('completion with an unanswered question');
         this.#settle(undefined, packet);
         return;
       default:
@@ -218,15 +225,21 @@ export class DshTransport {
     if (!active.cancelled) active.onUpdate(packet);
   }
 
-  async #answer(active, packet) {
+  #dismissDialog(active) {
+    const dialog = active.dialog;
+    active.dialog = undefined;
+    dialog?.controller.abort();
+  }
+
+  async #answer(active, packet, dialog) {
     let value = null;
     try {
-      value = await active.onQuestion(packet, active.dialog.signal) ?? null;
+      value = await active.onQuestion(packet, dialog.controller.signal) ?? null;
     } catch {
       // A UI failure must never turn into approval.
     }
-    if (this.#active !== active || active.cancelled) return;
-    active.question = false;
-    this.#send({ type: 'answer', id: active.id, questionId: packet.questionId, value });
+    if (active.dialog !== dialog) return;
+    active.dialog = undefined;
+    this.#send({ type: 'answer', id: active.id, questionId: dialog.id, value });
   }
 }

@@ -15,6 +15,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshInvocation } from '../omp/dsh-child.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
@@ -59,11 +60,17 @@ const node = process.versions.node
 if (nodeSupported(node)) record('PASS', 'node', `v${node}`)
 else record('FAIL', 'node', `v${node} is unsupported; need ^22.19 or >=24`)
 
-const dsh = spawnSync('dsh', ['--version'], { encoding: 'utf8', timeout: 20_000 })
-const dshVersion = dsh.status === 0 ? dsh.stdout.trim().split('\n')[0] ?? '' : ''
-if (dsh.error !== undefined || dsh.status !== 0) record('FAIL', 'dsh', 'not found on PATH; install DeepSeek Harness first')
-else if (!/^0\.2\./u.test(dshVersion)) record('WARN', 'dsh', `${dshVersion || 'unknown'} is outside the supported 0.2.x range`)
-else record('PASS', 'dsh', dshVersion)
+try {
+  const { command, args, ...options } = dshInvocation(['--version'])
+  const dsh = spawnSync(command, args, { ...options, encoding: 'utf8', timeout: 20_000 })
+  if (dsh.error !== undefined) throw dsh.error
+  if (dsh.status !== 0) throw new Error(`dsh --version exited with status ${dsh.status}`)
+  const version = dsh.stdout.trim().split('\n')[0]
+  if (!/^0\.2\./u.test(version)) record('WARN', 'dsh', `${version || 'unknown'} is outside the supported 0.2.x range`)
+  else record('PASS', 'dsh', version)
+} catch (error) {
+  record('FAIL', 'dsh', `install DeepSeek Harness or check DSH_PI_DSH: ${error.message}`)
+}
 
 const omp = spawnSync(process.env.DSH_PI_OMP || 'omp', ['--version'], { encoding: 'utf8', timeout: 20_000 })
 if (omp.error !== undefined || omp.status !== 0) record('FAIL', 'omp', 'not found or not runnable; install oh-my-pi or use dsh-pi legacy')
@@ -106,7 +113,7 @@ const packageFiles = [
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
 ]
-const frontendFiles = ['omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/frontend.yml', 'omp/host.patch.yml']
+const frontendFiles = ['omp/dsh-child.mjs', 'omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/frontend.yml', 'omp/host.patch.yml', 'omp/workspace.patch.yml']
 const missingFrontend = frontendFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFrontend.length === 0) record('PASS', 'omp frontend', 'extension and configuration present')
 else record('FAIL', 'omp frontend', `missing ${missingFrontend.join(', ')}`)

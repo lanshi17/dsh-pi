@@ -7,7 +7,8 @@ import type { PromptContentPart } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-cmdline'
 import type {} from '@deepseek-ai/dsh-commands'
 import { createUserMessage, errorChain, type ContentBlock, type MessageId, type ToolCallId } from '@deepseek-ai/dsh-llm'
-import { isReplacementSurfaceEvent, SessionLogOffset, type TurnEndReason } from '@deepseek-ai/dsh-session'
+import { isReplacementSurfaceEvent, SessionId, SessionLogOffset, type TurnEndReason } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import { Questions } from './omp-bridge/questions.js'
@@ -19,6 +20,7 @@ export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'agent
 
 interface Config {
   sessionId?: string
+  workspaceLookup?: boolean
 }
 
 type ActivityRequest = Extract<Request, { type: 'prompt' | 'command' }>
@@ -81,10 +83,41 @@ function readHistory(agent: Agent): HistoryMessage[] {
   return history.reverse()
 }
 
+/** Inspect the persisted header without creating or claiming an Agent. */
+function lookupWorkspace(ctx: Context, sessionId: string | undefined): void {
+  const appReady = ctx.get('appReady')
+  const exit = ctx.get('appExit')
+  if (appReady === undefined || exit === undefined) throw new Error('Workspace lookup requires the DSH launcher.')
+  if (sessionId === undefined) throw new Error('Workspace lookup requires a DSH session id.')
+  const off = appReady.onReady(() => {
+    void Promise.resolve().then(() => {
+      const persistence = ctx.get('sessionPersistence')
+      if (persistence === undefined) throw new Error('Workspace lookup requires the DSH session store.')
+      return persistence.stat(SessionId(sessionId))
+    }).then(snapshot => {
+      if (snapshot === undefined) throw new Error(`DSH session ${JSON.stringify(sessionId)} does not exist.`)
+      const cwd = snapshot.header.cwd
+      if (cwd === undefined) throw new Error(`DSH session ${JSON.stringify(sessionId)} has no saved workspace.`)
+      process.stdout.write(`${JSON.stringify(cwd)}\n`, error => {
+        if (error) report(errorChain(error))
+        exit(error ? 1 : 0)
+      })
+    }).catch(error => {
+      report(errorChain(error))
+      exit(1)
+    })
+  })
+  ctx.effect(() => off, 'omp-bridge workspace lookup')
+}
+
 /** Bind stdio to the profile-owned agent without starting a second runtime. */
 export function apply(ctx: Context, config: Config = {}): void {
   const configured = config.sessionId ?? 'main'
   const resume = process.env.DSH_RESUME_SESSION || undefined
+  if (config.workspaceLookup === true) {
+    lookupWorkspace(ctx, resume)
+    return
+  }
   const isTarget = (id: string): boolean => resume === undefined ? matchesConfiguredIdentity(configured, id) : id === resume
   const reader = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity })
   let active: Activity | undefined

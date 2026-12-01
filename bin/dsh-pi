@@ -18,10 +18,11 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshInvocation } from '../omp/dsh-child.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -88,6 +89,20 @@ function ompInvocation(argv) {
     }
   }
   return { forward, resume, cwd }
+}
+
+/** Read the persisted session header before OMP resolves any relative attachments. */
+function sessionWorkspace(id) {
+  const { command, args: argv, ...options } = dshInvocation([
+    '--profile', PROFILE, '--patch', join(ROOT, 'omp', 'host.patch.yml'),
+    '--patch', join(ROOT, 'omp', 'workspace.patch.yml'),
+  ], { ...process.env, DSH_RESUME_SESSION: id })
+  const result = spawnSync(command, argv, {
+    ...options, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', timeout: 20_000,
+  })
+  if (result.error !== undefined) throw result.error
+  if (result.status !== 0) throw new Error(`could not load the workspace for DSH session ${JSON.stringify(id)}`)
+  return JSON.parse(result.stdout)
 }
 
 async function runOmp({ forward, resume }) {
@@ -214,12 +229,9 @@ async function runApp(argv) {
     const env = { ...process.env, DSH_PI_LAUNCHED: '1', DSH_PI_HANDOFF_FILE: handoff }
     if (resume === undefined) delete env.DSH_RESUME_SESSION
     else env.DSH_RESUME_SESSION = resume
+    const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...rest], env)
     const code = await new Promise((resolveExit) => {
-      const child = spawn('dsh', ['--profile', PROFILE, ...rest], {
-        stdio: 'inherit',
-        shell: WINDOWS,
-        env,
-      })
+      const child = spawn(command, args, { ...options, stdio: 'inherit' })
       child.on('error', (error) => {
         process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)
         resolveExit(1)
@@ -245,6 +257,10 @@ async function runApp(argv) {
 
 /** Run one child with inherited stdio; `shell` only where PATH needs it. */
 function runInherit(commandName, argv, options = {}) {
+  if (commandName === 'dsh') {
+    const { command, args, ...childOptions } = dshInvocation(argv)
+    return spawnSync(command, args, { ...childOptions, stdio: 'inherit', ...options })
+  }
   return spawnSync(commandName, argv, {
     stdio: 'inherit',
     shell: WINDOWS,
@@ -263,36 +279,25 @@ function runChecked(commandName, argv, options = {}) {
 }
 
 function dshVersion() {
-  const result = spawnSync('dsh', ['--version'], {
-    stdio: 'pipe',
-    shell: WINDOWS,
-    encoding: 'utf8',
-  })
+  const { command, args, ...options } = dshInvocation(['--version'])
+  const result = spawnSync(command, args, { ...options, encoding: 'utf8' })
+  if (result.error !== undefined) return undefined
   return result.status === 0 ? String(result.stdout).trim().split('\n')[0] : undefined
 }
 
-/** The profile manifest's declared bundles, or an empty list. */
-function profileBundles(dir) {
+/** Whether the profile selects this package and still links it on disk. */
+function profileLinksThisCheckout(dir, name) {
   try {
-    const parsed = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    const bundles = parsed?.dsh?.profile?.bundles
-    return Array.isArray(bundles) ? bundles.filter(entry => typeof entry === 'string') : []
+    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    const bundles = manifest?.dsh?.profile?.bundles
+    const spec = manifest?.dependencies?.[name]
+    return Array.isArray(bundles) && bundles.includes(name)
+      && typeof spec === 'string' && spec.startsWith('link:')
+      && realpathSync(resolve(dir, spec.slice('link:'.length))) === ROOT
+      && realpathSync(join(dir, 'node_modules', ...name.split('/'))) === ROOT
   } catch {
-    return []
+    return false
   }
-}
-
-/** Whether this checkout's folder is already the profile's dsh-pi dependency. */
-function profileLinksThisCheckout(dir) {
-  const dependencies = (() => {
-    try {
-      return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))?.dependencies ?? {}
-    } catch {
-      return {}
-    }
-  })()
-  return Object.values(dependencies).some(spec =>
-    typeof spec === 'string' && spec.startsWith('link:') && resolve(spec.slice('link:'.length)) === ROOT)
 }
 
 /** Newest mtime under `dir`, walking at most a few directories deep. */
@@ -387,9 +392,9 @@ function ensureProfile(output = process.stdout) {
   const dir = profileDir()
   const name = packageName()
   ensureBuild(output, options)
-  if (dir !== undefined && existsSync(join(dir, 'package.json'))) {
+  if (existsSync(join(dir, 'package.json'))) {
     const migrated = migrateLegacyProfile(dir, output)
-    if (!migrated && profileLinksThisCheckout(dir) && name !== undefined && profileBundles(dir).includes(name)) return
+    if (!migrated && name !== undefined && profileLinksThisCheckout(dir, name)) return
   }
   output.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT], options)
@@ -437,8 +442,16 @@ switch (command) {
 
 try {
   const invocation = ompInvocation(args)
-  if (invocation.cwd !== undefined) process.chdir(invocation.cwd)
+  if (process.env.DSH_HOME) process.env.DSH_HOME = dshHome()
+  if (invocation.resume === undefined && invocation.cwd !== undefined) process.chdir(invocation.cwd)
   ensureProfile(process.stderr)
+  if (invocation.resume !== undefined) {
+    const workspace = sessionWorkspace(invocation.resume)
+    if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {
+      throw new Error(`--cwd does not match the resumed session workspace: ${workspace}`)
+    }
+    process.chdir(workspace)
+  }
   process.exit(await runOmp(invocation))
 } catch (error) {
   process.stderr.write(`dsh-pi: ${error.message}\n`)

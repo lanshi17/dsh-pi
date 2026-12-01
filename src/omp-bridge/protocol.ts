@@ -17,6 +17,7 @@ export type Response =
   | { type: 'text' | 'thinking'; id: string; text: string }
   | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }
+  | { type: 'question-withdrawn'; id: string; questionId: string }
   | { type: 'done'; id: string; text?: string; reason: 'completed' | 'cancelled' }
   | { type: 'error'; id?: string; message: string }
 
