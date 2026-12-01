@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
   "version": "0.11.2",
-  "description": "A standalone oh-my-pi flavoured terminal application for DeepSeek Harness.",
+  "description": "The oh-my-pi terminal and CLI for DeepSeek Harness, as a DSH plugin.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -20,6 +20,7 @@
     "skills",
     "prompts",
     "bin",
+    "omp",
     "scripts",
     "cordis.patch.yml",
     "dsh-plugin.json",
@@ -70,7 +71,10 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1 || ^4.1.0",
     "@deepseek-ai/dsh-agent": ">=0.2.2-rc.5 <0.3.0",
+    "@deepseek-ai/dsh-agent-default-model": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-agent-loop": ">=0.2.2-rc.5 <0.3.0",
+    "@deepseek-ai/dsh-attachment": ">=0.2.2-rc.5 <0.3.0",
+    "@deepseek-ai/dsh-cmdline": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-commands": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-goal": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-jobs": ">=0.2.2-rc.5 <0.3.0",
@@ -90,12 +94,16 @@
     "@deepseek-ai/dsh-token-meter": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-tool-todo": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-tools": ">=0.2.2-rc.5 <0.3.0",
+    "@deepseek-ai/dsh-user-approval": ">=0.2.2-rc.5 <0.3.0",
     "@deepseek-ai/dsh-user-questions": ">=0.2.2-rc.5 <0.3.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",
     "@deepseek-ai/dsh-agent": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-agent-default-model": "0.2.2-rc.5",
     "@deepseek-ai/dsh-agent-loop": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-attachment": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-cmdline": "0.2.2-rc.5",
     "@deepseek-ai/dsh-commands": "0.2.2-rc.5",
     "@deepseek-ai/dsh-goal": "0.2.2-rc.5",
     "@deepseek-ai/dsh-jobs": "0.2.2-rc.5",
@@ -115,6 +123,7 @@
     "@deepseek-ai/dsh-token-meter": "0.2.2-rc.5",
     "@deepseek-ai/dsh-tool-todo": "0.2.2-rc.5",
     "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-user-approval": "0.2.2-rc.5",
     "@deepseek-ai/dsh-user-questions": "0.2.2-rc.5",
     "@deepseek-ai/schemastery": "^3.19.0",
     "@types/node": "^22.0.0",
@@ -128,6 +137,10 @@
     },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json",
+    "./omp-bridge": {
+      "types": "./lib/types/omp-bridge.d.ts",
+      "import": "./lib/types/omp-bridge.js"
+    },
     "./terminal": {
       "types": "./lib/types/terminal/index.d.ts",
       "import": "./lib/types/terminal/index.js"

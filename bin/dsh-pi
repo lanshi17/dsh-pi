@@ -5,16 +5,16 @@
  * A Node entry (not a shell script) so npm's Windows shim works and the same
  * code path runs everywhere.
  *
- *   dsh-pi                 boot the dsh-pi profile
- *   dsh-pi setup           create or repair the profile, then build dsh-pi
- *   dsh-pi doctor [args]   diagnose the profile, build and package
- *   dsh-pi --version       print the dsh-pi version
- *   dsh-pi --help          this text
+ *   dsh-pi [prompt]      run the original OMP TUI against the DSH profile
+ *   dsh-pi -p [prompt]   run OMP's one-shot CLI against the same DSH profile
+ *   dsh-pi legacy        boot the in-tree terminal directly
+ *   dsh-pi setup         create or repair the DSH profile
+ *   dsh-pi doctor        diagnose the profile, build and package
+ *   dsh-pi --version     print the dsh-pi version
+ *   dsh-pi --help        this text
  *
- * Any other argument is passed through to the dsh profile app.
- *
- * dsh-pi owns its terminal front door, so the profile is
- * `dsh-base` + this bundle. There is no external renderer to install or patch.
+ * DSH owns the conversation in both UIs. The native OMP extension starts
+ * the installed DSH profile with an overlay that replaces the terminal row.
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -34,21 +34,98 @@ const HANDOFF_LIMIT = 5
 const LEGACY_TUI = '@deepseek-harness-tui/dsh-tui'
 const LEGACY_PLUGIN = 'dsh-pi'
 
-const USAGE = `dsh-pi — a standalone oh-my-pi flavoured terminal for DeepSeek Harness.
+const USAGE = `dsh-pi — the original oh-my-pi interface for DeepSeek Harness.
 
 Usage:
-  dsh-pi                 launch the dsh-pi profile
-  dsh-pi setup           create or repair the profile, then build dsh-pi
-  dsh-pi doctor          diagnose the profile, build and package
-  dsh-pi --version       print the dsh-pi version
-  dsh-pi --help          show this help
+  dsh-pi [prompt]                 open the OMP terminal or read piped input
+  dsh-pi -p [prompt]              print the answer and exit
+  dsh-pi --mode json [prompt]     write OMP JSON events
+  dsh-pi --resume <session>       reopen a DSH session in its workspace
+  dsh-pi --cwd <directory>       start in a different workspace
+  dsh-pi legacy [app arguments]   use the previous in-tree terminal
+  dsh-pi setup                    create or repair the DSH profile
+  dsh-pi doctor                   diagnose the installation
+  dsh-pi --version                print the dsh-pi version
+  dsh-pi --help                   show this help
 
-Any other argument is passed to the dsh profile app:
-  dsh-pi --resume <session>   reopen a persisted session in its own workspace
+  OMP flags: -p, --print, --mode text|json, --print-thoughts, --hide-thinking.
+  Use -- before literal prompts beginning with a dash. In the TUI, use
+  /dsh <command> for DSH slash commands and /dsh-session for the DSH ID.`
 
-The launcher owns the process boundary: when /resume asks for a session it
-cannot switch to in place, the app exits and this launcher re-execs into the
-chosen session's workspace.`
+/** Accept only launch options whose meaning does not change the DSH backend. */
+function ompInvocation(argv) {
+  const forward = []
+  let resume
+  let cwd
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--') {
+      forward.push(...argv.slice(i))
+      break
+    }
+    if (arg === '-p' || arg === '--print' || arg === '--print-thoughts' || arg === '--hide-thinking') {
+      forward.push(arg)
+      continue
+    }
+    if (!arg.startsWith('-') || arg === '-') {
+      forward.push(arg)
+      continue
+    }
+    const equals = arg.startsWith('--') ? arg.indexOf('=') : -1
+    const flag = equals < 0 ? arg : arg.slice(0, equals)
+    if (flag !== '--resume' && flag !== '-r' && flag !== '--cwd' && flag !== '--mode') {
+      throw new Error(`unsupported option ${flag}; see dsh-pi --help`)
+    }
+    const value = equals < 0 ? argv[++i] : arg.slice(equals + 1)
+    if (value === undefined || value.trim() === '' || (equals < 0 && value.startsWith('-'))) {
+      throw new Error(`${flag} requires a value`)
+    }
+    if (flag === '--resume' || flag === '-r') resume = value
+    else if (flag === '--cwd') cwd = value
+    else {
+      if (value !== 'text' && value !== 'json') throw new Error('--mode must be text or json')
+      forward.push('--mode', value)
+    }
+  }
+  return { forward, resume, cwd }
+}
+
+async function runOmp({ forward, resume }) {
+  const env = {
+    ...process.env,
+    DSH_PI_PROFILE: PROFILE,
+    DSH_PI_OMP_PATCH: join(ROOT, 'omp', 'host.patch.yml'),
+  }
+  delete env.DSH_PI_LAUNCHED
+  delete env.DSH_PI_HANDOFF_FILE
+  if (resume === undefined) delete env.DSH_RESUME_SESSION
+  else env.DSH_RESUME_SESSION = resume
+  const executable = env.DSH_PI_OMP || 'omp'
+  const child = spawn(executable, [
+    '--profile', PROFILE, 'launch', '--allow-home',
+    '--trusted-extension', join(ROOT, 'omp', 'dsh-extension.mjs'),
+    '--config', join(ROOT, 'omp', 'frontend.yml'),
+    '--model', 'dsh-bridge/agent', '--models', 'dsh-bridge/agent', '--tools=',
+    '--no-session', '--no-title', '--offline', '--no-lsp', '--no-skills', '--no-rules', '--no-context-files',
+    ...forward,
+  ], { env, stdio: 'inherit' })
+  const onInt = () => child.kill('SIGINT')
+  const onTerm = () => child.kill('SIGTERM')
+  process.on('SIGINT', onInt)
+  process.on('SIGTERM', onTerm)
+  try {
+    return await new Promise(resolveExit => {
+      child.once('error', error => {
+        process.stderr.write(`dsh-pi: could not start ${executable}: ${error.message}. Install oh-my-pi or use dsh-pi legacy.\n`)
+        resolveExit(1)
+      })
+      child.once('exit', (code, signal) => resolveExit(code ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 1)))
+    })
+  } finally {
+    process.off('SIGINT', onInt)
+    process.off('SIGTERM', onTerm)
+  }
+}
 
 function packageVersion() {
   try {
@@ -258,14 +335,14 @@ function buildIsStale() {
   }
 }
 
-function ensureBuild() {
+function ensureBuild(output, options) {
   if (!buildIsStale()) return
   if (!existsSync(join(ROOT, 'node_modules'))) {
-    process.stdout.write('dsh-pi setup: installing dependencies\n')
-    runChecked('pnpm', ['install'], { cwd: ROOT })
+    output.write('dsh-pi setup: installing dependencies\n')
+    runChecked('pnpm', ['install'], { ...options, cwd: ROOT })
   }
-  process.stdout.write('dsh-pi setup: building the package\n')
-  runChecked('pnpm', ['build'], { cwd: ROOT })
+  output.write('dsh-pi setup: building the package\n')
+  runChecked('pnpm', ['build'], { ...options, cwd: ROOT })
 }
 
 /**
@@ -273,9 +350,10 @@ function ensureBuild() {
  * profile. The launcher owns this profile, so removing the legacy plugin and
  * renderer is part of upgrading it.
  * @param dir - profile directory.
+ * @param output - diagnostic stream for changes.
  * @returns whether the manifest changed.
  */
-function migrateLegacyProfile(dir) {
+function migrateLegacyProfile(dir, output) {
   const manifestPath = join(dir, 'package.json')
   let manifest
   try {
@@ -295,26 +373,27 @@ function migrateLegacyProfile(dir) {
   manifest.dependencies = dependencies
   manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: nextBundles } }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
-  process.stdout.write(`dsh-pi setup: removed the legacy dsh-TUI profile layer from ${dir}\n`)
+  output.write(`dsh-pi setup: removed the legacy dsh-TUI profile layer from ${dir}\n`)
   return true
 }
 
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
-function ensureProfile() {
+function ensureProfile(output = process.stdout) {
+  const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
   if (dshVersion() === undefined) {
     process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
     process.exit(1)
   }
   const dir = profileDir()
   const name = packageName()
-  ensureBuild()
+  ensureBuild(output, options)
   if (dir !== undefined && existsSync(join(dir, 'package.json'))) {
-    const migrated = migrateLegacyProfile(dir)
+    const migrated = migrateLegacyProfile(dir, output)
     if (!migrated && profileLinksThisCheckout(dir) && name !== undefined && profileBundles(dir).includes(name)) return
   }
-  process.stdout.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
-  runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT])
-  if (dir !== undefined) runChecked('dsh', ['plugin', '--profile', PROFILE, 'install'])
+  output.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
+  runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT], options)
+  runChecked('dsh', ['plugin', '--profile', PROFILE, 'install'], options)
 }
 
 function runDoctor(argv) {
@@ -348,9 +427,20 @@ switch (command) {
     runSetup()
     process.exit(0)
     break
+  case 'legacy':
+    ensureProfile()
+    process.exit(await runApp(args.slice(1)))
+    break
   default:
     break
 }
 
-ensureProfile()
-process.exit(await runApp(args))
+try {
+  const invocation = ompInvocation(args)
+  if (invocation.cwd !== undefined) process.chdir(invocation.cwd)
+  ensureProfile(process.stderr)
+  process.exit(await runOmp(invocation))
+} catch (error) {
+  process.stderr.write(`dsh-pi: ${error.message}\n`)
+  process.exit(1)
+}

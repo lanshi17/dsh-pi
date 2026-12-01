@@ -24,6 +24,8 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.match(help.stdout, /dsh-pi setup/u)
   assert.match(help.stdout, /dsh-pi doctor/u)
   assert.match(help.stdout, /--resume <session>/u)
+  assert.match(help.stdout, /--mode json/u)
+  assert.match(help.stdout, /dsh-pi legacy/u)
 })
 
 /**
@@ -68,7 +70,7 @@ exit 0
       FAKE_DONE: done,
       FAKE_REQUEST: JSON.stringify({ ...request, cwd: workspace }),
     }
-    const result = run([], env)
+    const result = run(['legacy'], env)
     const launches = readFileSync(log, 'utf8').trim().split('\n').filter(line => line !== '')
     return { status: result.status, launches, stderr: result.stderr }
   } finally {
@@ -89,4 +91,17 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.equal(status, 0)
   assert.equal(launches.length, 2)
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
+})
+
+test('native CLI refuses options that would switch away from the DSH agent', () => {
+  for (const [args, message] of [
+    [['--model', 'local/other'], /unsupported option --model/u],
+    [['--resume', '--print'], /--resume requires a value/u],
+    [['--mode=rpc'], /--mode must be text or json/u],
+  ] as const) {
+    const result = run([...args])
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, message)
+  }
 })

@@ -1,0 +1,232 @@
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { createInterface } from 'node:readline';
+
+const READY_TIMEOUT_MS = 30_000;
+const CANCEL_TIMEOUT_MS = 3_000;
+const CLOSE_TIMEOUT_MS = 5_500;
+const FAILED_CLOSE_TIMEOUT_MS = 1_000;
+
+export function describeError(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function withAbort(wait, signal) {
+  if (!signal) return wait;
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    wait.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+function protocolError(message) {
+  return new Error(`DSH bridge protocol error: ${message}`);
+}
+
+export class DshTransport {
+  #child;
+  #ready = Promise.withResolvers();
+  #closed = Promise.withResolvers();
+  #hello;
+  #readyTimer;
+  #killTimer;
+  #failure;
+  #closing = false;
+  #active;
+
+  constructor() {
+    const patch = process.env.DSH_PI_OMP_PATCH;
+    if (!patch) throw new Error('DSH_PI_OMP_PATCH is not set; start this extension through dsh-pi');
+    const executable = process.env.DSH_PI_DSH || 'dsh';
+    this.#child = spawn(executable, ['--profile', process.env.DSH_PI_PROFILE || 'dsh-pi', '--patch', patch], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      shell: false,
+    });
+    // Early startup failures are also delivered to later request/ready callers.
+    void this.#ready.promise.catch(() => {});
+    this.#readyTimer = setTimeout(() => this.#fail(new Error('Timed out waiting for DSH bridge readiness')), READY_TIMEOUT_MS);
+    this.#readyTimer.unref();
+    const lines = createInterface({ input: this.#child.stdout, crlfDelay: Infinity });
+    lines.on('line', line => {
+      if (this.#closing || this.#failure || !line) return;
+      try {
+        this.#receive(JSON.parse(line));
+      } catch (error) {
+        this.#fail(protocolError(describeError(error)));
+      }
+    });
+    lines.on('error', error => this.#fail(new Error(`DSH stdout failed: ${describeError(error)}`)));
+    this.#child.stdin.on('error', error => this.#fail(new Error(`DSH stdin failed: ${describeError(error)}`)));
+    this.#child.once('error', error => this.#fail(new Error(`Could not start DSH: ${describeError(error)}`)));
+    this.#child.once('close', (code, signal) => {
+      clearTimeout(this.#killTimer);
+      this.#closed.resolve();
+      if (!this.#closing) this.#fail(new Error(`DSH bridge exited (${signal ?? `status ${code}`})`), false);
+    });
+  }
+
+  async ready(signal) {
+    if (this.#failure) throw this.#failure;
+    if (this.#closing) throw new Error('DSH bridge is closed');
+    return await withAbort(this.#ready.promise, signal);
+  }
+
+  async request(packet, { signal, onUpdate, onQuestion }) {
+    await this.ready(signal);
+    if (this.#active?.cancelled) await withAbort(this.#active.result.promise.catch(() => {}), signal);
+    signal?.throwIfAborted();
+    if (this.#failure) throw this.#failure;
+    if (this.#closing) throw new Error('DSH bridge is closed');
+    if (this.#active) throw new Error('DSH is still processing another request');
+    const id = randomUUID();
+    const result = Promise.withResolvers();
+    const active = { id, result, onUpdate, onQuestion, dialog: new AbortController() };
+    const cancel = () => {
+      active.cancelled = true;
+      active.dialog.abort();
+      this.#send({ type: 'cancel', id });
+      active.cancelTimer = setTimeout(() => {
+        this.#fail(new Error('DSH did not acknowledge cancellation; the bridge was closed'));
+      }, CANCEL_TIMEOUT_MS);
+      active.cancelTimer.unref();
+    };
+    this.#active = active;
+    signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      this.#send({ ...packet, id });
+      return await result.promise;
+    } finally {
+      signal?.removeEventListener('abort', cancel);
+      clearTimeout(active.cancelTimer);
+    }
+  }
+
+  async close() {
+    if (this.#closing) return await this.#closed.promise;
+    this.#closing = true;
+    clearTimeout(this.#readyTimer);
+    const error = new Error('DSH bridge is closed');
+    this.#ready.reject(error);
+    this.#settle(error);
+    if (this.#child.exitCode === null && this.#child.signalCode === null && this.#child.pid !== undefined) {
+      if (!this.#failure) {
+        this.#child.stdin.end('{"type":"close"}\n');
+        this.#scheduleKill(CLOSE_TIMEOUT_MS);
+      }
+    }
+    await this.#closed.promise;
+  }
+
+  #send(packet) {
+    try {
+      this.#child.stdin.write(`${JSON.stringify(packet)}\n`);
+    } catch (error) {
+      this.#fail(new Error(`Could not write to DSH: ${describeError(error)}`));
+    }
+  }
+
+  #fail(error, terminate = true) {
+    if (this.#closing || this.#failure) return;
+    this.#failure = error;
+    clearTimeout(this.#readyTimer);
+    this.#ready.reject(error);
+    this.#settle(error);
+    if (terminate && this.#child.pid !== undefined) {
+      this.#child.stdin.destroy();
+      this.#child.kill();
+      this.#scheduleKill(FAILED_CLOSE_TIMEOUT_MS);
+    }
+  }
+
+  #scheduleKill(timeout) {
+    this.#killTimer = setTimeout(() => {
+      this.#child.kill('SIGKILL');
+      this.#child.stdout.destroy();
+      this.#child.stdin.destroy();
+    }, timeout);
+    this.#killTimer.unref();
+  }
+
+  #settle(error, packet) {
+    const active = this.#active;
+    if (!active) return;
+    this.#active = undefined;
+    active.dialog.abort();
+    if (error) active.result.reject(error);
+    else active.result.resolve(packet);
+  }
+
+  #receive(packet) {
+    if (!packet || typeof packet.type !== 'string') throw new Error('missing packet type');
+    if (packet.type === 'ready') {
+      if (this.#hello || typeof packet.sessionId !== 'string' || !packet.sessionId ||
+          (packet.model !== undefined && typeof packet.model !== 'string') ||
+          (packet.history !== undefined && (!Array.isArray(packet.history) || !packet.history.every(message =>
+            message && (message.role === 'user' || message.role === 'assistant') && typeof message.text === 'string')))) {
+        throw new Error('invalid ready packet');
+      }
+      this.#hello = packet;
+      clearTimeout(this.#readyTimer);
+      this.#ready.resolve(packet);
+      return;
+    }
+    if (packet.type === 'error') {
+      if (typeof packet.message !== 'string' || !packet.message) throw new Error('invalid error message');
+      const error = new Error(packet.message);
+      if (packet.id === undefined) {
+        this.#fail(error);
+        return;
+      }
+      if (this.#active?.id !== packet.id) throw new Error('error for an unknown request');
+      this.#settle(error);
+      return;
+    }
+    const active = this.#active;
+    if (!active || active.id !== packet.id) throw new Error('response for an unknown request');
+    switch (packet.type) {
+      case 'text':
+      case 'thinking':
+        if (typeof packet.text !== 'string') throw new Error(`invalid ${packet.type} delta`);
+        break;
+      case 'tool':
+        if (typeof packet.name !== 'string' || !['start', 'done', 'error'].includes(packet.status)) {
+          throw new Error('invalid tool status');
+        }
+        break;
+      case 'question':
+        if (typeof packet.title !== 'string' || typeof packet.questionId !== 'string' || !packet.questionId ||
+            !Array.isArray(packet.options) || !packet.options.every(option => typeof option === 'string')) {
+          throw new Error('invalid question');
+        }
+        if (active.question) throw new Error('overlapping questions');
+        if (!active.cancelled) {
+          active.question = true;
+          void this.#answer(active, packet);
+        }
+        return;
+      case 'done':
+        if (!['completed', 'cancelled'].includes(packet.reason) ||
+            (packet.text !== undefined && typeof packet.text !== 'string')) throw new Error('invalid completion');
+        if (active.question && !active.cancelled) throw new Error('completion with an unanswered question');
+        this.#settle(undefined, packet);
+        return;
+      default:
+        throw new Error(`unknown packet type ${packet.type}`);
+    }
+    if (!active.cancelled) active.onUpdate(packet);
+  }
+
+  async #answer(active, packet) {
+    let value = null;
+    try {
+      value = await active.onQuestion(packet, active.dialog.signal) ?? null;
+    } catch {
+      // A UI failure must never turn into approval.
+    }
+    if (this.#active !== active || active.cancelled) return;
+    active.question = false;
+    this.#send({ type: 'answer', id: active.id, questionId: packet.questionId, value });
+  }
+}

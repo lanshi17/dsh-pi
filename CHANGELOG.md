@@ -4,6 +4,12 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Changed
+
+- `dsh-pi` now opens the original OMP terminal with DSH as its backend.
+  Use `-p` for a one-shot answer or `--mode json` for OMP events. If you
+  need the previous interface, run `dsh-pi legacy`.
+
 ### Added
 
 - Local markdown images render in the transcript: a standalone

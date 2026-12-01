@@ -1,16 +1,9 @@
 # Architecture
 
-dsh-pi is one npm package that plays two roles in the same process:
-
-1. **A DSH bundle** (`lib/types/index.js`) — persona prompt section, durable
-   rules, curated memory, bundled skills, magic keywords, `/pi` commands, the
-   `pi_rule` / `pi_memory` tools.
-2. **A terminal front door** (`lib/types/terminal/index.js`) — the interactive
-   app that renders the transcript and drives one agent.
-
-Both are Cordis plugins in the same composition. The terminal is ours; dsh-pi
-does not declare, install, patch, probe or import
-`@deepseek-harness-tui/dsh-tui`.
+dsh-pi is a DSH bundle and a launcher for the original OMP frontend.
+The host row (`lib/types/index.js`) contributes the persona, rules, memory,
+skills, keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The
+launcher uses the same DSH profile for OMP and for the in-tree terminal.
 
 ## Profile
 
@@ -28,10 +21,21 @@ package.json   dependencies: { "@deepseek-harness-pi/dsh-pi": "link:…" }
   `tool-ask-user`, and the `dsh-pi` host row.
 
 The launcher (`bin/dsh-pi`) creates the profile on first use with
-`dsh plugin --profile dsh-pi add <package>`, builds the package when
-`lib/types` is missing, and then spawns `dsh --profile dsh-pi`.
+`dsh plugin --profile dsh-pi add <package>` and builds the checkout when
+needed. `dsh-pi legacy` starts the terminal row directly; the default starts
+OMP instead.
 
-## Terminal
+## Original OMP terminal and CLI
+
+`omp/dsh-extension.mjs` registers the command-backed OMP model
+`dsh-bridge/agent`. It starts `dsh --profile dsh-pi --patch …/host.patch.yml`
+with private stdin/stdout pipes. The patch disables the in-tree terminal and
+mounts `src/omp-bridge.ts`. Prompts, cancellation, commands and dialog replies
+go to DSH; committed model output, tool status and DSH dialogs come back. No
+HTTP service or separate model credentials are needed. The OMP session is
+in-memory and its local tools are not used for DSH turns.
+
+## In-tree terminal (`dsh-pi legacy`)
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
 application (`@deepseek-ai/dsh-tui`), removed upstream and maintained here.

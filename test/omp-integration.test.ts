@@ -1,0 +1,419 @@
+import assert from 'node:assert/strict'
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createServer, type Server } from 'node:http'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'node:test'
+
+const launcher = fileURLToPath(new URL('../bin/dsh-pi', import.meta.url))
+const repo = fileURLToPath(new URL('..', import.meta.url))
+
+/** Drop SGR/OSC sequences so rendered text can be matched. */
+function stripAnsi(text: string): string {
+  return text
+    .replace(/\u001B\][^\u0007]*(?:\u0007|\u001B\\)/gu, '')
+    .replace(/\u001B\[[0-9?;]*[ -/]*[@-~]/gu, '')
+}
+
+function canBoot(): boolean {
+  if (process.platform !== 'linux' && process.platform !== 'darwin') return false
+  if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return false
+  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return false
+  return existsSync(join(repo, 'lib', 'types', 'index.js'))
+}
+
+function canBootOmp(): boolean {
+  return canBoot() && existsSync(join(repo, 'lib', 'types', 'omp-bridge.js'))
+    && spawnSync(process.env.DSH_PI_OMP || 'omp', ['--version'], { stdio: 'ignore' }).status === 0
+}
+
+interface ProviderRequest {
+  readonly messages?: readonly { readonly role?: string, readonly content?: unknown }[]
+}
+
+/** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
+async function startFakeProvider(options: {
+  readonly toolFile?: string
+  readonly askUser?: boolean
+  readonly onRequest?: (body: ProviderRequest) => void
+  readonly reject?: boolean
+  readonly stallFirst?: { started(): void, closed(): void }
+} = {}): Promise<{ port: number, server: Server }> {
+  let requests = 0
+  const server = createServer((request, response) => {
+    if (request.method !== 'POST' || !(request.url ?? '').includes('chat/completions')) {
+      response.writeHead(404, { 'content-type': 'application/json' })
+      response.end('{}')
+      return
+    }
+    let body = ''
+    request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
+    request.on('end', () => {
+      if (options.reject === true) {
+        response.writeHead(400, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ error: { message: 'DSH route rejected the prompt', type: 'invalid_request_error' } }))
+        return
+      }
+      response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
+      const chunk = (delta: Record<string, unknown>, finish: string | null = null): string => `data: ${JSON.stringify({
+        id: 'fake-1',
+        object: 'chat.completion.chunk',
+        created: 0,
+        model: 'fake-model',
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`
+      let parsed: ProviderRequest = {}
+      try {
+        parsed = JSON.parse(body) as ProviderRequest
+      } catch {
+        // An unparsable request still gets a plain answer.
+      }
+      options.onRequest?.(parsed)
+      if (requests++ === 0 && options.stallFirst !== undefined) {
+        response.once('close', options.stallFirst.closed)
+        options.stallFirst.started()
+        response.write(chunk({ role: 'assistant', content: '' }))
+        return
+      }
+      const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
+      if (options.askUser === true && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_ask',
+            type: 'function',
+            function: {
+              name: 'ask_user_question',
+              arguments: JSON.stringify({ questions: [{
+                id: 'q1',
+                header: 'Confirm',
+                question: 'Pick one',
+                options: [{ label: 'Yes' }, { label: 'No' }],
+              }] }),
+            },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      if (options.toolFile !== undefined && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_1',
+            type: 'function',
+            function: { name: 'read', arguments: JSON.stringify({ file_path: options.toolFile }) },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      response.write(chunk({ role: 'assistant', content: '' }))
+      response.write(chunk({ content: options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42' }))
+      response.write(chunk({}, 'stop'))
+      response.write(`data: ${JSON.stringify({ id: 'fake-1', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [], usage: { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 1500 } })}\n\n`)
+      response.write('data: [DONE]\n\n')
+      response.end()
+    })
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve() })
+  })
+  const address = server.address()
+  return { port: typeof address === 'object' && address !== null ? address.port : 0, server }
+}
+
+interface AppRun {
+  readonly child: ChildProcessWithoutNullStreams
+  waitFor(predicate: (text: string) => boolean, timeoutMs?: number): Promise<string>
+  write(text: string): void
+  waitExit(timeoutMs?: number): Promise<number | null>
+}
+
+/** Create the temp DSH_HOME profile that boots this checkout against `port`. */
+function createProfile(home: string, port: number, name: string): void {
+  const profile = join(home, 'profiles', name)
+  mkdirSync(join(home, 'tmp'), { recursive: true })
+  mkdirSync(join(home, 'ws'), { recursive: true })
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    name: 'dsh-profile-dsh-pi-test',
+    private: true,
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }, null, 2))
+  writeFileSync(join(profile, 'cordis.patch.yml'), [
+    '- id: llm-pi-ai',
+    '  config:',
+    '    providers:',
+    '      fake:',
+    '        displayName: Fake',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    `        baseURL: http://127.0.0.1:${String(port)}/v1`,
+    '        models:',
+    '          - id: fake-model',
+    '            contextWindow: 8192',
+    '            maxTokens: 1024',
+    '            input: [text, image]',
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: fake',
+    '    model: fake-model',
+    '',
+  ].join('\n'))
+}
+
+function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    DSH_HOME: home,
+    HOME: home,
+    TMPDIR: join(home, 'tmp'),
+    TERM: 'xterm-256color',
+    LANG: 'en_US.UTF-8',
+    LC_ALL: 'en_US.UTF-8',
+    FAKE_KEY: 'test-key',
+    ...extraEnv,
+  }
+}
+
+function startApp(home: string, command: string, extraEnv: NodeJS.ProcessEnv = {}): AppRun {
+  const args = process.platform === 'darwin'
+    ? ['-q', '/dev/null', '/bin/sh', '-c', command]
+    : ['-q', '-e', '-c', command, '/dev/null']
+  const child = spawn('script', args, {
+    cwd: join(home, 'ws'),
+    env: testEnv(home, extraEnv),
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  let buffer = ''
+  const append = (chunk: Buffer): void => { buffer += chunk.toString('utf8') }
+  child.stdout.on('data', append)
+  child.stderr.on('data', append)
+  return {
+    child,
+    async waitFor(predicate, timeoutMs = 30_000) {
+      const deadline = Date.now() + timeoutMs
+      while (!predicate(buffer)) {
+        if (Date.now() > deadline) throw new Error(`timed out; captured:\n${buffer.slice(-4000)}`)
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      return buffer
+    },
+    write(text) { child.stdin.write(text) },
+    waitExit(timeoutMs = 20_000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`did not exit; captured:\n${buffer.slice(-4000)}`)) }, timeoutMs)
+        child.once('exit', code => { clearTimeout(timer); resolve(code) })
+      })
+    },
+  }
+}
+function startOmp(home: string): AppRun {
+  const overlays = join(home, 'omp-test.yml')
+  writeFileSync(overlays, 'startup:\n  quiet: true\ntui:\n  motion: none\n')
+  return startApp(home, `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}`, { PI_CONFIG_FILES: overlays })
+}
+
+async function ompCli(home: string, args: readonly string[], stdin?: string): Promise<{
+  code: number | null, stdout: string, stderr: string
+}> {
+  const signal = AbortSignal.timeout(30_000)
+  const child = spawn(process.execPath, [launcher, ...args], {
+    cwd: join(home, 'ws'),
+    env: testEnv(home),
+    stdio: ['pipe', 'pipe', 'pipe'],
+    signal,
+  })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk })
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk })
+  child.stdin.end(stdin)
+  const { promise, resolve, reject } = Promise.withResolvers<{ code: number | null, stdout: string, stderr: string }>()
+  child.once('error', error => reject(new Error(`OMP could not run: ${error.message}\n${stderr}\n${stdout}`, { cause: error })))
+  child.once('close', code => resolve({ code, stdout, stderr }))
+  return await promise
+}
+
+test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ toolFile: 'proof.txt', onRequest: body => seen.push(body) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  writeFileSync(join(home, 'ws', 'proof.txt'), 'DSH HOST READ PROOF', 'utf8')
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/dsh-session\r')
+    const started = await app.waitFor(text => /main-session-[\da-f-]{36}/u.test(stripAnsi(text)))
+    const session = stripAnsi(started).match(/main-session-[\da-f-]{36}/u)?.[0]
+    assert.ok(session)
+    app.write('Remember the host proof\r')
+    await app.waitFor(text => stripAnsi(text).includes('TOOL DONE'))
+    assert.ok(seen.some(body => body.messages?.some(message => message.role === 'tool'
+      && JSON.stringify(message.content).includes('DSH HOST READ PROOF'))))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+
+    const result = await ompCli(home, ['--resume', session, '-p', 'What did you remember?'])
+    assert.equal(result.code, 0, result.stderr)
+    assert.equal(result.stdout.trim(), 'TOOL DONE')
+    assert.ok(seen.at(-1)?.messages?.some(message => message.role === 'user'
+      && JSON.stringify(message.content).includes('Remember the host proof')))
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the original OMP CLI handles stdin, literal arguments and JSON events', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ onRequest: body => seen.push(body) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const printed = await ompCli(home, ['-p'], 'prompt from a pipe\n')
+  assert.equal(printed.code, 0, printed.stderr)
+  assert.equal(printed.stdout.trim(), 'FAKE REPLY 42')
+  assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
+    && JSON.stringify(message.content)?.includes('prompt from a pipe'))))
+
+  const json = await ompCli(home, ['--mode=json', '--', '--model literal'])
+  assert.equal(json.code, 0, json.stderr)
+  const events = json.stdout.trim().split('\n').map(line => JSON.parse(line) as { type?: string, message?: unknown })
+  assert.ok(events.some(event => event.type === 'message_end' && JSON.stringify(event.message).includes('FAKE REPLY 42')))
+  assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
+    && JSON.stringify(message.content)?.includes('--model literal'))))
+
+  const workspace = join(home, 'ws', 'images with spaces')
+  mkdirSync(workspace)
+  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'
+  writeFileSync(join(workspace, 'pixel.png'), Buffer.from(pixel, 'base64'))
+  const attached = await ompCli(home, ['--cwd', workspace, '-p', '@pixel.png', 'Describe this image'])
+  assert.equal(attached.code, 0, attached.stderr)
+  assert.match(JSON.stringify(seen), /data:image\/(?:png|webp);base64,[\w+/]+/u)
+
+  const requestCount = seen.length
+  const hostCommand = await ompCli(home, ['-p', '/dsh /pi status'])
+  assert.equal(hostCommand.code, 0, hostCommand.stderr)
+  assert.match(hostCommand.stdout, /^dsh-pi \d/u)
+  assert.equal(seen.length, requestCount, 'a DSH status command does not call the model')
+})
+
+test('the original OMP TUI answers a DSH question and print mode refuses it', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ askUser: true, onRequest: body => seen.push(body) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('Ask for a selection\r')
+    await app.waitFor(text => stripAnsi(text).includes('Pick one'))
+    app.write('\r')
+    await app.waitFor(text => stripAnsi(text).includes('ANSWERED'))
+    const reply = seen.at(-1)?.messages?.find(message => message.role === 'tool')
+    assert.match(JSON.stringify(reply?.content ?? ''), /Yes/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+
+    const headless = await ompCli(home, ['-p', 'Ask without a terminal'])
+    assert.notEqual(headless.code, 0, headless.stdout)
+    assert.doesNotMatch(headless.stdout, /ANSWERED/u)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the original OMP TUI requires explicit DSH tool approval', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ toolFile: 'approval.txt', onRequest: body => seen.push(body) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  writeFileSync(join(home, 'ws', 'approval.txt'), 'APPROVED CONTENT ONLY', 'utf8')
+  const gate = join(home, 'read-approval.mjs')
+  writeFileSync(gate, `export function apply(ctx) {
+    ctx.on('tools/pre-execute', async (exec, next) => {
+      const decision = await next()
+      return exec.name === 'read' && decision.kind === 'allow' ? { kind: 'ask', reason: 'Read fixture approval' } : decision
+    })
+  }`)
+  appendFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), `- insert:\n    - id: read-approval\n      name: ${JSON.stringify(gate)}\n`)
+
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('Read after asking\r')
+    await app.waitFor(text => {
+      const rendered = stripAnsi(text)
+      return rendered.includes('Read fixture approval') && rendered.includes('Allow once') && rendered.includes('Reject')
+    })
+    assert.doesNotMatch(JSON.stringify(seen), /APPROVED CONTENT ONLY/u, 'the file was not read before approval')
+    app.write('\u001b[B\r')
+    await app.waitFor(text => stripAnsi(text).includes('TOOL DONE'))
+    assert.match(JSON.stringify(seen), /APPROVED CONTENT ONLY/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+
+    const requestCount = seen.length
+    const headless = await ompCli(home, ['-p', 'Try to read without a UI'])
+    assert.notEqual(headless.code, 0)
+    assert.doesNotMatch(JSON.stringify(seen.slice(requestCount)), /APPROVED CONTENT ONLY/u)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the original OMP CLI reports a failed DSH provider with nonzero exit', { skip: !canBootOmp() }, async t => {
+  const provider = await startFakeProvider({ reject: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const result = await ompCli(home, ['-p', 'test provider failure'])
+  assert.notEqual(result.code, 0)
+  assert.equal(result.stdout, '')
+  assert.match(result.stderr, /DSH route rejected the prompt/u)
+})
+
+test('the original OMP TUI interrupts a live DSH turn and can continue', { skip: !canBootOmp(), timeout: 35_000 }, async t => {
+  let started = false
+  let closed = false
+  const provider = await startFakeProvider({ stallFirst: {
+    started: () => { started = true }, closed: () => { closed = true },
+  } })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('Start a delayed turn\r')
+    await app.waitFor(() => started)
+    app.write('\u001b')
+    await app.waitFor(() => closed)
+    app.write('Continue after the interrupt\r')
+    await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})

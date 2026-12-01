@@ -1,46 +1,50 @@
 # dsh-pi
 
-An oh-my-pi flavoured terminal application and host extension for
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+The original [oh-my-pi](https://omp.sh) terminal and command-line interface
+for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+`dsh-pi` runs `omp` for the editor, display and CLI. DSH still runs the agent,
+selects the model, executes tools under its own policies, and saves sessions.
 
-`dsh-pi` ships its own terminal front door. The package renders the transcript,
-editor, tool cards, dialogs and the `/model` / `/resume` pickers itself, on top
-of [`@earendil-works/pi-tui`](https://www.npmjs.com/package/@earendil-works/pi-tui).
-It does not install, patch, probe or depend on any other terminal renderer.
-
-On top of the terminal it adds the pi working style and the pieces that make
-the agent useful across sessions: durable rules, curated memory, bundled
-skills, magic keywords, prompt commands, the `/pi` control surface, and the
-`pi_rule` / `pi_memory` tools. On screen the profile brands itself
-**DeepSeek Harness**; the package, profile id and commands stay `dsh-pi`.
+The DSH plugin also provides durable rules, curated memory, bundled skills,
+magic keywords, prompt commands and the `/pi` control surface. The previous
+in-tree interface remains available as `dsh-pi legacy`.
 
 ## Install
 
 Requirements: Node `^22.19 || >=24`, DSH `>=0.2.2-rc.5 <0.3.0`, and a
-terminal.
+current [OMP installation](https://omp.sh) with `omp` on `PATH` (verified
+with OMP 19.4.0). `DSH_PI_OMP` can point to another OMP executable.
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
-The first launch creates `~/.dsh/profiles/dsh-pi` from `@deepseek-ai/dsh-base`
-and this bundle, builds the package when `lib/types` is missing or stale, and
-boots the profile. `dsh-pi setup` does the same explicitly, and
-`dsh-pi doctor` checks the runtime, the profile, the bundled terminal build
-and the package files.
-
-`--resume <session>` reopens a persisted session in its own workspace, and the
-launcher owns that process boundary: it hands the identity to the agent through
-`DSH_RESUME_SESSION`, restarts the app in the session's workspace, and prints
-`Resume this session: dsh-pi --resume <id>` when a session exits. Other
-arguments are passed to the profile app unchanged.
+The first launch creates `$DSH_HOME/profiles/dsh-pi` (`~/.dsh/profiles/dsh-pi`
+by default) from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` does
+this explicitly; `dsh-pi doctor` checks both runtimes and the profile.
 
 ```sh
-dsh-pi --resume <session>
+dsh-pi                                 # original OMP interactive terminal
+dsh-pi -p 'Summarize this repository'    # one-shot answer on stdout
+git diff | dsh-pi -p                    # prompt from stdin
+dsh-pi --mode json 'Explain this module' # OMP newline-delimited events
+dsh-pi --resume <dsh-session-id>         # continue a DSH session
+dsh-pi legacy                           # previous in-tree interface
 ```
 
-## Terminal
+In the OMP terminal, `/dsh-session` shows the DSH session ID and
+`/dsh /pi status` or `/dsh /plan` calls DSH's slash commands. Use DSH profile
+configuration for providers, credentials and permissions; the OMP model
+selector is scoped to the bridge. OMP does not save a second conversation.
+Start `dsh-pi` again for a fresh session, or pass `--resume` with the DSH
+ID to continue one; `/dsh-session` also shows recent history on a resumed
+session. Running `dsh --profile dsh-pi` directly still uses the legacy row.
+Tool status, approval prompts and questions come from DSH. Text and reasoning are
+shown when DSH commits a model step, so discarded attempts never appear as
+part of the answer. Print and JSON mode cannot answer interactive prompts.
+
+## In-tree terminal (`dsh-pi legacy`)
 
 | Surface | What you get |
 | --- | --- |
@@ -71,7 +75,7 @@ The front door is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-## Commands
+## In-tree terminal commands
 
 | Command | Meaning |
 | --- | --- |
@@ -201,7 +205,7 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
 | `commands` | `true` | Load prompt commands. |
 
-The `tui` row accepts the terminal settings from
+The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](src/terminal/config.ts): `sessionId`, `welcome`,
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
@@ -219,10 +223,10 @@ through the DSH settings surface where one is mounted.
 
 ## Architecture
 
-The `dsh-pi` profile is `dsh-base` plus this bundle. The bundle patch creates
-the `main` agent, mounts the in-tree terminal and its prompt provider, adds
-`tool-ask-user` and the `dsh-pi` host row. Agent lifecycle, sessions,
-persistence, tools and the model-facing question tool stay in the host.
+The `dsh-pi` profile is `dsh-base` plus this bundle. By default `dsh-pi` runs
+OMP with a bundled extension; the extension runs the DSH profile with an
+overlay that replaces the in-tree terminal with a stdio bridge. The DSH
+agent, model, tools, policies, and durable session store are unchanged.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the row map and the
 package invariants.
@@ -247,6 +251,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 ```
 bin/dsh-pi             launcher and profile bootstrap
 cordis.patch.yml       bundle patch (agent, terminal, host row)
+omp/                   original OMP extension and host overlay
 src/                   host extension (persona, rules, memory, skills, /pi)
 src/terminal/          in-tree terminal front door
 prompts/               packaged persona
@@ -257,11 +262,10 @@ test/                  node:test suites
 
 ## 中文速览
 
-`dsh-pi` 是一个独立的 oh-my-pi 风格终端应用：自带渲染前端（对话记录、
-编辑器、工具卡片、`/model`、`/resume`、`ask_user_question` 面板），
-不安装、不修改、也不依赖任何其他终端渲染器。除了终端，它还提供 pi 工作风格、
-持久规则、跨会话记忆、内置技能、`ultrathink`/`chillax`/`orchestrate`/
-`workflowz`/`jevify` 魔法关键词、`/pi` 命令族、`pi_rule` 与 `pi_memory` 工具。
+`dsh-pi` 默认以原版 OMP 作为 DSH 的终端和命令行界面。模型、工具、权限和会话仍由
+DSH 管理。`dsh-pi -p '问题'` 单次输出，`dsh-pi --mode json '问题'` 输出原版 OMP 的
+JSON 事件。界面中 `/dsh-session` 查看 DSH 会话 ID，`/dsh /pi status` 调用 DSH 命令；
+`dsh-pi --resume <id>` 继续该会话。以下界面和命令适用于 `dsh-pi legacy`。
 
 编辑器里 Tab 会补全命令名、`/pi`/`/details`/`/goal`/`/plan` 等命令的参数、
 `@file` 和 `/skill:` 名称；`/help` 按来源分组列出命令，`/help <command>`
@@ -275,15 +279,15 @@ test/                  node:test suites
 `/model` 后按 Tab 可补全已注册的 `provider/model` 路由；`/find <text>`（或 `Ctrl+F`）
 搜索本次会话的提问、回复、工具调用和结果（可用 `--role` 限定角色），并在可滚动面板中查看命中片段；选中后进入该轮并高亮命中行。
 
-安装：
+先安装 [oh-my-pi](https://omp.sh)，确保 `omp` 在 `PATH` 中，再安装 DSH 和插件：
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
-首次启动会创建 `~/.dsh/profiles/dsh-pi`（`dsh-base` + 本包）并进入终端。
-`dsh-pi setup` 显式执行同样的步骤，`dsh-pi doctor` 检查安装状态。
+首次启动会创建 `~/.dsh/profiles/dsh-pi`（`dsh-base` + 本包）并进入原版 OMP。
+`dsh-pi setup` 显式创建配置，`dsh-pi doctor` 检查安装状态。
 
 ## License
 

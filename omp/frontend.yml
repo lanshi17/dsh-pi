@@ -1,0 +1,32 @@
+# OMP owns the UI only; DSH already runs policy, retries, and compaction.
+autoResume: false
+steeringMode: one-at-a-time
+followUpMode: one-at-a-time
+images:
+  autoResize: false
+startup:
+  setupWizard: false
+  showSplash: false
+  checkUpdate: false
+  changelogMode: hidden
+update:
+  auto: false
+advisor:
+  enabled: false
+compaction:
+  enabled: false
+goal:
+  enabled: false
+plan:
+  enabled: false
+  defaultOnStartup: false
+retry:
+  enabled: false
+  modelFallback: false
+providers:
+  cacheWarming: 'off'
+memory:
+  backend: 'off'
+mcp:
+  enableProjectConfig: false
+  evalNamespaces: false

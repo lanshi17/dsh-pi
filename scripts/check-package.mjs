@@ -15,6 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
   'lib/types/index.js',
+  'lib/types/omp-bridge.js',
   'lib/types/terminal/index.js',
   'lib/types/memory.js',
   'lib/types/memory-tool.js',
@@ -22,6 +23,10 @@ const REQUIRED = [
   'lib/types/agents-command.js',
   'lib/types/workflow-commands.js',
   'bin/dsh-pi',
+  'omp/dsh-extension.mjs',
+  'omp/dsh-transport.mjs',
+  'omp/frontend.yml',
+  'omp/host.patch.yml',
   'cordis.patch.yml',
   'dsh-plugin.json',
   'prompts/persona.md',

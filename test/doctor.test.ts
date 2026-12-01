@@ -29,5 +29,6 @@ test('doctor --json reports a broken environment as failed checks', t => {
   assert.equal(payload.ok, false)
   assert.equal(payload.profile, join(home, 'profiles', 'dsh-pi'))
   assert.ok(payload.checks.some(check => check.label === 'dsh' && check.level === 'FAIL'))
+  assert.ok(payload.checks.some(check => check.label === 'omp' && check.level === 'FAIL'))
   assert.ok(payload.checks.some(check => check.label === 'profile' && check.level === 'FAIL'))
 })

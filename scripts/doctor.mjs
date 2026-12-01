@@ -4,8 +4,8 @@
  * package.
  *
  * Prints one PASS/WARN/FAIL line per check and exits non-zero when a FAIL
- * makes the terminal unusable. It never writes: the profile is only read and
- * `dsh --version` is the only child process.
+ * makes the default terminal unusable. It never writes; it verifies the
+ * profile, shipped files, `dsh --version` and `omp --version`.
  *
  * Usage: node scripts/doctor.mjs [--json]
  */
@@ -65,6 +65,10 @@ if (dsh.error !== undefined || dsh.status !== 0) record('FAIL', 'dsh', 'not foun
 else if (!/^0\.2\./u.test(dshVersion)) record('WARN', 'dsh', `${dshVersion || 'unknown'} is outside the supported 0.2.x range`)
 else record('PASS', 'dsh', dshVersion)
 
+const omp = spawnSync(process.env.DSH_PI_OMP || 'omp', ['--version'], { encoding: 'utf8', timeout: 20_000 })
+if (omp.error !== undefined || omp.status !== 0) record('FAIL', 'omp', 'not found or not runnable; install oh-my-pi or use dsh-pi legacy')
+else record('PASS', 'omp', omp.stdout.trim())
+
 if (!existsSync(PROFILE)) {
   record('FAIL', 'profile', `missing at ${PROFILE}`)
   record('INFO', 'setup', 'run: dsh-pi setup')
@@ -102,6 +106,11 @@ const packageFiles = [
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
 ]
+const frontendFiles = ['omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/frontend.yml', 'omp/host.patch.yml']
+const missingFrontend = frontendFiles.filter(file => !existsSync(join(ROOT, file)))
+if (missingFrontend.length === 0) record('PASS', 'omp frontend', 'extension and configuration present')
+else record('FAIL', 'omp frontend', `missing ${missingFrontend.join(', ')}`)
+
 const missingFiles = packageFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFiles.length === 0) record('PASS', 'package files', `${String(packageFiles.length)} prompts/skills`)
 else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
@@ -109,7 +118,7 @@ else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 if (existsSync(join(ROOT, 'node_modules', '@earendil-works', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
 else record('FAIL', 'dependencies', 'missing node_modules; run: pnpm install')
 
-for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js']) {
+for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/omp-bridge.js']) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
   else record('FAIL', 'build', `missing ${entry}; run: pnpm build`)
 }
