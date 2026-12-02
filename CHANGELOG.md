@@ -290,6 +290,17 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   panel width before scrolling, so a long goal, title or snippet is readable
   instead of cut at the right edge.
 
+## [0.12.3] — 2026-12-02
+
+### Fixed
+
+- The default terminal's `/` menu shows commands you can run, including those
+  from your DSH profile. Run `/pi status` or `/plan` directly; Tab completes
+  the command without sending it. `/dsh /` still lists only DSH commands.
+- `/providers` shows whether the DeepSeek API key was configured at launch,
+  and `/login` explains what to do next without showing the key.
+- `/resume` points to the shell command for reopening a saved DSH session.
+
 ## [0.11.2] — 2026-11-30
 
 ### Fixed

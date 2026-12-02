@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "description": "The oh-my-pi terminal and CLI for DeepSeek Harness, as a DSH plugin.",
   "keywords": [
     "dsh",
