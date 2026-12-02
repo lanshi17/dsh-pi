@@ -54,6 +54,11 @@ dsh-pi --resume <dsh-session-id>         # continue a DSH session
 dsh-pi legacy                           # previous in-tree interface
 ```
 
+Type `/help` for the main commands. `/providers` (also `/model`) shows the
+active DSH model and registered providers without calling a model. Use
+`/login` for credentials. If the launcher reports an incompatible DSH version,
+install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
+
 In the OMP terminal, `/dsh-session` shows the DSH session ID and
 `/dsh /pi status` or `/dsh /plan` calls DSH's slash commands. `/dsh /login`
 is equivalent to `/login` for the DSH credential instructions. Use DSH profile

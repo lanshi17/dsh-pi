@@ -9,6 +9,15 @@ const LOGIN_WIDGET = 'dsh-bridge-login';
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
 const frontendCommands = new Set(['dsh', 'dsh-session', 'copy', 'hotkeys', 'changelog', 'queue', 'quit', 'exit']);
 const sessionCommands = new Set(['new', 'fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
+const providerCommand = /^\/(?:dsh\s+\/?)?(?:providers?|models?)\s*$/i;
+const helpText = 'dsh-pi commands: /providers (models), /login (credentials), /dsh-session (session ID), /dsh /pi status, /hotkeys, /quit.';
+
+function providerLines({ model, providers }) {
+  return [`Current DSH model: ${model ?? 'not selected'}`,
+    `Registered providers: ${providers?.join(', ') || 'none'}`,
+    'Change the model in `dsh web` → Models or in the DSH profile, then restart dsh-pi.',
+    'Use /login for credential setup.'];
+}
 
 function isBridge(model) {
   return model?.provider === PROVIDER && model.id === MODEL && model.api === PROVIDER;
@@ -35,6 +44,7 @@ function loginLines({ auth, model }) {
 
 function promptRequest(text, images) {
   if (isLoginCommand(text)) return { type: 'login' };
+  if (providerCommand.test(text)) return { type: 'providers' };
   const command = /^\/(dsh|dsh-session)(?:[\s:]([\s\S]*))?$/.exec(text);
   if (command) {
     if (images?.length) throw new Error('DSH commands do not accept attachments');
@@ -101,6 +111,8 @@ async function streamDsh(stream, model, transport, transportError, admission, op
       delta('text', describeSession(await transport.ready(signal)));
     } else if (request.type === 'login') {
       delta('text', loginLines(await transport.ready(signal)).join('\n'));
+    } else if (request.type === 'providers') {
+      delta('text', providerLines(await transport.ready(signal)).join('\n'));
     } else {
       // Only OMP's admission is used; don't forward its synthetic context, history or tools.
       await options?.onPayload?.(request, model, signal);
@@ -203,8 +215,7 @@ export default function dshExtension(pi) {
     admission = undefined;
     await transport?.close();
   };
-  // Native TUI quit can await the host's cleanup; notification-only shutdown is capped by OMP.
-  pi.on('session_before_shutdown', closeTransport);
+  // A before-shutdown hook can run even when OMP stays open. Close only on teardown.
   pi.on('session_shutdown', closeTransport);
   pi.on('before_agent_start', (event, ctx) => {
     admission = undefined;
@@ -239,11 +250,15 @@ export default function dshExtension(pi) {
   pi.on('session_before_compact', refuseSessionChange);
   pi.on('input', async (event, ctx) => {
     const text = event.text.trimStart();
-    if (ctx.hasUI && isLoginCommand(text)) {
+    if (ctx.hasUI && /^\/help\s*$/i.test(text)) {
+      ctx.ui.notify(helpText, 'info');
+      return { handled: true };
+    }
+    if (ctx.hasUI && (isLoginCommand(text) || providerCommand.test(text))) {
       try {
         const ready = await transport?.ready();
         if (!ready) throw transportError ?? new Error('DSH is unavailable.');
-        ctx.ui.setWidget(LOGIN_WIDGET, loginLines(ready));
+        ctx.ui.setWidget(LOGIN_WIDGET, isLoginCommand(text) ? loginLines(ready) : providerLines(ready));
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
       }
@@ -264,7 +279,7 @@ export default function dshExtension(pi) {
         refuseSessionChange(event, ctx);
         return { handled: true };
       }
-      ctx.ui.notify(`/${command} is not a dsh-pi frontend command. Use /dsh ${command} for a DSH command.`, 'warning');
+      ctx.ui.notify(`Unknown dsh-pi command /${command}. Type /help for available commands.`, 'warning');
       return { handled: true };
     }
     if ((command === 'dsh' || command === 'dsh-session') && event.images?.length) {

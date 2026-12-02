@@ -165,6 +165,7 @@ export class DshTransport {
     if (packet.type === 'ready') {
       if (this.#hello || typeof packet.sessionId !== 'string' || !packet.sessionId ||
           (packet.model !== undefined && typeof packet.model !== 'string') ||
+          (packet.providers !== undefined && (!Array.isArray(packet.providers) || packet.providers.some(id => typeof id !== 'string'))) ||
           (packet.auth !== undefined && (!packet.auth || typeof packet.auth.configured !== 'boolean' ||
             typeof packet.auth.reference !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(packet.auth.reference))) ||
           (packet.history !== undefined && (!Array.isArray(packet.history) || !packet.history.every(message =>

@@ -239,6 +239,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     send({
       type: 'ready', sessionId: agent.session.id,
       model: `${route.provider}/${route.model}`,
+      providers: ctx.get('llm')?.listProviders().map(provider => provider.id) ?? [],
       ...(auth === undefined ? {} : { auth }),
       ...(history === undefined ? {} : { history }),
     })

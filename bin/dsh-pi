@@ -385,8 +385,15 @@ function migrateLegacyProfile(dir, output) {
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
 function ensureProfile(output = process.stdout) {
   const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
-  if (dshVersion() === undefined) {
+  const version = dshVersion()
+  if (version === undefined) {
     process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
+    process.exit(1)
+  }
+  const compatible = /^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[\w.-]+)?$/u.exec(version)
+  if (!compatible || Number(compatible[1]) < 2 ||
+    (compatible[2] !== undefined && (Number(compatible[1]) !== 2 || Number(compatible[2]) < 5))) {
+    process.stderr.write(`dsh-pi: DSH ${version} is unsupported. Install a compatible host with npm install -g @deepseek-ai/dsh@0.2.2-rc.5, then check dsh --version.\n`)
     process.exit(1)
   }
   const dir = profileDir()

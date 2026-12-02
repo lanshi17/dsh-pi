@@ -54,7 +54,7 @@ function relaunch(request: object): { status: number | null; launches: string[];
     const done = join(dir, 'handoff-done')
     const fake = join(bin, 'dsh')
     writeFileSync(fake, `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '9.9.9\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'resume=%s cwd=%s\\n' "\${DSH_RESUME_SESSION:-none}" "$PWD" >> "$FAKE_LOG"
 if [ ! -f "$FAKE_DONE" ]; then

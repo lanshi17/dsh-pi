@@ -303,6 +303,9 @@ test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { ski
   const app = startOmp(home)
   try {
     await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/providers\r')
+    await app.waitFor(text => stripAnsi(text).includes('Current DSH model: fake/fake-model'))
+    assert.equal(seen.length, 0, '/providers does not call the model')
     app.write('/dsh-session\r')
     const started = await app.waitFor(text => /main-session-[\da-f-]{36}/u.test(stripAnsi(text)))
     const session = stripAnsi(started).match(/main-session-[\da-f-]{36}/u)?.[0]

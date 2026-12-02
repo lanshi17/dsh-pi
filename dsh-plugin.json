@@ -3,7 +3,7 @@
   "manifestVersion": "0.15",
   "id": "dsh-pi",
   "name": "dsh-pi",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "facets": {
     "host": {
       "entry": "lib/types/index.js",
