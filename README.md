@@ -13,7 +13,9 @@ in-tree interface remains available as `dsh-pi legacy`.
 
 Requirements: Node `^22.19 || >=24`, DSH `>=0.2.2-rc.5 <0.3.0`, `pnpm` for
 profile installation, and [OMP](https://omp.sh) on `PATH` (verified with
-OMP 19.4.0). `DSH_PI_OMP` and `DSH_PI_DSH` can point to other executables.
+OMP 19.4.0). See [npm](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
+for the latest release. `DSH_PI_OMP` and `DSH_PI_DSH` can point to other
+executables.
 
 ```sh
 npm install -g pnpm@11 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
@@ -24,11 +26,24 @@ The first launch creates `$DSH_HOME/profiles/dsh-pi` (`~/.dsh/profiles/dsh-pi`
 by default) from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` does
 this explicitly; `dsh-pi doctor` checks both runtimes and the profile.
 
-On first launch, if the default DeepSeek API route has no key, the OMP terminal
-shows setup instructions before you send a prompt. `/login` repeats the DSH
-instructions; it does not open OMP's account picker. Set `DEEPSEEK_API_KEY` in
-the launch environment, or run `dsh web` and save it on the **Models** page.
-Restart `dsh-pi` after setup. Do not paste credentials into the chat.
+Already installed? Upgrade the launcher and confirm the installed version:
+
+```sh
+npm install -g @deepseek-harness-pi/dsh-pi@latest
+dsh-pi --version
+```
+
+### Credentials
+
+Starting with `0.12.1`, if the selected DeepSeek API route has no key, the OMP
+terminal shows setup instructions before you send a prompt. Enter `/login`
+to view the DSH instructions instead of opening OMP's account picker. For the
+default route, set `DEEPSEEK_API_KEY` in the launch environment, or run `dsh web`
+and save the key on the **Models** page. If you configured a different
+credential reference for the route, use the variable named in the terminal.
+Restart `dsh-pi` after setup. Never paste credentials into the chat.
+
+## Use the OMP frontend
 
 ```sh
 dsh-pi                                 # original OMP interactive terminal
@@ -40,7 +55,8 @@ dsh-pi legacy                           # previous in-tree interface
 ```
 
 In the OMP terminal, `/dsh-session` shows the DSH session ID and
-`/dsh /pi status` or `/dsh /plan` calls DSH's slash commands. Use DSH profile
+`/dsh /pi status` or `/dsh /plan` calls DSH's slash commands. `/dsh /login`
+is equivalent to `/login` for the DSH credential instructions. Use DSH profile
 configuration for providers, credentials and permissions; the OMP model
 selector is scoped to the bridge. OMP does not save a second conversation.
 Start `dsh-pi` again for a fresh session, or pass `--resume` with the DSH
@@ -294,6 +310,12 @@ dsh-pi
 
 首次启动会创建 `~/.dsh/profiles/dsh-pi`（`dsh-base` + 本包）并进入原版 OMP。
 `dsh-pi setup` 显式创建配置，`dsh-pi doctor` 检查安装状态。
+
+已安装的用户可运行 `npm install -g @deepseek-harness-pi/dsh-pi@latest` 升级，并用
+`dsh-pi --version` 确认版本。自 `0.12.1` 起，当前 DeepSeek API 路由缺少密钥时，
+会在第一次提问前显示配置指引。`/login`（或 `/dsh /login`）可重新查看指引，
+不会打开 OMP 的账户选择器。默认路由可在启动环境中设置 `DEEPSEEK_API_KEY`，
+或运行 `dsh web` 后在 **Models** 页面保存密钥。配置后重启 `dsh-pi`，不要把密钥粘贴到聊天里。
 
 ## License
 
