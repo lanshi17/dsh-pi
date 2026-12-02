@@ -30,6 +30,7 @@ import type {
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
 import { mathToUnicode } from '../chat/math.ts'
+import { PLAN_MODE_LINE } from '../chat/plan-mode.ts'
 import { markdownSegments, renderMermaid } from '../chat/mermaid.ts'
 import { readLocalImage, splitImages } from '../chat/images.ts'
 import { displayInlineText, displayText } from './text.ts'
@@ -1022,6 +1023,28 @@ export class ContextCardComponent extends CachedCardComponent {
       ? body
       : preview(body, this.maxOutputLines, count => this.palette.dim(`… +${count} lines (Ctrl+O to expand)`))
     return [header, ...new Text(visibleBody.join('\n'), 0, 0).render(width)]
+  }
+}
+
+/** The plan-mode strip rendered above the prompt while the host holds plan mode. */
+export class PlanModeComponent implements Component {
+  private active = false
+
+  constructor(private readonly palette: Palette) {}
+
+  /**
+   * Show or hide the strip.
+   * @param active - whether the session's newest `plan/mode` event is active.
+   */
+  update(active: boolean): void {
+    this.active = active
+  }
+
+  invalidate(): void {}
+
+  render(width: number): string[] {
+    if (!this.active) return []
+    return [truncateToWidth(this.palette.warning(PLAN_MODE_LINE), width, '')]
   }
 }
 

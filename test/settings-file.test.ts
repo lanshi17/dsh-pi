@@ -30,7 +30,7 @@ test('reading tolerates a missing, corrupt or foreign file', () => {
     assert.deepEqual(readTuiSettings(file), {})
     writeFileSync(file, '{not json')
     assert.deepEqual(readTuiSettings(file), {})
-    writeFileSync(file, JSON.stringify({ fullscreen: 'yes', palette: 'solarized', showReasoning: false, nope: 1 }))
+    writeFileSync(file, JSON.stringify({ fullscreen: 'yes', palette: 'monokai', showReasoning: false, nope: 1 }))
     assert.deepEqual(readTuiSettings(file), { showReasoning: false })
   } finally {
     rmSync(dir, { recursive: true, force: true })

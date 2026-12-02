@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import {
   CombinedAutocompleteProvider,
@@ -17,6 +18,7 @@ import {
   Text,
   TUI,
   ProcessTerminal,
+  getCapabilities,
   matchesKey,
   visibleWidth,
   type Component,
@@ -30,7 +32,7 @@ import { pluginVersion } from '../version.js'
 import { closestMatches, joinChoices } from '../suggest.js'
 import { PI_COMPLETION_HINT } from '../pi-grammar.js'
 import { matchesConfiguredIdentity } from './identity.ts'
-import { openPiHub, openPiStats, openRowsPanel, type PanelRow } from './pi.ts'
+import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
 import {
   assembleContextFor,
   type Agent,
@@ -40,7 +42,7 @@ import {
 } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
-import type {} from '@deepseek-ai/dsh-token-meter'
+import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
@@ -79,7 +81,7 @@ import type {
   TuiTheme,
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
-import { brandText, createPalette, markdownTheme, renderPalette, selectTheme, type PaletteFlavor } from './components/theme.ts'
+import { accentOverride, brandText, createPalette, markdownTheme, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
 import { contentText, parseArguments } from './components/content.ts'
 import {
   cacheHitRate,
@@ -116,6 +118,7 @@ import {
   matchesToolCardFilter,
   validateToolCardQuery,
   type ToolCardFilter,
+  PlanModeComponent,
   TodoComponent,
   UserMessageComponent,
 } from './components/transcript.ts'
@@ -140,7 +143,7 @@ import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
 import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
-import { assistantAnswerAt, assistantAnswerText, codeExtension, codeLanguages, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
+import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
 import { parseCopyRequest } from './chat/copy-request.ts'
 import { subagentTargetCompletions } from './chat/agent-completions.ts'
 import { statusPanelRows, type StatusField } from './chat/status.ts'
@@ -189,7 +192,38 @@ import { checkpointSessionCache } from './chat/checkpoint.ts'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
-import { credentialRows, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows } from './chat/host-views.ts'
+import { contextRows, contextTitle } from './chat/context.ts'
+import { createGitRunner, GitError, gitViewRows, parseGitRequest } from './chat/git.ts'
+import { addWorktree, defaultWorktreeBranch, isValidWorktreeBranch, listWorktrees, removeWorktree, repositoryRoot, resolveWorktreeTarget, worktreePathFor, worktreeRows, worktreesHome } from './chat/worktree.ts'
+import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
+import { createUrlOpener, lastSessionLink } from './chat/links.ts'
+import { createLocalFile, editorCommandFromEnv, listLocalFiles, localRoot, resolveLocalTarget, runEditor } from './chat/local-file.ts'
+import { withSuspendedUi } from './chat/suspend.ts'
+import { askSideQuestion, recentConversation, SIDE_QUESTION_TIMEOUT_MS } from './chat/side-question.ts'
+import { retryablePrompt } from './chat/retry.ts'
+import { planModeActive } from './chat/plan-mode.ts'
+import { setupRows } from './chat/setup.ts'
+import { resolveMoveTarget } from './chat/move.ts'
+import { BackgroundJobs } from './chat/background.ts'
+import { costBreakdown, costReport, readPricing } from './chat/cost.ts'
+import { parseProviderAdd, parseProviderRemove, providerSettingsValue } from './chat/provider-add.ts'
+import { balanceRows, teamRows, type AccountStateLike, type WalletLike } from './chat/team-account.ts'
+import { CollabServer, isCollabEnabled } from '../collab.js'
+import { parseJoinUrl, probeViewer } from './chat/join.ts'
+import { marketSearchRows } from './chat/market-search.ts'
+import { commitChanges, draftCommitMessage, parseCommitRequest } from './chat/commit.ts'
+import { latestTodos, todoRows } from './chat/todo.ts'
+import { readChangelog, type ChangelogView } from './chat/changelog.ts'
+import { hotkeyRows } from './chat/hotkeys.ts'
+import { computeStats, statsRows } from './chat/stats.ts'
+import { ScreenRecorder } from './chat/recorder.ts'
+import { startStatsDashboard, type StatsDashboard } from './chat/stats-server.ts'
+import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
+import { hooksStatus, hooksStatusText, trustHooks, untrustHooks } from '../hooks.js'
+import { customToolsStatus, customToolsStatusText, reloadCustomTools, trustCustomTools, untrustCustomTools } from '../custom-tools.js'
+import { createScannerRunner, isSecurityEnabled, listScans, planLines, readScan, readSecurityConfig, runScanner, saveScan, scanPlan, scanRows, type Finding } from '../security.js'
+import { createProfileCommandRunner, marketplaceRows, parseMarketplaceRequest, profileCommand, profileCommandReport, profilePackagePath, readProfilePackages } from './chat/marketplace.ts'
+import { credentialRows, directoryLines, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
 import { createResumeController } from './chat/resume.ts'
 import {
@@ -428,6 +462,8 @@ export function createTuiChat(
   })
   editor.hintPrefix = initialInputPrompt
   const todo = new TodoComponent(palette)
+  const planModeStrip = new PlanModeComponent(palette)
+  let planActive = false
   const compactionStatusLine = new Text('', 0, 0)
   let showReasoning = resolved.showReasoning
   // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden drops
@@ -662,6 +698,7 @@ const WHEEL_LINES = 3
   ui.addChild(splitTranscript)
   ui.addChild(scrollIndicator)
   ui.addChild(new Spacer(1))
+  todoContainer.addChild(planModeStrip)
   todoContainer.addChild(todo)
   ui.addChild(todoContainer)
   ui.addChild(compactionStatusLine)
@@ -785,6 +822,17 @@ const WHEEL_LINES = 3
 
   // `/pi hub` and `/pi stats` are host-row commands; the row emits and the
   // terminal renders, so the panels stay in the terminal's modal queue.
+  /** Command names this terminal owns; `/help` groups them under Terminal. */
+  const ownedCommands = new Set<string>()
+
+  /** Active `/record` session; the terminal write below tees into it. */
+  let recorder: ScreenRecorder | undefined
+  const terminalWrite = runtime.terminal.write.bind(runtime.terminal)
+  runtime.terminal.write = (data: string): void => {
+    recorder?.write(data)
+    terminalWrite(data)
+  }
+
   const piPanelDeps = {
     ctx,
     agent,
@@ -797,6 +845,9 @@ const WHEEL_LINES = 3
     isDisposed,
     requestRender,
   }
+  const gitRunner = createGitRunner()
+  const openUrl = createUrlOpener()
+  const profileRunner = createProfileCommandRunner()
   const disposePiPanels = [
     ctx.on('dsh-pi/open-hub', () => {
       void openPiHub(piPanelDeps).catch((error: unknown) => {
@@ -1030,6 +1081,14 @@ const WHEEL_LINES = 3
       addHistory: boolean
     },
   ): void => {
+    // `plan/mode` belongs to the host plan-mode plugin, which this package does
+    // not import: read the log event structurally so a deployment without the
+    // plugin simply never sees one.
+    if ((event.type as string) === 'plan/mode') {
+      planActive = (event as { readonly data?: { readonly active?: unknown } }).data?.active === true
+      planModeStrip.update(planActive)
+      return
+    }
     switch (event.type) {
       case 'user/message': {
         // Injected context (plugin/goal source) renders as a dim context card,
@@ -1165,16 +1224,16 @@ const WHEEL_LINES = 3
               : 'Turn cancelled.', 'warning')
             break
           case 'max-tokens':
-            appendNotice('The model reached its output-token limit.', 'warning')
+            appendNotice(messages().notices.turnLimit, 'warning')
             break
           case 'blocked':
-            appendNotice('The turn was blocked before a step started.', 'warning')
+            appendNotice(messages().notices.turnBlocked, 'warning')
             break
           case 'interrupted':
-            appendNotice('The previous process ended during this turn.', 'warning')
+            appendNotice(messages().notices.turnInterrupted, 'warning')
             break
           case 'forked':
-            appendNotice('The turn was closed at the fork boundary.', 'warning')
+            appendNotice(messages().notices.turnForkBoundary, 'warning')
             break
           default:
             // TurnEndReasonMap is merge-extensible: a plugin-added outcome
@@ -1242,6 +1301,10 @@ const WHEEL_LINES = 3
       pendingSteering.add(pending.id)
       renderSteering(pending)
     }
+    // Plan mode is durable state, not transcript content: a `/clear` marker
+    // must not hide the strip, so read the full log rather than the replay.
+    planActive = planModeActive(agent.session.snapshotEvents())
+    planModeStrip.update(planActive)
     requestRender()
   }
 
@@ -1396,7 +1459,7 @@ const WHEEL_LINES = 3
   const requestExit = (): void => {
     if (agent.status === 'running') {
       agent.cancel({ kind: 'user' })
-      appendNotice('Cancelling the active turn before exit…', 'warning')
+      appendNotice(messages().notices.cancellingExit, 'warning')
       void agent.whenIdle().then(() => shutdown(true))
       return
     }
@@ -1552,7 +1615,7 @@ const WHEEL_LINES = 3
         if (matches.length > 0) {
           chat.addChild(new Spacer(1))
           chat.addChild(new Text(palette.dim(`Commands matching "${displayInlineText(name)}"`), 0, 0))
-          chat.addChild(new CommandHelpComponent(groupCommands(matches, { skills: false }), palette))
+          chat.addChild(new CommandHelpComponent(groupCommands(matches, { skills: false, owned: ownedCommands }), palette))
           chat.addChild(new Spacer(1))
           chat.addChild(new Text(palette.dim('Type /help to list every command.'), 0, 0))
           requestRender()
@@ -1582,7 +1645,7 @@ const WHEEL_LINES = 3
     }
     chat.addChild(new Spacer(1))
     chat.addChild(new CommandHelpComponent(
-      groupCommands(commands, { skills: skills !== undefined }),
+      groupCommands(commands, { skills: skills !== undefined, owned: ownedCommands }),
       palette,
     ))
     chat.addChild(new Spacer(1))
@@ -1634,7 +1697,7 @@ const WHEEL_LINES = 3
           controller.close()
           if (match === undefined) return
           if (match.turn === undefined) {
-            appendNotice('This match predates the first recorded turn.')
+            appendNotice(messages().notices.findPredates)
             return
           }
           if (!viewTurn(match.turn)) {
@@ -1688,7 +1751,7 @@ const WHEEL_LINES = 3
     viewStatus.setText('')
     clearedThroughSeq = lastSeq(agent.session.snapshotEvents())
     rebuildTranscriptPreservingStream(false)
-    appendNotice('Transcript cleared. Session history is unchanged; /find still searches it.')
+    appendNotice(messages().notices.transcriptCleared)
   }
 
   const runScroll = (rawInput: string): CommandResult => {
@@ -1696,7 +1759,7 @@ const WHEEL_LINES = 3
     const usage = 'Usage: /scroll [top|bottom|up [n]|down [n]]'
     if (verb === '' || verb === 'bottom') {
       scrollTranscriptTo('bottom')
-      appendNotice('Transcript at bottom.')
+      appendNotice(messages().notices.transcriptBottom)
       return { kind: 'success' }
     }
     if (verb === 'top') {
@@ -1946,7 +2009,7 @@ const WHEEL_LINES = 3
         void clearPromptHistory(promptHistoryFile)
         appendNotice(`Cleared prompt history (${String(count)} persisted entries).`)
       },
-      () => appendNotice('Clear cancelled.'),
+      () => appendNotice(messages().notices.clearCancelled),
       'clear',
     )
     return { kind: 'success' }
@@ -1966,7 +2029,7 @@ const WHEEL_LINES = 3
       }
       try {
         runtime.terminal.write(osc52Sequence(selected.block.body))
-        appendNotice(`Copied ${selected.label} code block via OSC 52 (the terminal must support clipboard writes).`)
+        appendNotice(messages().notices.copiedCode(selected.label))
         return { kind: 'success' }
       } catch (error: unknown) {
         return { kind: 'error', text: `Could not copy the code block: ${errorChain(error)}` }
@@ -1981,11 +2044,120 @@ const WHEEL_LINES = 3
     }
     try {
       runtime.terminal.write(osc52Sequence(text))
-      appendNotice(`Copied assistant reply #${String(request.position)} via OSC 52 (the terminal must support clipboard writes).`)
+      appendNotice(messages().notices.copiedReply(request.position))
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not copy the reply: ${errorChain(error)}` }
     }
+  }
+
+  /** `/open`: hand the session's newest web link to the user's browser. */
+  const runOpen = async (rawInput: string): Promise<CommandResult> => {
+    const argument = rawInput.trim().toLowerCase()
+    if (argument !== '' && argument !== 'link' && argument !== 'url') {
+      return { kind: 'error', text: 'Usage: /open [link|url]' }
+    }
+    const link = lastSessionLink(agent.session.snapshotEvents())
+    if (link === undefined) return { kind: 'error', text: messages().notices.openNoLink }
+    try {
+      await openUrl(link)
+      return { kind: 'success', text: messages().notices.openOpening(link) }
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Could not open ${link}: ${errorChain(error)}` }
+    }
+  }
+
+  /** `/local`: open one `.dsh-pi` markdown file in the user's editor. */
+  const editLocalFile = async (name: string): Promise<void> => {
+    const resolved = resolveLocalTarget(localRoot(cwd), name)
+    if ('error' in resolved) {
+      appendNotice(resolved.error, 'error')
+      return
+    }
+    const editorCommand = editorCommandFromEnv(process.env)
+    if (editorCommand === undefined) {
+      appendNotice(messages().notices.localNoEditor, 'warning')
+      return
+    }
+    try {
+      createLocalFile(resolved.target.path)
+    } catch (error: unknown) {
+      appendNotice(`Could not create ${resolved.target.name}: ${errorChain(error)}`, 'error')
+      return
+    }
+    let outcome: { readonly status: number | null, readonly error?: string }
+    try {
+      outcome = await withSuspendedUi({
+        drain: () => runtime.terminal.drainInput(100, 20),
+        stop: () => { ui.stop() },
+        leave: () => { screen.leave() },
+        enter: () => { screen.enter() },
+        start: () => { ui.start() },
+        renderFull: () => { ui.requestRender(true) },
+        focus: () => { ui.setFocus(editor) },
+        isDisposed,
+      }, () => runEditor(editorCommand, resolved.target.path))
+    } catch (error: unknown) {
+      appendNotice(`Could not open ${resolved.target.name}: ${errorChain(error)}`, 'error')
+      return
+    }
+    if (outcome.error !== undefined) {
+      appendNotice(`Could not run ${editorCommand.command}: ${outcome.error}`, 'error')
+      return
+    }
+    if (outcome.status !== null && outcome.status !== 0) {
+      appendNotice(`${editorCommand.command} exited with code ${String(outcome.status)}; ${resolved.target.name} keeps whatever it saved.`, 'warning')
+      return
+    }
+    appendNotice(messages().notices.localEdited(resolved.target.name))
+  }
+
+  /** `/local`: pick or name a `.dsh-pi` markdown file to edit. */
+  const runLocal = async (rawInput: string): Promise<CommandResult> => {
+    if (agent.status !== 'idle') {
+      return { kind: 'error', text: `Wait for the current turn to finish before editing (status: ${agent.status}).` }
+    }
+    const name = rawInput.trim()
+    if (name !== '') {
+      await editLocalFile(name)
+      return { kind: 'success' }
+    }
+    const files = listLocalFiles(localRoot(cwd))
+    if (files.length === 0) {
+      return { kind: 'error', text: 'No Markdown files under .dsh-pi yet; /local <name> creates one.' }
+    }
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), {
+      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
+    }, {
+      actionLabel: 'edit',
+      activate: controller => {
+        const chosen = files[controller.index]
+        controller.close()
+        if (chosen !== undefined) void editLocalFile(chosen)
+      },
+    })
+    return { kind: 'success' }
+  }
+
+  /** `/dump`: copy the whole transcript as Markdown through OSC 52. */
+  const runDump = (): CommandResult => {
+    const snapshot = agent.session.snapshotEvents()
+    if (snapshot.length === 0) return { kind: 'error', text: 'Nothing to dump: this session has no events yet.' }
+    const body = renderSessionMarkdown(snapshot, {
+      sessionId: String(agent.session.id),
+      title: sessionTitle ?? '',
+      cwd,
+      createdAt: agent.session.header.createdAt,
+      exportedAt: now(),
+    })
+    const facts = clipboardFacts(body)
+    try {
+      runtime.terminal.write(osc52Sequence(body))
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Could not copy the transcript: ${errorChain(error)}` }
+    }
+    appendNotice(messages().notices.dumpCopied(facts.lines, facts.bytes, facts.truncated ? MAX_CLIPBOARD_CHARS : undefined))
+    return { kind: 'success' }
   }
 
   const runSave = (rawInput: string): CommandResult => {
@@ -2057,7 +2229,7 @@ const WHEEL_LINES = 3
               appendNotice(result.text, 'error')
             }
           },
-          () => appendNotice('Save cancelled.'),
+          () => appendNotice(messages().notices.saveCancelled),
         )
         return { kind: 'success' }
       }
@@ -2082,20 +2254,20 @@ const WHEEL_LINES = 3
             : renderSessionMarkdown(events, meta)
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, body, 'utf8')
-      const verb = request.path !== '' && existed && request.force === true ? 'Overwrote' : 'Saved'
+      const verb = request.path !== '' && existed && request.force === true ? messages().notices.saveVerbOverwrote : messages().notices.saveVerbSaved
       if (request.code === true && codeBlock !== undefined) {
         const language = normalizeLanguage(codeBlock.language) || 'txt'
-        appendNotice(`${verb} ${selectedCode?.label ?? 'last'} code block (${language}) to ${displayText(target)} (${String(Buffer.byteLength(body, 'utf8'))} bytes).`)
+        appendNotice(messages().notices.saveCode(verb, selectedCode?.label ?? messages().notices.saveLast, language, displayText(target), Buffer.byteLength(body, 'utf8')))
         return { kind: 'success' }
       }
-      const scopeLabel = range === undefined ? 'session' : `turn ${String(range.turn)}`
+      const scopeLabel = range === undefined ? messages().notices.saveScopeSession : messages().notices.saveScopeTurn(range.turn)
       const formatLabel = format === 'jsonl' ? ' (JSONL)' : format === 'json' ? ' (JSON)' : ''
-      appendNotice(`${verb} ${scopeLabel}${formatLabel}: ${String(events.length)} events to ${displayText(target)} (${String(Buffer.byteLength(body, 'utf8'))} bytes).`)
+      appendNotice(messages().notices.saveSession(verb, scopeLabel, formatLabel, events.length, displayText(target), Buffer.byteLength(body, 'utf8')))
       return { kind: 'success' }
     } catch (error: unknown) {
       return {
         kind: 'error',
-        text: `Could not save ${request.code === true ? 'the code block' : 'the transcript'}: ${errorChain(error)}`,
+        text: messages().notices.saveError(request.code === true ? messages().notices.saveWhatCode : messages().notices.saveWhatTranscript, errorChain(error)),
       }
     }
   }
@@ -2123,6 +2295,23 @@ const WHEEL_LINES = 3
     }
   }
 
+  /** `/pin` and `/unpin`: keep a session at the top of the `/resume` list. */
+  const runPin = (rawInput: string, mode: 'pin' | 'unpin'): CommandResult => {
+    const argument = rawInput.trim()
+    const target = argument === '' ? String(agent.session.id) : argument
+    if (!isPinnableId(target)) return { kind: 'error', text: `Usage: /${mode} [session id]` }
+    const label = shortSession(target)
+    try {
+      const changed = mode === 'pin' ? pinSession(pinsFilePath(), target) : unpinSession(pinsFilePath(), target)
+      const text = mode === 'pin'
+        ? changed ? `Pinned ${label} to the top of /resume.` : `${label} is already pinned.`
+        : changed ? `Unpinned ${label}.` : `${label} is not pinned.`
+      return { kind: 'success', text }
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Could not update session pins: ${errorChain(error)}` }
+    }
+  }
+
   /** `/rename`: the same pinning as `/title`, with its own usage hint. */
   const runRename = (rawInput: string): CommandResult => {
     if (rawInput.trim() === '') {
@@ -2133,13 +2322,14 @@ const WHEEL_LINES = 3
   }
 
   /** `/fork`: copy the whole conversation into a new session and switch to it. */
-  const runFork = (): CommandResult => {
+  const runFork = (rawInput: string): CommandResult => {
     if (runtime.forkSession === undefined) return { kind: 'error', text: 'Forking is unavailable in this host.' }
     if (agent.status !== 'idle') {
-      appendNotice('Fork requires the current turn to finish or be cancelled first.', 'warning')
+      appendNotice(messages().notices.forkBusy, 'warning')
       return { kind: 'success' }
     }
-    void runtime.forkSession({ title: `Fork: ${sessionTitle ?? 'session'}` }).catch((error: unknown) => {
+    const title = rawInput.trim() === '' ? `Fork: ${sessionTitle ?? 'session'}` : rawInput.trim()
+    void runtime.forkSession({ title }).catch((error: unknown) => {
       if (!disposed) appendNotice(`Fork failed: ${errorChain(error)}`, 'error')
     })
     return { kind: 'success' }
@@ -2149,7 +2339,7 @@ const WHEEL_LINES = 3
   const runRewind = (rawInput: string): CommandResult => {
     if (runtime.forkSession === undefined) return { kind: 'error', text: 'Rewinding is unavailable in this host.' }
     if (agent.status !== 'idle') {
-      appendNotice('Rewind requires the current turn to finish or be cancelled first.', 'warning')
+      appendNotice(messages().notices.rewindBusy, 'warning')
       return { kind: 'success' }
     }
     const argument = rawInput.trim()
@@ -2159,7 +2349,7 @@ const WHEEL_LINES = 3
         ? [{ text: 'No turns to rewind to.', tone: 'dim', selectable: false }]
         : choices.map(choice => ({ text: `turn ${choice.turn} · ${choice.snippet}`, selectable: false }))
       rows.push({ text: 'Rewind with /rewind <turn>; the current session stays intact.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ Rewind · ${choices.length} turns`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('rewind')} · ${String(choices.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     }
     const turn = Number(argument)
@@ -2192,7 +2382,7 @@ const WHEEL_LINES = 3
         if (title !== undefined) titles.set(String(result.sessionId), title)
       }
       const rows = familyRows(entries, titles, clockLabel)
-      openRowsPanel(piPanelDeps, `⬢ Session tree · ${entries.length} related`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionTree')} · ${String(entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the session tree: ${errorChain(error)}` }
@@ -2216,6 +2406,890 @@ const WHEEL_LINES = 3
     }
   }
 
+  /** `/context`: window occupancy, surface composition and the heaviest messages. */
+  const showContext = (): CommandResult => {
+    let measurement: TokenMeasurement
+    try {
+      measurement = ctx.tokenMeter.measure(agent.session)
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Could not measure the context: ${errorChain(error)}` }
+    }
+    const selection = currentSelection()
+    const window = modelController.contextWindow()
+    const report = {
+      measurement,
+      events: agent.session.snapshotEvents(),
+      ...window === undefined ? {} : { window },
+      tokens: sessionTokens(agent.session),
+      model: selection === undefined ? 'unset' : displayText(targetLabel(selection)),
+      effort: selection?.reasoningEffort === undefined ? 'default' : displayText(selection.reasoningEffort),
+    }
+    openRowsPanel(piPanelDeps, contextTitle(report), contextRows(report), {
+      anchor: 'center', width: '88%', minWidth: 56, maxHeight: '90%', margin: 1,
+    })
+    return { kind: 'success' }
+  }
+
+  /** `/git`: read-only status, diff or log for this session's repository. */
+  const runGitView = async (rawInput: string): Promise<CommandResult> => {
+    const parsed = parseGitRequest(rawInput)
+    if ('error' in parsed) return { kind: 'error', text: parsed.error }
+    try {
+      const view = await gitViewRows(gitRunner, cwd, parsed.request)
+      openRowsPanel(piPanelDeps, view.title, view.rows, {
+        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
+      })
+      return { kind: 'success' }
+    } catch (error: unknown) {
+      return {
+        kind: 'error',
+        text: error instanceof GitError ? error.message : `Could not read the repository: ${errorChain(error)}`,
+      }
+    }
+  }
+
+  /** `/btw`: one side question on the current route, outside the transcript. */
+  const runBtw = async (rawInput: string): Promise<CommandResult> => {
+    const question = rawInput.trim()
+    if (question === '') return { kind: 'error', text: 'Usage: /btw <question>' }
+    const selection = currentSelection()
+    if (selection === undefined) return { kind: 'error', text: 'No model route is selected for this session.' }
+    const model = displayText(selection.model)
+    appendNotice(`btw: asking ${model}…`)
+    try {
+      const answer = await askSideQuestion(ctx.llm, {
+        provider: selection.provider,
+        model: selection.model,
+        ...selection.reasoningEffort === undefined ? {} : { reasoningEffort: selection.reasoningEffort },
+      }, question, {
+        conversation: recentConversation(agent.session.snapshotEvents()),
+        signal: AbortSignal.timeout(SIDE_QUESTION_TIMEOUT_MS),
+      })
+      if (disposed) return { kind: 'success' }
+      if (answer.text === '') return { kind: 'error', text: 'The side question returned no text.' }
+      const rows: PanelRow[] = answer.text.split('\n').map(line => ({ text: line, selectable: false }))
+      if (answer.usage !== undefined) {
+        rows.push(
+          { text: '', selectable: false },
+          {
+            text: `tokens  input ${String(answer.usage.inputTokens)} · output ${String(answer.usage.outputTokens)}`,
+            tone: 'dim',
+            selectable: false,
+          },
+        )
+      }
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${model}`, rows, {
+        anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
+      })
+      return { kind: 'success' }
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Side question failed: ${errorChain(error)}` }
+    }
+  }
+
+  /** `/retry`: queue the prompt that started the last failed turn. */
+  const runRetry = (): CommandResult => {
+    if (agent.status !== 'idle') {
+      return { kind: 'error', text: `Wait for the current turn to finish before retrying (status: ${agent.status}).` }
+    }
+    const lookup = retryablePrompt(agent.session.snapshotEvents())
+    if (lookup.kind === 'refused') return { kind: 'error', text: lookup.reason }
+    deliver(lookup.prompt)
+    appendNotice(`Re-queued the prompt from turn ${String(lookup.turn)}.`)
+    return { kind: 'success' }
+  }
+
+  /** `/wt`: create, list, switch or remove managed git worktrees. */
+  const runWorktree = async (rawInput: string): Promise<CommandResult> => {
+    const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
+    const verb = (tokens[0] ?? '').toLowerCase()
+    const rest = tokens.slice(1).join(' ')
+    const newSessionDeps = {
+      ctx,
+      agent,
+      runtime,
+      resolved,
+      palette,
+      overlayManager,
+      requestRender,
+      isDisposed,
+      appendNotice,
+      ui,
+      editor,
+      screen,
+    }
+    const switchTo = async (path: string): Promise<void> => {
+      await startNewSession(newSessionDeps, { cwd: path })
+    }
+    try {
+      if (verb === '' || verb === 'list') {
+        const entries = await listWorktrees(gitRunner, cwd)
+        if (entries.length === 0) return { kind: 'error', text: 'git reported no worktrees for this repository.' }
+        openRowsPanel(piPanelDeps, `⬢ ${panelName('worktrees')} · ${String(entries.length)}`, worktreeRows(entries, cwd), {
+          anchor: 'center', width: '88%', minWidth: 56, maxHeight: '80%', margin: 1,
+        }, {
+          actionLabel: 'open',
+          activate: controller => {
+            const entry = entries[controller.index]
+            controller.close()
+            if (entry === undefined) return
+            if (entry.path === cwd) {
+              appendNotice(messages().notices.alreadyInWorktree)
+              return
+            }
+            void switchTo(entry.path)
+          },
+        })
+        return { kind: 'success' }
+      }
+      if (verb === 'add') {
+        if (agent.status !== 'idle') {
+          return { kind: 'error', text: `Worktree creation requires an idle agent (status: ${agent.status}).` }
+        }
+        const branch = rest.trim() === '' ? defaultWorktreeBranch() : rest.trim()
+        if (!isValidWorktreeBranch(branch)) return { kind: 'error', text: `Invalid branch name "${branch}".` }
+        const root = await repositoryRoot(gitRunner, cwd)
+        const path = worktreePathFor(worktreesHome(), root, branch)
+        await addWorktree(gitRunner, cwd, branch, path)
+        appendNotice(`Created worktree ${path} on ${branch}.`)
+        await switchTo(path)
+        return { kind: 'success' }
+      }
+      if (verb === 'switch' || verb === 'open') {
+        if (rest.trim() === '') return { kind: 'error', text: 'Usage: /wt switch <path|branch>' }
+        const entries = await listWorktrees(gitRunner, cwd)
+        const entry = resolveWorktreeTarget(entries, rest)
+        if (entry === undefined) return { kind: 'error', text: `No worktree matches "${rest}".` }
+        if (entry.path === cwd) return { kind: 'success', text: messages().notices.alreadyInWorktree }
+        await switchTo(entry.path)
+        return { kind: 'success' }
+      }
+      if (verb === 'remove' || verb === 'rm') {
+        if (rest.trim() === '') return { kind: 'error', text: 'Usage: /wt remove <path|branch>' }
+        const entries = await listWorktrees(gitRunner, cwd)
+        const entry = resolveWorktreeTarget(entries, rest)
+        if (entry === undefined) return { kind: 'error', text: `No worktree matches "${rest}".` }
+        if (entry.path === cwd) return { kind: 'error', text: 'Cannot remove the worktree this session runs in.' }
+        openConfirm('Remove this worktree?', entry.path, () => {
+          void (async () => {
+            try {
+              await removeWorktree(gitRunner, cwd, entry.path)
+              appendNotice(`Removed worktree ${entry.path}.`)
+            } catch (error: unknown) {
+              appendNotice(error instanceof GitError ? error.message : `Could not remove the worktree: ${errorChain(error)}`, 'error')
+            }
+          })()
+        }, () => appendNotice(messages().notices.worktreeRemovalCancelled))
+        return { kind: 'success' }
+      }
+    } catch (error: unknown) {
+      return {
+        kind: 'error',
+        text: error instanceof GitError ? error.message : `Worktree command failed: ${errorChain(error)}`,
+      }
+    }
+    const suggestions = closestMatches(verb, ['list', 'add', 'switch', 'remove'])
+    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+    return { kind: 'error', text: `Unknown /wt subcommand "${verb}".${hint} Usage: /wt [list|add [branch]|switch <target>|remove <target>]` }
+  }
+
+  /** `/setup`: readiness checklist for this session. */
+  const runSetup = async (): Promise<CommandResult> => {
+    const selection = currentSelection()
+    const sandboxRead = readSandbox()
+    const editor = editorCommandFromEnv(process.env)
+    const capabilities = getCapabilities()
+    let skillsCount: number | undefined
+    if (skills !== undefined) {
+      try {
+        const rows = await skills.list({ cwd, signal: new AbortController().signal, scope: agent })
+        skillsCount = rows.length
+      } catch (error: unknown) {
+        ctx.logger.warn(`ui-tui: setup skill count failed: ${errorChain(error)}`)
+      }
+    }
+    let commandsCount: number | undefined
+    try {
+      commandsCount = ctx.commands.list(agent).length
+    } catch {
+      commandsCount = undefined
+    }
+    openRowsPanel(piPanelDeps, `⬢ ${messages().setup.title}`, setupRows({
+      version: pluginVersion(),
+      providers: ctx.llm.listProviders().map(provider => provider.id),
+      ...selection === undefined ? {} : {
+        model: {
+          provider: selection.provider,
+          model: selection.model,
+          ...selection.reasoningEffort === undefined ? {} : { effort: String(selection.reasoningEffort) },
+        },
+      },
+      workspace: cwd,
+      ...branch === undefined ? {} : { branch },
+      ...sandboxRead.kind === 'mounted'
+        ? { sandbox: { mode: sandboxRead.scope.mode, root: sandboxRead.scope.root, extras: sandboxRead.scope.extras } }
+        : {},
+      ...editor === undefined ? {} : { editor: { command: editor.command, args: editor.args } },
+      terminal: {
+        images: capabilities.images ?? 'none',
+        trueColor: capabilities.trueColor,
+        hyperlinks: capabilities.hyperlinks,
+      },
+      ...commandsCount === undefined ? {} : { commands: commandsCount },
+      ...skillsCount === undefined ? {} : { skills: skillsCount },
+      sessionStore: sessionQueryService() !== undefined,
+      planMode: planActive,
+    }), { anchor: 'center', width: '86%', minWidth: 56, maxHeight: '90%', margin: 1 })
+    return { kind: 'success' }
+  }
+
+  /** `/hooks`: status, trust and revocation for `.dsh-pi/hooks.json`. */
+  const runHooks = (rawInput: string): CommandResult => {
+    const verb = rawInput.trim().toLowerCase()
+    if (verb === '' || verb === 'status') {
+      return { kind: 'success', text: hooksStatusText(hooksStatus(cwd)) }
+    }
+    if (verb === 'trust') {
+      try {
+        const result = trustHooks(cwd)
+        const parts = [
+          result.trusted.length === 0 ? 'No hooks file to trust.' : `Trusted ${result.trusted.join(', ')}.`,
+          ...result.missing.length === 0 ? [] : [`Missing: ${result.missing.join(', ')}.`],
+          'Editing a hooks file requires trusting it again.',
+        ]
+        return { kind: 'success', text: parts.join(' ') }
+      } catch (error: unknown) {
+        return { kind: 'error', text: `Could not record hook trust: ${errorChain(error)}` }
+      }
+    }
+    if (verb === 'untrust') {
+      try {
+        untrustHooks()
+        return { kind: 'success', text: 'Cleared hook trust; hooks will not run until trusted again.' }
+      } catch (error: unknown) {
+        return { kind: 'error', text: `Could not clear hook trust: ${errorChain(error)}` }
+      }
+    }
+    const suggestions = closestMatches(verb, ['status', 'trust', 'untrust'])
+    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+    return { kind: 'error', text: `Unknown /hooks subcommand "${verb}".${hint} Usage: /hooks [status|trust|untrust]` }
+  }
+
+  /** `/tools`: status, trust, revocation and reload for `.dsh-pi/tools/*.js`. */
+  const runCustomTools = async (rawInput: string): Promise<CommandResult> => {
+    const verb = rawInput.trim().toLowerCase()
+    if (verb === 'list') {
+      const catalog = ctx.get('tools', false) as unknown as {
+        schemas(scope?: unknown): readonly { readonly name?: string, readonly description?: string }[]
+      } | undefined
+      if (catalog === undefined) return { kind: 'error', text: 'The tools service is not mounted in this profile.' }
+      const custom = new Set(customToolsStatus(cwd).registered)
+      const rows = catalog.schemas(agent).flatMap((schema) => {
+        if (typeof schema.name !== 'string' || schema.name === '') return []
+        const description = typeof schema.description === 'string' ? schema.description.split('\n')[0]!.trim() : ''
+        const isCustom = custom.has(schema.name)
+        return [{ text: `${isCustom ? '✚' : ' '} ${schema.name.padEnd(18)} ${description}`, tone: isCustom ? 'accent' as const : undefined, selectable: false }]
+      })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('tools')} · ${String(rows.length)}`, rows, {
+        anchor: 'center', width: '84%', minWidth: 48, maxHeight: '90%', margin: 1,
+      })
+      return { kind: 'success' }
+    }
+    if (verb === '' || verb === 'status') {
+      return { kind: 'success', text: customToolsStatusText(customToolsStatus(cwd)) }
+    }
+    if (verb === 'trust') {
+      try {
+        const result = trustCustomTools(cwd)
+        const status = await reloadCustomTools(cwd)
+        return {
+          kind: 'success',
+          text: [
+            result.trusted.length === 0
+              ? 'No tool modules to trust.'
+              : `Trusted ${String(result.trusted.length)} file(s).`,
+            ...result.missing.length === 0 ? [] : [`Missing: ${result.missing.join(', ')}.`],
+            customToolsStatusText(status),
+          ].join('\n\n'),
+        }
+      } catch (error: unknown) {
+        return { kind: 'error', text: `Could not record tool trust: ${errorChain(error)}` }
+      }
+    }
+    if (verb === 'untrust') {
+      try {
+        untrustCustomTools()
+        const status = await reloadCustomTools(cwd)
+        return { kind: 'success', text: `Cleared tool trust.\n\n${customToolsStatusText(status)}` }
+      } catch (error: unknown) {
+        return { kind: 'error', text: `Could not clear tool trust: ${errorChain(error)}` }
+      }
+    }
+    if (verb === 'reload') {
+      return { kind: 'success', text: customToolsStatusText(await reloadCustomTools(cwd)) }
+    }
+    const suggestions = closestMatches(verb, ['status', 'trust', 'untrust', 'reload'])
+    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+    return { kind: 'error', text: `Unknown /tools subcommand "${verb}".${hint} Usage: /tools [status|trust|untrust|reload]` }
+  }
+
+  /** `/marketplace`: list, install or remove profile packages. */
+  const runMarketplace = async (rawInput: string): Promise<CommandResult> => {
+    const request = parseMarketplaceRequest(rawInput)
+    if ('error' in request) return { kind: 'error', text: request.error }
+    if (request.verb === 'list') {
+      const packages = readProfilePackages(profilePackagePath())
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(packages.dependencies.length)}`, marketplaceRows(packages), {
+        anchor: 'center', width: '84%', minWidth: 52, maxHeight: '86%', margin: 1,
+      })
+      return { kind: 'success' }
+    }
+    if (request.verb === 'indexes' || request.verb === 'add-index' || request.verb === 'remove-index') {
+      const market = ctx.get('pluginMarket', false) as unknown as {
+        listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
+        setIndexes(urls: string[]): Promise<void>
+      } | undefined
+      if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
+      const indexes = market.listIndexes()
+      if (request.verb === 'indexes') {
+        const rows = indexes.length === 0
+          ? [{ text: 'No market indexes are configured.', tone: 'dim' as const, selectable: false }]
+          : indexes.map(index => ({
+            text: `${index.error === undefined ? '●' : '✗'} ${index.title?.['en'] ?? index.url}${index.error === undefined ? '' : ` · ${index.error}`}`,
+            tone: index.error === undefined ? undefined : 'warning' as const,
+            selectable: false,
+          }))
+        openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(indexes.length)}`, rows, {
+          anchor: 'center', width: '84%', minWidth: 48, maxHeight: '86%', margin: 1,
+        })
+        return { kind: 'success' }
+      }
+      const current = indexes.map(index => index.url)
+      if (request.verb === 'remove-index' && !current.includes(request.url)) {
+        return { kind: 'error', text: messages().notices.marketIndexMissing(request.url) }
+      }
+      const next = request.verb === 'add-index' ? [...current, request.url] : current.filter(url => url !== request.url)
+      try {
+        await market.setIndexes(next)
+      } catch (error: unknown) {
+        return { kind: 'error', text: errorChain(error) }
+      }
+      return {
+        kind: 'success',
+        text: request.verb === 'add-index'
+          ? messages().notices.marketIndexAdded(request.url)
+          : messages().notices.marketIndexRemoved(request.url),
+      }
+    }
+    if (request.verb === 'search') {
+      const market = ctx.get('pluginMarket', false) as unknown as {
+        listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
+        search(url: string, query: unknown): Promise<{ url: string, title?: Record<string, string>, entries: { name: string, defaultVersion?: string, installation?: { status?: string } }[] }>
+      } | undefined
+      if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
+      const indexes = market.listIndexes().filter(index => index.error === undefined)
+      if (indexes.length === 0) return { kind: 'success', text: messages().notices.marketNoIndexes }
+      const results = await Promise.all(indexes.map(index => market
+        .search(index.url, { text: request.text, sort: 'relevance', offset: 0, limit: 20 })
+        .catch(() => undefined)))
+      const usable = results.filter((result): result is NonNullable<typeof result> => result !== undefined)
+      const title = usable.length === 1 ? (usable[0]!.title?.['en'] ?? request.text) : request.text
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${title}`, marketSearchRows(usable.map(result => ({ ...result, title: result.title?.['en'] }))), {
+        anchor: 'center', width: '86%', minWidth: 52, maxHeight: '86%', margin: 1,
+      })
+      return { kind: 'success' }
+    }
+    const verb = request.verb === 'install' ? 'add' : 'remove'
+    const spec = request.spec
+    const { command, args } = profileCommand('dsh-pi', verb, spec)
+    openConfirm(
+      request.verb === 'install' ? `Install ${spec}?` : `Remove ${spec}?`,
+      `This runs: ${command} ${args.join(' ')}`,
+      () => {
+        void (async () => {
+          const result = await profileRunner(command, args)
+          appendNotice(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
+        })()
+      },
+      () => appendNotice(messages().notices.marketplaceCancelled),
+    )
+    return { kind: 'success' }
+  }
+
+  /** `/security`: plan, run, list or show local scanner runs. */
+  const runSecurity = async (rawInput: string): Promise<CommandResult> => {
+    const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
+    const verb = (tokens[0] ?? 'plan').toLowerCase()
+    if (!isSecurityEnabled()) {
+      return { kind: 'success', text: messages().notices.securityDisabled }
+    }
+    const config = readSecurityConfig()
+    const runner = createScannerRunner()
+    if (verb === 'plan') {
+      const entries = await scanPlan(config, cwd, runner)
+      return { kind: 'success', text: planLines(entries).join('\n\n') }
+    }
+    if (verb === 'scan') {
+      const only = tokens[1]
+      const selected = only === undefined
+        ? Object.entries(config.scanners)
+        : [[only, config.scanners[only]]] as [string, typeof config.scanners[string] | undefined][]
+      if (only !== undefined && config.scanners[only] === undefined) {
+        return { kind: 'error', text: `Unknown scanner "${only}". Configured: ${Object.keys(config.scanners).join(', ') || 'none'}.` }
+      }
+      appendNotice(messages().notices.securityScanning(selected.map(([name]) => name).join(', ')))
+      const findings: Finding[] = []
+      const errors: string[] = []
+      for (const [name, scanner] of selected) {
+        if (scanner === undefined) continue
+        const result = await runScanner(name, scanner, cwd, runner)
+        findings.push(...result.findings)
+        errors.push(...result.errors)
+      }
+      const scan = saveScan(cwd, findings, errors)
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${String(scan.findings.length)}`, scanRows(scan), {
+        anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
+      })
+      return { kind: 'success' }
+    }
+    if (verb === 'list') {
+      const ids = listScans(cwd)
+      if (ids.length === 0) return { kind: 'success', text: messages().notices.securityNoScans }
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('securityScans')} · ${String(ids.length)}`, ids.map(id => ({ text: id })), {
+        anchor: 'center', width: '60%', minWidth: 40, maxHeight: '80%', margin: 1,
+      }, {
+        actionLabel: 'show',
+        activate: controller => {
+          const id = ids[controller.index]
+          controller.close()
+          if (id === undefined) return
+          const scan = readScan(cwd, id)
+          if (scan === undefined) {
+            appendNotice(`Scan ${id} could not be read.`, 'error')
+            return
+          }
+          openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${id}`, scanRows(scan), {
+            anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
+          })
+        },
+      })
+      return { kind: 'success' }
+    }
+    if (verb === 'show') {
+      const id = tokens[1] ?? listScans(cwd)[0]
+      if (id === undefined) return { kind: 'success', text: messages().notices.securityNoScans }
+      const scan = readScan(cwd, id)
+      if (scan === undefined) return { kind: 'error', text: `No stored scan "${id}".` }
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${id}`, scanRows(scan), {
+        anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
+      })
+      return { kind: 'success' }
+    }
+    const suggestions = closestMatches(verb, ['plan', 'scan', 'list', 'show'])
+    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+    return { kind: 'error', text: `Unknown /security subcommand "${verb}".${hint} Usage: /security [plan|scan [scanner]|list|show [id]]` }
+  }
+
+  /** `/lang`: switch the terminal interface language and persist it. */
+  const runLang = (rawInput: string): CommandResult => {
+    const argument = rawInput.trim().toLowerCase()
+    if (argument === '') return { kind: 'success', text: messages().languageUsage }
+    if (!isLocale(argument)) {
+      const suggestions = closestMatches(argument, ['en', 'zh'])
+      const hint = suggestions.length === 0 ? '' : ` Did you mean "${suggestions[0]!}"?`
+      return { kind: 'error', text: `Unknown language "${rawInput.trim()}".${hint} Usage: /lang en|zh` }
+    }
+    setLocale(argument)
+    try {
+      writeTuiSettings(settingsFilePath(), { lang: argument })
+    } catch (error: unknown) {
+      ui.requestRender(true)
+      return { kind: 'error', text: `Language switched to ${argument} for this session, but saving failed: ${errorChain(error)}` }
+    }
+    ui.requestRender(true)
+    return { kind: 'success', text: messages().languageSet }
+  }
+
+  /** `/move`: reopen this conversation in another workspace. */
+  const runMove = async (rawInput: string): Promise<CommandResult> => {
+    if (agent.status !== 'idle') {
+      return { kind: 'error', text: `Move requires an idle agent (status: ${agent.status}).` }
+    }
+    const move = resolveMoveTarget(cwd, rawInput, {
+      exists: path => existsSync(path),
+      isDirectory: path => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true,
+    })
+    if ('error' in move) return { kind: 'error', text: move.error }
+    await startNewSession({
+      ctx,
+      agent,
+      runtime,
+      resolved,
+      palette,
+      overlayManager,
+      requestRender,
+      isDisposed,
+      appendNotice,
+      ui,
+      editor,
+      screen,
+    }, { cwd: move.target })
+    return { kind: 'success' }
+  }
+
+  /** `/color`: session-only accent override. */
+  const runColor = (rawInput: string): CommandResult => {
+    const argument = rawInput.trim()
+    if (argument === '') {
+      return {
+        kind: 'success',
+        text: `Accent: ${accentOverride() ?? `theme default (${currentFlavor})`} · usage: /color #rrggbb|reset`,
+      }
+    }
+    if (argument.toLowerCase() === 'reset') {
+      setAccentOverride(undefined)
+      ui.requestRender(true)
+      return { kind: 'success', text: 'Accent reset to the theme.' }
+    }
+    const hex = parseHexColor(argument)
+    if (hex === undefined) return { kind: 'error', text: `Not a #rrggbb color: "${argument}". Usage: /color #rrggbb|reset` }
+    setAccentOverride(hex)
+    ui.requestRender(true)
+    return { kind: 'success', text: `Accent: ${hex} (session only).` }
+  }
+
+  /** `/collab`: a read-only viewer link for this session. */
+  let collab: CollabServer | undefined
+  let collabTimer: NodeJS.Timeout | undefined
+  const publishCollab = (): void => {
+    if (collab === undefined) return
+    try {
+      collab.publish({
+        title: sessionTitle ?? `${displayText(cwd)} · dsh-pi`,
+        status: `${agent.status}${planActive ? ' · plan mode' : ''} · ${displayText(cwd)}`,
+        lines: chat.render(120).slice(-400),
+      })
+    } catch (error: unknown) {
+      ctx.logger.warn(`ui-tui: collab publish failed: ${errorChain(error)}`)
+    }
+  }
+  const stopCollab = async (): Promise<void> => {
+    if (collabTimer !== undefined) {
+      clearInterval(collabTimer)
+      collabTimer = undefined
+    }
+    const server = collab
+    collab = undefined
+    if (server !== undefined) await server.stop()
+  }
+  ctx.effect(() => () => { void stopCollab() }, 'dsh-pi collab')
+  const runCollab = async (rawInput: string): Promise<CommandResult> => {
+    const verb = rawInput.trim().toLowerCase()
+    if (!isCollabEnabled()) {
+      return { kind: 'success', text: messages().notices.collabDisabled }
+    }
+    if (verb === '' || verb === 'status') {
+      const status = collab?.status() ?? { running: false, clients: 0 }
+      return {
+        kind: 'success',
+        text: status.running && status.url !== undefined
+          ? `Collab: ${status.url} · ${String(status.clients)} viewer(s) · read-only`
+          : messages().notices.collabOff,
+      }
+    }
+    if (verb === 'view' || verb === 'start') {
+      if (collab !== undefined) return { kind: 'success', text: messages().notices.collabAlready(collab.url) }
+      try {
+        collab = await CollabServer.start()
+      } catch (error: unknown) {
+        collab = undefined
+        return { kind: 'error', text: `Could not start collaboration: ${errorChain(error)}` }
+      }
+      publishCollab()
+      collabTimer = setInterval(publishCollab, 1_000)
+      collabTimer.unref()
+      return {
+        kind: 'success',
+        text: messages().notices.collabStarted(collab.url),
+      }
+    }
+    if (verb === 'stop') {
+      await stopCollab()
+      return { kind: 'success', text: messages().notices.collabStopped }
+    }
+    const suggestions = closestMatches(verb, ['view', 'status', 'stop'])
+    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+    return { kind: 'error', text: `Unknown /collab subcommand "${verb}".${hint} Usage: /collab [view|status|stop]` }
+  }
+
+  /** `/bg`: run a shell command in the background, or manage the tracked list. */
+  let background: BackgroundJobs | undefined
+  const runBg = (rawInput: string): CommandResult => {
+    if (!resolved.background) return { kind: 'success', text: messages().notices.bgDisabled }
+    const argument = rawInput.trim()
+    background ??= new BackgroundJobs({
+      dir: join(homedir(), '.dsh-pi', 'bg'),
+      cwd,
+      onExit: (task) => {
+        if (isDisposed()) return
+        appendNotice(messages().notices.bgExited(task.id, task.exitCode ?? 1))
+        requestRender()
+      },
+    })
+    if (argument === '' || argument === 'list') {
+      const tasks = background.list()
+      if (tasks.length === 0) return { kind: 'success', text: messages().notices.bgNone }
+      return {
+        kind: 'success',
+        text: tasks.map(task => `${task.id}  ${task.status}${task.exitCode === undefined ? '' : ` (${String(task.exitCode)})`}  ${task.command}`).join('\n'),
+      }
+    }
+    if (argument.startsWith('stop ')) {
+      const id = argument.slice('stop '.length).trim()
+      if (!background.stop(id)) return { kind: 'error', text: messages().notices.bgNoSuchTask(id) }
+      return { kind: 'success', text: messages().notices.bgStopped(id) }
+    }
+    if (argument === 'stop') return { kind: 'error', text: messages().notices.bgUsage }
+    if (argument.startsWith('restart ')) {
+      const id = argument.slice('restart '.length).trim()
+      try {
+        const task = background.restart(id)
+        return { kind: 'success', text: messages().notices.bgRestarted(id, task.id) }
+      } catch (error: unknown) {
+        return { kind: 'error', text: errorChain(error) }
+      }
+    }
+    if (argument.startsWith('tail ')) {
+      const id = argument.slice('tail '.length).trim()
+      try {
+        const lines = background.tail(id)
+        if (lines.length === 0) return { kind: 'success', text: messages().notices.bgEmptyLog(id) }
+        openRowsPanel(piPanelDeps, `⬢ ${id} · ${messages().notices.bgTail}`, lines.map(text => ({
+          text: text === '' ? ' ' : text,
+          selectable: false,
+        })), { anchor: 'center', width: '86%', minWidth: 44, maxHeight: '80%', margin: 1 })
+        return { kind: 'success' }
+      } catch (error: unknown) {
+        return { kind: 'error', text: errorChain(error) }
+      }
+    }
+    try {
+      const task = background.start(argument)
+      return { kind: 'success', text: messages().notices.bgStarted(task.id, task.command, task.logPath) }
+    } catch (error: unknown) {
+      return { kind: 'error', text: errorChain(error) }
+    }
+  }
+  ctx.effect(() => () => { background?.dispose() }, 'dsh-pi background')
+
+  /** `/cost`: estimate this session's spend from the logged usage and the user's price table. */
+  const runCost = (): CommandResult => {
+    const route = agent.model.current()
+    if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
+    const file = join(homedir(), '.dsh-pi', 'pricing.json')
+    const key = `${route.provider}/${route.model}`
+    const price = readPricing(file)[key]
+    const report = costReport(tokens, price, key, file)
+    if (price !== undefined && tokens.byStep.size > 0) report.push('', ...costBreakdown(tokens.byStep, price))
+    return { kind: 'success', text: report.join('\n') }
+  }
+
+  /** `/commit`: stage everything and commit after confirmation. */
+  const runCommit = async (rawInput: string): Promise<CommandResult> => {
+    const parsed = parseCommitRequest(rawInput)
+    if ('error' in parsed) return { kind: 'error', text: parsed.error }
+    const runner = createGitRunner()
+    const status = await runner(['status', '--porcelain'], cwd).catch(() => undefined)
+    if (status === undefined || status.code !== 0) return { kind: 'error', text: messages().notices.commitNotRepo }
+    if (status.stdout.trim() === '') return { kind: 'success', text: messages().notices.commitNothing }
+    let message = parsed.request.message
+    if (message === undefined) {
+      const route = agent.model.current()
+      if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
+      const stat = await runner(['diff', '--stat'], cwd)
+      const diff = await runner(['diff'], cwd)
+      message = await draftCommitMessage(
+        { stream: options => ctx.llm.stream(options) },
+        { provider: route.provider, model: route.model, ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort } },
+        `${stat.stdout}\n${diff.stdout}`.slice(0, 8_000),
+      )
+      if (message === '') return { kind: 'error', text: messages().notices.commitNoDraft }
+    }
+    const stat = await runner(['diff', '--stat'], cwd)
+    const detail = stat.stdout.trim().split('\n').slice(-12).join('\n') || message
+    openConfirm(
+      messages().notices.commitConfirmTitle(message),
+      detail,
+      () => {
+        void (async () => {
+          try {
+            const outcome = await commitChanges(runner, cwd, message)
+            appendNotice(messages().notices.commitDone(outcome.hash, outcome.subject))
+          } catch (error: unknown) {
+            appendNotice(messages().notices.commitFailed(errorChain(error)), 'error')
+          }
+          requestRender()
+        })()
+      },
+      () => { appendNotice(messages().notices.commitCancelled) },
+      'commit',
+    )
+    return { kind: 'success' }
+  }
+
+  /** `/todo`: the agent's current todo list, read-only. */
+  const showTodo = (): CommandResult => {
+    const todos = latestTodos(agent.session.snapshotEvents())
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('todo')} · ${String(todos.length)}`, todoRows(todos), {
+      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
+    })
+    return { kind: 'success' }
+  }
+
+  /** `/record`: toggle an asciinema cast of this screen. */
+  const runRecord = (rawInput: string): CommandResult => {
+    const argument = rawInput.trim().toLowerCase()
+    if (argument === 'status') {
+      return { kind: 'success', text: recorder === undefined ? messages().notices.recordIdle : messages().notices.recordStatus(recorder.path) }
+    }
+    if (argument === 'start' && recorder !== undefined) return { kind: 'success', text: messages().notices.recordStatus(recorder.path) }
+    if (argument === 'stop' && recorder === undefined) return { kind: 'success', text: messages().notices.recordIdle }
+    if (argument !== '' && argument !== 'start' && argument !== 'stop') return { kind: 'error', text: 'Usage: /record [start|stop|status]' }
+    if (argument === 'start') {
+      if (recorder === undefined) {
+        try {
+          recorder = ScreenRecorder.start({ dir: join(homedir(), '.dsh-pi', 'recordings'), columns: runtime.terminal.columns, rows: runtime.terminal.rows, shell: process.env['SHELL'], term: process.env['TERM'] })
+          return { kind: 'success', text: messages().notices.recordStarted(recorder.path) }
+        } catch (error: unknown) {
+          recorder = undefined
+          return { kind: 'error', text: messages().notices.recordFailed(errorChain(error)) }
+        }
+      }
+      return { kind: 'success', text: messages().notices.recordStatus(recorder.path) }
+    }
+    if (recorder !== undefined) {
+      const path = recorder.path
+      recorder.stop()
+      recorder = undefined
+      return { kind: 'success', text: messages().notices.recordStopped(path) }
+    }
+    try {
+      recorder = ScreenRecorder.start({
+        dir: join(homedir(), '.dsh-pi', 'recordings'),
+        columns: runtime.terminal.columns,
+        rows: runtime.terminal.rows,
+        shell: process.env['SHELL'],
+        term: process.env['TERM'],
+      })
+      return { kind: 'success', text: messages().notices.recordStarted(recorder.path) }
+    } catch (error: unknown) {
+      recorder = undefined
+      return { kind: 'error', text: messages().notices.recordFailed(errorChain(error)) }
+    }
+  }
+  ctx.effect(() => () => { recorder?.stop() }, 'dsh-pi recorder')
+
+  /** `/stats`: the summary panel, or a local dashboard page. */
+  let statsDashboard: StatsDashboard | undefined
+  let statsTimer: NodeJS.Timeout | undefined
+  const stopStatsDashboard = async (): Promise<void> => {
+    if (statsTimer !== undefined) {
+      clearInterval(statsTimer)
+      statsTimer = undefined
+    }
+    const dashboard = statsDashboard
+    statsDashboard = undefined
+    if (dashboard !== undefined) await dashboard.stop()
+  }
+  const publishStats = (dashboard: StatsDashboard): void => {
+    dashboard.publish(computeStats(agent.session.snapshotEvents(), tokens))
+  }
+  const runStats = async (rawInput: string): Promise<CommandResult> => {
+    const argument = rawInput.trim().toLowerCase()
+    if (argument === 'stop') {
+      if (statsDashboard === undefined) return { kind: 'success', text: messages().notices.statsViewNotRunning }
+      await stopStatsDashboard()
+      return { kind: 'success', text: messages().notices.statsViewStopped }
+    }
+    if (argument === 'view' || argument === 'start') {
+      if (statsDashboard !== undefined) return { kind: 'success', text: messages().notices.statsViewAlready(statsDashboard.url) }
+      try {
+        statsDashboard = await startStatsDashboard()
+      } catch (error: unknown) {
+        statsDashboard = undefined
+        return { kind: 'error', text: errorChain(error) }
+      }
+      publishStats(statsDashboard)
+      statsTimer = setInterval(() => { if (statsDashboard !== undefined) publishStats(statsDashboard) }, 2_000)
+      statsTimer.unref()
+      return { kind: 'success', text: messages().notices.statsViewStarted(statsDashboard.url) }
+    }
+    if (argument !== '') return { kind: 'error', text: 'Usage: /stats [view|stop]' }
+    const stats = computeStats(agent.session.snapshotEvents(), tokens)
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), {
+      anchor: 'center', width: '64%', minWidth: 42, maxHeight: '70%', margin: 1,
+    })
+    return { kind: 'success' }
+  }
+  ctx.effect(() => () => { void stopStatsDashboard() }, 'dsh-pi stats dashboard')
+
+  /** `/queue`: queue a follow-up turn instead of steering the current one. */
+  const runQueue = (rawInput: string): CommandResult => {
+    const text = rawInput.trim()
+    if (text === '') return { kind: 'error', text: messages().notices.queueUsage }
+    if (disposed) return { kind: 'error', text: messages().notices.queueDisposed(agent.id) }
+    agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+    return { kind: 'success', text: messages().notices.queueQueued }
+  }
+
+  /** `/hotkeys`: every bound shortcut, grouped and localized. */
+  const showHotkeys = (): CommandResult => {
+    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows(messages().hotkeys.groups), {
+      anchor: 'center', width: '78%', minWidth: 48, maxHeight: '90%', margin: 1,
+    })
+    return { kind: 'success' }
+  }
+
+  /** `/changelog`: show this package's release entries. */
+  const runChangelog = (rawInput: string): CommandResult => {
+    const argument = rawInput.trim().toLowerCase()
+    let view: ChangelogView = { last: 1 }
+    if (argument === 'full' || argument === 'all') {
+      view = { full: true }
+    } else if (argument !== '') {
+      const match = /^last(?:\s+(\d+))?$/u.exec(argument)
+      if (match === null) return { kind: 'error', text: messages().notices.changelogUsage }
+      const count = match[1] === undefined ? 1 : Number(match[1])
+      if (!Number.isSafeInteger(count) || count < 1) return { kind: 'error', text: messages().notices.changelogUsage }
+      view = { last: count }
+    }
+    const result = readChangelog([cwd, dirname(fileURLToPath(import.meta.url))], view)
+    if (result === undefined) return { kind: 'success', text: messages().notices.changelogNotFound }
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, {
+      anchor: 'center', width: '86%', minWidth: 52, maxHeight: '90%', margin: 1,
+    })
+    return { kind: 'success' }
+  }
+
+  /** `/join`: check a shared viewer link, then hand it to the browser. */
+  const runJoin = async (rawInput: string): Promise<CommandResult> => {
+    const argument = rawInput.trim()
+    if (argument === '') {
+      return { kind: 'success', text: collab === undefined ? messages().notices.joinNoLocal : `Collab link: ${collab.url}` }
+    }
+    const target = parseJoinUrl(argument)
+    if ('error' in target) return { kind: 'error', text: target.error }
+    const probe = await probeViewer(target.url)
+    if (probe === 'unreachable') return { kind: 'error', text: messages().notices.joinUnreachable(target.url) }
+    if (probe === 'not-viewer') return { kind: 'error', text: messages().notices.joinNotViewer(target.url) }
+    try {
+      await openUrl(target.url)
+      return { kind: 'success', text: messages().notices.joinOpened(target.url) }
+    } catch (error: unknown) {
+      return { kind: 'error', text: `Could not open ${target.url}: ${errorChain(error)}` }
+    }
+  }
+
   /** `/timeline`: jump to a turn, or list every turn with its time and prompt. */
   const runTimeline = (rawInput: string): CommandResult => {
     const argument = rawInput.trim()
@@ -2226,10 +3300,10 @@ const WHEEL_LINES = 3
     }
     const choices = turnChoices(agent.session.snapshotEvents())
     if (choices.length === 0) {
-      appendNotice('No turns in this session yet.')
+      appendNotice(messages().notices.noTurns)
       return { kind: 'success' }
     }
-    openRowsPanel(piPanelDeps, `⬢ Timeline · ${choices.length} turns`, timelineRows(choices, clockLabel), {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('timeline')} · ${String(choices.length)}`, timelineRows(choices, clockLabel), {
       anchor: 'center',
       width: '80%',
       minWidth: 48,
@@ -2260,10 +3334,10 @@ const WHEEL_LINES = 3
       theme: { palette: resolved.theme.palette },
     })
     const renderRows = (): PanelRow[] => settingsRows(state).map(row => ({
-      text: `${row.label}  ${row.value}${row.live ? '' : '  (next launch)'}`,
+      text: `${row.label}  ${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
       selectable: true,
     }))
-    openRowsPanel(piPanelDeps, '⬢ Settings', renderRows(), {
+    openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
       anchor: 'center',
       width: '76%',
       minWidth: 44,
@@ -2356,6 +3430,147 @@ const WHEEL_LINES = 3
   interface PresetRegistryLike { list(): Promise<readonly PresetLike[]> }
 
   /** `/provider`: registered LLM adapters and where they are configured. */
+  /** `/provider add`: declare one route in the llm-pi-ai user settings. */
+  const runProvider = (rawInput: string): CommandResult => {
+    const argument = rawInput.trim()
+    const remove = /^remove(?:\s+([\s\S]*))?$/u.exec(argument)
+    if (remove !== null) {
+      const target = parseProviderRemove(remove[1] ?? '')
+      if ('error' in target) return { kind: 'error', text: target.error }
+      const settings = ctx.get('settings', false) as unknown as {
+        mutate(ns: string, ops: readonly { op: 'unset', path: string[] }[]): Promise<void>
+      } | undefined
+      if (settings === undefined) return { kind: 'error', text: messages().notices.providerAddNoSettings }
+      openConfirm(
+        messages().notices.providerRemoveTitle(target.name),
+        `llm-pi-ai.providers.${target.name}`,
+        () => {
+          void (async () => {
+            try {
+              await settings.mutate('llm-pi-ai', [{ op: 'unset', path: ['providers', target.name] }])
+              const defaults = ctx.get('agentDefaultModel', false) as unknown as {
+                currentSelection(): { provider: string }
+              } | undefined
+              const wasDefault = defaults?.currentSelection().provider === target.name
+              appendNotice(wasDefault
+                ? messages().notices.providerRemovedDefault(target.name)
+                : messages().notices.providerRemoved(target.name), wasDefault ? 'warning' : 'info')
+            } catch (error: unknown) {
+              appendNotice(messages().notices.providerAddFailed(errorChain(error)), 'error')
+            }
+            requestRender()
+          })()
+        },
+        () => { appendNotice(messages().notices.providerRemoveCancelled) },
+        'remove',
+      )
+      return { kind: 'success' }
+    }
+    const add = /^add(?:\s+([\s\S]*))?$/u.exec(argument)
+    if (add === null) return showProviders()
+    const parsed = parseProviderAdd(add[1] ?? '')
+    if ('error' in parsed) return { kind: 'error', text: parsed.error }
+    const settings = ctx.get('settings', false) as unknown as {
+      mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
+    } | undefined
+    if (settings === undefined) {
+      return { kind: 'error', text: messages().notices.providerAddNoSettings }
+    }
+    const value = providerSettingsValue(parsed.profile)
+    openConfirm(
+      messages().notices.providerAddTitle(parsed.profile.name),
+      JSON.stringify(value, null, 2),
+      () => {
+        void (async () => {
+          try {
+            await settings.mutate('llm-pi-ai', [{ op: 'set', path: ['providers', parsed.profile.name], value }])
+            if (parsed.profile.asDefault === true) {
+              const defaults = ctx.get('agentDefaultModel', false) as unknown as {
+                saveSelection(selection: { provider: string, model: string }): Promise<void>
+              } | undefined
+              if (defaults !== undefined) {
+                await defaults.saveSelection({ provider: parsed.profile.name, model: parsed.profile.model })
+              }
+            }
+            appendNotice(parsed.profile.asDefault === true
+              ? messages().notices.providerAddSavedDefault(parsed.profile.name, parsed.profile.model)
+              : messages().notices.providerAddSaved(parsed.profile.name))
+          } catch (error: unknown) {
+            appendNotice(messages().notices.providerAddFailed(errorChain(error)), 'error')
+          }
+          requestRender()
+        })()
+      },
+      () => { appendNotice(messages().notices.providerAddCancelled) },
+      'add',
+    )
+    return { kind: 'success' }
+  }
+
+  /** `/team`: the root session's durable task board and Team mode. */
+  const showTeam = (rawInput: string): CommandResult => {
+    const teams = ctx.get('agentTeams', false) as unknown as {
+      isEnabled(agent: unknown): boolean
+      setEnabled(agent: unknown, enabled: boolean): Promise<void>
+      listTasks(agent: unknown): { id: string, subject: string, status: 'pending' | 'in_progress' | 'completed' | 'deleted', ownerName?: string }[]
+    } | undefined
+    if (teams === undefined) return { kind: 'success', text: messages().notices.teamNotMounted }
+    const argument = rawInput.trim().toLowerCase()
+    if (argument === 'on' || argument === 'off') {
+      void (async () => {
+        try {
+          await teams.setEnabled(agent, argument === 'on')
+          if (!isDisposed()) appendNotice(argument === 'on' ? messages().notices.teamModeOn : messages().notices.teamModeOff)
+        } catch (error: unknown) {
+          if (!isDisposed()) appendNotice(errorChain(error), 'error')
+        }
+      })()
+      return { kind: 'success' }
+    }
+    try {
+      openRowsPanel(piPanelDeps, `⬢ Team`, teamRows(teams.isEnabled(agent), teams.listTasks(agent)), {
+        anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1,
+      })
+      return { kind: 'success' }
+    } catch (error: unknown) {
+      const message = errorChain(error)
+      return { kind: 'error', text: message.includes('enable Agent Teams') ? messages().notices.teamDisabled : message }
+    }
+  }
+
+  /** `/balance`: account state and, when signed in, the wallet balances. */
+  const showBalance = async (): Promise<void> => {
+    const account = ctx.get('deepseekAccount', false) as unknown as {
+      getState(): Promise<AccountStateLike>
+      getBalance(client: { version: string, locale: string, timezoneOffsetSeconds: number }): Promise<{ value: readonly WalletLike[], bonusWallets: readonly WalletLike[] } | null>
+    } | undefined
+    if (account === undefined) {
+      appendNotice(messages().notices.balanceNotMounted)
+      return
+    }
+    try {
+      const state = await account.getState()
+      if (isDisposed()) return
+      if (state.status !== 'credential-stored') {
+        appendNotice(messages().notices.balanceSignedOut)
+        return
+      }
+      const balance = await Promise.race([
+        account.getBalance({ version: '0', locale: currentLocale(), timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 }),
+        new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), 5_000)),
+      ])
+      if (isDisposed()) return
+      const rows = balance === undefined
+        ? balanceRows(state, undefined, [], 'query timed out')
+        : balance === null
+          ? balanceRows(state, undefined, [], 'not available for this credential')
+          : balanceRows(state, balance.value, balance.bonusWallets)
+      openRowsPanel(piPanelDeps, `⬢ Balance`, rows, { anchor: 'center', width: '62%', minWidth: 40, maxHeight: '60%', margin: 1 })
+    } catch (error: unknown) {
+      if (!isDisposed()) appendNotice(messages().notices.balanceFailed(errorChain(error)), 'error')
+    }
+  }
+
   const showProviders = (): CommandResult => {
     const providers = ctx.llm.listProviders()
     const current = agent.model.current()
@@ -2363,7 +3578,7 @@ const WHEEL_LINES = 3
       ? [{ text: 'No providers are registered in this profile.', tone: 'dim', selectable: false }]
       : providerRows(providers, current?.provider)
     rows.push({ text: 'Configure providers in the profile patch (llm-pi-ai.providers); pick a route with /model.', tone: 'dim', selectable: false })
-    openRowsPanel(piPanelDeps, `⬢ Providers · ${providers.length}`, rows, { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(providers.length)}`, rows, { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 })
     return { kind: 'success' }
   }
 
@@ -2375,7 +3590,7 @@ const WHEEL_LINES = 3
     const rows: PanelRow[] = servers.length === 0
       ? [{ text: 'No MCP servers are configured or registered.', tone: 'dim', selectable: false }]
       : mcpRows(servers)
-    openRowsPanel(piPanelDeps, `⬢ MCP · ${servers.length} servers`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('mcp')} · ${String(servers.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
     return { kind: 'success' }
   }
 
@@ -2388,7 +3603,7 @@ const WHEEL_LINES = 3
       const rows: PanelRow[] = snapshot.entries.length === 0
         ? [{ text: 'No Loader entries in this profile.', tone: 'dim', selectable: false }]
         : pluginRows(snapshot.entries)
-      openRowsPanel(piPanelDeps, `⬢ Plugins · ${snapshot.entries.length}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('plugins')} · ${String(snapshot.entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the plugin inventory: ${errorChain(error)}` }
@@ -2405,7 +3620,7 @@ const WHEEL_LINES = 3
         ? [{ text: 'No agent presets are declared.', tone: 'dim', selectable: false }]
         : presetRows(presets)
       rows.push({ text: 'Presets compose at session creation; this profile uses its configured default.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ Presets · ${presets.length}`, rows, { anchor: 'center', width: '76%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('presets')} · ${String(presets.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 44, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the presets: ${errorChain(error)}` }
@@ -2428,15 +3643,18 @@ const WHEEL_LINES = 3
         ? [{ text: 'No sessions are stored yet.', tone: 'dim', selectable: false }]
         : workspaceRows(groups, agent.session.header.cwd)
       rows.push({ text: 'Resuming a session in another workspace restarts the terminal there (/resume, Tab = all).', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ Workspaces · ${groups.length}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('workspaces')} · ${String(groups.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read workspaces: ${errorChain(error)}` }
     }
   }
 
-  /** `/add-dir`: the sandbox policy this session's tools run under. */
-  const showSandbox = (): CommandResult => {
+  /** The mounted sandbox policy, resolved for this session. */
+  const readSandbox = ():
+    | { readonly kind: 'mounted', readonly scope: WorkspaceScope, readonly defaultMode: string }
+    | { readonly kind: 'missing' }
+    | { readonly kind: 'error', readonly message: string } => {
     const policy = ctx.get('sandboxPolicy', false) as unknown as
       | {
         defaultMode: string
@@ -2445,22 +3663,47 @@ const WHEEL_LINES = 3
         resolve(request?: { session?: unknown }): { mode: string; workspaceRoot: string }
       }
       | undefined
-    if (policy === undefined) return { kind: 'success', text: 'No sandbox policy is mounted in this profile.' }
-    let resolved: { mode: string; workspaceRoot: string }
+    if (policy === undefined) return { kind: 'missing' }
     try {
-      resolved = policy.resolve({ session: agent.session })
+      const resolved = policy.resolve({ session: agent.session })
+      return {
+        kind: 'mounted',
+        defaultMode: policy.defaultMode,
+        scope: {
+          mode: resolved.mode,
+          root: resolved.workspaceRoot,
+          extras: policy.additionalWritableRoots ?? [],
+        },
+      }
     } catch (error: unknown) {
-      return { kind: 'error', text: `Could not resolve the sandbox policy: ${errorChain(error)}` }
+      return { kind: 'error', message: `Could not resolve the sandbox policy: ${errorChain(error)}` }
     }
-    const extras = policy.additionalWritableRoots ?? []
+  }
+
+  /** `/add-dir`: the sandbox policy this session's tools run under. */
+  const showSandbox = (): CommandResult => {
+    const sandbox = readSandbox()
+    if (sandbox.kind === 'missing') return { kind: 'success', text: 'No sandbox policy is mounted in this profile.' }
+    if (sandbox.kind === 'error') return { kind: 'error', text: sandbox.message }
+    const extras = sandbox.scope.extras ?? []
     return {
       kind: 'success',
       text: [
-        `Sandbox mode: ${resolved.mode} (deployment default: ${policy.defaultMode})`,
-        `Workspace root: ${resolved.workspaceRoot}`,
+        `Sandbox mode: ${sandbox.scope.mode ?? 'unknown'} (deployment default: ${sandbox.defaultMode})`,
+        `Workspace root: ${sandbox.scope.root ?? cwd}`,
         `Extra writable roots: ${extras.length === 0 ? 'none' : extras.join(', ')}`,
         'Directory grants belong to the host sandbox policy; this terminal only displays them.',
       ].join('\n'),
+    }
+  }
+
+  /** `/dirs`: the session workspace and the sandbox's own roots, as a list. */
+  const showDirs = (): CommandResult => {
+    const sandbox = readSandbox()
+    if (sandbox.kind === 'error') return { kind: 'error', text: sandbox.message }
+    return {
+      kind: 'success',
+      text: directoryLines(cwd, sandbox.kind === 'mounted' ? sandbox.scope : undefined).join('\n'),
     }
   }
 
@@ -2475,7 +3718,7 @@ const WHEEL_LINES = 3
       const rows: PanelRow[] = records.length === 0
         ? [{ text: 'No stored credentials; providers resolve apiKeyEnv from the environment.', tone: 'dim', selectable: false }]
         : credentialRows(records)
-      openRowsPanel(piPanelDeps, `⬢ Credentials · ${records.length}`, rows, { anchor: 'center', width: '76%', minWidth: 42, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('credentials')} · ${String(records.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 42, maxHeight: '90%', margin: 1 })
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read credentials: ${errorChain(error)}` }
@@ -2488,7 +3731,7 @@ const WHEEL_LINES = 3
     const rows = jobs.length === 0
       ? [{ text: 'No background jobs in this session.', tone: 'dim' as const, selectable: false }]
       : jobRows(jobs, clockLabel)
-    openRowsPanel(piPanelDeps, `⬢ Background jobs · ${jobs.length}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('jobs')} · ${String(jobs.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
     return { kind: 'success' }
   }
 
@@ -2509,7 +3752,7 @@ const WHEEL_LINES = 3
     const usage = 'Usage: /view [all|<turn>]'
     if (argument === '' || argument === 'all') {
       resetTurnView()
-      appendNotice('Viewing the live transcript.')
+      appendNotice(messages().notices.viewingLive)
       return { kind: 'success' }
     }
     const turn = Number(argument)
@@ -2525,10 +3768,18 @@ const WHEEL_LINES = 3
   }
 
   const openThemePicker = (): void => {
-    const options: { id: PaletteFlavor; label: string; description: string }[] = [
-      { id: 'omp', label: 'omp', description: 'oh-my-pi accent/status hues' },
-      { id: 'ansi', label: 'ansi', description: "the terminal's 16 colors" },
-    ]
+    const descriptions: Record<PaletteFlavor, string> = {
+      omp: 'oh-my-pi accent/status hues',
+      ansi: "the terminal's 16 colors",
+      nord: 'Nord frost/aurora hues',
+      solarized: 'Solarized accent set',
+      gruvbox: 'Gruvbox warm hues',
+    }
+    const options: { id: PaletteFlavor; label: string; description: string }[] = PALETTE_FLAVORS.map(id => ({
+      id,
+      label: id,
+      description: descriptions[id],
+    }))
     const rows: PanelRow[] = options.map(option => ({
       text: `${currentFlavor === option.id ? '●' : '○'} ${option.label} · ${option.description}`,
       ...currentFlavor === option.id ? { tone: 'accent' as const } : {},
@@ -2538,7 +3789,7 @@ const WHEEL_LINES = 3
     }
     openRowsPanel(
       piPanelDeps,
-      `⬢ Theme · ${currentFlavor}`,
+      `⬢ ${panelName('theme')} · ${currentFlavor}`,
       rows,
       { anchor: 'center', width: '60%', minWidth: 44, maxHeight: '40%', margin: 1 },
       {
@@ -2548,11 +3799,11 @@ const WHEEL_LINES = 3
           const option = options[controller.index]
           controller.close()
           if (option === undefined) {
-            appendNotice('Color is off in this profile, so the theme switch is not visible.')
+            appendNotice(messages().notices.themeInvisible)
             return
           }
           applyThemeFlavor(option.id)
-          appendNotice(`Theme: ${option.id}. Session only; set theme.palette in the profile to keep it across launches.`)
+          appendNotice(messages().notices.themeSession(option.id))
         },
       },
     )
@@ -2564,15 +3815,15 @@ const WHEEL_LINES = 3
       openThemePicker()
       return { kind: 'success' }
     }
-    if (argument !== 'omp' && argument !== 'ansi') {
-      const suggestions = closestMatches(argument, ['omp', 'ansi'])
+    if (!(PALETTE_FLAVORS as readonly string[]).includes(argument)) {
+      const suggestions = closestMatches(argument, [...PALETTE_FLAVORS])
       const hint = suggestions.length === 0 ? '' : ` Did you mean "${suggestions[0]!}"?`
-      return { kind: 'error', text: `Unknown theme "${rawInput.trim()}".${hint} Usage: /theme [omp|ansi]` }
+      return { kind: 'error', text: `Unknown theme "${rawInput.trim()}".${hint} Usage: /theme [${PALETTE_FLAVORS.join('|')}]` }
     }
-    applyThemeFlavor(argument)
+    applyThemeFlavor(argument as PaletteFlavor)
     appendNotice([
-      `Theme: ${argument}. Session only; set theme.palette in the profile to keep it across launches.`,
-      ...(resolved.theme.color ? [] : ['Color is off in this profile, so the switch is not visible.']),
+      messages().notices.themeSession(argument),
+      ...(resolved.theme.color ? [] : [messages().notices.themeInvisible]),
     ].join(' '))
     return { kind: 'success' }
   }
@@ -2609,6 +3860,7 @@ const WHEEL_LINES = 3
       { label: 'Title', value: displayText(sessionTitle ?? 'untitled') },
       { label: 'Directory', value: displayText(cwd) },
       { label: 'Model', value: `${model} (effort ${effort}; reasoning blocks ${showReasoning ? 'shown' : 'hidden'})` },
+      { label: 'Mode', value: planActive ? 'plan (exit_plan_mode presents the plan for approval)' : 'execute' },
       {
         label: 'Agent',
         value: [
@@ -2638,7 +3890,7 @@ const WHEEL_LINES = 3
       requestRender()
       return
     }
-    openRowsPanel(piPanelDeps, '⬢ Session status', rows, {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, {
       anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
     })
   }
@@ -2786,6 +4038,15 @@ const WHEEL_LINES = 3
               },
             }
           }
+          if (command.name === 'skills') {
+            return {
+              ...completion,
+              getArgumentCompletions: (argumentPrefix: string) => {
+                const items = skillArgumentCompletions(skillCommands, argumentPrefix, '')
+                return items.length === 0 ? null : items
+              },
+            }
+          }
           // `/help ` completes command names, not the placeholder in its hint.
           if (command.name !== 'help') return completion
           return {
@@ -2856,18 +4117,45 @@ const WHEEL_LINES = 3
   // that core plugin's dependencies. A child command producer declares its own
   // UI-service dependency while retaining the parent agent scope and lifetime.
   const commandFiber = agent.ctx.inject(['commands'], (commandCtx) => {
-    commandCtx.commands.register({
-      name: 'keys',
-      description: 'Alias for /help',
-      handler: () => { showHelp(''); return { kind: 'success' } },
+    const register = (definition: Parameters<typeof commandCtx.commands.register>[0]): void => {
+      ownedCommands.add(definition.name)
+      commandCtx.commands.register(definition)
+    }
+    register({
+      name: 'record',
+      description: 'Start, stop or query recording this screen to a cast file',
+      input: { hint: '[start|stop|status]' },
+      handler: ({ rawInput }) => runRecord(rawInput),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'stats',
+      description: 'Show whole-session counts, or serve a local stats dashboard',
+      input: { hint: '[view|stop]' },
+      handler: ({ rawInput }) => runStats(rawInput),
+    })
+    register({
+      name: 'queue',
+      description: 'Queue a message as a follow-up turn instead of steering',
+      input: { hint: '<message>' },
+      handler: ({ rawInput }) => runQueue(rawInput),
+    })
+    register({
+      name: 'hotkeys',
+      description: 'Show all keyboard shortcuts',
+      handler: () => showHotkeys(),
+    })
+    register({
+      name: 'keys',
+      description: 'Alias for /hotkeys',
+      handler: () => showHotkeys(),
+    })
+    register({
       name: 'help',
       description: 'List commands and keyboard shortcuts; /help <command> shows one',
       input: { hint: '[command]' },
       handler: ({ rawInput }) => { showHelp(rawInput); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
       name: 'model',
       description: 'Show or switch this session\'s model',
       input: { hint: '[[provider/]model]' },
@@ -2876,29 +4164,44 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
+      name: 'skills',
+      description: 'List skills from the DSH registry; /skills <name> [instructions] loads one',
+      input: { hint: '[name] [instructions]' },
+      handler: ({ rawInput }) => {
+        runSkills(rawInput)
+        return { kind: 'success' }
+      },
+    })
+    register({
       name: 'clear',
       description: 'Clear the transcript view (session history is unchanged)',
       handler: () => { clearTranscript(); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
       name: 'cls',
       description: 'Alias for /clear',
       handler: () => { clearTranscript(); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
       name: 'hist',
       description: 'Alias for /history',
       input: { hint: '[--clear|--delete <n>|<query>]' },
       handler: ({ rawInput }) => runHistory(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'history',
       description: 'Search and insert a previous prompt, or clear persisted history',
       input: { hint: '[--clear|--delete <n>|<query>]' },
       handler: ({ rawInput }) => runHistory(rawInput),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'tools',
+      description: 'Show, trust, revoke or reload .dsh-pi/tools/*.js custom tools',
+      input: { hint: '[list|status|trust|untrust|reload]' },
+      handler: ({ rawInput }) => runCustomTools(rawInput),
+    })
+    register({
       name: 'tool',
       description: 'Expand or collapse one tool card; filter by status and text',
       input: { hint: '[all|running|ok|failed|hidden] [query]' },
@@ -2920,93 +4223,150 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'copy',
       description: 'Copy an assistant reply or a code block to the clipboard',
       input: { hint: '[<n>|code <n|lang>]' },
       handler: ({ rawInput }) => runCopy(rawInput),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'local',
+      description: 'Edit a Markdown file under .dsh-pi in $VISUAL/$EDITOR',
+      input: { hint: '[name]' },
+      handler: ({ rawInput }) => runLocal(rawInput),
+    })
+    register({
+      name: 'open',
+      description: 'Open the newest web link from this session in the browser',
+      input: { hint: '[link|url]' },
+      handler: ({ rawInput }) => runOpen(rawInput),
+    })
+    register({
+      name: 'dump',
+      description: 'Copy the whole transcript as Markdown via OSC 52',
+      handler: () => runDump(),
+    })
+    register({
       name: 'save',
       description: 'Save this session, one turn, or the current view as Markdown, JSONL or JSON',
       input: { hint: '[--turn <n> | --view] [--json | --json-doc] [--force] [path]' },
       handler: ({ rawInput }) => runSave(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'title',
       description: 'Show or rename this session',
       input: { hint: '[text]' },
       handler: ({ rawInput }) => runTitle(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'rename',
       description: 'Rename this session (alias of /title)',
       input: { hint: '<text>' },
       handler: ({ rawInput }) => runRename(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'export',
       description: 'Save this session as Markdown (alias of /save)',
       input: { hint: '[path]' },
       handler: ({ rawInput }) => runSave(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'view',
       description: 'Show one past turn; /view all restores the live transcript',
       input: { hint: '[all|<turn>]' },
       handler: ({ rawInput }) => runView(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'scroll',
       description: 'Scroll the transcript; /scroll bottom follows live output',
       input: { hint: '[top|bottom|up <n>|down <n>]' },
       handler: ({ rawInput }) => runScroll(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'details',
       description: 'Select tool-card visibility and reasoning display',
       input: { hint: '[collapsed|expanded|hidden|reasoning [on|off]]' },
       handler: ({ rawInput }) => runDetails(rawInput),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'color',
+      description: 'Set a session-only accent color (#rrggbb) or reset it',
+      input: { hint: '[#rrggbb|reset]' },
+      handler: ({ rawInput }) => runColor(rawInput),
+    })
+    register({
       name: 'palette',
       description: 'Show every color and attribute role this terminal renders',
       handler: () => { showPalette(); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
       name: 'search',
       description: 'Alias for /find',
       input: { hint: '[--role <role>] <text>' },
       handler: ({ rawInput }) => runFind(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'find',
       description: 'Search this session transcript; --role restricts the speaker',
       input: { hint: '[--role <role>] <text>' },
       handler: ({ rawInput }) => runFind(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'theme',
       description: 'Show or switch this session\'s palette flavor',
       input: { hint: '[omp|ansi]' },
       handler: ({ rawInput }) => runTheme(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'tokens',
       description: 'Show this session\'s token usage and context occupancy',
       handler: () => showTokens(),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'context',
+      description: 'Browse context usage and the messages that fill it',
+      handler: () => showContext(),
+    })
+    register({
+      name: 'wt',
+      description: 'Create, list, switch or remove managed git worktrees',
+      input: { hint: '[list|add [branch]|switch <target>|remove <target>]' },
+      handler: ({ rawInput }) => runWorktree(rawInput),
+    })
+    register({
+      name: 'worktree',
+      description: 'Alias for /wt',
+      input: { hint: '[list|add [branch]|switch <target>|remove <target>]' },
+      handler: ({ rawInput }) => runWorktree(rawInput),
+    })
+    register({
+      name: 'git',
+      description: 'Inspect this repository: status, diff or log (read-only)',
+      input: { hint: '[status|diff [--staged] <path>|log <n>]' },
+      handler: ({ rawInput }) => runGitView(rawInput),
+    })
+    register({
       name: 'trace',
       description: 'Show the tail of this session\'s event trace in a panel',
       handler: () => showTrace(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'tips',
       description: 'Show keyboard and workflow tips',
       handler: () => ({ kind: 'success', text: ['Tips:', ...tipLines(OMP_TIPS)].join('\n') }),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'retry',
+      description: 'Re-queue the prompt of the last failed turn',
+      handler: () => runRetry(),
+    })
+    register({
+      name: 'btw',
+      description: 'Ask a side question with the current model, outside the transcript',
+      input: { hint: '<question>' },
+      handler: ({ rawInput }) => runBtw(rawInput),
+    })
+    register({
       name: 'recap',
       description: 'Queue a recap turn over this session so far',
       handler: () => {
@@ -3014,7 +4374,7 @@ const WHEEL_LINES = 3
         return { kind: 'success', text: 'Queued a recap of this session.' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'init',
       description: 'Queue a turn that writes this workspace\'s AGENTS.md',
       handler: () => {
@@ -3022,7 +4382,7 @@ const WHEEL_LINES = 3
         return { kind: 'success', text: 'Queued AGENTS.md initialization.' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'effort',
       description: 'Show or set this model\'s reasoning effort',
       input: { hint: '[id]' },
@@ -3031,56 +4391,126 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'activity',
       description: 'Switch the working-indicator glyph preset',
       input: { hint: `[${ACTIVITY_FLAVORS.join('|')}]` },
       handler: ({ rawInput }) => runActivity(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'panel',
       description: 'Toggle the right-hand session panel (Ctrl+B)',
       input: { hint: '[on|off]' },
       handler: ({ rawInput }) => runPanel(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'vim',
       description: 'Toggle Vim keybindings in the prompt editor',
       input: { hint: '[on|off]' },
       handler: ({ rawInput }) => runVim(rawInput),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'lang',
+      description: 'Show or switch the terminal interface language (en/zh)',
+      input: { hint: '[en|zh]' },
+      handler: ({ rawInput }) => runLang(rawInput),
+    })
+    register({
       name: 'settings',
       description: 'View and toggle terminal presentation settings (saved for later launches)',
       handler: () => runSettings(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'timeline',
       description: 'Jump to a turn; bare opens the turn timeline',
       input: { hint: '[turn]' },
       handler: ({ rawInput }) => runTimeline(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'provider',
-      description: 'List registered LLM providers and the current route',
-      handler: () => showProviders(),
+      description: 'List registered LLM providers, or add/remove a route in the user settings',
+      input: { hint: '[add <name> --base-url <url> --model <id> ...|remove <name>]' },
+      handler: ({ rawInput }) => runProvider(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'mcp',
       description: 'Show managed MCP servers and their state',
       handler: () => showMcp(),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'team',
+      description: "Show the root session's team mode and task board, or set it on/off",
+      input: { hint: '[on|off]' },
+      handler: ({ rawInput }) => showTeam(rawInput),
+    })
+    register({
+      name: 'balance',
+      description: 'Show account state and wallet balances when signed in',
+      handler: () => { void showBalance(); return { kind: 'success' } },
+    })
+    register({
+      name: 'cost',
+      description: "Estimate this session's spend from ~/.dsh-pi/pricing.json",
+      handler: () => runCost(),
+    })
+    register({
+      name: 'bg',
+      description: 'Run a shell command in the background, or list/stop tracked commands',
+      input: { hint: '[list|tail <id>|restart <id>|stop <id>|<command>]' },
+      handler: ({ rawInput }) => runBg(rawInput),
+    })
+    register({
+      name: 'changelog',
+      description: "Show this package's changelog entries",
+      input: { hint: '[full|last [N]]' },
+      handler: ({ rawInput }) => runChangelog(rawInput),
+    })
+    register({
+      name: 'todo',
+      description: "Show the agent's current todo list",
+      handler: () => showTodo(),
+    })
+    register({
+      name: 'commit',
+      description: 'Stage all changes and create one commit after confirmation',
+      input: { hint: '[message]' },
+      handler: ({ rawInput }) => runCommit(rawInput),
+    })
+    register({
+      name: 'join',
+      description: 'Open a shared collaboration viewer link after checking it',
+      input: { hint: '[<url>]' },
+      handler: ({ rawInput }) => runJoin(rawInput),
+    })
+    register({
+      name: 'collab',
+      description: 'Share a read-only viewer link for this session',
+      input: { hint: '[view|status|stop]' },
+      handler: ({ rawInput }) => runCollab(rawInput),
+    })
+    register({
+      name: 'security',
+      description: 'Plan, run, list or show local scanner runs (semgrep/trivy)',
+      input: { hint: '[plan|scan [scanner]|list|show [id]]' },
+      handler: ({ rawInput }) => runSecurity(rawInput),
+    })
+    register({
+      name: 'marketplace',
+      description: 'List, install or remove profile packages through the host CLI',
+      input: { hint: '[list|install <package>|remove <package>]' },
+      handler: ({ rawInput }) => runMarketplace(rawInput),
+    })
+    register({
       name: 'plugin',
       description: 'Show this profile\'s Loader entries and their state',
       handler: () => showPlugins(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'preset',
       description: 'Show agent presets declared by this profile',
       handler: () => showPresets(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'agentview',
       description: 'Browse sessions across all workspaces',
       handler: () => {
@@ -3088,35 +4518,38 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'home',
       description: 'List workspaces and their session counts',
       handler: () => showWorkspaces(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'workspace',
       description: 'List workspaces; resuming a session switches workspace',
       handler: () => showWorkspaces(),
     })
-    commandCtx.commands.register({
+    register({
+      name: 'dirs',
+      description: 'List this session\'s workspace and sandbox directories',
+      handler: () => showDirs(),
+    })
+    register({
       name: 'add-dir',
       description: 'Show the sandbox policy scope for this session',
       handler: () => showSandbox(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'login',
       description: 'Show stored credential records (addresses and kinds only)',
       handler: () => showCredentials(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'hooks',
-      description: 'Explain where hooks run for this profile',
-      handler: () => ({
-        kind: 'success',
-        text: 'Hooks run inside the DSH host (agent pre-step, approval and tool seams); this terminal does not own a hook registry. Configure them in the profile composition.',
-      }),
+      description: 'Show, trust or revoke .dsh-pi/hooks.json shell hooks',
+      input: { hint: '[status|trust|untrust]' },
+      handler: ({ rawInput }) => runHooks(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'update',
       description: 'Show how to update this installation',
       handler: () => ({
@@ -3124,7 +4557,7 @@ const WHEEL_LINES = 3
         text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: npm install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
       }),
     })
-    commandCtx.commands.register({
+    register({
       name: 'migrate',
       description: 'Explain conversation import status',
       handler: () => ({
@@ -3132,17 +4565,17 @@ const WHEEL_LINES = 3
         text: 'Importing conversations from other agents is not bundled: dsh-pi reads DSH sessions only. Use the host migration tooling (dsh migrate) when the deployment provides it.',
       }),
     })
-    commandCtx.commands.register({
+    register({
       name: 'terminal-setup',
       description: 'Show the terminal capabilities this front door expects',
       handler: () => ({ kind: 'success', text: ['Terminal setup:', ...terminalSetupLines()].join('\n') }),
     })
-    commandCtx.commands.register({
+    register({
       name: 'jobs',
       description: 'Show this session\'s background jobs',
       handler: () => showJobs(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'agents',
       description: 'Open the agent hub: live roster, background jobs, goal and plan',
       handler: () => {
@@ -3152,12 +4585,18 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'reload',
       description: 'EXPERIMENTAL (dev): re-read loader config files and apply the diff (idle only)',
       handler: () => { runReload(); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
+      name: 'move',
+      description: 'Reopen this conversation in another directory',
+      input: { hint: '<directory>' },
+      handler: ({ rawInput }) => runMove(rawInput),
+    })
+    register({
       name: 'new',
       description: 'Start a new conversation in this workspace; this session stays resumable',
       handler: () => {
@@ -3178,28 +4617,46 @@ const WHEEL_LINES = 3
         return { kind: 'success' }
       },
     })
-    commandCtx.commands.register({
+    register({
       name: 'fork',
       description: 'Fork this conversation into a new session and switch to it',
-      handler: () => runFork(),
+      input: { hint: '[title]' },
+      handler: ({ rawInput }) => runFork(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'rewind',
       description: 'Fork the log up to just before one turn; /rewind lists turns',
       input: { hint: '[turn]' },
       handler: ({ rawInput }) => runRewind(rawInput),
     })
-    commandCtx.commands.register({
+    register({
       name: 'tree',
       description: 'Show this session\'s lineage: ancestors and forks',
       handler: () => showTree(),
     })
-    commandCtx.commands.register({
+    register({
       name: 'resume',
       description: 'List resumable sessions; Ctrl+P previews the highlighted one',
       handler: () => { resume.showResume(); return { kind: 'success' } },
     })
-    commandCtx.commands.register({
+    register({
+      name: 'pin',
+      description: 'Pin a session to the top of /resume (current session by default)',
+      input: { hint: '[session id]' },
+      handler: ({ rawInput }) => runPin(rawInput, 'pin'),
+    })
+    register({
+      name: 'unpin',
+      description: 'Unpin a session from the top of /resume',
+      input: { hint: '[session id]' },
+      handler: ({ rawInput }) => runPin(rawInput, 'unpin'),
+    })
+    register({
+      name: 'setup',
+      description: 'Check this session\'s readiness: route, workspace, editor, terminal and host surfaces',
+      handler: () => runSetup(),
+    })
+    register({
       name: 'status',
       description: 'Show session diagnostics, system prompt and tools in a scrollable panel',
       input: { hint: '[panel|print]' },
@@ -3218,17 +4675,17 @@ const WHEEL_LINES = 3
       requestExit()
       return { kind: 'success' }
     }
-    commandCtx.commands.register({
+    register({
       name: 'exit',
       description: 'Exit after the active turn reaches idle',
       handler: exitHandler,
     })
-    commandCtx.commands.register({
+    register({
       name: 'quit',
       description: 'Exit after the active turn reaches idle',
       handler: exitHandler,
     })
-    commandCtx.commands.register({
+    register({
       name: 'q',
       description: 'Exit after the active turn reaches idle (alias of /exit)',
       handler: exitHandler,
@@ -3358,7 +4815,7 @@ const WHEEL_LINES = 3
   /** Load a manually invoked skill and deliver its rendered body as a user turn, reporting lookup outcomes as notices. */
   const invokeSkill = (name: string, instructions: string): void => {
     if (skills === undefined) {
-      appendNotice('Skills are not available in this session.', 'warning')
+      appendNotice(messages().notices.skillsUnavailable, 'warning')
       return
     }
     const lookup = { cwd, signal: skillAbort.signal, scope: agent }
@@ -3401,6 +4858,47 @@ const WHEEL_LINES = 3
     )
   }
 
+  /** List the DSH skill catalog, or load one by name with optional instructions. */
+  const runSkills = (raw: string): void => {
+    const trimmed = raw.trim()
+    if (trimmed !== '') {
+      const space = trimmed.indexOf(' ')
+      const name = space === -1 ? trimmed : trimmed.slice(0, space)
+      const instructions = space === -1 ? '' : trimmed.slice(space + 1).trim()
+      invokeSkill(name, instructions)
+      return
+    }
+    if (skills === undefined) {
+      appendNotice(messages().notices.skillsUnavailable, 'warning')
+      return
+    }
+    const lookup = { cwd, signal: skillAbort.signal, scope: agent }
+    skills.snapshot(lookup).then(
+      (snapshot) => {
+        if (disposed) return
+        const rows = snapshot.skills.filter(skill => skill.invocation.userInvocable)
+        if (rows.length === 0) {
+          appendNotice(
+            'No user-invocable skills are discoverable for this workspace and profile. '
+            + 'DSH searched .dsh/skills, .agents/skills, ~/.dsh/skills, ~/.agents/skills and the dsh-pi bundle.',
+            'warning',
+          )
+          return
+        }
+        const heading = `Skills (${String(rows.length)}${snapshot.complete ? '' : ', discovery incomplete'}) · /skills <name> loads one`
+        const lines = [heading]
+        for (const row of rows) {
+          const description = row.description === '' ? '' : ` · ${row.description}`
+          lines.push(`  ${row.name} — ${row.source}${description}`)
+        }
+        appendNotice(lines.join('\n'))
+      },
+      (error: unknown) => {
+        if (!disposed) appendNotice(`Could not list skills: ${errorChain(error)}`, 'error')
+      },
+    )
+  }
+
   // EXPERIMENTAL, dev-only: manually re-read every file-backed loader config
   // tree and apply the diff to the running app — the same path the HMR
   // watcher's config-change branch drives, minus the watcher. Useful when the
@@ -3420,7 +4918,7 @@ const WHEEL_LINES = 3
     // would race unmutexed tree updates (create/remove interleaving); one
     // reload at a time keeps the update pass single-writer.
     if (reloadInFlight) {
-      appendNotice('A config reload is already running.', 'warning')
+      appendNotice(messages().notices.reloadRunning, 'warning')
       return
     }
 
@@ -3430,7 +4928,7 @@ const WHEEL_LINES = 3
     // proxy read would throw `cannot get property without inject` in a fiber.
     const loader = ctx.get('loader') as { entries(): Iterable<{ subtree?: { refresh?(): Promise<void> } }> } | undefined
     if (loader === undefined) {
-      appendNotice('/reload needs the cordis Loader; this runtime has none.', 'warning')
+      appendNotice(messages().notices.reloadNoLoader, 'warning')
       return
     }
     const refreshes: Promise<void>[] = []
@@ -3442,7 +4940,7 @@ const WHEEL_LINES = 3
     // refresh() never rejects (it warns and keeps the running tree), so the
     // join can only fulfill; the catch arm guards a future contract change.
     void Promise.all(refreshes).then(() => {
-      appendNotice('Config reload complete. Unchanged files were skipped; invalid files keep the running tree (see logs).')
+      appendNotice(messages().notices.reloadComplete)
     }).catch((error: unknown) => {
       appendNotice(`Config reload failed: ${errorChain(error)}`, 'error')
     }).finally(() => {
@@ -3471,7 +4969,7 @@ const WHEEL_LINES = 3
       editor.addToHistory(text)
       editor.setText('')
       const { name: skillName, instructions } = parseSkillCommand(text)
-      if (skillName === '') appendNotice('Usage: /skill:<name> [instructions]', 'warning')
+      if (skillName === '') appendNotice(messages().notices.skillUsage, 'warning')
       else invokeSkill(skillName, instructions)
       return
     }
@@ -3485,7 +4983,7 @@ const WHEEL_LINES = 3
       // Without a route the host rejects the turn with an internal
       // provider/model error; name the fix instead and keep the text.
       restoreSubmittedInput()
-      appendNotice('No model is selected for this session. Run /model to choose one.', 'warning')
+      appendNotice(messages().notices.noModel, 'warning')
       return
     }
     promptHistory = rememberPrompt(promptHistory, text)
@@ -3507,7 +5005,7 @@ const WHEEL_LINES = 3
     const sessionReferences = ctx.get('sessionReferenceResolver')
     if (sessionReferences === undefined) {
       restoreSubmittedInput()
-      appendNotice('Session reference capability unavailable.', 'error')
+      appendNotice(messages().notices.sessionRefUnavailable, 'error')
       return
     }
     // The service sizes and truncates referenced snapshots against the model
@@ -3515,7 +5013,7 @@ const WHEEL_LINES = 3
     const route = currentSelection()
     if (route === undefined) {
       restoreSubmittedInput()
-      appendNotice('Session references need a selected model route; send /model first.', 'error')
+      appendNotice(messages().notices.sessionRefNeedsModel, 'error')
       return
     }
     const controller = new AbortController()
@@ -3577,7 +5075,7 @@ const WHEEL_LINES = 3
     if (questionContainer.children.length === 0 && !editor.isShowingAutocomplete()) {
       if (matchesKey(data, Key.f3) || matchesKey(data, Key.shift('f3'))) {
         if (lastSearchNeedle === undefined) {
-          appendNotice('No previous /find query; run /find first.', 'warning')
+          appendNotice(messages().notices.noFindQuery, 'warning')
           return { consume: true }
         }
         const direction: -1 | 1 = matchesKey(data, Key.shift('f3')) ? -1 : 1
@@ -3642,7 +5140,7 @@ const WHEEL_LINES = 3
       return { consume: true }
     }
     if (matchesKey(data, Key.ctrl('d'))) {
-      if (agent.status === 'running') appendNotice('Cancel the active turn before exiting.', 'warning')
+      if (agent.status === 'running') appendNotice(messages().notices.cancelBeforeExit, 'warning')
       else requestExit()
       return { consume: true }
     }
@@ -4144,6 +5642,7 @@ export function apply(ctx: Context, config: Config): void {
   const initialSkill = config.initialSkill ?? ctx.get('tuiInitialSkill')
   // The person's own `/settings` choices layer over the profile row.
   const settings: TuiSettings = readTuiSettings(settingsFilePath())
+  setLocale(resolveLocale(settings.lang, process.env))
   const layered = mergeTuiSettings(config, settings)
   mountTui(ctx, Object.assign(
     {},

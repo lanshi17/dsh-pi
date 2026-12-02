@@ -22,6 +22,29 @@ export function osc52Sequence(text: string): string {
   return `\x1b]52;c;${Buffer.from(clipped, 'utf8').toString('base64')}\x07`
 }
 
+/** Size facts for one clipboard write. */
+export interface ClipboardFacts {
+  /** Line count of the payload, 0 for empty text. */
+  readonly lines: number
+  /** UTF-8 byte size of the full payload. */
+  readonly bytes: number
+  /** Whether OSC 52 will send only the first {@link MAX_CLIPBOARD_CHARS} characters. */
+  readonly truncated: boolean
+}
+
+/**
+ * Measure one clipboard payload for the command's report.
+ * @param text - payload before the OSC 52 size cap.
+ * @returns line count, byte size and whether the write truncates.
+ */
+export function clipboardFacts(text: string): ClipboardFacts {
+  return {
+    lines: text === '' ? 0 : text.split('\n').length,
+    bytes: Buffer.byteLength(text, 'utf8'),
+    truncated: text.length > MAX_CLIPBOARD_CHARS,
+  }
+}
+
 /**
  * Extract the assistant's visible answer, excluding reasoning and tool blocks.
  * @param content - assistant message content blocks.

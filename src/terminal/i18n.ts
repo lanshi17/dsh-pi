@@ -1,0 +1,926 @@
+/**
+ * Terminal interface language.
+ *
+ * oh-my-pi ships en/zh; dsh-pi starts with the surfaces a language switch can
+ * reach without touching command descriptions (those are registry strings the
+ * model and `/help` share): the help dialog's title, hint and section names.
+ * The catalog is the seam — every later string joins it here rather than
+ * growing per-component literals.
+ *
+ * @module dsh-pi/terminal/i18n
+ */
+
+/** Supported interface languages. */
+export type Locale = 'en' | 'zh'
+
+/** Every supported language, in picker order. */
+export const LOCALES: readonly Locale[] = ['en', 'zh']
+
+/** One language's strings. */
+export interface Messages {
+  /** `/help` heading. */
+  readonly commands: string
+  /** `/help` usage hint under the heading. */
+  readonly helpHint: string
+  /** Section names rendered by `/help`. */
+  readonly sections: Readonly<Record<'Terminal' | 'dsh-pi' | 'Skills' | 'Host', string>>
+  /** `/lang` usage line. */
+  readonly languageUsage: string
+  /** `/lang` confirmation after a successful switch. */
+  readonly languageSet: string
+  /** `/setup` panel strings. */
+  readonly setup: {
+    readonly title: string
+    readonly providers: string
+    readonly model: string
+    readonly workspace: string
+    readonly branch: string
+    readonly sandbox: string
+    readonly editor: string
+    readonly color: string
+    readonly hyperlinks: string
+    readonly images: string
+    readonly commands: string
+    readonly skills: string
+    readonly sessions: string
+    readonly planMode: string
+    readonly version: string
+    readonly nextSteps: string
+    readonly noneRegistered: string
+    readonly registered: (count: number) => string
+    readonly noRoute: string
+    readonly effort: (effort: string) => string
+    readonly notGit: string
+    readonly noSandbox: string
+    readonly sandboxRoot: (mode: string, root: string) => string
+    readonly sandboxExtra: (extras: string) => string
+    readonly noEditor: string
+    readonly truecolor: string
+    readonly ansi256: string
+    readonly unknown: string
+    readonly registeredCount: (count: number) => string
+    readonly availableCount: (count: number) => string
+    readonly sessionStore: string
+    readonly noSessionStore: string
+    readonly hints: Readonly<Record<'provider' | 'model' | 'editor' | 'sessions', string>> & {
+      readonly route: (provider: string) => string
+    }
+  }
+  /** Overlay panel names. */
+  readonly panels: Readonly<Record<
+    'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
+    | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools',
+    string
+  >>
+  /** Short values shared by panels. */
+  readonly values: {
+    readonly on: string
+    readonly off: string
+    readonly shown: string
+    readonly hidden: string
+  }
+  /** Notices emitted by commands. */
+  readonly notices: {
+    readonly collabDisabled: string
+    readonly collabOff: string
+    readonly collabAlready: (url: string) => string
+    readonly collabStarted: (url: string) => string
+    readonly collabStopped: string
+    readonly securityDisabled: string
+    readonly securityScanning: (names: string) => string
+    readonly securityNoScans: string
+    readonly localNoEditor: string
+    readonly localEdited: (name: string) => string
+    readonly openOpening: (url: string) => string
+    readonly openNoLink: string
+    readonly copiedCode: (label: string) => string
+    readonly copiedReply: (position: number) => string
+    readonly dumpCopied: (lines: number, bytes: number, truncatedAt: number | undefined) => string
+    readonly themeSession: (flavor: string) => string
+    readonly themeInvisible: string
+    readonly saveVerbSaved: string
+    readonly saveVerbOverwrote: string
+    readonly saveScopeSession: string
+    readonly saveScopeTurn: (turn: number) => string
+    readonly saveCode: (verb: string, label: string, language: string, target: string, bytes: number) => string
+    readonly saveSession: (verb: string, scope: string, format: string, events: number, target: string, bytes: number) => string
+    readonly saveError: (what: string, message: string) => string
+    readonly saveLast: string
+    readonly saveWhatCode: string
+    readonly saveWhatTranscript: string
+    readonly turnLimit: string
+    readonly turnBlocked: string
+    readonly turnInterrupted: string
+    readonly turnForkBoundary: string
+    readonly cancellingExit: string
+    readonly findPredates: string
+    readonly transcriptCleared: string
+    readonly transcriptBottom: string
+    readonly clearCancelled: string
+    readonly saveCancelled: string
+    readonly forkBusy: string
+    readonly rewindBusy: string
+    readonly alreadyInWorktree: string
+    readonly worktreeRemovalCancelled: string
+    readonly marketplaceCancelled: string
+    readonly noTurns: string
+    readonly viewingLive: string
+    readonly skillsUnavailable: string
+    readonly reloadRunning: string
+    readonly reloadNoLoader: string
+    readonly reloadComplete: string
+    readonly skillUsage: string
+    readonly noModel: string
+    readonly sessionRefUnavailable: string
+    readonly sessionRefNeedsModel: string
+    readonly noFindQuery: string
+    readonly cancelBeforeExit: string
+    readonly bgDisabled: string
+    readonly bgStarted: (id: string, command: string, log: string) => string
+    readonly bgExited: (id: string, code: number) => string
+    readonly bgStopped: (id: string) => string
+    readonly bgNone: string
+    readonly bgUsage: string
+    readonly bgNoSuchTask: (id: string) => string
+    readonly bgTail: string
+    readonly bgEmptyLog: (id: string) => string
+    readonly bgRestarted: (from: string, to: string) => string
+    readonly teamDisabled: string
+    readonly commitConfirmTitle: (message: string) => string
+    readonly commitDone: (hash: string, subject: string) => string
+    readonly commitFailed: (message: string) => string
+    readonly commitCancelled: string
+    readonly commitNothing: string
+    readonly commitNotRepo: string
+    readonly commitNoDraft: string
+    readonly changelogNotFound: string
+    readonly changelogUsage: string
+    readonly queueUsage: string
+    readonly queueQueued: string
+    readonly queueDisposed: (agent: string) => string
+    readonly recordStarted: (path: string) => string
+    readonly recordStopped: (path: string) => string
+    readonly recordFailed: (message: string) => string
+    readonly recordStatus: (path: string) => string
+    readonly recordIdle: string
+    readonly statsViewStarted: (url: string) => string
+    readonly statsViewStopped: string
+    readonly statsViewNotRunning: string
+    readonly statsViewAlready: (url: string) => string
+    readonly providerAddTitle: (name: string) => string
+    readonly providerAddSaved: (name: string) => string
+    readonly providerAddSavedDefault: (name: string, model: string) => string
+    readonly providerAddCancelled: string
+    readonly providerAddNoSettings: string
+    readonly providerAddFailed: (message: string) => string
+    readonly providerRemoveTitle: (name: string) => string
+    readonly providerRemoved: (name: string) => string
+    readonly providerRemovedDefault: (name: string) => string
+    readonly providerRemoveCancelled: string
+    readonly teamModeOn: string
+    readonly teamModeOff: string
+    readonly teamNotMounted: string
+    readonly balanceNotMounted: string
+    readonly balanceSignedOut: string
+    readonly balanceFailed: (message: string) => string
+    readonly joinNoLocal: string
+    readonly joinUnreachable: (url: string) => string
+    readonly joinNotViewer: (url: string) => string
+    readonly joinOpened: (url: string) => string
+    readonly marketNotMounted: string
+    readonly marketNoIndexes: string
+    readonly marketQueryUsage: string
+    readonly marketIndexAdded: (url: string) => string
+    readonly marketIndexRemoved: (url: string) => string
+    readonly marketIndexMissing: (url: string) => string
+  }
+  /** Keyboard shortcut panel. */
+  readonly hotkeys: {
+    readonly title: string
+    readonly groups: readonly {
+      readonly title: string
+      readonly items: readonly { readonly keys: string, readonly action: string }[]
+    }[]
+  }
+  /** Resume picker strings. */
+  readonly resume: {
+    readonly title: string
+    readonly titlePosition: (position: number, total: number) => string
+    readonly loading: string
+    readonly noMatches: string
+    readonly noSelection: string
+    readonly preview: string
+    readonly previewTitle: (title: string) => string
+    readonly loadingPreview: string
+    readonly noMessages: string
+    readonly unavailable: (reason: string) => string
+    readonly workspace: (label: string) => string
+    readonly previewUnavailable: string
+    readonly previewTall: string
+    readonly footer: Readonly<Record<
+      'search' | 'move' | 'scope' | 'preview' | 'previewHide' | 'refresh' | 'page' | 'latest' | 'pin' | 'enterResume' | 'escape' | 'escapeClear',
+      string
+    >>
+    readonly reasons: Readonly<Record<'current' | 'live' | 'noWorkspace', string>>
+  }
+  /** Model picker, find prompt and question dialog strings. */
+  readonly pickers: {
+    readonly model: {
+      readonly title: string
+      readonly noMatch: string
+      readonly current: string
+      readonly footer: string
+    }
+    readonly find: {
+      readonly title: string
+      readonly empty: string
+      readonly footer: string
+    }
+    readonly question: {
+      readonly header: (position: number, total: number, unanswered: number, label: string | undefined) => string
+      readonly selected: (count: number) => string
+      readonly submit: string
+      readonly escOptions: string
+      readonly escCancel: string
+      readonly tabCustom: string
+      readonly navigate: string
+      readonly toggle: string
+      readonly interrupt: string
+      readonly selectOne: string
+      readonly enterAnswer: string
+    }
+  }
+  /** `/settings` panel strings. */
+  readonly settings: {
+    readonly title: string
+    readonly nextLaunch: string
+    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'notify' | 'activity', string>>
+  }
+}
+
+/** The catalog. */
+export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
+  en: {
+    commands: 'Commands',
+    helpHint: 'Type / to filter. /help <text> searches. Tab completes names, arguments, @files and /skill: names.',
+    sections: { Terminal: 'Terminal', 'dsh-pi': 'dsh-pi', Skills: 'Skills', Host: 'Host' },
+    languageUsage: 'Language: en · /lang en|zh',
+    languageSet: 'Language: en (saved).',
+    setup: {
+      title: 'Setup',
+      providers: 'Providers',
+      model: 'Model',
+      workspace: 'Workspace',
+      branch: 'Branch',
+      sandbox: 'Sandbox',
+      editor: 'Editor',
+      color: 'Color',
+      hyperlinks: 'Hyperlinks',
+      images: 'Images',
+      commands: 'Commands',
+      skills: 'Skills',
+      sessions: 'Sessions',
+      planMode: 'Plan mode',
+      version: 'Version',
+      nextSteps: 'Next steps',
+      noneRegistered: 'none registered',
+      registered: count => `${String(count)} registered`,
+      noRoute: 'no route selected',
+      effort: effort => ` · effort ${effort}`,
+      notGit: 'not a git repository',
+      noSandbox: 'no sandbox policy mounted',
+      sandboxRoot: (mode, root) => `${mode} · root ${root}`,
+      sandboxExtra: extras => ` · extra ${extras}`,
+      noEditor: 'no $VISUAL/$EDITOR',
+      truecolor: 'truecolor',
+      ansi256: '256-color',
+      unknown: 'unknown',
+      registeredCount: count => `${String(count)} registered`,
+      availableCount: count => `${String(count)} available`,
+      sessionStore: 'session store mounted',
+      noSessionStore: 'no session store',
+      hints: {
+        provider: 'Add a provider route to the profile patch (see docs/ARCHITECTURE.md).',
+        model: 'Use /model to pick a provider and model.',
+        route: provider => `The route "${provider}" is not registered; pick another with /model.`,
+        editor: 'Set $VISUAL or $EDITOR to use /local.',
+        sessions: 'Resume and listing need the host session-query service.',
+      },
+    },
+    panels: {
+      context: 'Context',
+      git: 'Git',
+      worktrees: 'Worktrees',
+      security: 'Security',
+      securityScans: 'Security scans',
+      timeline: 'Timeline',
+      sessionTree: 'Session tree',
+      localFiles: 'Local files',
+      theme: 'Theme',
+      marketplace: 'Marketplace',
+      piHub: 'Pi Hub',
+      piStats: 'Pi stats',
+      rewind: 'Rewind',
+      btw: 'btw',
+      providers: 'Providers',
+      mcp: 'MCP',
+      plugins: 'Plugins',
+      presets: 'Presets',
+      workspaces: 'Workspaces',
+      credentials: 'Credentials',
+      jobs: 'Background jobs',
+      sessionStatus: 'Session status',
+      todo: 'Todo',
+      changelog: 'Changelog',
+      stats: 'Session stats',
+      tools: 'Tools',
+    },
+    values: { on: 'on', off: 'off', shown: 'shown', hidden: 'hidden' },
+    notices: {
+      collabDisabled: 'Collaboration is disabled (set collab: true in the profile patch).',
+      collabOff: 'Collab: off · /collab view starts a read-only link',
+      collabAlready: url => `Collab already running: ${url}`,
+      collabStarted: url => `Collab link: ${url}\nRead-only, loopback only. Guests can watch; they cannot prompt, steer or approve.`,
+      collabStopped: 'Collab stopped.',
+      securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
+      securityScanning: names => `Security scan running (${names})…`,
+      securityNoScans: 'No stored scans yet; run /security scan.',
+      localNoEditor: 'No editor configured: set $VISUAL or $EDITOR.',
+      localEdited: name => `Edited ${name}.`,
+      openOpening: url => `Opening ${url}`,
+      openNoLink: 'No web link in this session yet.',
+      copiedCode: label => `Copied ${label} code block via OSC 52 (the terminal must support clipboard writes).`,
+      copiedReply: position => `Copied assistant reply #${String(position)} via OSC 52 (the terminal must support clipboard writes).`,
+      dumpCopied: (lines, bytes, truncatedAt) => `Copied the transcript (${String(lines)} lines, ${String(bytes)} bytes) via OSC 52${truncatedAt === undefined ? '' : `, truncated to the first ${String(truncatedAt)} characters`}. The terminal must support clipboard writes.`,
+      themeSession: flavor => `Theme: ${flavor}. Session only; set theme.palette in the profile to keep it across launches.`,
+      themeInvisible: 'Color is off in this profile, so the switch is not visible.',
+      saveVerbSaved: 'Saved',
+      saveVerbOverwrote: 'Overwrote',
+      saveScopeSession: 'session',
+      saveScopeTurn: turn => `turn ${String(turn)}`,
+      saveCode: (verb, label, language, target, bytes) => `${verb} ${label} code block (${language}) to ${target} (${String(bytes)} bytes).`,
+      saveSession: (verb, scope, format, events, target, bytes) => `${verb} ${scope}${format}: ${String(events)} events to ${target} (${String(bytes)} bytes).`,
+      saveError: (what, message) => `Could not save ${what}: ${message}`,
+      turnLimit: 'The model reached its output-token limit.',
+      turnBlocked: 'The turn was blocked before a step started.',
+      turnInterrupted: 'The previous process ended during this turn.',
+      turnForkBoundary: 'The turn was closed at the fork boundary.',
+      cancellingExit: 'Cancelling the active turn before exit…',
+      findPredates: 'This match predates the first recorded turn.',
+      transcriptCleared: 'Transcript cleared. Session history is unchanged; /find still searches it.',
+      transcriptBottom: 'Transcript at bottom.',
+      clearCancelled: 'Clear cancelled.',
+      saveCancelled: 'Save cancelled.',
+      forkBusy: 'Fork requires the current turn to finish or be cancelled first.',
+      rewindBusy: 'Rewind requires the current turn to finish or be cancelled first.',
+      alreadyInWorktree: 'Already in this worktree.',
+      worktreeRemovalCancelled: 'Worktree removal cancelled.',
+      marketplaceCancelled: 'Marketplace change cancelled.',
+      noTurns: 'No turns in this session yet.',
+      viewingLive: 'Viewing the live transcript.',
+      skillsUnavailable: 'Skills are not available in this session.',
+      reloadRunning: 'A config reload is already running.',
+      reloadNoLoader: '/reload needs the cordis Loader; this runtime has none.',
+      reloadComplete: 'Config reload complete. Unchanged files were skipped; invalid files keep the running tree (see logs).',
+      skillUsage: 'Usage: /skill:<name> [instructions]',
+      noModel: 'No model is selected for this session. Run /model to choose one.',
+      sessionRefUnavailable: 'Session reference capability unavailable.',
+      sessionRefNeedsModel: 'Session references need a selected model route; send /model first.',
+      noFindQuery: 'No previous /find query; run /find first.',
+      cancelBeforeExit: 'Cancel the active turn before exiting.',
+      bgDisabled: 'Background commands are disabled (set background: true in the profile patch).',
+      bgStarted: (id, command, log) => `Started ${id}: ${command} · log ${log}`,
+      bgExited: (id, code) => `Background ${id} exited with code ${String(code)}.`,
+      bgStopped: id => `Stopped ${id}.`,
+      bgNone: 'No background commands.',
+      bgUsage: 'Usage: /bg [list|stop <id>] or /bg <command>',
+      bgNoSuchTask: id => `No running background command ${id}.`,
+      bgTail: 'tail',
+      bgEmptyLog: id => `${id}: the log is empty or missing.`,
+      bgRestarted: (from, to) => `Restarted ${from} as ${to}.`,
+      teamDisabled: 'Team mode is off; /team on enables it.',
+      commitConfirmTitle: message => `Commit with "${message}"?`,
+      commitDone: (hash, subject) => `Committed ${hash} ${subject}.`,
+      commitFailed: message => `Commit failed: ${message}`,
+      commitCancelled: 'Commit cancelled.',
+      commitNothing: 'Nothing to commit.',
+      commitNotRepo: 'Not a git repository.',
+      commitNoDraft: 'Could not draft a message; pass one: /commit <message>',
+      changelogNotFound: 'No CHANGELOG.md found from this workspace.',
+      changelogUsage: 'Usage: /changelog [full|last [N]]',
+      queueUsage: 'Usage: /queue <message>',
+      queueQueued: 'Queued for after the current turn.',
+      queueDisposed: agent => `Agent "${agent}" is disposed.`,
+      recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
+      recordStopped: path => `Recording stopped: ${path}.`,
+      recordFailed: message => `Could not start recording: ${message}`,
+      recordStatus: path => `Recording to ${path}.`,
+      recordIdle: 'Not recording.',
+      statsViewStarted: url => `Stats dashboard: ${url}`,
+      statsViewStopped: 'Stats dashboard stopped.',
+      statsViewNotRunning: 'No stats dashboard is running.',
+      statsViewAlready: url => `Stats dashboard already running: ${url}`,
+      providerAddTitle: name => `Add provider "${name}"?`,
+      providerAddSaved: name => `Provider "${name}" saved; the next request can use it.`,
+      providerAddSavedDefault: (name, model) => `Provider "${name}" saved and set as the default (${name}/${model}).`,
+      providerAddCancelled: 'Provider add cancelled.',
+      providerAddNoSettings: 'The settings service is not mounted; add the route to the profile patch instead.',
+      providerAddFailed: message => `Could not save the provider: ${message}`,
+      providerRemoveTitle: name => `Remove provider "${name}"?`,
+      providerRemoved: name => `Provider "${name}" removed.`,
+      providerRemovedDefault: name => `Provider "${name}" removed, but it was the new-session default; pick another with /model.`,
+      providerRemoveCancelled: 'Provider removal cancelled.',
+      teamModeOn: 'Team mode on.',
+      teamModeOff: 'Team mode off.',
+      teamNotMounted: 'The agent-team service is not mounted in this profile.',
+      balanceNotMounted: 'The DeepSeek account service is not mounted in this profile.',
+      balanceSignedOut: 'Signed out; run /login to store a credential.',
+      balanceFailed: message => `Balance query failed: ${message}`,
+      joinNoLocal: 'No local collab is running; /collab view starts one.',
+      joinUnreachable: url => `Could not reach ${url}.`,
+      joinNotViewer: url => `${url} does not look like a dsh-pi collaboration viewer.`,
+      joinOpened: url => `Joined ${url} (opened in the browser).`,
+      marketNotMounted: 'The plugin market service is not mounted; add the experimental market bundle to this profile to search indexes.',
+      marketNoIndexes: 'No usable plugin market indexes are configured.',
+      marketQueryUsage: 'Usage: /marketplace search <text>',
+      marketIndexAdded: url => `Added market index ${url}.`,
+      marketIndexRemoved: url => `Removed market index ${url}.`,
+      marketIndexMissing: url => `No configured market index ${url}.`,
+      saveLast: 'last',
+      saveWhatCode: 'the code block',
+      saveWhatTranscript: 'the transcript',
+    },
+    hotkeys: {
+      title: 'Keyboard shortcuts',
+      groups: [
+        { title: 'Editing', items: [
+          { keys: 'Enter', action: 'Submit the prompt; select in menus' },
+          { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
+          { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
+          { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
+        ] },
+        { title: 'Transcript', items: [
+          { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
+          { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
+          { keys: 'Ctrl+O', action: 'Expand or collapse the latest tool card' },
+          { keys: 'Ctrl+F', action: 'Find in the transcript' },
+          { keys: 'F3 / Shift+F3', action: 'Next or previous match' },
+          { keys: 'Ctrl+L', action: 'Repaint the screen' },
+        ] },
+        { title: 'Panels and pickers', items: [
+          { keys: 'Ctrl+B', action: 'Toggle the right-hand session panel' },
+          { keys: 'Ctrl+T', action: 'Open the tool panel' },
+          { keys: 'Ctrl+P', action: 'Preview the highlighted session' },
+          { keys: 'Alt+P', action: 'Pin or unpin the highlighted session' },
+          { keys: 'Ctrl+R', action: 'Refresh the session list' },
+          { keys: 'Ctrl+E', action: 'Jump back to the latest preview lines' },
+          { keys: 'Shift+Tab', action: 'Cycle reasoning effort in the model picker' },
+        ] },
+        { title: 'Session', items: [
+          { keys: 'Ctrl+C', action: 'Cancel the running turn; clear input; exit when idle' },
+          { keys: 'Ctrl+D', action: 'Exit' },
+        ] },
+      ],
+    },
+    resume: {
+      title: 'Resume session',
+      titlePosition: (position, total) => `Resume session (${String(position)} of ${String(total)})`,
+      loading: 'Loading sessions…',
+      noMatches: 'No matching sessions.',
+      noSelection: 'No session selected.',
+      preview: 'Preview',
+      previewTitle: title => `Preview · ${title}`,
+      loadingPreview: 'Loading preview…',
+      noMessages: 'No messages in this session.',
+      unavailable: reason => `unavailable: ${reason}`,
+      workspace: label => `workspace ${label}`,
+      previewUnavailable: 'Preview is not available in this session.',
+      previewTall: 'Preview needs a taller terminal.',
+      footer: {
+        search: 'Type to search',
+        move: '↑/↓',
+        scope: 'Tab scope',
+        preview: 'Ctrl+P preview',
+        previewHide: 'Ctrl+P hide',
+        refresh: 'Ctrl+R refresh',
+        page: 'PgUp/PgDn page',
+        latest: 'Ctrl+E latest',
+        pin: 'Alt+P pin',
+        enterResume: 'Enter resume',
+        escape: 'Esc',
+        escapeClear: 'Esc clear/cancel',
+      },
+      reasons: {
+        current: 'current session',
+        live: 'session is already live in this runtime',
+        noWorkspace: 'session has no recorded workspace',
+      },
+    },
+    pickers: {
+      model: {
+        title: 'Select model',
+        noMatch: '  No models match the filter',
+        current: 'current',
+        footer: 'type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc',
+      },
+      find: {
+        title: 'Search transcript',
+        empty: 'Type text to search the transcript.',
+        footer: 'Enter search · Esc close',
+      },
+      question: {
+        header: (position, total, unanswered, label) => `Question ${String(position)}/${String(total)} (${String(unanswered)} unanswered)${label === undefined ? '' : ` · ${label}`}`,
+        selected: count => `${String(count)} selected`,
+        submit: 'Enter submit',
+        escOptions: 'Esc options',
+        escCancel: 'Esc cancel',
+        tabCustom: 'Tab custom answer',
+        navigate: '↑/↓ navigate',
+        toggle: 'Space toggle',
+        interrupt: 'Esc interrupt',
+        selectOne: 'Select at least one option, or press Tab for a custom answer.',
+        enterAnswer: 'Enter an answer before submitting.',
+      },
+    },
+    settings: {
+      title: 'Settings',
+      nextLaunch: 'next launch',
+      labels: {
+        fullscreen: 'Fullscreen alternate screen',
+        fullscreenExitTranscript: 'Replay transcript on exit',
+        showReasoning: 'Reasoning blocks',
+        palette: 'Palette flavor',
+        showHardwareCursor: 'Hardware cursor',
+        vim: 'Vim keybindings',
+        notify: 'Task notifications',
+        activity: 'Working indicator',
+      },
+    },
+  },
+  zh: {
+    commands: '命令',
+    helpHint: '输入 / 过滤。`/help <文字>` 搜索。Tab 补全命令名、参数、@文件 与 /skill: 名称。',
+    sections: { Terminal: '终端', 'dsh-pi': 'dsh-pi', Skills: '技能', Host: '宿主' },
+    languageUsage: '语言：zh · /lang en|zh',
+    languageSet: '语言：中文（已保存）。',
+    setup: {
+      title: '就绪检查',
+      providers: '提供方',
+      model: '模型',
+      workspace: '工作区',
+      branch: '分支',
+      sandbox: '沙箱',
+      editor: '编辑器',
+      color: '颜色',
+      hyperlinks: '超链接',
+      images: '图片',
+      commands: '命令',
+      skills: '技能',
+      sessions: '会话',
+      planMode: 'Plan 模式',
+      version: '版本',
+      nextSteps: '下一步',
+      noneRegistered: '未注册',
+      registered: count => `已注册 ${String(count)} 个`,
+      noRoute: '未选择路由',
+      effort: effort => ` · 推理档位 ${effort}`,
+      notGit: '不是 git 仓库',
+      noSandbox: '未挂载沙箱策略',
+      sandboxRoot: (mode, root) => `${mode} · 根目录 ${root}`,
+      sandboxExtra: extras => ` · 额外 ${extras}`,
+      noEditor: '未设置 $VISUAL/$EDITOR',
+      truecolor: '真彩色',
+      ansi256: '256 色',
+      unknown: '未知',
+      registeredCount: count => `已注册 ${String(count)} 个`,
+      availableCount: count => `可用 ${String(count)} 个`,
+      sessionStore: '会话存储已挂载',
+      noSessionStore: '无会话存储',
+      hints: {
+        provider: '在 profile patch 中添加 provider 路由（见 docs/ARCHITECTURE.md）。',
+        model: '用 /model 选择 provider 与模型。',
+        route: provider => `路由 "${provider}" 未注册；用 /model 另选一个。`,
+        editor: '设置 $VISUAL 或 $EDITOR 以使用 /local。',
+        sessions: '恢复与列表需要宿主的 session-query 服务。',
+      },
+    },
+    panels: {
+      context: '上下文',
+      git: 'Git',
+      worktrees: '工作树',
+      security: '安全检查',
+      securityScans: '扫描记录',
+      timeline: '时间线',
+      sessionTree: '会话树',
+      localFiles: '本地文件',
+      theme: '主题',
+      marketplace: '插件市场',
+      piHub: 'Pi Hub',
+      piStats: 'Pi 统计',
+      rewind: '回退',
+      btw: '旁问',
+      providers: '提供方',
+      mcp: 'MCP',
+      plugins: '插件',
+      presets: '预设',
+      workspaces: '工作区',
+      credentials: '凭据',
+      jobs: '后台任务',
+      sessionStatus: '会话状态',
+      todo: '待办',
+      changelog: '更新日志',
+      stats: '会话统计',
+      tools: '工具',
+    },
+    values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
+    notices: {
+      collabDisabled: '协作已禁用（在 profile patch 中设置 collab: true）。',
+      collabOff: '协作：关闭 · /collab view 生成只读链接',
+      collabAlready: url => `协作已在运行：${url}`,
+      collabStarted: url => `协作链接：${url}\n只读、仅回环地址。访客只能观看，不能提问、引导或审批。`,
+      collabStopped: '协作已停止。',
+      securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
+      securityScanning: names => `安全扫描进行中（${names}）…`,
+      securityNoScans: '还没有已保存的扫描；先运行 /security scan。',
+      localNoEditor: '未配置编辑器：请设置 $VISUAL 或 $EDITOR。',
+      localEdited: name => `已编辑 ${name}。`,
+      openOpening: url => `正在打开 ${url}`,
+      openNoLink: '本会话还没有网页链接。',
+      copiedCode: label => `已通过 OSC 52 复制 ${label} 代码块（终端需支持剪贴板写入）。`,
+      copiedReply: position => `已通过 OSC 52 复制第 ${String(position)} 条助手回复（终端需支持剪贴板写入）。`,
+      dumpCopied: (lines, bytes, truncatedAt) => `已通过 OSC 52 复制整段会话（${String(lines)} 行，${String(bytes)} 字节）${truncatedAt === undefined ? '' : `，截断到前 ${String(truncatedAt)} 个字符`}。终端需支持剪贴板写入。`,
+      themeSession: flavor => `主题：${flavor}。仅本会话生效；写入 profile 的 theme.palette 可跨启动保留。`,
+      themeInvisible: '本 profile 关闭了颜色，切换主题不可见。',
+      saveVerbSaved: '已保存',
+      saveVerbOverwrote: '已覆盖',
+      saveScopeSession: '会话',
+      saveScopeTurn: turn => `第 ${String(turn)} 轮`,
+      saveCode: (verb, label, language, target, bytes) => `${verb} ${label} 代码块（${language}）到 ${target}（${String(bytes)} 字节）。`,
+      saveSession: (verb, scope, format, events, target, bytes) => `${verb} ${scope}${format}：${String(events)} 个事件到 ${target}（${String(bytes)} 字节）。`,
+      saveError: (what, message) => `无法保存 ${what}：${message}`,
+      turnLimit: '模型达到输出 token 上限。',
+      turnBlocked: '本轮在开始步骤前被阻止。',
+      turnInterrupted: '上一进程在本轮中途退出。',
+      turnForkBoundary: '本轮在 fork 边界处结束。',
+      cancellingExit: '退出前正在取消当前轮…',
+      findPredates: '该匹配早于第一条已记录轮次。',
+      transcriptCleared: '已清空显示。会话历史未变；/find 仍可搜索。',
+      transcriptBottom: '已回到会话底部。',
+      clearCancelled: '已取消清空。',
+      saveCancelled: '已取消保存。',
+      forkBusy: '需要先完成或取消当前轮才能 fork。',
+      rewindBusy: '需要先完成或取消当前轮才能回退。',
+      alreadyInWorktree: '已在当前工作树中。',
+      worktreeRemovalCancelled: '已取消删除工作树。',
+      marketplaceCancelled: '已取消插件市场变更。',
+      noTurns: '本会话还没有轮次。',
+      viewingLive: '正在查看实时会话。',
+      skillsUnavailable: '本会话不可用技能。',
+      reloadRunning: '配置重载已在进行中。',
+      reloadNoLoader: '/reload 需要 cordis Loader；当前运行时没有。',
+      reloadComplete: '配置重载完成。未变化的文件已跳过；无效文件保留运行中的树（见日志）。',
+      skillUsage: '用法：/skill:<名称> [指令]',
+      noModel: '本会话未选择模型。运行 /model 选择。',
+      sessionRefUnavailable: '会话引用能力不可用。',
+      sessionRefNeedsModel: '会话引用需要已选模型路由；先发送 /model。',
+      noFindQuery: '没有上一次 /find 查询；先运行 /find。',
+      cancelBeforeExit: '退出前请先取消当前轮。',
+      bgDisabled: '后台命令已禁用（在 profile patch 中设置 background: true）。',
+      bgStarted: (id, command, log) => `已启动 ${id}：${command} · 日志 ${log}`,
+      bgExited: (id, code) => `后台任务 ${id} 退出，退出码 ${String(code)}。`,
+      bgStopped: id => `已停止 ${id}。`,
+      bgNone: '没有后台命令。',
+      bgUsage: '用法：/bg [list|stop <id>] 或 /bg <命令>',
+      bgNoSuchTask: id => `没有正在运行的后台任务 ${id}。`,
+      bgTail: '尾部',
+      bgEmptyLog: id => `${id}：日志为空或不存在。`,
+      bgRestarted: (from, to) => `已将 ${from} 重新启动为 ${to}。`,
+      teamDisabled: 'Team 模式已关闭；/team on 可开启。',
+      commitConfirmTitle: message => `用 "${message}" 提交？`,
+      commitDone: (hash, subject) => `已提交 ${hash} ${subject}。`,
+      commitFailed: message => `提交失败：${message}`,
+      commitCancelled: '已取消提交。',
+      commitNothing: '没有可提交的改动。',
+      commitNotRepo: '不是 git 仓库。',
+      commitNoDraft: '无法生成提交信息；请手动传入：/commit <信息>',
+      changelogNotFound: '从当前工作区未找到 CHANGELOG.md。',
+      changelogUsage: '用法：/changelog [full|last [N]]',
+      queueUsage: '用法：/queue <消息>',
+      queueQueued: '已排队，将在当前轮之后处理。',
+      queueDisposed: agent => `Agent "${agent}" 已释放。`,
+      recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
+      recordStopped: path => `录制已停止：${path}。`,
+      recordFailed: message => `无法开始录制：${message}`,
+      recordStatus: path => `正在录制到 ${path}。`,
+      recordIdle: '当前未录制。',
+      statsViewStarted: url => `统计面板：${url}`,
+      statsViewStopped: '统计面板已停止。',
+      statsViewNotRunning: '没有运行中的统计面板。',
+      statsViewAlready: url => `统计面板已在运行：${url}`,
+      providerAddTitle: name => `添加 provider "${name}"？`,
+      providerAddSaved: name => `Provider "${name}" 已保存；下一次请求即可使用。`,
+      providerAddSavedDefault: (name, model) => `Provider "${name}" 已保存，并设为默认（${name}/${model}）。`,
+      providerAddCancelled: '已取消添加 provider。',
+      providerAddNoSettings: 'settings 服务未挂载；请改为把路由写入 profile patch。',
+      providerAddFailed: message => `无法保存 provider：${message}`,
+      providerRemoveTitle: name => `删除 provider "${name}"？`,
+      providerRemoved: name => `Provider "${name}" 已删除。`,
+      providerRemovedDefault: name => `Provider "${name}" 已删除，但它原本是新会话默认模型；请用 /model 另选。`,
+      providerRemoveCancelled: '已取消删除 provider。',
+      teamModeOn: 'Team 模式已开启。',
+      teamModeOff: 'Team 模式已关闭。',
+      teamNotMounted: '本 profile 未挂载 agent-team 服务。',
+      balanceNotMounted: '本 profile 未挂载 DeepSeek 账户服务。',
+      balanceSignedOut: '未登录；运行 /login 保存凭据。',
+      balanceFailed: message => `余额查询失败：${message}`,
+      joinNoLocal: '本地没有运行中的协作；/collab view 可启动一个。',
+      joinUnreachable: url => `无法访问 ${url}。`,
+      joinNotViewer: url => `${url} 看起来不是 dsh-pi 协作观看页。`,
+      joinOpened: url => `已加入 ${url}（已在浏览器中打开）。`,
+      marketNotMounted: '未挂载插件市场服务；在本 profile 中加入实验性市场 bundle 后可搜索索引。',
+      marketNoIndexes: '没有可用的插件市场索引。',
+      marketQueryUsage: '用法：/marketplace search <文字>',
+      marketIndexAdded: url => `已添加市场索引 ${url}。`,
+      marketIndexRemoved: url => `已移除市场索引 ${url}。`,
+      marketIndexMissing: url => `没有配置市场索引 ${url}。`,
+      saveLast: '最近',
+      saveWhatCode: '代码块',
+      saveWhatTranscript: '会话记录',
+    },
+    hotkeys: {
+      title: '键盘快捷键',
+      groups: [
+        { title: '编辑', items: [
+          { keys: 'Enter', action: '提交输入；在菜单中选中' },
+          { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
+          { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
+          { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
+        ] },
+        { title: '会话记录', items: [
+          { keys: 'PageUp / PageDown', action: '滚动会话' },
+          { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
+          { keys: 'Ctrl+O', action: '展开或折叠最新工具卡片' },
+          { keys: 'Ctrl+F', action: '在会话中查找' },
+          { keys: 'F3 / Shift+F3', action: '下一个或上一个匹配' },
+          { keys: 'Ctrl+L', action: '重绘屏幕' },
+        ] },
+        { title: '面板与选择器', items: [
+          { keys: 'Ctrl+B', action: '切换右侧会话面板' },
+          { keys: 'Ctrl+T', action: '打开工具面板' },
+          { keys: 'Ctrl+P', action: '预览高亮会话' },
+          { keys: 'Alt+P', action: '置顶或取消置顶高亮会话' },
+          { keys: 'Ctrl+R', action: '刷新会话列表' },
+          { keys: 'Ctrl+E', action: '回到最新预览内容' },
+          { keys: 'Shift+Tab', action: '在模型选择器中切换推理档位' },
+        ] },
+        { title: '会话控制', items: [
+          { keys: 'Ctrl+C', action: '取消运行中的轮次；清空输入；空闲时退出' },
+          { keys: 'Ctrl+D', action: '退出' },
+        ] },
+      ],
+    },
+    resume: {
+      title: '恢复会话',
+      titlePosition: (position, total) => `恢复会话（${String(position)}/${String(total)}）`,
+      loading: '正在加载会话…',
+      noMatches: '没有匹配的会话。',
+      noSelection: '未选择会话。',
+      preview: '预览',
+      previewTitle: title => `预览 · ${title}`,
+      loadingPreview: '正在加载预览…',
+      noMessages: '本会话没有消息。',
+      unavailable: reason => `不可用：${reason}`,
+      workspace: label => `工作区 ${label}`,
+      previewUnavailable: '本会话不可用预览。',
+      previewTall: '预览需要更高的终端窗口。',
+      footer: {
+        search: '输入以搜索',
+        move: '↑/↓',
+        scope: 'Tab 切换范围',
+        preview: 'Ctrl+P 预览',
+        previewHide: 'Ctrl+P 隐藏',
+        refresh: 'Ctrl+R 刷新',
+        page: 'PgUp/PgDn 翻页',
+        latest: 'Ctrl+E 最新',
+        pin: 'Alt+P 置顶',
+        enterResume: 'Enter 恢复',
+        escape: 'Esc',
+        escapeClear: 'Esc 清除/取消',
+      },
+      reasons: {
+        current: '当前会话',
+        live: '会话已在本进程中运行',
+        noWorkspace: '会话没有记录工作区',
+      },
+    },
+    pickers: {
+      model: {
+        title: '选择模型',
+        noMatch: '  没有匹配的模型',
+        current: '当前',
+        footer: '输入以过滤 • ↑/↓ 移动 • Shift+Tab 推理档位 • Enter 选择 • Esc',
+      },
+      find: {
+        title: '搜索会话',
+        empty: '输入要搜索的文字。',
+        footer: 'Enter 搜索 · Esc 关闭',
+      },
+      question: {
+        header: (position, total, unanswered, label) => `问题 ${String(position)}/${String(total)}（${String(unanswered)} 个未回答）${label === undefined ? '' : ` · ${label}`}`,
+        selected: count => `已选 ${String(count)} 项`,
+        submit: 'Enter 提交',
+        escOptions: 'Esc 返回选项',
+        escCancel: 'Esc 取消',
+        tabCustom: 'Tab 自定义回答',
+        navigate: '↑/↓ 选择',
+        toggle: '空格 切换',
+        interrupt: 'Esc 中断',
+        selectOne: '至少选择一项，或按 Tab 输入自定义回答。',
+        enterAnswer: '提交前请输入回答。',
+      },
+    },
+    settings: {
+      title: '设置',
+      nextLaunch: '下次启动',
+      labels: {
+        fullscreen: '全屏备用屏',
+        fullscreenExitTranscript: '退出时回放会话',
+        showReasoning: '推理块',
+        palette: '调色板',
+        showHardwareCursor: '硬件光标',
+        vim: 'Vim 键位',
+        notify: '任务通知',
+        activity: '工作指示器',
+      },
+    },
+  },
+})
+
+let current: Locale = 'en'
+
+/** Whether a value names a supported language. */
+export function isLocale(value: unknown): value is Locale {
+  return value === 'en' || value === 'zh'
+}
+
+/**
+ * Infer the language from the process environment.
+ * @param env - process environment.
+ * @returns `zh` for a Chinese locale, otherwise `en`.
+ */
+export function localeFromEnv(env: NodeJS.ProcessEnv): Locale {
+  const raw = env['LC_ALL'] ?? env['LC_MESSAGES'] ?? env['LANG'] ?? ''
+  return /^zh/iu.test(raw) ? 'zh' : 'en'
+}
+
+/**
+ * Resolve the effective language: stored setting, then environment, then `en`.
+ * @param stored - the `lang` value from `~/.dsh-pi/settings.json`.
+ * @param env - process environment.
+ * @returns the language to use.
+ */
+export function resolveLocale(stored: unknown, env: NodeJS.ProcessEnv): Locale {
+  return isLocale(stored) ? stored : localeFromEnv(env)
+}
+
+/** The active language. */
+export function currentLocale(): Locale {
+  return current
+}
+
+/**
+ * Switch the active language.
+ * @param locale - supported language.
+ */
+export function setLocale(locale: Locale): void {
+  current = locale
+}
+
+/** The active language's strings. */
+export function messages(): Messages {
+  return MESSAGES[current]
+}
+
+/**
+ * One overlay panel's name.
+ * @param key - panel identifier.
+ * @returns the localized name.
+ */
+export function panelName(key: keyof Messages['panels']): string {
+  return messages().panels[key]
+}
+
+/**
+ * Translate one `/help` section title.
+ * @param title - the section title produced by `groupCommands`.
+ * @returns the localized name, or the input for an unknown section.
+ */
+export function sectionTitle(title: string): string {
+  const sections = messages().sections
+  if (title === 'Terminal') return sections.Terminal
+  if (title === 'dsh-pi') return sections['dsh-pi']
+  if (title === 'Skills') return sections.Skills
+  if (title === 'Host') return sections.Host
+  return title
+}

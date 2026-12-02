@@ -54,31 +54,31 @@ session family):
 | `/tree` | Shipped | lineage panel over `parentSession` (ancestors, current, descendants) |
 | `/fork` | Shipped | seeded `agents.create` (`parentSession`, `isSeeded`) + in-process swap |
 | `/export` | Shipped | P1 |
-| `/btw` | Planned P3 | side question; needs a second model call outside the transcript |
+| `/btw` | Shipped | tool-free side question over `ctx.llm.stream()`, answered in a panel |
 | `/trace` | Shipped | P1 |
 | `/agentview` | Shipped | opens the session picker in the all-workspaces scope (`Tab` narrows to this one) |
-| `/bg`, `/background` | Planned P2 | DSH `jobs` service; `/pi hub` already lists jobs |
+| `/bg` | Shipped | detached shell commands with logs under `~/.dsh-pi/bg/`, list/tail/restart/stop and an exit notice; host `jobs` still appear in `/jobs` |
 | `/q` | Shipped | P1 |
 
 ### Session / environment
 
 | dsh-TUI | Status | Notes |
 | --- | --- | --- |
-| `/context` | Planned P1.5 | `/pi context` prints prompt sections; a `/context` alias is cheap |
+| `/context` | Shipped | panel over `ctx.tokenMeter`: window occupancy, provider/estimate anchor, system-vs-conversation composition, cache and session totals, and the heaviest surface messages with previews; `/pi context` still prints the injected prompt sections |
 | `/status` | Shipped | scrollable panel, `print` variant |
-| `/cost` | Planned P2 | needs a pricing source for the active route; `/tokens` reports usage today |
+| `/cost` | Shipped | sums logged usage and applies the user's `~/.dsh-pi/pricing.json`; reports the missing key when a route has no price |
 | `/config` | Shipped as `/pi config` | effective dsh-pi configuration |
 | `/reload` | Shipped | dev reload of loader config |
 | `/settings` | Shipped | interactive toggle panel persisted to `~/.dsh-pi/settings.json`, layered over the profile row at mount; palette and reasoning apply live, fullscreen/exit replay/cursor next launch |
-| `/setup` | Planned P3 | first-run wizard; terminal launchpad + provider guidance |
+| `/setup` | Shipped (checklist) | read-only readiness panel; the interactive wizard is not ported |
 | `/star` | Not applicable | product-owned promotion action |
 | `/doctor` | Shipped as `/pi doctor` | host row, profile, package |
 | `/migrate` | Shipped (guidance) | explains that import is host-side and not bundled |
 | `/init` | Shipped | P1 |
 | `/agents` | Shipped | P1, Pi Hub roster |
-| `/team` | Planned P2 | `dsh-agent-team` service |
+| `/team` | Shipped | Team mode (`on`/`off`) and the durable task board from `dsh-agent-team`; not-mounted services say so |
 | `/jobs` | Shipped | `ctx.jobs.list` panel: status, label, kind, start time, progress/detail |
-| `/panel` | Planned P3 | side-panel column (todo, goal, plan, jobs, agents, files) |
+| `/panel` | Shipped | right-hand session column (`Ctrl+B`): model, cwd, tokens, cache, context, goal, jobs |
 
 ### Model / display
 
@@ -86,9 +86,9 @@ session family):
 | --- | --- | --- |
 | `/activity` | Shipped | ohm / dots / braille working-indicator presets, persisted in settings |
 | `/preset` | Shipped (read-only) | lists declared presets and broken declarations; switching composes at session creation, which this profile fixes |
-| `/theme` | Shipped | omp / ansi palettes; the theme catalog is P3 |
-| `/color` | Planned P3 | per-session accent |
-| `/lang` | Planned P3 | en / zh; dsh-pi is English-only today |
+| `/theme` | Shipped | omp / ansi / nord / solarized / gruvbox palettes |
+| `/color` | Shipped | per-session accent override (`#rrggbb` / `reset`), read at paint time |
+| `/lang` | Shipped (help surface) | en/zh catalog drives `/help` (heading, hint, section names); `/lang` persists in settings; remaining strings join the catalog incrementally |
 | `/model` | Shipped | catalog picker, filter, effort cycling |
 | `/effort` | Shipped | lists or sets the catalog-advertised reasoning levels; the choice is persisted as the default |
 | `/thinking` | Shipped as `/details reasoning on\|off` | |
@@ -98,11 +98,11 @@ session family):
 
 | dsh-TUI | Status | Notes |
 | --- | --- | --- |
-| `/balance` | Planned P4 | `dsh-deepseek-account` service |
-| `/provider` | Shipped | read-only panel of registered adapters and the active route, plus where providers are configured; editing stays in the profile patch |
+| `/balance` | Shipped | account state and recharge/bonus wallets from `dsh-deepseek-account`, 5 s query bound |
+| `/provider` | Shipped | read-only panel of registered adapters and the active route; `/provider add` writes a validated route into the `llm-pi-ai` user settings |
 | `/login` | Shipped | stored credential records by address and kind only; `/logout` remains unported (destructive) |
 | `/add-dir` | Shipped (read-only) | resolves and displays the sandbox mode, workspace root and extra writable roots |
-| `/hooks` | Shipped (guidance) | hooks run inside the host seams; the command explains where |
+| `/hooks` | Shipped | `.dsh-pi/hooks.json` status, trust and revocation; execution rides the host tool/agent seams |
 | `/mcp` | Shipped | server status panel when the host mounts `mcpManager`, explicit notice when it does not |
 | `/skills` | Shipped as `/pi skills` | bundled + host catalog |
 | `/plugin` | Shipped | read-only Loader inventory (enablement, phase, diagnostics) when mounted |
@@ -140,7 +140,7 @@ session family):
 | Session manager | `/resume` `/home` `/agentview` `/bg` `/tree` | `/resume` picker with preview | P2 |
 | Session workflows | new/compact/export/btw/fork/rewind/vim | new/compact/export (+ titles) | P2/P3 |
 | IDE selection channel | VS Code selection into prompt | `@file` completion + references; no host IDE bridge exists | Not applicable |
-| DSH integrations | presets, skills, MCP, goal, todos, subagents, questions | skills, goal, plan, subagents, questions, todos | gaps are P2/P4 |
+| DSH integrations | presets, skills, MCP, goal, todos, subagents, questions | skills, goal, plan, subagents, questions, todos (`/todo` panel) | gaps are P2/P4 |
 | Account login | OAuth kernels + DeepSeek account route | profile credentials only | P4 |
 | Extensions | browser, computer use | host tools surface directly | host-owned |
 | Long sessions | event-fold projections, virtualization, bounded caches | fold-based transcript, windowed viewport | shipped |

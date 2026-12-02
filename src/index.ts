@@ -32,6 +32,17 @@ import './events.js'
 import { registerAgentsCommand } from './agents-command.js'
 import { registerPiCommand } from './command.js'
 import { loadPromptCommands, registerPromptCommands } from './custom-commands.js'
+import { registerAdvisor } from './advisor.js'
+import { registerHooks } from './hooks.js'
+import { registerCustomTools } from './custom-tools.js'
+import { LspManager, readLspConfig } from './lsp.js'
+import { registerLspTool } from './lsp-tool.js'
+import { DapManager, readDapConfig } from './dap.js'
+import { registerDapTool } from './dap-tool.js'
+import { setSecurityEnabled } from './security.js'
+import { setCollabEnabled } from './collab.js'
+import { BrowserManager, readBrowserConfig } from './browser.js'
+import { registerBrowserTool } from './browser-tool.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -92,6 +103,17 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // fiber, so no separate effect is needed.
   registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)
+  // The advisor listens even while disabled, so `/pi advisor on` works without
+  // a reload; its listeners are fiber-bound like the other pre-step hooks.
+  const advisor = registerAdvisor(ctx, config, logger)
+  // Hook listeners are installed only when `hooks` is on; trust is checked per
+  // event so `/hooks trust` takes effect without a reload.
+  registerHooks(ctx, config, logger)
+  setSecurityEnabled(config.security)
+  setCollabEnabled(config.collab)
+  if (config.customTools) {
+    ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
+  }
   whenService<SkillsLike>(ctx, 'skills', () => refreshSkillCatalog())
   ctx.on('skills/change', () => refreshSkillCatalog())
   ctx.on('dsh-pi/cwd', (cwd: unknown) => {
@@ -121,6 +143,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     const dispose = registerPiCommand(ctx, {
       config,
       logger,
+      advisor,
       refreshStatus: () => {
         ctx.emit('dsh-pi/rules-changed')
       },
@@ -194,6 +217,30 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
 
   whenService<ToolsLike>(ctx, 'tools', tools => {
+    if (config.lsp) {
+      const manager = new LspManager(readLspConfig(), logger)
+      const disposeLsp = registerLspTool(tools, manager, logger)
+      ctx.effect(() => () => {
+        disposeLsp?.()
+        void manager.dispose()
+      }, 'dsh-pi lsp tool')
+    }
+    if (config.dap) {
+      const manager = new DapManager(readDapConfig(), logger)
+      const disposeDap = registerDapTool(tools, manager, logger)
+      ctx.effect(() => () => {
+        disposeDap?.()
+        void manager.dispose()
+      }, 'dsh-pi dap tool')
+    }
+    if (config.browser) {
+      const manager = new BrowserManager(readBrowserConfig(), undefined, logger)
+      const disposeBrowser = registerBrowserTool(tools, manager, logger)
+      ctx.effect(() => () => {
+        disposeBrowser?.()
+        void manager.close()
+      }, 'dsh-pi browser tool')
+    }
     const dispose = registerRuleTool(tools, config, logger)
     toolRegistered = dispose !== undefined
     if (dispose !== undefined) {

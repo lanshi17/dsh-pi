@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   assistantAnswerAt,
+  clipboardFacts,
   assistantAnswerText,
   codeBlocks,
   codeExtension,
@@ -96,4 +97,15 @@ test('assistantAnswerText keeps text blocks and drops reasoning/tool blocks', ()
     { type: 'text', text: 'more' },
   ] as never
   assert.equal(assistantAnswerText(content), 'answermore')
+})
+
+test('clipboardFacts reports lines, bytes and truncation', () => {
+  assert.deepEqual(clipboardFacts(''), { lines: 0, bytes: 0, truncated: false })
+  assert.deepEqual(clipboardFacts('a\nb'), { lines: 2, bytes: 3, truncated: false })
+  assert.deepEqual(clipboardFacts('你好'), { lines: 1, bytes: 6, truncated: false })
+  assert.deepEqual(clipboardFacts('x'.repeat(MAX_CLIPBOARD_CHARS + 1)), {
+    lines: 1,
+    bytes: MAX_CLIPBOARD_CHARS + 1,
+    truncated: true,
+  })
 })

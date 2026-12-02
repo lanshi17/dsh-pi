@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ResumePicker, summarizeResumeCandidate, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 
 function candidate(id: string, title: string, index: number): ResumeCandidate {
   return {
@@ -17,13 +18,18 @@ function candidate(id: string, title: string, index: number): ResumeCandidate {
   }
 }
 
-const candidates = [candidate('a', 'First session', 2), candidate('b', 'Second session', 1)]
+function candidates(): ResumeCandidate[] {
+  return [candidate('a', 'First session', 2), candidate('b', 'Second session', 1)]
+}
 
-function picker(rows = 30): { component: ResumePicker; requested: string[]; forces: boolean[] } {
+function picker(
+  rows = 30,
+  togglePin?: (selected: ResumeCandidate) => boolean | undefined,
+): { component: ResumePicker; requested: string[]; forces: boolean[] } {
   const requested: string[] = []
   const forces: boolean[] = []
   const component = new ResumePicker(
-    candidates,
+    candidates(),
     8,
     '/workspace',
     () => rows,
@@ -34,6 +40,8 @@ function picker(rows = 30): { component: ResumePicker; requested: string[]; forc
       requested.push(String(selected.record.header.id))
       forces.push(force === true)
     },
+    'workspace',
+    togglePin,
   )
   component.focused = true
   component.render(80)
@@ -170,4 +178,63 @@ test('a live session is selectable only when the host can adopt it', () => {
     undefined,
     'an adopting host may move the channel onto a live session',
   )
+})
+
+test('ResumePicker marks pinned rows with a star', () => {
+  const { component } = picker()
+  const rows = candidates()
+  component.setCandidates([{ ...rows[0]!, pinned: true }, rows[1]!])
+  const text = component.render(80).join('\n')
+  assert.match(text, /★ First session/u)
+  assert.doesNotMatch(text, /★ Second session/u)
+})
+
+test('ResumePicker Alt+P pins the highlighted row and moves it to the top', () => {
+  const seen: string[] = []
+  const { component } = picker(30, (selected) => {
+    seen.push(String(selected.record.header.id))
+    return true
+  })
+  component.handleInput('\x1b[B')
+  component.handleInput('\x1bp')
+  assert.deepEqual(seen, ['b'])
+  const lines = component.render(80).join('\n').split('\n')
+  const pinned = lines.findIndex(line => line.includes('★ Second session'))
+  const first = lines.findIndex(line => line.includes('First session'))
+  assert.ok(pinned >= 0, 'the toggled row gains a star')
+  assert.ok(pinned < first, 'pinned rows render first')
+  assert.match(lines.join('\n'), /Alt\+P pin/u)
+})
+
+test('ResumePicker Alt+P unpins a pinned row', () => {
+  const { component } = picker(30, () => false)
+  const rows = candidates()
+  component.setCandidates([{ ...rows[0]!, pinned: true }, rows[1]!])
+  component.handleInput('\x1bp')
+  const text = component.render(80).join('\n')
+  assert.doesNotMatch(text, /★ First session/u)
+})
+
+test('ResumePicker explains when pinning is unavailable', () => {
+  const { component } = picker(30, () => undefined)
+  component.handleInput('\x1bp')
+  assert.match(component.render(80).join('\n'), /Pinning is not available in this session/u)
+})
+
+test('the resume picker renders in Chinese', () => {
+  try {
+    setLocale('zh')
+    const { component } = picker()
+    let text = component.render(80).join('\n')
+    assert.match(text, /恢复会话/u)
+    assert.match(text, /输入以搜索/u)
+    assert.match(text, /Enter 恢复/u)
+    component.handleInput('\x10')
+    component.setPreview('a', ['You: hello'])
+    text = component.render(80).join('\n')
+    assert.match(text, /预览 · First session/u)
+    assert.match(text, /Ctrl\+P 隐藏/u)
+  } finally {
+    setLocale('en')
+  }
 })

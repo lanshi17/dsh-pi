@@ -23,6 +23,7 @@ import { formatCwd } from './helpers.ts'
 import { checkpointSessionCache } from './checkpoint.ts'
 import { handoffFileFromEnv, writeResumeHandoff } from './handoff.ts'
 import { summarizeSessionPreview } from './session-preview.ts'
+import { orderPinnedFirst, pinSession, pinsFilePath, readPins, unpinSession } from './pins.ts'
 import type { TuiOverlaySession } from '../extension/types.ts'
 import type { TuiRuntime } from '../runtime.ts'
 import type { ScreenController } from '../screen.ts'
@@ -316,6 +317,22 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
     return { id: record.header.id, cwd }
   }
 
+  /** Alt+P in the picker: persist one row's pin and report the new state. */
+  const togglePin = (candidate: ResumeCandidate): boolean | undefined => {
+    const id = String(candidate.record.header.id)
+    try {
+      if (candidate.pinned === true) {
+        unpinSession(pinsFilePath(), id)
+        return false
+      }
+      pinSession(pinsFilePath(), id)
+      return true
+    } catch (error: unknown) {
+      deps.appendNotice(`Could not update session pins: ${errorChain(error)}`, 'error')
+      return undefined
+    }
+  }
+
   const handoffResume = async (candidate: ResumeCandidate, overlay: TuiOverlaySession): Promise<void> => {
     if (resumeInFlight) return
     resumeInFlight = true
@@ -433,6 +450,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
             () => { void session.close() },
             requestPreview,
             options?.scope ?? 'workspace',
+            togglePin,
           )
           previewPicker = picker
           return picker
@@ -479,9 +497,16 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
         })
         candidates.sort((a, b) => b.lastActivityAt - a.lastActivityAt
           || a.record.header.id.localeCompare(b.record.header.id))
+        // Pins are a user preference read once per scan; the picker keeps the
+        // marked rows at the top in both scopes without re-reading the file.
+        const pinnedIds = new Set(readPins(pinsFilePath()))
+        for (const candidate of candidates) {
+          if (pinnedIds.has(String(candidate.record.header.id))) candidate.pinned = true
+        }
+        const ordered = orderPinnedFirst(candidates, candidate => candidate.pinned === true)
         if (scanStale()) return
-        scanned = candidates
-        picker?.setCandidates(candidates)
+        scanned = ordered
+        picker?.setCandidates(ordered)
         deps.requestRender()
       }
       // One catch covers listing, titles, and mtimes, so a scan failure

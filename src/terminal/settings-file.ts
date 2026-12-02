@@ -12,6 +12,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Config, TuiThemeConfig } from './config.ts'
+import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
+import { messages } from './i18n.ts'
 
 /** Presentation settings `/settings` owns. */
 export interface TuiSettings {
@@ -22,7 +24,8 @@ export interface TuiSettings {
   readonly vim?: boolean
   readonly notify?: 'off' | 'osc9' | 'bell'
   readonly activity?: 'ohm' | 'dots' | 'braille'
-  readonly palette?: NonNullable<TuiThemeConfig['palette']>
+  readonly lang?: 'en' | 'zh'
+  readonly palette?: PaletteFlavor
 }
 
 /** Current values the picker renders. */
@@ -78,9 +81,12 @@ export function readTuiSettings(file: string): TuiSettings {
   for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
+  if (record['lang'] === 'en' || record['lang'] === 'zh') settings.lang = record['lang']
   if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
   if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
-  if (record.palette === 'omp' || record.palette === 'ansi') settings.palette = record.palette
+  if (typeof record.palette === 'string' && (PALETTE_FLAVORS as readonly string[]).includes(record.palette)) {
+    settings.palette = record.palette as PaletteFlavor
+  }
   return settings
 }
 
@@ -159,7 +165,10 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
     case 'vim': return { vim: !snapshot.vim }
     case 'notify': return { notify: snapshot.notify === 'off' ? 'osc9' : snapshot.notify === 'osc9' ? 'bell' : 'off' }
     case 'activity': return { activity: snapshot.activity === 'ohm' ? 'dots' : snapshot.activity === 'dots' ? 'braille' : 'ohm' }
-    case 'palette': return { palette: snapshot.palette === 'omp' ? 'ansi' : 'omp' }
+    case 'palette': {
+      const index = PALETTE_FLAVORS.indexOf(snapshot.palette)
+      return { palette: PALETTE_FLAVORS[(index + 1) % PALETTE_FLAVORS.length] as PaletteFlavor }
+    }
   }
 }
 
@@ -169,14 +178,16 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
  * @returns one selectable row per setting, in display order.
  */
 export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
+  const labels = messages().settings.labels
+  const values = messages().values
   return [
-    { key: 'fullscreen', label: 'Fullscreen alternate screen', value: snapshot.fullscreen ? 'on' : 'off', live: false },
-    { key: 'fullscreenExitTranscript', label: 'Replay transcript on exit', value: snapshot.fullscreenExitTranscript ? 'on' : 'off', live: false },
-    { key: 'showReasoning', label: 'Reasoning blocks', value: snapshot.showReasoning ? 'shown' : 'hidden', live: true },
-    { key: 'palette', label: 'Palette flavor', value: snapshot.palette, live: true },
-    { key: 'showHardwareCursor', label: 'Hardware cursor', value: snapshot.showHardwareCursor ? 'on' : 'off', live: false },
-    { key: 'vim', label: 'Vim keybindings', value: snapshot.vim ? 'on' : 'off', live: true },
-    { key: 'notify', label: 'Task notifications', value: snapshot.notify, live: true },
-    { key: 'activity', label: 'Working indicator', value: snapshot.activity, live: true },
+    { key: 'fullscreen', label: labels.fullscreen, value: snapshot.fullscreen ? values.on : values.off, live: false },
+    { key: 'fullscreenExitTranscript', label: labels.fullscreenExitTranscript, value: snapshot.fullscreenExitTranscript ? values.on : values.off, live: false },
+    { key: 'showReasoning', label: labels.showReasoning, value: snapshot.showReasoning ? values.shown : values.hidden, live: true },
+    { key: 'palette', label: labels.palette, value: snapshot.palette, live: true },
+    { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },
+    { key: 'vim', label: labels.vim, value: snapshot.vim ? values.on : values.off, live: true },
+    { key: 'notify', label: labels.notify, value: snapshot.notify, live: true },
+    { key: 'activity', label: labels.activity, value: snapshot.activity, live: true },
   ]
 }

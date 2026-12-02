@@ -116,6 +116,9 @@ so these commands are the panel-action equivalent.
 
 ## Workflow commands
 
+`/pi advisor on|off|status` runs a second-model reviewer: each finished turn is
+reviewed in the background and the review is injected once at the next step.
+
 `/pi` also queues ready-made turns for the three recurring jobs:
 
 - `/pi review [target]` — verified P0–P3 findings with `file:line` and a ship

@@ -128,6 +128,16 @@ test('/pi skills completes invocable skill names', () => {
   assert.deepEqual(skillArgumentCompletions(skills, 'zzz'), [])
 })
 
+test('/skills completes skill names without repeating the command token', () => {
+  const skills = [
+    { name: 'skill:pi-workflow', description: 'pi working loop' },
+    { name: 'proof-skill', description: 'project proof' },
+  ]
+  assert.deepEqual(skillArgumentCompletions(skills, '', '').map(item => item.value), ['pi-workflow', 'proof-skill'])
+  assert.deepEqual(skillArgumentCompletions(skills, 'pro', '').map(item => item.value), ['proof-skill'])
+  assert.deepEqual(skillArgumentCompletions(skills, 'pro', '').map(item => item.label), ['proof-skill'])
+})
+
 test('/pi completion reaches memory and rule arguments', () => {
   const memory = argumentCompletions(PI_COMPLETION_HINT, 'memory ')
   assert.deepEqual(memory.map(item => item.label), [
@@ -249,6 +259,7 @@ test('findHelpCommand accepts the slash and unknownCommandNotice suggests', () =
   assert.equal(findHelpCommand(commands, ' nope '), undefined)
   assert.equal(commandGroupTitle('pi-agents'), 'dsh-pi')
   assert.equal(commandGroupTitle('skill:write'), 'Skills')
+  assert.equal(commandGroupTitle('skills'), 'Skills')
   assert.equal(commandGroupTitle('compact'), 'Host')
   assert.equal(commandGroupTitle('theme'), 'Terminal')
   assert.equal(commandGroupTitle('scroll'), 'Terminal')
@@ -305,4 +316,21 @@ test('argumentCompletions drops a terminal suggestion the user already typed', (
   assert.deepEqual(argumentCompletions('[omp|ansi]', 'ansi'), [])
   assert.deepEqual(argumentCompletions('[omp|ansi]', 'an').map(item => item.value), ['ansi'])
   assert.deepEqual(argumentCompletions(PI_HINT, 'rule').map(item => item.label), ['rules', 'rule'])
+})
+
+test('owned commands join the Terminal section', () => {
+  const owned = new Set(['bg', 'cost', 'pin'])
+  const sections = groupCommands([
+    command('bg', 'background'),
+    command('cost', 'cost'),
+    command('pin', 'pin'),
+    command('pi', 'controls'),
+    command('compact', 'compact'),
+  ], { owned })
+  assert.deepEqual(sections.find(section => section.title === 'Terminal')!.entries.map(entry => entry.name), ['/bg', '/cost', '/pin'])
+  assert.deepEqual(sections.find(section => section.title === 'dsh-pi')!.entries.map(entry => entry.name), ['/pi'])
+  assert.deepEqual(sections.find(section => section.title === 'Host')!.entries.map(entry => entry.name), ['/compact'])
+  assert.equal(commandGroupTitle('bg', owned), 'Terminal')
+  assert.equal(commandGroupTitle('bg'), 'Host')
+  assert.equal(commandGroupTitle('pin', owned), 'Terminal')
 })

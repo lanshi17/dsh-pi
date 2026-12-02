@@ -85,6 +85,16 @@ export interface CommandInvocationLike {
   readonly signal: AbortSignal
 }
 
+/** Runtime control the `/pi advisor` command drives. */
+export interface AdvisorControlLike {
+  /** Whether reviews are enabled right now. */
+  readonly enabled: boolean
+  /** Turn reviews on or off for this process. */
+  setEnabled(enabled: boolean): void
+  /** One-line status for the calling session, when it is known. */
+  statusText(agent?: unknown): string
+}
+
 /** Command definition accepted by `ctx.commands.register()`. */
 export interface CommandDefinitionLike {
   readonly name: string

@@ -18,6 +18,7 @@ import {
   type SelectItem,
 } from '@earendil-works/pi-tui'
 import type { Context } from '@deepseek-ai/cordis'
+import { messages } from '../i18n.ts'
 import {
   type Agent,
   type ModelSelection,
@@ -281,7 +282,7 @@ export class ModelDialog implements Component {
       displayText(choice.modelName),
       ...choice.description === undefined ? [] : [displayText(choice.description)],
       ...effortLabel === undefined ? [] : [displayText(effortLabel)],
-      ...isCurrent ? ['current'] : [],
+      ...isCurrent ? [messages().pickers.model.current] : [],
     ].join(' — ')
   }
 
@@ -342,14 +343,14 @@ export class ModelDialog implements Component {
     this.filter.focused = true
     const results = this.filteredItems()
     const filterContent = truncateToWidth(this.filter.render(innerWidth).join(''), innerWidth, '')
-    return renderDialog('Select model', [
+    return renderDialog(messages().pickers.model.title, [
       filterContent,
       '',
       ...results.length === 0
-        ? [this.palette.dim('  No models match the filter')]
+        ? [this.palette.dim(messages().pickers.model.noMatch)]
         : this.list.render(innerWidth),
       '',
-      this.palette.dim('type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc'),
+      this.palette.dim(messages().pickers.model.footer),
     ], width, this.palette)
   }
 }
@@ -437,6 +438,8 @@ export interface ResumeCandidate {
   currentWorkspace: boolean
   /** The session's own workspace as a prompt-style label; the all-workspaces scope shows it per row. */
   workspaceLabel: string
+  /** Whether the session is pinned to the top of the list. */
+  pinned?: boolean
   disabledReason?: string
 }
 
@@ -467,9 +470,9 @@ export function summarizeResumeCandidate(
   canAdoptLive = false,
 ): ResumeCandidate {
   let disabledReason: string | undefined
-  if (record.header.id === currentId) disabledReason = 'current session'
-  else if (record.live && !canAdoptLive) disabledReason = 'session is already live in this runtime'
-  else if (record.header.cwd === undefined) disabledReason = 'session has no recorded workspace'
+  if (record.header.id === currentId) disabledReason = messages().resume.reasons.current
+  else if (record.live && !canAdoptLive) disabledReason = messages().resume.reasons.live
+  else if (record.header.cwd === undefined) disabledReason = messages().resume.reasons.noWorkspace
   return {
     record,
     title: title ?? 'Untitled session',
@@ -526,6 +529,8 @@ export class ResumePicker implements Component, Focusable {
     private readonly cancel: () => void,
     private readonly preview?: (candidate: ResumeCandidate, force?: boolean) => void,
     initialScope: ResumeScope = 'workspace',
+    /** Toggle one row's pin; returns the new state, or undefined when unsupported. */
+    private readonly togglePin?: (candidate: ResumeCandidate) => boolean | undefined,
   ) {
     this.candidates = candidates
     this.scope = initialScope
@@ -568,11 +573,11 @@ export class ResumePicker implements Component, Focusable {
   /** Toggle the preview pane and start loading the current row's tail. */
   private togglePreview(): void {
     if (this.preview === undefined) {
-      this.error = 'Preview is not available in this session.'
+      this.error = messages().resume.previewUnavailable
       return
     }
     if (!this.previewMode && this.viewportRows() < 20) {
-      this.error = 'Preview needs a taller terminal.'
+      this.error = messages().resume.previewTall
       return
     }
     this.previewMode = !this.previewMode
@@ -683,9 +688,37 @@ export class ResumePicker implements Component, Focusable {
     return true
   }
 
+  /** Toggle the highlighted row's pin and keep the list pinned-first. */
+  private toggleSelectedPin(): void {
+    const selected = this.filtered()[this.selectedIndex]
+    if (selected === undefined) {
+      this.error = 'No session matches this search.'
+      return
+    }
+    const next = this.togglePin?.(selected)
+    if (next === undefined) {
+      this.error = 'Pinning is not available in this session.'
+      return
+    }
+    selected.pinned = next
+    const all = this.candidates ?? []
+    this.candidates = [
+      ...all.filter(candidate => candidate.pinned === true),
+      ...all.filter(candidate => candidate.pinned !== true),
+    ]
+    const index = this.filtered().indexOf(selected)
+    this.selectedIndex = index < 0 ? 0 : index
+    this.error = ''
+    this.invalidate()
+  }
+
   handleInput(data: string): void {
     if (this.handleBracketedPaste(data)) return
     const filtered = this.filtered()
+    if (matchesKey(data, Key.alt('p'))) {
+      this.toggleSelectedPin()
+      return
+    }
     if (matchesKey(data, Key.ctrl('p'))) {
       this.togglePreview()
       this.invalidate()
@@ -792,8 +825,8 @@ export class ResumePicker implements Component, Focusable {
     const selected = filtered[this.selectedIndex]
     const position = selected === undefined ? 0 : this.selectedIndex + 1
     const title = this.candidates === undefined
-      ? 'Resume session'
-      : `Resume session (${position} of ${filtered.length})`
+      ? messages().resume.title
+      : messages().resume.titlePosition(position, filtered.length)
     const lines: string[] = [
       '',
       `${indent}${this.palette.bold(this.palette.accent(title))}`,
@@ -829,20 +862,20 @@ export class ResumePicker implements Component, Focusable {
         candidate.record.live ? 'live' : undefined,
         candidate.record.persisted ? 'persisted' : undefined,
       ].filter((value): value is string => value !== undefined).join(' · ')
-      const lead = `${active ? '❯' : ' '} ${displayText(candidate.title)}`
+      const lead = `${active ? '❯' : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
       push(active ? this.palette.bold(this.palette.accent(lead)) : lead)
       push(this.palette.dim(`  ${new Date(candidate.lastActivityAt).toISOString()} · ${status} · ${displayText(candidate.record.header.id)}`))
       // Only the all-workspaces scope mixes directories, so the per-row
       // workspace is redundant in the scope that already names one.
       if (this.scope === 'all') {
-        push(this.palette.dim(`  workspace ${displayText(candidate.workspaceLabel)}`))
+        push(this.palette.dim(`  ${messages().resume.workspace(displayText(candidate.workspaceLabel))}`))
       }
       if (candidate.disabledReason !== undefined) {
-        push(this.palette.warning(`  unavailable: ${displayText(candidate.disabledReason)}`))
+        push(this.palette.warning(`  ${messages().resume.unavailable(displayText(candidate.disabledReason))}`))
       }
     }
-    if (this.candidates === undefined) push(this.palette.dim('Loading sessions…'))
-    else if (filtered.length === 0) push(this.palette.warning('No matching sessions.'))
+    if (this.candidates === undefined) push(this.palette.dim(messages().resume.loading))
+    else if (filtered.length === 0) push(this.palette.warning(messages().resume.noMatches))
     if (this.previewMode) lines.push(...this.renderPreview(contentWidth, indent))
     if (this.error !== '') {
       lines.push('')
@@ -852,21 +885,23 @@ export class ResumePicker implements Component, Focusable {
     const paging = this.previewMode && this.previewLines.length > ResumePicker.PREVIEW_ROWS
     const footerParts = this.previewMode
       ? [
-          '↑/↓',
-          'Ctrl+P hide',
-          'Ctrl+R refresh',
-          ...paging ? ['PgUp/PgDn page'] : [],
-          ...this.previewOffset > 0 ? ['Ctrl+E latest'] : [],
-          'Enter resume',
-          'Esc',
+          messages().resume.footer.move,
+          messages().resume.footer.previewHide,
+          messages().resume.footer.refresh,
+          ...paging ? [messages().resume.footer.page] : [],
+          ...this.previewOffset > 0 ? [messages().resume.footer.latest] : [],
+          ...this.togglePin === undefined ? [] : [messages().resume.footer.pin],
+          messages().resume.footer.enterResume,
+          messages().resume.footer.escape,
         ]
       : [
-          'Type to search',
-          '↑/↓',
-          'Tab scope',
-          ...this.preview === undefined ? [] : ['Ctrl+P preview'],
-          'Enter resume',
-          'Esc clear/cancel',
+          messages().resume.footer.search,
+          messages().resume.footer.move,
+          messages().resume.footer.scope,
+          ...this.preview === undefined ? [] : [messages().resume.footer.preview],
+          ...this.togglePin === undefined ? [] : [messages().resume.footer.pin],
+          messages().resume.footer.enterResume,
+          messages().resume.footer.escapeClear,
         ]
     const footer = `${indent}${this.palette.dim(footerParts.join('  •  '))}`
     while (lines.length < height - 2) lines.push('')
@@ -882,10 +917,10 @@ export class ResumePicker implements Component, Focusable {
     const total = this.previewLines.length
     const start = Math.max(0, total - ResumePicker.PREVIEW_ROWS - this.previewOffset)
     const end = Math.min(total, start + ResumePicker.PREVIEW_ROWS)
-    if (this.previewLoading) body.push(this.palette.dim('Loading preview…'))
+    if (this.previewLoading) body.push(this.palette.dim(messages().resume.loadingPreview))
     else if (this.previewError !== '') body.push(this.palette.warning(displayText(this.previewError)))
-    else if (this.previewId === undefined) body.push(this.palette.dim('No session selected.'))
-    else if (total === 0) body.push(this.palette.dim('No messages in this session.'))
+    else if (this.previewId === undefined) body.push(this.palette.dim(messages().resume.noSelection))
+    else if (total === 0) body.push(this.palette.dim(messages().resume.noMessages))
     else body.push(...this.previewLines.slice(start, end).map(line => displayText(line)))
     while (body.length < ResumePicker.PREVIEW_ROWS) body.push('')
     const range = total > ResumePicker.PREVIEW_ROWS && this.previewError === '' && !this.previewLoading
@@ -895,7 +930,7 @@ export class ResumePicker implements Component, Focusable {
       ? ` · ${displayText(this.previewWorkspace)}`
       : ''
     const heading = truncateToWidth(
-      displayText(`${this.previewTitle === '' ? 'Preview' : `Preview · ${this.previewTitle}`}${range}${workspace}`),
+      displayText(`${this.previewTitle === '' ? messages().resume.preview : messages().resume.previewTitle(this.previewTitle)}${range}${workspace}`),
       width,
       '…',
     )
@@ -966,7 +1001,7 @@ export class FindPrompt implements Component, Focusable {
     private readonly done: (query: string) => void,
     private readonly cancel: () => void,
     initial = '',
-    private readonly title = 'Search transcript',
+    private readonly title = messages().pickers.find.title,
   ) {
     if (initial !== '') {
       this.input.setValue(initial)
@@ -976,7 +1011,7 @@ export class FindPrompt implements Component, Focusable {
     this.input.onSubmit = (value) => {
       const query = value.trim()
       if (query === '') {
-        this.error = 'Type text to search the transcript.'
+        this.error = messages().pickers.find.empty
         return
       }
       this.done(query)
@@ -1005,7 +1040,7 @@ export class FindPrompt implements Component, Focusable {
       `${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`,
       `${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, contentWidth - 2))}╯`)}`,
       '',
-      `${indent}${this.palette.dim('Enter search · Esc close')}`,
+      `${indent}${this.palette.dim(messages().pickers.find.footer)}`,
       ...(this.error === '' ? [] : ['', `${indent}${this.palette.warning(this.error)}`]),
       '',
     ]
@@ -1100,7 +1135,7 @@ export class QuestionDialog implements Component, Focusable {
         : [options[this.selectedIndex]?.label].filter((label): label is string => label !== undefined)
       const custom = this.question.multiSelect ? this.input.getValue().trim() : ''
       if (selected.length === 0 && custom === '') {
-        this.error = 'Select at least one option, or press Tab for a custom answer.'
+        this.error = messages().pickers.question.selectOne
         return
       }
       this.done({ selected, ...(custom === '' ? {} : { custom }) })
@@ -1116,7 +1151,7 @@ export class QuestionDialog implements Component, Focusable {
   private submitCustom(value: string): void {
     const custom = value.trim()
     if (custom === '') {
-      this.error = 'Enter an answer before submitting.'
+      this.error = messages().pickers.question.enterAnswer
       return
     }
     this.done({
@@ -1173,7 +1208,7 @@ export class QuestionDialog implements Component, Focusable {
     this.input.focused = this.focused
     const horizontalPadding = Math.min(2, Math.max(0, Math.floor((width - 1) / 2)))
     const innerWidth = Math.max(1, width - horizontalPadding * 2)
-    const header = `Question ${this.position}/${this.total} (${this.unanswered} unanswered)${this.question.header === undefined ? '' : ` · ${displayText(this.question.header)}`}`
+    const header = messages().pickers.question.header(this.position, this.total, this.unanswered, this.question.header === undefined ? undefined : displayText(this.question.header))
     const questionLines = wrapTextWithAnsi(
       this.palette.text(displayText(this.question.question)),
       innerWidth,
@@ -1196,9 +1231,9 @@ export class QuestionDialog implements Component, Focusable {
     headerLines.push('')
 
     const customControls = [
-      ...(this.options.length > 0 && this.question.multiSelect ? [`${this.selected.size} selected`] : []),
-      'Enter submit',
-      this.options.length > 0 ? 'Esc options' : 'Esc cancel',
+      ...(this.options.length > 0 && this.question.multiSelect ? [messages().pickers.question.selected(this.selected.size)] : []),
+      messages().pickers.question.submit,
+      this.options.length > 0 ? messages().pickers.question.escOptions : messages().pickers.question.escCancel,
     ]
     const customHint = this.palette.dim(customControls.join(' • '))
     const footerLines: string[] = []
@@ -1207,11 +1242,11 @@ export class QuestionDialog implements Component, Focusable {
       for (const line of wrapTextWithAnsi(customHint, innerWidth)) footerLines.push(line)
     } else {
       const controls = [
-        'Tab custom answer',
-        ...(this.options.length > 1 ? ['↑/↓ navigate'] : []),
-        ...(this.question.multiSelect ? ['Space toggle'] : []),
-        'Enter submit',
-        'Esc interrupt',
+        messages().pickers.question.tabCustom,
+        ...(this.options.length > 1 ? [messages().pickers.question.navigate] : []),
+        ...(this.question.multiSelect ? [messages().pickers.question.toggle] : []),
+        messages().pickers.question.submit,
+        messages().pickers.question.interrupt,
       ]
       const hint = this.palette.dim(controls.join(' • '))
       for (const line of wrapTextWithAnsi(hint, innerWidth)) footerLines.push(line)

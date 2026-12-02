@@ -1,0 +1,109 @@
+/**
+ * `/retry` lookup: which failed turn qualifies, and which prompt started it.
+ * @module dsh-pi/test/retry
+ */
+
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { retryablePrompt } from '../src/terminal/chat/retry.ts'
+
+function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
+  return { seq, type, data, time: 0 } as unknown as SessionEvent
+}
+
+function user(text: string, seq: number, source: Record<string, unknown> = { kind: 'user' }): SessionEvent {
+  return event(seq, 'user/message', { content: [{ type: 'text', text }], source })
+}
+
+function turnStart(seq: number, turn: number): SessionEvent {
+  return event(seq, 'turn/start', { turn })
+}
+
+function turnEnd(seq: number, turn: number, reason: Record<string, unknown>): SessionEvent {
+  return event(seq, 'turn/end', { turn, reason })
+}
+
+function failedTurn(turn = 1, reason: Record<string, unknown> = { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }): SessionEvent[] {
+  return [
+    turnStart(1, turn),
+    user('Fix the footer', 2),
+    event(3, 'assistant/message', { turn, step: 1, message: { content: [{ type: 'text', text: 'partial' }] }, stream: [] }),
+    turnEnd(4, turn, reason),
+  ]
+}
+
+test('an errored turn yields its opening prompt', () => {
+  assert.deepEqual(retryablePrompt(failedTurn(3)), { kind: 'ready', prompt: 'Fix the footer', turn: 3 })
+})
+
+test('an interrupted turn yields its opening prompt', () => {
+  const events = failedTurn(2, { kind: 'interrupted' })
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'Fix the footer', turn: 2 })
+})
+
+test('runtime context before the prompt does not become the retry text', () => {
+  const events = [
+    turnStart(1, 1),
+    user('injected goal context', 2, { kind: 'plugin', plugin: 'goal' }),
+    user('runtime context', 3, { kind: 'runtime-context' }),
+    user('Real prompt', 4),
+    turnEnd(5, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
+  ]
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'Real prompt', turn: 1 })
+})
+
+test('the first user message after turn/start wins over steering', () => {
+  const events = [
+    turnStart(1, 1),
+    user('opening prompt', 2),
+    user('steering later', 3),
+    turnEnd(4, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
+  ]
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'opening prompt', turn: 1 })
+})
+
+test('completed, cancelled, blocked and token-limited turns are refused', () => {
+  const completed = retryablePrompt(failedTurn(1, { kind: 'completed' }))
+  assert.equal(completed.kind, 'refused')
+  assert.match(completed.kind === 'refused' ? completed.reason : '', /completed/u)
+  const aborted = retryablePrompt(failedTurn(1, { kind: 'aborted', reason: { kind: 'user' } }))
+  assert.match(aborted.kind === 'refused' ? aborted.reason : '', /cancelled/u)
+  const blocked = retryablePrompt(failedTurn(1, { kind: 'blocked' }))
+  assert.match(blocked.kind === 'refused' ? blocked.reason : '', /blocked/u)
+  const maxTokens = retryablePrompt(failedTurn(1, { kind: 'max-tokens' }))
+  assert.match(maxTokens.kind === 'refused' ? maxTokens.reason : '', /output-token/u)
+})
+
+test('an unfinished session has nothing to retry', () => {
+  const refused = retryablePrompt([turnStart(1, 1), user('hello', 2)])
+  assert.equal(refused.kind, 'refused')
+  assert.match(refused.kind === 'refused' ? refused.reason : '', /No finished turn/u)
+  assert.equal(retryablePrompt([]).kind, 'refused')
+})
+
+test('a failed turn without a user prompt or start is refused', () => {
+  const noPrompt = retryablePrompt([
+    turnStart(1, 1),
+    user('context only', 2, { kind: 'runtime-context' }),
+    turnEnd(3, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
+  ])
+  assert.match(noPrompt.kind === 'refused' ? noPrompt.reason : '', /no user prompt/u)
+  const noStart = retryablePrompt([
+    user('hello', 1),
+    turnEnd(2, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
+  ])
+  assert.match(noStart.kind === 'refused' ? noStart.reason : '', /no recorded start/u)
+})
+
+test('only the last failed turn is retried', () => {
+  const events = [
+    turnStart(1, 1),
+    user('first prompt', 2),
+    turnEnd(3, 1, { kind: 'completed' }),
+    turnStart(4, 2),
+    user('second prompt', 5),
+    turnEnd(6, 2, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
+  ]
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'second prompt', turn: 2 })
+})

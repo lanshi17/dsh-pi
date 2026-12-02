@@ -6,6 +6,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
 import {
   DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,
   DEFAULT_FILE_SEARCH_MAX_ENTRIES,
@@ -16,8 +17,8 @@ import {
 export interface TuiThemeConfig {
   /** Apply the built-in color palette. */
   color?: boolean
-  /** `omp` pins oh-my-pi's accent/status hues; `ansi` follows the terminal's 16 colors. */
-  palette?: 'ansi' | 'omp'
+  /** `omp` pins oh-my-pi's hues, `ansi` follows the terminal's 16 colors, and `nord`/`solarized`/`gruvbox` are named palettes. */
+  palette?: PaletteFlavor
   /** Paint the startup banner with the 24-bit DeepSeek brand gradient. */
   truecolor?: boolean
   /** Left-aligned template on the row above the editor. */
@@ -81,6 +82,8 @@ export interface TuiConfig {
    * conversation survives the process. Only applies in fullscreen mode.
    */
   fullscreenExitTranscript?: boolean
+  /** Enable `/bg` background shell commands. */
+  background?: boolean
   /** Color and prompt-template settings. */
   theme?: TuiThemeConfig
   /** Terminal window title while the UI is mounted; a logged session title prefixes it. */
@@ -108,8 +111,9 @@ const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
+const backgroundSchema = z.boolean().default(false)
 const colorSchema = z.boolean().default(true)
-const paletteSchema = z.union(['ansi', 'omp'] as const).default('omp')
+const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('omp')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
 const truecolorSchema = z.boolean()
 const DEFAULT_LEFT_PROMPT = '${model}${cwd}${git/worktree}${token_meter/cache_hit_rate}${context}'
@@ -149,6 +153,7 @@ const tuiConfigSchemaFields = {
   activity: activitySchema,
   fullscreen: fullscreenSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
+  background: backgroundSchema,
   theme: TuiThemeConfigSchema,
   title: titleSchema,
 }
@@ -193,6 +198,7 @@ export const Config: z<Config> = z.object({
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
+  background: tuiConfigSchemaFields.background,
   theme: tuiConfigSchemaFields.theme,
   title: tuiConfigSchemaFields.title,
 })
@@ -200,7 +206,7 @@ export const Config: z<Config> = z.object({
 /** Fully defaulted TUI theme settings. */
 export interface ResolvedTuiThemeConfig {
   color: boolean
-  palette: 'ansi' | 'omp'
+  palette: PaletteFlavor
   truecolor: boolean
   leftPrompt: string
   rightPrompt: string
@@ -231,6 +237,7 @@ export interface ResolvedTuiConfig {
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   fullscreenExitTranscript: boolean
+  background: boolean
   theme: ResolvedTuiThemeConfig
   title: string
 }
@@ -264,6 +271,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? true,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
+    background: config?.background ?? false,
     theme: {
       color: config?.theme?.color ?? true,
       palette: config?.theme?.palette ?? 'omp',

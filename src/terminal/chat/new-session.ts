@@ -29,22 +29,32 @@ export interface NewSessionDeps extends ChatChannelDeps, ChannelNotice {
 
 let handoffInFlight = false
 
+/** Where the fresh conversation should open. */
+export interface NewSessionOptions {
+  /** Target workspace; omitted keeps the current session's workspace. */
+  readonly cwd?: string
+}
+
 /**
  * Leave this session and let the launcher boot a fresh one in the same
- * workspace. Refuses while a turn is running (the handoff would strand it) and
- * without a launcher to restart into.
+ * workspace, or in an explicit one (a worktree). Refuses while a turn is
+ * running (the handoff would strand it) and without a launcher to restart into.
  * @param deps - channel collaborators, terminal handles and runtime.
+ * @param options - target workspace for the new conversation.
  * @returns resolution once the handoff is requested, or after the notice that
  *   explains why it was refused.
  */
-export async function startNewSession(deps: NewSessionDeps): Promise<void> {
+export async function startNewSession(deps: NewSessionDeps, options: NewSessionOptions = {}): Promise<void> {
   if (handoffInFlight) return
   const { ctx, agent, runtime, ui, editor, screen, appendNotice, isDisposed } = deps
   if (agent.status !== 'idle') {
     appendNotice('A new conversation requires the current turn to finish or be cancelled first.', 'warning')
     return
   }
-  const hostNewSession = runtime.newSession
+  const target = options.cwd
+  // The in-process factory always mints the session in the agent's own
+  // workspace, so a relocation has to go through the launcher handoff.
+  const hostNewSession = target === undefined ? runtime.newSession : undefined
   if (hostNewSession !== undefined) {
     handoffInFlight = true
     appendNotice('Starting a new conversation…')
@@ -59,7 +69,9 @@ export async function startNewSession(deps: NewSessionDeps): Promise<void> {
   }
   const handoffFile = handoffFileFromEnv()
   if (handoffFile === undefined) {
-    appendNotice('This host cannot start a new conversation in place; restart dsh-pi.', 'warning')
+    appendNotice(target === undefined
+      ? 'This host cannot start a new conversation in place; restart dsh-pi.'
+      : `The new workspace is ready at ${target}; start dsh-pi there.`, 'warning')
     return
   }
   handoffInFlight = true
@@ -69,7 +81,7 @@ export async function startNewSession(deps: NewSessionDeps): Promise<void> {
     // gives it up so a later listing sees its final title and route.
     await checkpointSessionCache(ctx, agent.session, ctx.logger)
     if (isDisposed()) return
-    const cwd = agent.session.header.cwd ?? process.cwd()
+    const cwd = target ?? agent.session.header.cwd ?? process.cwd()
     await runtime.terminal.drainInput(100, 20)
     // Disposal can run while terminal draining is pending.
     if (isDisposed()) return

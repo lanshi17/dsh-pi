@@ -24,6 +24,7 @@ import { readFileSync, statSync } from 'node:fs'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type {
+  AdvisorControlLike,
   CommandDefinitionLike,
   SkillSummaryLike,
   CommandInvocationLike,
@@ -112,6 +113,8 @@ export interface PiCommandOptions {
   readonly probeSkillsCatalog?: () => readonly SkillSummaryLike[] | undefined
   /** Re-read Markdown prompt commands for one directory; returns the count. */
   readonly reloadPromptCommands?: (cwd: string) => number
+  /** Runtime advisor control, when the host row installed the reviewer. */
+  readonly advisor?: AdvisorControlLike
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -197,6 +200,8 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return ruleCommand(rest, options, cwd)
       case 'memory':
         return memoryCommand(rest, options, cwd)
+      case 'advisor':
+        return advisorCommand(rest, options, invocation)
       case 'review': {
         const refused = workflowPreflight('review', rest, readWorkingTree(cwd))
         return refused === undefined ? queueWorkflow('review', rest, invocation.agent) : { kind: 'error', text: refused }
@@ -240,6 +245,36 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
 }
 
 /**
+ * `/pi advisor`: the second-model reviewer's runtime control.
+ * @param rest - text after `advisor`.
+ * @param options - command options carrying the controller.
+ * @param invocation - the calling agent, for per-session status.
+ * @returns a status line, or a usage error.
+ */
+function advisorCommand(rest: string, options: PiCommandOptions, invocation: CommandInvocationLike): CommandResultLike {
+  const advisor = options.advisor
+  if (advisor === undefined) {
+    return { kind: 'error', text: 'The advisor is not mounted in this host row.' }
+  }
+  const verb = rest.trim().toLowerCase()
+  if (verb === '' || verb === 'status') {
+    return { kind: 'success', text: advisor.statusText(invocation.agent) }
+  }
+  if (verb === 'on' || verb === 'off') {
+    advisor.setEnabled(verb === 'on')
+    return {
+      kind: 'success',
+      text: verb === 'on'
+        ? 'Advisor: on. The next finished turn is reviewed and the review is injected at the following step.'
+        : 'Advisor: off. Pending reviews are dropped; nothing else changes.',
+    }
+  }
+  const suggestions = closestMatches(verb, ['on', 'off', 'status'])
+  const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+  return { kind: 'error', text: `Unknown /pi advisor subcommand "${rest.trim()}".${hint} Usage: /pi advisor [on|off|status]` }
+}
+
+/**
  * Usage text.
  * @returns the help block.
  */
@@ -251,6 +286,7 @@ export function helpText(): string {
     '  /pi                     status (files, counts, enabled surfaces)',
     '  /pi config              effective host and TUI config',
     '  /pi context             injected prompt budget and gated keywords',
+    '  /pi advisor [on|off|status]  second-model reviewer for finished turns',
     '  /pi reload              re-read /pi-<name> commands and the skill catalog',
     '  /pi doctor              diagnose the installed profile',
     '  /pi hub                 open the Pi Hub panel',
@@ -311,6 +347,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: pi_rule, pi_memory`,
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /pi-<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
+    `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
@@ -378,6 +415,7 @@ function configText(options: PiCommandOptions): string {
   return [
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
+    `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /pi advisor on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${config.projectRulesPath} · user ${config.userRulesPath}`,
     `memory paths    project ${config.projectMemoryPath} · user ${config.userMemoryPath}`,

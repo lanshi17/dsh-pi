@@ -86,10 +86,11 @@ const SECTION_ORDER = ['Terminal', 'dsh-pi', 'Skills', 'Host'] as const
  * @param name - command name without a slash.
  * @returns the section title.
  */
-export function commandGroupTitle(name: string): string {
+export function commandGroupTitle(name: string, owned?: ReadonlySet<string>): string {
+  if (owned?.has(name) === true) return 'Terminal'
+  if (name === 'pi' || name.startsWith('pi-')) return 'dsh-pi'
+  if (name === 'skills' || name.startsWith('skill:')) return 'Skills'
   if (TERMINAL_COMMANDS.has(name)) return 'Terminal'
-  if (name.startsWith('skill:')) return 'Skills'
-  if (name.startsWith('pi')) return 'dsh-pi'
   return 'Host'
 }
 
@@ -323,12 +324,16 @@ export interface SkillCompletionSource {
  * Complete a skill name after `/pi skills `.
  *
  * @param skills - invocable skills from the live catalog.
- * @param argumentPrefix - text after `/pi skills `.
- * @returns suggestions replacing the whole argument with `skills <name>`.
+ * @param argumentPrefix - text after the command.
+ * @param valuePrefix - text prepended to the completed name; `/pi skills `
+ *   needs `skills ` so the suggestion replaces its whole argument, while
+ *   `/skills ` already owns that token.
+ * @returns suggestions replacing the argument with the completed name.
  */
 export function skillArgumentCompletions(
   skills: readonly SkillCompletionSource[],
   argumentPrefix: string,
+  valuePrefix = 'skills ',
 ): ArgumentSuggestion[] {
   // Once the name is followed by anything, the user is no longer choosing one.
   const trimmed = argumentPrefix.trim()
@@ -342,7 +347,7 @@ export function skillArgumentCompletions(
     if (needle !== '' && !name.toLowerCase().startsWith(needle)) continue
     seen.add(name)
     items.push({
-      value: `skills ${name}`,
+      value: `${valuePrefix}${name}`,
       label: name,
       ...(skill.description === undefined || skill.description === '' ? {} : { description: skill.description }),
     })
@@ -402,12 +407,12 @@ export function helpEntry(command: HelpCommand): HelpEntry {
  */
 export function groupCommands(
   commands: readonly HelpCommand[],
-  options: { readonly skills?: boolean } = {},
+  options: { readonly skills?: boolean, readonly owned?: ReadonlySet<string> } = {},
 ): HelpSection[] {
   const buckets = new Map<string, HelpEntry[]>()
   for (const command of commands) {
     if (ALIAS_COMMANDS.has(command.name)) continue
-    const title = commandGroupTitle(command.name)
+    const title = commandGroupTitle(command.name, options.owned)
     const entries = buckets.get(title) ?? []
     entries.push(helpEntry(command))
     buckets.set(title, entries)

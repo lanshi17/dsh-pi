@@ -31,6 +31,22 @@ export interface Config {
   memory?: boolean
   /** Register Markdown prompt commands from the project and user command dirs. */
   commands?: boolean
+  /** Start with the oh-my-pi advisor reviewer enabled (`/pi advisor` toggles it). */
+  advisor?: boolean
+  /** Install the `.dsh-pi/hooks.json` shell-hook listeners (trust is still required). */
+  hooks?: boolean
+  /** Load `.dsh-pi/tools/*.js` tool modules (trust is still required). */
+  customTools?: boolean
+  /** Register the `lsp` tool (language servers from ~/.dsh-pi/lsp.json). */
+  lsp?: boolean
+  /** Register the `dap` tool (debug adapters from ~/.dsh-pi/dap.json). */
+  dap?: boolean
+  /** Enable `/security` scanner runs (scanners from ~/.dsh-pi/security.json). */
+  security?: boolean
+  /** Register the `browser` tool (CDP endpoint from ~/.dsh-pi/browser.json). */
+  browser?: boolean
+  /** Enable `/collab` read-only viewer links. */
+  collab?: boolean
   /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
   magicKeywords?: boolean
   /** Recognize `ultrathink` in a user prompt. */
@@ -65,6 +81,14 @@ export interface ResolvedConfig {
   readonly skills: boolean
   readonly memory: boolean
   readonly commands: boolean
+  readonly advisor: boolean
+  readonly hooks: boolean
+  readonly customTools: boolean
+  readonly lsp: boolean
+  readonly dap: boolean
+  readonly security: boolean
+  readonly browser: boolean
+  readonly collab: boolean
   readonly magicKeywords: boolean
   readonly magicKeywordsUltrathink: boolean
   readonly magicKeywordsChillax: boolean
@@ -100,6 +124,14 @@ export const Config: Schemastery<Config> = z.object({
   skills: z.boolean().default(true).volatile(),
   memory: z.boolean().default(true).volatile(),
   commands: z.boolean().default(true).volatile(),
+  advisor: z.boolean().default(false),
+  hooks: z.boolean().default(false),
+  customTools: z.boolean().default(false),
+  lsp: z.boolean().default(false),
+  dap: z.boolean().default(false),
+  security: z.boolean().default(false),
+  browser: z.boolean().default(false),
+  collab: z.boolean().default(false),
   magicKeywords: z.boolean().default(true).volatile(),
   magicKeywordsUltrathink: z.boolean().default(true).volatile(),
   magicKeywordsChillax: z.boolean().default(true).volatile(),
@@ -154,6 +186,30 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get commands() {
       return bool('commands', true)
+    },
+    get advisor() {
+      return bool('advisor', false)
+    },
+    get hooks() {
+      return bool('hooks', false)
+    },
+    get customTools() {
+      return bool('customTools', false)
+    },
+    get lsp() {
+      return bool('lsp', false)
+    },
+    get dap() {
+      return bool('dap', false)
+    },
+    get security() {
+      return bool('security', false)
+    },
+    get browser() {
+      return bool('browser', false)
+    },
+    get collab() {
+      return bool('collab', false)
     },
     get magicKeywords() {
       return bool('magicKeywords', true)

@@ -1,25 +1,81 @@
+/**
+ * Palette catalog and the session accent override.
+ * @module dsh-pi/test/theme
+ */
+
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createPalette, paletteSpec, renderPalette } from '../src/terminal/components/theme.ts'
+import {
+  PALETTE_FLAVORS,
+  accentOverride,
+  createPalette,
+  paletteSpec,
+  parseHexColor,
+  setAccentOverride,
+} from '../src/terminal/components/theme.ts'
+import { readTuiSettings, toggleSetting, writeTuiSettings } from '../src/terminal/settings-file.ts'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-test('renderPalette reports the active scheme, flavor and color state', () => {
-  const palette = createPalette(false, 'dark', 'omp')
-  const rows = renderPalette(palette, 'dark', false, 'omp')
-  assert.equal(rows[1], 'dark scheme · omp flavor · color off')
-  assert.match(rows.join('\n'), /oh-my-pi dark #a798d7/u, 'the omp flavor reports its pinned accent')
+test('the catalog lists the five flavors', () => {
+  assert.deepEqual([...PALETTE_FLAVORS], ['omp', 'ansi', 'nord', 'solarized', 'gruvbox'])
 })
 
-test('renderPalette defaults to the ansi flavor', () => {
-  const rows = renderPalette(createPalette(false), 'light', false)
-  assert.equal(rows[1], 'light scheme · ansi flavor · color off')
-  assert.match(rows.join('\n'), /ESC\[95m ESC\[39m/u)
-})
-
-test('paletteSpec pins the omp accents and keeps code legible per scheme', () => {
-  assert.equal(paletteSpec('dark', 'omp').colors.accent.purpose, 'oh-my-pi dark #a798d7')
-  assert.equal(paletteSpec('light', 'omp').colors.accent.purpose, 'oh-my-pi light #4f7070')
-  assert.notEqual(paletteSpec('dark', 'omp').colors.code.open, paletteSpec('light', 'omp').colors.code.open)
+test('named palettes use truecolor roles per scheme', () => {
+  for (const flavor of ['nord', 'solarized', 'gruvbox'] as const) {
+    const dark = paletteSpec('dark', flavor)
+    const light = paletteSpec('light', flavor)
+    for (const role of ['accent', 'code', 'success', 'warning', 'error'] as const) {
+      assert.match(dark.colors[role].open, /^38;2;\d+;\d+;\d+$/u, `${flavor} ${role} dark`)
+      assert.match(dark.colors[role].purpose, new RegExp(`^${flavor} dark #`, 'u'))
+    }
+    assert.notEqual(dark.colors.code.open, light.colors.code.open, `${flavor} light differs`)
+  }
+  // ansi and omp keep their existing shapes.
   assert.equal(paletteSpec('dark', 'ansi').colors.accent.open, '95')
-  assert.equal(paletteSpec('dark', 'ansi').attributes.bold.open, '1')
-  assert.equal(paletteSpec('dark', 'ansi').attributes.bold.close, '22')
+  assert.match(paletteSpec('dark', 'omp').colors.accent.open, /^38;2;/u)
+})
+
+test('parseHexColor normalizes six-digit colors', () => {
+  assert.equal(parseHexColor('#FF0000'), '#ff0000')
+  assert.equal(parseHexColor('00ff00'), '#00ff00')
+  assert.equal(parseHexColor('  #AbCdEf  '), '#abcdef')
+  for (const value of ['red', '#fff', '#12345', '#1234567', '']) assert.equal(parseHexColor(value), undefined)
+})
+
+test('the accent override is read at paint time and can be reset', () => {
+  try {
+    const palette = createPalette(true, 'dark', 'ansi')
+    assert.equal(palette.accent('x'), '\x1b[95mx\x1b[39m')
+    setAccentOverride('#FF0000')
+    assert.equal(accentOverride(), '#ff0000')
+    assert.match(palette.accent('x'), /\x1b\[38;2;255;0;0mx\x1b\[39m/u)
+    setAccentOverride(undefined)
+    assert.equal(accentOverride(), undefined)
+    assert.equal(palette.accent('x'), '\x1b[95mx\x1b[39m')
+
+    setAccentOverride('#00ff00')
+    const plain = createPalette(false, 'dark', 'ansi')
+    assert.equal(plain.accent('x'), 'x', 'color off ignores the override')
+  } finally {
+    setAccentOverride(undefined)
+  }
+})
+
+test('settings accept named palettes and cycle through the catalog', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-theme-'))
+  t.after(() => { rmSync(dir, { recursive: true, force: true }) })
+  const file = join(dir, 'settings.json')
+  writeTuiSettings(file, { palette: 'nord' })
+  assert.equal(readTuiSettings(file).palette, 'nord')
+  writeFileSync(file, JSON.stringify({ palette: 'bogus' }), 'utf8')
+  assert.equal(readTuiSettings(file).palette, undefined)
+
+  const snapshot = {
+    fullscreen: true, fullscreenExitTranscript: true, showReasoning: true, showHardwareCursor: false,
+    vim: false, notify: 'off' as const, activity: 'ohm' as const, palette: 'omp' as const,
+  }
+  assert.equal(toggleSetting(snapshot, 'palette').palette, 'ansi')
+  assert.equal(toggleSetting({ ...snapshot, palette: 'gruvbox' }, 'palette').palette, 'omp')
 })

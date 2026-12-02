@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   credentialRows,
+  directoryLines,
   mcpRows,
   pluginRows,
   presetRows,
@@ -87,4 +88,22 @@ test('workspace rows put the current workspace first, then by count', () => {
     '  /c · 2 sessions',
   ])
   assert.equal(rows[0]?.tone, 'accent')
+})
+
+test('directoryLines names the workspace and sandbox roots', () => {
+  assert.deepEqual(directoryLines('/work'), [
+    'Workspace  /work',
+    'Sandbox    no sandbox policy is mounted in this profile',
+  ])
+  assert.deepEqual(directoryLines('/work', { mode: 'workspace-write', root: '/work', extras: ['/tmp/x'] }), [
+    'Workspace  /work',
+    'Mode       workspace-write',
+    'Extra      /tmp/x',
+  ])
+  assert.deepEqual(directoryLines('/work', { mode: 'read-only', root: '/srv', extras: [] }), [
+    'Workspace  /work',
+    'Mode       read-only',
+    'Root       /srv',
+    'Extra      none',
+  ])
 })

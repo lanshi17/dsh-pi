@@ -1,0 +1,1319 @@
+/**
+ * Full-app PTY boot: a temporary DSH profile with a local fake provider, the
+ * real dsh-pi terminal row, real prompts and real slash commands.
+ *
+ * Skipped unless `script`, `dsh` and a built `lib/types` exist.
+ * @module dsh-pi/test/app-boot
+ */
+
+import assert from 'node:assert/strict'
+import { execFileSync, spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { createServer, type Server } from 'node:http'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'node:test'
+
+const repo = fileURLToPath(new URL('..', import.meta.url))
+
+/** Drop SGR/OSC sequences so rendered text can be matched. */
+function stripAnsi(text: string): string {
+  return text
+    .replace(/\u001B\][^\u0007]*(?:\u0007|\u001B\\)/gu, '')
+    .replace(/\u001B\[[0-9?;]*[ -/]*[@-~]/gu, '')
+}
+
+function canBoot(): boolean {
+  if (process.platform !== 'linux' && process.platform !== 'darwin') return false
+  if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return false
+  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return false
+  return existsSync(join(repo, 'lib', 'types', 'index.js'))
+}
+
+/** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
+async function startFakeProvider(options: { readonly toolFile?: string, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[] } = {}): Promise<{ port: number, server: Server }> {
+  let calls = 0
+  const server = createServer((request, response) => {
+    if (request.method !== 'POST' || !(request.url ?? '').includes('chat/completions')) {
+      response.writeHead(404, { 'content-type': 'application/json' })
+      response.end('{}')
+      return
+    }
+    let body = ''
+    request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
+    request.on('end', () => {
+      response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
+      const chunk = (delta: Record<string, unknown>, finish: string | null = null): string => `data: ${JSON.stringify({
+        id: 'fake-1',
+        object: 'chat.completion.chunk',
+        created: 0,
+        model: 'fake-model',
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`
+      let parsed: { messages?: { role?: string }[] } = {}
+      try {
+        parsed = JSON.parse(body) as typeof parsed
+      } catch {
+        // An unparsable request still gets a plain answer.
+      }
+      const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
+      if (options.askUser === true && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_ask',
+            type: 'function',
+            function: {
+              name: 'ask_user_question',
+              arguments: JSON.stringify({ questions: [{
+                id: 'q1',
+                header: 'Confirm',
+                question: 'Pick one',
+                options: [{ label: 'Yes' }, { label: 'No' }],
+              }] }),
+            },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      if (options.todoWrite === true && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_todo',
+            type: 'function',
+            function: {
+              name: 'todo_write',
+              arguments: JSON.stringify({ todos: [
+                { content: 'write tests', status: 'in_progress' },
+                { content: 'ship it', status: 'pending' },
+              ] }),
+            },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      if (options.planReview === true && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_plan',
+            type: 'function',
+            function: { name: 'exit_plan_mode', arguments: JSON.stringify({ plan: '# Plan\n\n1. do the thing\n' }) },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      if (options.toolFile !== undefined && !sawToolResult) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_1',
+            type: 'function',
+            function: { name: 'read', arguments: JSON.stringify({ file_path: options.toolFile }) },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      response.write(chunk({ role: 'assistant', content: '' }))
+      const sequenceReply = options.sequence === undefined
+        ? undefined
+        : options.sequence[Math.min(calls, options.sequence.length - 1)]
+      calls += 1
+      response.write(chunk({ content: sequenceReply ?? (options.planReview === true && sawToolResult ? 'PLAN APPROVED' : options.todoWrite === true && sawToolResult ? 'TODO DONE' : options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42') }))
+      response.write(chunk({}, 'stop'))
+      response.write(`data: ${JSON.stringify({ id: 'fake-1', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [], usage: { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 1500 } })}\n\n`)
+      response.write('data: [DONE]\n\n')
+      response.end()
+    })
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve() })
+  })
+  const address = server.address()
+  return { port: typeof address === 'object' && address !== null ? address.port : 0, server }
+}
+
+interface AppRun {
+  readonly child: ChildProcessWithoutNullStreams
+  output(): string
+  waitFor(predicate: (text: string) => boolean, timeoutMs?: number): Promise<string>
+  write(text: string): void
+  waitExit(timeoutMs?: number): Promise<number | null>
+}
+
+/** Create the temp DSH_HOME profile that boots this checkout against `port`. */
+function createProfile(home: string, port: number, name = 'dsh-pi-test'): void {
+  const profile = join(home, 'profiles', name)
+  mkdirSync(join(home, 'tmp'), { recursive: true })
+  mkdirSync(join(home, 'ws'), { recursive: true })
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    name: 'dsh-profile-dsh-pi-test',
+    private: true,
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }, null, 2))
+  writeFileSync(join(profile, 'cordis.patch.yml'), [
+    '- id: llm-pi-ai',
+    '  config:',
+    '    providers:',
+    '      fake:',
+    '        displayName: Fake',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    `        baseURL: http://127.0.0.1:${String(port)}/v1`,
+    '        models:',
+    '          - id: fake-model',
+    '            contextWindow: 8192',
+    '            maxTokens: 1024',
+    '          - id: fake-model-2',
+    '            contextWindow: 8192',
+    '            maxTokens: 1024',
+    '- id: dsh-pi',
+    '  config:',
+    '    collab: true',
+    '- id: tui',
+    '  config:',
+    '    background: true',
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: fake',
+    '    model: fake-model',
+    '',
+  ].join('\n'))
+}
+
+function startApp(home: string, command = 'dsh --profile dsh-pi-test', extraEnv: NodeJS.ProcessEnv = {}): AppRun {
+  const args = process.platform === 'darwin'
+    ? ['-q', '/dev/null', '/bin/sh', '-c', command]
+    : ['-q', '-e', '-c', command, '/dev/null']
+  const child = spawn('script', args, {
+    cwd: join(home, 'ws'),
+    env: {
+      ...process.env,
+      DSH_HOME: home,
+      HOME: home,
+      TMPDIR: join(home, 'tmp'),
+      TERM: 'xterm-256color',
+      LANG: 'en_US.UTF-8',
+      LC_ALL: 'en_US.UTF-8',
+      FAKE_KEY: 'test-key',
+      ...extraEnv,
+    },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  let buffer = ''
+  const append = (chunk: Buffer): void => { buffer += chunk.toString('utf8') }
+  child.stdout.on('data', append)
+  child.stderr.on('data', append)
+  return {
+    child,
+    output: () => buffer,
+    async waitFor(predicate, timeoutMs = 30_000) {
+      const deadline = Date.now() + timeoutMs
+      while (!predicate(buffer)) {
+        if (Date.now() > deadline) throw new Error(`timed out; captured:\n${buffer.slice(-4000)}`)
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      return buffer
+    },
+    write(text) { child.stdin.write(text) },
+    waitExit(timeoutMs = 20_000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`did not exit; captured:\n${buffer.slice(-4000)}`)) }, timeoutMs)
+        child.once('exit', code => { clearTimeout(timer); resolve(code) })
+      })
+    },
+  }
+}
+
+/** Type a command, dismiss the slash menu, then submit it. */
+async function sendCommand(app: AppRun, command: string): Promise<void> {
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write(command)
+  await new Promise(resolve => setTimeout(resolve, 200))
+  app.write('\u001B')
+  await new Promise(resolve => setTimeout(resolve, 150))
+  app.write('\r')
+  await new Promise(resolve => setTimeout(resolve, 400))
+}
+
+test('the real app boots in a temp profile and answers a prompt', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('hello\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await sendCommand(app, '/save out.md')
+      await app.waitFor(text => text.includes('Saved session'))
+      const saved = readFileSync(join(home, 'ws', 'out.md'), 'utf8')
+      assert.match(saved, /FAKE REPLY 42/u)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app runs language, help and collab commands', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await sendCommand(app, '/lang zh')
+      await app.waitFor(text => text.includes('语言：中文（已保存）'))
+      await sendCommand(app, '/help')
+      await app.waitFor(text => text.includes('命令') && text.includes('终端'))
+      await app.waitFor(text => text.includes('/bg') && text.includes('/cost') && text.includes('/team') && text.includes('/balance'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 200))
+      await sendCommand(app, '/help bg')
+      await app.waitFor(text => text.includes('Run a shell command in the background'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 200))
+      await sendCommand(app, '/collab view')
+      await app.waitFor(text => text.includes('协作链接：http://127.0.0.1:'))
+      await sendCommand(app, '/collab stop')
+      await app.waitFor(text => text.includes('协作已停止。'))
+      const exit = app.waitExit()
+      await sendCommand(app, '/q')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app renders a tool card and the follow-up answer', { skip: !canBoot() }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const probe = join(home, 'ws', 'probe.txt')
+  const provider = await startFakeProvider({ toolFile: probe })
+  try {
+    createProfile(home, provider.port)
+    writeFileSync(probe, 'PTY TOOL LINE\nsecond line\n', 'utf8')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('read it\r')
+      await app.waitFor(text => text.includes('PTY TOOL LINE'))
+      await app.waitFor(text => text.includes('TOOL DONE'))
+      await sendCommand(app, '/tools list')
+      await app.waitFor(text => /⬢ Tools · \d+/u.test(stripAnsi(text)))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app presents the plan review and approves it', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ planReview: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/plan')
+      await app.waitFor(text => text.includes('Plan mode on'))
+      app.write('make a plan\r')
+      await app.waitFor(text => text.includes('Approve this plan'))
+      app.write('\r')
+      await app.waitFor(text => text.includes('PLAN APPROVED'))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the launcher reopens the session in a new workspace after /move', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port, 'dsh-pi')
+    const moved = join(home, 'moved')
+    mkdirSync(moved, { recursive: true })
+    const app = startApp(home, `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))} legacy`)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const before = app.output().length
+      await sendCommand(app, `/move ${moved}`)
+      await app.waitFor(() => stripAnsi(app.output().slice(before)).includes('moved'), 60_000)
+      await app.waitFor(() => /dsh\s+>/.test(stripAnsi(app.output().slice(before))), 90_000)
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      app.write('hello again\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the launcher resumes a persisted session from the picker', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port, 'dsh-pi')
+    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))} legacy`
+    const first = startApp(home, launcher)
+    try {
+      await first.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
+      first.write('remember this\r')
+      await first.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      const exit = first.waitExit()
+      first.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (first.child.exitCode === null) first.child.kill('SIGKILL')
+    }
+
+    const second = startApp(home, launcher)
+    try {
+      await second.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const before = second.output().length
+      await sendCommand(second, '/resume')
+      await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('Resume session'), 30_000)
+      second.write('\u001B[B')
+      await new Promise(resolve => setTimeout(resolve, 250))
+      second.write('\r')
+      await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('FAKE REPLY 42'), 60_000)
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      const exit = second.waitExit()
+      second.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (second.child.exitCode === null) second.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app opens a local file in the external editor and restores the UI', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    mkdirSync(join(home, 'ws', '.dsh-pi'), { recursive: true })
+    writeFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'seed\n', 'utf8')
+    const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh` })
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/local notes')
+      await app.waitFor(text => text.includes('Edited notes.md.'), 30_000)
+      const file = join(home, 'ws', '.dsh-pi', 'notes.md')
+      assert.equal(readFileSync(file, 'utf8'), 'edited')
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await sendCommand(app, '/local')
+      await app.waitFor(text => /⬢ Local files · 2/u.test(stripAnsi(text)))
+      app.write('\u001B[B')
+      await new Promise(resolve => setTimeout(resolve, 250))
+      app.write('\r')
+      await app.waitFor(text => text.includes('Edited second.md.'))
+      assert.equal(readFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'utf8'), 'seed\nedited')
+      app.write('hello\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('provider add writes the route into the profile patch', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, `/provider add local --base-url http://127.0.0.1:${String(provider.port)}/v1 --model m2 --default`)
+      await app.waitFor(text => text.includes('Add provider "local"'))
+      app.write('\r')
+      await app.waitFor(text => text.includes('saved and set as the default'))
+      const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+      assert.match(patch, /local/u)
+      assert.match(patch, /m2/u)
+      assert.match(patch, new RegExp(`127\\.0\\.0\\.1:${String(provider.port)}`, 'u'))
+      await sendCommand(app, '/provider remove local')
+      await app.waitFor(text => text.includes('Remove provider "local"'))
+      app.write('\r')
+      await app.waitFor(text => text.includes('it was the new-session default'))
+      const removed = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+      assert.doesNotMatch(removed, /^\s{6}local:/mu)
+      assert.match(removed, /model: m2/u)
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app reports an estimated cost from logged usage', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    mkdirSync(join(home, '.dsh-pi'), { recursive: true })
+    writeFileSync(join(home, '.dsh-pi', 'pricing.json'), JSON.stringify({
+      'fake/fake-model': { input: 1, output: 2 },
+    }))
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('hello\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await app.waitFor(text => text.includes('↓500'), 30_000)
+      app.write('/cost\r')
+      await app.waitFor(text => text.includes('estimated · fake/fake-model'), 30_000)
+      await app.waitFor(text => text.includes('$0.0020'))
+      app.write('/tokens\r')
+      await app.waitFor(text => text.includes('↑1.0k ↓500'))
+      app.write('/context\r')
+      await app.waitFor(text => /⬢ Context ·/u.test(stripAnsi(text)))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app runs a background command, lists and tails it', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/bg printf BG-OK')
+      await app.waitFor(text => text.includes('Started bg-1'))
+      await app.waitFor(text => text.includes('Background bg-1 exited'), 20_000)
+      await sendCommand(app, '/bg list')
+      await app.waitFor(text => text.includes('bg-1  exited'))
+      await sendCommand(app, '/bg tail bg-1')
+      await app.waitFor(text => text.includes('BG-OK'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await sendCommand(app, '/bg restart bg-1')
+      await app.waitFor(text => text.includes('Restarted bg-1 as bg-2'))
+      await app.waitFor(text => text.includes('Background bg-2 exited'), 20_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app validates /join links without opening them', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/join\r')
+      await app.waitFor(text => text.includes('No local collab is running'))
+      app.write('/join file:///etc/passwd\r')
+      await app.waitFor(text => text.includes('Only http(s) links can be joined'))
+      app.write('/join http://127.0.0.1:1/\r')
+      await app.waitFor(text => text.includes('Could not reach http://127.0.0.1:1/'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app shows the team board, toggles team mode and reports account state', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/team on\r')
+      await app.waitFor(text => text.includes('Team mode on.'))
+      app.write('/team\r')
+      await app.waitFor(text => text.includes('No team tasks yet.'))
+      await app.waitFor(text => text.includes('mode      on'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      app.write('/team off\r')
+      await app.waitFor(text => text.includes('Team mode off.'))
+      app.write('/team\r')
+      await app.waitFor(text => text.includes('Team mode is off; /team on enables it.'))
+      app.write('/balance\r')
+      await app.waitFor(text => text.includes('Signed out; run /login to store a credential.'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app reports the marketplace search prerequisites', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/marketplace search acme')
+      await app.waitFor(text => text.includes('The plugin market service is not mounted'))
+      await sendCommand(app, '/marketplace upgrade')
+      await app.waitFor(text => text.includes('/upgrade is not ported'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app queues a follow-up turn', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/queue hello from queue')
+      await app.waitFor(text => text.includes('Queued for after the current turn.'))
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app records the screen to a cast file', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/record')
+      await app.waitFor(text => text.includes('Recording to'))
+      await sendCommand(app, '/record')
+      await app.waitFor(text => text.includes('Recording stopped:'))
+      await sendCommand(app, '/record status')
+      await app.waitFor(text => text.includes('Not recording.'))
+      const dir = join(home, '.dsh-pi', 'recordings')
+      const files = readdirSync(dir).filter(name => name.endsWith('.cast'))
+      assert.equal(files.length, 1)
+      const lines = readFileSync(join(dir, files[0]!), 'utf8').trim().split('\n')
+      const header = JSON.parse(lines[0]!) as { version?: number }
+      assert.equal(header.version, 2)
+      assert.ok(lines.length > 1, 'the cast carries output events')
+      assert.equal(JSON.parse(lines[1]!)[1], 'o')
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app serves the stats dashboard', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/stats view')
+      const text = await app.waitFor(text => /Stats dashboard: http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f-]+/u.test(stripAnsi(text)))
+      const match = /Stats dashboard: (http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f-]+)/u.exec(stripAnsi(text))
+      assert.ok(match !== null)
+      const url = match[1]!
+      const response = await fetch(url.replace('/?t=', '/stats.json?t='))
+      assert.equal(response.status, 200)
+      const stats = await response.json() as Record<string, unknown>
+      assert.equal(typeof stats['turns'], 'number')
+      assert.equal(typeof stats['toolCalls'], 'number')
+      await sendCommand(app, '/stats stop')
+      await app.waitFor(text => text.includes('Stats dashboard stopped.'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app renders the todo list after a todo tool call', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ todoWrite: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('plan it\r')
+      await app.waitFor(text => text.includes('TODO DONE'))
+      app.write('/todo\r')
+      await app.waitFor(text => text.includes('0/2 done · 1 in progress'))
+      await app.waitFor(text => text.includes('write tests'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app answers an ask_user_question dialog', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ askUser: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('ask me\r')
+      await app.waitFor(text => text.includes('Pick one'))
+      app.write('\r')
+      await app.waitFor(text => text.includes('ANSWERED'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app shows the host goal in the Pi Hub', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/goal ship parity')
+      await app.waitFor(text => text.includes('ship parity'), 20_000)
+      app.write('/agents\r')
+      await app.waitFor(text => /⬢ Pi Hub/u.test(stripAnsi(text)))
+      await app.waitFor(text => text.includes('ship parity'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app forks into a new session that runs a turn', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ sequence: ['REPLY ONE', 'REPLY TWO'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('first\r')
+      await app.waitFor(text => text.includes('REPLY ONE'))
+      await sendCommand(app, '/fork custom branch')
+      await new Promise(resolve => setTimeout(resolve, 2_000))
+      app.write('second\r')
+      await app.waitFor(text => text.includes('REPLY TWO'), 30_000)
+      await sendCommand(app, '/tree')
+      await app.waitFor(text => /⬢ Session tree · \d+/u.test(stripAnsi(text)))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app rewinds to a turn and continues', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ sequence: ['REPLY ONE', 'REPLY TWO', 'REPLY THREE'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('one\r')
+      await app.waitFor(text => text.includes('REPLY ONE'))
+      app.write('two\r')
+      await app.waitFor(text => text.includes('REPLY TWO'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      await sendCommand(app, '/rewind 1')
+      await new Promise(resolve => setTimeout(resolve, 2_000))
+      app.write('three\r')
+      await app.waitFor(text => text.includes('REPLY THREE'), 30_000)
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app pins a session and the resume picker marks it', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('hello\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      await sendCommand(app, '/pin')
+      await app.waitFor(text => text.includes('to the top of /resume'))
+      await sendCommand(app, '/resume')
+      await app.waitFor(text => /★/u.test(stripAnsi(text)), 30_000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app shows the git panel for the workspace', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const ws = join(home, 'ws')
+    execFileSync('git', ['init', '-q'], { cwd: ws })
+    execFileSync('git', ['config', 'user.name', 'T'], { cwd: ws })
+    execFileSync('git', ['config', 'user.email', 't@e'], { cwd: ws })
+    writeFileSync(join(ws, 'tracked.txt'), 'one\n', 'utf8')
+    execFileSync('git', ['add', 'tracked.txt'], { cwd: ws })
+    execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: ws })
+    writeFileSync(join(ws, 'tracked.txt'), 'one\ntwo\n', 'utf8')
+    const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ws, encoding: 'utf8' }).trim()
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/git\r')
+      await app.waitFor(text => new RegExp(`⬢ Git · ${branch.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}`, 'u').test(stripAnsi(text)), 30_000)
+      await app.waitFor(text => text.includes('tracked.txt'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app finds transcript matches', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('alpha beta gamma\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      app.write('/find beta\r')
+      await app.waitFor(text => /⬢ Transcript · \d+ match/u.test(stripAnsi(text)), 30_000)
+      await app.waitFor(text => text.includes('beta'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app applies and resets a session accent color', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/color #ff0000\r')
+      await app.waitFor(text => text.includes('Accent: #ff0000'))
+      await app.waitFor(text => text.includes('\u001B[38;2;255;0;0m'), 20_000)
+      app.write('/color reset\r')
+      await app.waitFor(text => text.includes('Accent reset to the theme.'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app toggles a setting and persists it', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/settings\r')
+      await app.waitFor(text => /⬢ Settings/u.test(stripAnsi(text)), 20_000)
+      for (let step = 0; step < 5; step += 1) {
+        app.write('\u001B[B')
+        await new Promise(resolve => setTimeout(resolve, 120))
+      }
+      app.write('\r')
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      const file = join(home, '.dsh-pi', 'settings.json')
+      assert.match(readFileSync(file, 'utf8'), /"vim":\s*true/u)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app switches the model from the picker', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/model\r')
+      await app.waitFor(text => text.includes('Select model'), 20_000)
+      app.write('fake-model-2')
+      await new Promise(resolve => setTimeout(resolve, 400))
+      app.write('\r')
+      await app.waitFor(text => text.includes('Model selected: fake/fake-model-2'), 20_000)
+      app.write('/provider\r')
+      await app.waitFor(text => /⬢ Providers · \d+/u.test(stripAnsi(text)), 20_000)
+      await app.waitFor(text => text.includes('fake'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app lists the timeline and freezes a past turn', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider({ sequence: ['REPLY ONE', 'REPLY TWO'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('one\r')
+      await app.waitFor(text => text.includes('REPLY ONE'))
+      app.write('two\r')
+      await app.waitFor(text => text.includes('REPLY TWO'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      await sendCommand(app, '/timeline')
+      await app.waitFor(text => /⬢ Timeline · 2/u.test(stripAnsi(text)), 20_000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      app.write('/view 1\r')
+      await app.waitFor(text => text.includes('viewing turn 1'))
+      app.write('/view all\r')
+      await app.waitFor(text => text.includes('Viewing the live transcript.'))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app opens the details selector and cycles a mode', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/details\r')
+      await app.waitFor(text => text.includes('Tool cards'), 20_000)
+      app.write('\t')
+      await app.waitFor(text => text.includes('expanded'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app toggles the right-hand session panel', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/panel on\r')
+      await app.waitFor(text => text.includes('model fake/fake-model'), 20_000)
+      app.write('/panel off\r')
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app opens the session status panel', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/status\r')
+      await app.waitFor(text => /⬢ Session status/u.test(stripAnsi(text)), 30_000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app prints tips and the session trace', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('hello\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      await new Promise(resolve => setTimeout(resolve, 1_500))
+      app.write('/tips\r')
+      await app.waitFor(text => text.includes('Tips:'))
+      app.write('/trace\r')
+      await app.waitFor(text => /⬢ Session trace · \d+ events/u.test(stripAnsi(text)), 20_000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app lists directories and background jobs', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/dirs\r')
+      await app.waitFor(text => text.includes('Workspace'))
+      app.write('/jobs\r')
+      await app.waitFor(text => /⬢ Background jobs · \d+/u.test(stripAnsi(text)), 20_000)
+      await app.waitFor(text => text.includes('No background jobs in this session.'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app shows credentials, plugins and workspaces', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      app.write('/login\r')
+      await app.waitFor(text => /⬢ Credentials · \d+/u.test(stripAnsi(text)), 20_000)
+      await app.waitFor(text => text.includes('No stored credentials'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      app.write('/plugin\r')
+      await app.waitFor(text => text.includes('The plugin inventory is not mounted in this profile.'))
+      app.write('/workspace\r')
+      await app.waitFor(text => /⬢ Workspaces · \d+/u.test(stripAnsi(text)), 20_000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      app.write('/mcp\r')
+      await app.waitFor(text => text.includes('The MCP manager is not mounted in this profile.'))
+      app.write('/preset\r')
+      await app.waitFor(text => text.includes('No agent-preset registry is mounted in this profile.'))
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})

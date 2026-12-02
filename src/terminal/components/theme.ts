@@ -95,7 +95,27 @@ export interface RoleSpec {
  * @param scheme - Active terminal color scheme; only `code` differs between them.
  * @returns The SGR spec for every color and attribute role.
  */
-export type PaletteFlavor = 'ansi' | 'omp'
+/** Every palette flavor: the terminal's own colors, oh-my-pi's hues, and three named palettes. */
+export const PALETTE_FLAVORS = ['omp', 'ansi', 'nord', 'solarized', 'gruvbox'] as const
+
+/** One palette flavor. */
+export type PaletteFlavor = (typeof PALETTE_FLAVORS)[number]
+
+/** Named palette roles per scheme (accent, code, success, warning, error). */
+const NAMED_PALETTES: Readonly<Record<'nord' | 'solarized' | 'gruvbox', { readonly dark: Record<string, string>, readonly light: Record<string, string> }>> = Object.freeze({
+  nord: {
+    dark: { accent: '#88c0d0', code: '#81a1c1', success: '#a3be8c', warning: '#ebcb8b', error: '#bf616a' },
+    light: { accent: '#5e81ac', code: '#4c6a92', success: '#4f7a4f', warning: '#8a6d1f', error: '#a34a4f' },
+  },
+  solarized: {
+    dark: { accent: '#b58900', code: '#268bd2', success: '#859900', warning: '#cb4b16', error: '#dc322f' },
+    light: { accent: '#b58900', code: '#1f6fb2', success: '#6f8f00', warning: '#b3500f', error: '#c22d2a' },
+  },
+  gruvbox: {
+    dark: { accent: '#d79921', code: '#83a598', success: '#b8bb26', warning: '#fabd2f', error: '#fb4934' },
+    light: { accent: '#b57614', code: '#076678', success: '#79740e', warning: '#b57614', error: '#9d0006' },
+  },
+})
 
 /** oh-my-pi's dark palette roles (packages/tui dark.json, accent/status hues). */
 const OMP_DARK = {
@@ -127,22 +147,24 @@ function truecolorOpen(hex: string): string {
  * @param flavor - `ansi` follows the terminal's 16 colors; `omp` pins oh-my-pi's.
  */
 function colorSpecs(scheme: TerminalColorScheme, flavor: PaletteFlavor): Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>> {
-  if (flavor === 'omp') {
-    const colors = scheme === 'light' ? OMP_LIGHT : OMP_DARK
+  const named = flavor === 'nord' || flavor === 'solarized' || flavor === 'gruvbox'
+    ? NAMED_PALETTES[flavor][scheme === 'light' ? 'light' : 'dark']
+    : flavor === 'omp' ? (scheme === 'light' ? OMP_LIGHT : OMP_DARK) : undefined
+  if (named !== undefined) {
     const fg = (hex: string): RoleSpec => ({
       open: truecolorOpen(hex),
       close: '39',
-      purpose: `oh-my-pi ${scheme} ${hex}`,
+      purpose: `${flavor} ${scheme} ${hex}`,
     })
     return {
       text: { open: '', close: '', purpose: 'Body text, the terminal default foreground' },
       dim: { open: '2;39', close: '22;39', purpose: 'The one recessed tone: tool bodies, chrome, footers' },
-      accent: fg(colors.accent),
+      accent: fg(named['accent'] as string),
       brand: { open: '34', close: '39', purpose: 'DeepSeek brand art when truecolor is unavailable' },
-      code: fg(colors.code),
-      success: fg(colors.success),
-      warning: fg(colors.warning),
-      error: fg(colors.error),
+      code: fg(named['code'] as string),
+      success: fg(named['success'] as string),
+      warning: fg(named['warning'] as string),
+      error: fg(named['error'] as string),
     }
   }
   return {
@@ -184,6 +206,32 @@ function ansi(spec: RoleSpec, enabled: boolean): (text: string) => string {
   return text => `\x1b[${spec.open}m${text}\x1b[${spec.close}m`
 }
 
+/** Session-only accent override (`/color #rrggbb`), read at paint time. */
+let accentHex: string | undefined
+
+/**
+ * Parse one `#rrggbb` accent color.
+ * @param value - typed color, with or without the leading `#`.
+ * @returns the normalized `#rrggbb` value, or undefined when invalid.
+ */
+export function parseHexColor(value: string): string | undefined {
+  const match = /^#?([0-9a-f]{6})$/iu.exec(value.trim())
+  return match === null ? undefined : `#${match[1]!.toLowerCase()}`
+}
+
+/**
+ * Set or clear the session accent override.
+ * @param hex - `#rrggbb`, or undefined to fall back to the flavor.
+ */
+export function setAccentOverride(hex: string | undefined): void {
+  accentHex = hex === undefined ? undefined : parseHexColor(hex)
+}
+
+/** The active accent override, if any. */
+export function accentOverride(): string | undefined {
+  return accentHex
+}
+
 /**
  * Theme-agnostic palette derived from {@link paletteSpec}. Body `text` stays the
  * terminal's default foreground so it reads on light and dark backgrounds alike;
@@ -198,7 +246,16 @@ function ansi(spec: RoleSpec, enabled: boolean): (text: string) => string {
 export function createPalette(enabled: boolean, scheme: TerminalColorScheme = 'dark', flavor: PaletteFlavor = 'ansi'): Palette {
   const spec = paletteSpec(scheme, flavor)
   const roles = {} as Record<string, unknown>
-  for (const name of COLOR_ROLES) roles[name] = ansi(spec.colors[name], enabled)
+  for (const name of COLOR_ROLES) {
+    // The accent reads the override at paint time, so `/color` needs only a
+    // repaint, not a palette rebuild.
+    roles[name] = name === 'accent' && enabled
+      ? (text: string) => {
+          const override = accentHex
+          return override === undefined ? ansi(spec.colors.accent, enabled)(text) : `\x1b[${truecolorOpen(override)}m${text}\x1b[39m`
+        }
+      : ansi(spec.colors[name], enabled)
+  }
   for (const name of ATTRIBUTE_ROLES) roles[name] = ansi(spec.attributes[name], enabled)
   return roles as unknown as Palette
 }

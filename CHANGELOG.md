@@ -12,6 +12,302 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- Removing the route that is the new-session default now warns instead of
+  silently leaving a dangling default; the PTY case adds a route with
+  `--default`, removes it and asserts both notices and the patch state.
+- `/fork [title]` names the new branch.
+- `/provider add ... --default` also saves the route through
+  `agentDefaultModel.saveSelection`, so new sessions start on it.
+- `/marketplace indexes` lists configured market indexes, and `add <url>` /
+  `remove <url>` edit them through `pluginMarket.setIndexes`; a URL argument
+  selects the index verbs while a package spec keeps install/remove.
+- `/tools list` shows every tool the agent can call (name + first description
+  line), marking the ones loaded from `.dsh-pi/tools/`; the PTY suite asserts
+  the panel appears.
+- `/stats view` serves the summary as a loopback dashboard page (tokenized,
+  refreshed every 2 s from the live log); `/stats stop` ends it and dispose
+  closes it. Bare `/stats` still opens the panel. The PTY suite starts it,
+  fetches the JSON and stops it.
+- `/record [start|stop|status]` toggles an asciinema v2 cast: every terminal write is teed into
+  `~/.dsh-pi/recordings/<timestamp>.cast` (header + `o` events), and the
+  recording stops on dispose. Replay with `asciinema play`. The PTY suite
+  toggles it and asserts the cast header and output events.
+- `/stats` summarizes the session from the durable log: turns, steps,
+  user/assistant messages, tool calls, elapsed wall time and the footer's
+  token buckets, in a panel.
+- `/queue <message>` queues a follow-up turn through `agent.followup`
+  instead of steering the running turn; a queued message becomes its own
+  turn when the current one ends.
+- `/hotkeys` lists every keyboard shortcut the terminal binds, grouped by
+  editing, transcript, panels/pickers and session, from the i18n catalog;
+  `/keys` is now its alias instead of `/help`.
+- `/changelog [full|last [N]]` renders this package's `CHANGELOG.md`
+  release sections (last one by default), found by walking up from the
+  workspace and then from the module directory.
+- `/todo` shows the agent's current todo list from the durable `todo/write`
+  snapshot: `done/total` counts and one glyph line per entry. Read-only —
+  the model owns the list.
+- `/commit [message]`: stages the working tree and creates one commit after
+  confirmation. Without a message the current route drafts a Conventional
+  Commit subject from the diff (bounded, first non-empty line); the command
+  refuses a clean tree, a non-repository and unresolved merge conflicts, and
+  reports git's own refusal verbatim. No push and no changelog edits.
+- `/bg restart <id>` repeats a tracked command under a fresh id and log;
+  `/team` with the mode off now answers `Team mode is off; /team on enables
+  it.` instead of the host's raw error.
+- `/marketplace search <text>` browses the plugin market indexes configured
+  through the experimental market bundle (read-only: `listIndexes` +
+  `search`, one row per entry). Without that bundle the command names it
+  instead of failing; install/remove still go through the host CLI. The PTY
+  suite asserts the not-mounted message and the upgrade refusal.
+- `/join [<url>]` opens a shared collaboration viewer after validating the
+  scheme (http(s)) and probing the page for the viewer markup; unreachable
+  links and non-viewer pages are refused with the reason. Bare `/join` prints
+  the local collab link when one is running. The PTY suite covers the
+  validation paths (no local collab, `file:` scheme, unreachable host). The
+  team case enables the mode, opens the board, disables it again, and checks
+  `/balance`'s signed-out state.
+- `/bg tail <id>` shows the last 20 lines of a background command's log (a
+  panel, not a notice), and `/cost` now appends a per-turn cost breakdown
+  from the step-keyed usage the footer already keeps.
+- `/provider remove <name>` unsets a route from the `llm-pi-ai` user settings
+  after confirmation, symmetric with `/provider add`. `/team on|off` switches
+  the root session's Team mode through `dsh-agent-team` (the bare command
+  still shows the task board).
+- The `/provider add`, `/team` and `/balance` notices now come from the i18n
+  catalog (titles, saved/cancelled/failure text, not-mounted and signed-out
+  states), so `/lang zh` covers them like the rest of the terminal.
+- `/team` renders the root session's Team mode and durable task board
+  (status counts, task id/subject/owner). `/balance` renders the account
+  state and, when a credential is stored, the recharge and bonus wallets with
+  a 5-second query bound; signed-out, timeout and failure states are reported
+  instead of guessed. Both say so when the host service is not mounted.
+- `/provider add`: declares one pi-ai route from flags (`--base-url`,
+  `--model`, optional `--api`, `--api-key-env`, `--display`, `--context`,
+  `--max-tokens`), validates names/URLs/env vars/numbers, shows a confirmation
+  with the exact settings value, then writes `providers.<name>` through the
+  settings service. `llm-pi-ai` merges user settings per request, so the route
+  is usable without editing the profile patch or restarting. The PTY suite
+  covers the confirmation, the write and the resulting patch contents.
+- `/cost`: estimates this session's spend by summing the logged usage
+  buckets and applying `~/.dsh-pi/pricing.json` (`provider/model` → USD per
+  million tokens, optional `cacheRead`/`cacheWrite`). Without a matching
+  entry it reports the recorded tokens and the missing key instead of
+  inventing a price. The PTY suite covers it: the fake provider returns a usage
+  chunk, the footer shows it, and `/cost` matches a temporary price table.
+  The same suite covers `/provider remove` and `/bg` start/list/tail.
+- `/bg` (config `background`, default off): runs a shell command detached in
+  its own process group, appends stdout/stderr to `~/.dsh-pi/bg/<id>.log`,
+  lists tracked commands (`/bg list`), stops one (`/bg stop <id>`) and emits
+  one notice when it exits. Commands are capped at 8 concurrent tasks; the
+  terminal drops tracking on dispose but leaves detached children running.
+- The remaining lifecycle notices are localized: turn-limit/blocked/
+  interrupted warnings, fork and rewind guards, worktree and marketplace
+  cancellations, transcript clear/bottom, `/find` guards, `/reload` states,
+  `/skill:` usage, missing model and session-reference errors, and the
+  exit-cancellation warnings. English output is unchanged.
+- `/setup` values and hints are localized: provider/route/model state, branch
+  and sandbox descriptions, editor and terminal capabilities, command/skill
+  counts, the session-store line, plan-mode state and every "next step"
+  suggestion. English output is unchanged.
+- `/save`, `/copy`, `/theme` and `/dump` notices are localized, including the
+  saved/overwrote verbs, session/turn scope, code-block labels, the dump
+  truncation note and the save failure text; the model picker's `current`
+  marker follows the language too.
+- The model picker, the `/find` prompt and the user-question dialog are
+  localized: titles, filter hints, empty states, the `Question n/m` header,
+  the selected counter, submit/escape hints and both validation errors.
+  English output is unchanged.
+- The `/resume` picker is localized: its title and position counter, search
+  placeholder, loading/empty/no-selection lines, preview heading and loading
+  state, disabled reasons (current/live/no workspace), the unavailable and
+  workspace prefixes, and every footer hint (`输入以搜索`, `Enter 恢复`, …).
+  English output is unchanged, so existing assertions keep their meaning.
+- Command notices and short values now come from the i18n catalog:
+  `/collab` (link/stop/disabled), `/security` (disabled/scanning/no scans),
+  `/local` (editor/edited) and `/open` (opening/no link), plus the settings
+  values on/off and shown/hidden. The app-boot tests pin `LANG=en_US.UTF-8`
+  so the default language is deterministic, and the `/lang zh` case asserts
+  the Chinese notices.
+- Overlay panel names now come from the i18n catalog: Context, Git, Worktrees,
+  Security, scans, Timeline, Session tree, Local files, Theme, Marketplace,
+  Pi Hub, Pi stats, Rewind, btw, Providers, MCP, Plugins, Presets,
+  Workspaces, Credentials, Jobs and Session status follow `/lang`. Counts lose
+  their English noun suffix (`· 3` instead of `· 3 finding(s)`).
+- Full-app PTY boot test (`test/app-boot.test.ts`): creates a temporary
+  `DSH_HOME` profile linked to this checkout, starts a local
+  OpenAI-compatible SSE provider, boots the real terminal row through
+  `dsh --profile`, types a prompt, asserts the streamed reply and exits with
+  `/q`. A second case drives `/lang zh`, `/help`, `/collab view` and
+  `/collab stop` through the same PTY with a settle helper (type, `Esc` to
+  dismiss the command menu, `Enter` to submit) and a temp `HOME` so settings
+  writes succeed. A third case gives the fake provider a `read` tool call and
+  asserts the tool card content plus the follow-up answer, covering the
+  model → tool → result loop. A fourth case drives the plan-review question
+  panel: `/plan`, an `exit_plan_mode` call, Enter to approve, and the follow-up
+  answer. A fifth case runs the real launcher and `/move <dir>`: the handoff
+  restart is asserted through the restarted prompt and a follow-up reply. A
+  sixth case persists a session, boots again, resumes it from the `/resume`
+  picker and asserts the restored transcript. A seventh case sets `EDITOR` to
+  a scriptable command, runs `/local notes`, and asserts the file write, the
+  restored UI and a follow-up reply. Skipped unless `script`, `dsh` and a
+  built `lib/types` exist.
+- PTY test harness: `test/pty.test.ts` runs a real pi-tui app under `script`
+  (Linux/macOS) and drives it with keystrokes. The fixture exercises the
+  actual alternate-screen suspend/restore sequence (`withSuspendedUi`), a
+  child process on the normal screen, a paint-time accent override and a
+  clean exit, so terminal repaint paths are covered by end-to-end input, not
+  only state-machine tests. The test skips on Windows or without `script`.
+- `/setup` and `/settings` labels (and their panel titles) now render from the
+  i18n catalog, so `/lang zh` switches those panels together with `/help`.
+  Values, provider names and command descriptions stay English for now.
+- `/collab view|status|stop` (config `collab`, default off): starts a
+  loopback-only HTTP server, prints a tokenized viewer link, and streams the
+  rendered transcript over Server-Sent Events once per second (terminal
+  controls stripped). The token gates every request; there is no inbound
+  prompt, steer or approval path, so a guest can only watch. SSE replaces
+  oh-my-pi's WebSocket transport; exposing the link beyond localhost needs a
+  tunnel.
+- Named palettes beyond `omp`/`ansi`: `nord`, `solarized` and `gruvbox` join
+  the `/theme` picker and the settings cycle, each with dark and light role
+  sets. `/color #rrggbb` overrides the accent for the session and `/color
+  reset` clears it; the accent role reads the override at paint time, so a
+  repaint is enough and the palette object is not rebuilt.
+- `/move <directory>` reopens the conversation in another workspace: the
+  target is resolved against the workspace, `~` expands, and a missing path,
+  a non-directory or the current directory is refused. The session is
+  checkpointed and the launcher restarts in the new directory; a host
+  without the launcher prints the target instead.
+- `/lang [en|zh]` switches the terminal interface language and persists it in
+  `~/.dsh-pi/settings.json`; a Chinese `LANG`/`LC_ALL` selects Chinese on
+  first launch. The string catalog (`src/terminal/i18n.ts`) currently drives
+  the `/help` dialog: its heading, usage hint and section names render in the
+  chosen language. Other surfaces stay English until they join the catalog.
+- `browser` tool (config `browser`, default off): a CDP client that discovers
+  the local DevTools WebSocket, creates one page target and exposes open
+  (http(s) only), snapshot (title/URL/visible text, optional selector), click,
+  type (native setter + input/change events), eval and screenshot (default
+  `.dsh-pi/browser/<time>.png`), plus close. The endpoint comes from
+  `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`, never the repository.
+  A fake DevTools transport exercises correlation, errors, events and every
+  action without a browser.
+- `/security plan|scan [scanner]|list|show [id]` (config `security`, default
+  off): plans scanner availability, runs the configured scanners (semgrep and
+  trivy by default) over the workspace, normalizes their JSON into one finding
+  shape (critical/high/medium/low/info with file:line), stores each run under
+  `.dsh-pi/security/` and renders severity-ordered findings. Scanner commands
+  come from `~/.dsh-pi/security.json`; a missing or failing scanner is
+  recorded as a scan error instead of aborting the run.
+- `dap` tool (config `dap`, default off): launch a configured debug adapter,
+  set breakpoints, continue/next/stepIn/stepOut/pause, and inspect
+  threads/stack/scopes/variables or evaluate an expression; disconnect ends
+  the session. One session per workspace and adapter, disposed on unload;
+  adapters come from `~/.dsh-pi/dap.json` (never the repository). DAP framing
+  now shares the LSP `Content-Length` reader. A fake adapter in the tests
+  exercises initialize, launch, breakpoints, stepping, inspection and
+  disconnect end to end.
+- `lsp` tool (config `lsp`, default off): hover, definition, references and
+  published diagnostics over a language server started lazily per workspace
+  and language and reused until unload. Servers come from `~/.dsh-pi/lsp.json`
+  merged over built-in TypeScript/Python/Rust/Go defaults — never from the
+  repository — and expected failures (no server for the extension, a server
+  that will not start, a timeout) come back as tool text. A fake LSP server
+  in the tests exercises the initialize handshake, didOpen/didChange,
+  diagnostics and shutdown end to end.
+- `/marketplace [list|install <package>|remove <package>]`: lists the
+  profile's declared dependencies and bundles, and after confirmation runs
+  the host's own `dsh plugin --profile dsh-pi add|remove <spec>` (pnpm inside
+  the profile), reporting the exit status and reminding that a restart loads
+  the change. Package specs are validated; catalog search, discovery and
+  upgrade are not ported.
+- Custom tools from `.dsh-pi/tools/*.js` and `~/.dsh-pi/tools/*.js` (config
+  `customTools`, default off): a module default-exports one tool object or an
+  array (`name`, `description`, JSON-Schema `parameters`, `output.schema`,
+  `output.render`, `execute`), registered through `ctx.tools`. Loading is
+  gated by hash-bound trust (`/tools trust`, editing revokes it) and
+  `/tools reload` re-imports with a cache-busting hash and disposes the old
+  registrations. Invalid modules and duplicate names are reported, never
+  thrown into the agent.
+- Shell hooks from `.dsh-pi/hooks.json` and `~/.dsh-pi/hooks.json` (config
+  `hooks`, default off): `session-start` on `agent/created`, `pre-tool` on
+  `tools/pre-execute` (exit 2 denies with stdout/stderr as the reason),
+  `post-tool` on `tools/result`, and `turn-end` on `agent/turn-stopping`.
+  Payload JSON on stdin, `DSH_HOOK_*` env, per-hook timeout (10 s default,
+  60 s cap), bounded output. Trust binds to the file hash: `/hooks trust`
+  records the current files, editing revokes it, `/hooks untrust` clears it;
+  misconfigured entries are dropped instead of widened to every tool.
+- `/setup` opens a readiness checklist: registered provider routes and the
+  selected route, workspace/branch/sandbox, `$VISUAL`/`$EDITOR`, terminal
+  color/hyperlink/image capabilities, registered command and available skill
+  counts, the session store and plan mode. Missing pieces are warnings with
+  the command or variable that fixes them; oh-my-pi's interactive provider
+  wizard is not ported (routes live in `cordis.patch.yml`).
+- `/wt` (alias `/worktree`) manages git worktrees: `add [branch]` creates a
+  linked worktree from `HEAD` on a new branch under `~/.dsh-pi/worktrees/`,
+  `list` opens a picker, `switch <target>` moves the session there through the
+  launcher handoff, and `remove <target>` confirms first and lets git refuse a
+  dirty worktree. Uncommitted changes stay in the source checkout; oh-my-pi's
+  change-carrying worktree creation is not ported.
+- Host plan mode is surfaced in the terminal: a strip above the prompt while
+  the log's newest `plan/mode` event is active, a `Mode` field in `/status`,
+  and `Mode` lines in Pi Hub and Pi stats. The mode itself, its guidance
+  section and `exit_plan_mode` approval stay with `dsh-plan-mode`; the
+  terminal reads the event structurally so a deployment without the plugin
+  simply shows nothing.
+- oh-my-pi advisor (`/pi advisor on|off|status`, config `advisor`): after a
+  turn stops, one background `ctx.llm.stream()` review runs on the session's
+  route; its findings are injected once as a hidden notice at the next
+  turn's first step. `No issues.` is dropped, reviews are capped, and a
+  missing LLM, missing route, empty turn or failing call degrades to status
+  text instead of blocking the agent.
+- `Alt+P` in the `/resume` picker toggles the highlighted session's pin and
+  keeps the list pinned-first, with the footer advertising the binding and an
+  explicit message when pinning is unavailable.
+- `/retry` re-queues the prompt that started the last failed turn. DSH has no
+  in-place turn continuation, so the command reads the durable log instead:
+  only `error` and `interrupted` turns qualify, the turn's opening user
+  message is taken (not runtime context or later steering), and completed,
+  cancelled, blocked or token-limited turns are refused with the reason.
+- `/btw <question>` asks the current route one side question outside the
+  transcript through `ctx.llm.stream()`: no tools, no session events, a
+  bounded tail of the conversation for context, a 120 s timeout, and the
+  answer plus its token usage in a panel. Reasoning blocks are excluded from
+  that tail, which also fixes `/open` and `/context` previews picking up
+  reasoning text.
+- `/dump` copies the whole transcript as Markdown through OSC 52 and reports
+  its line count, UTF-8 byte size and whether the clipboard size cap truncated
+  it; the empty-session and clipboard-write failures are reported instead of
+  producing an empty copy.
+- `/dirs` lists the session workspace plus the mounted sandbox's mode, root
+  and extra writable roots; without a policy it says so instead of inventing
+  directories. `/add-dir` keeps its longer policy explanation.
+- `/local [name]` opens a Markdown file under `.dsh-pi/` in `$VISUAL`/`$EDITOR`
+  (picker when the name is omitted; a new name creates the file and its
+  parents). The terminal is released through the same stop/leave/enter/start
+  sequence as the resume handoff and force-repainted on return; names resolve
+  inside the `.dsh-pi` root only, the command requires an idle agent, and a
+  missing editor or failing child is reported instead of swallowed.
+- `/open [link|url]` opens the newest web link this session mentioned in the
+  user's browser through the platform opener (`open` / `cmd /c start` /
+  `xdg-open`). Model output is untrusted, so only bounded absolute `http:` and
+  `https:` URLs are accepted, prose punctuation is trimmed without cutting
+  balanced parentheses, and a missing browser reports the failing command
+  instead of failing silently.
+- `/pin [id]` and `/unpin [id]` keep sessions at the top of `/resume`
+  (current session by default). Pins live in `~/.dsh-pi/pins.json`, tolerate a
+  missing or corrupt store, cap at 200 entries and are read once per resume
+  scan; the picker marks pinned rows with `★` in both scopes.
+- `/git [status|diff [--staged] [path]|log [n]]` opens a read-only repository
+  panel: branch and ahead/behind divergence, staged/unstaged/untracked groups
+  with conflict highlighting, a stat summary plus a tone-colored unified
+  patch, and the recent log. It never stages, discards or commits; a missing
+  repository, unknown flag or failing git command reports the reason instead
+  of an empty panel.
+- `/context` opens a read-only context panel over `ctx.tokenMeter`: window
+  occupancy and remaining tokens, the provider-usage or heuristic anchor,
+  system-vs-conversation composition of the surface, cache and session totals,
+  and the six heaviest surface messages with role, turn, price and a one-line
+  preview. Unknown capacity and an empty surface are stated explicitly.
 - Local markdown images render in the transcript: a standalone
   `![alt](path)` line loads `png`/`jpeg`/`gif`/`webp` from the workspace (8 MB
   cap) through pi-tui's Kitty/Sixel path, with `[Image: …]` text fallback on
@@ -249,8 +545,32 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   when the phrase wraps or Markdown rewrote it); rebuilds clear the stale mark. With no argument, and through `Ctrl+F`, it opens a centered search
   box that leaves the editor draft untouched.
 
+- PTY coverage now spans 34 real-app cases: prompt/stream, help/lang/collab,
+  `read`/`todo_write`/`ask_user_question` tool round trips, plan review,
+  `/move`/`/resume`/`/fork`/`/rewind` lifecycles, `/local` (direct and picker),
+  `/provider` add/remove/default, `/cost`/`/tokens`/`/context`, `/bg`,
+  `/join`, `/team`/`/balance`, `/marketplace`, `/queue`, `/record`,
+  `/stats view`, host `/goal`, `/pin`, `/model`, `/timeline`/`/view`,
+  `/details`, `/panel`, `/status`, `/tips`/`/trace`, `/dirs`/`/jobs`,
+  `/login`/`/plugin`/`/workspace`/`/mcp`/`/preset`, `/find`, `/git`, `/color`,
+  `/settings` and `/save`.
+
 ### Fixed
 
+- `/todo` now mirrors the host projection's turn-boundary reset: a
+  `turn/start` after the last write clears the list, so a new turn never shows
+  the previous turn's todos. The PTY suite drives `todo_write` through the
+  fake provider and asserts the panel contents, answers an
+  `ask_user_question` dialog with Enter, and checks the host `/goal` in the Pi
+  Hub; the cost case also checks `/tokens` and `/context`.
+- The parity ledger no longer contradicts the implementation: money cost is
+  listed as shipped (`/cost` over a user price table) instead of host-bound,
+  TTSR moved to host-bound with its frozen-request reason, and the scheduled
+  list is empty. A summary line records the counts (59 shipped, 8 host-bound).
+- `/help` now groups every command this terminal registers under Terminal
+  instead of Host (the old fixed name list covered only 22 commands, and
+  `/pin` was misread as a `/pi` command). Host keeps only commands the
+  terminal does not own, and `/pi`/`/pi-*` stay in the dsh-pi section.
 - A new session starts on the host's stored default model instead of `unset`,
   and `/model` writes the choice back, so a restart keeps it. A prompt sent
   with no route is refused with "Run /model", not the host's internal

@@ -19,6 +19,8 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { cacheHitRate, formatTokens } from './chat/tokens.ts'
+import { planModeActive } from './chat/plan-mode.ts'
+import { panelName } from './i18n.ts'
 import { compactTargetLabel } from './components/dialogs.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
@@ -182,6 +184,7 @@ async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
       tone: 'dim',
     },
     { text: `Session  ${shortSession(String(agent.session.id))} · ${modelLabel(agent)}`, tone: 'dim' },
+    { text: `Mode     ${planModeActive(events) ? 'plan (approval pending)' : 'execute'}`, tone: 'dim' },
     ...goalRows(ctx, agent),
   ]
   rows.push({ text: 'Agents', tone: 'accent', bold: true })
@@ -229,6 +232,7 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
     { text: `Created   ${clockTime(agent.session.header.createdAt)}` },
     { text: `Last      ${clockTime(lastEvent?.time)}` },
     ...goal === undefined ? [] : [goal],
+    { text: `Mode      ${planModeActive(events) ? 'plan (approval pending)' : 'execute'}`, tone: 'dim' },
     { text: `Plan      ${todos.length === 0 ? 'none' : `${String(done)}/${String(todos.length)} done`}`, tone: 'dim' },
   ]
 }
@@ -531,7 +535,7 @@ function openPanel(
 export async function openPiHub(deps: PiPanelDeps): Promise<void> {
   if (deps.isDisposed()) return
   const rows = await hubRows(deps)
-  openPanel(deps, '⬢ Pi Hub', rows, { anchor: 'right-center', width: '54%', minWidth: 40, maxHeight: '86%', margin: 1 })
+  openPanel(deps, `⬢ ${panelName('piHub')}`, rows, { anchor: 'right-center', width: '54%', minWidth: 40, maxHeight: '86%', margin: 1 })
 }
 
 /**
@@ -539,5 +543,5 @@ export async function openPiHub(deps: PiPanelDeps): Promise<void> {
  * @param deps - live session collaborators.
  */
 export function openPiStats(deps: PiPanelDeps): void {
-  openPanel(deps, '⬢ Pi stats', statsRows(deps), { anchor: 'center', width: '76%', minWidth: 52, maxHeight: '90%', margin: 1 })
+  openPanel(deps, `⬢ ${panelName('piStats')}`, statsRows(deps), { anchor: 'center', width: '76%', minWidth: 52, maxHeight: '90%', margin: 1 })
 }

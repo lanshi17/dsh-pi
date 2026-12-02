@@ -6,6 +6,7 @@
 
 import { visibleWidth, wrapTextWithAnsi, type Component } from '@earendil-works/pi-tui'
 import type { Palette } from './theme.ts'
+import { messages, sectionTitle } from '../i18n.ts'
 import type { HelpEntry, HelpSection } from '../chat/slash.ts'
 
 /** Entry indent inside a section. */
@@ -35,15 +36,13 @@ export class CommandHelpComponent implements Component {
     const columnCap = Math.min(38, Math.max(18, Math.floor(safeWidth * 0.42)))
     const descriptionColumn = ENTRY_INDENT.length + columnCap + 2
     const descriptionWidth = Math.max(10, safeWidth - descriptionColumn)
+    const strings = messages()
     const lines: string[] = [
-      this.palette.bold(this.palette.accent('Commands')),
-      ...wrapTextWithAnsi(
-        this.palette.dim('Type / to filter. /help <text> searches. Tab completes names, arguments, @files and /skill: names.'),
-        safeWidth,
-      ),
+      this.palette.bold(this.palette.accent(strings.commands)),
+      ...wrapTextWithAnsi(this.palette.dim(strings.helpHint), safeWidth),
     ]
     for (const section of this.sections) {
-      lines.push('', this.palette.bold(this.palette.accent(section.title)))
+      lines.push('', this.palette.bold(this.palette.accent(sectionTitle(section.title))))
       for (const entry of section.entries) {
         lines.push(...this.renderEntry(entry, safeWidth, columnCap, descriptionColumn, descriptionWidth))
       }

@@ -116,6 +116,34 @@ export function workspaceRows(groups: readonly WorkspaceGroup[], currentCwd: str
   }))
 }
 
+/** Sandbox facts `/dirs` lists beside the session workspace. */
+export interface WorkspaceScope {
+  /** Resolved sandbox mode for this session. */
+  readonly mode?: string
+  /** The sandbox's workspace root. */
+  readonly root?: string
+  /** Additional writable roots granted by the deployment. */
+  readonly extras?: readonly string[]
+}
+
+/**
+ * `/dirs` lines: the session workspace plus the sandbox's own roots.
+ * @param cwd - the session's workspace.
+ * @param scope - resolved sandbox facts, absent when no policy is mounted.
+ * @returns one labelled line per directory fact.
+ */
+export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
+  const lines = [`Workspace  ${cwd}`]
+  if (scope === undefined) {
+    lines.push('Sandbox    no sandbox policy is mounted in this profile')
+    return lines
+  }
+  if (scope.mode !== undefined) lines.push(`Mode       ${scope.mode}`)
+  if (scope.root !== undefined && scope.root !== cwd) lines.push(`Root       ${scope.root}`)
+  lines.push(`Extra      ${scope.extras === undefined || scope.extras.length === 0 ? 'none' : scope.extras.join(', ')}`)
+  return lines
+}
+
 /** One stored credential as the service lists it (never the secret). */
 export interface CredentialLike {
   readonly key: unknown
