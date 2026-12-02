@@ -77,6 +77,8 @@ interface AdvisorAgentLike {
 /** Per-session advisor state. */
 interface SessionAdvisorState {
   pending?: string
+  /** Enablement generation the pending review belongs to. */
+  pendingGeneration: number
   reviewing: boolean
   reviews: number
   lastError?: string
@@ -188,12 +190,16 @@ export interface AdvisorHandle extends AdvisorControlLike {
  */
 export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: LoggerLike): AdvisorHandle {
   let enabled = config.advisor
+  // Bumped on every disable: a review that settles while the advisor is off
+  // belongs to the previous generation and is dropped instead of injected
+  // after a later `/pi advisor on`.
+  let generation = 0
   const states = new WeakMap<object, SessionAdvisorState>()
 
   const stateOf = (session: object): SessionAdvisorState => {
     const existing = states.get(session)
     if (existing !== undefined) return existing
-    const state: SessionAdvisorState = { reviewing: false, reviews: 0 }
+    const state: SessionAdvisorState = { pendingGeneration: generation, reviewing: false, reviews: 0 }
     states.set(session, state)
     return state
   }
@@ -225,11 +231,13 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
     if (material === '') return
     state.reviewing = true
     state.lastError = undefined
+    const reviewGeneration = generation
     try {
       const answer = await askReview(llm, route, material)
       const parsed = parseReview(answer)
       if (parsed !== undefined) {
         state.pending = parsed
+        state.pendingGeneration = reviewGeneration
         state.reviews += 1
       }
     } catch (error: unknown) {
@@ -261,6 +269,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
       if (state?.pending === undefined) return decision
       const reviewText = state.pending
       state.pending = undefined
+      if (state.pendingGeneration !== generation) return decision
       return { ...decision, messages: [...(decision.messages ?? []), createAdvisorNotice(reviewText)] }
     })
     disposers = () => {
@@ -278,6 +287,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
     setEnabled(next: boolean): void {
       enabled = next
       if (next) install()
+      else generation += 1
     },
     statusText(agent?: unknown): string {
       const candidate = typeof agent === 'object' && agent !== null ? agent as AdvisorAgentLike : undefined
@@ -287,7 +297,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
       if (state !== undefined) {
         parts.push(`${String(state.reviews)} review${state.reviews === 1 ? '' : 's'}`)
         if (state.reviewing) parts.push('reviewing')
-        else if (state.pending !== undefined) parts.push('review pending for the next step')
+        else if (state.pending !== undefined && state.pendingGeneration === generation) parts.push('review pending for the next step')
         if (state.lastError !== undefined) parts.push(`last error: ${state.lastError}`)
       }
       parts.push('usage: /pi advisor on|off|status')

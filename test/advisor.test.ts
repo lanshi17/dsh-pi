@@ -183,6 +183,20 @@ test('a disabled advisor neither reviews nor injects', async () => {
   handle.dispose()
 })
 
+test('a pending review is dropped when the advisor is switched off', async () => {
+  const { handle, ctx } = setup()
+  const agent = fakeAgent()
+  await handle.review(agent)
+  assert.match(handle.statusText(agent), /review pending/u)
+  handle.setEnabled(false)
+  assert.doesNotMatch(handle.statusText(agent), /review pending/u)
+  handle.setEnabled(true)
+  const decide = preStepListener(ctx)
+  const decision = await decide({ messages: [], agent }, async () => ({ kind: 'proceed' }))
+  assert.equal(decision.messages, undefined, 'the review from before the switch-off is gone')
+  handle.dispose()
+})
+
 test('missing services, routes and failing calls degrade to status', async () => {
   const noLlm = setup({ llm: false })
   const noLlmAgent = fakeAgent()

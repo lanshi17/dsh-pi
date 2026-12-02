@@ -825,11 +825,39 @@ const WHEEL_LINES = 3
   /** Command names this terminal owns; `/help` groups them under Terminal. */
   const ownedCommands = new Set<string>()
 
+  /**
+   * Resources owned by this chat mount. They are released by `dispose()` so a
+   * `/new` or `/rewind` swap cannot leave a viewer, recorder or dashboard
+   * serving the conversation that was just replaced.
+   */
+  const sessionCleanups: { readonly label: string, run: () => Promise<void> | void }[] = []
+  const runSessionCleanups = async (): Promise<void> => {
+    for (const cleanup of sessionCleanups.splice(0).reverse()) {
+      try {
+        await cleanup.run()
+      } catch (error: unknown) {
+        ctx.logger.warn(`ui-tui: ${cleanup.label} cleanup failed: ${errorChain(error)}`)
+      }
+    }
+  }
+
   /** Active `/record` session; the terminal write below tees into it. */
   let recorder: ScreenRecorder | undefined
   const terminalWrite = runtime.terminal.write.bind(runtime.terminal)
   runtime.terminal.write = (data: string): void => {
-    recorder?.write(data)
+    try {
+      recorder?.write(data)
+    } catch {
+      // A full disk or a revoked fd must not throw out of the render path;
+      // drop the recording instead of taking the session down with it.
+      const failed = recorder
+      recorder = undefined
+      try {
+        failed?.stop()
+      } catch {
+        // The recorder is already unusable; nothing left to close.
+      }
+    }
     terminalWrite(data)
   }
 
@@ -2982,7 +3010,7 @@ const WHEEL_LINES = 3
     collab = undefined
     if (server !== undefined) await server.stop()
   }
-  ctx.effect(() => () => { void stopCollab() }, 'dsh-pi collab')
+  sessionCleanups.push({ label: 'collab', run: stopCollab })
   const runCollab = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
     if (!isCollabEnabled()) {
@@ -3080,7 +3108,7 @@ const WHEEL_LINES = 3
       return { kind: 'error', text: errorChain(error) }
     }
   }
-  ctx.effect(() => () => { background?.dispose() }, 'dsh-pi background')
+  sessionCleanups.push({ label: 'background', run: () => { background?.dispose(); background = undefined } })
 
   /** `/cost`: estimate this session's spend from the logged usage and the user's price table. */
   const runCost = (): CommandResult => {
@@ -3187,7 +3215,7 @@ const WHEEL_LINES = 3
       return { kind: 'error', text: messages().notices.recordFailed(errorChain(error)) }
     }
   }
-  ctx.effect(() => () => { recorder?.stop() }, 'dsh-pi recorder')
+  sessionCleanups.push({ label: 'recorder', run: () => { recorder?.stop(); recorder = undefined } })
 
   /** `/stats`: the summary panel, or a local dashboard page. */
   let statsDashboard: StatsDashboard | undefined
@@ -3231,7 +3259,7 @@ const WHEEL_LINES = 3
     })
     return { kind: 'success' }
   }
-  ctx.effect(() => () => { void stopStatsDashboard() }, 'dsh-pi stats dashboard')
+  sessionCleanups.push({ label: 'stats dashboard', run: stopStatsDashboard })
 
   /** `/queue`: queue a follow-up turn instead of steering the current one. */
   const runQueue = (rawInput: string): CommandResult => {
@@ -5345,6 +5373,7 @@ const WHEEL_LINES = 3
         ctx.logger.warn(`ui-tui: scoped cleanup after startup failure failed: ${errorChain(cleanupError)}`)
       },
     )
+    void runSessionCleanups()
     clearStatus()
     questions.unregister()
     ui.stop()
@@ -5366,6 +5395,7 @@ const WHEEL_LINES = 3
   return {
     async dispose(): Promise<void> {
       detachListeners()
+      await runSessionCleanups()
       await shutdown(false)
       disposePanelKey()
       await Promise.all([

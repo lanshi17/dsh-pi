@@ -223,19 +223,49 @@ export class DapClient {
     })
   }
 
-  /** Run the initialize/initialized handshake. */
+  /**
+   * Run the initialize/initialized handshake.
+   *
+   * The `initialized` waiter is cancelled when the request fails: a refused
+   * handshake would otherwise leave an unobserved rejection armed for
+   * `DAP_INITIALIZE_TIMEOUT_MS`, and Node turns that into a process exit long
+   * after this call already reported the failure to the tool.
+   * @param adapterType - adapter name sent as `adapterID`.
+   */
   async initialize(adapterType: string): Promise<void> {
-    const initialized = this.waitForEvent('initialized', DAP_INITIALIZE_TIMEOUT_MS)
-    await this.request('initialize', {
-      clientID: 'dsh-pi',
-      clientName: 'dsh-pi',
-      adapterID: adapterType,
-      linesStartAt1: true,
-      columnsStartAt1: true,
-      pathFormat: 'path',
-      supportsRunInTerminalRequest: false,
-    }, DAP_INITIALIZE_TIMEOUT_MS)
-    await initialized
+    let timer: NodeJS.Timeout | undefined
+    let unsubscribe = (): void => {}
+    const initialized = new Promise<void>((resolve, reject) => {
+      timer = setTimeout(() => {
+        unsubscribe()
+        reject(new DapError(`debug adapter did not send "initialized" within ${String(DAP_INITIALIZE_TIMEOUT_MS)} ms`))
+      }, DAP_INITIALIZE_TIMEOUT_MS)
+      unsubscribe = this.onEvent((event) => {
+        if (event !== 'initialized') return
+        clearTimeout(timer)
+        unsubscribe()
+        resolve()
+      })
+    })
+    const cancel = (): void => {
+      clearTimeout(timer)
+      unsubscribe()
+    }
+    try {
+      await this.request('initialize', {
+        clientID: 'dsh-pi',
+        clientName: 'dsh-pi',
+        adapterID: adapterType,
+        linesStartAt1: true,
+        columnsStartAt1: true,
+        pathFormat: 'path',
+        supportsRunInTerminalRequest: false,
+      }, DAP_INITIALIZE_TIMEOUT_MS)
+      await initialized
+    } catch (error: unknown) {
+      cancel()
+      throw error
+    }
   }
 
   /** Send launch or attach and wait for the adapter's response. */

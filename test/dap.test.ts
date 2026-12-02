@@ -5,6 +5,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -205,6 +206,50 @@ test('the dap tool explains bad arguments and missing configuration', async t =>
   } finally {
     await manager.dispose()
   }
+})
+
+test('a refused initialize leaves no handshake waiter behind', async t => {
+  const dir = tempDir(t)
+  const repo = fileURLToPath(new URL('..', import.meta.url))
+  const refuse = fileURLToPath(new URL('./fixtures/fake-dap-refuse.mjs', import.meta.url))
+  const dapModule = new URL('../src/dap.ts', import.meta.url).href
+  const program = join(dir, 'refuse.mts')
+  writeFileSync(program, [
+    `import { DapManager } from ${JSON.stringify(dapModule)}`,
+    'const manager = new DapManager({',
+    `  adapters: { refuse: { command: process.execPath, args: [${JSON.stringify(refuse)}], type: 'refuse' } },`,
+    "  default: 'refuse',",
+    '})',
+    'try {',
+    `  await manager.start(${JSON.stringify(dir)})`,
+    "  console.log('started')",
+    '} catch (error) {',
+    "  console.log(`refused: ${(error as Error).message}`)",
+    '}',
+    'await manager.dispose()',
+    "console.log('done')",
+  ].join('\n'), 'utf8')
+  const started = Date.now()
+  const result = await new Promise<{ readonly code: number | null, readonly signal: NodeJS.Signals | null, readonly stdout: string, readonly stderr: string }>((resolve) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', program], { cwd: repo, env: process.env })
+    let stdout = ''
+    let stderr = ''
+    child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
+    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      resolve({ code: null, signal: 'SIGKILL', stdout, stderr })
+    }, 12_000)
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      resolve({ code, signal, stdout, stderr })
+    })
+  })
+  const elapsed = Date.now() - started
+  assert.match(result.stdout, /refused: adapter refuses to initialize/u)
+  assert.equal(result.signal, null, result.stderr)
+  assert.equal(result.code, 0, result.stderr)
+  assert.ok(elapsed < 12_000, `the failed handshake kept the process alive for ${String(elapsed)} ms`)
 })
 
 test('registerDapTool defers to a host-provided dap tool', () => {
