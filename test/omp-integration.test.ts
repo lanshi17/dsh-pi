@@ -30,6 +30,7 @@ function canBootOmp(): boolean {
 }
 
 interface ProviderRequest {
+  readonly model?: string
   readonly messages?: readonly { readonly role?: string, readonly content?: unknown }[]
 }
 
@@ -163,8 +164,14 @@ function createProfile(home: string, port: number, name: string): void {
     `        baseURL: http://127.0.0.1:${String(port)}/v1`,
     '        models:',
     '          - id: fake-model',
+    '            name: Fake Model',
     '            contextWindow: 8192',
     '            maxTokens: 1024',
+    '            input: [text, image]',
+    '          - id: other-model',
+    '            name: Other Model',
+    '            contextWindow: 16384',
+    '            maxTokens: 2048',
     '            input: [text, image]',
     '- id: agent-default-model',
     '  config:',
@@ -309,6 +316,8 @@ test('the original OMP TUI discovers and runs DSH commands from the editor', { s
     app.write('/')
     const menu = await app.waitFor(text => stripAnsi(text.slice(startup.length)).includes('Browse DSH commands'))
     assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /Open provider setup|OMP-native security scans/u)
+    assert.match(stripAnsi(menu.slice(startup.length)), /\/model\b/u)
+    assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /\/models\b/u, 'the hidden /models alias is never completed')
     app.write('help\r')
     await app.waitFor(text => stripAnsi(text.slice(menu.length)).includes('/hotkeys shows keyboard shortcuts'))
 
@@ -333,6 +342,76 @@ test('the original OMP TUI discovers and runs DSH commands from the editor', { s
     await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
     assert.ok(seen.some(request => request.messages?.some(message => message.role === 'user'
       && JSON.stringify(message.content ?? '').includes('Hello after looking around'))))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBootOmp(), timeout: 60_000 }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ onRequest: request => seen.push(request) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-model-skills-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  // Anchor the workspace at its own git root so DSH reads this project's
+  // .dsh/skills, not a repository the temp home happens to sit inside.
+  mkdirSync(join(home, 'ws', '.git'), { recursive: true })
+  mkdirSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill'), { recursive: true })
+  writeFileSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill', 'SKILL.md'), [
+    '---',
+    'name: proof-skill',
+    'description: Proof that /skills reads the DSH project catalog.',
+    '---',
+    '',
+    'PROOF SKILL BODY',
+    '',
+  ].join('\n'))
+  const app = startOmp(home)
+  const waitIdle = () => new Promise(resolve => setTimeout(resolve, 500))
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+
+    app.write('/model other-model\r')
+    await app.waitFor(text => stripAnsi(text).includes('DSH model: fake/other-model (Other Model)'))
+    const switched = await app.waitFor(text => stripAnsi(text).includes('DSH: fake/other-model'))
+    assert.equal(seen.length, 0, 'selecting a route does not call the model')
+
+    // `/model` without an argument opens the picker on the current route, so
+    // one arrow up plus Enter commits the other route.
+    const pickerStart = switched.length
+    app.write('/model\r')
+    const picker = await app.waitFor(text => stripAnsi(text.slice(pickerStart)).includes('Select the DSH model'))
+    assert.match(stripAnsi(picker.slice(pickerStart)), /fake\/other-model/u)
+    const committedStart = picker.length
+    app.write('\u001b[A\r')
+    const committed = await app.waitFor(text => stripAnsi(text.slice(committedStart)).includes('DSH: fake/fake-model'))
+    assert.equal(seen.length, 0, 'the picker commits a route without calling the model')
+
+    const skillsStart = committed.length
+    app.write('/skills\r')
+    const catalog = await app.waitFor(text => stripAnsi(text.slice(skillsStart)).includes('DSH skills (5)'))
+    assert.match(stripAnsi(catalog.slice(skillsStart)), /proof-skill/u)
+    assert.equal(seen.length, 0, 'listing skills does not call the model')
+    app.write('\u001b')
+    await waitIdle()
+
+    const loadStart = catalog.length
+    app.write('/skills proof-skill\r')
+    const loaded = await app.waitFor(text => stripAnsi(text.slice(loadStart)).includes('FAKE REPLY 42'))
+    assert.ok(seen.some(request => request.model === 'fake-model'
+      && JSON.stringify(request.messages ?? []).includes('PROOF SKILL BODY')), 'the picker-selected DSH route loads the skill')
+
+    const unknownStart = loaded.length
+    const beforeUnknown = seen.length
+    app.write('/skills no-such-skill\r')
+    await app.waitFor(text => stripAnsi(text.slice(unknownStart)).includes('Unknown skill "no-such-skill"'))
+    await waitIdle()
+    assert.equal(seen.length, beforeUnknown, 'an unknown skill never reaches the model')
+    assert.doesNotMatch(JSON.stringify(seen), /no-such-skill/u)
+
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

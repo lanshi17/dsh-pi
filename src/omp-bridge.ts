@@ -1,19 +1,20 @@
 import { createInterface } from 'node:readline'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type { PromptContentPart } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-cmdline'
 import type {} from '@deepseek-ai/dsh-commands'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { createUserMessage, errorChain, type ContentBlock, type MessageId, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, errorChain, type ContentBlock, type MessageId, type ReasoningEffortId, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { renderSkillContent, type SkillSummary } from '@deepseek-ai/dsh-skill'
 import { isReplacementSurfaceEvent, SessionId, SessionLogOffset, type TurnEndReason } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import { Questions } from './omp-bridge/questions.js'
-import { readRequest, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
+import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
 
 export const name = 'omp-bridge'
@@ -69,6 +70,151 @@ async function modelAuthSetup(ctx: Context, provider: string): Promise<ModelAuth
     // The real request owns credential errors; an unavailable check must not block the interface.
     return undefined
   }
+}
+
+/** Bound discovery so a broken skill provider cannot stall the frontend. */
+const SKILL_LOOKUP_TIMEOUT_MS = 15_000
+
+/** Project the agent's durable route without exposing internal projection state. */
+function bridgeSelection(selection: Readonly<ModelSelection> | undefined): BridgeSelection | undefined {
+  if (selection === undefined) return undefined
+  return {
+    provider: selection.provider,
+    model: selection.model,
+    ...selection.reasoningEffort === undefined ? {} : { reasoningEffort: String(selection.reasoningEffort) },
+  }
+}
+
+/**
+ * Read every route the live DSH adapters advertise, with exact capability
+ * metadata the selector can show. A provider whose catalog fails is skipped;
+ * the current route is always represented so the selector can mark it.
+ */
+async function readModelCatalog(ctx: Context, agent: Agent): Promise<{ current?: BridgeSelection; models: BridgeModel[] }> {
+  const llm = ctx.get('llm')
+  if (llm === undefined) throw new Error('The DSH profile does not mount the LLM service, so no models can be listed.')
+  const current = bridgeSelection(agent.model.current())
+  const settled = await Promise.allSettled(llm.listProviders().map(async (provider) => {
+    const catalog = await llm.listModels(provider.id)
+    return await Promise.all(catalog.map(async (model): Promise<BridgeModel> => {
+      const info = await llm.resolveModelInfo(provider.id, model.id).catch(() => undefined)
+      const efforts = info?.reasoning?.efforts.map(effort => ({ id: String(effort.id), name: effort.name }))
+      return {
+        provider: provider.id,
+        model: model.id,
+        name: model.name === '' ? model.id : model.name,
+        ...model.description === undefined ? {} : { description: model.description },
+        ...info?.context?.contextWindow === undefined ? {} : { contextWindow: info.context.contextWindow },
+        ...efforts === undefined || efforts.length === 0 ? {} : { reasoningEfforts: efforts },
+        ...info?.reasoning?.defaultEffort === undefined ? {} : { defaultReasoningEffort: String(info.reasoning.defaultEffort) },
+      }
+    }))
+  }))
+  const models = settled.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+  if (current !== undefined && !models.some(model => model.provider === current.provider && model.model === current.model)) {
+    models.unshift({ provider: current.provider, model: current.model, name: current.model })
+  }
+  if (models.length === 0) {
+    const first = settled.find(result => result.status === 'rejected')
+    if (first?.status === 'rejected') throw new Error(`Could not read any DSH model catalog: ${errorChain(first.reason)}`)
+  }
+  return { ...current === undefined ? {} : { current }, models }
+}
+
+/**
+ * Apply a route the user picked in the frontend. Exact capability resolution
+ * validates the route before the session records it; the host's default-model
+ * store then persists it for later sessions.
+ */
+async function selectModel(
+  ctx: Context,
+  agent: Agent,
+  id: string,
+  request: Extract<Request, { type: 'select-model' }>,
+): Promise<Extract<Response, { type: 'model-selected' }>> {
+  const llm = ctx.get('llm')
+  if (llm === undefined) throw new Error('The DSH profile does not mount the LLM service, so the model cannot be changed.')
+  const provider = llm.listProviders().find(candidate => candidate.id === request.provider)
+  if (provider === undefined) {
+    throw new Error(`Unknown DSH provider "${request.provider}". Run /model to list routes this profile advertises.`)
+  }
+  let info
+  try {
+    info = await llm.resolveModelInfo(request.provider, request.model)
+  } catch (error: unknown) {
+    throw new Error(`Unknown DSH model "${request.provider}/${request.model}": ${errorChain(error)}. Run /model to list available routes.`)
+  }
+  const efforts = info.reasoning?.efforts ?? []
+  const requestedEffort = request.reasoningEffort
+  const effort = requestedEffort === undefined ? undefined : efforts.find(candidate =>
+    String(candidate.id) === requestedEffort || candidate.name.toLowerCase() === requestedEffort.toLowerCase())
+  if (request.reasoningEffort !== undefined && effort === undefined) {
+    const available = efforts.map(candidate => String(candidate.id)).join(', ')
+    throw new Error(`Model "${request.provider}/${request.model}" does not advertise reasoning effort "${request.reasoningEffort}"${available === '' ? '' : `. Available: ${available}`}.`)
+  }
+  const selection: ModelSelection = {
+    provider: info.provider,
+    model: info.id,
+    ...effort === undefined ? {} : { reasoningEffort: effort.id as ReasoningEffortId },
+  }
+  agent.model.select(selection)
+  let warning: string | undefined
+  try {
+    await ctx.agentDefaultModel.saveSelection(selection)
+  } catch (error: unknown) {
+    warning = `The route is active for this session but could not be saved as the default: ${errorChain(error)}`
+  }
+  return {
+    type: 'model-selected', id, selection, name: info.name,
+    ...effort === undefined ? {} : { reasoningEffortName: effort.name },
+    ...warning === undefined ? {} : { warning },
+  }
+}
+
+/** Project one registry summary into the frontend's listing row. */
+function bridgeSkill(skill: SkillSummary): BridgeSkill {
+  return {
+    name: skill.name,
+    description: skill.description,
+    source: skill.source,
+    provider: skill.provider,
+    ...skill.path === undefined ? {} : { path: skill.path },
+  }
+}
+
+/** Read the user-invocable skill catalog for this agent's workspace. */
+async function readSkillCatalog(ctx: Context, agent: Agent): Promise<{ skills: BridgeSkill[]; complete: boolean }> {
+  const skills = ctx.get('skills')
+  if (skills === undefined) {
+    throw new Error('The DSH profile does not mount the skill registry, so no skills can be listed. Enable the dsh-skill plugin in the profile.')
+  }
+  const snapshot = await skills.snapshot({
+    cwd: agent.session.header.cwd ?? process.cwd(),
+    signal: AbortSignal.timeout(SKILL_LOOKUP_TIMEOUT_MS),
+    scope: agent,
+  })
+  return { complete: snapshot.complete, skills: snapshot.skills.filter(skill => skill.invocation.userInvocable).map(bridgeSkill) }
+}
+
+/** Load one user-invocable skill and render the canonical model-facing block. */
+async function loadSkill(ctx: Context, agent: Agent, id: string, name: string): Promise<Extract<Response, { type: 'skill-content' }>> {
+  const skills = ctx.get('skills')
+  if (skills === undefined) {
+    throw new Error('The DSH profile does not mount the skill registry, so skills cannot be loaded. Enable the dsh-skill plugin in the profile.')
+  }
+  const lookup = {
+    cwd: agent.session.header.cwd ?? process.cwd(),
+    signal: AbortSignal.timeout(SKILL_LOOKUP_TIMEOUT_MS),
+    scope: agent,
+  }
+  const skill = await skills.get(name, lookup)
+  if (skill === undefined) {
+    throw new Error(`Unknown skill "${name}". Run /skills to list the skills this workspace and profile expose.`)
+  }
+  if (!skill.invocation.userInvocable) {
+    throw new Error(`Skill "${name}" is not available for user invocation.`)
+  }
+  return { type: 'skill-content', id, name: skill.name, content: renderSkillContent(skill) }
 }
 
 function report(error: string): void {
@@ -392,6 +538,32 @@ export function apply(ctx: Context, config: Config = {}): void {
         try { cancel(active) } catch (error: unknown) { transportFailed(error) }
       }
       return
+    }
+    // Catalog, selection and skill reads answer immediately: they never start a
+    // turn, so they stay usable while the session is busy or idle.
+    if (request.type === 'models' || request.type === 'select-model' || request.type === 'skills' || request.type === 'skill') {
+      const subject = candidate
+      if (!ready || subject === undefined) {
+        send({ type: 'error', id: request.id, message: 'The DSH session is not ready.' })
+        return
+      }
+      const reply = (work: Promise<Response>): void => {
+        void work.then(send, (error: unknown) => send({ type: 'error', id: request.id, message: errorChain(error) }))
+      }
+      switch (request.type) {
+        case 'models':
+          reply(readModelCatalog(ctx, subject).then(result => ({ type: 'models', id: request.id, ...result })))
+          return
+        case 'select-model':
+          reply(selectModel(ctx, subject, request.id, request))
+          return
+        case 'skills':
+          reply(readSkillCatalog(ctx, subject).then(result => ({ type: 'skills', id: request.id, ...result })))
+          return
+        case 'skill':
+          reply(loadSkill(ctx, subject, request.id, request.name))
+          return
+      }
     }
     const agent = candidate
     if (!ready || agent === undefined || active !== undefined || agent.status !== 'idle') {

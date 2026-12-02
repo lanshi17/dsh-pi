@@ -5,6 +5,10 @@ export type Request =
   | { type: 'command'; id: string; input: string }
   | { type: 'cancel'; id: string }
   | { type: 'answer'; id: string; questionId: string; value: string | null }
+  | { type: 'models'; id: string }
+  | { type: 'select-model'; id: string; provider: string; model: string; reasoningEffort?: string }
+  | { type: 'skills'; id: string }
+  | { type: 'skill'; id: string; name: string }
   | { type: 'close' }
 
 export interface HistoryMessage {
@@ -18,12 +22,43 @@ export interface ModelAuthSetup {
   configured: boolean
 }
 
+/** One exact route the DSH profile can select. */
+export interface BridgeModel {
+  provider: string
+  model: string
+  name: string
+  description?: string
+  contextWindow?: number
+  reasoningEfforts?: { id: string; name: string }[]
+  defaultReasoningEffort?: string
+}
+
+/** The agent's durable route, projected for a selector. */
+export interface BridgeSelection {
+  provider: string
+  model: string
+  reasoningEffort?: string
+}
+
+/** One user-invocable skill discovered by the DSH registry. */
+export interface BridgeSkill {
+  name: string
+  description: string
+  source: string
+  provider: string
+  path?: string
+}
+
 export type Response =
   | { type: 'ready'; sessionId: string; model?: string; providers?: string[]; auth?: ModelAuthSetup; history?: HistoryMessage[]; commands?: { name: string; description: string }[] }
   | { type: 'text' | 'thinking'; id: string; text: string }
   | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }
   | { type: 'question-withdrawn'; id: string; questionId: string }
+  | { type: 'models'; id: string; current?: BridgeSelection; models: BridgeModel[] }
+  | { type: 'model-selected'; id: string; selection: BridgeSelection; name: string; reasoningEffortName?: string; warning?: string }
+  | { type: 'skills'; id: string; skills: BridgeSkill[]; complete: boolean }
+  | { type: 'skill-content'; id: string; name: string; content: string }
   | { type: 'done'; id: string; text?: string; reason: 'completed' | 'cancelled' }
   | { type: 'error'; id?: string; message: string }
 
@@ -59,6 +94,28 @@ export function readRequest(line: string): Request | Extract<Response, { type: '
         return { type: 'prompt', id, content: value.content.map(readPart) }
       case 'cancel':
         return { type: 'cancel', id }
+      case 'models':
+        return { type: 'models', id }
+      case 'skills':
+        return { type: 'skills', id }
+      case 'select-model':
+        if (!('provider' in value) || typeof value.provider !== 'string' || value.provider === ''
+          || !('model' in value) || typeof value.model !== 'string' || value.model === ''
+          || ('reasoningEffort' in value && value.reasoningEffort !== undefined
+            && (typeof value.reasoningEffort !== 'string' || value.reasoningEffort === ''))) {
+          throw new Error('Model selection requires provider and model strings.')
+        }
+        return {
+          type: 'select-model', id,
+          provider: value.provider,
+          model: value.model,
+          ...('reasoningEffort' in value && typeof value.reasoningEffort === 'string' ? { reasoningEffort: value.reasoningEffort } : {}),
+        }
+      case 'skill':
+        if (!('name' in value) || typeof value.name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value.name)) {
+          throw new Error('Skill lookup requires a kebab-case name.')
+        }
+        return { type: 'skill', id, name: value.name }
       case 'command':
         if (!('input' in value) || typeof value.input !== 'string' || !/^\/\S/u.test(value.input)) {
           throw new Error('Command requires slash-prefixed input.')

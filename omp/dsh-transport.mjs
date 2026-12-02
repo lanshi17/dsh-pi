@@ -105,6 +105,37 @@ export class DshTransport {
     }
   }
 
+  /** Read the host's advertised routes and durable selection. */
+  async models(signal) {
+    const packet = await this.request({ type: 'models' }, { signal });
+    if (packet?.type !== 'models') throw protocolError('expected a model catalog');
+    return packet;
+  }
+
+  /** Ask the host to record and persist one exact route. */
+  async selectModel(provider, model, reasoningEffort, signal) {
+    const packet = await this.request({
+      type: 'select-model', provider, model,
+      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+    }, { signal });
+    if (packet?.type !== 'model-selected') throw protocolError('expected a model selection');
+    return packet;
+  }
+
+  /** Read the host skill registry's user-invocable catalog. */
+  async skills(signal) {
+    const packet = await this.request({ type: 'skills' }, { signal });
+    if (packet?.type !== 'skills') throw protocolError('expected a skill catalog');
+    return packet;
+  }
+
+  /** Load one user-invocable skill's rendered model-facing body. */
+  async skill(name, signal) {
+    const packet = await this.request({ type: 'skill', name }, { signal });
+    if (packet?.type !== 'skill-content') throw protocolError('expected skill content');
+    return packet;
+  }
+
   async close() {
     if (this.#closing) return await this.#closed.promise;
     this.#closing = true;
@@ -193,6 +224,53 @@ export class DshTransport {
     const active = this.#active;
     if (!active || active.id !== packet.id) throw new Error('response for an unknown request');
     switch (packet.type) {
+      case 'models':
+        if (!Array.isArray(packet.models) || !packet.models.every(model =>
+          model && typeof model.provider === 'string' && model.provider &&
+          typeof model.model === 'string' && model.model &&
+          typeof model.name === 'string' &&
+          (model.description === undefined || typeof model.description === 'string') &&
+          (model.contextWindow === undefined || typeof model.contextWindow === 'number') &&
+          (model.reasoningEfforts === undefined || (Array.isArray(model.reasoningEfforts) && model.reasoningEfforts.every(effort =>
+            effort && typeof effort.id === 'string' && typeof effort.name === 'string'))) &&
+          (model.defaultReasoningEffort === undefined || typeof model.defaultReasoningEffort === 'string'))) {
+          throw new Error('invalid model catalog');
+        }
+        if (packet.current !== undefined && (typeof packet.current !== 'object' || packet.current === null ||
+          typeof packet.current.provider !== 'string' || typeof packet.current.model !== 'string' ||
+          (packet.current.reasoningEffort !== undefined && typeof packet.current.reasoningEffort !== 'string'))) {
+          throw new Error('invalid current model');
+        }
+        this.#settle(undefined, packet);
+        return;
+      case 'model-selected':
+        if (typeof packet.selection !== 'object' || packet.selection === null ||
+          typeof packet.selection.provider !== 'string' || typeof packet.selection.model !== 'string' ||
+          (packet.selection.reasoningEffort !== undefined && typeof packet.selection.reasoningEffort !== 'string') ||
+          typeof packet.name !== 'string' ||
+          (packet.reasoningEffortName !== undefined && typeof packet.reasoningEffortName !== 'string') ||
+          (packet.warning !== undefined && typeof packet.warning !== 'string')) {
+          throw new Error('invalid model selection');
+        }
+        this.#settle(undefined, packet);
+        return;
+      case 'skills':
+        if (typeof packet.complete !== 'boolean' || !Array.isArray(packet.skills) || !packet.skills.every(skill =>
+          skill && typeof skill.name === 'string' && skill.name &&
+          typeof skill.description === 'string' &&
+          typeof skill.source === 'string' &&
+          typeof skill.provider === 'string' &&
+          (skill.path === undefined || typeof skill.path === 'string'))) {
+          throw new Error('invalid skill catalog');
+        }
+        this.#settle(undefined, packet);
+        return;
+      case 'skill-content':
+        if (typeof packet.name !== 'string' || !packet.name || typeof packet.content !== 'string' || !packet.content) {
+          throw new Error('invalid skill content');
+        }
+        this.#settle(undefined, packet);
+        return;
       case 'text':
       case 'thinking':
         if (typeof packet.text !== 'string') throw new Error(`invalid ${packet.type} delta`);

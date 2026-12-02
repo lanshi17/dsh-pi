@@ -290,6 +290,16 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   panel width before scrolling, so a long goal, title or snippet is readable
   instead of cut at the right edge.
 
+## [0.12.4] — 2026-12-02
+
+### Fixed
+
+- `/model` now opens the DSH model picker or accepts a route directly. The
+  next request uses the selected model. `/models` still works when typed but
+  is no longer suggested as a second command.
+- `/skills` now lists and loads skills from the active DSH profile and
+  workspace. Unknown skill names report an error without starting a turn.
+
 ## [0.12.3] — 2026-12-02
 
 ### Fixed

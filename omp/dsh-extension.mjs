@@ -10,6 +10,8 @@ const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent to
 const frontendCommands = new Map([
   ['help', 'Show what you can do in dsh-pi'],
   ['dsh', 'Browse DSH commands or run a namespaced command'],
+  ['model', 'Choose the DSH model for this session'],
+  ['skills', 'List and load skills from the DSH skill registry'],
   ['providers', 'Check the DSH model and credential status'],
   ['login', 'See how to configure DSH credentials'],
   ['dsh-session', 'Find the DSH session ID and recent resumed history'],
@@ -19,17 +21,23 @@ const frontendCommands = new Map([
   ['quit', 'Exit dsh-pi'],
   ['changelog', 'Show the OMP changelog'],
 ]);
+// `/models` stays invocable for compatibility but is not advertised: the one
+// model command is `/model`, because DSH owns the route and the selector.
 const frontendAliases = new Map([
-  ['model', 'providers'], ['models', 'providers'], ['provider', 'providers'], ['exit', 'quit'],
+  ['models', 'model'], ['provider', 'providers'], ['exit', 'quit'],
 ]);
+// Hidden aliases resolve when typed by hand and never appear in completion, so
+// typing `/model` cannot offer both `/model` and `/models`.
+const hiddenAliases = new Set(['models']);
 const sessionCommands = new Set(['new', 'fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
-const providerCommand = /^\/(?:dsh\s+\/?)?(?:providers?|models?)\s*$/i;
+const providerCommand = /^\/(?:dsh\s+\/?)?providers?\s*$/i;
 const startHint = 'Type a message to chat, or type / to see commands.';
 const dshHelp = 'Type / to browse and run commands directly (e.g. /pi status). /dsh / is also available for DSH-only commands.';
 const helpLines = [
   startHint,
   dshHelp,
-  '/providers checks the model and credentials; /login shows setup steps.',
+  '/model chooses the DSH route for this session.',
+  '/skills lists DSH skills and loads one; /providers checks credentials.',
   '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
   '/hotkeys shows keyboard shortcuts; /quit exits.',
 ];
@@ -46,7 +54,11 @@ function commandCompletion(prefix, commands, dshOnly = false) {
   };
   if (!dshOnly) {
     for (const [name, description] of frontendCommands) add(name, description);
-    if (query) for (const [name, target] of frontendAliases) add(name, frontendCommands.get(target));
+    if (query) {
+      for (const [name, target] of frontendAliases) {
+        if (!hiddenAliases.has(name)) add(name, frontendCommands.get(target));
+      }
+    }
   }
   for (const { name, description } of commands ?? []) {
     if (dshOnly || (!frontendCommands.has(name) && !frontendAliases.has(name))) add(name, description);
@@ -260,6 +272,139 @@ export default function dshExtension(pi) {
     if (ctx.hasUI) ctx.ui.notify('dsh-pi only sends prompts through dsh-bridge/agent.', 'error');
     return false;
   };
+  const modelOptionLabel = entry => `${entry.provider}/${entry.model}`;
+  const modelOption = entry => ({
+    label: modelOptionLabel(entry),
+    description: [
+      entry.name,
+      entry.contextWindow === undefined ? undefined : `${String(entry.contextWindow)} ctx`,
+      entry.reasoningEfforts?.length ? 'reasoning' : undefined,
+    ].filter(Boolean).join(' · '),
+  });
+  const applySelection = (ctx, packet) => {
+    const label = modelOptionLabel(packet.selection);
+    if (readyInfo) readyInfo.model = label;
+    if (ctx.hasUI) ctx.ui.setStatus(PROVIDER, `DSH: ${label}`);
+    const effort = packet.reasoningEffortName === undefined ? '' : ` · reasoning ${packet.reasoningEffortName}`;
+    ctx.ui.notify(`DSH model: ${label} (${packet.name})${effort}.${packet.warning === undefined ? '' : ` ${packet.warning}`}`,
+      packet.warning === undefined ? 'info' : 'warning');
+  };
+  const selectRoute = async (ctx, provider, model, reasoningEffort) => {
+    const packet = await transport.selectModel(provider, model, reasoningEffort);
+    applySelection(ctx, packet);
+  };
+  const runModelCommand = async (ctx, raw) => {
+    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
+    await transport.ready();
+    const argument = raw.trim();
+    if (argument !== '') {
+      const parts = argument.split(/\s+/u).filter(Boolean);
+      if (parts.length > 2) {
+        ctx.ui.notify('Usage: /model [provider/]model', 'warning');
+        return;
+      }
+      let provider;
+      let model;
+      if (parts.length === 2) {
+        [provider, model] = parts;
+      } else {
+        const routeArg = parts[0] ?? '';
+        const slash = routeArg.indexOf('/');
+        if (slash > 0 && slash < routeArg.length - 1) {
+          provider = routeArg.slice(0, slash);
+          model = routeArg.slice(slash + 1);
+        } else {
+          model = routeArg;
+        }
+      }
+      if (model === undefined || model === '') {
+        ctx.ui.notify('Usage: /model [provider/]model', 'warning');
+        return;
+      }
+      if (provider === undefined) {
+        const listing = await transport.models();
+        const matches = listing.models.filter(entry => entry.model === model);
+        if (matches.length === 0) {
+          ctx.ui.notify(`Unknown DSH model "${model}". Run /model to list routes.`, 'warning');
+          return;
+        }
+        if (matches.length > 1) {
+          ctx.ui.notify(`"${model}" is advertised by ${matches.map(modelOptionLabel).join(', ')}; use /model provider/model.`, 'warning');
+          return;
+        }
+        provider = matches[0].provider;
+      }
+      await selectRoute(ctx, provider, model);
+      return;
+    }
+    const listing = await transport.models();
+    if (listing.models.length === 0) {
+      ctx.ui.notify('No models are advertised by the DSH profile. Configure a route in dsh web → Models or in the profile, then restart dsh-pi.', 'warning');
+      return;
+    }
+    if (!ctx.hasUI) {
+      const current = listing.current === undefined ? 'not selected' : `${listing.current.provider}/${listing.current.model}`;
+      ctx.ui.notify([`Current DSH model: ${current}`, 'Available DSH models:', ...listing.models.map(entry => `  ${modelOptionLabel(entry)} — ${entry.name}`)].join('\n'));
+      return;
+    }
+    const initialIndex = Math.max(0, listing.models.findIndex(entry =>
+      entry.provider === listing.current?.provider && entry.model === listing.current?.model));
+    const chosen = await ctx.ui.select('Select the DSH model', listing.models.map(modelOption), { initialIndex });
+    if (chosen === undefined) return;
+    const entry = listing.models.find(candidate => modelOptionLabel(candidate) === chosen);
+    if (entry === undefined) return;
+    let reasoningEffort;
+    const efforts = entry.reasoningEfforts ?? [];
+    if (efforts.length > 0) {
+      const selectedEffort = entry.provider === listing.current?.provider && entry.model === listing.current?.model
+        ? listing.current.reasoningEffort
+        : entry.defaultReasoningEffort;
+      const effortIndex = Math.max(0, efforts.findIndex(effort =>
+        String(effort.id) === selectedEffort || effort.name === selectedEffort));
+      const chosenEffort = await ctx.ui.select(
+        `Reasoning effort for ${modelOptionLabel(entry)}`,
+        efforts.map(effort => ({ label: effort.name, description: String(effort.id) })),
+        { initialIndex: effortIndex },
+      );
+      if (chosenEffort === undefined) return;
+      reasoningEffort = efforts.find(effort => effort.name === chosenEffort)?.id;
+    }
+    await selectRoute(ctx, entry.provider, entry.model, reasoningEffort);
+  };
+  const sendSkillPrompt = async (ctx, name, instructions) => {
+    const packet = await transport.skill(name);
+    const prompt = instructions === '' ? packet.content : `${packet.content}\n\n${instructions}`;
+    pi.sendUserMessage(prompt);
+    if (ctx.hasUI) setGuide(ctx.ui, undefined);
+  };
+  const runSkillsCommand = async (ctx, raw) => {
+    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
+    await transport.ready();
+    const argument = raw.trim();
+    if (argument !== '') {
+      const space = argument.indexOf(' ');
+      const name = space === -1 ? argument : argument.slice(0, space);
+      const instructions = space === -1 ? '' : argument.slice(space + 1).trim();
+      await sendSkillPrompt(ctx, name, instructions);
+      return;
+    }
+    const listing = await transport.skills();
+    if (listing.skills.length === 0) {
+      ctx.ui.notify('No user-invocable skills are discoverable for this workspace and profile. DSH searched .dsh/skills, .agents/skills, ~/.dsh/skills, ~/.agents/skills and the dsh-pi bundle.', 'warning');
+      return;
+    }
+    const incomplete = listing.complete ? '' : ' (discovery incomplete; showing what is available)';
+    if (!ctx.hasUI) {
+      ctx.ui.notify([`DSH skills (${String(listing.skills.length)})${incomplete}:`,
+        ...listing.skills.map(skill => `  ${skill.name} — ${skill.source} · ${skill.description}`)].join('\n'));
+      return;
+    }
+    const chosen = await ctx.ui.select(`DSH skills (${String(listing.skills.length)})${incomplete} — select one to load`,
+      listing.skills.map(skill => ({ label: skill.name, description: `${skill.source} · ${skill.description}` })));
+    if (chosen === undefined) return;
+    await sendSkillPrompt(ctx, chosen, '');
+  };
+
   pi.registerProvider(PROVIDER, {
     baseUrl: 'https://dsh-bridge.invalid/',
     // OMP requires a nonempty value to register a model; stdio never uses it.
@@ -356,6 +501,24 @@ export default function dshExtension(pi) {
         const ready = await transport?.ready();
         if (!ready) throw transportError ?? new Error('DSH is unavailable.');
         setGuide(ctx.ui, isLoginCommand(text) ? loginLines(ready) : providerLines(ready));
+      } catch (error) {
+        ctx.ui.notify(describeError(error), 'error');
+      }
+      return { handled: true };
+    }
+    const modelCommand = /^\/(model|models)(?:[\s:]+([\s\S]*))?$/i.exec(text);
+    if (modelCommand !== null) {
+      try {
+        await runModelCommand(ctx, modelCommand[2] ?? '');
+      } catch (error) {
+        ctx.ui.notify(describeError(error), 'error');
+      }
+      return { handled: true };
+    }
+    const skillsCommand = /^\/skills(?:[\s:]+([\s\S]*))?$/i.exec(text);
+    if (skillsCommand !== null) {
+      try {
+        await runSkillsCommand(ctx, skillsCommand[1] ?? '');
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
       }
