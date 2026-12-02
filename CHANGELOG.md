@@ -12,6 +12,15 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- `/new` in the OMP frontend: the extension writes a `new` handoff request and
+  shuts the frontend down, and `bin/dsh-pi` relaunches it on a fresh DSH
+  session in the same workspace (bounded to five restarts). The previous
+  conversation stays resumable through `/resume`/`--resume`.
+- The model selector lists the models a stored provider profile declares even
+  when its adapter advertises nothing — `llm-pi-ai` answers with an empty
+  catalog while the route's credential is not stored, and a rejected catalog
+  used to hide the whole provider. `/model` in both frontends and the OMP
+  `/models` picker now merge the declared routes over the live catalog.
 - Removing the route that is the new-session default now warns instead of
   silently leaving a dangling default; the PTY case adds a route with
   `--default`, removes it and asserts both notices and the patch state.

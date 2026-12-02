@@ -7,12 +7,13 @@ import type { PromptContentPart } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-cmdline'
 import type {} from '@deepseek-ai/dsh-commands'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { createUserMessage, errorChain, type ContentBlock, type MessageId, type ReasoningEffortId, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, errorChain, type ContentBlock, type LlmModelInfo, type MessageId, type ReasoningEffortId, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import { renderSkillContent, type SkillSummary } from '@deepseek-ai/dsh-skill'
 import { isReplacementSurfaceEvent, SessionId, SessionLogOffset, type TurnEndReason } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
+import { mergeDeclaredModels, readDeclaredProviderModels } from './model-catalog.js'
 import { Questions } from './omp-bridge/questions.js'
 import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
@@ -86,16 +87,29 @@ function bridgeSelection(selection: Readonly<ModelSelection> | undefined): Bridg
 }
 
 /**
- * Read every route the live DSH adapters advertise, with exact capability
- * metadata the selector can show. A provider whose catalog fails is skipped;
- * the current route is always represented so the selector can mark it.
+ * Read every route the DSH service has registered, with exact capability
+ * metadata the selector can show.
+ *
+ * An adapter may list nothing for a provider that is configured: `llm-pi-ai`
+ * answers `[]` while the route's credential does not resolve, and a rejected
+ * catalog costs the provider's whole listing. The stored profile's declared
+ * models are merged back in so `/models` shows every configured route; a
+ * provider whose catalog never answers is only an error when nothing at all
+ * could be read. The current route is always represented so the selector can
+ * mark it.
  */
 async function readModelCatalog(ctx: Context, agent: Agent): Promise<{ current?: BridgeSelection; models: BridgeModel[] }> {
   const llm = ctx.get('llm')
   if (llm === undefined) throw new Error('The DSH profile does not mount the LLM service, so no models can be listed.')
   const current = bridgeSelection(agent.model.current())
-  const settled = await Promise.allSettled(llm.listProviders().map(async (provider) => {
-    const catalog = await llm.listModels(provider.id)
+  const declared = readDeclaredProviderModels(ctx)
+  let firstError: unknown
+  const groups = await Promise.all(llm.listProviders().map(async (provider) => {
+    const advertised = await llm.listModels(provider.id).catch((error: unknown) => {
+      firstError ??= error
+      return [] as readonly LlmModelInfo[]
+    })
+    const catalog = mergeDeclaredModels(provider.id, advertised, declared.get(provider.id))
     return await Promise.all(catalog.map(async (model): Promise<BridgeModel> => {
       const info = await llm.resolveModelInfo(provider.id, model.id).catch(() => undefined)
       const efforts = info?.reasoning?.efforts.map(effort => ({ id: String(effort.id), name: effort.name }))
@@ -110,13 +124,12 @@ async function readModelCatalog(ctx: Context, agent: Agent): Promise<{ current?:
       }
     }))
   }))
-  const models = settled.flatMap(result => result.status === 'fulfilled' ? result.value : [])
+  const models = groups.flat()
   if (current !== undefined && !models.some(model => model.provider === current.provider && model.model === current.model)) {
     models.unshift({ provider: current.provider, model: current.model, name: current.model })
   }
-  if (models.length === 0) {
-    const first = settled.find(result => result.status === 'rejected')
-    if (first?.status === 'rejected') throw new Error(`Could not read any DSH model catalog: ${errorChain(first.reason)}`)
+  if (models.length === 0 && firstError !== undefined) {
+    throw new Error(`Could not read any DSH model catalog: ${errorChain(firstError)}`)
   }
   return { ...current === undefined ? {} : { current }, models }
 }

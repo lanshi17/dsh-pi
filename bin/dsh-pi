@@ -105,16 +105,13 @@ function sessionWorkspace(id) {
   return JSON.parse(result.stdout)
 }
 
-async function runOmp({ forward, resume }) {
-  const env = {
-    ...process.env,
-    DSH_PI_PROFILE: PROFILE,
-    DSH_PI_OMP_PATCH: join(ROOT, 'omp', 'host.patch.yml'),
-  }
-  delete env.DSH_PI_LAUNCHED
-  delete env.DSH_PI_HANDOFF_FILE
-  if (resume === undefined) delete env.DSH_RESUME_SESSION
-  else env.DSH_RESUME_SESSION = resume
+/**
+ * Launch OMP once, inheriting the terminal. The frontend's `/new` writes a
+ * handoff request and shuts the app down; the loop below re-execs a fresh
+ * session exactly like a cold start, the same contract `runApp` honours for
+ * the in-tree terminal.
+ */
+function launchOmp(env, forward) {
   const executable = env.DSH_PI_OMP || 'omp'
   const child = spawn(executable, [
     '--profile', PROFILE, 'launch', '--allow-home',
@@ -128,18 +125,58 @@ async function runOmp({ forward, resume }) {
   const onTerm = () => child.kill('SIGTERM')
   process.on('SIGINT', onInt)
   process.on('SIGTERM', onTerm)
-  try {
-    return await new Promise(resolveExit => {
+  return {
+    done: new Promise(resolveExit => {
       child.once('error', error => {
         process.stderr.write(`dsh-pi: could not start ${executable}: ${error.message}. Install oh-my-pi or use dsh-pi legacy.\n`)
         resolveExit(1)
       })
       child.once('exit', (code, signal) => resolveExit(code ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 1)))
-    })
-  } finally {
-    process.off('SIGINT', onInt)
-    process.off('SIGTERM', onTerm)
+    }),
+    release: () => {
+      process.off('SIGINT', onInt)
+      process.off('SIGTERM', onTerm)
+    },
   }
+}
+
+async function runOmp({ forward, resume }) {
+  const handoff = handoffPath()
+  let nextResume = resume
+  for (let attempt = 0; attempt <= HANDOFF_LIMIT; attempt += 1) {
+    rmSync(handoff, { force: true })
+    const env = {
+      ...process.env,
+      DSH_PI_PROFILE: PROFILE,
+      DSH_PI_OMP_PATCH: join(ROOT, 'omp', 'host.patch.yml'),
+      DSH_PI_HANDOFF_FILE: handoff,
+    }
+    delete env.DSH_PI_LAUNCHED
+    if (nextResume === undefined) delete env.DSH_RESUME_SESSION
+    else env.DSH_RESUME_SESSION = nextResume
+    const launch = launchOmp(env, forward)
+    let code
+    try {
+      code = await launch.done
+    } finally {
+      launch.release()
+    }
+    const next = readHandoff(handoff)
+    rmSync(handoff, { force: true })
+    if (next === undefined) return code
+    if (next.cwd !== undefined) {
+      try {
+        process.chdir(next.cwd)
+      } catch (error) {
+        process.stderr.write(`dsh-pi: cannot reopen the conversation workspace ${next.cwd}: ${error.message}\n`)
+        return code
+      }
+    }
+    // `fresh` carries no session id: the restarted app creates its own session.
+    nextResume = next.fresh === true ? undefined : next.id
+  }
+  process.stderr.write('dsh-pi: session handoff repeated too many times; stopping\n')
+  return 1
 }
 
 function packageVersion() {

@@ -61,8 +61,13 @@ DSH route picker (arrow keys move the highlight, Enter commits it) and
 `/model [provider/]model` selects a route directly; both switch the route the
 next model request uses. `/providers` checks the active route, registered
 providers and whether the DeepSeek API key was configured at launch. None of
-them calls a model. `/models` keeps working for scripts and habit, but it is a
+them calls a model. `/skills` lists the DSH skill catalog by name, source and
+description, and `/skills <name> [instructions]` loads one into the
+conversation. `/models` keeps working for scripts and habit, but it is a
 hidden compatibility alias of `/model` and is never offered by completion.
+The picker lists every route the profile registers, including a provider whose
+credential is not stored yet: its profile's declared models are shown so the
+route can still be selected (the request then reports the missing credential).
 Use `/login` for credential setup. If the launcher reports an incompatible DSH version,
 install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
 
@@ -71,11 +76,12 @@ In the OMP terminal, `/dsh-session` shows the DSH session ID and
 only DSH commands, and `/dsh /pi status` still works in the terminal and CLI. `/dsh /login`
 is equivalent to `/login` for the DSH credential instructions. Use DSH profile
 configuration for providers, credentials and permissions; `/model` can only
-switch between the routes that profile advertises. OMP does not save a second
-conversation.
-Start `dsh-pi` again for a fresh session, or pass `--resume` with the DSH
-ID to reopen it in its saved workspace; `/dsh-session` shows recent history
-on a resumed session. Running `dsh --profile dsh-pi` still uses the legacy row.
+switch between the routes that profile advertises. OMP keeps no second
+conversation of its own: `/new` asks the launcher to restart the frontend on a
+fresh DSH session in the same workspace, so the previous conversation stays
+resumable. Without the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again
+for a fresh session, or pass `--resume` with the DSH ID to reopen it in its
+saved workspace; `/dsh-session` shows recent history on a resumed session. Running `dsh --profile dsh-pi` still uses the legacy row.
 Tool status, approval prompts and questions come from DSH. Text and reasoning are
 shown when DSH commits a model step, so discarded attempts never appear as
 part of the answer. Print and JSON mode cannot answer interactive prompts.

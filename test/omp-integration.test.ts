@@ -141,7 +141,7 @@ interface AppRun {
 }
 
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
-function createProfile(home: string, port: number, name: string): void {
+function createProfile(home: string, port: number, name: string, extraProviders: readonly string[] = []): void {
   const profile = join(home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
@@ -173,6 +173,7 @@ function createProfile(home: string, port: number, name: string): void {
     '            contextWindow: 16384',
     '            maxTokens: 2048',
     '            input: [text, image]',
+    ...extraProviders,
     '- id: agent-default-model',
     '  config:',
     '    provider: fake',
@@ -412,6 +413,77 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
     assert.equal(seen.length, beforeUnknown, 'an unknown skill never reaches the model')
     assert.doesNotMatch(JSON.stringify(seen), /no-such-skill/u)
 
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP model list shows a configured provider whose credential is missing', { skip: !canBootOmp() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-keyless-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  // A configured route whose credential never resolves: pi-ai answers `[]`
+  // for it, so the declared models are the only ones a selector can offer.
+  createProfile(home, provider.port, 'dsh-pi', [
+    '      keyless:',
+    '        displayName: Keyless Gateway',
+    '        apiKeyEnv: DSH_PI_TEST_UNSET_KEY',
+    '        api: openai-completions',
+    '        baseURL: http://127.0.0.1:9/v1',
+    '        models:',
+    '          - id: keyless-model',
+    '            name: Keyless Model',
+    '            contextWindow: 4096',
+    '            maxTokens: 512',
+  ])
+  const env = Object.fromEntries([['DSH_PI_TEST_UNSET_KEY', undefined]])
+  const app = startOmp(home, env)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/model\r')
+    const picker = await app.waitFor(text => stripAnsi(text).includes('Select the DSH model'))
+    assert.match(stripAnsi(picker), /keyless\/keyless-model/u, 'a keyless configured route still lists its declared models')
+    assert.match(stripAnsi(picker), /fake\/fake-model/u)
+    app.write('\u001b')
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP frontend starts a fresh DSH session with /new', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home)
+  const sessionId = (text: string): string | undefined => stripAnsi(text).match(/main-session-[\da-f-]{36}/u)?.[0]
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/dsh-session\r')
+    const first = await app.waitFor(text => sessionId(text) !== undefined)
+    const before = sessionId(first)
+    assert.ok(before)
+    // `/new` is refused while a turn is running; the session command settles first.
+    await new Promise(resolve => setTimeout(resolve, 1_000))
+    const mark = first.length
+    app.write('/new\r')
+    // The launcher re-execs OMP: the status line and startup guide come back.
+    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('DSH: fake/fake-model'), 90_000)
+    app.write('/dsh-session\r')
+    const after = await app.waitFor(
+      text => sessionId(text.slice(mark)) !== undefined && sessionId(text.slice(mark)) !== before,
+      30_000,
+    )
+    const next = sessionId(after.slice(mark))
+    assert.ok(next)
+    assert.notEqual(next, before)
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

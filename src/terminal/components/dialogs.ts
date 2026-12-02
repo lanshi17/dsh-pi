@@ -24,6 +24,7 @@ import {
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import type { LlmModelInfo, LlmModelReasoningInfo, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import { mergeDeclaredModels, readDeclaredProviderModels } from '../../model-catalog.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
 import type { AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions'
@@ -100,10 +101,14 @@ export async function readModelChoices(
   ctx: Context,
   current: ModelSelection | undefined,
 ): Promise<ModelChoice[]> {
-  const providers = ctx.llm.listProviders()
-  const groups = await Promise.all(providers.map(async (provider) => {
-    const advertised = await ctx.llm.listModels(provider.id)
-    const models: LlmModelInfo[] = [...advertised]
+  const live = ctx.llm.listProviders()
+  // A configured route can list nothing — a missing credential, a dead
+  // endpoint, a rejected catalog — while its profile still declares the
+  // models the selector should offer, so those are merged back in.
+  const declared = readDeclaredProviderModels(ctx)
+  const groups = await Promise.all(live.map(async (provider) => {
+    const advertised = await ctx.llm.listModels(provider.id).catch(() => [] as readonly LlmModelInfo[])
+    const models: LlmModelInfo[] = mergeDeclaredModels(provider.id, advertised, declared.get(provider.id))
     if (
       current?.provider === provider.id
       && !models.some(model => model.id === current.model)
@@ -111,7 +116,9 @@ export async function readModelChoices(
       models.push({ provider: provider.id, id: current.model, name: current.model })
     }
     return Promise.all(models.map(async (model): Promise<ModelChoice> => {
-      const reasoning = (await ctx.llm.resolveModelInfo(provider.id, model.id)).reasoning
+      const reasoning = await ctx.llm.resolveModelInfo(provider.id, model.id)
+        .then(info => info.reasoning)
+        .catch(() => undefined)
       return {
         provider: provider.id,
         model: model.id,

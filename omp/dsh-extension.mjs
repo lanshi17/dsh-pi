@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
 
@@ -9,6 +11,7 @@ const GUIDE_WIDGET = 'dsh-bridge-guide';
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
 const frontendCommands = new Map([
   ['help', 'Show what you can do in dsh-pi'],
+  ['new', 'Start a new DSH conversation in this workspace'],
   ['dsh', 'Browse DSH commands or run a namespaced command'],
   ['model', 'Choose the DSH model for this session'],
   ['skills', 'List and load skills from the DSH skill registry'],
@@ -29,13 +32,14 @@ const frontendAliases = new Map([
 // Hidden aliases resolve when typed by hand and never appear in completion, so
 // typing `/model` cannot offer both `/model` and `/models`.
 const hiddenAliases = new Set(['models']);
-const sessionCommands = new Set(['new', 'fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
+const sessionCommands = new Set(['fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
 const providerCommand = /^\/(?:dsh\s+\/?)?providers?\s*$/i;
 const startHint = 'Type a message to chat, or type / to see commands.';
 const dshHelp = 'Type / to browse and run commands directly (e.g. /pi status). /dsh / is also available for DSH-only commands.';
 const helpLines = [
   startHint,
   dshHelp,
+  '/new starts a fresh DSH conversation in this workspace.',
   '/model chooses the DSH route for this session.',
   '/skills lists DSH skills and loads one; /providers checks credentials.',
   '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
@@ -521,6 +525,27 @@ export default function dshExtension(pi) {
         await runSkillsCommand(ctx, skillsCommand[1] ?? '');
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
+      }
+      return { handled: true };
+    }
+    if (/^\/new$/i.test(text)) {
+      const file = (process.env.DSH_PI_HANDOFF_FILE ?? '').trim();
+      if (file === '') {
+        ctx.ui.notify('This dsh-pi build cannot start a new conversation in place; restart dsh-pi.', 'warning');
+        return { handled: true };
+      }
+      if (ctx.session?.isStreaming === true) {
+        ctx.ui.notify('A new conversation requires the current turn to finish or be cancelled first.', 'warning');
+        return { handled: true };
+      }
+      try {
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, `${JSON.stringify({ kind: 'new', cwd: process.cwd() })}\n`);
+        ctx.ui.notify('Starting a new conversation…');
+        if (typeof ctx.shutdown === 'function') ctx.shutdown();
+        else process.exit(0);
+      } catch (error) {
+        ctx.ui.notify(`New conversation failed: ${describeError(error)}`, 'error');
       }
       return { handled: true };
     }

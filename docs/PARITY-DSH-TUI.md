@@ -44,7 +44,7 @@ session family):
 
 | dsh-TUI | Status | Notes |
 | --- | --- | --- |
-| `/new` | Shipped | in-process agent/session swap (no restart) |
+| `/new` | Shipped | in-process agent/session swap (no restart); the OMP frontend asks the launcher for a fresh session instead |
 | `/clear` | Shipped | view-only; durable clear marker survives rebuilds |
 | `/compact` | Host-owned | `dsh-command-compact`; dsh-pi renders the checkpoint marker |
 | `/resume` | Shipped | picker + preview; live sessions adopted in place, persisted ones relaunch |
@@ -89,7 +89,7 @@ session family):
 | `/theme` | Shipped | omp / ansi / nord / solarized / gruvbox palettes |
 | `/color` | Shipped | per-session accent override (`#rrggbb` / `reset`), read at paint time |
 | `/lang` | Shipped (help surface) | en/zh catalog drives `/help` (heading, hint, section names); `/lang` persists in settings; remaining strings join the catalog incrementally |
-| `/model` | Shipped | catalog picker, filter, effort cycling |
+| `/model` | Shipped | catalog picker, filter, effort cycling; declared profile models fill in when an adapter advertises none |
 | `/effort` | Shipped | lists or sets the catalog-advertised reasoning levels; the choice is persisted as the default |
 | `/thinking` | Shipped as `/details reasoning on\|off` | |
 | `/tokens` | Shipped | P1 |
