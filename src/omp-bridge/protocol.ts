@@ -19,7 +19,7 @@ export interface ModelAuthSetup {
 }
 
 export type Response =
-  | { type: 'ready'; sessionId: string; model?: string; providers?: string[]; auth?: ModelAuthSetup; history?: HistoryMessage[] }
+  | { type: 'ready'; sessionId: string; model?: string; providers?: string[]; auth?: ModelAuthSetup; history?: HistoryMessage[]; commands?: { name: string; description: string }[] }
   | { type: 'text' | 'thinking'; id: string; text: string }
   | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }

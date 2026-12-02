@@ -54,13 +54,17 @@ dsh-pi --resume <dsh-session-id>         # continue a DSH session
 dsh-pi legacy                           # previous in-tree interface
 ```
 
-Type `/help` for the main commands. `/providers` (also `/model`) shows the
-active DSH model and registered providers without calling a model. Use
-`/login` for credentials. If the launcher reports an incompatible DSH version,
+In the terminal, type `/` to browse both terminal commands and commands from
+the active DSH profile. Enter runs the selected command; Tab inserts it so
+you can add arguments. `/help` shows the common actions, and
+`/providers` (also `/model`) checks the active route, registered providers and
+whether the DeepSeek API key was configured at launch. Neither calls a model.
+Use `/login` for credential setup. If the launcher reports an incompatible DSH version,
 install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
 
 In the OMP terminal, `/dsh-session` shows the DSH session ID and
-`/dsh /pi status` or `/dsh /plan` calls DSH's slash commands. `/dsh /login`
+`/pi status` or `/plan` runs the DSH command directly. `/dsh /` still browses
+only DSH commands, and `/dsh /pi status` still works in the terminal and CLI. `/dsh /login`
 is equivalent to `/login` for the DSH credential instructions. Use DSH profile
 configuration for providers, credentials and permissions; the OMP model
 selector is scoped to the bridge. OMP does not save a second conversation.

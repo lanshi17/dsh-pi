@@ -51,7 +51,7 @@ Usage:
 
   OMP flags: -p, --print, --mode text|json, --print-thoughts, --hide-thinking.
   Use -- before literal prompts beginning with a dash. In the TUI, use
-  /dsh <command> for DSH slash commands and /dsh-session for the DSH ID.`
+  / to browse and run commands, or /dsh-session to find the DSH session ID.`
 
 /** Accept only launch options whose meaning does not change the DSH backend. */
 function ompInvocation(argv) {

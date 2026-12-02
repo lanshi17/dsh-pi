@@ -5,18 +5,97 @@ import { DshTransport, describeError } from './dsh-transport.mjs';
 const PROVIDER = 'dsh-bridge';
 const MODEL = 'agent';
 const TOOL_WIDGET = 'dsh-bridge-tool';
-const LOGIN_WIDGET = 'dsh-bridge-login';
+const GUIDE_WIDGET = 'dsh-bridge-guide';
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
-const frontendCommands = new Set(['dsh', 'dsh-session', 'copy', 'hotkeys', 'changelog', 'queue', 'quit', 'exit']);
+const frontendCommands = new Map([
+  ['help', 'Show what you can do in dsh-pi'],
+  ['dsh', 'Browse DSH commands or run a namespaced command'],
+  ['providers', 'Check the DSH model and credential status'],
+  ['login', 'See how to configure DSH credentials'],
+  ['dsh-session', 'Find the DSH session ID and recent resumed history'],
+  ['copy', 'Copy the last assistant reply'],
+  ['queue', 'Queue a message for after the current turn'],
+  ['hotkeys', 'Show terminal keyboard shortcuts'],
+  ['quit', 'Exit dsh-pi'],
+  ['changelog', 'Show the OMP changelog'],
+]);
+const frontendAliases = new Map([
+  ['model', 'providers'], ['models', 'providers'], ['provider', 'providers'], ['exit', 'quit'],
+]);
 const sessionCommands = new Set(['new', 'fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
 const providerCommand = /^\/(?:dsh\s+\/?)?(?:providers?|models?)\s*$/i;
-const helpText = 'dsh-pi commands: /providers (models), /login (credentials), /dsh-session (session ID), /dsh /pi status, /hotkeys, /quit.';
+const startHint = 'Type a message to chat, or type / to see commands.';
+const dshHelp = 'Type / to browse and run commands directly (e.g. /pi status). /dsh / is also available for DSH-only commands.';
+const helpLines = [
+  startHint,
+  dshHelp,
+  '/providers checks the model and credentials; /login shows setup steps.',
+  '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
+  '/hotkeys shows keyboard shortcuts; /quit exits.',
+];
 
-function providerLines({ model, providers }) {
-  return [`Current DSH model: ${model ?? 'not selected'}`,
-    `Registered providers: ${providers?.join(', ') || 'none'}`,
-    'Change the model in `dsh web` → Models or in the DSH profile, then restart dsh-pi.',
-    'Use /login for credential setup.'];
+function commandCompletion(prefix, commands, dshOnly = false) {
+  const query = prefix.trimStart().replace(/^\//, '').toLowerCase();
+  const items = [];
+  const add = (name, description) => {
+    if (!name.startsWith(query)) return;
+    const value = dshOnly ? `/${name}` : name;
+    const item = { value, label: `/${name}`, description };
+    if (name === query) items.unshift(item);
+    else items.push(item);
+  };
+  if (!dshOnly) {
+    for (const [name, description] of frontendCommands) add(name, description);
+    if (query) for (const [name, target] of frontendAliases) add(name, frontendCommands.get(target));
+  }
+  for (const { name, description } of commands ?? []) {
+    if (dshOnly || (!frontendCommands.has(name) && !frontendAliases.has(name))) add(name, description);
+  }
+  return items.length ? { items, prefix } : null;
+}
+
+function dshAutocomplete(base, getCommands, waitForCommands) {
+  // Leave mentions and paths to the original provider outside command-name tokens.
+  const isCommand = /^\s*\/[\w-]*$/;
+  const methods = new Map([
+    ['trySyncSlashCompletion', before => {
+      const commands = getCommands();
+      return commands && isCommand.test(before) ? commandCompletion(before, commands) : null;
+    }],
+    ['getSuggestions', async (lines, row, col, signal, onPartial) => {
+      const before = (lines[row] ?? '').slice(0, col);
+      if (lines.every((line, index) => index >= row || !line.trim())) {
+        if (isCommand.test(before)) {
+          const commands = getCommands();
+          if (commands) return commandCompletion(before, commands);
+          const local = commandCompletion(before, []);
+          if (local) onPartial?.(local);
+          return commandCompletion(before, await waitForCommands(signal));
+        }
+        const host = /^\s*\/dsh[ \t]+(\/?[\w-]*)$/i.exec(before);
+        if (host) return commandCompletion(host[1], getCommands() ?? await waitForCommands(signal), true);
+      }
+      return base.getSuggestions(lines, row, col, signal, onPartial);
+    }],
+  ]);
+  return new Proxy(base, {
+    get(target, key) {
+      if (methods.has(key)) return methods.get(key);
+      const value = Reflect.get(target, key, target);
+      if (typeof value !== 'function') return value;
+      const method = value.bind(target);
+      methods.set(key, method);
+      return method;
+    },
+  });
+}
+
+function providerLines({ model, providers, auth }) {
+  const lines = [`Current DSH model: ${model ?? 'not selected'}`];
+  if (auth) lines.push(auth.configured ? 'API key: configured at launch.' : `API key at launch: missing ${auth.reference}. Use /login for setup.`);
+  lines.push(`Registered providers: ${providers?.join(', ') || 'none'}`,
+    'Change the model in dsh web → Models or in the DSH profile, then restart dsh-pi.');
+  return lines;
 }
 
 function isBridge(model) {
@@ -29,10 +108,14 @@ function isLoginCommand(text) {
 
 function loginLines({ auth, model }) {
   if (auth) {
-    return [auth.configured ? 'DSH API key was configured at launch.' : 'DSH setup: API key required.',
-      `Set ${auth.reference} in your shell before launching dsh-pi,`,
-      'or run `dsh web` and save the key in the Models page.',
-      'Restart dsh-pi after setup. Do not paste credentials into the chat.'];
+    return auth.configured
+      ? ['DSH API key was configured at launch.',
+        `To replace it, update ${auth.reference} in your shell or in dsh web → Models.`,
+        'Restart dsh-pi after changing it. Do not paste credentials into the chat.']
+      : ['DSH setup: API key required.',
+        `Set ${auth.reference} in your shell before launching dsh-pi,`,
+        'or run `dsh web` and save the key in the Models page.',
+        'Restart dsh-pi after setup. Do not paste credentials into the chat.'];
   }
   if (model?.startsWith('deepseek-account/')) {
     return ['DSH manages the DeepSeek account for this model.',
@@ -165,6 +248,12 @@ export default function dshExtension(pi) {
   let transport;
   let transportError;
   let admission;
+  let readyInfo;
+  let showStartupGuide = true;
+  const setGuide = (ui, lines) => {
+    showStartupGuide = false;
+    ui.setWidget(GUIDE_WIDGET, lines);
+  };
   const keepDshModel = ctx => {
     if (isBridge(ctx.model)) return true;
     ctx.abort();
@@ -201,10 +290,14 @@ export default function dshExtension(pi) {
       return;
     }
     if (ctx.hasUI) {
+      ctx.ui.addAutocompleteProvider(base => dshAutocomplete(base,
+        () => readyInfo?.commands,
+        async signal => (await transport.ready(signal).catch(() => undefined))?.commands ?? []));
       ctx.ui.setStatus(PROVIDER, 'DSH: connecting');
       void transport.ready().then(ready => {
+        readyInfo = ready;
         ctx.ui.setStatus(PROVIDER, ready.model ? `DSH: ${ready.model}` : 'DSH');
-        if (ready.auth?.configured === false) ctx.ui.setWidget(LOGIN_WIDGET, loginLines(ready));
+        if (showStartupGuide) ctx.ui.setWidget(GUIDE_WIDGET, ready.auth?.configured === false ? loginLines(ready) : [startHint]);
       }, error => {
         ctx.ui.setStatus(PROVIDER, 'DSH: unavailable');
         ctx.ui.notify(describeError(error), 'error');
@@ -241,7 +334,7 @@ export default function dshExtension(pi) {
     return { result: { ...result, displayOutputs: [], stdinRequested: false } };
   });
   const refuseSessionChange = (_event, ctx) => {
-    if (ctx.hasUI) ctx.ui.notify('DSH owns session history. Restart dsh-pi to open or resume a DSH session.', 'warning');
+    if (ctx.hasUI) ctx.ui.notify('Resume from the shell: dsh-pi --resume <session-id>. Use /dsh-session for this session’s ID. Start dsh-pi without options for a fresh session.', 'warning');
     return { cancel: true };
   };
   pi.on('session_before_switch', refuseSessionChange);
@@ -250,15 +343,19 @@ export default function dshExtension(pi) {
   pi.on('session_before_compact', refuseSessionChange);
   pi.on('input', async (event, ctx) => {
     const text = event.text.trimStart();
-    if (ctx.hasUI && /^\/help\s*$/i.test(text)) {
-      ctx.ui.notify(helpText, 'info');
+    if (ctx.hasUI && /^\/(?:help)?\s*$/i.test(text)) {
+      setGuide(ctx.ui, helpLines);
+      return { handled: true };
+    }
+    if (ctx.hasUI && /^\/dsh(?:\s+\/?\s*|:\/?\s*)?$/i.test(text)) {
+      setGuide(ctx.ui, [dshHelp]);
       return { handled: true };
     }
     if (ctx.hasUI && (isLoginCommand(text) || providerCommand.test(text))) {
       try {
         const ready = await transport?.ready();
         if (!ready) throw transportError ?? new Error('DSH is unavailable.');
-        ctx.ui.setWidget(LOGIN_WIDGET, isLoginCommand(text) ? loginLines(ready) : providerLines(ready));
+        setGuide(ctx.ui, isLoginCommand(text) ? loginLines(ready) : providerLines(ready));
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
       }
@@ -269,23 +366,36 @@ export default function dshExtension(pi) {
       return { handled: true };
     }
     const invocation = /^\/([a-z][\w-]*)(?:[\s:]([\s\S]*))?$/i.exec(text);
-    const command = invocation?.[1];
+    const command = invocation?.[1].toLowerCase();
+    const name = command && (frontendAliases.get(command) ?? command);
     if (command === 'copy' && invocation[2]?.trim().toLowerCase() === 'local') {
       ctx.ui.notify('OMP session storage is disabled in dsh-pi.', 'warning');
       return { handled: true };
     }
-    if (command && !frontendCommands.has(command)) {
-      if (sessionCommands.has(command)) {
+    if (name && !frontendCommands.has(name)) {
+      const ready = readyInfo ?? await transport?.ready().catch(() => undefined);
+      if (ready?.commands?.some(entry => entry.name === name)) {
+        if (event.images?.length) {
+          ctx.ui.notify('DSH commands do not accept attachments.', 'warning');
+          return { handled: true };
+        }
+        if (ctx.hasUI) setGuide(ctx.ui, undefined);
+        // Route through the existing bridge command rather than an OMP command of the same name.
+        return { text: `/dsh /${name}${invocation[2] ? ` ${invocation[2]}` : ''}` };
+      }
+      if (sessionCommands.has(name)) {
         refuseSessionChange(event, ctx);
         return { handled: true };
       }
-      ctx.ui.notify(`Unknown dsh-pi command /${command}. Type /help for available commands.`, 'warning');
+      ctx.ui.notify(`Unknown dsh-pi command /${name}. Type / to see available commands.`, 'warning');
       return { handled: true };
     }
     if ((command === 'dsh' || command === 'dsh-session') && event.images?.length) {
       ctx.ui.notify('DSH commands do not accept attachments.', 'warning');
       return { handled: true };
     }
+    if (ctx.hasUI) setGuide(ctx.ui, undefined);
+    if (command && invocation[1] !== command) return { text: `/${command}${text.slice(invocation[1].length + 1)}` };
   });
   pi.registerCommand('dsh', {
     description: 'Run a DSH command: /dsh <command>',
