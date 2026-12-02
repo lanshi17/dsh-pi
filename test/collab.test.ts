@@ -89,6 +89,22 @@ test('snapshots stream to viewers, including the latest before connecting', asyn
   }
 })
 
+test('stop closes a live viewer stream instead of waiting for it', async () => {
+  const server = await CollabServer.start({ token: 'tok', port: 0 })
+  const controller = new AbortController()
+  const response = await fetch(`${server.url.replace('/?t=tok', '/events?t=tok')}`, { signal: controller.signal })
+  assert.equal(response.status, 200)
+  const stream = readerOf(response)
+  await readUntil(stream.read, text => text.includes('retry: 2000'))
+  assert.equal(server.status().clients, 1)
+  const started = Date.now()
+  await server.stop()
+  assert.ok(Date.now() - started < 1_000, 'stop did not wait for the open stream')
+  assert.deepEqual(server.status(), { running: false, clients: 0 })
+  assert.equal(await stream.read(), '', 'the viewer stream ends with the server')
+  controller.abort()
+})
+
 test('stop is idempotent and reports not running', async () => {
   const server = await CollabServer.start({ token: 't', port: 0 })
   const url = server.url

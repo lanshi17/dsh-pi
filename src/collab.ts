@@ -165,7 +165,12 @@ export class CollabServer {
     clearInterval(this.keepAlive)
     for (const client of this.clients) client.end()
     this.clients.clear()
-    await new Promise<void>(resolve => { this.server.close(() => resolve()) })
+    await new Promise<void>(resolve => {
+      this.server.close(() => resolve())
+      // A viewer whose socket was killed mid-stream would otherwise keep
+      // `close()` pending and stall a session swap.
+      this.server.closeAllConnections()
+    })
   }
 
   /** Route one request; anything without the token is refused. */

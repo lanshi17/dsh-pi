@@ -30,7 +30,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   fetches the JSON and stops it.
 - `/record [start|stop|status]` toggles an asciinema v2 cast: every terminal write is teed into
   `~/.dsh-pi/recordings/<timestamp>.cast` (header + `o` events), and the
-  recording stops on dispose. Replay with `asciinema play`. The PTY suite
+  recording stops on dispose or when the session is replaced. Replay with
+  `asciinema play`. The PTY suite
   toggles it and asserts the cast header and output events.
 - `/stats` summarizes the session from the durable log: turns, steps,
   user/assistant messages, tool calls, elapsed wall time and the footer's

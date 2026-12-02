@@ -833,10 +833,22 @@ const WHEEL_LINES = 3
   const sessionCleanups: { readonly label: string, run: () => Promise<void> | void }[] = []
   const runSessionCleanups = async (): Promise<void> => {
     for (const cleanup of sessionCleanups.splice(0).reverse()) {
-      try {
-        await cleanup.run()
-      } catch (error: unknown) {
+      // A swap awaits this before mounting the next conversation, so a socket
+      // that never finishes closing must not leave the terminal input-dead.
+      const running = (async () => { await cleanup.run() })().catch((error: unknown) => {
         ctx.logger.warn(`ui-tui: ${cleanup.label} cleanup failed: ${errorChain(error)}`)
+      })
+      let timer: NodeJS.Timeout | undefined
+      try {
+        await Promise.race([
+          running,
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, SESSION_CLEANUP_TIMEOUT_MS)
+            timer.unref()
+          }),
+        ])
+      } finally {
+        clearTimeout(timer)
       }
     }
   }
@@ -3033,6 +3045,10 @@ const WHEEL_LINES = 3
         collab = undefined
         return { kind: 'error', text: `Could not start collaboration: ${errorChain(error)}` }
       }
+      if (disposed) {
+        await stopCollab()
+        return { kind: 'error', text: 'The session was replaced while collaboration started; nothing is being shared.' }
+      }
       publishCollab()
       collabTimer = setInterval(publishCollab, 1_000)
       collabTimer.unref()
@@ -3246,6 +3262,10 @@ const WHEEL_LINES = 3
       } catch (error: unknown) {
         statsDashboard = undefined
         return { kind: 'error', text: errorChain(error) }
+      }
+      if (disposed) {
+        await stopStatsDashboard()
+        return { kind: 'error', text: 'The session was replaced while the dashboard started.' }
       }
       publishStats(statsDashboard)
       statsTimer = setInterval(() => { if (statsDashboard !== undefined) publishStats(statsDashboard) }, 2_000)
@@ -5628,6 +5648,9 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
   const existing = ctx.agents.get(sessionId)
   if (existing !== undefined) start(existing)
 }
+
+/** Upper bound one chat resource gets to close before a swap moves on. */
+const SESSION_CLEANUP_TIMEOUT_MS = 2_000
 
 const ROOT_DISPOSE_TIMEOUT_MS = 5_000
 

@@ -197,6 +197,33 @@ test('a pending review is dropped when the advisor is switched off', async () =>
   handle.dispose()
 })
 
+test('a review that settles after an off/on switch is dropped', async () => {
+  let release = (): void => {}
+  const settled = new Promise<void>(resolve => { release = resolve })
+  const ctx = createFakeContext({
+    llm: {
+      stream() {
+        return (async function* () {
+          await settled
+          yield { type: 'text-delta', index: 0, text: 'Use a lock.' } as StreamChunk
+          yield { type: 'finish', reason: { kind: 'stop' } } as StreamChunk
+        })()
+      },
+    },
+  })
+  const handle = registerAdvisor(ctx.ctx, resolveConfig({ advisor: true }), ctx.ctx.logger as unknown as LoggerLike)
+  const agent = fakeAgent()
+  const reviewing = handle.review(agent)
+  handle.setEnabled(false)
+  handle.setEnabled(true)
+  release()
+  await reviewing
+  const decide = preStepListener(ctx)
+  const decision = await decide({ messages: [], agent }, async () => ({ kind: 'proceed' }))
+  assert.equal(decision.messages, undefined, 'the review belongs to the switch-off generation')
+  handle.dispose()
+})
+
 test('missing services, routes and failing calls degrade to status', async () => {
   const noLlm = setup({ llm: false })
   const noLlmAgent = fakeAgent()

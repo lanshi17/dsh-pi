@@ -109,7 +109,11 @@ export async function startStatsDashboard(port = 0, token: string = randomUUID()
     url: `http://127.0.0.1:${String(actual)}/?t=${token}`,
     publish(stats) { current = stats },
     async stop() {
-      await new Promise<void>(resolve => { server.close(() => resolve()) })
+      await new Promise<void>(resolve => {
+        server.close(() => resolve())
+        // An in-flight dashboard request must not keep `close()` pending.
+        server.closeAllConnections()
+      })
     },
   }
 }
