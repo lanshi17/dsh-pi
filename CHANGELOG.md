@@ -6,9 +6,20 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
-- `dsh-pi` now opens the original OMP terminal with DSH as its backend.
-  Use `-p` for a one-shot answer or `--mode json` for OMP events. If you
-  need the previous interface, run `dsh-pi legacy`.
+- `dsh-pi` opens the original OMP terminal for interactive use only. Print mode,
+  piped input, redirected output and `--mode json` use native DSH headless.
+  JSON consumers receive DSH events, not OMP events. `dsh-pi headless --help`
+  lists native options; `dsh-pi legacy` opens the previous terminal.
+
+### Fixed
+
+- A globally installed launcher no longer replaces a profile that links a
+  development checkout with its own (possibly older) copy. Interactive boots
+  drive the checkout the profile links — the one whose bridge and model
+  catalog are loaded — and only an explicit `dsh-pi setup`
+  installs the launcher's copy. This is what made a freshly fixed model
+  catalog (declared provider models, `/model` entries) disappear when the
+  older global 0.12.4 launcher ran against the checkout profile.
 
 ### Added
 

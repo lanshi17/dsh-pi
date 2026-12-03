@@ -145,13 +145,17 @@ function createProfile(home: string, port: number, name: string, extraProviders:
   const profile = join(home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
-  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
-  symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  mkdirSync(profile, { recursive: true })
+  const headless = name === 'headless'
+  if (!headless) {
+    mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+    symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  }
   writeFileSync(join(profile, 'package.json'), JSON.stringify({
     name: 'dsh-profile-dsh-pi-test',
     private: true,
-    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+    dependencies: headless ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : '@deepseek-harness-pi/dsh-pi'] } },
   }, null, 2))
   writeFileSync(join(profile, 'cordis.patch.yml'), [
     '- id: llm-pi-ai',
@@ -228,19 +232,20 @@ function startApp(home: string, command: string, extraEnv: NodeJS.ProcessEnv = {
     },
   }
 }
-function startOmp(home: string, extraEnv: NodeJS.ProcessEnv = {}): AppRun {
+function startOmp(home: string, extraEnv: NodeJS.ProcessEnv = {}, args: readonly string[] = []): AppRun {
   const overlays = join(home, 'omp-test.yml')
   writeFileSync(overlays, 'tui:\n  motion: none\n')
-  return startApp(home, `${JSON.stringify(process.execPath)} ${JSON.stringify(launcher)}`, { PI_CONFIG_FILES: overlays, ...extraEnv })
+  const command = [process.execPath, launcher, ...args].map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
+  return startApp(home, command, { PI_CONFIG_FILES: overlays, ...extraEnv })
 }
 
-async function ompCli(home: string, args: readonly string[], stdin?: string, cwd = join(home, 'ws')): Promise<{
+async function headlessCli(home: string, args: readonly string[], stdin?: string): Promise<{
   code: number | null, stdout: string, stderr: string
 }> {
   const signal = AbortSignal.timeout(30_000)
   const child = spawn(process.execPath, [launcher, ...args], {
-    cwd,
-    env: testEnv(home),
+    cwd: join(home, 'ws'),
+    env: testEnv(home, { DSH_PI_OMP: join(home, 'omp-not-installed') }),
     stdio: ['pipe', 'pipe', 'pipe'],
     signal,
   })
@@ -250,7 +255,7 @@ async function ompCli(home: string, args: readonly string[], stdin?: string, cwd
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk })
   child.stdin.end(stdin)
   const { promise, resolve, reject } = Promise.withResolvers<{ code: number | null, stdout: string, stderr: string }>()
-  child.once('error', error => reject(new Error(`OMP could not run: ${error.message}\n${stderr}\n${stdout}`, { cause: error })))
+  child.once('error', error => reject(new Error(`DSH headless could not run: ${error.message}\n${stderr}\n${stdout}`, { cause: error })))
   child.once('close', code => resolve({ code, stdout, stderr }))
   return await promise
 }
@@ -276,9 +281,6 @@ test('first launch explains DSH login before a prompt and hides OMP login tips',
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
-  const cliHelp = await ompCli(home, ['-p', '/dsh /login'])
-  assert.equal(cliHelp.code, 0, cliHelp.stderr)
-  assert.match(cliHelp.stdout, /(?:Set DEEPSEEK_API_KEY|configured at launch)/u)
 })
 
 test('a configured DSH credential stays out of the UI and /login shows DSH instructions', { skip: !canBootOmp() }, async t => {
@@ -492,7 +494,7 @@ test('the OMP frontend starts a fresh DSH session with /new', { skip: !canBootOm
   }
 })
 
-test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { skip: !canBootOmp() }, async t => {
+test('the OMP TUI drives a DSH tool turn and resumes the DSH session', { skip: !canBootOmp() }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ toolFile: 'proof.txt', onRequest: body => seen.push(body) })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
@@ -517,65 +519,53 @@ test('the original OMP TUI drives a DSH tool turn and the CLI resumes it', { ski
     app.write('\u0004')
     assert.equal(await exit, 0)
 
-    const other = join(home, 'other workspace')
-    mkdirSync(other)
-    writeFileSync(join(home, 'ws', 'attached.txt'), 'CORRECT RESUMED WORKSPACE', 'utf8')
-    writeFileSync(join(other, 'attached.txt'), 'INCORRECT INVOCATION WORKSPACE', 'utf8')
-    const result = await ompCli(home, ['--resume', session, '-p', '@attached.txt', 'What did you remember?'], undefined, other)
-    assert.equal(result.code, 0, result.stderr)
-    assert.equal(result.stdout.trim(), 'TOOL DONE')
-    assert.ok(seen.at(-1)?.messages?.some(message => message.role === 'user'
-      && JSON.stringify(message.content).includes('Remember the host proof')))
-    assert.match(JSON.stringify(seen.at(-1)), /CORRECT RESUMED WORKSPACE/u)
-    assert.doesNotMatch(JSON.stringify(seen.at(-1)), /INCORRECT INVOCATION WORKSPACE/u)
-
-    const mismatch = await ompCli(home, ['--resume', session, '--cwd', other, '-p', 'Do not submit'])
-    assert.notEqual(mismatch.code, 0)
-    assert.match(mismatch.stderr, /--cwd does not match/u)
-    const missing = await ompCli(home, ['--resume', 'missing-session', '-p', 'Do not submit'])
-    assert.notEqual(missing.code, 0)
-    assert.equal(missing.stdout, '')
-    assert.match(missing.stderr, /DSH session "missing-session" does not exist/u)
+    const resumed = startOmp(home, {}, ['--resume', session])
+    try {
+      await resumed.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+      resumed.write('What did you remember?\r')
+      await resumed.waitFor(() => seen.some(body => body.messages?.some(message => message.role === 'user'
+        && JSON.stringify(message.content).includes('What did you remember?'))))
+      assert.ok(seen.at(-1)?.messages?.some(message => message.role === 'user'
+        && JSON.stringify(message.content).includes('Remember the host proof')))
+      await resumed.waitFor(text => stripAnsi(text).includes('TOOL DONE'))
+      const exitResumed = resumed.waitExit()
+      resumed.write('\u0004')
+      assert.equal(await exitResumed, 0)
+    } finally {
+      if (resumed.child.exitCode === null) resumed.child.kill('SIGKILL')
+    }
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
 
-test('the original OMP CLI handles stdin, literal arguments and JSON events', { skip: !canBootOmp() }, async t => {
+test('native DSH headless handles stdin, literal arguments and JSON events without OMP', { skip: spawnSync('dsh', ['--version'], { stdio: 'ignore' }).status !== 0 }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ onRequest: body => seen.push(body) })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
-  createProfile(home, provider.port, 'dsh-pi')
-  const printed = await ompCli(home, ['-p'], 'prompt from a pipe\n')
+  createProfile(home, provider.port, 'headless')
+  const printed = await headlessCli(home, [], 'prompt from a pipe\n')
   assert.equal(printed.code, 0, printed.stderr)
   assert.equal(printed.stdout.trim(), 'FAKE REPLY 42')
   assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
     && JSON.stringify(message.content)?.includes('prompt from a pipe'))))
 
-  const json = await ompCli(home, ['--mode=json', '--', '--model literal'])
+  const json = await headlessCli(home, ['--mode=json', '--', '--model literal'])
   assert.equal(json.code, 0, json.stderr)
-  const events = json.stdout.trim().split('\n').map(line => JSON.parse(line) as { type?: string, message?: unknown })
-  assert.ok(events.some(event => event.type === 'message_end' && JSON.stringify(event.message).includes('FAKE REPLY 42')))
+  const events = json.stdout.trim().split('\n').map(line => JSON.parse(line) as { type: string, sessionId?: string, text?: string })
+  assert.equal(events.find(event => event.type === 'final')?.text, 'FAKE REPLY 42')
   assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
     && JSON.stringify(message.content)?.includes('--model literal'))))
-
-  const workspace = join(home, 'ws', 'images with spaces')
-  mkdirSync(workspace)
-  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'
-  writeFileSync(join(workspace, 'pixel.png'), Buffer.from(pixel, 'base64'))
-  const attached = await ompCli(home, ['--cwd', workspace, '-p', '@pixel.png', 'Describe this image'])
-  assert.equal(attached.code, 0, attached.stderr)
-  assert.match(JSON.stringify(seen), /data:image\/(?:png|webp);base64,[\w+/]+/u)
-
-  const requestCount = seen.length
-  const hostCommand = await ompCli(home, ['-p', '/dsh /pi status'])
-  assert.equal(hostCommand.code, 0, hostCommand.stderr)
-  assert.match(hostCommand.stdout, /^dsh-pi \d/u)
-  assert.equal(seen.length, requestCount, 'a DSH status command does not call the model')
+  const sessionId = events.find(event => event.type === 'session')?.sessionId
+  assert.ok(sessionId)
+  const resumed = await headlessCli(home, ['-p', '--resume', sessionId, 'Continue headlessly'])
+  assert.equal(resumed.code, 0, resumed.stderr)
+  assert.equal(resumed.stdout.trim(), 'FAKE REPLY 42')
+  assert.match(JSON.stringify(seen.at(-1)), /--model literal/u)
 })
 
-test('the original OMP TUI answers a DSH question and print mode refuses it', { skip: !canBootOmp() }, async t => {
+test('the original OMP TUI answers a DSH question', { skip: !canBootOmp() }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ askUser: true, onRequest: body => seen.push(body) })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
@@ -593,10 +583,6 @@ test('the original OMP TUI answers a DSH question and print mode refuses it', { 
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)
-
-    const headless = await ompCli(home, ['-p', 'Ask without a terminal'])
-    assert.notEqual(headless.code, 0, headless.stdout)
-    assert.doesNotMatch(headless.stdout, /ANSWERED/u)
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
@@ -633,24 +619,19 @@ test('the original OMP TUI requires explicit DSH tool approval', { skip: !canBoo
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)
-
-    const requestCount = seen.length
-    const headless = await ompCli(home, ['-p', 'Try to read without a UI'])
-    assert.notEqual(headless.code, 0)
-    assert.doesNotMatch(JSON.stringify(seen.slice(requestCount)), /APPROVED CONTENT ONLY/u)
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
 
-test('the original OMP CLI reports a failed DSH provider with nonzero exit', { skip: !canBootOmp() }, async t => {
+test('native DSH headless reports a failed provider with nonzero exit', { skip: spawnSync('dsh', ['--version'], { stdio: 'ignore' }).status !== 0 }, async t => {
   const provider = await startFakeProvider({ reject: true })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
-  createProfile(home, provider.port, 'dsh-pi')
-  const result = await ompCli(home, ['-p', 'test provider failure'])
+  createProfile(home, provider.port, 'headless')
+  const result = await headlessCli(home, ['-p', 'test provider failure'])
   assert.notEqual(result.code, 0)
-  assert.equal(result.stdout, '')
+  assert.equal(result.stdout, '\n')
   assert.match(result.stderr, /DSH route rejected the prompt/u)
 })
 

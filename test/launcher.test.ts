@@ -96,9 +96,8 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
 })
 
-test('native CLI refuses options that would switch away from the DSH agent', () => {
+test('the launcher rejects malformed compatibility options', () => {
   for (const [args, message] of [
-    [['--model', 'local/other'], /unsupported option --model/u],
     [['--resume', '--print'], /--resume requires a value/u],
     [['--mode=rpc'], /--mode must be text or json/u],
   ] as const) {
@@ -106,5 +105,82 @@ test('native CLI refuses options that would switch away from the DSH agent', () 
     assert.equal(result.status, 1)
     assert.equal(result.stdout, '')
     assert.match(result.stderr, message)
+  }
+})
+
+test('non-interactive runs inherit native argv, streams and exit status without OMP', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-headless-'))
+  try {
+    const dsh = join(dir, 'dsh')
+    writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin: require('node:fs').readFileSync(0, 'utf8') })); process.stderr.write('native diagnostic\\n'); process.exitCode = 7;\n`, { mode: 0o755 })
+    const cases: [string[], string[], string?][] = [
+      [[], []],
+      [['--print'], []],
+      [['-p', '--cwd', dir, '--resume=abc', 'one task'], ['--session-id', 'abc', 'one task'], dir],
+      [['--mode=json', '--', '--model literal'], ['--json', '--', '--model literal']],
+      [['headless', '--permission-mode', 'workspace-write', '-'], ['--permission-mode', 'workspace-write', '-']],
+    ]
+    for (const [args, expected, cwd = process.cwd()] of cases) {
+      const result = spawnSync(process.execPath, [LAUNCHER, ...args], {
+        encoding: 'utf8', input: 'piped task\n', timeout: 5000,
+        env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh, DSH_PI_OMP: join(dir, 'not-installed') },
+      })
+      assert.equal(result.status, 7, result.stderr)
+      assert.equal(result.stderr, 'native diagnostic\n')
+      assert.deepEqual(JSON.parse(result.stdout), { args: ['--profile', 'headless', ...expected], cwd, stdin: 'piped task\n' })
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a profile linked to another checkout keeps and drives that checkout', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-linked-'))
+  try {
+    const home = join(dir, 'home')
+    const profile = join(home, 'profiles', 'dsh-pi')
+    const linked = join(dir, 'checkout')
+    const bin = join(dir, 'bin')
+    const log = join(dir, 'log')
+    for (const path of [
+      join(profile, 'node_modules', '@deepseek-harness-pi'),
+      join(linked, 'lib', 'types'),
+      join(linked, 'omp'),
+      bin,
+    ]) mkdirSync(path, { recursive: true })
+    writeFileSync(join(linked, 'package.json'), JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '9.9.9' }))
+    for (const file of ['omp/dsh-extension.mjs', 'omp/host.patch.yml', 'omp/workspace.patch.yml', 'omp/frontend.yml', 'lib/types/index.js']) {
+      writeFileSync(join(linked, file), '')
+    }
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${linked}` },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+    }))
+    symlinkSync(linked, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+    // A plugin install would replace the checkout; failing it proves the
+    // launcher never tried.
+    writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then echo plugin >> "$FAKE_LOG"; exit 1; fi
+exit 0
+`)
+    writeFileSync(join(bin, 'omp'), `#!/bin/sh
+printf '%s\\n' "$*" >> "$FAKE_LOG"
+exit 0
+`)
+    chmodSync(join(bin, 'dsh'), 0o755)
+    chmodSync(join(bin, 'omp'), 0o755)
+    const result = spawnSync('script', process.platform === 'darwin'
+      ? ['-q', '/dev/null', process.execPath, LAUNCHER]
+      : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}"`, '/dev/null'], {
+      encoding: 'utf8', input: '', timeout: 5000,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home, FAKE_LOG: log },
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const lines = readFileSync(log, 'utf8').trim().split('\n')
+    assert.equal(lines.some(line => line === 'plugin'), false, 'the linked checkout is not replaced')
+    assert.match(lines.join('\n'), new RegExp(`--trusted-extension ${linked.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}/omp/dsh-extension\\.mjs`, 'u'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })

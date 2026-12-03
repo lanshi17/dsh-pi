@@ -3,7 +3,7 @@
 dsh-pi is a DSH bundle and a launcher for the original OMP frontend.
 The host row (`lib/types/index.js`) contributes the persona, rules, memory,
 skills, keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The
-launcher uses the same DSH profile for OMP and for the in-tree terminal.
+interactive launcher uses the same DSH profile for OMP and the in-tree terminal.
 
 ## Profile
 
@@ -22,10 +22,10 @@ package.json   dependencies: { "@deepseek-harness-pi/dsh-pi": "link:…" }
 
 The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
-needed. `dsh-pi legacy` starts the terminal row directly; the default starts
-OMP instead.
+needed. `dsh-pi legacy` starts the in-tree terminal directly; the default TTY
+launch starts OMP instead.
 
-## Original OMP terminal and CLI
+## OMP interactive terminal
 
 `omp/dsh-extension.mjs` registers the command-backed OMP model
 `dsh-bridge/agent`. It starts `dsh --profile dsh-pi --patch …/host.patch.yml`
@@ -34,6 +34,13 @@ mounts `src/omp-bridge.ts`. Prompts, cancellation, commands and dialog replies
 go to DSH; committed model output, tool status and DSH dialogs come back. No
 HTTP service or separate model credentials are needed. The OMP session is
 in-memory and its local tools are not used for DSH turns.
+
+## Native DSH headless
+
+Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate
+to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
+permissions, output format and exit status. The launcher does not start OMP,
+mount the bridge or install the interactive profile on this path.
 
 ## In-tree terminal (`dsh-pi legacy`)
 
