@@ -56,7 +56,7 @@ picked row — or `/resume <id|title>` — writes a resume request to the launch
 handoff file before exiting. `bin/dsh-pi` re-execs OMP in the session's
 recorded workspace with `DSH_RESUME_SESSION`, so the DSH agent rehydrates the
 log. The bridge then includes the bounded tail as `history` in its `ready`
-packet, and the frontend replays it as context-excluded custom messages, which
+packet, and the frontend replays it as one context-excluded custom card, which
 is why a resumed terminal shows the earlier conversation while OMP itself keeps
 no session store.
 

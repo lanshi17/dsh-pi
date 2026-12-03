@@ -517,7 +517,7 @@ export default function dshExtension(pi) {
    *
    * OMP keeps no conversation of its own here, so a resumed frontend starts on
    * an empty transcript while DSH continues with the full log. Replaying the
-   * bounded tail as read-only custom messages restores what the user saw
+   * bounded tail as one read-only custom card restores what the user saw
    * without sending it to the model a second time.
    */
   const replayHistory = (history, sessionId) => {

@@ -23,10 +23,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   reads titles from the projection cache, falling back to one bounded batch of
   log reads, so a large store answers in one request.
 - A resumed transcript replays its recent conversation above the prompt: the
-  bridge already sent the bounded history, and the frontend now draws each
-  message as a read-only, context-excluded custom row plus a marker naming the
-  session. DSH already holds that history, so nothing is sent to the model
-  twice; `/dsh-session` still reprints it.
+  bridge already sent the bounded history, and the frontend now draws it as one
+  read-only, context-excluded custom card naming the session. DSH already holds
+  that history, so nothing is sent to the model twice; `/dsh-session` still
+  reprints it.
 - The bridge gained `sessions` and `preview` request/response pairs and the
   transport its validating `sessions()`/`preview()` calls, covered by protocol,
   transport, listing and picker tests (subagent children excluded, corrupt
