@@ -41,6 +41,8 @@ async function startFakeProvider(options: {
   readonly onRequest?: (body: ProviderRequest) => void
   readonly reject?: boolean
   readonly stallFirst?: { started(): void, closed(): void }
+  /** Answer the `/supervisor` planning call with a two-task JSON plan. */
+  readonly planReply?: boolean
 } = {}): Promise<{ port: number, server: Server }> {
   let requests = 0
   const server = createServer((request, response) => {
@@ -79,6 +81,21 @@ async function startFakeProvider(options: {
         return
       }
       const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
+      if (options.planReply === true) {
+        const system = parsed.messages?.find(message => message?.role === 'system')?.content
+        const systemText = typeof system === 'string' ? system : JSON.stringify(system ?? '')
+        if (systemText.includes('You are the supervisor')) {
+          response.write(chunk({ role: 'assistant', content: '' }))
+          response.write(chunk({ content: JSON.stringify({ tasks: [
+            { name: 'parse-syntax', title: 'Parse the syntax', instructions: 'Implement the parser slice.' },
+            { name: 'cover-parser', title: 'Cover the parser', instructions: 'Add parser tests.' },
+          ] }) }))
+          response.write(chunk({}, 'stop'))
+          response.write('data: [DONE]\n\n')
+          response.end()
+          return
+        }
+      }
       if (options.askUser === true && !sawToolResult) {
         response.write(chunk({ role: 'assistant', content: '' }))
         response.write(chunk({
@@ -124,6 +141,51 @@ async function startFakeProvider(options: {
       response.write('data: [DONE]\n\n')
       response.end()
     })
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve() })
+  })
+  const address = server.address()
+  return { port: typeof address === 'object' && address !== null ? address.port : 0, server }
+}
+
+/** A minimal A2A agent: a card at the well-known path and one JSON-RPC endpoint. */
+async function startFakeA2aAgent(options: { readonly reply?: string } = {}): Promise<{ port: number, server: Server }> {
+  const server = createServer((request, response) => {
+    const port = typeof server.address() === 'object' && server.address() !== null
+      ? (server.address() as { port: number }).port
+      : 0
+    if (request.method === 'GET' && (request.url === '/.well-known/agent-card.json' || request.url === '/.well-known/agent.json')) {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({
+        name: 'remote-reviewer',
+        description: 'Remote review agent',
+        url: `http://127.0.0.1:${String(port)}/rpc`,
+        version: '0.1.0',
+        skills: [{ id: 'review', name: 'Review' }],
+      }))
+      return
+    }
+    if (request.method === 'POST' && request.url === '/rpc') {
+      let body = ''
+      request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
+      request.on('end', () => {
+        const frame = JSON.parse(body === '' ? '{}' : body) as { id?: unknown }
+        response.writeHead(200, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({
+          jsonrpc: '2.0',
+          id: frame.id ?? null,
+          result: {
+            kind: 'message', role: 'agent', messageId: 'm1',
+            parts: [{ kind: 'text', text: options.reply ?? 'A2A REVIEW DONE' }],
+          },
+        }))
+      })
+      return
+    }
+    response.writeHead(404, { 'content-type': 'application/json' })
+    response.end('{}')
   })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
@@ -598,6 +660,62 @@ test('the OMP frontend reopens a persisted DSH session from the /resume list', {
       return fresh.includes('Remember the first proof') && fresh.includes(`Resumed DSH session ${first}`)
     }, 120_000)
     assert.match(stripAnsi(resumed.slice(mark)), /FAKE REPLY 42/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP frontend runs /supervisor workers concurrently', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
+  const provider = await startFakeProvider({ planReply: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-supervisor-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    // The command is DSH's, so the frontend forwards `/supervisor` to the bridge.
+    app.write('/supervisor --workers 2 split the work\r')
+    const report = await app.waitFor(text => stripAnsi(text).includes('2/2 workers completed'), 90_000)
+    const rendered = stripAnsi(report)
+    assert.match(rendered, /✓ parse-syntax/u)
+    assert.match(rendered, /✓ cover-parser/u)
+    assert.match(rendered, /FAKE REPLY 42/u, 'each worker turn reached the model')
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP frontend lists and dispatches A2A agents from /supervisor', { skip: !canBootOmp(), timeout: 90_000 }, async t => {
+  const a2a = await startFakeA2aAgent()
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-a2a-'))
+  t.after(() => {
+    a2a.server.closeAllConnections()
+    a2a.server.close()
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home, {
+    DSH_PI_A2A_AGENTS: JSON.stringify([{ url: `http://127.0.0.1:${String(a2a.port)}` }]),
+  })
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/supervisor agents\r')
+    const listed = await app.waitFor(text => stripAnsi(text).includes('A2A agents on this machine · 1 usable'), 60_000)
+    assert.match(stripAnsi(listed), /remote-reviewer/u)
+    assert.match(stripAnsi(listed), /skills: Review/u)
+    const mark = listed.length
+    app.write('/supervisor --agent 1 review the diff\r')
+    const report = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('A2A · remote-reviewer'), 60_000)
+    assert.match(stripAnsi(report.slice(mark)), /A2A REVIEW DONE/u)
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

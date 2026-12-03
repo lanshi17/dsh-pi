@@ -60,7 +60,7 @@ test('apply registers persona, rules, memory, skills, /pi and both tools', t => 
     'system-prompts',
     'tool-prompt-optimization',
   ])
-  assert.deepEqual(host.commands.map(command => command.name), ['pi', 'pi-agents'])
+  assert.deepEqual(host.commands.map(command => command.name), ['pi', 'pi-agents', 'supervisor'])
   assert.deepEqual(host.tools.map(tool => tool.name), ['pi_rule', 'pi_memory'])
   assert.deepEqual(host.tools[0]?.parameters.required, ['action'])
   assert.deepEqual(host.tools[1]?.parameters.required, ['action'])
@@ -332,7 +332,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(commandOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(commands.map(command => command.name), ['pi', 'pi-agents'])
+  assert.deepEqual(commands.map(command => command.name), ['pi', 'pi-agents', 'supervisor'])
 
   const tools: { name: string }[] = []
   const toolOnly = createFakeContext({

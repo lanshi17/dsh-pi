@@ -30,6 +30,7 @@ import type {
 } from './contracts.js'
 import './events.js'
 import { registerAgentsCommand } from './agents-command.js'
+import { registerSupervisorCommand } from './supervisor-command.js'
 import { registerPiCommand } from './command.js'
 import { loadPromptCommands, registerPromptCommands } from './custom-commands.js'
 import { registerAdvisor } from './advisor.js'
@@ -202,6 +203,12 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       probe: () => getService<SubagentsLike>(ctx, 'subagents'),
     })
     if (disposeAgents !== undefined) disposers.push(disposeAgents)
+    const disposeSupervisor = registerSupervisorCommand(ctx, {
+      logger,
+      probeSubagents: () => getService(ctx, 'subagents'),
+      probeLlm: () => getService(ctx, 'llm'),
+    })
+    if (disposeSupervisor !== undefined) disposers.push(disposeSupervisor)
     // Prompt commands follow the first Session's workspace. `/pi reload`
     // re-reads them without restarting; the command names are process-global.
     ctx.on('agent/created', payload => {

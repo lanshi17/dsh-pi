@@ -4,6 +4,31 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Added
+
+- `/supervisor` (a DSH command, so both the in-tree terminal and the OMP
+  frontend forward it): fan one task out to N subagents running concurrently
+  in the session's workspace. The current route plans the split in one
+  tool-free `ctx.llm.stream()` call; every slice starts through the `spawn`
+  subagent provider with the parent's route and `delivery: 'caller'`, and one
+  `Promise.allSettled` joins them. The report gives each worker's status,
+  elapsed time and bounded output. `--plan` prints the decomposition, a plan
+  that cannot be produced (or `--workers 1`) runs one worker with the whole
+  task, partial failures still report the rest, and cancellation disposes every
+  started worker.
+- `/supervisor agents` lists the A2A (Agent2Agent) agents on this machine, and
+  `/supervisor --agent <n|name|url|all> <task>` sends the task to them instead of
+  spawning local DSH workers. Candidates come from `~/.dsh-pi/a2a.json` (or
+  `DSH_PI_A2A_AGENTS`) and only endpoints whose Agent Card answers
+  (`/.well-known/agent-card.json`, falling back to the older `agent.json`) are
+  listed — a down endpoint, a non-JSON body or a card without a name counts as
+  ignored, never as an option. Dispatch is one JSON-RPC `message/send` per
+  selected agent (retrying `tasks/send` for 0.1 agents), polled with
+  `tasks/get` until the task settles; the report reuses the DSH shape, several
+  `--agent` flags run concurrently, `input-required`/`auth-required` fail with
+  that state, and an omitted `--agent` keeps the default local concurrent DSH
+  fan-out. No new dependencies: the client uses the platform `fetch`.
+
 ## [0.13.1] — 2026-12-03
 
 ### Added

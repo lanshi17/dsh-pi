@@ -100,8 +100,8 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
 
   assert.deepEqual(systemPrompt.sections.map(section => section.name), ['dsh-pi:persona', 'dsh-pi:rules', 'dsh-pi:memory'])
   assert.equal(skills.skills.length, 4)
-  assert.equal(commands.commands.length, 2)
-  assert.deepEqual(commands.commands.map(command => command.name), ['pi', 'pi-agents'])
+  assert.equal(commands.commands.length, 3)
+  assert.deepEqual(commands.commands.map(command => command.name), ['pi', 'pi-agents', 'supervisor'])
   assert.equal(tools.tools.length, 2)
   assert.deepEqual(tools.tools.map(tool => tool.name), ['pi_rule', 'pi_memory'])
 

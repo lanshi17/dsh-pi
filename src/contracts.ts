@@ -80,6 +80,14 @@ export interface CommandInvocationLike {
     }
     /** Queue one ordinary follow-up turn on the calling agent. */
     followup?(message: unknown): void
+    /** The route this session runs on; `/supervisor` plans the split with it. */
+    readonly model?: {
+      current(): {
+        readonly provider: string
+        readonly model: string
+        readonly reasoningEffort?: string
+      } | undefined
+    }
   }
   readonly rawInput: string
   readonly signal: AbortSignal
