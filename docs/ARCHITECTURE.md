@@ -35,6 +35,18 @@ go to DSH; committed model output, tool status and DSH dialogs come back. No
 HTTP service or separate model credentials are needed. The OMP session is
 in-memory and its local tools are not used for DSH turns.
 
+The startup brand (`omp/dsh-welcome.mjs`) draws oh-my-pi's gradient mark
+beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version as an
+extension widget above the editor; the first prompt or a guide command
+replaces it with the hint, and OMP's own `omp` welcome card stays disabled.
+
+OMP owns presentation only. Its route picker is a view over the DSH catalog,
+`/skills` reads the DSH registry, and the footer's window and usage numbers
+come from the `ready`, `model-selected` and `done` packets rather than OMP's
+estimates. A slash command OMP would run itself is either routed to the DSH
+command of the same name or reported as unsupported; sessions, models,
+credentials, tools, compaction and memory stay in DSH.
+
 ## Native DSH headless
 
 Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate

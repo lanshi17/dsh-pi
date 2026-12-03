@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { dshInvocation } from './dsh-child.mjs';
+import { isTurnUsage } from './dsh-usage.mjs';
 
 const READY_TIMEOUT_MS = 30_000;
 const CANCEL_TIMEOUT_MS = 3_000;
@@ -199,6 +200,8 @@ export class DshTransport {
           (packet.providers !== undefined && (!Array.isArray(packet.providers) || packet.providers.some(id => typeof id !== 'string'))) ||
           (packet.commands !== undefined && (!Array.isArray(packet.commands) || !packet.commands.every(command =>
             command && typeof command.name === 'string' && /^\S+$/.test(command.name) && typeof command.description === 'string'))) ||
+          (packet.contextWindow !== undefined && (typeof packet.contextWindow !== 'number' || !(packet.contextWindow > 0))) ||
+          (packet.maxTokens !== undefined && (typeof packet.maxTokens !== 'number' || !(packet.maxTokens > 0))) ||
           (packet.auth !== undefined && (!packet.auth || typeof packet.auth.configured !== 'boolean' ||
             typeof packet.auth.reference !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(packet.auth.reference))) ||
           (packet.history !== undefined && (!Array.isArray(packet.history) || !packet.history.every(message =>
@@ -249,7 +252,9 @@ export class DshTransport {
           (packet.selection.reasoningEffort !== undefined && typeof packet.selection.reasoningEffort !== 'string') ||
           typeof packet.name !== 'string' ||
           (packet.reasoningEffortName !== undefined && typeof packet.reasoningEffortName !== 'string') ||
-          (packet.warning !== undefined && typeof packet.warning !== 'string')) {
+          (packet.warning !== undefined && typeof packet.warning !== 'string') ||
+          (packet.contextWindow !== undefined && (typeof packet.contextWindow !== 'number' || !(packet.contextWindow > 0))) ||
+          (packet.maxTokens !== undefined && (typeof packet.maxTokens !== 'number' || !(packet.maxTokens > 0)))) {
           throw new Error('invalid model selection');
         }
         this.#settle(undefined, packet);
@@ -298,7 +303,8 @@ export class DshTransport {
         return;
       case 'done':
         if (!['completed', 'cancelled'].includes(packet.reason) ||
-            (packet.text !== undefined && typeof packet.text !== 'string')) throw new Error('invalid completion');
+            (packet.text !== undefined && typeof packet.text !== 'string') ||
+            (packet.usage !== undefined && !isTurnUsage(packet.usage))) throw new Error('invalid completion');
         if (active.dialog) throw new Error('completion with an unanswered question');
         this.#settle(undefined, packet);
         return;

@@ -166,10 +166,12 @@ import {
   searchHelpCommands,
   skillArgumentCompletions,
   SKILL_COMMAND,
+  SKILL_SUBCOMMANDS,
   toSlashCompletion,
   unknownCommandNotice,
   type HelpCommand,
 } from './chat/slash.ts'
+import { formatSkillRows, parseSkillRequest, searchSkills } from './chat/skill-search.ts'
 import { CommandHelpComponent } from './components/help.ts'
 import { createTranscriptScrollState, ScrollIndicator, TranscriptViewport, underlineTextInStyledLine } from './components/transcript-viewport.ts'
 import { SidePanel, SplitTranscript } from './components/side-panel.ts'
@@ -1636,11 +1638,27 @@ const WHEEL_LINES = 3
     return { kind: 'success' }
   }
 
-  const helpCommands = (): HelpCommand[] => ctx.commands.list(agent).map(command => ({
+  /**
+   * Discovered skills as `/help` rows.
+   *
+   * The editor menu shortens each entry to the scope hint; `/help` needs the
+   * invocation shape instead, because `/skill:<name>` is intercepted by the
+   * terminal before the host command registry sees it.
+   */
+  const skillHelpRows = (): HelpCommand[] => skillCommands.map(command => ({
     name: command.name,
-    description: command.description,
-    ...(command.input === undefined ? {} : { hint: command.input.hint }),
+    description: command.description ?? 'Load this skill into the conversation',
+    hint: '[instructions]',
   }))
+
+  const helpCommands = (): HelpCommand[] => [
+    ...ctx.commands.list(agent).map(command => ({
+      name: command.name,
+      description: command.description,
+      ...(command.input === undefined ? {} : { hint: command.input.hint }),
+    })),
+    ...skillHelpRows(),
+  ]
 
   const showHelp = (rawInput: string): void => {
     const commands = helpCommands()
@@ -1650,7 +1668,11 @@ const WHEEL_LINES = 3
       const command = findHelpCommand(commands, name)
         ?? (name.startsWith(SKILL_COMMAND_PREFIX) ? SKILL_COMMAND : undefined)
       if (command === undefined) {
-        const searchable = skills === undefined ? commands : [...commands, SKILL_COMMAND]
+        // Concrete skill rows make the generic pattern redundant; keep it only
+        // when discovery found nothing to name.
+        const searchable = skills === undefined || commands.some(candidate => candidate.name.startsWith('skill:'))
+          ? commands
+          : [...commands, SKILL_COMMAND]
         const matches = searchHelpCommands(searchable, name)
         if (matches.length > 0) {
           chat.addChild(new Spacer(1))
@@ -3951,16 +3973,21 @@ const WHEEL_LINES = 3
   let skillCommandScan = 0
   const refreshCommandAutocomplete = (): void => {
     const listed = ctx.commands.list(agent)
-    const helpCommands = listed
-      .filter(command => !isAliasCommand(command.name))
-      .map(command => ({
-        name: command.name,
-        description: command.description,
-        ...(command.input === undefined ? {} : { hint: command.input.hint }),
-      }))
+    const helpCommands = [
+      ...listed
+        .filter(command => !isAliasCommand(command.name))
+        .map(command => ({
+          name: command.name,
+          description: command.description,
+          ...(command.input === undefined ? {} : { hint: command.input.hint }),
+        })),
+      ...skillHelpRows(),
+    ]
     const base = new CombinedAutocompleteProvider(
       [
-        ...helpCommands.map((command) => {
+        // Skills carry their scope hint from `skillCommands`; `helpCommands`
+        // also feeds `/help <name>` completion, so drop its copies here.
+        ...helpCommands.filter(command => !command.name.startsWith('skill:')).map((command) => {
           const completion = toSlashCompletion(command)
           if (command.name === 'pi') {
             // The advertised hint stays short; completion uses the full nested
@@ -3970,7 +3997,7 @@ const WHEEL_LINES = 3
               getArgumentCompletions: (argumentPrefix: string) => {
                 const skillMatch = /^skills\s+(.*)$/u.exec(argumentPrefix)
                 if (skillMatch !== null) {
-                  const items = skillArgumentCompletions(skillCommands, skillMatch[1] ?? '')
+                  const items = skillArgumentCompletions(skillCommands, skillMatch[1] ?? '', 'skills ', SKILL_SUBCOMMANDS)
                   return items.length === 0 ? null : items
                 }
                 const items = argumentCompletions(PI_COMPLETION_HINT, argumentPrefix)
@@ -4090,7 +4117,7 @@ const WHEEL_LINES = 3
             return {
               ...completion,
               getArgumentCompletions: (argumentPrefix: string) => {
-                const items = skillArgumentCompletions(skillCommands, argumentPrefix, '')
+                const items = skillArgumentCompletions(skillCommands, argumentPrefix, '', SKILL_SUBCOMMANDS)
                 return items.length === 0 ? null : items
               },
             }
@@ -4134,7 +4161,9 @@ const WHEEL_LINES = 3
     const scan = ++skillCommandScan
     service.snapshot({ cwd, signal: skillAbort.signal, scope: agent }).then(
       (snapshot) => {
-        if (disposed || scan !== skillCommandScan || !snapshot.complete) return
+        // A partial discovery still names usable skills; refusing the whole
+        // catalog made `/skill:<name>` vanish whenever one root was unreadable.
+        if (disposed || scan !== skillCommandScan) return
         const invocable = snapshot.skills.filter(skill => skill.invocation.userInvocable)
         // The argument-hint slot shows in the menu but is never inserted on
         // selection, so it carries the skill's scope instead of an
@@ -4214,8 +4243,8 @@ const WHEEL_LINES = 3
     })
     register({
       name: 'skills',
-      description: 'List skills from the DSH registry; /skills <name> [instructions] loads one',
-      input: { hint: '[name] [instructions]' },
+      description: 'List or search skills; /skills <name> [instructions] loads one',
+      input: { hint: '[search <query>|installed|<name> [instructions]]' },
       handler: ({ rawInput }) => {
         runSkills(rawInput)
         return { kind: 'success' }
@@ -4906,40 +4935,49 @@ const WHEEL_LINES = 3
     )
   }
 
-  /** List the DSH skill catalog, or load one by name with optional instructions. */
+  /**
+   * List the DSH skill catalog, narrow it, or load one skill by name.
+   *
+   * `search` and `installed` mirror omp's `/skills` verbs against the local
+   * registry; any other first token stays a skill name, which is what
+   * `/skills <name> [instructions]` has always meant.
+   */
   const runSkills = (raw: string): void => {
-    const trimmed = raw.trim()
-    if (trimmed !== '') {
-      const space = trimmed.indexOf(' ')
-      const name = space === -1 ? trimmed : trimmed.slice(0, space)
-      const instructions = space === -1 ? '' : trimmed.slice(space + 1).trim()
-      invokeSkill(name, instructions)
+    const request = parseSkillRequest(raw)
+    if (request.kind === 'load') {
+      invokeSkill(request.name, request.instructions)
+      return
+    }
+    if (request.kind === 'usage') {
+      appendNotice(messages().notices.skillsSearchUsage, 'warning')
+      return
+    }
+    if (request.kind === 'unsupported') {
+      appendNotice(messages().notices.skillsVerbUnavailable(request.verb), 'warning')
       return
     }
     if (skills === undefined) {
       appendNotice(messages().notices.skillsUnavailable, 'warning')
       return
     }
+    const query = request.kind === 'search' ? request.query : undefined
     const lookup = { cwd, signal: skillAbort.signal, scope: agent }
     skills.snapshot(lookup).then(
       (snapshot) => {
         if (disposed) return
         const rows = snapshot.skills.filter(skill => skill.invocation.userInvocable)
-        if (rows.length === 0) {
+        const matched = searchSkills(rows, query)
+        if (matched.length === 0) {
           appendNotice(
-            'No user-invocable skills are discoverable for this workspace and profile. '
-            + 'DSH searched .dsh/skills, .agents/skills, ~/.dsh/skills, ~/.agents/skills and the dsh-pi bundle.',
+            query === undefined
+              ? 'No user-invocable skills are discoverable for this workspace and profile. '
+                + 'DSH searched .dsh/skills, .agents/skills, ~/.dsh/skills, ~/.agents/skills and the dsh-pi bundle.'
+              : `No skills match "${query}". Run /skills to list the catalog.`,
             'warning',
           )
           return
         }
-        const heading = `Skills (${String(rows.length)}${snapshot.complete ? '' : ', discovery incomplete'}) · /skills <name> loads one`
-        const lines = [heading]
-        for (const row of rows) {
-          const description = row.description === '' ? '' : ` · ${row.description}`
-          lines.push(`  ${row.name} — ${row.source}${description}`)
-        }
-        appendNotice(lines.join('\n'))
+        appendNotice(formatSkillRows(matched, { ...query === undefined ? {} : { query }, complete: snapshot.complete }))
       },
       (error: unknown) => {
         if (!disposed) appendNotice(`Could not list skills: ${errorChain(error)}`, 'error')

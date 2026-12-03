@@ -40,6 +40,22 @@ export interface BridgeSelection {
   reasoningEffort?: string
 }
 
+/**
+ * Token accounting of one DSH turn, projected for the frontend's footer.
+ *
+ * The billable buckets are summed over the turn's steps for cost lines; the
+ * context is the prompt of the newest step, which is what the meter occupies.
+ */
+export interface BridgeUsage {
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+  totalTokens: number
+  /** Prompt tokens of the newest step, when the adapter reports them. */
+  contextTokens?: number
+}
+
 /** One user-invocable skill discovered by the DSH registry. */
 export interface BridgeSkill {
   name: string
@@ -50,16 +66,37 @@ export interface BridgeSkill {
 }
 
 export type Response =
-  | { type: 'ready'; sessionId: string; model?: string; providers?: string[]; auth?: ModelAuthSetup; history?: HistoryMessage[]; commands?: { name: string; description: string }[] }
+  | {
+    type: 'ready'
+    sessionId: string
+    model?: string
+    providers?: string[]
+    auth?: ModelAuthSetup
+    history?: HistoryMessage[]
+    commands?: { name: string; description: string }[]
+    /** Exact window of the current route, so the frontend's meter is not a guess. */
+    contextWindow?: number
+    /** Adapter-owned output cap of the current route. */
+    maxTokens?: number
+  }
   | { type: 'text' | 'thinking'; id: string; text: string }
   | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }
   | { type: 'question-withdrawn'; id: string; questionId: string }
   | { type: 'models'; id: string; current?: BridgeSelection; models: BridgeModel[] }
-  | { type: 'model-selected'; id: string; selection: BridgeSelection; name: string; reasoningEffortName?: string; warning?: string }
+  | {
+    type: 'model-selected'
+    id: string
+    selection: BridgeSelection
+    name: string
+    reasoningEffortName?: string
+    warning?: string
+    contextWindow?: number
+    maxTokens?: number
+  }
   | { type: 'skills'; id: string; skills: BridgeSkill[]; complete: boolean }
   | { type: 'skill-content'; id: string; name: string; content: string }
-  | { type: 'done'; id: string; text?: string; reason: 'completed' | 'cancelled' }
+  | { type: 'done'; id: string; text?: string; reason: 'completed' | 'cancelled'; usage?: BridgeUsage }
   | { type: 'error'; id?: string; message: string }
 
 function readPart(value: unknown): PromptContentPart {

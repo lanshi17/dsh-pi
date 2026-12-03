@@ -89,7 +89,7 @@ session family):
 | `/theme` | Shipped | omp / ansi / nord / solarized / gruvbox palettes |
 | `/color` | Shipped | per-session accent override (`#rrggbb` / `reset`), read at paint time |
 | `/lang` | Shipped (help surface) | en/zh catalog drives `/help` (heading, hint, section names); `/lang` persists in settings; remaining strings join the catalog incrementally |
-| `/model` | Shipped | catalog picker, filter, effort cycling; declared profile models fill in when an adapter advertises none |
+| `/model` | Shipped | catalog picker, filter, effort cycling; declared profile models fill in when an adapter advertises none; the context meter follows the active route's resolved window (1M included) |
 | `/effort` | Shipped | lists or sets the catalog-advertised reasoning levels; the choice is persisted as the default |
 | `/thinking` | Shipped as `/details reasoning on\|off` | |
 | `/tokens` | Shipped | P1 |
@@ -104,7 +104,7 @@ session family):
 | `/add-dir` | Shipped (read-only) | resolves and displays the sandbox mode, workspace root and extra writable roots |
 | `/hooks` | Shipped | `.dsh-pi/hooks.json` status, trust and revocation; execution rides the host tool/agent seams |
 | `/mcp` | Shipped | server status panel when the host mounts `mcpManager`, explicit notice when it does not |
-| `/skills` | Shipped as `/pi skills` | bundled + host catalog |
+| `/skills` | Shipped as `/skill:<name>` + `/skills` | every user-invocable skill is a `skill:` slash command in completion (`/help` lists them); `/skills`, `/skills search <query>`, `/skills installed` and `/skills <name>` cover the catalog |
 | `/plugin` | Shipped | read-only Loader inventory (enablement, phase, diagnostics) when mounted |
 | `/update` | Shipped (guidance) | prints the npm upgrade + `dsh-pi setup` steps; no self-updater |
 

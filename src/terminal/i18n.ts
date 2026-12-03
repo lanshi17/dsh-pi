@@ -131,6 +131,8 @@ export interface Messages {
     readonly reloadNoLoader: string
     readonly reloadComplete: string
     readonly skillUsage: string
+    readonly skillsSearchUsage: string
+    readonly skillsVerbUnavailable: (verb: string) => string
     readonly noModel: string
     readonly sessionRefUnavailable: string
     readonly sessionRefNeedsModel: string
@@ -384,6 +386,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       reloadNoLoader: '/reload needs the cordis Loader; this runtime has none.',
       reloadComplete: 'Config reload complete. Unchanged files were skipped; invalid files keep the running tree (see logs).',
       skillUsage: 'Usage: /skill:<name> [instructions]',
+      skillsSearchUsage: 'Usage: /skills search <query>',
+      skillsVerbUnavailable: verb => `/skills ${verb} needs a remote skill registry; DSH resolves skills from local roots. Use /skills, /skills search <query> or /skills <name>.`,
       noModel: 'No model is selected for this session. Run /model to choose one.',
       sessionRefUnavailable: 'Session reference capability unavailable.',
       sessionRefNeedsModel: 'Session references need a selected model route; send /model first.',
@@ -681,6 +685,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       reloadNoLoader: '/reload 需要 cordis Loader；当前运行时没有。',
       reloadComplete: '配置重载完成。未变化的文件已跳过；无效文件保留运行中的树（见日志）。',
       skillUsage: '用法：/skill:<名称> [指令]',
+      skillsSearchUsage: '用法：/skills search <查询>',
+      skillsVerbUnavailable: verb => `/skills ${verb} 需要远程技能仓库；DSH 只从本地根目录解析技能。请使用 /skills、/skills search <查询> 或 /skills <名称>。`,
       noModel: '本会话未选择模型。运行 /model 选择。',
       sessionRefUnavailable: '会话引用能力不可用。',
       sessionRefNeedsModel: '会话引用需要已选模型路由；先发送 /model。',

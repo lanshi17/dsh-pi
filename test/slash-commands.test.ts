@@ -13,10 +13,12 @@ import {
   hintAlternatives,
   searchHelpCommands,
   skillArgumentCompletions,
+  SKILL_SUBCOMMANDS,
   toSlashCompletion,
   unknownCommandNotice,
   type HelpCommand,
 } from '../src/terminal/chat/slash.ts'
+import { formatSkillRows, parseSkillRequest, searchSkills, skillSearchTerms } from '../src/terminal/chat/skill-search.ts'
 import { closestMatches, joinChoices } from '../src/suggest.ts'
 import { PI_COMPLETION_HINT } from '../src/pi-grammar.ts'
 
@@ -138,6 +140,83 @@ test('/skills completes skill names without repeating the command token', () => 
   assert.deepEqual(skillArgumentCompletions(skills, 'pro', '').map(item => item.label), ['proof-skill'])
 })
 
+test('parseSkillRequest reads the two verbs and falls back to a skill name', () => {
+  assert.deepEqual(parseSkillRequest(''), { kind: 'list' })
+  assert.deepEqual(parseSkillRequest('   '), { kind: 'list' })
+  assert.deepEqual(parseSkillRequest('installed'), { kind: 'list' })
+  assert.deepEqual(parseSkillRequest('installed docker'), { kind: 'list' })
+  assert.deepEqual(parseSkillRequest('search docker'), { kind: 'search', query: 'docker' })
+  assert.deepEqual(parseSkillRequest('  SEARCH   docker   build '), { kind: 'search', query: 'docker   build' })
+  assert.deepEqual(parseSkillRequest('search'), { kind: 'usage' })
+  assert.deepEqual(parseSkillRequest('search   '), { kind: 'usage' })
+  // omp's registry-only verbs are reported, never looked up as skill names.
+  assert.deepEqual(parseSkillRequest('install @scope/pkg'), { kind: 'unsupported', verb: 'install' })
+  assert.deepEqual(parseSkillRequest('UPDATE'), { kind: 'unsupported', verb: 'update' })
+  assert.deepEqual(parseSkillRequest('learned'), { kind: 'unsupported', verb: 'learned' })
+  assert.deepEqual(parseSkillRequest('forget docker'), { kind: 'unsupported', verb: 'forget' })
+  assert.deepEqual(parseSkillRequest('proof-skill'), { kind: 'load', name: 'proof-skill', instructions: '' })
+  assert.deepEqual(
+    parseSkillRequest('proof-skill focus on section 2'),
+    { kind: 'load', name: 'proof-skill', instructions: 'focus on section 2' },
+  )
+})
+
+test('/skills completes subcommand verbs alongside skill names', () => {
+  const skills = [{ name: 'proof-skill', description: 'project proof' }]
+  assert.deepEqual(
+    skillArgumentCompletions(skills, '', '', SKILL_SUBCOMMANDS).map(item => [item.value, item.label]),
+    [['installed', 'installed'], ['proof-skill', 'proof-skill'], ['search ', 'search']],
+  )
+  // `/pi skills ` needs the whole argument replaced, so verbs carry the prefix too.
+  assert.deepEqual(
+    skillArgumentCompletions(skills, 'ins', 'skills ', SKILL_SUBCOMMANDS).map(item => item.value),
+    ['skills installed'],
+  )
+  assert.deepEqual(
+    skillArgumentCompletions(skills, 'se', 'skills ', SKILL_SUBCOMMANDS).map(item => item.value),
+    ['skills search '],
+  )
+  // A trailing space means the verb is settled: the query is typed there, not completed.
+  assert.deepEqual(skillArgumentCompletions(skills, 'search ', '', SKILL_SUBCOMMANDS), [])
+})
+
+test('skill search terms split and lowercase, blank query filters nothing', () => {
+  assert.deepEqual(skillSearchTerms(undefined), [])
+  assert.deepEqual(skillSearchTerms('   '), [])
+  assert.deepEqual(skillSearchTerms('  Docker  BUILD '), ['docker', 'build'])
+})
+
+test('searchSkills ANDs terms across name, description and source', () => {
+  const rows = [
+    { name: 'docker-build', description: 'container images', source: 'project' },
+    { name: 'docker-deploy', description: 'ship a container', source: 'user' },
+    { name: 'pi-workflow', description: 'working loop', source: 'bundle' },
+  ]
+  assert.deepEqual(searchSkills(rows, undefined).map(row => row.name), ['docker-build', 'docker-deploy', 'pi-workflow'])
+  assert.deepEqual(searchSkills(rows, 'docker').map(row => row.name), ['docker-build', 'docker-deploy'])
+  assert.deepEqual(searchSkills(rows, 'DOCKER container').map(row => row.name), ['docker-build', 'docker-deploy'])
+  assert.deepEqual(searchSkills(rows, 'docker user').map(row => row.name), ['docker-deploy'])
+  assert.deepEqual(searchSkills(rows, 'bundle').map(row => row.name), ['pi-workflow'])
+  assert.deepEqual(searchSkills(rows, 'zzz'), [])
+})
+
+test('formatSkillRows heads a catalog listing and a search result differently', () => {
+  const rows = [{ name: 'proof-skill', description: 'project proof', source: 'project' }]
+  assert.deepEqual(formatSkillRows(rows, { complete: true }).split('\n'), [
+    'Skills (1) · /skills <name> loads one, /skills search <query> narrows',
+    '  proof-skill — project · project proof',
+  ])
+  assert.deepEqual(formatSkillRows(rows, { query: 'proof', complete: false }).split('\n'), [
+    'Skills matching "proof" (1, discovery incomplete) · /skills <name> loads one',
+    '  proof-skill — project · project proof',
+  ])
+  // An empty description drops its separator instead of rendering a dangling "·".
+  assert.deepEqual(
+    formatSkillRows([{ name: 'bare', description: '', source: 'user' }], { complete: true }).split('\n')[1],
+    '  bare — user',
+  )
+})
+
 test('/pi completion reaches memory and rule arguments', () => {
   const memory = argumentCompletions(PI_COMPLETION_HINT, 'memory ')
   assert.deepEqual(memory.map(item => item.label), [
@@ -236,6 +315,18 @@ test('groupCommands groups, sorts and hides aliases', () => {
 
   const withoutSkills = groupCommands([command('help', 'list')], { skills: false })
   assert.deepEqual(withoutSkills.map(section => section.title), ['Terminal'])
+})
+
+test('concrete skill rows replace the generic /skill:<name> placeholder', () => {
+  const sections = groupCommands([
+    command('help', 'list commands'),
+    command('skill:pi-workflow', 'working loop', '[instructions]'),
+    command('skill:proof-skill', 'project proof', '[instructions]'),
+  ])
+  const skills = sections.find(section => section.title === 'Skills')!
+  assert.deepEqual(skills.entries.map(entry => entry.name), ['/skill:pi-workflow', '/skill:proof-skill'])
+  assert.deepEqual(skills.entries.map(entry => entry.args), ['[instructions]', '[instructions]'])
+  assert.equal(skills.entries.some(entry => entry.name === '/skill:<name>'), false)
 })
 
 test('searchHelpCommands matches names, descriptions and hints', () => {

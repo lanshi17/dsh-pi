@@ -14,8 +14,10 @@ import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import { mergeDeclaredModels, readDeclaredProviderModels } from './model-catalog.js'
+import { closestMatches, joinChoices } from './suggest.js'
 import { Questions } from './omp-bridge/questions.js'
 import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
+import { createTurnUsage, recordStepUsage, type TurnUsage } from './omp-bridge/usage.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
 
 export const name = 'omp-bridge'
@@ -38,12 +40,40 @@ interface Activity {
   turn?: number
   end?: TurnEndReason
   failure?: unknown
+  /** Provider usage of the steps this turn billed; absent until one reports. */
+  usage?: TurnUsage
 }
 
 const AGENT_STARTUP_TIMEOUT_MS = 10_000
 const ROOT_DISPOSE_TIMEOUT_MS = 5_000
 const HISTORY_EVENT_LIMIT = 500
 const HISTORY_CHARACTER_LIMIT = 128 * 1024
+
+/**
+ * Exact capacity of one route, as the adapter resolves it.
+ *
+ * The frontend registers its bridge model before DSH is up, so it can only
+ * carry a placeholder window. This read replaces it with the adapter's own
+ * number (catalog, profile override, or the adapter default) instead of
+ * leaving the meter at that placeholder. A missing LLM service or an
+ * unresolvable route keeps the caller's value.
+ */
+async function routeCapacity(
+  ctx: Context,
+  selection: ModelSelection | undefined,
+): Promise<{ contextWindow?: number; maxTokens?: number }> {
+  const llm = ctx.get('llm')
+  if (llm === undefined || selection === undefined) return {}
+  try {
+    const info = await llm.resolveModelInfo(selection.provider, selection.model)
+    return {
+      ...info.context?.contextWindow === undefined ? {} : { contextWindow: info.context.contextWindow },
+      ...info.defaultMaxTokens === undefined ? {} : { maxTokens: info.defaultMaxTokens },
+    }
+  } catch {
+    return {}
+  }
+}
 
 /** Read the official route's live credential reference without resolving its value or requesting a model. */
 async function modelAuthSetup(ctx: Context, provider: string): Promise<ModelAuthSetup | undefined> {
@@ -181,6 +211,8 @@ async function selectModel(
     type: 'model-selected', id, selection, name: info.name,
     ...effort === undefined ? {} : { reasoningEffortName: effort.name },
     ...warning === undefined ? {} : { warning },
+    ...info.context?.contextWindow === undefined ? {} : { contextWindow: info.context.contextWindow },
+    ...info.defaultMaxTokens === undefined ? {} : { maxTokens: info.defaultMaxTokens },
   }
 }
 
@@ -209,6 +241,32 @@ async function readSkillCatalog(ctx: Context, agent: Agent): Promise<{ skills: B
   return { complete: snapshot.complete, skills: snapshot.skills.filter(skill => skill.invocation.userInvocable).map(bridgeSkill) }
 }
 
+/**
+ * Explain a skill lookup miss: near matches when the name is a typo, otherwise
+ * the two catalog verbs the frontend implements.
+ *
+ * Any failure here is swallowed — the caller is already throwing the miss, and
+ * a second fault must not replace that message.
+ */
+async function unknownSkillHint(ctx: Context, agent: Agent, name: string): Promise<string> {
+  const verbs = 'Run /skills to list the skills this workspace and profile expose; /skills search <query> narrows them.'
+  const skills = ctx.get('skills')
+  if (skills === undefined) return verbs
+  try {
+    const snapshot = await skills.snapshot({
+      cwd: agent.session.header.cwd ?? process.cwd(),
+      signal: AbortSignal.timeout(SKILL_LOOKUP_TIMEOUT_MS),
+      scope: agent,
+    })
+    const names = snapshot.skills.filter(skill => skill.invocation.userInvocable).map(skill => skill.name)
+    const suggestions = closestMatches(name, names)
+    if (suggestions.length === 0) return verbs
+    return `Did you mean ${joinChoices(suggestions.map(candidate => `"${candidate}"`))}? ${verbs}`
+  } catch {
+    return verbs
+  }
+}
+
 /** Load one user-invocable skill and render the canonical model-facing block. */
 async function loadSkill(ctx: Context, agent: Agent, id: string, name: string): Promise<Extract<Response, { type: 'skill-content' }>> {
   const skills = ctx.get('skills')
@@ -222,7 +280,7 @@ async function loadSkill(ctx: Context, agent: Agent, id: string, name: string): 
   }
   const skill = await skills.get(name, lookup)
   if (skill === undefined) {
-    throw new Error(`Unknown skill "${name}". Run /skills to list the skills this workspace and profile expose.`)
+    throw new Error(`Unknown skill "${name}". ${await unknownSkillHint(ctx, agent, name)}`)
   }
   if (!skill.invocation.userInvocable) {
     throw new Error(`Skill "${name}" is not available for user invocation.`)
@@ -235,7 +293,11 @@ function report(error: string): void {
 }
 
 function done(activity: Activity, reason: Done['reason'], text?: string): Done {
-  return { type: 'done', id: activity.request.id, reason, ...(text ? { text } : {}) }
+  return {
+    type: 'done', id: activity.request.id, reason,
+    ...(text ? { text } : {}),
+    ...(activity.usage === undefined ? {} : { usage: activity.usage }),
+  }
 }
 
 async function admitPrompt(ctx: Context, content: PromptContentPart[]): Promise<ContentBlock[]> {
@@ -392,6 +454,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       agent.model.select(route)
     }
     const auth = await modelAuthSetup(ctx, route.provider)
+    const capacity = await routeCapacity(ctx, route)
     if (closing) return
     clearTimeout(startupTimer)
     ready = true
@@ -402,6 +465,8 @@ export function apply(ctx: Context, config: Config = {}): void {
       commands: ctx.commands.list(agent).map(({ name, description }) => ({ name, description })),
       ...(auth === undefined ? {} : { auth }),
       ...(history === undefined ? {} : { history }),
+      ...(capacity.contextWindow === undefined ? {} : { contextWindow: capacity.contextWindow }),
+      ...(capacity.maxTokens === undefined ? {} : { maxTokens: capacity.maxTokens }),
     })
   }
 
@@ -444,6 +509,12 @@ export function apply(ctx: Context, config: Config = {}): void {
     switch (event.type) {
       case 'assistant/message':
         if (isReplacementSurfaceEvent(event)) break
+        // Usage settles with the committed message; folding it here keeps the
+        // frontend's meter on DSH's numbers instead of a tokenizer guess.
+        if (event.data.usage !== undefined) {
+          activity.usage ??= createTurnUsage()
+          recordStepUsage(activity.usage, event.data.usage)
+        }
         for (const block of event.data.message.content) {
           if (block.type === 'text' && block.text !== '') {
             send({ type: 'text', id, text: block.text })

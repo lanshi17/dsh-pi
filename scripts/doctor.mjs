@@ -113,7 +113,7 @@ const packageFiles = [
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
 ]
-const frontendFiles = ['omp/dsh-child.mjs', 'omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/frontend.yml', 'omp/host.patch.yml', 'omp/workspace.patch.yml']
+const frontendFiles = ['omp/dsh-child.mjs', 'omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/dsh-welcome.mjs', 'omp/frontend.yml', 'omp/host.patch.yml', 'omp/workspace.patch.yml']
 const missingFrontend = frontendFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFrontend.length === 0) record('PASS', 'omp frontend', 'extension and configuration present')
 else record('FAIL', 'omp frontend', `missing ${missingFrontend.join(', ')}`)

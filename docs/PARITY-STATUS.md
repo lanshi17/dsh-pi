@@ -9,7 +9,10 @@ terminal feature matrix).
 
 This snapshot tracks the shared DSH plugin and its in-tree terminal
 (`dsh-pi legacy`). The default launcher uses the original OMP interface;
-the DSH host still owns agent turns, models, tools and the durable log.
+the DSH host still owns agent turns, models, tools and the durable log. OMP
+contributes presentation only: wherever an OMP surface would disagree with
+DSH, DSH is authoritative and the OMP surface either reads DSH's value (route,
+window, usage, skills) or is replaced by the DSH command.
 
 ## Shipped
 

@@ -69,15 +69,37 @@ DSH route picker (arrow keys move the highlight, Enter commits it) and
 `/model [provider/]model` selects a route directly; both switch the route the
 next model request uses. `/providers` checks the active route, registered
 providers and whether the DeepSeek API key was configured at launch. None of
-them calls a model. `/skills` lists the DSH skill catalog by name, source and
-description, and `/skills <name> [instructions]` loads one into the
+them calls a model. Every user-invocable skill is also a command of its own:
+type `/` (or `/skill`) and the menu lists `skill:<name>` entries alongside the
+built-in commands in both frontends, `/help` lists them under Skills, and
+`/skill:<name> [instructions]` loads one directly. `/skills` lists the same
+catalog by name, source and
+description, `/skills search <query>` narrows it (every term must appear in the
+name, description or source), `/skills installed` is that same listing, and
+`/skills <name> [instructions]` loads one into the
 conversation. `/models` keeps working for scripts and habit, but it is a
 hidden compatibility alias of `/model` and is never offered by completion.
 The picker lists every route the profile registers, including a provider whose
 credential is not stored yet: its profile's declared models are shown so the
 route can still be selected (the request then reports the missing credential).
+The OMP status bar's context meter uses the active route's resolved window
+(for example `1M`, or `8.2K` for an 8k model), refreshed after every route
+switch, rather than the bridge's registration placeholder. Its occupancy and
+token counters come from DSH's provider usage as well: each turn reports the
+prompt of its newest step plus the summed billable buckets, so the meter shows
+what DSH actually sent to the model instead of OMP's estimate of the bridge
+stream.
+
+The editor opens under the dsh-pi brand: oh-my-pi's 12×5 gradient block mark
+beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version, centered
+above the prompt in the welcome card's style. The first input, or a guide
+command such as `/help`, replaces it with the usual hint. OMP's own `omp` card
+stays disabled, so its product name and credential tips never appear.
 Use `/login` for credential setup. If the launcher reports an incompatible DSH version,
 install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
+A launcher installed globally drives whichever dsh-pi checkout the profile
+already links, so a development checkout is not silently replaced by the older
+global copy; run `dsh-pi setup` from the checkout to point the profile at it explicitly.
 
 In the OMP terminal, `/dsh-session` shows the DSH session ID and
 `/pi status` or `/plan` runs the DSH command directly. `/dsh /` still browses
@@ -390,6 +412,9 @@ dsh-pi
 ```
 
 首次启动会创建 `~/.dsh/profiles/dsh-pi`（`dsh-base` + 本包）并进入原版 OMP。
+OMP 编辑器上方会显示 dsh-pi 品牌：oh-my-pi 的渐变方块标记旁是两行
+`DeepSeek Harness` 字标和 dsh-pi 版本；首次输入或执行 `/help` 等引导命令后，
+它会让位给提示。OMP 自带的 `omp` 欢迎卡保持关闭。
 `dsh-pi setup` 显式创建配置，`dsh-pi doctor` 检查安装状态。
 
 已安装的用户可运行 `npm install -g @deepseek-harness-pi/dsh-pi@latest` 升级，并用

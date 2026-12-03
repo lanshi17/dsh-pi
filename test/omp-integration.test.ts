@@ -120,7 +120,7 @@ async function startFakeProvider(options: {
       response.write(chunk({ role: 'assistant', content: '' }))
       response.write(chunk({ content: options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42' }))
       response.write(chunk({}, 'stop'))
-      response.write(`data: ${JSON.stringify({ id: 'fake-1', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [], usage: { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 1500 } })}\n\n`)
+      response.write(`data: ${JSON.stringify({ id: 'fake-1', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [], usage: { prompt_tokens: 4096, completion_tokens: 500, total_tokens: 4596 } })}\n\n`)
       response.write('data: [DONE]\n\n')
       response.end()
     })
@@ -270,6 +270,7 @@ test('first launch explains DSH login before a prompt and hides OMP login tips',
     const startup = await app.waitFor(text => stripAnsi(text).includes('save the key in the Models page'))
     assert.match(stripAnsi(startup), /DSH setup: API key required\./u)
     assert.match(stripAnsi(startup), /Set DEEPSEEK_API_KEY in your shell/u)
+    assert.match(stripAnsi(startup), /DeepSeek[\s\S]*Harness/u, 'the startup brand carries DSH’s full name')
     assert.doesNotMatch(stripAnsi(startup), /Tip:/u)
     app.write('/providers\r')
     const providers = await app.waitFor(text => stripAnsi(text).includes('API key at launch: missing DEEPSEEK_API_KEY'))
@@ -376,6 +377,9 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
   const waitIdle = () => new Promise(resolve => setTimeout(resolve, 500))
   try {
     await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    // The bridge model is registered before DSH answers; the ready packet's
+    // exact window must replace the registration placeholder (8k here).
+    await app.waitFor(text => /8\.2K|8192/u.test(stripAnsi(text)))
 
     app.write('/model other-model\r')
     await app.waitFor(text => stripAnsi(text).includes('DSH model: fake/other-model (Other Model)'))
@@ -393,6 +397,16 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
     const committed = await app.waitFor(text => stripAnsi(text.slice(committedStart)).includes('DSH: fake/fake-model'))
     assert.equal(seen.length, 0, 'the picker commits a route without calling the model')
 
+    // Skills are slash commands of their own, prefixed so they cannot shadow
+    // a built-in command of the same name.
+    const skillMenuStart = committed.length
+    app.write('/skill')
+    const skillMenu = await app.waitFor(text => stripAnsi(text.slice(skillMenuStart)).includes('/skill:proof-skill'))
+    assert.match(stripAnsi(skillMenu.slice(skillMenuStart)), /project-dsh · Proof that \/skills/u)
+    app.write('\u001b')
+    await waitIdle()
+    app.write('\u0015')
+
     const skillsStart = committed.length
     app.write('/skills\r')
     const catalog = await app.waitFor(text => stripAnsi(text.slice(skillsStart)).includes('DSH skills (5)'))
@@ -407,6 +421,14 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
     assert.ok(seen.some(request => request.model === 'fake-model'
       && JSON.stringify(request.messages ?? []).includes('PROOF SKILL BODY')), 'the picker-selected DSH route loads the skill')
 
+    // DSH's own usage drives the meter: the fake provider reports a 4096-token
+    // prompt, so the footer anchors at exactly half of the 8k window instead of
+    // OMP's own transcript estimate of the bridge stream (2% just before).
+    await app.waitFor((text) => {
+      const tail = stripAnsi(text).slice(-800)
+      return tail.includes('50%') && tail.includes('8.2K')
+    })
+
     const unknownStart = loaded.length
     const beforeUnknown = seen.length
     app.write('/skills no-such-skill\r')
@@ -414,6 +436,33 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
     await waitIdle()
     assert.equal(seen.length, beforeUnknown, 'an unknown skill never reaches the model')
     assert.doesNotMatch(JSON.stringify(seen), /no-such-skill/u)
+
+    // `/skills search` narrows the catalog; it must never be read as a skill
+    // named "search", and a near miss must suggest the real name.
+    const searchStart = unknownStart
+    app.write('/skills search proof\r')
+    const searched = await app.waitFor(text => /DSH skills matching "proof" \(\d+\)/u.test(stripAnsi(text.slice(searchStart))))
+    assert.match(stripAnsi(searched.slice(searchStart)), /proof-skill/u)
+    app.write('\u001b')
+    await waitIdle()
+
+    const missStart = searched.length
+    app.write('/skills proof-skil\r')
+    const miss = await app.waitFor(text => stripAnsi(text.slice(missStart)).includes('Did you mean "proof-skill"'))
+    await waitIdle()
+    assert.equal(seen.length, beforeUnknown, 'a near miss suggests the real name instead of loading')
+
+    const usageStart = miss.length
+    app.write('/skills search\r')
+    const usage = await app.waitFor(text => stripAnsi(text.slice(usageStart)).includes('Usage: /skills search <query>'))
+
+    // omp's registry-only verbs are explained, never looked up as skill names
+    // and never forwarded to DSH.
+    const unsupportedStart = usage.length
+    app.write('/skills install proof\r')
+    await app.waitFor(text => stripAnsi(text.slice(unsupportedStart)).includes("needs omp's remote skill registry"))
+    await waitIdle()
+    assert.equal(seen.length, beforeUnknown, 'a registry-only verb does not reach the model')
 
     const exit = app.waitExit()
     app.write('\u0004')

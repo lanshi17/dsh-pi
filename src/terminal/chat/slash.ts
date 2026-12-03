@@ -320,6 +320,25 @@ export interface SkillCompletionSource {
   readonly description?: string
 }
 
+/** One `/skills` verb as completion sees it. */
+export interface SkillSubcommandSuggestion {
+  readonly name: string
+  readonly description: string
+  /** Text appended after the name; `search` needs a space so the query follows. */
+  readonly tail?: string
+}
+
+/**
+ * `/skills` verbs, mirroring omp's subcommand shape against the local registry.
+ *
+ * `install`/`update`/`learned`/`forget` are registry-only verbs and are absent:
+ * DSH has no remote skill registry, so only the two local verbs are offered.
+ */
+export const SKILL_SUBCOMMANDS: readonly SkillSubcommandSuggestion[] = [
+  { name: 'search', description: 'Search local skills by name, description or source', tail: ' ' },
+  { name: 'installed', description: 'List installed skills with their source' },
+]
+
 /**
  * Complete a skill name after `/pi skills `.
  *
@@ -328,12 +347,15 @@ export interface SkillCompletionSource {
  * @param valuePrefix - text prepended to the completed name; `/pi skills `
  *   needs `skills ` so the suggestion replaces its whole argument, while
  *   `/skills ` already owns that token.
+ * @param subcommands - verbs offered alongside skill names (see
+ *   {@link SKILL_SUBCOMMANDS}); omitted by callers that only complete names.
  * @returns suggestions replacing the argument with the completed name.
  */
 export function skillArgumentCompletions(
   skills: readonly SkillCompletionSource[],
   argumentPrefix: string,
   valuePrefix = 'skills ',
+  subcommands: readonly SkillSubcommandSuggestion[] = [],
 ): ArgumentSuggestion[] {
   // Once the name is followed by anything, the user is no longer choosing one.
   const trimmed = argumentPrefix.trim()
@@ -341,6 +363,14 @@ export function skillArgumentCompletions(
   const needle = trimmed.toLowerCase()
   const seen = new Set<string>()
   const items: ArgumentSuggestion[] = []
+  for (const subcommand of subcommands) {
+    if (needle !== '' && !subcommand.name.startsWith(needle)) continue
+    items.push({
+      value: `${valuePrefix}${subcommand.name}${subcommand.tail ?? ''}`,
+      label: subcommand.name,
+      description: subcommand.description,
+    })
+  }
   for (const skill of skills) {
     const name = skill.name.replace(/^skill:/u, '')
     if (name === '' || seen.has(name)) continue
@@ -397,12 +427,13 @@ export function helpEntry(command: HelpCommand): HelpEntry {
 /**
  * Group commands into the sections `/help` renders.
  *
- * `quit` stays invocable but is hidden because `/exit` is the documented name;
- * `/skill:<name>` is added when the session has a skill registry because the
- * terminal intercepts that prefix before the host command registry sees it.
+ * `quit` stays invocable but is hidden because `/exit` is the documented name.
+ * Concrete `/skill:<name>` rows come from the discovered catalog; the generic
+ * `/skill:<name>` placeholder is only added when discovery supplied none, so
+ * the section never advertises both a list of skills and an empty pattern.
  *
  * @param commands - effective command descriptors.
- * @param options - whether the skill invocation row applies.
+ * @param options - whether the skill registry is mounted.
  * @returns sections in display order; empty sections are omitted.
  */
 export function groupCommands(
@@ -417,10 +448,9 @@ export function groupCommands(
     entries.push(helpEntry(command))
     buckets.set(title, entries)
   }
-  if (options.skills !== false) {
-    const entries = buckets.get('Skills') ?? []
-    entries.push(helpEntry(SKILL_COMMAND))
-    buckets.set('Skills', entries)
+  const skillEntries = buckets.get('Skills')
+  if (options.skills !== false && skillEntries === undefined) {
+    buckets.set('Skills', [helpEntry(SKILL_COMMAND)])
   }
   const sections: HelpSection[] = []
   for (const title of SECTION_ORDER) {

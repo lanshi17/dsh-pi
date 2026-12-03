@@ -10,6 +10,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   piped input, redirected output and `--mode json` use native DSH headless.
   JSON consumers receive DSH events, not OMP events. `dsh-pi headless --help`
   lists native options; `dsh-pi legacy` opens the previous terminal.
+- `/providers` now points at `/model` to change the route instead of telling
+  you to edit the profile and restart; the picker already persists the DSH
+  selection through `agentDefaultModel`. Credentials still live in
+  `dsh web → Models` or the profile.
 
 ### Fixed
 
@@ -23,6 +27,42 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- The OMP terminal opens under the dsh-pi brand instead of OMP's hidden
+  welcome card: oh-my-pi's 12×5 block mark on its pink→violet→cyan gradient,
+  a two-line **DeepSeek Harness** wordmark and the dsh-pi version, centered
+  above the editor. The first prompt, or a guide command like `/help`,
+  replaces it with the existing hint; missing-credential setup instructions
+  render under the same mark. OMP's own `omp` card stays disabled.
+- The OMP context meter now uses the exact window of the active DSH route
+  instead of the 128k placeholder the bridge provider was registered with.
+  The ready and `model-selected` packets carry the adapter-resolved
+  `contextWindow`/`maxTokens`, and the extension patches the live bridge model
+  before repainting, so a 1M route shows `1M` and an 8k route shows `8.2K`.
+  The registration-time fallback is DSH's own 1M/128k default.
+- The OMP context meter, token counters and session totals now use DSH's
+  provider usage instead of the zeroes the bridge reported. Each `done` packet
+  carries the turn's summed billable buckets (input, output, cache read/write)
+  and the prompt of its newest step as `contextTokens`, so the footer anchors
+  on what DSH actually sent and a tool-using turn still prices every step. A
+  turn whose adapter reports no usage keeps OMP's own estimate rather than
+  showing fabricated zeroes.
+- Every user-invocable skill is now its own slash command, `skill:<name>`, in
+  both frontends. The OMP `/` menu lists them next to the built-in commands
+  (`/skill:proof-skill …`) and `/skill:<name> [instructions]` loads one
+  directly; the in-tree terminal already completed them and now also lists
+  each one under `/help` → Skills instead of only the generic
+  `/skill:<name>` pattern. A partially failed discovery no longer suppresses
+  the whole list in the terminal editor.
+- `/skills` takes omp's subcommand shape in both frontends: `/skills search
+  <query>` narrows the discovered catalog (every term must occur in the name,
+  description or source) and `/skills installed` is the plain listing. Both
+  resolve locally — `search` used to be read as a skill name, so `/skills
+  search foo` failed with `Unknown skill "search"`. omp's `install`, `update`,
+  `learned` and `forget` report that DSH resolves skills from local roots only,
+  instead of being looked up as skill names.
+- An unknown skill name now suggests near matches (`Did you mean
+  "proof-skill"?`) and points at `/skills search` instead of only saying the
+  name was not found.
 - `/new` in the OMP frontend: the extension writes a `new` handoff request and
   shuts the frontend down, and `bin/dsh-pi` relaunches it on a fresh DSH
   session in the same workspace (bounded to five restarts). The previous

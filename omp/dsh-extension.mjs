@@ -1,20 +1,31 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
+import { turnUsage } from './dsh-usage.mjs';
+import { welcomeLines } from './dsh-welcome.mjs';
 
 const PROVIDER = 'dsh-bridge';
 const MODEL = 'agent';
 const TOOL_WIDGET = 'dsh-bridge-tool';
 const GUIDE_WIDGET = 'dsh-bridge-guide';
+/** dsh-pi's own version, for the startup brand; empty when the package is unreadable. */
+const VERSION = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    return typeof pkg.version === 'string' ? pkg.version : '';
+  } catch {
+    return '';
+  }
+})();
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
 const frontendCommands = new Map([
   ['help', 'Show what you can do in dsh-pi'],
   ['new', 'Start a new DSH conversation in this workspace'],
   ['dsh', 'Browse DSH commands or run a namespaced command'],
   ['model', 'Choose the DSH model for this session'],
-  ['skills', 'List and load skills from the DSH skill registry'],
+  ['skills', 'List or search DSH skills; /skills <name> loads one'],
   ['providers', 'Check the DSH model and credential status'],
   ['login', 'See how to configure DSH credentials'],
   ['dsh-session', 'Find the DSH session ID and recent resumed history'],
@@ -32,6 +43,10 @@ const frontendAliases = new Map([
 // Hidden aliases resolve when typed by hand and never appear in completion, so
 // typing `/model` cannot offer both `/model` and `/models`.
 const hiddenAliases = new Set(['models']);
+// omp's `/skills` verbs that need its remote registry (skills.omp.sh) or its
+// managed learned-skill store; DSH resolves skills from local roots only, so
+// these are reported instead of being looked up as skill names.
+const unsupportedSkillVerbs = new Set(['install', 'update', 'learned', 'forget']);
 const sessionCommands = new Set(['fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
 const providerCommand = /^\/(?:dsh\s+\/?)?providers?\s*$/i;
 const startHint = 'Type a message to chat, or type / to see commands.';
@@ -41,16 +56,16 @@ const helpLines = [
   dshHelp,
   '/new starts a fresh DSH conversation in this workspace.',
   '/model chooses the DSH route for this session.',
-  '/skills lists DSH skills and loads one; /providers checks credentials.',
+  '/skills lists DSH skills, /skills search <query> narrows them, /skills <name> loads one; /skill:<name> loads one directly; /providers checks credentials.',
   '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
   '/hotkeys shows keyboard shortcuts; /quit exits.',
 ];
 
-function commandCompletion(prefix, commands, dshOnly = false) {
+function commandCompletion(prefix, commands, dshOnly = false, skills = []) {
   const query = prefix.trimStart().replace(/^\//, '').toLowerCase();
   const items = [];
   const add = (name, description) => {
-    if (!name.startsWith(query)) return;
+    if (!name.toLowerCase().startsWith(query)) return;
     const value = dshOnly ? `/${name}` : name;
     const item = { value, label: `/${name}`, description };
     if (name === query) items.unshift(item);
@@ -58,6 +73,9 @@ function commandCompletion(prefix, commands, dshOnly = false) {
   };
   if (!dshOnly) {
     for (const [name, description] of frontendCommands) add(name, description);
+    // Skills join the same menu as first-class commands, prefixed `skill:` so
+    // a skill named `model` cannot shadow the route picker.
+    for (const skill of skills) add(`skill:${skill.name}`, skill.description ? `${skill.source} · ${skill.description}` : skill.source);
     if (query) {
       for (const [name, target] of frontendAliases) {
         if (!hiddenAliases.has(name)) add(name, frontendCommands.get(target));
@@ -70,23 +88,26 @@ function commandCompletion(prefix, commands, dshOnly = false) {
   return items.length ? { items, prefix } : null;
 }
 
-function dshAutocomplete(base, getCommands, waitForCommands) {
+function dshAutocomplete(base, getCommands, waitForCommands, getSkills) {
   // Leave mentions and paths to the original provider outside command-name tokens.
-  const isCommand = /^\s*\/[\w-]*$/;
+  const isCommand = /^\s*\/[\w:.-]*$/;
   const methods = new Map([
     ['trySyncSlashCompletion', before => {
       const commands = getCommands();
-      return commands && isCommand.test(before) ? commandCompletion(before, commands) : null;
+      return commands && isCommand.test(before)
+        ? commandCompletion(before, commands, false, getSkills?.() ?? [])
+        : null;
     }],
     ['getSuggestions', async (lines, row, col, signal, onPartial) => {
       const before = (lines[row] ?? '').slice(0, col);
       if (lines.every((line, index) => index >= row || !line.trim())) {
         if (isCommand.test(before)) {
           const commands = getCommands();
-          if (commands) return commandCompletion(before, commands);
-          const local = commandCompletion(before, []);
+          const skills = getSkills?.() ?? [];
+          if (commands) return commandCompletion(before, commands, false, skills);
+          const local = commandCompletion(before, [], false, skills);
           if (local) onPartial?.(local);
-          return commandCompletion(before, await waitForCommands(signal));
+          return commandCompletion(before, await waitForCommands(signal), false, skills);
         }
         const host = /^\s*\/dsh[ \t]+(\/?[\w-]*)$/i.exec(before);
         if (host) return commandCompletion(host[1], getCommands() ?? await waitForCommands(signal), true);
@@ -110,7 +131,7 @@ function providerLines({ model, providers, auth }) {
   const lines = [`Current DSH model: ${model ?? 'not selected'}`];
   if (auth) lines.push(auth.configured ? 'API key: configured at launch.' : `API key at launch: missing ${auth.reference}. Use /login for setup.`);
   lines.push(`Registered providers: ${providers?.join(', ') || 'none'}`,
-    'Change the model in dsh web → Models or in the DSH profile, then restart dsh-pi.');
+    'Switch the route with /model; credentials stay in dsh web → Models or the DSH profile.');
   return lines;
 }
 
@@ -241,6 +262,12 @@ async function streamDsh(stream, model, transport, transportError, admission, op
           }
         },
       });
+      // DSH bills the calls, so its usage replaces the zeroes OMP would show.
+      // Applied before the reason checks: a cancelled or dialog-failed turn
+      // still billed the steps it ran, and OMP adds any message usage to its
+      // session totals (an aborted message is only excluded from the meter).
+      const usage = turnUsage(completion.usage, message.usage.cost);
+      if (usage !== undefined) message.usage = usage;
       cancelled = completion.reason === 'cancelled';
       if (cancelled) throw new Error('DSH request cancelled');
       if (dialogFailure) throw dialogFailure;
@@ -265,6 +292,10 @@ export default function dshExtension(pi) {
   let transportError;
   let admission;
   let readyInfo;
+  // Discovered skills as `skill:<name>` command entries. Filled after the
+  // bridge answers its ready packet and refreshed by `/skills`; completion
+  // reads it synchronously on every keystroke.
+  let skillCatalog = [];
   let showStartupGuide = true;
   const setGuide = (ui, lines) => {
     showStartupGuide = false;
@@ -285,9 +316,40 @@ export default function dshExtension(pi) {
       entry.reasoningEfforts?.length ? 'reasoning' : undefined,
     ].filter(Boolean).join(' · '),
   });
+  /**
+   * Replace the placeholder window the bridge model is registered with by the
+   * exact capacity the DSH route resolves to.
+   *
+   * OMP reads the session model's `contextWindow` every paint to draw the
+   * context meter and to size compaction, so patching the live object is what
+   * makes the footer report 1M (or whatever the route really serves) instead
+   * of the registration-time 128k. Non-bridge routes and frozen metadata are
+   * left alone.
+   */
+  const applyRouteCapacity = (ctx, packet) => {
+    const model = ctx.model;
+    if (!isBridge(model) || packet === undefined) return;
+    try {
+      let changed = false;
+      if (typeof packet.contextWindow === 'number' && packet.contextWindow > 0
+        && model.contextWindow !== packet.contextWindow) {
+        model.contextWindow = packet.contextWindow;
+        changed = true;
+      }
+      if (typeof packet.maxTokens === 'number' && packet.maxTokens > 0
+        && model.maxTokens !== packet.maxTokens) {
+        model.maxTokens = packet.maxTokens;
+        changed = true;
+      }
+      if (changed && ctx.hasUI) ctx.ui.setStatus(PROVIDER, readyInfo?.model ? `DSH: ${readyInfo.model}` : 'DSH');
+    } catch {
+      // A frozen model keeps the registered placeholder; the route still runs.
+    }
+  };
   const applySelection = (ctx, packet) => {
     const label = modelOptionLabel(packet.selection);
     if (readyInfo) readyInfo.model = label;
+    applyRouteCapacity(ctx, packet);
     if (ctx.hasUI) ctx.ui.setStatus(PROVIDER, `DSH: ${label}`);
     const effort = packet.reasoningEffortName === undefined ? '' : ` · reasoning ${packet.reasoningEffortName}`;
     ctx.ui.notify(`DSH model: ${label} (${packet.name})${effort}.${packet.warning === undefined ? '' : ` ${packet.warning}`}`,
@@ -385,26 +447,50 @@ export default function dshExtension(pi) {
     if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
     await transport.ready();
     const argument = raw.trim();
-    if (argument !== '') {
-      const space = argument.indexOf(' ');
-      const name = space === -1 ? argument : argument.slice(0, space);
-      const instructions = space === -1 ? '' : argument.slice(space + 1).trim();
-      await sendSkillPrompt(ctx, name, instructions);
+    const space = argument.indexOf(' ');
+    const first = space === -1 ? argument : argument.slice(0, space);
+    const rest = space === -1 ? '' : argument.slice(space + 1).trim();
+    // omp's `/skills` verbs, backed by the local DSH registry: `search` narrows
+    // the catalog, `installed` is the plain picker. Every other first token is a
+    // skill name, which is what `/skills <name> [instructions]` has always meant.
+    const verb = first.toLowerCase();
+    if (unsupportedSkillVerbs.has(verb)) {
+      ctx.ui.notify(`/skills ${verb} needs omp's remote skill registry; dsh-pi resolves skills locally. Use /skills, /skills search <query> or /skills <name>.`, 'warning');
       return;
     }
+    if (argument !== '' && verb !== 'search' && verb !== 'installed') {
+      await sendSkillPrompt(ctx, first, rest);
+      return;
+    }
+    if (verb === 'search' && rest === '') {
+      ctx.ui.notify('Usage: /skills search <query>', 'warning');
+      return;
+    }
+    const query = verb === 'search' ? rest : undefined;
     const listing = await transport.skills();
+    skillCatalog = listing.skills;
     if (listing.skills.length === 0) {
       ctx.ui.notify('No user-invocable skills are discoverable for this workspace and profile. DSH searched .dsh/skills, .agents/skills, ~/.dsh/skills, ~/.agents/skills and the dsh-pi bundle.', 'warning');
       return;
     }
-    const incomplete = listing.complete ? '' : ' (discovery incomplete; showing what is available)';
-    if (!ctx.hasUI) {
-      ctx.ui.notify([`DSH skills (${String(listing.skills.length)})${incomplete}:`,
-        ...listing.skills.map(skill => `  ${skill.name} — ${skill.source} · ${skill.description}`)].join('\n'));
+    const terms = query === undefined ? [] : query.toLowerCase().split(/\s+/u).filter(term => term !== '');
+    const rows = terms.length === 0 ? listing.skills : listing.skills.filter((skill) => {
+      const haystack = `${skill.name}\n${skill.description}\n${skill.source}`.toLowerCase();
+      return terms.every(term => haystack.includes(term));
+    });
+    if (rows.length === 0) {
+      ctx.ui.notify(`No skills match "${query}". Run /skills to list the catalog.`, 'warning');
       return;
     }
-    const chosen = await ctx.ui.select(`DSH skills (${String(listing.skills.length)})${incomplete} — select one to load`,
-      listing.skills.map(skill => ({ label: skill.name, description: `${skill.source} · ${skill.description}` })));
+    const incomplete = listing.complete ? '' : ' (discovery incomplete; showing what is available)';
+    const title = query === undefined ? `DSH skills (${String(rows.length)})` : `DSH skills matching "${query}" (${String(rows.length)})`;
+    if (!ctx.hasUI) {
+      ctx.ui.notify([`${title}${incomplete}:`,
+        ...rows.map(skill => `  ${skill.name} — ${skill.source} · ${skill.description}`)].join('\n'));
+      return;
+    }
+    const chosen = await ctx.ui.select(`${title}${incomplete} — select one to load`,
+      rows.map(skill => ({ label: skill.name, description: `${skill.source} · ${skill.description}` })));
     if (chosen === undefined) return;
     await sendSkillPrompt(ctx, chosen, '');
   };
@@ -417,7 +503,10 @@ export default function dshExtension(pi) {
     models: [{
       id: MODEL, name: 'DSH agent', reasoning: false, input: ['text', 'image'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      contextWindow: 128_000, maxTokens: 16_000,
+      // DSH's own fallback when a route names neither: a 1M window and 128k
+      // output. The exact route values replace these as soon as the bridge is
+      // ready, so the meter never stays at an artificial 128k window.
+      contextWindow: 1_000_000, maxTokens: 128_000,
     }],
     streamSimple(model, context, options) {
       const stream = new AssistantMessageEventStream();
@@ -441,12 +530,33 @@ export default function dshExtension(pi) {
     if (ctx.hasUI) {
       ctx.ui.addAutocompleteProvider(base => dshAutocomplete(base,
         () => readyInfo?.commands,
-        async signal => (await transport.ready(signal).catch(() => undefined))?.commands ?? []));
+        async signal => (await transport.ready(signal).catch(() => undefined))?.commands ?? [],
+        () => skillCatalog));
       ctx.ui.setStatus(PROVIDER, 'DSH: connecting');
       void transport.ready().then(ready => {
         readyInfo = ready;
+        applyRouteCapacity(ctx, ready);
+        // Skills are async and optional: an unavailable registry leaves the
+        // rest of the command menu intact, and `/skills` retries on demand.
+        void transport.skills().then((listing) => { skillCatalog = listing.skills; }, () => {});
         ctx.ui.setStatus(PROVIDER, ready.model ? `DSH: ${ready.model}` : 'DSH');
-        if (showStartupGuide) ctx.ui.setWidget(GUIDE_WIDGET, ready.auth?.configured === false ? loginLines(ready) : [startHint]);
+        if (showStartupGuide) {
+          // oh-my-pi's own welcome card is disabled in frontend.yml, so the
+          // frontend draws the same lockup with DSH's full name. The first
+          // prompt, or a guide command, replaces it through `setGuide`.
+          const details = ready.auth?.configured === false ? loginLines(ready) : undefined;
+          const hint = details === undefined ? startHint : undefined;
+          ctx.ui.setWidget(GUIDE_WIDGET, (_ui, theme) => ({
+            // The live theme knows the terminal's real depth; 16-color
+            // terminals get the same 256-color ramp oh-my-pi's mark uses.
+            render: width => welcomeLines(width, {
+              version: VERSION,
+              depth: theme.depth === 'truecolor' ? 'truecolor' : 'ansi256',
+              hint,
+              details,
+            }),
+          }));
+        }
       }, error => {
         ctx.ui.setStatus(PROVIDER, 'DSH: unavailable');
         ctx.ui.notify(describeError(error), 'error');
@@ -523,6 +633,17 @@ export default function dshExtension(pi) {
     if (skillsCommand !== null) {
       try {
         await runSkillsCommand(ctx, skillsCommand[1] ?? '');
+      } catch (error) {
+        ctx.ui.notify(describeError(error), 'error');
+      }
+      return { handled: true };
+    }
+    // `/skill:<name> [instructions]` is the direct form of the entries the
+    // completion menu offers, so selecting one and pressing Enter loads it.
+    const skillSlash = /^\/skill:([^\s:]+)(?:\s+([\s\S]*))?$/i.exec(text);
+    if (skillSlash !== null) {
+      try {
+        await sendSkillPrompt(ctx, skillSlash[1], (skillSlash[2] ?? '').trim());
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
       }
