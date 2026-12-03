@@ -607,44 +607,45 @@ export default function dshExtension(pi) {
    * underneath it.
    */
   const runResumeCommand = async (ctx, raw) => {
-    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
-    await transport.ready();
-    const argument = raw.trim();
-    const listing = await transport.sessions();
-    if (listing.sessions.length === 0) {
-      ctx.ui.notify('No persisted DSH sessions yet; a finished conversation appears here.', 'warning');
-      return;
-    }
-    // The attached session is where the user already is, so it is not offered;
-    // `/resume <its id>` still resolves and says so.
-    const others = listing.sessions.filter(session => session.id !== readyInfo?.sessionId);
-    if (argument !== '') {
-      const match = matchSession(argument, listing.sessions, { currentId: readyInfo?.sessionId });
-      if (match.error !== undefined) {
-        ctx.ui.notify(match.error, 'warning');
-        return;
-      }
-      resumeInto(ctx, match.session);
-      return;
-    }
-    if (others.length === 0) {
-      ctx.ui.notify('This is the only persisted DSH session; /new starts another and dsh-pi --resume reopens saved ones.', 'warning');
-      return;
-    }
-    if (!ctx.hasUI) {
-      ctx.ui.notify([`DSH sessions — newest activity first:`,
-        ...sessionOptions(others, {}).map(option => `  ${option.label}`),
-        'Run /resume <id> from an interactive dsh-pi to reopen one.'].join('\n'));
-      return;
-    }
+    // One in flight at a time: the flag is set before the listing request so a
+    // second `/resume` cannot race it into the transport's single-request slot.
     if (resumePickerOpen) {
       ctx.ui.notify('The resume list is already open.', 'warning');
       return;
     }
     resumePickerOpen = true;
-    let chosen;
     try {
-      chosen = await ctx.ui.custom((view, _theme, _keybindings, finish) => createResumePicker({
+      if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
+      await transport.ready();
+      const argument = raw.trim();
+      const listing = await transport.sessions();
+      if (listing.sessions.length === 0) {
+        ctx.ui.notify('No persisted DSH sessions yet; a finished conversation appears here.', 'warning');
+        return;
+      }
+      // The attached session is where the user already is, so it is not offered;
+      // `/resume <its id>` still resolves and says so.
+      const others = listing.sessions.filter(session => session.id !== readyInfo?.sessionId);
+      if (argument !== '') {
+        const match = matchSession(argument, listing.sessions, { currentId: readyInfo?.sessionId });
+        if (match.error !== undefined) {
+          ctx.ui.notify(match.error, 'warning');
+          return;
+        }
+        resumeInto(ctx, match.session);
+        return;
+      }
+      if (others.length === 0) {
+        ctx.ui.notify('This is the only persisted DSH session; /new starts another and dsh-pi --resume reopens saved ones.', 'warning');
+        return;
+      }
+      if (!ctx.hasUI) {
+        ctx.ui.notify([`DSH sessions — newest activity first:`,
+          ...sessionOptions(others, {}).map(option => `  ${option.label}`),
+          'Run /resume <id> from an interactive dsh-pi to reopen one.'].join('\n'));
+        return;
+      }
+      const chosen = await ctx.ui.custom((view, _theme, _keybindings, finish) => createResumePicker({
         sessions: others,
         workspace: process.cwd(),
         pinned: readPins(),
@@ -655,13 +656,12 @@ export default function dshExtension(pi) {
         requestRender: () => view.requestRender(),
         style: PICKER_STYLE,
       }), { overlay: true });
+      if (chosen !== undefined) resumeInto(ctx, chosen);
     } catch (error) {
       ctx.ui.notify(describeError(error), 'error');
-      return;
     } finally {
       resumePickerOpen = false;
     }
-    if (chosen !== undefined) resumeInto(ctx, chosen);
   };
   /**
    * Everything `/resume` does, detached from the input handler so the listing

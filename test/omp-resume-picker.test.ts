@@ -144,7 +144,10 @@ test('rows are clipped to the width they are rendered at', () => {
     assert.ok(line.length <= 40, `row longer than the view: ${JSON.stringify(line)}`)
   }
   assert.equal(visibleWidth('\u001b[2mx\u001b[0m'), 1)
+  assert.equal(visibleWidth('中文'), 4, 'CJK cells occupy two columns')
   assert.equal(clip('abcdef', 4), 'abc…')
+  assert.equal(clip('中文标题', 5), '中文…')
+  assert.equal(visibleWidth(clip('中文标题中文标题', 9)), 9)
 })
 
 test('key decoding covers classic and kitty forms', () => {

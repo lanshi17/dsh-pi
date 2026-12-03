@@ -22,20 +22,36 @@ const PREVIEW_CACHE_LIMIT = 32;
 const BRACKETED_PASTE_START = '\x1b[200~';
 const BRACKETED_PASTE_END = '\x1b[201~';
 
+/** A CJK/fullwidth/emoji cell occupies two terminal columns. */
+const WIDE = /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|[\u{1f300}-\u{1faff}]/u;
+
+const SGR = /\x1b\[[0-9;]*m/gu;
+
+function charWidth(char) {
+  return WIDE.test(char) ? 2 : 1;
+}
+
 /** Strip SGR sequences so a styled row can be measured and clipped. */
 export function visibleWidth(text) {
-  return text.replace(/\x1b\[[0-9;]*m/gu, '').length;
+  let width = 0;
+  for (const char of text.replace(SGR, '')) width += charWidth(char);
+  return width;
 }
 
 /** Clip a row to `width` cells, adding an ellipsis when it had to cut. */
 export function clip(text, width) {
   if (width <= 0) return '';
-  if (visibleWidth(text) <= width) return text;
-  // Cutting a styled row mid-sequence would leak the style; plain rows are the
-  // only ones long enough to need this, so measure the raw text without SGR.
-  const plain = text.replace(/\x1b\[[0-9;]*m/gu, '');
-  const cut = plain.slice(0, Math.max(0, width - 1));
-  return `${cut}…`;
+  const plain = text.replace(SGR, '');
+  if (visibleWidth(plain) <= width) return text;
+  let used = 0;
+  let out = '';
+  for (const char of plain) {
+    const cells = charWidth(char);
+    if (used + cells > width - 1) break;
+    out += char;
+    used += cells;
+  }
+  return `${out}…`;
 }
 
 /**
