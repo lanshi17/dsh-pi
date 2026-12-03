@@ -38,9 +38,9 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   The ready and `model-selected` packets carry the adapter-resolved
   `contextWindow`/`maxTokens`, and the extension patches the live bridge model
   before repainting, so a 1M route shows `1M` and an 8k route shows `8.2K`.
-  A route resolves before the first paint; until the ready packet arrives the
-  bridge model keeps a conservative 128k/16k registration placeholder rather
-  than claiming a window the meter could not justify.
+  Until the ready packet arrives, the bridge model keeps a conservative
+  128k/16k registration placeholder rather than claiming a window the meter
+  could not justify.
 - The OMP context meter, token counters and session totals now use DSH's
   provider usage instead of the zeroes the bridge reported. Each `done` packet
   carries the turn's summed billable buckets (input, output, cache read/write)

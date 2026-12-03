@@ -340,6 +340,23 @@ export const SKILL_SUBCOMMANDS: readonly SkillSubcommandSuggestion[] = [
 ]
 
 /**
+ * Complete the argument of the host `/pi skills` command. That command looks
+ * a skill up by exact name, so it gets names only: the `/skills` verbs belong
+ * to the terminal command. Keeping the call here makes the verb list
+ * unreachable from the host call site.
+ *
+ * @param skills - invocable skills from the live catalog.
+ * @param argumentPrefix - text after `skills `.
+ * @returns suggestions replacing the whole argument; empty when nothing matches.
+ */
+export function piSkillsArgumentCompletions(
+  skills: readonly SkillCompletionSource[],
+  argumentPrefix: string,
+): ArgumentSuggestion[] {
+  return skillArgumentCompletions(skills, argumentPrefix, 'skills ')
+}
+
+/**
  * Complete a skill name after `/pi skills `.
  *
  * @param skills - invocable skills from the live catalog.
