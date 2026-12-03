@@ -69,8 +69,14 @@ DSH route picker (arrow keys move the highlight, Enter commits it) and
 `/model [provider/]model` selects a route directly; both switch the route the
 next model request uses. `/providers` checks the active route, registered
 providers and whether the DeepSeek API key was configured at launch. None of
-them calls a model. Every user-invocable skill is also a command of its own:
-type `/` (or `/skill`) and the menu lists `skill:<name>` entries alongside the
+them calls a model. `/resume` opens a pi-style picker over the persisted DSH
+sessions: newest activity first, pinned rows `★`-marked and leading, a search
+box, Tab for all workspaces, `⌃P` for a preview of the highlighted session's
+last messages, Enter to reopen and Escape to clear the search or close. The
+chosen session reopens through the launcher with its recent conversation
+replayed as read-only rows above the prompt; `/resume <id-or-title>` skips the
+picker, and `/new` starts fresh in the same workspace. Every user-invocable
+skill is also a command of its own: type `/` (or `/skill`) and the menu lists `skill:<name>` entries alongside the
 built-in commands in both frontends, `/help` lists them under Skills, and
 `/skill:<name> [instructions]` loads one directly. `/skills` lists the same
 catalog by name, source and
@@ -108,10 +114,17 @@ is equivalent to `/login` for the DSH credential instructions. Use DSH profile
 configuration for providers, credentials and permissions; `/model` can only
 switch between the routes that profile advertises. OMP keeps no second
 conversation of its own: `/new` asks the launcher to restart the frontend on a
-fresh DSH session in the same workspace, so the previous conversation stays
-resumable. Without the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again
-for a fresh session, or pass `--resume` with the DSH ID to reopen it in its
-saved workspace; `/dsh-session` shows recent history on a resumed session. Running `dsh --profile dsh-pi` still uses the legacy row.
+fresh DSH session in the same workspace, and `/resume` opens the pi-style
+picker over the persisted DSH sessions (newest first, pins first, `/`-style
+typing to search, Tab for all workspaces, `⌃P` to preview, Enter to reopen,
+Escape to clear or close), after which the launcher restarts the frontend in
+that session's workspace; `/resume <id-or-title>` reopens one without the
+picker. The resumed transcript replays the
+recent conversation above the prompt as read-only rows — DSH already holds that
+history, so the model is not asked twice. Without
+the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again for a fresh session, or pass
+`--resume` with the DSH ID; `/dsh-session` shows the attached ID and recent
+history. Running `dsh --profile dsh-pi` still uses the legacy row.
 Tool status, approval prompts and questions come from DSH. Text and reasoning are
 shown when DSH commits a model step, so discarded attempts never appear as
 part of the answer.
@@ -389,8 +402,13 @@ test/                  node:test suites (test/pty.test.ts and test/app-boot.test
 `dsh-pi` 只在交互终端使用原版 OMP。模型、工具、权限和会话由 DSH 管理。
 `dsh-pi -p '问题'`、管道输入和 `dsh-pi --mode json '问题'` 均直接使用原生 DSH
 `headless` profile，无需 OMP；JSON 输出遵循 DSH 格式。`dsh-pi headless --help`
-查看原生参数。交互界面中用 `/dsh-session` 查看会话 ID，用 `dsh-pi --resume <id>`
-继续会话。以下界面和命令适用于 `dsh-pi legacy`。
+查看原生参数。交互界面中 `/resume` 打开 pi 风格的选择器：按最近活动排序，置顶会话带
+`★`，可直接输入搜索，Tab 切到全部工作区，`⌃P` 预览该会话最后几条消息，回车重开，Esc
+清空搜索/关闭；选中的会话由 launcher 在它的工作区重启前端，并把最近的对话以只读行重放
+回屏幕。`/resume <id 或标题>` 跳过选择器直接指定
+（DSH 已持有这段历史，不会重复送给模型），`/resume <id 或标题>` 可直接指定；
+`/dsh-session` 查看当前会话 ID 与最近的对话，`dsh-pi --resume <id>` 在 shell 里继续。
+以下界面和命令适用于 `dsh-pi legacy`。
 
 编辑器里 Tab 会补全命令名、`/pi`/`/details`/`/goal`/`/plan` 等命令的参数、
 `@file` 和 `/skill:` 名称；`/help` 按来源分组列出命令，`/help <command>`

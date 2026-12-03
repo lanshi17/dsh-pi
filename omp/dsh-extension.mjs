@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
+import { createResumePicker } from './dsh-resume-picker.mjs';
+import { historyCard, historyReplay, matchSession, sessionOptions, workspaceLabel } from './dsh-sessions.mjs';
 import { turnUsage } from './dsh-usage.mjs';
 import { welcomeLines } from './dsh-welcome.mjs';
 
@@ -20,9 +23,21 @@ const VERSION = (() => {
   }
 })();
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
+/** The picker's text styling; OMP draws extension rows as given, so it is raw ANSI. */
+const PICKER_STYLE = {
+  dim: text => `\x1b[2m${text}\x1b[0m`,
+  accent: text => `\x1b[36m${text}\x1b[0m`,
+  selected: text => `\x1b[1;36m${text}\x1b[0m`,
+  warning: text => `\x1b[33m${text}\x1b[0m`,
+  error: text => `\x1b[31m${text}\x1b[0m`,
+};
+/** Pins shared with the in-tree terminal (`/pin` there, `⌥P` here). */
+const PINS_FILE = join(homedir(), '.dsh-pi', 'pins.json');
+const MAX_PINS = 200;
 const frontendCommands = new Map([
   ['help', 'Show what you can do in dsh-pi'],
   ['new', 'Start a new DSH conversation in this workspace'],
+  ['resume', 'Reopen a persisted DSH session'],
   ['dsh', 'Browse DSH commands or run a namespaced command'],
   ['model', 'Choose the DSH model for this session'],
   ['skills', 'List or search DSH skills; /skills <name> loads one'],
@@ -47,7 +62,7 @@ const hiddenAliases = new Set(['models']);
 // managed learned-skill store; DSH resolves skills from local roots only, so
 // these are reported instead of being looked up as skill names.
 const unsupportedSkillVerbs = new Set(['install', 'update', 'learned', 'forget']);
-const sessionCommands = new Set(['fresh', 'restart', 'resume', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
+const sessionCommands = new Set(['fresh', 'restart', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
 const providerCommand = /^\/(?:dsh\s+\/?)?providers?\s*$/i;
 const startHint = 'Type a message to chat, or type / to see commands.';
 const dshHelp = 'Type / to browse and run commands directly (e.g. /pi status). /dsh / is also available for DSH-only commands.';
@@ -55,6 +70,7 @@ const helpLines = [
   startHint,
   dshHelp,
   '/new starts a fresh DSH conversation in this workspace.',
+  '/resume opens the pi-style session picker (search, scopes, preview); /resume <id|title> selects directly.',
   '/model chooses the DSH route for this session.',
   '/skills lists DSH skills, /skills search <query> narrows them, /skills <name> loads one; /skill:<name> loads one directly; /providers checks credentials.',
   '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
@@ -297,6 +313,8 @@ export default function dshExtension(pi) {
   // reads it synchronously on every keystroke.
   let skillCatalog = [];
   let showStartupGuide = true;
+  /** Whether the OMP selector is on screen, so a second `/resume` cannot stack one. */
+  let resumePickerOpen = false;
   const setGuide = (ui, lines) => {
     showStartupGuide = false;
     ui.setWidget(GUIDE_WIDGET, lines);
@@ -494,6 +512,166 @@ export default function dshExtension(pi) {
     if (chosen === undefined) return;
     await sendSkillPrompt(ctx, chosen, '');
   };
+  /**
+   * Draw the history a resumed session already holds above the prompt.
+   *
+   * OMP keeps no conversation of its own here, so a resumed frontend starts on
+   * an empty transcript while DSH continues with the full log. Replaying the
+   * bounded tail as read-only custom messages restores what the user saw
+   * without sending it to the model a second time.
+   */
+  const replayHistory = (history, sessionId) => {
+    if (!Array.isArray(history) || history.length === 0) return;
+    if (typeof pi.sendMessage !== 'function') return;
+    const replay = historyReplay(history);
+    if (replay.messages.length === 0) return;
+    try {
+      pi.sendMessage(historyCard(sessionId, replay.messages, { omitted: replay.omitted }), { triggerTurn: false });
+    } catch {
+      // An OMP build without display-only custom messages keeps `/dsh-session`
+      // as the way to read the earlier conversation.
+    }
+  };
+  /**
+   * Reopen one persisted session: hand its id to the launcher.
+   *
+   * OMP cannot replace its own process, so the choice is written to the
+   * handoff file and this process exits; `bin/dsh-pi` re-execs the frontend in
+   * the session's workspace with `DSH_RESUME_SESSION` set, and the bridge's
+   * next `ready` packet replays the history.
+   */
+  const resumeInto = (ctx, target) => {
+    if (target.id === readyInfo?.sessionId) {
+      ctx.ui.notify('That session is already attached to this dsh-pi.', 'warning');
+      return;
+    }
+    const file = (process.env.DSH_PI_HANDOFF_FILE ?? '').trim();
+    if (file === '') {
+      ctx.ui.notify(`Resume from the shell: dsh-pi --resume ${target.id}`, 'warning');
+      return;
+    }
+    if (ctx.session?.isStreaming === true) {
+      ctx.ui.notify('Resuming requires the current turn to finish or be cancelled first.', 'warning');
+      return;
+    }
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify({
+        kind: 'resume',
+        id: target.id,
+        ...target.cwd === undefined ? {} : { cwd: target.cwd },
+      })}\n`);
+      ctx.ui.notify(`Reopening DSH session ${target.id.slice(0, 8)}`
+        + `${target.cwd === undefined ? '' : ` in ${workspaceLabel(target.cwd)}`}…`);
+      if (typeof ctx.shutdown === 'function') ctx.shutdown();
+      else process.exit(0);
+    } catch (error) {
+      ctx.ui.notify(`Resume failed: ${describeError(error)}`, 'error');
+    }
+  };
+  /**
+   * Pinned session ids, read tolerantly: a missing or corrupt store costs the
+   * pins, never the picker.
+   */
+  const readPins = () => {
+    try {
+      const parsed = JSON.parse(readFileSync(PINS_FILE, 'utf8'));
+      const raw = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.pinned) ? parsed.pinned : [];
+      return raw.filter(id => typeof id === 'string' && id !== '');
+    } catch {
+      return [];
+    }
+  };
+  /** Flip one session's pin; undefined when the store cannot be written. */
+  const togglePin = (id) => {
+    const current = readPins();
+    const pinned = !current.includes(id);
+    const next = (pinned ? [id, ...current.filter(entry => entry !== id)] : current.filter(entry => entry !== id))
+      .slice(0, MAX_PINS);
+    try {
+      mkdirSync(dirname(PINS_FILE), { recursive: true });
+      writeFileSync(PINS_FILE, `${JSON.stringify({ version: 1, pinned: next }, null, 2)}\n`);
+      return pinned;
+    } catch {
+      return undefined;
+    }
+  };
+  /**
+   * `/resume`: the persisted DSH sessions in a pi-style picker — search box,
+   * workspace/all-workspaces scopes, pinned rows first, an optional preview of
+   * the highlighted session and the same key footer the in-tree terminal uses.
+   *
+   * `/resume <id-or-title>` skips the picker. The picker is opened after this
+   * handler returns: an extension input handler has a 30 s budget, and a view
+   * still open when it expires would close and let OMP's own `/resume` run
+   * underneath it.
+   */
+  const runResumeCommand = async (ctx, raw) => {
+    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
+    await transport.ready();
+    const argument = raw.trim();
+    const listing = await transport.sessions();
+    if (listing.sessions.length === 0) {
+      ctx.ui.notify('No persisted DSH sessions yet; a finished conversation appears here.', 'warning');
+      return;
+    }
+    // The attached session is where the user already is, so it is not offered;
+    // `/resume <its id>` still resolves and says so.
+    const others = listing.sessions.filter(session => session.id !== readyInfo?.sessionId);
+    if (argument !== '') {
+      const match = matchSession(argument, listing.sessions, { currentId: readyInfo?.sessionId });
+      if (match.error !== undefined) {
+        ctx.ui.notify(match.error, 'warning');
+        return;
+      }
+      resumeInto(ctx, match.session);
+      return;
+    }
+    if (others.length === 0) {
+      ctx.ui.notify('This is the only persisted DSH session; /new starts another and dsh-pi --resume reopens saved ones.', 'warning');
+      return;
+    }
+    if (!ctx.hasUI) {
+      ctx.ui.notify([`DSH sessions — newest activity first:`,
+        ...sessionOptions(others, {}).map(option => `  ${option.label}`),
+        'Run /resume <id> from an interactive dsh-pi to reopen one.'].join('\n'));
+      return;
+    }
+    if (resumePickerOpen) {
+      ctx.ui.notify('The resume list is already open.', 'warning');
+      return;
+    }
+    resumePickerOpen = true;
+    let chosen;
+    try {
+      chosen = await ctx.ui.custom((view, _theme, _keybindings, finish) => createResumePicker({
+        sessions: others,
+        workspace: process.cwd(),
+        pinned: readPins(),
+        height: () => view.size().rows,
+        loadPreview: id => transport.preview(id).then(packet => packet.lines),
+        togglePin,
+        done: finish,
+        requestRender: () => view.requestRender(),
+        style: PICKER_STYLE,
+      }), { overlay: true });
+    } catch (error) {
+      ctx.ui.notify(describeError(error), 'error');
+      return;
+    } finally {
+      resumePickerOpen = false;
+    }
+    if (chosen !== undefined) resumeInto(ctx, chosen);
+  };
+  /**
+   * Everything `/resume` does, detached from the input handler so the listing
+   * request and the selector are not on the handler's 30 s budget.
+   */
+  const resumeCommand = (ctx, raw) => {
+    void runResumeCommand(ctx, raw).catch((error) => {
+      if (ctx.hasUI) ctx.ui.notify(describeError(error), 'error');
+    });
+  };
 
   pi.registerProvider(PROVIDER, {
     baseUrl: 'https://dsh-bridge.invalid/',
@@ -537,6 +715,7 @@ export default function dshExtension(pi) {
       void transport.ready().then(ready => {
         readyInfo = ready;
         applyRouteCapacity(ctx, ready);
+        replayHistory(ready.history, ready.sessionId);
         // Skills are async and optional: an unavailable registry leaves the
         // rest of the command menu intact, and `/skills` retries on demand.
         void transport.skills().then((listing) => { skillCatalog = listing.skills; }, () => {});
@@ -594,7 +773,7 @@ export default function dshExtension(pi) {
     return { result: { ...result, displayOutputs: [], stdinRequested: false } };
   });
   const refuseSessionChange = (_event, ctx) => {
-    if (ctx.hasUI) ctx.ui.notify('Resume from the shell: dsh-pi --resume <session-id>. Use /dsh-session for this session’s ID. Start dsh-pi without options for a fresh session.', 'warning');
+    if (ctx.hasUI) ctx.ui.notify('OMP session switching is disabled in dsh-pi; DSH owns the conversation. Use /resume to reopen a persisted session or /new for a fresh one, or start dsh-pi --resume <session-id> from the shell.', 'warning');
     return { cancel: true };
   };
   pi.on('session_before_switch', refuseSessionChange);
@@ -669,6 +848,11 @@ export default function dshExtension(pi) {
       } catch (error) {
         ctx.ui.notify(`New conversation failed: ${describeError(error)}`, 'error');
       }
+      return { handled: true };
+    }
+    const resumeRequest = /^\/resume(?:[\s:]+([\s\S]*))?$/i.exec(text);
+    if (resumeRequest !== null) {
+      resumeCommand(ctx, resumeRequest[1] ?? '');
       return { handled: true };
     }
     if (text.startsWith('!') || /^\$\$?\s/.test(text)) {

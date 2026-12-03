@@ -137,6 +137,20 @@ export class DshTransport {
     return packet;
   }
 
+  /** Read the host's persisted sessions, newest activity first. */
+  async sessions(signal) {
+    const packet = await this.request({ type: 'sessions' }, { signal });
+    if (packet?.type !== 'sessions') throw protocolError('expected a session list');
+    return packet;
+  }
+
+  /** Read the newest lines of one persisted session, for the picker's preview. */
+  async preview(sessionId, signal) {
+    const packet = await this.request({ type: 'preview', sessionId }, { signal });
+    if (packet?.type !== 'preview') throw protocolError('expected a session preview');
+    return packet;
+  }
+
   async close() {
     if (this.#closing) return await this.#closed.promise;
     this.#closing = true;
@@ -256,6 +270,23 @@ export class DshTransport {
           (packet.contextWindow !== undefined && (typeof packet.contextWindow !== 'number' || !(packet.contextWindow > 0))) ||
           (packet.maxTokens !== undefined && (typeof packet.maxTokens !== 'number' || !(packet.maxTokens > 0)))) {
           throw new Error('invalid model selection');
+        }
+        this.#settle(undefined, packet);
+        return;
+      case 'sessions':
+        if (typeof packet.complete !== 'boolean' || !Array.isArray(packet.sessions) || !packet.sessions.every(session =>
+          session && typeof session.id === 'string' && session.id &&
+          (session.title === undefined || typeof session.title === 'string') &&
+          (session.cwd === undefined || typeof session.cwd === 'string') &&
+          typeof session.updatedAt === 'number' && Number.isFinite(session.updatedAt))) {
+          throw new Error('invalid session list');
+        }
+        this.#settle(undefined, packet);
+        return;
+      case 'preview':
+        if (typeof packet.sessionId !== 'string' || !packet.sessionId || !Array.isArray(packet.lines)
+          || !packet.lines.every(line => typeof line === 'string')) {
+          throw new Error('invalid session preview');
         }
         this.#settle(undefined, packet);
         return;

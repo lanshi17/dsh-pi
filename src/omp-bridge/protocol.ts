@@ -9,11 +9,30 @@ export type Request =
   | { type: 'select-model'; id: string; provider: string; model: string; reasoningEffort?: string }
   | { type: 'skills'; id: string }
   | { type: 'skill'; id: string; name: string }
+  | { type: 'sessions'; id: string }
+  | { type: 'preview'; id: string; sessionId: string }
   | { type: 'close' }
 
 export interface HistoryMessage {
   role: 'user' | 'assistant'
   text: string
+}
+
+/**
+ * One persisted session the frontend may reopen.
+ *
+ * Only metadata travels: a resume row needs a stable id, the workspace the
+ * session belongs to and a human label. Reading the log itself stays on the
+ * host, which owns the session store.
+ */
+export interface BridgeSession {
+  id: string
+  /** Human title, absent for a session the title provider has not named. */
+  title?: string
+  /** Absolute workspace the launcher must reopen the session in. */
+  cwd?: string
+  /** Epoch milliseconds of the last recorded activity. */
+  updatedAt: number
 }
 
 /** Host-only credential lookup projected without a credential value. */
@@ -96,6 +115,21 @@ export type Response =
   }
   | { type: 'skills'; id: string; skills: BridgeSkill[]; complete: boolean }
   | { type: 'skill-content'; id: string; name: string; content: string }
+  | {
+    type: 'sessions'
+    id: string
+    /** Newest activity first, capped by the host. */
+    sessions: BridgeSession[]
+    /** False when the store held more sessions than one listing carries. */
+    complete: boolean
+  }
+  | {
+    type: 'preview'
+    id: string
+    sessionId: string
+    /** One-line excerpts of the session's newest messages, oldest first. */
+    lines: string[]
+  }
   | { type: 'done'; id: string; text?: string; reason: 'completed' | 'cancelled'; usage?: BridgeUsage }
   | { type: 'error'; id?: string; message: string }
 
@@ -135,6 +169,14 @@ export function readRequest(line: string): Request | Extract<Response, { type: '
         return { type: 'models', id }
       case 'skills':
         return { type: 'skills', id }
+      case 'sessions':
+        return { type: 'sessions', id }
+      case 'preview':
+        if (!('sessionId' in value) || typeof value.sessionId !== 'string'
+          || value.sessionId === '' || value.sessionId.length > 200) {
+          throw new Error('Preview requires a DSH session id.')
+        }
+        return { type: 'preview', id, sessionId: value.sessionId }
       case 'select-model':
         if (!('provider' in value) || typeof value.provider !== 'string' || value.provider === ''
           || !('model' in value) || typeof value.model !== 'string' || value.model === ''

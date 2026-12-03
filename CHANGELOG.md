@@ -4,6 +4,40 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Added
+
+- `/resume` in the OMP frontend: a pi-style picker over the persisted DSH
+  sessions — newest activity first, pinned rows (`~/.dsh-pi/pins.json`, shared
+  with the in-tree `/pin`) marked `★` and leading, a search box that filters by
+  title and id, Tab for the all-workspaces scope, `⌃P` for a preview of the
+  highlighted session's newest messages, Enter to reopen, Escape to clear the
+  search or close, `⌥P` to pin the highlighted row. The chosen session restarts
+  the frontend in its own workspace through the launcher handoff.
+  `/resume <id-or-title>` skips the picker, an ambiguous prefix lists the
+  candidates, and the attached session is never offered. The listing and the
+  preview read run outside the input handler's 30 s budget, because a view
+  still open when that budget expires would close and let OMP's own `/resume`
+  run underneath it. A listing caps at the 100 most recently used sessions and
+  reads titles from the projection cache, falling back to one bounded batch of
+  log reads, so a large store answers in one request.
+- A resumed transcript replays its recent conversation above the prompt: the
+  bridge already sent the bounded history, and the frontend now draws each
+  message as a read-only, context-excluded custom row plus a marker naming the
+  session. DSH already holds that history, so nothing is sent to the model
+  twice; `/dsh-session` still reprints it.
+- The bridge gained `sessions` and `preview` request/response pairs and the
+  transport its validating `sessions()`/`preview()` calls, covered by protocol,
+  transport, listing and picker tests (subagent children excluded, corrupt
+  titles degrade to untitled rows, a failed preview shows its reason instead of
+  blocking the picker).
+
+### Changed
+
+- OMP's own session switching is still refused, and its refusal now names the
+  two commands that work: `/resume` and `/new`.
+
+## [0.13.1-rc.1] — 2026-12-03
+
 ### Changed
 
 - The npm package ships build products and runtime assets only. Source maps are

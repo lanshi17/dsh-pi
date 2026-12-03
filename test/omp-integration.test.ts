@@ -338,8 +338,12 @@ test('the original OMP TUI discovers and runs DSH commands from the editor', { s
     const stopped = await app.waitFor(text => stripAnsi(text.slice(plan.length)).includes('Plan mode off'))
     app.write('/not-a-dsh-command\r')
     const unknown = await app.waitFor(text => stripAnsi(text.slice(stopped.length)).includes('Unknown dsh-pi command /not-a-dsh-command'))
+    // Session switching stays in DSH: the refusal names the commands that work.
+    app.write('/fork\r')
+    await app.waitFor(text => stripAnsi(text.slice(unknown.length)).includes('OMP session switching is disabled in dsh-pi'))
+    // `/resume` is real now; this fresh home has no other session yet.
     app.write('/resume\r')
-    await app.waitFor(text => stripAnsi(text.slice(unknown.length)).includes('dsh-pi --resume <session-id>'))
+    await app.waitFor(text => stripAnsi(text.slice(unknown.length)).includes('only persisted DSH session'))
     assert.equal(seen.length, 0)
 
     app.write('Hello after looking around\r')
@@ -543,6 +547,65 @@ test('the OMP frontend starts a fresh DSH session with /new', { skip: !canBootOm
   }
 })
 
+test('the OMP frontend reopens a persisted DSH session from the /resume list', { skip: !canBootOmp(), timeout: 180_000 }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-resume-list-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const sessionId = (text: string): string | undefined => stripAnsi(text).match(/main-session-[\da-f-]{36}/u)?.[0]
+
+  /** One finished conversation: prompt, read the reply, note the id, quit. */
+  const converse = async (prompt: string): Promise<string> => {
+    const app = startOmp(home)
+    try {
+      await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+      app.write(`${prompt}\r`)
+      await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+      app.write('/dsh-session\r')
+      const session = sessionId(await app.waitFor(text => sessionId(text) !== undefined))
+      assert.ok(session)
+      const exit = app.waitExit()
+      app.write('\u0004')
+      assert.equal(await exit, 0)
+      return session
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  }
+  const first = await converse('Remember the first proof')
+  const second = await converse('Remember the second proof')
+  assert.notEqual(first, second)
+
+  const app = startOmp(home)
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    const mark = (await app.waitFor(() => true)).length
+    app.write('/resume\r')
+    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Resume Session'), 60_000)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    // The picker is the pi-style view: rows newest first, a preview on demand.
+    const listed = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Remember the second proof'), 30_000)
+    assert.match(stripAnsi(listed.slice(mark)), /⇥ all workspaces \(2\)/u)
+    app.write('\u0010')
+    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Assistant: FAKE REPLY 42'), 30_000)
+    app.write('\u001b[B')
+    await new Promise(resolve => setTimeout(resolve, 300))
+    app.write('\r')
+    // The launcher re-execs the frontend in the chosen session and the earlier
+    // conversation is replayed above the prompt under a marker naming that id.
+    const resumed = await app.waitFor((text) => {
+      const fresh = stripAnsi(text.slice(mark))
+      return fresh.includes('Remember the first proof') && fresh.includes(`Resumed DSH session ${first}`)
+    }, 120_000)
+    assert.match(stripAnsi(resumed.slice(mark)), /FAKE REPLY 42/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
 test('the OMP TUI drives a DSH tool turn and resumes the DSH session', { skip: !canBootOmp() }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ toolFile: 'proof.txt', onRequest: body => seen.push(body) })
@@ -709,3 +772,4 @@ test('the original OMP TUI interrupts a live DSH turn and can continue', { skip:
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
+

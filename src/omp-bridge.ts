@@ -16,6 +16,7 @@ import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
 import { mergeDeclaredModels, readDeclaredProviderModels } from './model-catalog.js'
 import { closestMatches, joinChoices } from './suggest.js'
 import { Questions } from './omp-bridge/questions.js'
+import { readSessionList, readSessionPreview } from './omp-bridge/sessions.js'
 import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
 import { createTurnUsage, recordStepUsage, type TurnUsage } from './omp-bridge/usage.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
@@ -623,9 +624,10 @@ export function apply(ctx: Context, config: Config = {}): void {
       }
       return
     }
-    // Catalog, selection and skill reads answer immediately: they never start a
-    // turn, so they stay usable while the session is busy or idle.
-    if (request.type === 'models' || request.type === 'select-model' || request.type === 'skills' || request.type === 'skill') {
+    // Catalog, selection, skill and session reads answer immediately: they never
+    // start a turn, so they stay usable while the session is busy or idle.
+    if (request.type === 'models' || request.type === 'select-model' || request.type === 'skills'
+      || request.type === 'skill' || request.type === 'sessions' || request.type === 'preview') {
       const subject = candidate
       if (!ready || subject === undefined) {
         send({ type: 'error', id: request.id, message: 'The DSH session is not ready.' })
@@ -646,6 +648,13 @@ export function apply(ctx: Context, config: Config = {}): void {
           return
         case 'skill':
           reply(loadSkill(ctx, subject, request.id, request.name))
+          return
+        case 'sessions':
+          reply(readSessionList(ctx).then(result => ({ type: 'sessions', id: request.id, ...result })))
+          return
+        case 'preview':
+          reply(readSessionPreview(ctx, request.sessionId).then(lines =>
+            ({ type: 'preview', id: request.id, sessionId: request.sessionId, lines })))
           return
       }
     }

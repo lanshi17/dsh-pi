@@ -47,6 +47,19 @@ estimates. A slash command OMP would run itself is either routed to the DSH
 command of the same name or reported as unsupported; sessions, models,
 credentials, tools, compaction and memory stay in DSH.
 
+`/resume` is the one session surface the frontend drives: it asks the bridge for
+one bounded listing (`sessions`, answered by `src/omp-bridge/sessions.ts` from
+the profile's session query, projection-cache titles and artifact mtimes),
+shows it in a pi-style picker (`omp/dsh-resume-picker.mjs`: search, scopes,
+pins, and an on-demand `preview` request for the highlighted session), and the
+picked row — or `/resume <id|title>` — writes a resume request to the launcher
+handoff file before exiting. `bin/dsh-pi` re-execs OMP in the session's
+recorded workspace with `DSH_RESUME_SESSION`, so the DSH agent rehydrates the
+log. The bridge then includes the bounded tail as `history` in its `ready`
+packet, and the frontend replays it as context-excluded custom messages, which
+is why a resumed terminal shows the earlier conversation while OMP itself keeps
+no session store.
+
 ## Native DSH headless
 
 Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate

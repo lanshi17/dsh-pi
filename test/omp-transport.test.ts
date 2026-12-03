@@ -151,3 +151,45 @@ test('a completion with complete usage reaches the frontend', async t => {
   send(packet)
   assert.deepEqual(await completion, packet)
 })
+
+test('a session listing round trip carries metadata newest first', async t => {
+  const { transport, send, requests } = start(t)
+  send({ type: 'ready', sessionId: 'session' })
+  await transport.ready()
+  const listing = transport.request({ type: 'sessions' }, handlers)
+  await setImmediate()
+  assert.deepEqual(requests()[0], { type: 'sessions', id: requests()[0]?.id })
+  const packet = {
+    type: 'sessions',
+    id: requests()[0]?.id,
+    complete: false,
+    sessions: [
+      { id: 'a', title: 'Fix the parser', cwd: '/tmp/ws', updatedAt: 1_700_000_000_000 },
+      { id: 'b', updatedAt: 1_600_000_000_000 },
+    ],
+  }
+  send(packet)
+  assert.deepEqual(await listing, packet)
+})
+
+test('a session listing with a malformed row is rejected', async t => {
+  // A protocol violation closes the bridge, so every row gets its own transport.
+  for (const row of [
+    { id: '', updatedAt: 1 },
+    { id: 'a', updatedAt: 'now' },
+    { id: 'a', updatedAt: Number.NaN },
+    { id: 'a', updatedAt: 1, title: 7 },
+    { id: 'a', updatedAt: 1, cwd: null },
+  ]) {
+    const { transport, send, requests } = start(t)
+    send({ type: 'ready', sessionId: 'session' })
+    await transport.ready()
+    const listing = transport.request({ type: 'sessions' }, handlers)
+    await setImmediate()
+    const id = requests()[0]?.id
+    assert.ok(id !== undefined)
+    send({ type: 'sessions', id, complete: true, sessions: [row] })
+    await assert.rejects(listing, /invalid session list|closed/u, JSON.stringify(row))
+    await transport.close().catch(() => {})
+  }
+})

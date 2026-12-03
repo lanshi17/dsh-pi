@@ -31,3 +31,9 @@ test('bridge rejects malformed model and skill requests with a correlated error'
   }
   assert.equal(readRequest(JSON.stringify({ type: 'skill', id: 'x', name: 'ok-name' })).type, 'skill')
 })
+
+test('bridge requests carry a session listing without a turn', () => {
+  assert.deepEqual(readRequest(JSON.stringify({ type: 'sessions', id: 'a' })), { type: 'sessions', id: 'a' })
+  const anonymous = readRequest(JSON.stringify({ type: 'sessions' }))
+  assert.equal(anonymous.type, 'error')
+})
