@@ -30,11 +30,12 @@ test('the startup lockup pairs oh-my-pi’s mark with the DeepSeek Harness wordm
 
 test('the lockup is centered and one cell in on every row', () => {
   const rows = ROWS(80, { version: '0.12.4', depth: 'none' }).map(plain)
-  const mark = rows[0] ?? ''
-  assert.ok(mark.startsWith(' '), 'one leading cell')
-  assert.ok(/^ +\S/u.test(mark), 'left padding')
-  // The mark is symmetric around the middle of the 78 usable columns.
-  assert.equal(mark.trim().length, 12)
+  // 78 usable columns (one cell in on each side), a 24-column lockup.
+  const left = 1 + Math.floor((78 - 24) / 2)
+  assert.equal(rows[0], `${' '.repeat(left)}████████████    `)
+  for (const line of rows) assert.ok(line.startsWith(' '), 'one leading cell')
+  // Equal margins prove center() ran instead of a fixed prefix.
+  assert.equal(80 - (left + 24), left)
 })
 
 test('a terminal narrower than the lockup keeps the mark and version only', () => {

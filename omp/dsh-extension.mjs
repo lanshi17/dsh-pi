@@ -503,10 +503,11 @@ export default function dshExtension(pi) {
     models: [{
       id: MODEL, name: 'DSH agent', reasoning: false, input: ['text', 'image'],
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      // DSH's own fallback when a route names neither: a 1M window and 128k
-      // output. The exact route values replace these as soon as the bridge is
-      // ready, so the meter never stays at an artificial 128k window.
-      contextWindow: 1_000_000, maxTokens: 128_000,
+      // Registration placeholder until the ready packet carries the route's
+      // exact capacity. Deliberately conservative: a route whose adapter
+      // reports no window keeps this one instead of claiming a larger window
+      // the meter could not justify.
+      contextWindow: 128_000, maxTokens: 16_000,
     }],
     streamSimple(model, context, options) {
       const stream = new AssistantMessageEventStream();

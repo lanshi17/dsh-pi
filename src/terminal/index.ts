@@ -3997,7 +3997,9 @@ const WHEEL_LINES = 3
               getArgumentCompletions: (argumentPrefix: string) => {
                 const skillMatch = /^skills\s+(.*)$/u.exec(argumentPrefix)
                 if (skillMatch !== null) {
-                  const items = skillArgumentCompletions(skillCommands, skillMatch[1] ?? '', 'skills ', SKILL_SUBCOMMANDS)
+                  // The host `/pi skills` command takes a skill name, not the
+                  // `/skills` verbs: complete names only.
+                  const items = skillArgumentCompletions(skillCommands, skillMatch[1] ?? '', 'skills ')
                   return items.length === 0 ? null : items
                 }
                 const items = argumentCompletions(PI_COMPLETION_HINT, argumentPrefix)

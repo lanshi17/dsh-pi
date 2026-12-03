@@ -92,9 +92,9 @@ stream.
 
 The editor opens under the dsh-pi brand: oh-my-pi's 12×5 gradient block mark
 beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version, centered
-above the prompt in the welcome card's style. The first input, or a guide
-command such as `/help`, replaces it with the usual hint. OMP's own `omp` card
-stays disabled, so its product name and credential tips never appear.
+above the prompt in the welcome card's style. The first prompt removes it; a
+guide command such as `/help` replaces it with its own text. OMP's own `omp`
+card stays disabled, so its product name and credential tips never appear.
 Use `/login` for credential setup. If the launcher reports an incompatible DSH version,
 install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
 A launcher installed globally drives whichever dsh-pi checkout the profile
@@ -413,8 +413,8 @@ dsh-pi
 
 首次启动会创建 `~/.dsh/profiles/dsh-pi`（`dsh-base` + 本包）并进入原版 OMP。
 OMP 编辑器上方会显示 dsh-pi 品牌：oh-my-pi 的渐变方块标记旁是两行
-`DeepSeek Harness` 字标和 dsh-pi 版本；首次输入或执行 `/help` 等引导命令后，
-它会让位给提示。OMP 自带的 `omp` 欢迎卡保持关闭。
+`DeepSeek Harness` 字标和 dsh-pi 版本；首次提问后它自动消失，`/help` 等引导
+命令会用各自的说明替换它。OMP 自带的 `omp` 欢迎卡保持关闭。
 `dsh-pi setup` 显式创建配置，`dsh-pi doctor` 检查安装状态。
 
 已安装的用户可运行 `npm install -g @deepseek-harness-pi/dsh-pi@latest` 升级，并用

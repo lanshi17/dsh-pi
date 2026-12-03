@@ -167,15 +167,14 @@ test('/skills completes subcommand verbs alongside skill names', () => {
     skillArgumentCompletions(skills, '', '', SKILL_SUBCOMMANDS).map(item => [item.value, item.label]),
     [['installed', 'installed'], ['proof-skill', 'proof-skill'], ['search ', 'search']],
   )
-  // `/pi skills ` needs the whole argument replaced, so verbs carry the prefix too.
+  // The host `/pi skills` command takes a skill name, so names get the whole
+  // argument prefix and the `/skills` verbs are not offered there.
   assert.deepEqual(
-    skillArgumentCompletions(skills, 'ins', 'skills ', SKILL_SUBCOMMANDS).map(item => item.value),
-    ['skills installed'],
+    skillArgumentCompletions(skills, 'pro', 'skills ').map(item => item.value),
+    ['skills proof-skill'],
   )
-  assert.deepEqual(
-    skillArgumentCompletions(skills, 'se', 'skills ', SKILL_SUBCOMMANDS).map(item => item.value),
-    ['skills search '],
-  )
+  assert.deepEqual(skillArgumentCompletions(skills, 'ins', 'skills '), [])
+  assert.deepEqual(skillArgumentCompletions(skills, 'se', 'skills '), [])
   // A trailing space means the verb is settled: the query is typed there, not completed.
   assert.deepEqual(skillArgumentCompletions(skills, 'search ', '', SKILL_SUBCOMMANDS), [])
 })

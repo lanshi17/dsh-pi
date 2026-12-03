@@ -30,15 +30,17 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - The OMP terminal opens under the dsh-pi brand instead of OMP's hidden
   welcome card: oh-my-pi's 12×5 block mark on its pink→violet→cyan gradient,
   a two-line **DeepSeek Harness** wordmark and the dsh-pi version, centered
-  above the editor. The first prompt, or a guide command like `/help`,
-  replaces it with the existing hint; missing-credential setup instructions
-  render under the same mark. OMP's own `omp` card stays disabled.
+  above the editor. The first prompt removes it; guide commands like `/help`
+  replace it with their own text. Missing-credential setup instructions render
+  under the same mark. OMP's own `omp` card stays disabled.
 - The OMP context meter now uses the exact window of the active DSH route
   instead of the 128k placeholder the bridge provider was registered with.
   The ready and `model-selected` packets carry the adapter-resolved
   `contextWindow`/`maxTokens`, and the extension patches the live bridge model
   before repainting, so a 1M route shows `1M` and an 8k route shows `8.2K`.
-  The registration-time fallback is DSH's own 1M/128k default.
+  A route resolves before the first paint; until the ready packet arrives the
+  bridge model keeps a conservative 128k/16k registration placeholder rather
+  than claiming a window the meter could not justify.
 - The OMP context meter, token counters and session totals now use DSH's
   provider usage instead of the zeroes the bridge reported. Each `done` packet
   carries the turn's summed billable buckets (input, output, cache read/write)

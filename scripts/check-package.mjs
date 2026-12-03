@@ -26,6 +26,7 @@ const REQUIRED = [
   'omp/dsh-child.mjs',
   'omp/dsh-extension.mjs',
   'omp/dsh-transport.mjs',
+  'omp/dsh-usage.mjs',
   'omp/dsh-welcome.mjs',
   'omp/frontend.yml',
   'omp/host.patch.yml',
