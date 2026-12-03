@@ -4,6 +4,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+## [0.13.1] — 2026-12-03
+
 ### Added
 
 - `/resume` in the OMP frontend: a pi-style picker over the persisted DSH
@@ -35,11 +37,6 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 - OMP's own session switching is still refused, and its refusal now names the
   two commands that work: `/resume` and `/new`.
-
-## [0.13.1-rc.1] — 2026-12-03
-
-### Changed
-
 - The npm package ships build products and runtime assets only. Source maps are
   off (`declarationMap`/`sourceMap`), since the maps pointed at `src/` which the
   tarball does not contain: 538 files / 3.22 MB → 276 files / 1.80 MB. The
