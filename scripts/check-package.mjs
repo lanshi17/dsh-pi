@@ -57,6 +57,12 @@ const FORBIDDEN = [
   'deepseek-harness/',
   'tsconfig',
   'pnpm-lock.yaml',
+  // Development-only docs and guards stay in the repository, not in the tarball.
+  'docs/OMP-PARITY-PLAN.md',
+  'docs/PARITY-DSH-TUI.md',
+  'docs/PARITY-STATUS.md',
+  'scripts/check-manifest.mjs',
+  'scripts/check-package.mjs',
   // Deleted sources must not survive in a rebuilt lib.
   'lib/types/tui/',
   'lib/types/tui-entry',

@@ -4,6 +4,20 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Changed
+
+- The npm package ships build products and runtime assets only. Source maps are
+  off (`declarationMap`/`sourceMap`), since the maps pointed at `src/` which the
+  tarball does not contain: 538 files / 3.22 MB → 276 files / 1.80 MB. The
+  development-only docs (`OMP-PARITY-PLAN.md`, `PARITY-DSH-TUI.md`,
+  `PARITY-STATUS.md`) and the package guards (`check-manifest.mjs`,
+  `check-package.mjs`) stay in the repository and are now in the tarball's
+  forbidden list. `dsh-pi doctor` still ships as `scripts/doctor.mjs`.
+- `@deepseek-ai/schemastery` moves from `dependencies` to `peerDependencies`:
+  the host plane always installs it, and a second copy risks two schema
+  registries disagreeing about the same schema object. `@earendil-works/pi-tui`
+  stays a real dependency — the profile cannot resolve it as a peer.
+
 ## [0.13.0] — 2026-12-03
 
 ### Changed

@@ -27,7 +27,7 @@ test('package.json and dsh-plugin.json agree', () => {
 })
 
 test('the published file list and bin target exist', () => {
-  for (const required of ['lib', 'skills', 'prompts', 'bin', 'omp', 'scripts', 'cordis.patch.yml', 'dsh-plugin.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  for (const required of ['lib', 'skills', 'prompts', 'bin', 'omp', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json', 'docs/PARITY.md', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
     assert.ok(files.includes(required), `package files is missing ${required}`)
   }
   for (const present of ['skills/pi-workflow/SKILL.md', 'prompts/persona.md', 'bin/dsh-pi', 'omp/dsh-child.mjs', 'omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/frontend.yml', 'omp/host.patch.yml', 'omp/workspace.patch.yml', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json']) {
