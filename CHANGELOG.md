@@ -4,6 +4,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-03
+
 ### Changed
 
 - `dsh-pi` opens the original OMP terminal for interactive use only. Print mode,
