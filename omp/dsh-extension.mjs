@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
 import { createResumePicker } from './dsh-resume-picker.mjs';
+import { createSupervisorPicker } from './dsh-supervisor-picker.mjs';
 import { historyCard, historyReplay, matchSession, sessionOptions, workspaceLabel } from './dsh-sessions.mjs';
 import { turnUsage } from './dsh-usage.mjs';
 import { welcomeLines } from './dsh-welcome.mjs';
@@ -315,6 +316,8 @@ export default function dshExtension(pi) {
   let showStartupGuide = true;
   /** Whether the OMP selector is on screen, so a second `/resume` cannot stack one. */
   let resumePickerOpen = false;
+  /** Same guard for the supervisor picker. */
+  let supervisorPickerOpen = false;
   const setGuide = (ui, lines) => {
     showStartupGuide = false;
     ui.setWidget(GUIDE_WIDGET, lines);
@@ -664,6 +667,66 @@ export default function dshExtension(pi) {
     }
   };
   /**
+   * `/supervisor` in the OMP terminal: pick where the task runs, then hand the
+   * composed DSH command to the bridge.
+   *
+   * The local fan-out is the default row, so an empty selection still runs the
+   * multi-concurrent DSH path — the picker only narrows the target when the user
+   * actually chooses an A2A agent. Browse mode (`/supervisor agents`) pre-fills
+   * the editor instead of running, so the task is typed next.
+   */
+  const runSupervisorFlow = async (ctx, mode, args) => {
+    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
+    await transport.ready();
+    const listing = await transport.a2aAgents();
+    const agents = listing.agents;
+    if (mode === 'browse' && agents.length === 0) {
+      ctx.ui.notify(`No A2A agent answered on this machine${listing.skipped === 0 ? '' : ` (${String(listing.skipped)} configured endpoint ignored)`}. Configure endpoints in ~/.dsh-pi/a2a.json, or send the task to local DSH workers.`, 'warning');
+      return;
+    }
+    if (mode === 'task' && agents.length === 0) {
+      // Nothing to choose: the command's own default (local DSH fan-out) runs.
+      pi.sendUserMessage(`/dsh /supervisor${args === '' ? '' : ` ${args}`}`);
+      return;
+    }
+    if (supervisorPickerOpen) {
+      ctx.ui.notify('The supervisor list is already open.', 'warning');
+      return;
+    }
+    supervisorPickerOpen = true;
+    let choice;
+    try {
+      choice = await ctx.ui.custom((view, _theme, _keybindings, finish) => createSupervisorPicker({
+        agents,
+        workers: Number(/--workers[=\s]+(\d+)/u.exec(args)?.[1] ?? 3),
+        task: mode === 'task' ? args : '',
+        height: () => view.size().rows,
+        done: finish,
+        requestRender: () => view.requestRender(),
+        style: PICKER_STYLE,
+      }), { overlay: true });
+    } finally {
+      supervisorPickerOpen = false;
+    }
+    if (choice === undefined) return;
+    const prefix = choice.kind === 'local' ? '' : choice.kind === 'all' ? '--agent all ' : `--agent ${choice.key} `;
+    if (mode === 'browse') {
+      const prefill = `/supervisor ${prefix}`.trimEnd();
+      ctx.ui.setEditorText(`${prefill} `);
+      ctx.ui.notify('Type the task and press Enter.', 'info');
+      return;
+    }
+    pi.sendUserMessage(`/dsh /supervisor ${prefix}${args}`);
+  };
+  /** Detached runner: the input handler returns before discovery and the view. */
+  const supervisorCommand = (ctx, mode, args) => {
+    if (!ctx.hasUI) return;
+    void runSupervisorFlow(ctx, mode, args).catch((error) => {
+      ctx.ui.notify(describeError(error), 'error');
+    });
+  };
+
+  /**
    * Everything `/resume` does, detached from the input handler so the listing
    * request and the selector are not on the handler's 30 s budget.
    */
@@ -848,6 +911,23 @@ export default function dshExtension(pi) {
       } catch (error) {
         ctx.ui.notify(`New conversation failed: ${describeError(error)}`, 'error');
       }
+      return { handled: true };
+    }
+    const supervisorRequest = /^\/supervisor(?:[\s:]+([\s\S]*))?$/i.exec(text);
+    if (supervisorRequest !== null && ctx.hasUI) {
+      const args = (supervisorRequest[1] ?? '').trim();
+      // Explicit targets and plan-only runs belong to the command, not the picker.
+      if (args === '' || /^(agents|--list|--agents)$/iu.test(args)) {
+        supervisorCommand(ctx, 'browse', '');
+        return { handled: true };
+      }
+      if (/(?:^|\s)--agent(?:=\s*|[\s])/u.test(args) || /(?:^|\s)--plan(?:\s|$)/u.test(args)) {
+        // Explicit target or plan-only run: the DSH command owns it. Rewrite the
+        // text instead of passing it through, because `/supervisor` is not an OMP
+        // command and an untouched submission would reach the model as a prompt.
+        return { text: `/dsh ${text}` };
+      }
+      supervisorCommand(ctx, 'task', args);
       return { handled: true };
     }
     const resumeRequest = /^\/resume(?:[\s:]+([\s\S]*))?$/i.exec(text);

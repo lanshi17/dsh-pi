@@ -691,7 +691,7 @@ test('the OMP frontend runs /supervisor workers concurrently', { skip: !canBootO
   }
 })
 
-test('the OMP frontend lists and dispatches A2A agents from /supervisor', { skip: !canBootOmp(), timeout: 90_000 }, async t => {
+test('the OMP frontend picks an A2A agent with /supervisor', { skip: !canBootOmp(), timeout: 90_000 }, async t => {
   const a2a = await startFakeA2aAgent()
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-a2a-'))
@@ -708,14 +708,54 @@ test('the OMP frontend lists and dispatches A2A agents from /supervisor', { skip
   })
   try {
     await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    const mark = (await app.waitFor(() => true)).length
     app.write('/supervisor agents\r')
-    const listed = await app.waitFor(text => stripAnsi(text).includes('A2A agents on this machine · 1 usable'), 60_000)
-    assert.match(stripAnsi(listed), /remote-reviewer/u)
-    assert.match(stripAnsi(listed), /skills: Review/u)
-    const mark = listed.length
-    app.write('/supervisor --agent 1 review the diff\r')
+    // The browse flow is the arrow-key list, not a printed table.
+    const picker = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Supervisor · 1 A2A agent verified'), 60_000)
+    assert.match(stripAnsi(picker.slice(mark)), /❯ Local DSH fan-out \(default\)/u)
+    assert.match(stripAnsi(picker.slice(mark)), /remote-reviewer — Remote review agent/u)
+    app.write('\u001b[B')
+    await new Promise(resolve => setTimeout(resolve, 300))
+    app.write('\r')
+    // Picking an agent pre-fills the command; the task is typed next.
+    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('/supervisor --agent remote-reviewer'), 30_000)
+    app.write('review the diff\r')
     const report = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('A2A · remote-reviewer'), 60_000)
     assert.match(stripAnsi(report.slice(mark)), /A2A REVIEW DONE/u)
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('skipping the supervisor picker runs the local DSH fan-out', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
+  const a2a = await startFakeA2aAgent()
+  const provider = await startFakeProvider({ planReply: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-supervisor-skip-'))
+  t.after(() => {
+    a2a.server.closeAllConnections()
+    a2a.server.close()
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home, {
+    DSH_PI_A2A_AGENTS: JSON.stringify([{ url: `http://127.0.0.1:${String(a2a.port)}` }]),
+  })
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    const mark = (await app.waitFor(() => true)).length
+    app.write('/supervisor split the work\r')
+    const picker = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Supervisor · 1 A2A agent verified'), 60_000)
+    assert.match(stripAnsi(picker.slice(mark)), /Task: split the work/u)
+    // The default row is the local fan-out: one Enter keeps the task in DSH.
+    app.write('\r')
+    const report = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('2/2 workers completed'), 90_000)
+    assert.match(stripAnsi(report.slice(mark)), /✓ parse-syntax/u)
+    assert.match(stripAnsi(report.slice(mark)), /FAKE REPLY 42/u)
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

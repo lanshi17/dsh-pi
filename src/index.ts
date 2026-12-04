@@ -34,6 +34,7 @@ import { registerSupervisorCommand } from './supervisor-command.js'
 import { registerPiCommand } from './command.js'
 import { loadPromptCommands, registerPromptCommands } from './custom-commands.js'
 import { registerAdvisor } from './advisor.js'
+import { registerTypesafeJudge } from './judge.js'
 import { registerHooks } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
 import { LspManager, readLspConfig } from './lsp.js'
@@ -107,6 +108,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // The advisor listens even while disabled, so `/pi advisor on` works without
   // a reload; its listeners are fiber-bound like the other pre-step hooks.
   const advisor = registerAdvisor(ctx, config, logger)
+  // The judge listens even while off or keyless: `/pi judge on` and a key
+  // exported mid-session both take effect at the next request.
+  const judge = registerTypesafeJudge(ctx, config, logger)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
@@ -145,6 +149,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       config,
       logger,
       advisor,
+      judge,
       refreshStatus: () => {
         ctx.emit('dsh-pi/rules-changed')
       },
@@ -268,7 +273,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     }
   })
 
-  logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)})`)
+  logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)}, judge=${onOff(config.typesafe)})`)
 }
 
 interface CoreCallbacks {

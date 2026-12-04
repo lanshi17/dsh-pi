@@ -450,14 +450,125 @@ function buildIsStale() {
   }
 }
 
+/** Source extensions one emitted file may have come from. */
+const SOURCE_EXTENSIONS = ['.ts', '.tsx']
+
+/**
+ * Drop emitted modules whose source no longer exists.
+ *
+ * The shipped `prebuild` clears `lib` before compiling so a deleted module
+ * cannot survive a build. A launcher rebuild cannot do that: another frontend
+ * booting from the same checkout would import a half-rebuilt tree and fail.
+ * Compile in place instead — every module that still exists stays readable
+ * throughout — and prune only the outputs a deleted source left behind.
+ */
+function pruneStaleOutputs() {
+  const emitted = join(ROOT, 'lib', 'types')
+  const walk = (dir) => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(path)
+        try {
+          if (readdirSync(path).length === 0) rmSync(path, { recursive: true, force: true })
+        } catch {
+          // A directory that vanished mid-walk is already gone.
+        }
+        continue
+      }
+      const relative = path.slice(emitted.length + 1)
+      const base = relative.endsWith('.d.ts')
+        ? relative.slice(0, -'.d.ts'.length)
+        : relative.endsWith('.js') ? relative.slice(0, -'.js'.length) : undefined
+      if (base === undefined) continue
+      const sources = SOURCE_EXTENSIONS.map(extension => join(ROOT, 'src', `${base}${extension}`))
+      if (sources.some(source => existsSync(source))) continue
+      rmSync(path, { force: true })
+    }
+  }
+  walk(emitted)
+}
+
+/**
+ * Compile the checkout.
+ *
+ * The package's build script is one `tsc` pass over `tsconfig.json`, but
+ * `pnpm build` first verifies the dependency tree and reinstalls it when pnpm
+ * considers it out of date — a writable package store and network access this
+ * launcher does not need to compile a tree whose dependencies are already
+ * installed (and one a sandbox or read-only store denies). Run the local
+ * compiler directly and fall back to the package manager only when the binary
+ * is absent.
+ */
+function runBuild(output, options) {
+  output.write('dsh-pi setup: building the package\n')
+  const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
+  if (!existsSync(tsc)) {
+    runChecked('pnpm', ['build'], { ...options, cwd: ROOT })
+    return
+  }
+  runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT })
+  pruneStaleOutputs()
+}
+
+/** A build lock older than this belongs to a crashed process, not a running one. */
+const BUILD_LOCK_STALE_MS = 10 * 60_000
+
+/** Block this synchronous process for one poll interval. */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/**
+ * Wait for another process's build to finish, or take over its abandoned lock.
+ * @param lock - lock file the other process created.
+ */
+function awaitOtherBuild(lock) {
+  while (existsSync(lock)) {
+    let age = 0
+    try {
+      age = Date.now() - statSync(lock).mtimeMs
+    } catch {
+      continue
+    }
+    if (age > BUILD_LOCK_STALE_MS) {
+      rmSync(lock, { force: true })
+      return
+    }
+    sleepSync(200)
+  }
+}
+
 function ensureBuild(output, options) {
   if (!buildIsStale()) return
   if (!existsSync(join(ROOT, 'node_modules'))) {
     output.write('dsh-pi setup: installing dependencies\n')
     runChecked('pnpm', ['install'], { ...options, cwd: ROOT })
   }
-  output.write('dsh-pi setup: building the package\n')
-  runChecked('pnpm', ['build'], { ...options, cwd: ROOT })
+  // Two processes booting one stale checkout must not clear `lib` underneath
+  // each other, so the build is serialized by a lock in the checkout's
+  // node_modules; the loser waits and then finds the tree fresh.
+  const lock = join(ROOT, 'node_modules', '.dsh-pi-build.lock')
+  for (;;) {
+    if (!buildIsStale()) return
+    try {
+      writeFileSync(lock, String(process.pid), { flag: 'wx' })
+      break
+    } catch {
+      awaitOtherBuild(lock)
+    }
+  }
+  try {
+    runBuild(output, options)
+  } finally {
+    rmSync(lock, { force: true })
+  }
 }
 
 /**

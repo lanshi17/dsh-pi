@@ -10,6 +10,7 @@ export type Request =
   | { type: 'skills'; id: string }
   | { type: 'skill'; id: string; name: string }
   | { type: 'sessions'; id: string }
+  | { type: 'a2a-agents'; id: string }
   | { type: 'preview'; id: string; sessionId: string }
   | { type: 'close' }
 
@@ -33,6 +34,21 @@ export interface BridgeSession {
   cwd?: string
   /** Epoch milliseconds of the last recorded activity. */
   updatedAt: number
+}
+
+/** One discovered A2A agent, projected for the frontend's picker. */
+export interface BridgeA2aAgent {
+  /** Stable key: the configured label when present, else the card's name. */
+  key: string
+  /** The card's own name. */
+  name: string
+  /** JSON-RPC endpoint the card names. */
+  url: string
+  description?: string
+  version?: string
+  /** Skill names, already flattened for a one-line row. */
+  skills?: string[]
+  streaming?: boolean
 }
 
 /** Host-only credential lookup projected without a credential value. */
@@ -124,6 +140,14 @@ export type Response =
     complete: boolean
   }
   | {
+    type: 'a2a-agents'
+    id: string
+    /** Verified A2A agents only; an endpoint without a card is never listed. */
+    agents: BridgeA2aAgent[]
+    /** Configured endpoints that answered no usable card. */
+    skipped: number
+  }
+  | {
     type: 'preview'
     id: string
     sessionId: string
@@ -171,6 +195,8 @@ export function readRequest(line: string): Request | Extract<Response, { type: '
         return { type: 'skills', id }
       case 'sessions':
         return { type: 'sessions', id }
+      case 'a2a-agents':
+        return { type: 'a2a-agents', id }
       case 'preview':
         if (!('sessionId' in value) || typeof value.sessionId !== 'string'
           || value.sessionId === '' || value.sessionId.length > 200) {

@@ -22,7 +22,7 @@ Status keys:
 - **Not applicable** — the feature *is* the host product; bundling it would
   fork the runtime.
 
-At a glance: **66 shipped surfaces** (14 host row, 52 terminal-owned),
+At a glance: **67 shipped surfaces** (15 host row, 52 terminal-owned),
 **12 host-bound** items with a recorded reason, and **0 scheduled** items —
 every surface that can be built plugin-side has been.
 
@@ -43,6 +43,7 @@ every surface that can be built plugin-side has been.
 | Agent Hub controls | Agent Hub | `/pi-agents list|show|send|interrupt` (plus `list --live` and `interrupt --all`) over `ctx.subagents`; live agent names complete after the verb |
 | Diagnostics | `omp doctor` | `/pi doctor`, `dsh-pi doctor [--json]` |
 | Advisor | advisor reviewer | `/pi advisor on\|off\|status`: after each finished turn, one tool-free `ctx.llm.stream()` review on the session route; the review is injected once at the next turn's first step, `No issues.` dropped, failures surfaced as status |
+| TypeSafe judge | System One judge models | `approval/request` and `user-questions/request` answerers over `POST /v1/systemone` (`jev-latest`): a typed choice settles an approval, one choice per single-select question and one yes/no per multi-select option settle a batch; the confidence threshold decides, and a low score, free-text question, missing `TYPESAFE_API_KEY` or failed call falls through to the human. `/pi judge on\|off\|status` reports provider, endpoint, model and counters |
 | Plan mode | `plan-mode/`, `/plan` | Host `dsh-plan-mode` owns the mode (`plan/mode` events, guidance section, `exit_plan_mode` review); the terminal renders a strip above the prompt and reports the mode in `/status`, Pi Hub and Pi stats |
 
 ## Terminal-owned

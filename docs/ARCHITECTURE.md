@@ -14,6 +14,13 @@ package.json   dependencies: { "@deepseek-harness-pi/dsh-pi": "link:…" }
                dsh.profile.bundles: ["@deepseek-ai/dsh-base", "@deepseek-harness-pi/dsh-pi"]
 ```
 
+The host row also owns the TypeSafe judge (`src/typesafe.ts` for the System One
+transport, `src/judge.ts` for the two answerers). It registers on the
+`approval/request` and `user-questions/request` waterfalls before either
+frontend does, claims a request only when the judge's confidence clears the
+configured threshold, and otherwise calls `next()`; a missing key, an outage or
+a malformed answer never fails a request closed.
+
 `cordis.patch.yml` is the bundle patch applied after `dsh-base`:
 
 - patches `agent-loop` to create the single agent `main` in `process.cwd()`;
@@ -46,6 +53,12 @@ come from the `ready`, `model-selected` and `done` packets rather than OMP's
 estimates. A slash command OMP would run itself is either routed to the DSH
 command of the same name or reported as unsupported; sessions, models,
 credentials, tools, compaction and memory stay in DSH.
+
+`/supervisor` in the OMP terminal asks the bridge for `a2a-agents` (the same
+card-verified discovery the DSH command uses), renders an arrow-key picker with
+the local fan-out as the default row, and composes either `/supervisor <task>`
+or `/supervisor --agent <name> <task>` for the bridge to execute — choosing an
+agent never starts a local worker, and skipping the choice never leaves DSH.
 
 `/resume` is the one session surface the frontend drives: it asks the bridge for
 one bounded listing (`sessions`, answered by `src/omp-bridge/sessions.ts` from

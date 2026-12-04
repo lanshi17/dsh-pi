@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -94,6 +94,65 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.equal(status, 0)
   assert.equal(launches.length, 2)
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
+})
+
+test('a stale checkout builds with the local compiler, never pnpm', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-rebuild-'))
+  try {
+    // A miniature checkout: the launcher, the sources, the tsconfig, a stale
+    // build and a module whose source no longer exists.
+    const checkout = join(dir, 'checkout')
+    cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
+    cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
+    cpSync(join(ROOT, 'omp'), join(checkout, 'omp'), { recursive: true })
+    for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
+    mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
+    const staleEntry = join(checkout, 'lib', 'types', 'index.js')
+    writeFileSync(staleEntry, 'stale build')
+    writeFileSync(join(checkout, 'lib', 'types', 'ghost.js'), 'no source owns this')
+    const past = new Date(Date.now() - 60_000)
+    utimesSync(staleEntry, past, past)
+    symlinkSync(join(ROOT, 'node_modules'), join(checkout, 'node_modules'), 'dir')
+
+    // A pnpm that fails loudly: the build must not need it.
+    const bin = join(dir, 'bin')
+    mkdirSync(bin, { recursive: true })
+    writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 7\n')
+    chmodSync(join(bin, 'pnpm'), 0o755)
+    const log = join(dir, 'launches.txt')
+    writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then exit 0; fi
+printf 'boot\\n' >> "$FAKE_LOG"
+exit 0
+`)
+    chmodSync(join(bin, 'dsh'), 0o755)
+
+    const home = join(dir, 'home')
+    const profile = join(home, 'profiles', 'dsh-pi')
+    mkdirSync(profile, { recursive: true })
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${checkout}` },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+    }))
+    const scope = join(profile, 'node_modules', '@deepseek-harness-pi')
+    mkdirSync(scope, { recursive: true })
+    symlinkSync(checkout, join(scope, 'dsh-pi'), 'dir')
+
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      DSH_HOME: home,
+      FAKE_LOG: log,
+    }
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'legacy'], { encoding: 'utf8', timeout: 120_000, env })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(readFileSync(log, 'utf8'), /^boot$/mu)
+    assert.notEqual(readFileSync(staleEntry, 'utf8'), 'stale build', 'the launcher rebuilds a stale checkout')
+    assert.equal(existsSync(join(checkout, 'lib', 'types', 'ghost.js')), false, 'an output without a source is pruned')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('the launcher rejects malformed compatibility options', () => {

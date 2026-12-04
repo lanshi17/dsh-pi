@@ -103,6 +103,16 @@ export interface AdvisorControlLike {
   statusText(agent?: unknown): string
 }
 
+/** Runtime control the `/pi judge` command drives. */
+export interface JudgeControlLike {
+  /** Whether the judge answers requests right now. */
+  readonly enabled: boolean
+  /** Turn the judge on or off for this process. */
+  setEnabled(enabled: boolean): void
+  /** Multi-line status: provider, model, credential and counters. */
+  statusText(): string
+}
+
 /** Command definition accepted by `ctx.commands.register()`. */
 export interface CommandDefinitionLike {
   readonly name: string

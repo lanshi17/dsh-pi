@@ -16,11 +16,12 @@ window, usage, skills) or is replaced by the DSH command.
 
 ## Shipped
 
-66 ledger surfaces, in three groups:
+67 ledger surfaces, in three groups:
 
-- **Host row** (14): working-style prompt, rules and memory, magic keywords,
+- **Host row** (15): working-style prompt, rules and memory, magic keywords,
   skills, commands, `/pi` control surface, goals, plan-mode policy, subagents,
-  session references, compaction, tool registration, MCP, profile packaging.
+  session references, compaction, tool registration, MCP, profile packaging,
+  the TypeSafe judge (automatic approvals and choice answers).
 - **Terminal** (52): transcript, editor, tool cards, question dialog, model
   and resume pickers, footer/prompt templates, Pi Hub and Pi stats panels,
   context/git/worktree/timeline/session-tree panels, `/local`, `/open`,

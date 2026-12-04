@@ -12,7 +12,7 @@
 
 /** Every top-level `/pi` verb, in hint and help order. */
 export const PI_SUBCOMMANDS = [
-  'status', 'config', 'context', 'reload', 'rules', 'rule', 'memory', 'advisor',
+  'status', 'config', 'context', 'reload', 'rules', 'rule', 'memory', 'advisor', 'judge',
   'review', 'commit', 'handoff', 'clear', 'hub', 'stats', 'skills', 'persona',
   'keywords', 'doctor', 'help',
 ] as const
@@ -42,6 +42,7 @@ export const PI_COMPLETION_HINT = [
   '|rule [<text>|--user <text>|--remove <n>|--edit <n> <text>]',
   '|memory [status|list [project|user|all]|search <query>|add [<text>|--user <text>]|edit [<n> <text>|--user <n> <text>]|remove [<n>|--user <n>]|clear [project|user|all]|export [project|user|all] <path>|import [<path>|--user <path>]]',
   '|advisor [on|off|status]',
+  '|judge [on|off|status]',
   '|review <target>',
   '|commit [--execute]',
   '|handoff <note>',

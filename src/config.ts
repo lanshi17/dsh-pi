@@ -47,6 +47,24 @@ export interface Config {
   browser?: boolean
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
+  /** Use the TypeSafe judge to answer approvals and choice questions. */
+  typesafe?: boolean
+  /** Let the judge grant or refuse approvals below human attention. */
+  typesafeApprovals?: boolean
+  /** Let the judge answer `ask_user_question` batches. */
+  typesafeQuestions?: boolean
+  /** System One base URL; empty reads `TYPESAFE_BASE_URL`, then the public root. */
+  typesafeBaseUrl?: string
+  /** Judge model id; empty reads `TYPESAFE_DEFAULT_MODEL`, then `jev-latest`. */
+  typesafeModel?: string
+  /** Credential variable; empty reads `TYPESAFE_API_KEY`. */
+  typesafeApiKeyEnv?: string
+  /** Minimum confidence before the judge settles an approval (0, 1]. */
+  typesafeApprovalThreshold?: number
+  /** Minimum confidence before the judge answers a question (0, 1]. */
+  typesafeQuestionThreshold?: number
+  /** Per-attempt network bound for one judgment, in milliseconds. */
+  typesafeTimeoutMs?: number
   /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
   magicKeywords?: boolean
   /** Recognize `ultrathink` in a user prompt. */
@@ -89,6 +107,15 @@ export interface ResolvedConfig {
   readonly security: boolean
   readonly browser: boolean
   readonly collab: boolean
+  readonly typesafe: boolean
+  readonly typesafeApprovals: boolean
+  readonly typesafeQuestions: boolean
+  readonly typesafeBaseUrl: string
+  readonly typesafeModel: string
+  readonly typesafeApiKeyEnv: string
+  readonly typesafeApprovalThreshold: number
+  readonly typesafeQuestionThreshold: number
+  readonly typesafeTimeoutMs: number
   readonly magicKeywords: boolean
   readonly magicKeywordsUltrathink: boolean
   readonly magicKeywordsChillax: boolean
@@ -132,6 +159,15 @@ export const Config: Schemastery<Config> = z.object({
   security: z.boolean().default(false),
   browser: z.boolean().default(false),
   collab: z.boolean().default(false),
+  typesafe: z.boolean().default(true).volatile(),
+  typesafeApprovals: z.boolean().default(true).volatile(),
+  typesafeQuestions: z.boolean().default(true).volatile(),
+  typesafeBaseUrl: z.string().default('').volatile(),
+  typesafeModel: z.string().default('').volatile(),
+  typesafeApiKeyEnv: z.string().default('TYPESAFE_API_KEY').volatile(),
+  typesafeApprovalThreshold: z.number().default(0.9).volatile(),
+  typesafeQuestionThreshold: z.number().default(0.8).volatile(),
+  typesafeTimeoutMs: z.number().default(10_000).volatile(),
   magicKeywords: z.boolean().default(true).volatile(),
   magicKeywordsUltrathink: z.boolean().default(true).volatile(),
   magicKeywordsChillax: z.boolean().default(true).volatile(),
@@ -160,6 +196,14 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
   const bool = (key: keyof Config, fallback: boolean): boolean => {
     const value = unwrap(raw[key])
     return typeof value === 'boolean' ? value : fallback
+  }
+  const ratio = (key: keyof Config, fallback: number): number => {
+    const value = unwrap(raw[key])
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1 ? value : fallback
+  }
+  const positive = (key: keyof Config, fallback: number): number => {
+    const value = unwrap(raw[key])
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : fallback
   }
   const path = (key: keyof Config, fallback: string): string => {
     const value = unwrap(raw[key])
@@ -210,6 +254,35 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get collab() {
       return bool('collab', false)
+    },
+    get typesafe() {
+      return bool('typesafe', true)
+    },
+    get typesafeApprovals() {
+      return bool('typesafeApprovals', true)
+    },
+    get typesafeQuestions() {
+      return bool('typesafeQuestions', true)
+    },
+    get typesafeBaseUrl() {
+      const value = unwrap(raw.typesafeBaseUrl)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get typesafeModel() {
+      const value = unwrap(raw.typesafeModel)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get typesafeApiKeyEnv() {
+      return path('typesafeApiKeyEnv', 'TYPESAFE_API_KEY')
+    },
+    get typesafeApprovalThreshold() {
+      return ratio('typesafeApprovalThreshold', 0.9)
+    },
+    get typesafeQuestionThreshold() {
+      return ratio('typesafeQuestionThreshold', 0.8)
+    },
+    get typesafeTimeoutMs() {
+      return positive('typesafeTimeoutMs', 10_000)
     },
     get magicKeywords() {
       return bool('magicKeywords', true)

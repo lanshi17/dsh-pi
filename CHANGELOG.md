@@ -6,6 +6,27 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- TypeSafe judge for the two decisions that interrupt a turn. With
+  `TYPESAFE_API_KEY` (or the variable named by `typesafeApiKeyEnv`) set, the
+  bundle answers DSH's `approval/request` waterfall with one typed System One
+  choice over the tool, its arguments, the asker's reason, the workspace and
+  the last user prompt, and answers `ask_user_question` batches with one choice
+  per single-select question and one yes/no per multi-select option. A verdict
+  at or above `typesafeApprovalThreshold` (default 0.90) or
+  `typesafeQuestionThreshold` (default 0.80) settles the request; a lower
+  confidence, an unanswerable question (free text), a missing key, a timeout,
+  an unreachable endpoint or a malformed body calls `next()`, so the human
+  answers exactly as before. Provider and model come from
+  `typesafeBaseUrl`/`TYPESAFE_BASE_URL` (default `https://api.typesafe.ai`),
+  `typesafeModel`/`TYPESAFE_DEFAULT_MODEL` (default `jev-latest`) and
+  `typesafeApiKeyEnv`; `typesafeApprovals`/`typesafeQuestions` gate each
+  surface separately and `typesafeTimeoutMs` bounds one attempt.
+  `/pi judge on|off|status` toggles the judge at runtime and reports the
+  provider, endpoint, model, credential variable and counters (allowed,
+  rejected, escalated, failed, answered). Registered in the host row, so the
+  OMP frontend and the in-tree terminal share it; nothing is written to the
+  transcript.
+
 - `/supervisor` (a DSH command, so both the in-tree terminal and the OMP
   frontend forward it): fan one task out to N subagents running concurrently
   in the session's workspace. The current route plans the split in one
@@ -28,6 +49,32 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   `--agent` flags run concurrently, `input-required`/`auth-required` fail with
   that state, and an omitted `--agent` keeps the default local concurrent DSH
   fan-out. No new dependencies: the client uses the platform `fetch`.
+- The OMP frontend renders `/supervisor` as an arrow-key picker instead of a
+  printed list: `Local DSH fan-out (default)` first, then every verified A2A
+  agent, with the task shown above the rows and typing filtering them. Enter
+  runs the chosen target (`--agent <name>` when an agent is picked, nothing for
+  the local default, so skipping the selection keeps the multi-concurrent DSH
+  path), and `/supervisor agents` opens the same view in browse mode, where the
+  choice pre-fills `/supervisor --agent <name> ` in the editor. Explicit
+  `--agent`/`--plan` still bypass the picker. The bridge exposes the list as a
+  new `a2a-agents` packet (validated by the transport), so the frontend never
+  guesses which agents answered.
+
+### Fixed
+
+- A launcher boot against a checkout whose `src` is newer than `lib` no longer
+  goes through `pnpm build`: pnpm first verifies the dependency tree and
+  reinstalls it when it considers it out of date, which needs a writable
+  package store and network access the launcher does not need to run one
+  `tsc` pass. The launcher now invokes the checkout's own compiler, falls back
+  to `pnpm build` only when that binary is missing, and serializes concurrent
+  rebuilds with a lock in the checkout's `node_modules`.
+- A rebuild compiles in place and prunes only the outputs whose source is
+  gone, instead of clearing `lib` first. A frontend booting from the same
+  checkout while another process rebuilt it used to fail every import with
+  `ERR_MODULE_NOT_FOUND` (the PTY suites reproduced this as 30–60 s timeouts
+  whenever the tree was stale); the module tree now stays readable throughout
+  the rebuild.
 
 ## [0.13.1] — 2026-12-03
 

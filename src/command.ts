@@ -25,6 +25,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type {
   AdvisorControlLike,
+  JudgeControlLike,
   CommandDefinitionLike,
   SkillSummaryLike,
   CommandInvocationLike,
@@ -115,6 +116,8 @@ export interface PiCommandOptions {
   readonly reloadPromptCommands?: (cwd: string) => number
   /** Runtime advisor control, when the host row installed the reviewer. */
   readonly advisor?: AdvisorControlLike
+  /** Runtime TypeSafe judge control, when the host row installed the judge. */
+  readonly judge?: JudgeControlLike
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -202,6 +205,8 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return memoryCommand(rest, options, cwd)
       case 'advisor':
         return advisorCommand(rest, options, invocation)
+      case 'judge':
+        return judgeCommand(rest, options)
       case 'review': {
         const refused = workflowPreflight('review', rest, readWorkingTree(cwd))
         return refused === undefined ? queueWorkflow('review', rest, invocation.agent) : { kind: 'error', text: refused }
@@ -275,6 +280,30 @@ function advisorCommand(rest: string, options: PiCommandOptions, invocation: Com
 }
 
 /**
+ * `/pi judge`: the TypeSafe approval gate and question answerer.
+ * @param rest - text after `judge`.
+ * @param options - command options carrying the controller.
+ * @returns a status block, or a usage error.
+ */
+function judgeCommand(rest: string, options: PiCommandOptions): CommandResultLike {
+  const judge = options.judge
+  if (judge === undefined) {
+    return { kind: 'error', text: 'The TypeSafe judge is not mounted in this host row.' }
+  }
+  const verb = rest.trim().toLowerCase()
+  if (verb === '' || verb === 'status') return success(judge.statusText())
+  if (verb === 'on' || verb === 'off') {
+    judge.setEnabled(verb === 'on')
+    return success(verb === 'on'
+      ? 'TypeSafe judge: on. Approvals and choice questions it can settle confidently are answered without you; the rest still ask.'
+      : 'TypeSafe judge: off. Every approval and question asks you again.')
+  }
+  const suggestions = closestMatches(verb, ['on', 'off', 'status'])
+  const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
+  return { kind: 'error', text: `Unknown /pi judge subcommand "${rest.trim()}".${hint} Usage: /pi judge [on|off|status]` }
+}
+
+/**
  * Usage text.
  * @returns the help block.
  */
@@ -287,6 +316,7 @@ export function helpText(): string {
     '  /pi config              effective host and TUI config',
     '  /pi context             injected prompt budget and gated keywords',
     '  /pi advisor [on|off|status]  second-model reviewer for finished turns',
+    '  /pi judge [on|off|status]  TypeSafe answerer for approvals and choice questions',
     '  /pi reload              re-read /pi-<name> commands and the skill catalog',
     '  /pi doctor              diagnose the installed profile',
     '  /pi hub                 open the Pi Hub panel',
@@ -348,6 +378,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /pi-<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
+    `judge: ${onOff(options.judge?.enabled ?? options.config.typesafe)} · TypeSafe · /pi judge for provider, model and counters`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
@@ -416,6 +447,7 @@ function configText(options: PiCommandOptions): string {
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /pi advisor on|off`,
+    `judge           ${onOff(options.judge?.enabled ?? config.typesafe)} · TypeSafe · approvals ${onOff(config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /pi judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${config.projectRulesPath} · user ${config.userRulesPath}`,
     `memory paths    project ${config.projectMemoryPath} · user ${config.userMemoryPath}`,
