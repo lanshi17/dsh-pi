@@ -48,7 +48,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
-      - run: npm install -g --engine-strict @deepseek-ai/dsh@latest
+      - run: npm install -g --engine-strict --no-audit --no-fund @deepseek-ai/dsh@latest
       - run: |
           set -euo pipefail
           curl -fsSL https://omp.sh/install | sh -s -- --binary --ref v19.4.0
