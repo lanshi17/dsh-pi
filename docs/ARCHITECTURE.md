@@ -50,15 +50,12 @@ replaces it with the hint, and OMP's own `omp` welcome card stays disabled.
 OMP owns presentation only. Its route picker is a view over the DSH catalog,
 `/skills` reads the DSH registry, and the footer's window and usage numbers
 come from the `ready`, `model-selected` and `done` packets rather than OMP's
-estimates. A slash command OMP would run itself is either routed to the DSH
-command of the same name or reported as unsupported; sessions, models,
-credentials, tools, compaction and memory stay in DSH.
+estimates. The root `/` menu lists terminal commands and `/supervisor`. Other DSH commands complete
+and run as `/dsh /<command>`; they never fall through to an OMP command of the
+same name. Sessions, models, credentials, tools, compaction and memory stay in DSH.
 
-`/supervisor` in the OMP terminal asks the bridge for `a2a-agents` (the same
-card-verified discovery the DSH command uses), renders an arrow-key picker with
-the local fan-out as the default row, and composes either `/supervisor <task>`
-or `/supervisor --agent <name> <task>` for the bridge to execute — choosing an
-agent never starts a local worker, and skipping the choice never leaves DSH.
+`/supervisor` fans a task out to local subagents directly. OMP shows planning
+and worker status above the editor; only the final report enters the transcript.
 
 `/resume` is the one session surface the frontend drives: it asks the bridge for
 one bounded listing (`sessions`, answered by `src/omp-bridge/sessions.ts` from

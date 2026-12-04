@@ -31,34 +31,13 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   frontend forward it): fan one task out to N subagents running concurrently
   in the session's workspace. The current route plans the split in one
   tool-free `ctx.llm.stream()` call; every slice starts through the `spawn`
-  subagent provider with the parent's route and `delivery: 'caller'`, and one
-  `Promise.allSettled` joins them. The report gives each worker's status,
-  elapsed time and bounded output. `--plan` prints the decomposition, a plan
+  subagent provider with the parent's route. The report gives each worker's
+  status, elapsed time and bounded output. `--plan` prints the decomposition, a plan
   that cannot be produced (or `--workers 1`) runs one worker with the whole
   task, partial failures still report the rest, and cancellation disposes every
   started worker.
-- `/supervisor agents` lists the A2A (Agent2Agent) agents on this machine, and
-  `/supervisor --agent <n|name|url|all> <task>` sends the task to them instead of
-  spawning local DSH workers. Candidates come from `~/.dsh-pi/a2a.json` (or
-  `DSH_PI_A2A_AGENTS`) and only endpoints whose Agent Card answers
-  (`/.well-known/agent-card.json`, falling back to the older `agent.json`) are
-  listed — a down endpoint, a non-JSON body or a card without a name counts as
-  ignored, never as an option. Dispatch is one JSON-RPC `message/send` per
-  selected agent (retrying `tasks/send` for 0.1 agents), polled with
-  `tasks/get` until the task settles; the report reuses the DSH shape, several
-  `--agent` flags run concurrently, `input-required`/`auth-required` fail with
-  that state, and an omitted `--agent` keeps the default local concurrent DSH
-  fan-out. No new dependencies: the client uses the platform `fetch`.
-- The OMP frontend renders `/supervisor` as an arrow-key picker instead of a
-  printed list: `Local DSH fan-out (default)` first, then every verified A2A
-  agent, with the task shown above the rows and typing filtering them. Enter
-  runs the chosen target (`--agent <name>` when an agent is picked, nothing for
-  the local default, so skipping the selection keeps the multi-concurrent DSH
-  path), and `/supervisor agents` opens the same view in browse mode, where the
-  choice pre-fills `/supervisor --agent <name> ` in the editor. Explicit
-  `--agent`/`--plan` still bypass the picker. The bridge exposes the list as a
-  new `a2a-agents` packet (validated by the transport), so the frontend never
-  guesses which agents answered.
+- OMP shows `/supervisor` planning and worker progress above the editor before
+  the final report is ready. `/supervisor` runs local workers only.
 - `scripts/measure-startup.mjs` measures how long the interactive app takes to
   become usable. It launches the real entry (`bin/dsh-pi`) through `script(1)`
   and stops at a readiness marker the app already emits — `bridge` (default,
@@ -71,6 +50,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
+- The OMP `/` menu lists terminal commands and `/supervisor`. Type `/dsh ` to
+  complete and run other DSH commands as `/dsh /<command>`. The OMP `/models`,
+  `/provider` and `/exit` aliases are no longer accepted.
+
 - Interactive startup no longer pays for work the first frame does not need.
   The terminal's `/`-command modules — worktree, local files, move, cost,
   provider add/remove, team, collaboration and join, marketplace search,
@@ -81,7 +64,9 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   teardown, so a profile that leaves them off never reads them off disk and a
   suite that cannot load degrades to one warning instead of a failed boot. The
   prompt's Git branch is probed after the first frame instead of on the mount
-  path, and the coordination events are imported as types only.
+  path, and the coordination events are imported as types only. Every handler
+  keeps its original error reporting: the command dispatch already settles a
+  rejected handler as a `command/done` error.
 
 ### Fixed
 

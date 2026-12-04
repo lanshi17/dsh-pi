@@ -1,14 +1,14 @@
 /**
- * `/supervisor`: fan one task out to several subagents, run them concurrently,
- * and report what each returned.
+ * `/supervisor`: fan one task out to several local subagents, run them
+ * concurrently, and report what each returned.
  *
  * DSH owns both halves the command needs. The current route plans the split in
  * one one-shot `ctx.llm.stream()` call (a hand-built request, no tools, no
  * session events), and every slice is started through `ctx.subagents` with the
  * `spawn` provider and `delivery: 'caller'`, so the workers run in parallel,
  * inherit the parent's policy and workspace, and do not wake the parent model
- * with their results. The command joins them with one `Promise.allSettled` —
- * a slow or failing worker never serializes the others.
+ * with their results. The command reports each worker's status as it changes
+ * and then joins the outcomes — a slow worker never serializes the others.
  *
  * A task that does not need splitting, a plan that does not parse, and a
  * one-worker request all collapse to the same safe behaviour: one worker gets
@@ -20,11 +20,10 @@
 
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
-import { discoverA2aAgents, sendA2aTask, BLOCKED_TASK_STATES, type A2aAgent, type A2aDiscovery, type A2aTaskResult } from './a2a-client.js'
-import { A2A_ENDPOINTS_ENV, a2aConfigPath, readA2aEndpoints, type A2aEndpoint } from './a2a-config.js'
+import { reportCommandProgress } from './command-progress.js'
 import type { ContentBlock, GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SubagentActivation, SubagentActivationSpec, SubagentResult } from '@deepseek-ai/dsh-subagent'
+import type { SubagentActivation, SubagentActivationSpec } from '@deepseek-ai/dsh-subagent'
 import type { CommandDefinitionLike, CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { getService } from './services.js'
 
@@ -44,13 +43,9 @@ export const MAX_REPORT_CHARS = 24_000
 const USAGE = [
   'Usage:',
   '  /supervisor [--workers N] [--plan] <task>          fan out to local DSH subagents',
-  '  /supervisor agents                                 list the A2A agents on this machine',
-  '  /supervisor --agent <n|name|url|all> <task>        send the task over A2A instead',
   '',
-  `Without --agent the task goes to up to N DSH subagents (default ${DEFAULT_WORKERS}, max ${MAX_WORKERS})`,
-  'that run concurrently in this workspace; --plan shows that decomposition only.',
-  'A2A agents come from ~/.dsh-pi/a2a.json (or ' + A2A_ENDPOINTS_ENV + ') and only appear once',
-  'their Agent Card answers, so every listed agent is one this process reached.',
+  `The task goes to up to N DSH subagents (default ${DEFAULT_WORKERS}, max ${MAX_WORKERS}) that`,
+  'run concurrently in this workspace; --plan shows that decomposition only.',
 ].join('\n')
 
 /** The planner's instructions; the JSON contract lives here and nowhere else. */
@@ -83,10 +78,6 @@ export interface SupervisorInvocation {
   readonly task: string
   readonly workers: number
   readonly planOnly: boolean
-  /** Bare `agents` / `--list`: print the discovered A2A agents and stop. */
-  readonly list: boolean
-  /** `--agent` references, resolved against the current discovery. */
-  readonly agents: readonly string[]
 }
 
 /** The route the planner call runs on. */
@@ -113,20 +104,6 @@ export interface SupervisorCommandOptions {
   readonly probeSubagents?: () => SupervisorSubagents | undefined
   /** Read the LLM service lazily; absent in minimal compositions. */
   readonly probeLlm?: () => SupervisorStreamer | undefined
-  /** Discover A2A agents; defaults to the configured endpoints, verified by card. */
-  readonly discoverA2a?: (signal?: AbortSignal) => Promise<A2aDiscovery>
-  /** Send one A2A task; defaults to the JSON-RPC client. */
-  readonly sendA2a?: (agent: A2aAgent, text: string, signal?: AbortSignal) => Promise<A2aTaskResult>
-}
-
-/** The default discovery: configured endpoints whose Agent Card answers. */
-async function defaultDiscoverA2a(signal?: AbortSignal): Promise<A2aDiscovery> {
-  return discoverA2aAgents(readA2aEndpoints(), signal === undefined ? {} : { signal })
-}
-
-/** The default dispatch: one JSON-RPC task against the agent's card URL. */
-async function defaultSendA2a(agent: A2aAgent, text: string, signal?: AbortSignal): Promise<A2aTaskResult> {
-  return sendA2aTask(agent, text, signal === undefined ? {} : { signal })
 }
 
 /** One worker's outcome, as the report needs it. */
@@ -149,37 +126,20 @@ function messageOf(error: unknown): string {
  */
 export function parseSupervisorArgs(raw: string): SupervisorInvocation | string {
   const trimmed = raw.trim()
-  // A bare `agents` (or `--list`) is the listing verb; the same word inside a
-  // task is just text, so only the whole input counts.
-  if (trimmed === 'agents' || trimmed === '--list' || trimmed === '--agents') {
-    return { task: '', workers: DEFAULT_WORKERS, planOnly: false, list: true, agents: [] }
-  }
+  if (/^agents$/iu.test(trimmed)) return '/supervisor only runs local fan-outs; A2A agents are not supported.'
+  if (trimmed === '') return USAGE
   const words = trimmed.split(/\s+/u).filter(word => word !== '')
   let workers = DEFAULT_WORKERS
   let planOnly = false
   let task = ''
-  const agents: string[] = []
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index] as string
     if (word === '--') {
       task = words.slice(index + 1).join(' ')
       break
     }
-    if (word === '--plan' || word === '--dry') {
+    if (word === '--plan') {
       planOnly = true
-      continue
-    }
-    if (word === '--agent') {
-      const value = words[index + 1]
-      if (value === undefined || value === '') return `Missing value for --agent.\n\n${USAGE}`
-      agents.push(value)
-      index += 1
-      continue
-    }
-    if (word.startsWith('--agent=')) {
-      const value = word.slice('--agent='.length)
-      if (value === '') return `Missing value for --agent.\n\n${USAGE}`
-      agents.push(value)
       continue
     }
     if (word === '--workers' || word === '-w') {
@@ -204,13 +164,8 @@ export function parseSupervisorArgs(raw: string): SupervisorInvocation | string 
     task = words.slice(index).join(' ')
     break
   }
-  if (agents.length > 0) {
-    if (planOnly) return `--plan decomposes a DSH fan-out and cannot be combined with --agent.\n\n${USAGE}`
-    if (task === '') return `Missing the task to send.\n\n${USAGE}`
-    return { task: task.slice(0, MAX_TASK_CHARS), workers, planOnly, list: false, agents }
-  }
   if (task === '') return USAGE
-  return { task: task.slice(0, MAX_TASK_CHARS), workers, planOnly, list: false, agents: [] }
+  return { task: task.slice(0, MAX_TASK_CHARS), workers, planOnly }
 }
 
 /** The user message of the planning call. */
@@ -345,8 +300,6 @@ export function formatSupervisorReport(input: {
   readonly outcomes: readonly WorkerOutcome[]
   readonly note?: string
   readonly planned: number
-  /** Overrides the `provider/model` suffix; A2A dispatches have no single route. */
-  readonly target?: string
 }): string {
   const completed = input.outcomes.filter(outcome => outcome.status === 'ok').length
   const elapsed = input.outcomes.reduce((total, outcome) => Math.max(total, outcome.elapsedMs), 0)
@@ -354,7 +307,7 @@ export function formatSupervisorReport(input: {
     ? 'Supervisor · no workers'
     : `Supervisor · ${String(completed)}/${String(input.outcomes.length)} worker${input.outcomes.length === 1 ? '' : 's'} completed`
   const lines = [
-    `${heading} · ${(elapsed / 1000).toFixed(1)}s · ${input.target ?? `${input.route.provider}/${input.route.model}`}`,
+    `${heading} · ${(elapsed / 1000).toFixed(1)}s · ${input.route.provider}/${input.route.model}`,
     `Task: ${clip(firstLine(input.task), 200)}`,
   ]
   if (input.planned !== input.outcomes.length) {
@@ -422,161 +375,6 @@ async function planWorkers(
 }
 
 /**
- * Render the discovery result as the selectable list the user asked for.
- * @param discovery - usable agents and how many endpoints were ignored.
- * @returns command text.
- */
-export function formatA2aAgents(discovery: A2aDiscovery): string {
-  if (discovery.agents.length === 0) {
-    return [
-      'No A2A agent answered on this machine.',
-      '',
-      `Configure endpoints in ${a2aConfigPath()} (or the ${A2A_ENDPOINTS_ENV} environment variable):`,
-      '  {"agents":[{"url":"http://127.0.0.1:8080"}]}',
-      '',
-      'Only endpoints whose Agent Card answers appear here; without --agent,',
-      '/supervisor <task> still fans the task out to concurrent local DSH subagents.',
-    ].join('\n')
-  }
-  const ignored = discovery.skipped === 0
-    ? ''
-    : ` · ${String(discovery.skipped)} configured endpoint${discovery.skipped === 1 ? '' : 's'} ignored (no A2A card)`
-  const lines = [`A2A agents on this machine · ${String(discovery.agents.length)} usable${ignored}`, '']
-  discovery.agents.forEach((agent, index) => {
-    const detail = [
-      agent.card.url,
-      agent.card.version === undefined ? undefined : `v${agent.card.version}`,
-      agent.card.skills === undefined || agent.card.skills.length === 0
-        ? undefined
-        : `skills: ${agent.card.skills.map(skill => skill.name ?? skill.id).join(', ')}`,
-      agent.card.capabilities?.streaming === true ? 'streaming' : undefined,
-    ].filter(part => part !== undefined).join(' · ')
-    lines.push(`${String(index + 1)}. ${agent.key}${agent.card.name === agent.key ? '' : ` (${agent.card.name})`}`
-      + `${agent.card.description === undefined ? '' : ` — ${firstLine(agent.card.description)}`}`)
-    lines.push(`   ${detail}`)
-  })
-  lines.push('', 'Dispatch: /supervisor --agent <n|name|url> <task> · --agent all for every agent.')
-  lines.push('Without --agent the task fans out to concurrent local DSH subagents.')
-  return lines.join('\n')
-}
-
-/**
- * Resolve `--agent` references against one discovery: a 1-based index from the
- * listing, a key or card name (case-insensitive), an endpoint URL, or `all`.
- * @param refs - references in command order.
- * @param discovery - discovered agents.
- * @returns the selected agents, or an error naming what was available.
- */
-export function resolveA2aAgents(
-  refs: readonly string[],
-  discovery: A2aDiscovery,
-): { readonly agents: A2aAgent[] } | { readonly error: string } {
-  if (discovery.agents.length === 0) {
-    return { error: formatA2aAgents(discovery) }
-  }
-  if (refs.length === 1 && refs[0]?.toLocaleLowerCase() === 'all') {
-    return { agents: [...discovery.agents] }
-  }
-  const selected: A2aAgent[] = []
-  const seen = new Set<string>()
-  for (const ref of refs) {
-    const wanted = ref.trim()
-    if (wanted === '') continue
-    const byIndex = /^\d+$/u.test(wanted) ? discovery.agents[Number(wanted) - 1] : undefined
-    const byRef = byIndex ?? discovery.agents.find((agent) => {
-      const normalized = wanted.toLocaleLowerCase()
-      return agent.key.toLocaleLowerCase() === normalized
-        || agent.name.toLocaleLowerCase() === normalized
-        || agent.card.name.toLocaleLowerCase() === normalized
-        || agent.card.url.toLocaleLowerCase() === normalized
-        || agent.endpoint.url.toLocaleLowerCase() === normalized
-    })
-    if (byRef === undefined) {
-      return {
-        error: `No A2A agent matches "${wanted}". Available: ${discovery.agents.map(agent => agent.key).join(', ')}.`,
-      }
-    }
-    if (seen.has(byRef.key)) continue
-    seen.add(byRef.key)
-    selected.push(byRef)
-  }
-  return selected.length === 0 ? { error: 'Select at least one --agent.' } : { agents: selected }
-}
-
-/**
- * Dispatch one task to the selected A2A agents concurrently and report each.
- * @param invocation - command invocation (task text and cancellation).
- * @param options - seams.
- * @param parsed - parsed invocation with `--agent` references.
- * @returns the report as success, or an error when nothing completed.
- */
-export async function runA2aDispatch(
-  invocation: CommandInvocationLike,
-  options: SupervisorCommandOptions,
-  parsed: SupervisorInvocation,
-): Promise<CommandResultLike> {
-  const discover = options.discoverA2a ?? defaultDiscoverA2a
-  const send = options.sendA2a ?? defaultSendA2a
-  let discovery: A2aDiscovery
-  try {
-    discovery = await discover(invocation.signal)
-  } catch (error: unknown) {
-    return { kind: 'error', text: `A2A discovery failed: ${messageOf(error)}` }
-  }
-  const resolved = resolveA2aAgents(parsed.agents, discovery)
-  if ('error' in resolved) return { kind: 'error', text: resolved.error }
-  const agents = resolved.agents
-  if (invocation.signal.aborted) return { kind: 'error', text: 'Supervisor cancelled before dispatching.' }
-
-  const startedAt = Date.now()
-  const settled = await Promise.allSettled(agents.map(agent => send(agent, parsed.task, invocation.signal)))
-  const outcomes: WorkerOutcome[] = agents.map((agent, index) => {
-    const result = settled[index]
-    const worker: SupervisorWorker = {
-      name: agent.key,
-      title: agent.card.description === undefined ? 'A2A agent' : firstLine(agent.card.description),
-      instructions: parsed.task,
-    }
-    const elapsedMs = Date.now() - startedAt
-    if (result === undefined) return { worker, status: 'failed', elapsedMs, diagnostic: 'no result' }
-    if (result.status === 'rejected') {
-      return {
-        worker,
-        status: invocation.signal.aborted ? 'cancelled' : 'failed',
-        elapsedMs,
-        diagnostic: messageOf(result.reason),
-      }
-    }
-    const value = result.value
-    if (value.state === 'completed') return { worker, status: 'ok', elapsedMs, text: value.text }
-    if (BLOCKED_TASK_STATES.has(value.state)) {
-      return {
-        worker,
-        status: 'failed',
-        elapsedMs,
-        diagnostic: `${value.state}: the agent needs input or authorization this command cannot supply`,
-      }
-    }
-    return {
-      worker,
-      status: invocation.signal.aborted ? 'cancelled' : 'failed',
-      elapsedMs,
-      diagnostic: value.text === '' ? `ended with ${value.state}` : `${value.state}: ${value.text}`,
-    }
-  })
-  const text = formatSupervisorReport({
-    task: parsed.task,
-    route: { provider: 'a2a', model: 'agents' },
-    target: `A2A · ${agents.length === 1 ? agents[0]?.key ?? 'agent' : `${String(agents.length)} agents`}`,
-    outcomes,
-    planned: agents.length,
-  })
-  const completed = outcomes.filter(outcome => outcome.status === 'ok').length
-  if (invocation.signal.aborted) return { kind: 'error', text }
-  return completed > 0 ? { kind: 'success', text } : { kind: 'error', text }
-}
-
-/**
  * Build the `/supervisor` definition without registering it.
  * @param options - seams the handler reads.
  * @returns a canonical command definition.
@@ -584,7 +382,7 @@ export async function runA2aDispatch(
 export function createSupervisorCommand(options: SupervisorCommandOptions): CommandDefinitionLike {
   return {
     name: SUPERVISOR_COMMAND_NAME,
-    description: 'Fan a task out to several subagents running concurrently, then report each worker.',
+    description: 'Fan a task out to local subagents running concurrently; --plan shows the split without running it.',
     input: { hint: '[--workers N] [--plan] <task>' },
     recordInput: true,
     handler: invocation => runSupervisorCommand(invocation, options),
@@ -608,6 +406,25 @@ export function registerSupervisorCommand(ctx: Context, options: SupervisorComma
   }
 }
 
+/** Emit updates independently of the final report's ordering. */
+async function trackWorker(
+  signal: AbortSignal,
+  worker: SupervisorWorker,
+  run: (progress: (status: string) => void) => Promise<Omit<WorkerOutcome, 'worker' | 'elapsedMs'>>,
+): Promise<WorkerOutcome> {
+  const startedAt = Date.now()
+  const progress = (status: string): void => reportCommandProgress(signal, `worker:${worker.name}`, `${worker.name}: ${status}`)
+  let result: Omit<WorkerOutcome, 'worker' | 'elapsedMs'>
+  try {
+    result = await run(progress)
+  } catch (error: unknown) {
+    result = { status: 'failed', diagnostic: messageOf(error) }
+  }
+  if (signal.aborted) result = { status: 'cancelled', diagnostic: 'cancelled before completion' }
+  progress(result.status === 'ok' ? 'completed' : result.status)
+  return { worker, elapsedMs: Date.now() - startedAt, ...result }
+}
+
 /**
  * Execute one `/supervisor` invocation.
  * @param invocation - command invocation from DSH.
@@ -620,15 +437,6 @@ export async function runSupervisorCommand(
 ): Promise<CommandResultLike> {
   const parsed = parseSupervisorArgs(invocation.rawInput)
   if (typeof parsed === 'string') return { kind: 'error', text: parsed }
-  if (parsed.list) {
-    const discover = options.discoverA2a ?? defaultDiscoverA2a
-    try {
-      return { kind: 'success', text: formatA2aAgents(await discover(invocation.signal)) }
-    } catch (error: unknown) {
-      return { kind: 'error', text: `A2A discovery failed: ${messageOf(error)}` }
-    }
-  }
-  if (parsed.agents.length > 0) return runA2aDispatch(invocation, options, parsed)
   const { task, workers, planOnly } = parsed
   const parent = invocation.agent as Agent | undefined
   const route: SupervisorRoute | undefined = parent?.model?.current()
@@ -644,6 +452,7 @@ export async function runSupervisorCommand(
   }
   if (invocation.signal.aborted) return { kind: 'error', text: 'Supervisor cancelled before planning.' }
 
+  if (workers > 1) reportCommandProgress(invocation.signal, 'phase', 'Planning the split…')
   const planned = await planWorkers(streamer, route, task, workers, invocation.signal)
   if (planOnly) {
     const body = planned.workers.map((worker, index) =>
@@ -670,89 +479,54 @@ export async function runSupervisorCommand(
   }
   if (invocation.signal.aborted) return { kind: 'error', text: 'Supervisor cancelled before starting workers.' }
 
-  const started: { worker: SupervisorWorker; activation?: SubagentActivation; startedAt: number; failure?: string }[] =
-    planned.workers.map(worker => ({ worker, startedAt: Date.now() }))
-  // Every start is issued before any result is awaited: that is what makes the
-  // fan-out concurrent rather than a loop that runs one worker at a time.
-  await Promise.all(started.map(async (entry) => {
-    try {
-      entry.activation = await subagents.startActivation({
-        provider: 'spawn',
-        label: entry.worker.name,
-        name: entry.worker.name,
-        prompt: [{ type: 'text', text: workerBrief(task, entry.worker) }],
-        parent: parent as Agent,
-        // The live route is a selection on this session, not part of the
-        // parent's creation options, so the child has to be told explicitly —
-        // a spawn child created from options alone runs with no provider/model.
-        agentOptions: {
-          provider: route.provider,
-          model: route.model,
-          ...route.reasoningEffort === undefined
-            ? {}
-            : { reasoningEffort: route.reasoningEffort as GenerateOptions['reasoningEffort'] },
-        },
-        signal: invocation.signal,
-        delivery: 'caller',
-      })
-    } catch (error: unknown) {
-      entry.failure = messageOf(error)
-    }
-  }))
-
-  const activations = started.flatMap(entry => (entry.activation === undefined ? [] : [entry.activation]))
-  const disposeAll = (): void => {
-    for (const activation of activations) {
+  const { signal } = invocation
+  reportCommandProgress(signal, 'phase', `Running ${String(planned.workers.length)} local worker${planned.workers.length === 1 ? '' : 's'}`)
+  // Each start is issued concurrently. Progress and cleanup belong to each
+  // activation, so a slow start cannot hide or delay another worker's result.
+  const outcomes = await Promise.all(planned.workers.map(worker => trackWorker(signal, worker, async progress => {
+    progress('starting')
+    const activation = await subagents.startActivation({
+      provider: 'spawn',
+      label: worker.name,
+      name: worker.name,
+      prompt: [{ type: 'text', text: workerBrief(task, worker) }],
+      parent: parent as Agent,
+      // The live route is a selection on this session, not part of the
+      // parent's creation options, so the child has to be told explicitly.
+      agentOptions: {
+        provider: route.provider,
+        model: route.model,
+        ...route.reasoningEffort === undefined
+          ? {}
+          : { reasoningEffort: route.reasoningEffort as GenerateOptions['reasoningEffort'] },
+      },
+      signal,
+      delivery: 'caller',
+    })
+    const dispose = (): void => {
+      signal.removeEventListener('abort', dispose)
       void activation.dispose().catch((error: unknown) => {
         options.logger.warn?.(`dsh-pi: /supervisor worker ${String(activation.childId)} disposal failed: ${messageOf(error)}`)
       })
     }
-  }
-  const onAbort = (): void => { disposeAll() }
-  invocation.signal.addEventListener('abort', onAbort, { once: true })
-  let results: PromiseSettledResult<SubagentResult>[] = []
-  try {
-    results = await Promise.allSettled(activations.map(activation => activation.result))
-  } finally {
-    invocation.signal.removeEventListener('abort', onAbort)
-    disposeAll()
-  }
-
-  let next = 0
-  const outcomes: WorkerOutcome[] = started.map((entry) => {
-    if (entry.activation === undefined) {
-      return {
-        worker: entry.worker,
-        status: 'failed',
-        elapsedMs: Date.now() - entry.startedAt,
-        diagnostic: entry.failure ?? 'the worker could not be started',
+    if (signal.aborted) dispose()
+    else signal.addEventListener('abort', dispose, { once: true })
+    progress('running')
+    try {
+      const result = await activation.result
+      if (result.stopReason !== 'completed') {
+        return {
+          status: 'failed',
+          diagnostic: result.diagnostic === undefined || result.diagnostic === ''
+            ? `stopped with ${result.stopReason}`
+            : `${result.stopReason}: ${result.diagnostic}`,
+        }
       }
+      return { status: 'ok', text: resultText(result.output) }
+    } finally {
+      if (!signal.aborted) dispose()
     }
-    const settled = results[next]
-    next += 1
-    const elapsedMs = Date.now() - entry.startedAt
-    if (settled === undefined) {
-      return { worker: entry.worker, status: 'failed', elapsedMs, diagnostic: 'the worker returned no result' }
-    }
-    if (settled.status === 'rejected') {
-      return { worker: entry.worker, status: 'failed', elapsedMs, diagnostic: messageOf(settled.reason) }
-    }
-    const result = settled.value
-    if (invocation.signal.aborted) {
-      return { worker: entry.worker, status: 'cancelled', elapsedMs, diagnostic: 'cancelled before completion' }
-    }
-    if (result.stopReason !== 'completed') {
-      return {
-        worker: entry.worker,
-        status: 'failed',
-        elapsedMs,
-        diagnostic: result.diagnostic === undefined || result.diagnostic === ''
-          ? `stopped with ${result.stopReason}`
-          : `${result.stopReason}: ${result.diagnostic}`,
-      }
-    }
-    return { worker: entry.worker, status: 'ok', elapsedMs, text: resultText(result.output) }
-  })
+  })))
 
   const text = formatSupervisorReport({
     task,

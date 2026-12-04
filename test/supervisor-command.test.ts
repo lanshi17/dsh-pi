@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SubagentActivationSpec, SubagentResult } from '@deepseek-ai/dsh-subagent'
-import type { A2aAgent, A2aDiscovery, A2aTaskResult } from '../src/a2a-client.js'
+import { observeCommandProgress } from '../src/command-progress.js'
 import type { CommandInvocationLike } from '../src/contracts.js'
 import {
   DEFAULT_WORKERS,
@@ -104,20 +104,22 @@ async function until(predicate: () => boolean, label: string): Promise<void> {
 }
 
 test('argument parsing covers flags, bounds and usage', () => {
-  assert.equal(typeof parseSupervisorArgs(''), 'string')
-  assert.deepEqual(parseSupervisorArgs('fix the bug'), { task: 'fix the bug', workers: DEFAULT_WORKERS, planOnly: false, list: false, agents: [] })
-  assert.deepEqual(parseSupervisorArgs('--workers 2 fix it'), { task: 'fix it', workers: 2, planOnly: false, list: false, agents: [] })
-  assert.deepEqual(parseSupervisorArgs('--workers=4 fix'), { task: 'fix', workers: 4, planOnly: false, list: false, agents: [] })
+  for (const bare of ['', 'agents']) {
+    assert.equal(typeof parseSupervisorArgs(bare), 'string', bare)
+  }
+  assert.deepEqual(parseSupervisorArgs('fix the bug'), { task: 'fix the bug', workers: DEFAULT_WORKERS, planOnly: false })
+  assert.deepEqual(parseSupervisorArgs('--workers 2 fix it'), { task: 'fix it', workers: 2, planOnly: false })
+  assert.deepEqual(parseSupervisorArgs('--workers=4 fix'), { task: 'fix', workers: 4, planOnly: false })
   assert.equal((parseSupervisorArgs('--workers 9 fix') as { workers: number }).workers, MAX_WORKERS, 'clamped to the cap')
-  assert.deepEqual(parseSupervisorArgs('--plan do it'), { task: 'do it', workers: DEFAULT_WORKERS, planOnly: true, list: false, agents: [] })
-  assert.deepEqual(parseSupervisorArgs('--workers 1 --plan x'), { task: 'x', workers: 1, planOnly: true, list: false, agents: [] })
+  assert.deepEqual(parseSupervisorArgs('--plan do it'), { task: 'do it', workers: DEFAULT_WORKERS, planOnly: true })
+  assert.deepEqual(parseSupervisorArgs('--workers 1 --plan x'), { task: 'x', workers: 1, planOnly: true })
   assert.equal(typeof parseSupervisorArgs('--workers 0 x'), 'string')
   assert.equal(typeof parseSupervisorArgs('--workers abc x'), 'string')
   assert.equal(typeof parseSupervisorArgs('--workers'), 'string')
   assert.equal(typeof parseSupervisorArgs('--bogus x'), 'string')
-  assert.deepEqual(parseSupervisorArgs('-- --workers 2 x'), { task: '--workers 2 x', workers: DEFAULT_WORKERS, planOnly: false, list: false, agents: [] })
+  assert.match(String(parseSupervisorArgs('--agent reviewer x')), /Unknown option --agent/u)
+  assert.deepEqual(parseSupervisorArgs('-- --workers 2 x'), { task: '--workers 2 x', workers: DEFAULT_WORKERS, planOnly: false })
 })
-
 test('names follow the subagent grammar and never collide', () => {
   assert.equal(sanitizeWorkerName('Parse Syntax'), 'parse-syntax')
   assert.equal(sanitizeWorkerName('  two  words '), 'two-words')
@@ -171,22 +173,34 @@ test('the planner decides the split, with one worker when asked for fewer', asyn
   assert.equal(seen.length, 1)
 })
 
-test('workers run concurrently: no result is awaited before every start is issued', async () => {
+test('workers start concurrently and report a result before a slower start settles', async t => {
   const { service, workers } = subagents()
-  const command = runSupervisorCommand(invocation('split the work'), {
+  const release = Promise.withResolvers<void>()
+  let starts = 0
+  const input = invocation('split the work')
+  const updates = new Map<string, string>()
+  t.after(observeCommandProgress(input.signal, (key, text) => { updates.set(key, text) }))
+  const command = runSupervisorCommand(input, {
     logger: {},
-    probeSubagents: () => service,
+    probeSubagents: () => ({
+      async startActivation(spec) {
+        starts += 1
+        if (spec.name === 'cover-parser') await release.promise
+        return service.startActivation(spec)
+      },
+    }),
     probeLlm: () => streamer(PLAN),
   })
-  // A sequential implementation would wait for worker one's result while
-  // worker two never starts; the command would then hang and this fails.
-  await until(() => workers.length === 2, 'both workers to start')
+  await until(() => starts === 2, 'both starts to be issued')
   workers[0]?.settle(ok('first'))
+  await until(() => updates.get('worker:parse-syntax') === 'parse-syntax: completed', 'early worker completion')
+  assert.equal(updates.get('worker:cover-parser'), 'cover-parser: starting')
+  release.resolve()
+  await until(() => workers.length === 2, 'the second worker to activate')
   workers[1]?.settle(ok('second'))
   const result = await command
   assert.equal(result.kind, 'success')
-  assert.match(result.text ?? '', /first/u)
-  assert.match(result.text ?? '', /second/u)
+  assert.match(result.text ?? '', /first[\s\S]*second/u)
 })
 
 test('a failed plan falls back to one worker with the whole task', async () => {
@@ -328,13 +342,9 @@ test('missing route, services or task fail with a usable reason', async () => {
     probeLlm: () => streamer(PLAN),
   })
   assert.match(noSubagents.text ?? '', /does not mount the subagent service/u)
-  const empty = await runSupervisorCommand(invocation(''), {
-    logger: {},
-    probeSubagents: () => subagents().service,
-    probeLlm: () => streamer(PLAN),
-  })
-  assert.equal(empty.kind, 'error')
-  assert.match(empty.text ?? '', /Usage:/u)
+  const missingTask = await runSupervisorCommand(invocation('--workers 2'), { logger: {} })
+  assert.equal(missingTask.kind, 'error')
+  assert.match(missingTask.text ?? '', /Usage:/u)
 })
 
 test('the report bounds every worker section', () => {
@@ -354,155 +364,8 @@ test('the report bounds every worker section', () => {
   assert.equal(createSupervisorCommand({ logger: {}, probeSubagents: () => undefined, probeLlm: () => undefined }).name, SUPERVISOR_COMMAND_NAME)
 })
 
-const A2A_AGENTS: A2aAgent[] = [
-  {
-    key: 'reviewer',
-    name: 'reviewer',
-    card: { name: 'reviewer', description: 'Reviews pull requests', url: 'http://127.0.0.1:8080/rpc' },
-    endpoint: { url: 'http://127.0.0.1:8080' },
-  },
-  {
-    key: 'writer',
-    name: 'writer',
-    card: { name: 'writer', url: 'http://127.0.0.1:9090/rpc' },
-    endpoint: { url: 'http://127.0.0.1:9090' },
-  },
-]
-
-const discovery: A2aDiscovery = { agents: A2A_AGENTS, skipped: 1 }
-
-/** A2A seams: discovery is fixed, sends settle when the test says so. */
-function a2a(options: { readonly discovery?: A2aDiscovery } = {}): {
-  readonly seams: { discoverA2a: () => Promise<A2aDiscovery>; sendA2a: (agent: A2aAgent, text: string) => Promise<A2aTaskResult> }
-  readonly sends: { agent: A2aAgent; text: string; settle: (value: A2aTaskResult) => void; fail: (error: Error) => void }[]
-} {
-  const sends: { agent: A2aAgent; text: string; settle: (value: A2aTaskResult) => void; fail: (error: Error) => void }[] = []
-  return {
-    sends,
-    seams: {
-      discoverA2a: async () => options.discovery ?? discovery,
-      sendA2a: (agent, text) => {
-        const done = Promise.withResolvers<{ text: string; state: string }>()
-        sends.push({ agent, text, settle: value => done.resolve(value), fail: error => done.reject(error) })
-        return done.promise
-      },
-    },
-  }
-}
-
-test('the listing shows only reachable A2A agents and how to dispatch', async () => {
-  const { seams } = a2a()
-  const listed = await runSupervisorCommand(noAgent('agents'), { logger: {}, ...seams })
-  assert.equal(listed.kind, 'success')
-  assert.match(listed.text ?? '', /A2A agents on this machine · 2 usable/u)
-  assert.match(listed.text ?? '', /1 configured endpoint ignored/u)
-  assert.match(listed.text ?? '', /1\. reviewer — Reviews pull requests/u)
-  assert.match(listed.text ?? '', /--agent <n\|name\|url>/u)
-  const empty = await runSupervisorCommand(noAgent('--list'), {
-    logger: {},
-    discoverA2a: async () => ({ agents: [], skipped: 2 }),
-  })
-  assert.match(empty.text ?? '', /No A2A agent answered on this machine/u)
-  assert.match(empty.text ?? '', /a2a\.json/u)
-  assert.match(empty.text ?? '', /fans the task out to concurrent local DSH subagents/u)
-})
-
-test('--agent selects by index, name or URL and runs over A2A', async () => {
-  for (const ref of ['1', 'reviewer', 'REVIEWER', 'http://127.0.0.1:8080/rpc']) {
-    const { seams, sends } = a2a()
-    const command = runSupervisorCommand(noAgent(`--agent ${ref} review this`), { logger: {}, ...seams })
-    await until(() => sends.length === 1, `a send for ${ref}`)
-    sends[0]?.settle({ text: `answered ${ref}`, state: 'completed' })
-    const result = await command
-    assert.equal(result.kind, 'success', ref)
-    assert.match(result.text ?? '', /A2A · reviewer/u)
-    assert.match(result.text ?? '', /✓ reviewer — Reviews pull requests/u)
-    assert.equal(sends[0]?.text, 'review this')
-  }
-  const unknown = await runSupervisorCommand(noAgent('--agent nope do it'), { logger: {}, ...a2a().seams })
-  assert.equal(unknown.kind, 'error')
-  assert.match(unknown.text ?? '', /No A2A agent matches "nope"/u)
-})
-
-test('--agent all dispatches concurrently and reports every agent', async () => {
-  const { seams, sends } = a2a()
-  const command = runSupervisorCommand(noAgent('--agent all audit'), { logger: {}, ...seams })
-  await until(() => sends.length === 2, 'both A2A sends')
-  sends[0]?.settle({ text: 'ok one', state: 'completed' })
-  sends[1]?.settle({ text: 'ok two', state: 'completed' })
-  const result = await command
-  assert.equal(result.kind, 'success')
-  assert.match(result.text ?? '', /2\/2 workers completed/u)
-  assert.match(result.text ?? '', /A2A · 2 agents/u)
-  assert.match(result.text ?? '', /ok one/u)
-  assert.match(result.text ?? '', /ok two/u)
-})
-
-test('A2A failures are reported per agent, never hidden', async () => {
-  const { seams, sends } = a2a()
-  const command = runSupervisorCommand(noAgent('--agent all audit'), { logger: {}, ...seams })
-  await until(() => sends.length === 2, 'both A2A sends')
-  sends[0]?.settle({ text: '', state: 'failed' })
-  sends[1]?.fail(new Error('connection reset'))
-  const result = await command
+test('supervisor never dispatches over A2A: --agent is rejected at parse time', async () => {
+  const result = await runSupervisorCommand(invocation('--agent reviewer review this'), { logger: {} })
   assert.equal(result.kind, 'error')
-  assert.match(result.text ?? '', /failed/u)
-  assert.match(result.text ?? '', /connection reset/u)
-
-  const blocked = a2a()
-  const blockedRun = runSupervisorCommand(noAgent('--agent reviewer audit'), { logger: {}, ...blocked.seams })
-  await until(() => blocked.sends.length === 1, 'the blocked send')
-  blocked.sends[0]?.settle({ text: '', state: 'auth-required' })
-  const blockedResult = await blockedRun
-  assert.equal(blockedResult.kind, 'error')
-  assert.match(blockedResult.text ?? '', /needs input or authorization/u)
-})
-
-test('A2A flags reject a plan-only request and surface discovery failures', async () => {
-  const plan = await runSupervisorCommand(noAgent('--plan --agent 1 do it'), { logger: {}, ...a2a().seams })
-  assert.equal(plan.kind, 'error')
-  assert.match(plan.text ?? '', /cannot be combined with --agent/u)
-  const missing = await runSupervisorCommand(noAgent('--agent 1'), { logger: {}, ...a2a().seams })
-  assert.equal(missing.kind, 'error')
-  assert.match(missing.text ?? '', /Missing the task to send/u)
-  const broken = await runSupervisorCommand(noAgent('agents'), {
-    logger: {},
-    discoverA2a: async () => { throw new Error('registry exploded') },
-  })
-  assert.equal(broken.kind, 'error')
-  assert.match(broken.text ?? '', /A2A discovery failed: registry exploded/u)
-})
-
-test('without --agent the task fans out to DSH; --agent never starts a DSH worker', async () => {
-  // Skipping the selection is the default path: DSH workers, no A2A traffic.
-  const dsh = subagents()
-  const a2aSeams = a2a()
-  const dshRun = runSupervisorCommand(invocation('split the work'), {
-    logger: {},
-    ...a2aSeams.seams,
-    probeSubagents: () => dsh.service,
-    probeLlm: () => streamer(PLAN),
-  })
-  await until(() => dsh.workers.length === 2, 'DSH workers to start')
-  dsh.workers[0]?.settle(ok('dsh one'))
-  dsh.workers[1]?.settle(ok('dsh two'))
-  const dshResult = await dshRun
-  assert.equal(dshResult.kind, 'success')
-  assert.equal(a2aSeams.sends.length, 0, 'a skipped selection must not reach A2A')
-
-  // An explicit --agent selection dispatches over A2A only.
-  const dshUntouched = subagents()
-  const selected = a2a()
-  const a2aRun = runSupervisorCommand(invocation('--agent reviewer review this'), {
-    logger: {},
-    ...selected.seams,
-    probeSubagents: () => dshUntouched.service,
-    probeLlm: () => streamer(PLAN),
-  })
-  await until(() => selected.sends.length === 1, 'the A2A send')
-  selected.sends[0]?.settle({ text: 'remote answer', state: 'completed' })
-  const a2aResult = await a2aRun
-  assert.equal(a2aResult.kind, 'success')
-  assert.equal(dshUntouched.workers.length, 0, 'an A2A selection must not spawn local workers')
-  assert.match(a2aResult.text ?? '', /remote answer/u)
+  assert.match(result.text ?? '', /Unknown option --agent/u)
 })

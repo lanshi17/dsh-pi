@@ -75,10 +75,10 @@ headlessly, run from the session's recorded workspace and pass `--session-id`
 (or `--resume` through the launcher). OMP slash commands, `@file` expansion
 and OMP JSON events are not part of the headless interface.
 
-In the terminal, type `/` to browse both terminal commands and commands from
-the active DSH profile. Enter runs the selected command; Tab inserts it so
-you can add arguments. `/help` shows the common actions. `/model` opens the
-DSH route picker (arrow keys move the highlight, Enter commits it) and
+In OMP, type `/` for terminal commands or `/dsh ` (with a trailing space) for
+commands from the active DSH profile. Tab inserts the selected command so you
+can add arguments. `/help` shows common actions. `/model` opens the DSH route
+picker (arrow keys move the highlight, Enter commits it) and
 `/model [provider/]model` selects a route directly; both switch the route the
 next model request uses. `/providers` checks the active route, registered
 providers and whether the DeepSeek API key was configured at launch. None of
@@ -88,16 +88,11 @@ box, Tab for all workspaces, `⌃P` for a preview of the highlighted session's
 last messages, Enter to reopen and Escape to clear the search or close. The
 chosen session reopens through the launcher with its recent conversation
 replayed as read-only rows above the prompt; `/resume <id-or-title>` skips the
-picker, and `/new` starts fresh in the same workspace. Every user-invocable
-skill is also a command of its own: type `/` (or `/skill`) and the menu lists `skill:<name>` entries alongside the
-built-in commands in both frontends, `/help` lists them under Skills, and
-`/skill:<name> [instructions]` loads one directly. `/skills` lists the same
-catalog by name, source and
-description, `/skills search <query>` narrows it (every term must appear in the
-name, description or source), `/skills installed` is that same listing, and
-`/skills <name> [instructions]` loads one into the
-conversation. `/models` keeps working for scripts and habit, but it is a
-hidden compatibility alias of `/model` and is never offered by completion.
+picker, and `/new` starts fresh in the same workspace. Search for `/skill:` in
+completion to find user-invocable skills. `/skill:<name> [instructions]`
+loads one directly. `/skills` lists the same catalog by name, source and
+description; `/skills search <query>` filters it and
+`/skills <name> [instructions]` loads a skill into the conversation.
 The picker lists every route the profile registers, including a provider whose
 credential is not stored yet: its profile's declared models are shown so the
 route can still be selected (the request then reports the missing credential).
@@ -120,22 +115,17 @@ A launcher installed globally drives whichever dsh-pi checkout the profile
 already links, so a development checkout is not silently replaced by the older
 global copy; run `dsh-pi setup` from the checkout to point the profile at it explicitly.
 
-In the OMP terminal, `/dsh-session` shows the DSH session ID and
-`/pi status` or `/plan` runs the DSH command directly. `/dsh /` still browses
-only DSH commands, and `/dsh /pi status` still works in the terminal. `/dsh /login`
-is equivalent to `/login` for the DSH credential instructions. Use DSH profile
-configuration for providers, credentials and permissions; `/model` can only
-switch between the routes that profile advertises. OMP keeps no second
-conversation of its own: `/new` asks the launcher to restart the frontend on a
-fresh DSH session in the same workspace, `/supervisor <task>` fans a task out to
-concurrent DSH subagents and shows their report (it is a DSH command, so the
-frontend only forwards it), `/supervisor` opens an arrow-key picker first —
-`Local DSH fan-out (default)` plus every verified A2A agent, with the task shown
-above the list and typing filtering it — and the chosen row composes the command
-(`--agent <name>` for an agent, nothing for the local default); `/supervisor
-agents` is the same picker in browse mode, pre-filling the editor instead of
-running, `/supervisor --agent <n|name|url|all> <task>` skips the picker, and
-`/resume` opens the pi-style
+In OMP, `/dsh-session` shows the DSH session ID. Run DSH commands with the
+`/dsh` prefix, for example `/dsh /pi status` or `/dsh /plan off`. Use `/login`
+for credential instructions and `/model` to select a route. Credentials and
+permissions stay in the DSH profile.
+
+`/supervisor <task>` is visible in the OMP `/` menu and fans the task out to local subagents directly —
+there is nothing to pick, so the work starts at once. The terminal shows
+planning and each worker's status as it changes, then the final report.
+`/supervisor --plan <task>` prints the decomposition only.
+
+The `/resume` command opens the pi-style
 picker over the persisted DSH sessions (newest first, pins first, `/`-style
 typing to search, Tab for all workspaces, `⌃P` to preview, Enter to reopen,
 Escape to clear or close), after which the launcher restarts the frontend in
@@ -249,9 +239,7 @@ application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 | `/security plan\|scan [scanner]\|list\|show [id]` | Plan, run, list or show local scanner runs (semgrep/trivy); config in `~/.dsh-pi/security.json`. |
 | `/cost` | Estimate this session's spend: sums the logged usage buckets, applies `~/.dsh-pi/pricing.json` (`provider/model` → USD per million tokens) and adds a per-turn breakdown; without an entry it names the missing key instead of guessing. |
 | `/team [on\|off]` | Show the root session's Team mode and durable task board (task id, status, subject, owner), or switch the mode; the agent-team service is mounted by `dsh-base`. |
-| `/supervisor [--workers N] [--plan] <task>` | Fan one task out to up to N subagents (default 3, max 5) that run concurrently in this workspace, then report each worker: status, elapsed time and its answer. One tool-free `ctx.llm.stream()` call splits the task into independent slices — never two slices on the same files — every slice starts through the `spawn` subagent provider with the parent's route and `delivery: 'caller'`, and one `Promise.allSettled` joins them, so a slow worker never serializes the others. `--plan` prints the decomposition without starting anyone; a plan that cannot be produced (or `--workers 1`) runs one worker with the whole task; cancelling disposes every started worker. The command is DSH's, so it works the same in the OMP terminal (behind that frontend's picker) and here. |
-| `/supervisor agents` | In the OMP terminal this opens an arrow-key picker (`↑/↓` move, type to filter, `⏎` choose, `⎋` cancel); choosing pre-fills `/supervisor --agent <name> ` so the task is typed next. Elsewhere it lists the A2A (Agent2Agent) agents on this machine that a card verified: number, name, description, endpoint, version, skills and streaming support. Candidates come from `~/.dsh-pi/a2a.json` (or `DSH_PI_A2A_AGENTS`), and an endpoint that is down, answers no JSON, or serves no Agent Card is counted as ignored instead of listed — every row is an agent this process actually reached. |
-| `/supervisor --agent <n\|name\|url\|all> <task>` | Send the task over A2A instead of fanning it out locally: one JSON-RPC `message/send` per selected agent (falling back to the 0.1 `tasks/send`), polled with `tasks/get` until the task settles, artifacts preferred over history for the answer. `--agent all` takes every verified agent, several `--agent` flags run concurrently, and a task that needs input or authorization fails with that state rather than hanging. Without `--agent` the default stays the local DSH concurrent fan-out. |
+| `/supervisor [--workers N] [--plan] <task>` | Fan out to up to N concurrent local subagents in this workspace (default 3, max 5), then report each worker's status, elapsed time and answer. One tool-free planning call splits the task into independent slices. `--plan` prints the split without starting workers; a failed split (or `--workers 1`) runs one worker with the whole task. Cancelling disposes started workers. |
 | `/balance` | Show the DeepSeek account state and, when signed in, recharge/bonus wallet balances (5 s query bound; failures and timeouts are reported, never guessed). |
 | `/settings` | Toggle fullscreen, exit replay, reasoning, palette, cursor, Vim keybindings and completion notifications; saved to `~/.dsh-pi/settings.json` and re-applied on launch. |
 | `/vim [on\|off]` | Toggle Vim normal/insert handling in the editor (motions, inserts, `dd`/`x`/`D`, counts, `u`); persisted in `~/.dsh-pi/settings.json`. |
@@ -304,18 +292,8 @@ application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 
 `/pi-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
 cannot: roster, steer and cancel subagents. `/supervisor` is the inverse: it
-starts the workers a fan-out needs and joins them instead of inspecting them,
-and `--agent` reaches out to A2A agents on the machine instead of spawning
-local ones. A2A discovery reads `~/.dsh-pi/a2a.json`:
-
-```json
-{ "agents": [ { "url": "http://127.0.0.1:8080", "name": "reviewer", "tokenEnv": "REVIEWER_TOKEN" } ] }
-```
-
-Only endpoints whose `/.well-known/agent-card.json` (or the older
-`/.well-known/agent.json`) answers are listed, so a directory of stopped agents
-turns into "0 usable" rather than a list of dead options. `tokenEnv` adds a
-bearer token from that environment variable when the agent requires one. Tab completes `/pi` subcommands and
+starts the workers a fan-out needs and joins them instead of inspecting them.
+Tab completes `/pi` subcommands and
 their own arguments (memory verbs and scopes, rule flags, workflow targets,
 `skills <name>` from the invocable catalog), and completes live subagent names
 after `send`, `show` and `interrupt` (plus `--live` after `list`).
@@ -487,6 +465,9 @@ test/                  node:test suites (test/pty.test.ts and test/app-boot.test
 回屏幕。`/resume <id 或标题>` 跳过选择器直接指定
 （DSH 已持有这段历史，不会重复送给模型），`/resume <id 或标题>` 可直接指定；
 `/dsh-session` 查看当前会话 ID 与最近的对话，`dsh-pi --resume <id>` 在 shell 里继续。
+在 OMP 中，`/` 菜单显示终端命令和 `/supervisor`。输入 `/dsh `（末尾有空格）补全 DSH 命令，
+例如 `/dsh /pi status`、`/dsh /plan off`；`/supervisor <任务>` 直接并发本地
+worker 并实时显示各 worker 状态，`--plan` 只看拆解。
 以下界面和命令适用于 `dsh-pi legacy`。
 
 编辑器里 Tab 会补全命令名、`/pi`/`/details`/`/goal`/`/plan` 等命令的参数、
@@ -494,7 +475,7 @@ test/                  node:test suites (test/pty.test.ts and test/app-boot.test
 查看单条命令，输错命令、`/pi` 子命令或技能名时会给出最接近的建议。
 `PgUp`/`PgDn`（单行输入时）或 `/scroll up|down|top|bottom` 可在应用内翻看历史，
 编辑器与状态栏保持固定；`/tool [all|running|ok|failed|hidden] [query]`（或 `Ctrl+T`）可筛选并单独展开/折叠某张工具卡片，支持 `name:`/`title:`/`error:`/`turn:` 前缀；
-`/copy [n|code [n|lang]]` 通过 OSC 52 复制第 n 条最新助手回复、第 n 个最新代码块或指定语言的最新代码块（SSH 下也可用，需终端支持剪贴板写入）；`/open` 用系统浏览器打开本会话最近提到的 http(s) 链接（拒绝非 http(s) scheme）；`/retry` 重新排队最后一个失败轮（`error`/`interrupted`）的起始提示，完成/取消/阻塞/超限的轮会说明原因并拒绝，`/supervisor [--workers N] [--plan] <任务>` 用当前路由做一次规划调用把任务拆成互不重叠的切片，经 `spawn` 子智能体后端并发启动（默认 3 个、最多 5 个，`delivery: caller` 不唤醒父模型），再用一次 `Promise.allSettled` 汇总，逐个报告状态、耗时与回答；`--plan` 只看拆解，规划失败或 `--workers 1` 退回单 worker，取消会回收所有已启动的 worker；OMP 终端里 `/supervisor <任务>` 先弹方向键选择器（`↑/↓` 移动、输入即过滤、`⏎` 执行、`⎋` 取消；首行是默认的本地 DSH 并发，任务显示在标题下），选 A2A agent 会拼上 `--agent <名字>`；`/supervisor agents` 是同一选择器的浏览模式（选中后把 `/supervisor --agent <名字> ` 预填到输入框）；`/supervisor agents` 在其它前端、以及 `--agent` 直连时仍是文本列表/直接下发，列出本机上**卡片验证通过**的 A2A 智能体（候选来自 `~/.dsh-pi/a2a.json` 或 `DSH_PI_A2A_AGENTS`，端点不通/不返回卡片的只计入 ignored 不列出），`/supervisor --agent <n|名字|url|all> <任务>` 改用 A2A 下发（`message/send`，0.1 走 `tasks/send`，`tasks/get` 轮询到终态，答案优先取 artifacts），不给 `--agent` 时默认仍是本地 DSH 多并发；`/btw <问题>` 用当前模型在会话之外做一次无工具的旁问（带截断的对话上下文，答案在面板中显示并报告 token），`/marketplace [list|search <文字>|install <pkg>|remove <pkg>]` 管理 profile 的 npm 包（`search` 读取实验性市场 bundle 配置的索引）（确认后经 `dsh plugin --profile dsh-pi add|remove` 安装，重启生效），`/cost` 按 `~/.dsh-pi/pricing.json`（`provider/model` → 每百万 token 美元价）估算本会话花费（无条目时指出缺哪个 key），`/bg [list|stop <id>|<命令>]` 在后台运行 shell 命令（输出写到 `~/.dsh-pi/bg/`，退出时提示一次），`/collab view|status|stop` 生成只读观看链接（仅回环地址 + 随机 token，SSE 推送渲染后的 transcript，没有反向输入通道），`browser` 工具（CDP 驱动本地 Chrome：打开/快照/点击/输入/求值/截图，端点配置在 `~/.dsh-pi/browser.json`），`/security plan|scan [scanner]|list|show [id]` 跑本地扫描器（semgrep/trivy，配置在 `~/.dsh-pi/security.json`）、归一化 findings 并存到 `.dsh-pi/security/`，`dap` 工具（launch/断点/单步/栈/变量/求值，适配器配置在 `~/.dsh-pi/dap.json`），`lsp` 工具（hover/definition/references/diagnostics，按工作区+语言懒启动语言服务器并复用，服务器配置在 `~/.dsh-pi/lsp.json`），`/tools` 管理 `.dsh-pi/tools/*.js` 自定义工具（模块默认导出一个工具对象或数组，信任绑定文件哈希，改文件需重新 `/tools trust`，`/tools reload` 重新加载），`/hooks` 管理 `.dsh-pi/hooks.json` 的 shell 钩子（session-start / pre-tool / post-tool / turn-end，pre-tool 退出码 2 拒绝调用；信任绑定文件哈希，改文件需重新 `/hooks trust`），`/color #rrggbb|reset` 会话级 accent 覆盖（绘制时读取，立即重绘），`/theme` 支持 `omp|ansi|nord|solarized|gruvbox` 命名调色板，`/move <目录>` 把当前会话迁到另一个工作区（校验目录、checkpoint 后经 launcher 重启过去），`/lang [en|zh]` 切换终端界面语言并持久化（`/help`、`/setup`、`/settings` 的标题与标签，中文 `LANG` 首次启动自动选中文），`/setup` 打开就绪检查（路由/模型、工作区/分支/沙箱、编辑器、终端能力、命令与技能计数、会话存储、plan mode，缺什么给什么修法），`/dump` 把整段会话以 Markdown 写入 OSC 52 剪贴板（报告行数、字节数与截断），`/dirs` 列出当前工作区与沙箱目录；`/local [name]` 用 `$VISUAL`/`$EDITOR` 编辑 `.dsh-pi/` 下的 Markdown（不给名字则弹出选择器，新名字会创建文件，需在空闲时使用）；
+`/copy [n|code [n|lang]]` 通过 OSC 52 复制第 n 条最新助手回复、第 n 个最新代码块或指定语言的最新代码块（SSH 下也可用，需终端支持剪贴板写入）；`/open` 用系统浏览器打开本会话最近提到的 http(s) 链接（拒绝非 http(s) scheme）；`/retry` 重新排队最后一个失败轮（`error`/`interrupted`）的起始提示，完成/取消/阻塞/超限的轮会说明原因并拒绝，`/supervisor [--workers N] <任务>` 并发运行本地 worker（默认 3 个、最多 5 个），`--plan` 只看拆解，`/btw <问题>` 用当前模型在会话之外做一次无工具的旁问（带截断的对话上下文，答案在面板中显示并报告 token），`/marketplace [list|search <文字>|install <pkg>|remove <pkg>]` 管理 profile 的 npm 包（`search` 读取实验性市场 bundle 配置的索引）（确认后经 `dsh plugin --profile dsh-pi add|remove` 安装，重启生效），`/cost` 按 `~/.dsh-pi/pricing.json`（`provider/model` → 每百万 token 美元价）估算本会话花费（无条目时指出缺哪个 key），`/bg [list|stop <id>|<命令>]` 在后台运行 shell 命令（输出写到 `~/.dsh-pi/bg/`，退出时提示一次），`/collab view|status|stop` 生成只读观看链接（仅回环地址 + 随机 token，SSE 推送渲染后的 transcript，没有反向输入通道），`browser` 工具（CDP 驱动本地 Chrome：打开/快照/点击/输入/求值/截图，端点配置在 `~/.dsh-pi/browser.json`），`/security plan|scan [scanner]|list|show [id]` 跑本地扫描器（semgrep/trivy，配置在 `~/.dsh-pi/security.json`）、归一化 findings 并存到 `.dsh-pi/security/`，`dap` 工具（launch/断点/单步/栈/变量/求值，适配器配置在 `~/.dsh-pi/dap.json`），`lsp` 工具（hover/definition/references/diagnostics，按工作区+语言懒启动语言服务器并复用，服务器配置在 `~/.dsh-pi/lsp.json`），`/tools` 管理 `.dsh-pi/tools/*.js` 自定义工具（模块默认导出一个工具对象或数组，信任绑定文件哈希，改文件需重新 `/tools trust`，`/tools reload` 重新加载），`/hooks` 管理 `.dsh-pi/hooks.json` 的 shell 钩子（session-start / pre-tool / post-tool / turn-end，pre-tool 退出码 2 拒绝调用；信任绑定文件哈希，改文件需重新 `/hooks trust`），`/color #rrggbb|reset` 会话级 accent 覆盖（绘制时读取，立即重绘），`/theme` 支持 `omp|ansi|nord|solarized|gruvbox` 命名调色板，`/move <目录>` 把当前会话迁到另一个工作区（校验目录、checkpoint 后经 launcher 重启过去），`/lang [en|zh]` 切换终端界面语言并持久化（`/help`、`/setup`、`/settings` 的标题与标签，中文 `LANG` 首次启动自动选中文），`/setup` 打开就绪检查（路由/模型、工作区/分支/沙箱、编辑器、终端能力、命令与技能计数、会话存储、plan mode，缺什么给什么修法），`/dump` 把整段会话以 Markdown 写入 OSC 52 剪贴板（报告行数、字节数与截断），`/dirs` 列出当前工作区与沙箱目录；`/local [name]` 用 `$VISUAL`/`$EDITOR` 编辑 `.dsh-pi/` 下的 Markdown（不给名字则弹出选择器，新名字会创建文件，需在空闲时使用）；
 `/pi judge on|off|status` 控制 TypeSafe 判定器：设置 `TYPESAFE_API_KEY`（或 `typesafeApiKeyEnv` 指定的变量）后，它用 `jev-latest` 等模型替你审批权限、回答选择题，置信度低于阈值（审批 0.90、选择题 0.80，可配）或调用失败时自动退回人工；`/pi judge status` 显示 endpoint、模型、凭据变量与计数，供应商 `typesafe` 的模型清单与阈值都在 `dsh-pi` 行的配置里。
 `/save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]`（`--code` 将指定代码块写入文件） 可把完整会话、指定轮或当前 `/view` 轮导出为 Markdown、JSONL 或单 JSON 文档（覆盖已有文件会先确认），`/title <text>` 可给当前会话命名，`/new` 在当前工作区直接开新会话（进程内创建新 agent/session 并切换，不重启；旧会话先落盘，之后仍可在 `/resume` 里找回），`/resume` 里按 `Ctrl+P` 可预览选中会话的最后几条消息，预览内用 `PgUp`/`PgDn` 翻页、`Ctrl+E` 回到最新；
 `/pin [id]`、`/unpin [id]` 把会话固定在 `/resume` 列表顶部（省略 id 即当前会话，置顶行带 `★`，选择器里按 `Alt+P` 直接切换），`/fork [标题]` 复制当前会话为新分支并原地切换，`/rewind [turn]` 回退到某轮之前（当前会话保留），`/tree` 查看会话谱系；`/tokens` 查看本会话 token 与上下文占用，`/context` 打开上下文面板（窗口占用、来源、system 与对话占比、缓存与会话合计、最重的六条消息及预览），`/git [status|diff [--staged] [path]|log [n]]` 只读查看仓库状态、diff 与最近提交（不会暂存、丢弃或提交），`/wt [list|add [branch]|switch <target>|remove <target>]` 管理 git worktree（在 `~/.dsh-pi/worktrees/` 下建新分支工作树、列出、经 launcher 切过去、确认后删除；未提交改动留在原工作区），`/trace` 查看事件轨迹，`/tips` 看快捷提示，`/recap` 生成阶段小结，`/init` 生成 AGENTS.md，`/rename`、`/export`、`/q` 分别是 `/title`、`/save`、`/exit` 的别名；
@@ -521,7 +502,7 @@ OMP 编辑器上方会显示 dsh-pi 品牌：oh-my-pi 的渐变方块标记旁�
 
 已安装的用户可运行 `npm install -g @deepseek-harness-pi/dsh-pi@latest` 升级，并用
 `dsh-pi --version` 确认版本。自 `0.12.1` 起，当前 DeepSeek API 路由缺少密钥时，
-会在第一次提问前显示配置指引。`/login`（或 `/dsh /login`）可重新查看指引，
+会在第一次提问前显示配置指引。`/login` 可重新查看指引，
 不会打开 OMP 的账户选择器。默认路由可在启动环境中设置 `DEEPSEEK_API_KEY`，
 或运行 `dsh web` 后在 **Models** 页面保存密钥。配置后重启 `dsh-pi`，不要把密钥粘贴到聊天里。
 

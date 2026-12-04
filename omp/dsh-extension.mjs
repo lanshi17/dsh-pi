@@ -5,7 +5,6 @@ import { dirname, join } from 'node:path';
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
 import { createResumePicker } from './dsh-resume-picker.mjs';
-import { createSupervisorPicker } from './dsh-supervisor-picker.mjs';
 import { historyCard, historyReplay, matchSession, sessionOptions, workspaceLabel } from './dsh-sessions.mjs';
 import { turnUsage } from './dsh-usage.mjs';
 import { welcomeLines } from './dsh-welcome.mjs';
@@ -13,6 +12,7 @@ import { welcomeLines } from './dsh-welcome.mjs';
 const PROVIDER = 'dsh-bridge';
 const MODEL = 'agent';
 const TOOL_WIDGET = 'dsh-bridge-tool';
+const FANOUT_WIDGET = 'dsh-fanout-progress';
 const GUIDE_WIDGET = 'dsh-bridge-guide';
 /** dsh-pi's own version, for the startup brand; empty when the package is unreadable. */
 const VERSION = (() => {
@@ -39,7 +39,8 @@ const frontendCommands = new Map([
   ['help', 'Show what you can do in dsh-pi'],
   ['new', 'Start a new DSH conversation in this workspace'],
   ['resume', 'Reopen a persisted DSH session'],
-  ['dsh', 'Browse DSH commands or run a namespaced command'],
+  ['dsh', 'Browse DSH commands: /dsh /<command>'],
+  ['supervisor', 'Fan out a task to local DSH subagents'],
   ['model', 'Choose the DSH model for this session'],
   ['skills', 'List or search DSH skills; /skills <name> loads one'],
   ['providers', 'Check the DSH model and credential status'],
@@ -51,56 +52,52 @@ const frontendCommands = new Map([
   ['quit', 'Exit dsh-pi'],
   ['changelog', 'Show the OMP changelog'],
 ]);
-// `/models` stays invocable for compatibility but is not advertised: the one
-// model command is `/model`, because DSH owns the route and the selector.
-const frontendAliases = new Map([
-  ['models', 'model'], ['provider', 'providers'], ['exit', 'quit'],
-]);
-// Hidden aliases resolve when typed by hand and never appear in completion, so
-// typing `/model` cannot offer both `/model` and `/models`.
-const hiddenAliases = new Set(['models']);
 // omp's `/skills` verbs that need its remote registry (skills.omp.sh) or its
 // managed learned-skill store; DSH resolves skills from local roots only, so
 // these are reported instead of being looked up as skill names.
 const unsupportedSkillVerbs = new Set(['install', 'update', 'learned', 'forget']);
 const sessionCommands = new Set(['fresh', 'restart', 'fork', 'branch', 'tree', 'clear', 'delete', 'compact', 'handoff']);
-const providerCommand = /^\/(?:dsh\s+\/?)?providers?\s*$/i;
+const providerCommand = /^\/providers\s*$/i;
+const dshCommand = /^\/dsh\s+\/([a-z][\w-]*)(?:\s+([\s\S]*))?$/i;
+const dshUsage = 'Usage: /dsh /<command> [arguments]';
 const startHint = 'Type a message to chat, or type / to see commands.';
-const dshHelp = 'Type / to browse and run commands directly (e.g. /pi status). /dsh / is also available for DSH-only commands.';
+const dshHelp = [
+  'Type /dsh and a space to browse DSH commands; Tab inserts a name.',
+  'Examples: /dsh /pi status · /dsh /plan off · /dsh /supervisor',
+  'Use /dsh for DSH commands mentioned in command output, too.',
+];
 const helpLines = [
   startHint,
-  dshHelp,
-  '/new starts a fresh DSH conversation in this workspace.',
-  '/resume opens the pi-style session picker (search, scopes, preview); /resume <id|title> selects directly.',
-  '/model chooses the DSH route for this session.',
-  '/skills lists DSH skills, /skills search <query> narrows them, /skills <name> loads one; /skill:<name> loads one directly; /providers checks credentials.',
-  '/dsh-session shows the ID for dsh-pi --resume <session-id>.',
+  ...dshHelp,
+  '/model selects the route; /providers checks it; /login shows setup.',
+  '/new starts fresh; /resume [id|title] reopens a session.',
+  '/dsh-session shows the current session ID.',
+  '/supervisor <task> fans out to local subagents.',
+  '/skills lists skills; /skill:<name> loads one.',
   '/hotkeys shows keyboard shortcuts; /quit exits.',
 ];
 
 function commandCompletion(prefix, commands, dshOnly = false, skills = []) {
   const query = prefix.trimStart().replace(/^\//, '').toLowerCase();
+  // Enter can run the selected completion. A retired spelling must not auto-run /providers.
+  if (!dshOnly && query === 'provider') return null;
   const items = [];
   const add = (name, description) => {
     if (!name.toLowerCase().startsWith(query)) return;
-    const value = dshOnly ? `/${name}` : name;
+    // OMP treats slash-prefixed values as literal insertions, so include the argument separator.
+    const value = dshOnly ? `/${name} ` : name;
     const item = { value, label: `/${name}`, description };
     if (name === query) items.unshift(item);
     else items.push(item);
   };
-  if (!dshOnly) {
+  if (dshOnly) {
+    for (const { name, description } of commands ?? []) add(name, description);
+  } else {
     for (const [name, description] of frontendCommands) add(name, description);
-    // Skills join the same menu as first-class commands, prefixed `skill:` so
-    // a skill named `model` cannot shadow the route picker.
-    for (const skill of skills) add(`skill:${skill.name}`, skill.description ? `${skill.source} · ${skill.description}` : skill.source);
-    if (query) {
-      for (const [name, target] of frontendAliases) {
-        if (!hiddenAliases.has(name)) add(name, frontendCommands.get(target));
-      }
+    // Show skill entries when explicitly searching for skills, not in the root menu.
+    if (query.startsWith('skill')) {
+      for (const skill of skills) add(`skill:${skill.name}`, skill.description ? `${skill.source} · ${skill.description}` : skill.source);
     }
-  }
-  for (const { name, description } of commands ?? []) {
-    if (dshOnly || (!frontendCommands.has(name) && !frontendAliases.has(name))) add(name, description);
   }
   return items.length ? { items, prefix } : null;
 }
@@ -108,26 +105,19 @@ function commandCompletion(prefix, commands, dshOnly = false, skills = []) {
 function dshAutocomplete(base, getCommands, waitForCommands, getSkills) {
   // Leave mentions and paths to the original provider outside command-name tokens.
   const isCommand = /^\s*\/[\w:.-]*$/;
+  const dshPrefix = /^\s*\/dsh[ \t]+(\/?[\w-]*)$/i;
   const methods = new Map([
     ['trySyncSlashCompletion', before => {
-      const commands = getCommands();
-      return commands && isCommand.test(before)
-        ? commandCompletion(before, commands, false, getSkills?.() ?? [])
-        : null;
+      const host = dshPrefix.exec(before);
+      if (host) return commandCompletion(host[1], getCommands(), true);
+      return isCommand.test(before) ? commandCompletion(before, [], false, getSkills()) : null;
     }],
     ['getSuggestions', async (lines, row, col, signal, onPartial) => {
       const before = (lines[row] ?? '').slice(0, col);
       if (lines.every((line, index) => index >= row || !line.trim())) {
-        if (isCommand.test(before)) {
-          const commands = getCommands();
-          const skills = getSkills?.() ?? [];
-          if (commands) return commandCompletion(before, commands, false, skills);
-          const local = commandCompletion(before, [], false, skills);
-          if (local) onPartial?.(local);
-          return commandCompletion(before, await waitForCommands(signal), false, skills);
-        }
-        const host = /^\s*\/dsh[ \t]+(\/?[\w-]*)$/i.exec(before);
+        const host = dshPrefix.exec(before);
         if (host) return commandCompletion(host[1], getCommands() ?? await waitForCommands(signal), true);
+        if (isCommand.test(before)) return commandCompletion(before, [], false, getSkills());
       }
       return base.getSuggestions(lines, row, col, signal, onPartial);
     }],
@@ -157,7 +147,7 @@ function isBridge(model) {
 }
 
 function isLoginCommand(text) {
-  return /^\/(?:dsh\s+\/?)?login(?:\s|:|$)/i.test(text);
+  return /^\/login\s*$/i.test(text);
 }
 
 function loginLines({ auth, model }) {
@@ -182,16 +172,15 @@ function loginLines({ auth, model }) {
 function promptRequest(text, images) {
   if (isLoginCommand(text)) return { type: 'login' };
   if (providerCommand.test(text)) return { type: 'providers' };
-  const command = /^\/(dsh|dsh-session)(?:[\s:]([\s\S]*))?$/.exec(text);
-  if (command) {
+  const command = dshCommand.exec(text);
+  if (command || /^\/(?:dsh|dsh-session)(?:[\s:]|$)/i.test(text)) {
     if (images?.length) throw new Error('DSH commands do not accept attachments');
-    const args = command[2]?.trim() ?? '';
-    if (command[1] === 'dsh-session') {
-      if (args) throw new Error('Usage: /dsh-session');
-      return { type: 'session' };
+    if (command) {
+      const [, name, args] = command;
+      return { type: 'command', input: `/${name.toLowerCase()}${args ? ` ${args}` : ''}` };
     }
-    if (!args || args === '/') throw new Error('Usage: /dsh <command>');
-    return { type: 'command', input: args.startsWith('/') ? args : `/${args}` };
+    if (/^\/dsh-session\s*$/i.test(text)) return { type: 'session' };
+    throw new Error(/^\/dsh-session\b/i.test(text) ? 'Usage: /dsh-session' : dshUsage);
   }
   const content = [];
   if (text) content.push({ type: 'text', text });
@@ -216,6 +205,7 @@ async function streamDsh(stream, model, transport, transportError, admission, op
   };
   const signal = options?.signal;
   const ui = admission?.ctx.hasUI ? admission.ctx.ui : undefined;
+  let progress;
   let block;
   let hadText = false;
   let cancelled = false;
@@ -259,6 +249,11 @@ async function streamDsh(stream, model, transport, transportError, admission, op
           if (packet.type === 'tool') {
             const status = { start: 'running', done: 'done', error: 'failed' }[packet.status];
             ui?.setWidget(TOOL_WIDGET, [`DSH tool: ${packet.name.replace(/[\x00-\x1f\x7f]/g, ' ')} (${status})`]);
+          } else if (packet.type === 'command-progress') {
+            if (!ui) return;
+            progress ??= new Map();
+            progress.set(packet.key, packet.text.replace(/[\x00-\x1f\x7f-\x9f]/g, ' '));
+            ui.setWidget(FANOUT_WIDGET, ['Fan-out', ...progress.values()]);
           } else {
             delta(packet.type, packet.text);
           }
@@ -300,6 +295,7 @@ async function streamDsh(stream, model, transport, transportError, admission, op
     stream.push({ type: 'error', reason: message.stopReason, error: message });
   } finally {
     ui?.setWidget(TOOL_WIDGET, undefined);
+    if (progress !== undefined) ui.setWidget(FANOUT_WIDGET, undefined);
     stream.end();
   }
 }
@@ -316,8 +312,6 @@ export default function dshExtension(pi) {
   let showStartupGuide = true;
   /** Whether the OMP selector is on screen, so a second `/resume` cannot stack one. */
   let resumePickerOpen = false;
-  /** Same guard for the supervisor picker. */
-  let supervisorPickerOpen = false;
   const setGuide = (ui, lines) => {
     showStartupGuide = false;
     ui.setWidget(GUIDE_WIDGET, lines);
@@ -667,66 +661,6 @@ export default function dshExtension(pi) {
     }
   };
   /**
-   * `/supervisor` in the OMP terminal: pick where the task runs, then hand the
-   * composed DSH command to the bridge.
-   *
-   * The local fan-out is the default row, so an empty selection still runs the
-   * multi-concurrent DSH path — the picker only narrows the target when the user
-   * actually chooses an A2A agent. Browse mode (`/supervisor agents`) pre-fills
-   * the editor instead of running, so the task is typed next.
-   */
-  const runSupervisorFlow = async (ctx, mode, args) => {
-    if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
-    await transport.ready();
-    const listing = await transport.a2aAgents();
-    const agents = listing.agents;
-    if (mode === 'browse' && agents.length === 0) {
-      ctx.ui.notify(`No A2A agent answered on this machine${listing.skipped === 0 ? '' : ` (${String(listing.skipped)} configured endpoint ignored)`}. Configure endpoints in ~/.dsh-pi/a2a.json, or send the task to local DSH workers.`, 'warning');
-      return;
-    }
-    if (mode === 'task' && agents.length === 0) {
-      // Nothing to choose: the command's own default (local DSH fan-out) runs.
-      pi.sendUserMessage(`/dsh /supervisor${args === '' ? '' : ` ${args}`}`);
-      return;
-    }
-    if (supervisorPickerOpen) {
-      ctx.ui.notify('The supervisor list is already open.', 'warning');
-      return;
-    }
-    supervisorPickerOpen = true;
-    let choice;
-    try {
-      choice = await ctx.ui.custom((view, _theme, _keybindings, finish) => createSupervisorPicker({
-        agents,
-        workers: Number(/--workers[=\s]+(\d+)/u.exec(args)?.[1] ?? 3),
-        task: mode === 'task' ? args : '',
-        height: () => view.size().rows,
-        done: finish,
-        requestRender: () => view.requestRender(),
-        style: PICKER_STYLE,
-      }), { overlay: true });
-    } finally {
-      supervisorPickerOpen = false;
-    }
-    if (choice === undefined) return;
-    const prefix = choice.kind === 'local' ? '' : choice.kind === 'all' ? '--agent all ' : `--agent ${choice.key} `;
-    if (mode === 'browse') {
-      const prefill = `/supervisor ${prefix}`.trimEnd();
-      ctx.ui.setEditorText(`${prefill} `);
-      ctx.ui.notify('Type the task and press Enter.', 'info');
-      return;
-    }
-    pi.sendUserMessage(`/dsh /supervisor ${prefix}${args}`);
-  };
-  /** Detached runner: the input handler returns before discovery and the view. */
-  const supervisorCommand = (ctx, mode, args) => {
-    if (!ctx.hasUI) return;
-    void runSupervisorFlow(ctx, mode, args).catch((error) => {
-      ctx.ui.notify(describeError(error), 'error');
-    });
-  };
-
-  /**
    * Everything `/resume` does, detached from the input handler so the listing
    * request and the selector are not on the handler's 30 s budget.
    */
@@ -849,8 +783,9 @@ export default function dshExtension(pi) {
       setGuide(ctx.ui, helpLines);
       return { handled: true };
     }
-    if (ctx.hasUI && /^\/dsh(?:\s+\/?\s*|:\/?\s*)?$/i.test(text)) {
-      setGuide(ctx.ui, [dshHelp]);
+    if (ctx.hasUI && /^\/dsh\s*$/i.test(text) && !event.images?.length) {
+      setGuide(ctx.ui, dshHelp);
+      ctx.ui.setEditorText('/dsh ');
       return { handled: true };
     }
     if (ctx.hasUI && (isLoginCommand(text) || providerCommand.test(text))) {
@@ -863,10 +798,10 @@ export default function dshExtension(pi) {
       }
       return { handled: true };
     }
-    const modelCommand = /^\/(model|models)(?:[\s:]+([\s\S]*))?$/i.exec(text);
+    const modelCommand = /^\/model(?:[\s:]+([\s\S]*))?$/i.exec(text);
     if (modelCommand !== null) {
       try {
-        await runModelCommand(ctx, modelCommand[2] ?? '');
+        await runModelCommand(ctx, modelCommand[1] ?? '');
       } catch (error) {
         ctx.ui.notify(describeError(error), 'error');
       }
@@ -913,22 +848,21 @@ export default function dshExtension(pi) {
       }
       return { handled: true };
     }
-    const supervisorRequest = /^\/supervisor(?:[\s:]+([\s\S]*))?$/i.exec(text);
-    if (supervisorRequest !== null && ctx.hasUI) {
-      const args = (supervisorRequest[1] ?? '').trim();
-      // Explicit targets and plan-only runs belong to the command, not the picker.
-      if (args === '' || /^(agents|--list|--agents)$/iu.test(args)) {
-        supervisorCommand(ctx, 'browse', '');
+    const directSupervisor = /^\/supervisor(?:[\s:]([\s\S]*))?$/i.exec(text);
+    const dshRequest = dshCommand.exec(text);
+    const dshName = dshRequest?.[1].toLowerCase();
+    if (directSupervisor || dshName === 'supervisor') {
+      if (event.images?.length) {
+        ctx.ui.notify('DSH commands do not accept attachments.', 'warning');
         return { handled: true };
       }
-      if (/(?:^|\s)--agent(?:=\s*|[\s])/u.test(args) || /(?:^|\s)--plan(?:\s|$)/u.test(args)) {
-        // Explicit target or plan-only run: the DSH command owns it. Rewrite the
-        // text instead of passing it through, because `/supervisor` is not an OMP
-        // command and an untouched submission would reach the model as a prompt.
-        return { text: `/dsh ${text}` };
+      const args = (directSupervisor ? directSupervisor[1] : dshRequest[2])?.trim() ?? '';
+      if (/^agents$/iu.test(args) || /^--agent(?:=|\s|$)/u.test(args)) {
+        ctx.ui.notify('/supervisor only runs local fan-outs; A2A agents are not supported.', 'warning');
+        return { handled: true };
       }
-      supervisorCommand(ctx, 'task', args);
-      return { handled: true };
+      if (ctx.hasUI) setGuide(ctx.ui, undefined);
+      return { text: `/dsh /supervisor${args === '' ? '' : ` ${args}`}` };
     }
     const resumeRequest = /^\/resume(?:[\s:]+([\s\S]*))?$/i.exec(text);
     if (resumeRequest !== null) {
@@ -941,38 +875,31 @@ export default function dshExtension(pi) {
     }
     const invocation = /^\/([a-z][\w-]*)(?:[\s:]([\s\S]*))?$/i.exec(text);
     const command = invocation?.[1].toLowerCase();
-    const name = command && (frontendAliases.get(command) ?? command);
     if (command === 'copy' && invocation[2]?.trim().toLowerCase() === 'local') {
       ctx.ui.notify('OMP session storage is disabled in dsh-pi.', 'warning');
       return { handled: true };
     }
-    if (name && !frontendCommands.has(name)) {
-      const ready = readyInfo ?? await transport?.ready().catch(() => undefined);
-      if (ready?.commands?.some(entry => entry.name === name)) {
-        if (event.images?.length) {
-          ctx.ui.notify('DSH commands do not accept attachments.', 'warning');
-          return { handled: true };
-        }
-        if (ctx.hasUI) setGuide(ctx.ui, undefined);
-        // Route through the existing bridge command rather than an OMP command of the same name.
-        return { text: `/dsh /${name}${invocation[2] ? ` ${invocation[2]}` : ''}` };
-      }
-      if (sessionCommands.has(name)) {
+    if (command && !frontendCommands.has(command)) {
+      if (sessionCommands.has(command)) {
         refuseSessionChange(event, ctx);
         return { handled: true };
       }
-      ctx.ui.notify(`Unknown dsh-pi command /${name}. Type / to see available commands.`, 'warning');
+      ctx.ui.notify(`Unknown dsh-pi command /${command}. Type / for terminal commands or /dsh followed by a space for DSH commands.`, 'warning');
       return { handled: true };
     }
     if ((command === 'dsh' || command === 'dsh-session') && event.images?.length) {
       ctx.ui.notify('DSH commands do not accept attachments.', 'warning');
       return { handled: true };
     }
+    if (command === 'dsh' && !dshRequest) {
+      ctx.ui.notify(dshUsage, 'warning');
+      return { handled: true };
+    }
     if (ctx.hasUI) setGuide(ctx.ui, undefined);
     if (command && invocation[1] !== command) return { text: `/${command}${text.slice(invocation[1].length + 1)}` };
   });
   pi.registerCommand('dsh', {
-    description: 'Run a DSH command: /dsh <command>',
+    description: dshUsage,
     handler: args => pi.sendUserMessage(`/dsh${args ? ` ${args}` : ''}`),
   });
   pi.registerCommand('dsh-session', {

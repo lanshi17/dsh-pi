@@ -144,13 +144,6 @@ export class DshTransport {
     return packet;
   }
 
-  /** Read the A2A agents this machine answered for, verified by their cards. */
-  async a2aAgents(signal) {
-    const packet = await this.request({ type: 'a2a-agents' }, { signal });
-    if (packet?.type !== 'a2a-agents') throw protocolError('expected an A2A agent list');
-    return packet;
-  }
-
   /** Read the newest lines of one persisted session, for the picker's preview. */
   async preview(sessionId, signal) {
     const packet = await this.request({ type: 'preview', sessionId }, { signal });
@@ -290,20 +283,6 @@ export class DshTransport {
         }
         this.#settle(undefined, packet);
         return;
-      case 'a2a-agents':
-        if (!Array.isArray(packet.agents) || !packet.agents.every(agent =>
-          agent && typeof agent.key === 'string' && agent.key &&
-          typeof agent.name === 'string' && agent.name &&
-          typeof agent.url === 'string' && agent.url &&
-          (agent.description === undefined || typeof agent.description === 'string') &&
-          (agent.version === undefined || typeof agent.version === 'string') &&
-          (agent.streaming === undefined || typeof agent.streaming === 'boolean') &&
-          (agent.skills === undefined || (Array.isArray(agent.skills) && agent.skills.every(skill => typeof skill === 'string'))))
-          || typeof packet.skipped !== 'number' || !Number.isFinite(packet.skipped)) {
-          throw new Error('invalid A2A agent list');
-        }
-        this.#settle(undefined, packet);
-        return;
       case 'preview':
         if (typeof packet.sessionId !== 'string' || !packet.sessionId || !Array.isArray(packet.lines)
           || !packet.lines.every(line => typeof line === 'string')) {
@@ -335,6 +314,11 @@ export class DshTransport {
       case 'tool':
         if (typeof packet.name !== 'string' || !['start', 'done', 'error'].includes(packet.status)) {
           throw new Error('invalid tool status');
+        }
+        break;
+      case 'command-progress':
+        if (typeof packet.key !== 'string' || !packet.key || typeof packet.text !== 'string') {
+          throw new Error('invalid command progress');
         }
         break;
       case 'question':

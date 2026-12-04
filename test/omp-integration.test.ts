@@ -43,6 +43,7 @@ async function startFakeProvider(options: {
   readonly stallFirst?: { started(): void, closed(): void }
   /** Answer the `/supervisor` planning call with a two-task JSON plan. */
   readonly planReply?: boolean
+  readonly holdReply?: (body: ProviderRequest) => Promise<void> | undefined
 } = {}): Promise<{ port: number, server: Server }> {
   let requests = 0
   const server = createServer((request, response) => {
@@ -53,7 +54,7 @@ async function startFakeProvider(options: {
     }
     let body = ''
     request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
-    request.on('end', () => {
+    request.on('end', async () => {
       if (options.reject === true) {
         response.writeHead(400, { 'content-type': 'application/json' })
         response.end(JSON.stringify({ error: { message: 'DSH route rejected the prompt', type: 'invalid_request_error' } }))
@@ -134,6 +135,8 @@ async function startFakeProvider(options: {
         response.end()
         return
       }
+      const hold = options.holdReply?.(parsed)
+      if (hold !== undefined) await hold
       response.write(chunk({ role: 'assistant', content: '' }))
       response.write(chunk({ content: options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42' }))
       response.write(chunk({}, 'stop'))
@@ -141,51 +144,6 @@ async function startFakeProvider(options: {
       response.write('data: [DONE]\n\n')
       response.end()
     })
-  })
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve() })
-  })
-  const address = server.address()
-  return { port: typeof address === 'object' && address !== null ? address.port : 0, server }
-}
-
-/** A minimal A2A agent: a card at the well-known path and one JSON-RPC endpoint. */
-async function startFakeA2aAgent(options: { readonly reply?: string } = {}): Promise<{ port: number, server: Server }> {
-  const server = createServer((request, response) => {
-    const port = typeof server.address() === 'object' && server.address() !== null
-      ? (server.address() as { port: number }).port
-      : 0
-    if (request.method === 'GET' && (request.url === '/.well-known/agent-card.json' || request.url === '/.well-known/agent.json')) {
-      response.writeHead(200, { 'content-type': 'application/json' })
-      response.end(JSON.stringify({
-        name: 'remote-reviewer',
-        description: 'Remote review agent',
-        url: `http://127.0.0.1:${String(port)}/rpc`,
-        version: '0.1.0',
-        skills: [{ id: 'review', name: 'Review' }],
-      }))
-      return
-    }
-    if (request.method === 'POST' && request.url === '/rpc') {
-      let body = ''
-      request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
-      request.on('end', () => {
-        const frame = JSON.parse(body === '' ? '{}' : body) as { id?: unknown }
-        response.writeHead(200, { 'content-type': 'application/json' })
-        response.end(JSON.stringify({
-          jsonrpc: '2.0',
-          id: frame.id ?? null,
-          result: {
-            kind: 'message', role: 'agent', messageId: 'm1',
-            parts: [{ kind: 'text', text: options.reply ?? 'A2A REVIEW DONE' }],
-          },
-        }))
-      })
-      return
-    }
-    response.writeHead(404, { 'content-type': 'application/json' })
-    response.end('{}')
   })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
@@ -371,7 +329,7 @@ test('a configured DSH credential stays out of the UI and /login shows DSH instr
   }
 })
 
-test('the original OMP TUI discovers and runs DSH commands from the editor', { skip: !canBootOmp() }, async t => {
+test('the original OMP TUI shows /supervisor alongside terminal commands and rejects retired commands', { skip: !canBootOmp() }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ onRequest: request => seen.push(request) })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-command-menu-'))
@@ -384,21 +342,40 @@ test('the original OMP TUI discovers and runs DSH commands from the editor', { s
     const menu = await app.waitFor(text => stripAnsi(text.slice(startup.length)).includes('Browse DSH commands'))
     assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /Open provider setup|OMP-native security scans/u)
     assert.match(stripAnsi(menu.slice(startup.length)), /\/model\b/u)
-    assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /\/models\b/u, 'the hidden /models alias is never completed')
+    assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /\/models\b/u)
+    assert.match(stripAnsi(menu.slice(startup.length)), /\/supervisor\b/u)
+    assert.doesNotMatch(stripAnsi(menu.slice(startup.length)), /\/pi\b|\/plan\b/u)
     app.write('help\r')
-    await app.waitFor(text => stripAnsi(text.slice(menu.length)).includes('/hotkeys shows keyboard shortcuts'))
+    const help = await app.waitFor(text => stripAnsi(text.slice(menu.length)).includes('/hotkeys shows keyboard shortcuts'))
+    assert.match(stripAnsi(help.slice(menu.length)), /\/dsh \/pi status/u)
 
+    app.write('/dsh\r')
+    const guide = await app.waitFor(text => stripAnsi(text.slice(help.length)).includes('╰─ /dsh '))
     app.write('/p')
-    const matches = await app.waitFor(text => stripAnsi(text).includes('dsh-pi status and diagnostics'))
-    app.write('i\t')
-    const completed = await app.waitFor(text => stripAnsi(text.slice(matches.length)).includes('/pi '))
+    const matches = await app.waitFor(text => stripAnsi(text.slice(guide.length)).includes('dsh-pi status and diagnostics'))
+    app.write('i')
+    const narrowed = await app.waitFor(text => stripAnsi(text.slice(matches.length)).includes('❯ /pi '))
+    app.write('\t')
+    const completed = await app.waitFor(text => stripAnsi(text.slice(narrowed.length)).includes('/dsh /pi '))
     app.write('status\r')
     const status = await app.waitFor(text => stripAnsi(text.slice(completed.length)).includes('persona: on'))
 
-    app.write('/plan\r')
+    app.write('/dsh /plan\r')
     const plan = await app.waitFor(text => stripAnsi(text.slice(status.length)).includes('Plan mode on'))
     app.write('/dsh /plan off\r')
-    const stopped = await app.waitFor(text => stripAnsi(text.slice(plan.length)).includes('Plan mode off'))
+    let stopped = await app.waitFor(text => stripAnsi(text.slice(plan.length)).includes('Plan mode off'))
+    for (const old of ['/pi status', '/plan', '/dispatch', '/models', '/provider', '/exit']) {
+      app.write(`${old}\r`)
+      const name = old.split(' ', 1)[0]
+      const previous = stopped.length
+      stopped = await app.waitFor(text => stripAnsi(text.slice(previous)).includes(`Unknown dsh-pi command ${name}.`))
+    }
+    app.write('/dsh pi status\r')
+    const usageStart = stopped.length
+    stopped = await app.waitFor(text => stripAnsi(text.slice(usageStart)).includes('Usage: /dsh /<command>'))
+    app.write('/dsh /dispatch\r')
+    const retiredStart = stopped.length
+    stopped = await app.waitFor(text => stripAnsi(text.slice(retiredStart)).includes('Unknown DSH command: /dispatch'))
     app.write('/not-a-dsh-command\r')
     const unknown = await app.waitFor(text => stripAnsi(text.slice(stopped.length)).includes('Unknown dsh-pi command /not-a-dsh-command'))
     // Session switching stays in DSH: the refusal names the commands that work.
@@ -414,7 +391,7 @@ test('the original OMP TUI discovers and runs DSH commands from the editor', { s
     assert.ok(seen.some(request => request.messages?.some(message => message.role === 'user'
       && JSON.stringify(message.content ?? '').includes('Hello after looking around'))))
     const exit = app.waitExit()
-    app.write('\u0004')
+    app.write('/quit\r')
     assert.equal(await exit, 0)
   } finally {
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
@@ -669,98 +646,45 @@ test('the OMP frontend reopens a persisted DSH session from the /resume list', {
   }
 })
 
-test('the OMP frontend runs /supervisor workers concurrently', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
-  const provider = await startFakeProvider({ planReply: true })
+test('top-level supervisor runs the local fan-out directly and shows early worker progress', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
+  const held = Promise.withResolvers<void>()
+  let requests = 0
+  const provider = await startFakeProvider({
+    planReply: true,
+    onRequest: () => { requests += 1 },
+    holdReply: body => JSON.stringify(body.messages).includes('Add parser tests.') ? held.promise : undefined,
+  })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-supervisor-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port, 'dsh-pi')
   const app = startOmp(home)
   try {
     await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
-    // The command is DSH's, so the frontend forwards `/supervisor` to the bridge.
+    const mark = (await app.waitFor(() => true)).length
     app.write('/supervisor --workers 2 split the work\r')
-    const report = await app.waitFor(text => stripAnsi(text).includes('2/2 workers completed'), 90_000)
-    const rendered = stripAnsi(report)
+    // No picker: a local fan-out has nothing to choose, so work starts at once.
+    const progress = stripAnsi((await app.waitFor(text => {
+      const rendered = stripAnsi(text.slice(mark))
+      return rendered.includes('parse-syntax: completed') && rendered.includes('cover-parser: running')
+    })).slice(mark))
+    assert.doesNotMatch(progress, /A2A agent/u)
+    assert.doesNotMatch(progress, /2\/2 workers completed/u)
+    held.resolve()
+    const rendered = stripAnsi((await app.waitFor(text => stripAnsi(text.slice(mark)).includes('2/2 workers completed'))).slice(mark))
     assert.match(rendered, /✓ parse-syntax/u)
     assert.match(rendered, /✓ cover-parser/u)
     assert.match(rendered, /FAKE REPLY 42/u, 'each worker turn reached the model')
+    assert.equal(requests, 3, 'one plan and one model request per worker; no duplicate dispatch')
+    // --agent is rejected without any model traffic.
+    const before = requests
+    app.write('/dsh /supervisor --agent reviewer audit this\r')
+    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('A2A agents are not supported'))
+    assert.equal(requests, before, 'the rejection never reaches the model')
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)
   } finally {
-    if (app.child.exitCode === null) app.child.kill('SIGKILL')
-  }
-})
-
-test('the OMP frontend picks an A2A agent with /supervisor', { skip: !canBootOmp(), timeout: 90_000 }, async t => {
-  const a2a = await startFakeA2aAgent()
-  const provider = await startFakeProvider()
-  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-a2a-'))
-  t.after(() => {
-    a2a.server.closeAllConnections()
-    a2a.server.close()
-    provider.server.closeAllConnections()
-    provider.server.close()
-    rmSync(home, { recursive: true, force: true })
-  })
-  createProfile(home, provider.port, 'dsh-pi')
-  const app = startOmp(home, {
-    DSH_PI_A2A_AGENTS: JSON.stringify([{ url: `http://127.0.0.1:${String(a2a.port)}` }]),
-  })
-  try {
-    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
-    const mark = (await app.waitFor(() => true)).length
-    app.write('/supervisor agents\r')
-    // The browse flow is the arrow-key list, not a printed table.
-    const picker = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Supervisor · 1 A2A agent verified'), 60_000)
-    assert.match(stripAnsi(picker.slice(mark)), /❯ Local DSH fan-out \(default\)/u)
-    assert.match(stripAnsi(picker.slice(mark)), /remote-reviewer — Remote review agent/u)
-    app.write('\u001b[B')
-    await new Promise(resolve => setTimeout(resolve, 300))
-    app.write('\r')
-    // Picking an agent pre-fills the command; the task is typed next.
-    await app.waitFor(text => stripAnsi(text.slice(mark)).includes('/supervisor --agent remote-reviewer'), 30_000)
-    app.write('review the diff\r')
-    const report = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('A2A · remote-reviewer'), 60_000)
-    assert.match(stripAnsi(report.slice(mark)), /A2A REVIEW DONE/u)
-    const exit = app.waitExit()
-    app.write('\u0004')
-    assert.equal(await exit, 0)
-  } finally {
-    if (app.child.exitCode === null) app.child.kill('SIGKILL')
-  }
-})
-
-test('skipping the supervisor picker runs the local DSH fan-out', { skip: !canBootOmp(), timeout: 120_000 }, async t => {
-  const a2a = await startFakeA2aAgent()
-  const provider = await startFakeProvider({ planReply: true })
-  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-supervisor-skip-'))
-  t.after(() => {
-    a2a.server.closeAllConnections()
-    a2a.server.close()
-    provider.server.closeAllConnections()
-    provider.server.close()
-    rmSync(home, { recursive: true, force: true })
-  })
-  createProfile(home, provider.port, 'dsh-pi')
-  const app = startOmp(home, {
-    DSH_PI_A2A_AGENTS: JSON.stringify([{ url: `http://127.0.0.1:${String(a2a.port)}` }]),
-  })
-  try {
-    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
-    const mark = (await app.waitFor(() => true)).length
-    app.write('/supervisor split the work\r')
-    const picker = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('Supervisor · 1 A2A agent verified'), 60_000)
-    assert.match(stripAnsi(picker.slice(mark)), /Task: split the work/u)
-    // The default row is the local fan-out: one Enter keeps the task in DSH.
-    app.write('\r')
-    const report = await app.waitFor(text => stripAnsi(text.slice(mark)).includes('2/2 workers completed'), 90_000)
-    assert.match(stripAnsi(report.slice(mark)), /✓ parse-syntax/u)
-    assert.match(stripAnsi(report.slice(mark)), /FAKE REPLY 42/u)
-    const exit = app.waitExit()
-    app.write('\u0004')
-    assert.equal(await exit, 0)
-  } finally {
+    held.resolve()
     if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })

@@ -13,13 +13,12 @@ import { isReplacementSurfaceEvent, SessionId, SessionLogOffset, type TurnEndRea
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
-import { discoverA2aAgents } from './a2a-client.js'
-import { readA2aEndpoints } from './a2a-config.js'
+import { observeCommandProgress } from './command-progress.js'
 import { mergeDeclaredModels, readDeclaredProviderModels } from './model-catalog.js'
 import { closestMatches, joinChoices } from './suggest.js'
 import { Questions } from './omp-bridge/questions.js'
 import { readSessionList, readSessionPreview } from './omp-bridge/sessions.js'
-import { readRequest, type BridgeA2aAgent, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
+import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
 import { createTurnUsage, recordStepUsage, type TurnUsage } from './omp-bridge/usage.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
 
@@ -126,7 +125,7 @@ function bridgeSelection(selection: Readonly<ModelSelection> | undefined): Bridg
  * An adapter may list nothing for a provider that is configured: `llm-pi-ai`
  * answers `[]` while the route's credential does not resolve, and a rejected
  * catalog costs the provider's whole listing. The stored profile's declared
- * models are merged back in so `/models` shows every configured route; a
+ * models are merged back in so `/model` shows every configured route; a
  * provider whose catalog never answers is only an error when nothing at all
  * could be read. The current route is always represented so the selector can
  * mark it.
@@ -334,23 +333,6 @@ function readHistory(agent: Agent): HistoryMessage[] {
     if (text !== '') history.push({ role: message.role, text })
   }
   return history.reverse()
-}
-
-/** One discovery pass, projected for the frontend's supervisor picker. */
-async function readA2aAgentList(): Promise<{ agents: BridgeA2aAgent[]; skipped: number }> {
-  const discovery = await discoverA2aAgents(readA2aEndpoints())
-  return {
-    skipped: discovery.skipped,
-    agents: discovery.agents.map(agent => ({
-      key: agent.key,
-      name: agent.card.name,
-      url: agent.card.url,
-      ...agent.card.description === undefined ? {} : { description: agent.card.description },
-      ...agent.card.version === undefined ? {} : { version: agent.card.version },
-      ...agent.card.skills === undefined ? {} : { skills: agent.card.skills.map(skill => skill.name ?? skill.id) },
-      ...agent.card.capabilities?.streaming === true ? { streaming: true } : {},
-    })),
-  }
 }
 
 /** Inspect the persisted header without creating or claiming an Agent. */
@@ -596,6 +578,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       agent.followup(message)
     } else {
       activity.submitted = true
+      const stopProgress = observeCommandProgress(signal, (key, text) => {
+        send({ type: 'command-progress', id: request.id, key, text })
+      })
       try {
         const execution = await ctx.commands.execute(agent, request.input, [], signal)
         if (execution === undefined) throw new Error(`Unknown DSH command: ${request.input.split(/\s/u, 1)[0]}`)
@@ -603,6 +588,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         commandText = execution.result.text
       } catch (error: unknown) {
         commandError = { reason: error }
+      } finally {
+        stopProgress()
       }
     }
     await agent.whenIdle()
@@ -646,7 +633,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     // Catalog, selection, skill and session reads answer immediately: they never
     // start a turn, so they stay usable while the session is busy or idle.
     if (request.type === 'models' || request.type === 'select-model' || request.type === 'skills'
-      || request.type === 'skill' || request.type === 'sessions' || request.type === 'a2a-agents'
+      || request.type === 'skill' || request.type === 'sessions'
       || request.type === 'preview') {
       const subject = candidate
       if (!ready || subject === undefined) {
@@ -671,9 +658,6 @@ export function apply(ctx: Context, config: Config = {}): void {
           return
         case 'sessions':
           reply(readSessionList(ctx).then(result => ({ type: 'sessions', id: request.id, ...result })))
-          return
-        case 'a2a-agents':
-          reply(readA2aAgentList().then(result => ({ type: 'a2a-agents', id: request.id, ...result })))
           return
         case 'preview':
           reply(readSessionPreview(ctx, request.sessionId).then(lines =>
