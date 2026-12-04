@@ -15,7 +15,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dshInvocation } from '../omp/dsh-child.mjs'
+import { compatibleDshVersion, dshInvocation } from '../omp/dsh-child.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
@@ -66,7 +66,7 @@ try {
   if (dsh.error !== undefined) throw dsh.error
   if (dsh.status !== 0) throw new Error(`dsh --version exited with status ${dsh.status}`)
   const version = dsh.stdout.trim().split('\n')[0]
-  if (!/^0\.2\./u.test(version)) record('WARN', 'dsh', `${version || 'unknown'} is outside the supported 0.2.x range`)
+  if (!compatibleDshVersion(version)) record('FAIL', 'dsh', `${version || 'unknown'} is unsupported; run dsh-pi update-dsh or check DSH_PI_DSH`)
   else record('PASS', 'dsh', version)
 } catch (error) {
   record('FAIL', 'dsh', `install DeepSeek Harness or check DSH_PI_DSH: ${error.message}`)

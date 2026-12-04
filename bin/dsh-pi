@@ -10,6 +10,7 @@
  *   dsh-pi headless      pass arguments directly to DSH headless
  *   dsh-pi legacy        boot the in-tree terminal directly
  *   dsh-pi setup         create or repair the DSH profile
+ *   dsh-pi update-dsh    install the latest compatible DSH for this launcher
  *   dsh-pi doctor        diagnose the profile, build and package
  *   dsh-pi --version     print the dsh-pi version
  *   dsh-pi --help        this text
@@ -19,11 +20,11 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dshInvocation } from '../omp/dsh-child.mjs'
+import { compatibleDshVersion, dshInvocation } from '../omp/dsh-child.mjs'
 
 const LAUNCHER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
@@ -55,6 +56,7 @@ Usage:
   dsh-pi --cwd <directory>       start in a different workspace
   dsh-pi legacy [app arguments]   use the previous in-tree terminal
   dsh-pi setup                    create or repair the DSH profile
+  dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
   dsh-pi doctor                   diagnose the installation
   dsh-pi --version                print the dsh-pi version
   dsh-pi --help                   show this help
@@ -62,7 +64,8 @@ Usage:
   Piped input or redirected output uses DSH headless. See
   dsh-pi headless --help for native options. Use -- before literal prompts
   beginning with a dash. In the TUI, use / to browse and run commands, or
-  /dsh-session to find the DSH session ID.`
+  /dsh-session to find the DSH session ID. Set DSH_PI_AUTO_UPDATE=0 to skip
+  automatic DSH updates at interactive startup.`
 
 function parseInvocation(argv) {
   const forward = []
@@ -249,6 +252,97 @@ function dshHome() {
     : join(homedir(), '.dsh')
 }
 
+function managedDshDir() {
+  return join(dshHome(), 'state', 'dsh-pi-runtime')
+}
+
+function managedDshBin(dir) {
+  return join(dir, 'node_modules', '.bin', WINDOWS ? 'dsh.cmd' : 'dsh')
+}
+
+function managedDsh() {
+  const dir = managedDshDir()
+  let selected
+  try {
+    selected = readFileSync(join(dir, 'active'), 'utf8').trim()
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  }
+  if (!/^dsh-[A-Za-z0-9]+$/u.test(selected)) return undefined
+  const executable = managedDshBin(join(dir, selected))
+  return existsSync(executable) ? executable : undefined
+}
+
+const AUTO_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
+
+function isAtLeastDshVersion(version, target) {
+  if (!compatibleDshVersion(version)) return false
+  const [, , patch, , rc] = version.split('+', 1)[0].split(/[.-]/u)
+  const [, , targetPatch, , targetRc] = target.split('+', 1)[0].split(/[.-]/u)
+  return patch === targetPatch
+    ? Number(rc ?? Infinity) >= Number(targetRc ?? Infinity)
+    : Number(patch) > Number(targetPatch)
+}
+
+function updateDsh({ automatic = false, current } = {}) {
+  const pkg = '@deepseek-ai/dsh'
+  const dir = managedDshDir()
+  const stamp = join(dir, 'last-check')
+  const checkedAt = statSync(stamp, { throwIfNoEntry: false })?.mtimeMs
+  const elapsed = Date.now() - (checkedAt ?? -Infinity)
+  if (automatic && elapsed >= 0 && elapsed < AUTO_UPDATE_INTERVAL_MS) return undefined
+  mkdirSync(dir, { recursive: true })
+  // Throttle failed checks too, so offline launches do not keep waiting on npm.
+  writeFileSync(stamp, '')
+  const result = runInherit('npm', ['view', `${pkg}@latest`, 'version', '--json'], {
+    cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', automatic ? 'ignore' : 'inherit'],
+    timeout: automatic ? 5_000 : undefined,
+    env: { ...process.env, npm_config_prefer_online: 'true', ...(automatic && { npm_config_fetch_retries: '0' }) },
+  })
+  if (result.error !== undefined) throw result.error
+  if (result.status !== 0) throw new Error('could not look up the latest DSH release')
+  const target = JSON.parse(result.stdout)
+  if (typeof target !== 'string' || !compatibleDshVersion(target)) {
+    throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.2 line (minimum 0.2.2-rc.5)`)
+  }
+  if (automatic && isAtLeastDshVersion(current, target)) return undefined
+
+  let executable = automatic ? undefined : managedDsh()
+  if (executable === undefined || dshVersion({ ...process.env, DSH_PI_DSH: executable }) !== target) {
+    if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from npm latest…\n`)
+    const staging = mkdtempSync(join(dir, 'dsh-'))
+    try {
+      // Install the exact version we checked, not a tag that can move mid-install.
+      writeFileSync(join(staging, 'package.json'), '{"private":true}\n')
+      const install = runInherit('npm', ['install', `${pkg}@${target}`], {
+        cwd: staging,
+        timeout: automatic ? 60_000 : undefined,
+        ...(automatic && { stdio: ['ignore', 2, 2] }),
+        env: {
+          ...process.env, npm_config_prefix: staging, npm_config_global: 'false',
+          npm_config_engine_strict: 'true', npm_config_audit: 'false', npm_config_fund: 'false',
+        },
+      })
+      if (install.error !== undefined) throw install.error
+      if (install.status !== 0) throw new Error(`could not install DSH ${target}`)
+      executable = managedDshBin(staging)
+      const version = dshVersion({ ...process.env, DSH_PI_DSH: executable })
+      if (version !== target) throw new Error(`installed DSH did not report the expected version ${target} (got ${version ?? 'no version'})`)
+
+      // Publish only a runnable installation. Keep previous paths intact for
+      // sessions that already selected one before the update.
+      const selection = join(staging, 'selection')
+      writeFileSync(selection, `${basename(staging)}\n`)
+      renameSync(selection, join(dir, 'active'))
+    } catch (error) {
+      rmSync(staging, { recursive: true, force: true })
+      throw error
+    }
+  }
+  return { executable, version: target }
+}
+
 /** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
 function profileDir() {
   return join(dshHome(), 'profiles', PROFILE)
@@ -360,11 +454,10 @@ function runChecked(commandName, argv, options = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
-function dshVersion() {
-  const { command, args, ...options } = dshInvocation(['--version'])
-  const result = spawnSync(command, args, { ...options, encoding: 'utf8' })
-  if (result.error !== undefined) return undefined
-  return result.status === 0 ? String(result.stdout).trim().split('\n')[0] : undefined
+function dshVersion(env = process.env) {
+  const { command, args, ...options } = dshInvocation(['--version'], env)
+  const result = spawnSync(command, args, { ...options, encoding: 'utf8', timeout: 20_000 })
+  return result.status === 0 ? result.stdout.trim().split('\n')[0] : undefined
 }
 
 /** The dsh-pi package the profile links, when the link is intact and usable. */
@@ -604,18 +697,28 @@ function migrateLegacyProfile(dir, output) {
 }
 
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
-function ensureProfile(output = process.stdout) {
+function ensureProfile(output = process.stdout, autoUpdate = false) {
   const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
-  const version = dshVersion()
-  if (version === undefined) {
-    process.stderr.write('dsh-pi setup: the dsh command is not on PATH\n')
-    process.exit(1)
+  let version
+  try {
+    version = dshVersion()
+  } catch (error) {
+    if (!autoUpdate) throw error
   }
-  const compatible = /^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[\w.-]+)?$/u.exec(version)
-  if (!compatible || Number(compatible[1]) < 2 ||
-    (compatible[2] !== undefined && (Number(compatible[1]) !== 2 || Number(compatible[2]) < 5))) {
-    process.stderr.write(`dsh-pi: DSH ${version} is unsupported. Install a compatible host with npm install -g @deepseek-ai/dsh@0.2.2-rc.5, then check dsh --version.\n`)
-    process.exit(1)
+  if (autoUpdate) {
+    try {
+      const updated = updateDsh({ automatic: true, current: version })
+      if (updated !== undefined) {
+        process.env.DSH_PI_DSH = updated.executable
+        version = updated.version
+      }
+    } catch (error) {
+      process.stderr.write(`dsh-pi: automatic DSH update skipped: ${error.message}\n`)
+    }
+  }
+  if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
+  if (!compatibleDshVersion(version)) {
+    throw new Error(`DSH ${version} is unsupported. Run dsh-pi update-dsh to install the latest compatible release, or check DSH_PI_DSH if set.`)
   }
   const dir = profileDir()
   const name = packageName()
@@ -655,31 +758,40 @@ switch (command) {
     process.stdout.write(`${packageVersion()}\n`)
     process.exit(0)
     break
-  case 'doctor':
-    adoptProfilePackage()
-    runDoctor(args.slice(1))
-    break
-  case 'setup':
-    runSetup()
-    process.exit(0)
-    break
-  case 'legacy':
-    adoptProfilePackage()
-    ensureProfile()
-    process.exit(await runApp(args.slice(1)))
-    break
-  default:
-    break
 }
 
 try {
+  if (command === 'update-dsh') {
+    if (args.length !== 1) throw new Error('usage: dsh-pi update-dsh')
+    const { version } = updateDsh()
+    process.stdout.write(`dsh-pi: managed DSH ${version} is ready${process.env.DSH_PI_DSH ? ' (DSH_PI_DSH still takes precedence)' : ''}.\n`)
+    process.exit(0)
+  }
+  if (process.env.DSH_HOME) process.env.DSH_HOME = dshHome()
+  const autoUpdate = !process.env.DSH_PI_DSH && process.env.DSH_PI_AUTO_UPDATE !== '0'
+  if (!process.env.DSH_PI_DSH) {
+    const executable = managedDsh()
+    if (executable !== undefined) process.env.DSH_PI_DSH = executable
+  }
+  if (command === 'doctor') {
+    adoptProfilePackage()
+    runDoctor(args.slice(1))
+  }
+  if (command === 'setup') {
+    runSetup()
+    process.exit(0)
+  }
+  if (command === 'legacy') {
+    adoptProfilePackage()
+    ensureProfile(process.stderr, autoUpdate)
+    process.exit(await runApp(args.slice(1)))
+  }
   if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
   const invocation = parseInvocation(args)
-  if (process.env.DSH_HOME) process.env.DSH_HOME = dshHome()
   if (invocation.resume === undefined && invocation.cwd !== undefined) process.chdir(invocation.cwd)
   if (invocation.headless) process.exit(await runHeadless(invocation.forward))
   adoptProfilePackage()
-  ensureProfile(process.stderr)
+  ensureProfile(process.stderr, autoUpdate)
   if (invocation.resume !== undefined) {
     const workspace = sessionWorkspace(invocation.resume)
     if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {

@@ -11,10 +11,10 @@ in-tree interface remains available as `dsh-pi legacy`.
 
 ## Install
 
-Requirements: Node `^22.19 || >=24` and DSH `>=0.2.2-rc.5 <0.3.0`. The
-interactive profile also requires `pnpm` for installation and [OMP](https://omp.sh)
-on `PATH` (verified with OMP 19.4.0). See [npm](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
-for the latest release. `DSH_PI_OMP` and `DSH_PI_DSH` can point to other
+Requirements: Node `^22.19 || >=24` for dsh-pi (DSH may require a newer Node),
+and DSH stable or RC releases on the `0.2.x` line from `0.2.2-rc.5` onward.
+The interactive profile requires `pnpm` for installation and [OMP](https://omp.sh)
+on `PATH` (verified with OMP 19.4.0). `DSH_PI_OMP` and `DSH_PI_DSH` can point to other
 executables.
 
 ```sh
@@ -32,6 +32,14 @@ Already installed? Upgrade the launcher and confirm the installed version:
 npm install -g @deepseek-harness-pi/dsh-pi@latest
 dsh-pi --version
 ```
+
+Interactive startup checks `@deepseek-ai/dsh@latest` at most once every six hours.
+It installs a newer supported release for dsh-pi only, without changing the global
+`dsh`. If the update fails, startup continues with the existing host if it is
+compatible. Headless commands, `setup` and `doctor` do not check for updates.
+Set `DSH_PI_AUTO_UPDATE=0` to turn off automatic checks or `DSH_PI_DSH` to select
+a specific executable. Run `dsh-pi update-dsh` to check immediately, and
+`dsh-pi doctor` to see the selected version.
 
 ### Credentials
 
@@ -106,8 +114,8 @@ beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version, centered
 above the prompt in the welcome card's style. The first prompt removes it; a
 guide command such as `/help` replaces it with its own text. OMP's own `omp`
 card stays disabled, so its product name and credential tips never appear.
-Use `/login` for credential setup. If the launcher reports an incompatible DSH version,
-install `@deepseek-ai/dsh@0.2.2-rc.5` and confirm that `dsh --version` uses it.
+Use `/login` for credential setup. If the launcher reports an older DSH version,
+run `dsh-pi update-dsh`. If you set `DSH_PI_DSH`, update that executable or unset the override.
 A launcher installed globally drives whichever dsh-pi checkout the profile
 already links, so a development checkout is not silently replaced by the older
 global copy; run `dsh-pi setup` from the checkout to point the profile at it explicitly.
@@ -506,6 +514,10 @@ OMP 编辑器上方会显示 dsh-pi 品牌：oh-my-pi 的渐变方块标记旁�
 `DeepSeek Harness` 字标和 dsh-pi 版本；首次提问后它自动消失，`/help` 等引导
 命令会用各自的说明替换它。OMP 自带的 `omp` 欢迎卡保持关闭。
 `dsh-pi setup` 显式创建配置，`dsh-pi doctor` 检查安装状态。
+
+交互启动时至多每六小时检查一次 npm 的 `latest`，只更新 dsh-pi 使用的 DSH，不改全局 `dsh`。
+更新失败时继续使用现有的兼容版本；非交互命令不会检查。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭，
+设置 `DSH_PI_DSH` 可指定宿主。`dsh-pi update-dsh` 立即更新，`dsh-pi doctor` 查看实际选中的版本。
 
 已安装的用户可运行 `npm install -g @deepseek-harness-pi/dsh-pi@latest` 升级，并用
 `dsh-pi --version` 确认版本。自 `0.12.1` 起，当前 DeepSeek API 路由缺少密钥时，

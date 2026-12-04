@@ -252,6 +252,7 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
   return {
     ...process.env,
     DSH_HOME: home,
+    DSH_PI_AUTO_UPDATE: '0',
     HOME: home,
     TMPDIR: join(home, 'tmp'),
     TERM: 'xterm-256color',

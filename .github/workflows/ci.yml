@@ -3,6 +3,9 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
 
 permissions:
   contents: read
@@ -13,6 +16,7 @@ concurrency:
 
 jobs:
   check:
+    if: github.event_name != 'schedule'
     name: check (node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,3 +33,30 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+
+  latest-dsh:
+    name: upstream DSH latest startup
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: npm install -g --engine-strict @deepseek-ai/dsh@latest
+      - run: |
+          set -euo pipefail
+          curl -fsSL https://omp.sh/install | sh -s -- --binary --ref v19.4.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: |
+          set -euo pipefail
+          dsh --version
+          omp --version
+          DSH_HOME="$RUNNER_TEMP/dsh-pi-upstream" node bin/dsh-pi setup
+          node --import tsx --test --test-reporter=tap --test-name-pattern='first launch explains DSH login' test/omp-integration.test.ts | tee "$RUNNER_TEMP/dsh-pi-tap"
+          grep -Fx '# pass 1' "$RUNNER_TEMP/dsh-pi-tap"

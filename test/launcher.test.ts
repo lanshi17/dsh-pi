@@ -4,7 +4,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 
 const LAUNCHER = fileURLToPath(new URL('../bin/dsh-pi', import.meta.url))
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -12,6 +12,14 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [LAUNCHER, ...args], { encoding: 'utf8', timeout: 120_000, env })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
+}
+
+function runTerminal(env: NodeJS.ProcessEnv) {
+  return spawnSync('script', process.platform === 'darwin'
+    ? ['-q', '/dev/null', process.execPath, LAUNCHER]
+    : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}"`, '/dev/null'], {
+    encoding: 'utf8', input: '', timeout: 5000, env,
+  })
 }
 
 test('the launcher answers --version and --help without dsh', () => {
@@ -26,6 +34,121 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
   assert.match(help.stdout, /dsh-pi legacy/u)
+})
+
+function updateFixture(t: TestContext) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-runtime-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const old = join(dir, 'dsh')
+  const npm = join(dir, 'npm')
+  const installs = join(dir, 'installs')
+  const lookups = join(dir, 'lookups')
+  writeFileSync(old, '#!/bin/sh\nprintf "%s\\n" "${PATH_VERSION:-0.2.1-rc.3}"\n', { mode: 0o755 })
+  writeFileSync(npm, `#!/bin/sh
+case "$1" in
+  view)
+    [ "$2" = '@deepseek-ai/dsh@latest' ] || exit 64
+    printf '%s\\n' "$LATEST" >> "$LOOKUPS"
+    [ "$OFFLINE" != '1' ] || exit 1
+    printf '"%s"\\n' "$LATEST"
+    ;;
+  install)
+    for spec do :; done
+    [ "$spec" = "@deepseek-ai/dsh@$LATEST" ] || exit 64
+    printf '%s\\n' "$LATEST" >> "$INSTALLS"
+    mkdir -p node_modules/.bin
+    printf '#!/bin/sh\\nprintf "%%s\\\\n" "%s"\\n' "\${INSTALLED_VERSION:-$LATEST}" > node_modules/.bin/dsh
+    chmod +x node_modules/.bin/dsh
+    ;;
+  *) exit 64 ;;
+esac
+`, { mode: 0o755 })
+  const env = {
+    ...process.env, DSH_PI_DSH: '', DSH_PI_AUTO_UPDATE: '', DSH_HOME: join(dir, 'home'),
+    PATH: `${dir}:${process.env.PATH ?? ''}`, INSTALLS: installs, LOOKUPS: lookups, LATEST: '0.2.2-rc.5',
+  }
+  return { dir, old, installs, lookups, env }
+}
+
+test('update-dsh switches only this launcher to the latest runnable host', { skip: process.platform === 'win32' }, t => {
+  const { old, installs, env } = updateFixture(t)
+  const update = (overrides: NodeJS.ProcessEnv = {}) => run(['update-dsh'], { ...env, ...overrides })
+  const version = (overrides: NodeJS.ProcessEnv = {}) => run(['headless', '--version'], { ...env, ...overrides }).stdout.trim()
+
+  assert.equal(version(), '0.2.1-rc.3')
+  const rejected = run(['setup'], env)
+  assert.equal(rejected.status, 1)
+  assert.match(rejected.stderr, /DSH 0\.2\.1-rc\.3 is unsupported.*dsh-pi update-dsh/u)
+  for (const target of ['0.2.2-rc.4', '0.2.3-alpha.3', '0.3.0', 'not-a-version']) {
+    const unsupported = update({ LATEST: target })
+    assert.equal(unsupported.status, 1, target)
+    assert.match(unsupported.stderr, /outside the supported/u)
+  }
+  assert.equal(existsSync(installs), false)
+
+  const first = update()
+  assert.equal(first.status, 0, first.stderr)
+  const unchanged = update()
+  assert.equal(unchanged.status, 0, unchanged.stderr)
+  assert.equal(readFileSync(installs, 'utf8'), '0.2.2-rc.5\n')
+  assert.equal(version(), '0.2.2-rc.5')
+
+  const broken = update({ LATEST: '0.2.3-rc.1', INSTALLED_VERSION: '0.2.0' })
+  assert.equal(broken.status, 1)
+  assert.match(broken.stderr, /did not report the expected version/u)
+  assert.equal(version(), '0.2.2-rc.5')
+
+  const newer = update({ LATEST: '0.2.3-rc.1' })
+  assert.equal(newer.status, 0, newer.stderr)
+  assert.equal(version(), '0.2.3-rc.1')
+  assert.equal(version({ DSH_PI_DSH: old }), '0.2.1-rc.3')
+})
+
+test('interactive startup checks for updates, keeps a runnable host offline, and respects overrides', { skip: process.platform === 'win32' }, t => {
+  const { dir, old, lookups, installs, env } = updateFixture(t)
+  const profile = join(env.DSH_HOME, 'profiles', 'dsh-pi')
+  const scope = join(profile, 'node_modules', '@deepseek-harness-pi')
+  mkdirSync(scope, { recursive: true })
+  symlinkSync(ROOT, join(scope, 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${ROOT}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const omp = join(dir, 'omp')
+  writeFileSync(omp, '#!/bin/sh\nprintf "OMP host: "\n"${DSH_PI_DSH:-dsh}" --version\n', { mode: 0o755 })
+  const start = (expected: string, overrides: NodeJS.ProcessEnv = {}) => {
+    const result = runTerminal({ ...env, DSH_PI_OMP: omp, ...overrides })
+    assert.equal(result.status, 0, result.error?.message ?? result.stdout)
+    assert.ok(result.stdout.replaceAll('\r', '').includes(`OMP host: ${expected}\n`), result.stdout)
+    return result.stdout
+  }
+  const history = () => readFileSync(lookups, 'utf8').trim().split('\n')
+  const expire = () => utimesSync(join(env.DSH_HOME, 'state', 'dsh-pi-runtime', 'last-check'), 0, 0)
+
+  assert.equal(run(['headless', '--version'], env).stdout.trim(), '0.2.1-rc.3')
+  start('0.2.2', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.2.2' })
+  start('0.2.2', { DSH_PI_DSH: old, PATH_VERSION: '0.2.2' })
+  assert.equal(existsSync(lookups), false)
+
+  start('0.2.2-rc.5')
+  assert.deepEqual(history(), ['0.2.2-rc.5'])
+  start('0.2.2-rc.5', { LATEST: '0.2.3-rc.1' })
+  assert.deepEqual(history(), ['0.2.2-rc.5'])
+
+  expire()
+  assert.match(start('0.2.2-rc.5', { OFFLINE: '1' }), /automatic DSH update skipped/u)
+  start('0.2.2-rc.5')
+  assert.deepEqual(history(), ['0.2.2-rc.5', '0.2.2-rc.5'])
+
+  expire()
+  assert.match(start('0.2.2-rc.5', { LATEST: '0.2.3-rc.1', INSTALLED_VERSION: '0.2.0' }), /automatic DSH update skipped/u)
+  expire()
+  start('0.2.3-rc.1', { LATEST: '0.2.3-rc.1' })
+  expire()
+  start('0.2.3', { LATEST: '0.2.3' })
+  expire()
+  start('0.2.3', { LATEST: '0.2.3-rc.2' })
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.2.2-rc.5', '0.2.3-rc.1', '0.2.3-rc.1', '0.2.3'])
 })
 
 /**
@@ -69,6 +192,7 @@ exit 0
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ''}`,
       DSH_HOME: home,
+      DSH_PI_AUTO_UPDATE: '0',
       FAKE_LOG: log,
       FAKE_DONE: done,
       FAKE_REQUEST: JSON.stringify({ ...request, cwd: workspace }),
@@ -219,7 +343,7 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     // A plugin install would replace the checkout; failing it proves the
     // launcher never tried.
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.2.3-rc.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then echo plugin >> "$FAKE_LOG"; exit 1; fi
 exit 0
 `)
@@ -229,11 +353,9 @@ exit 0
 `)
     chmodSync(join(bin, 'dsh'), 0o755)
     chmodSync(join(bin, 'omp'), 0o755)
-    const result = spawnSync('script', process.platform === 'darwin'
-      ? ['-q', '/dev/null', process.execPath, LAUNCHER]
-      : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}"`, '/dev/null'], {
-      encoding: 'utf8', input: '', timeout: 5000,
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home, FAKE_LOG: log },
+    const result = runTerminal({
+      ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home,
+      DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
     })
     assert.equal(result.status, 0, result.stderr)
     const lines = readFileSync(log, 'utf8').trim().split('\n')
