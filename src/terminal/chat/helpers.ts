@@ -1,12 +1,11 @@
 /**
- * Zero-state helpers for the interactive chat channel: prompt-directory and
- * Git-branch formatting, transcript/tool-call derivations over the session log,
+ * Zero-state helpers for the interactive chat channel: prompt-directory
+ * formatting, transcript/tool-call derivations over the session log,
  * session-reference context cards, the placeholder editor, and banner-reveal
  * timing constants. None of these close over channel state.
  * @module dsh-pi/terminal/chat/helpers
  */
 
-import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
@@ -21,7 +20,6 @@ import {
 import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { createVimState, vimKey } from './vim.ts'
 
 /** Fixed-width input prefixes, mirroring the editor patch this port previously used. */
@@ -196,27 +194,6 @@ export function formatCwd(cwd: string | undefined): string {
   if (isAbsolute(rel)) return cwd
   if (rel !== '..' && !rel.startsWith(`..${sep}`)) return `~${sep}${rel}`
   return cwd
-}
-
-/**
- * Resolve the current Git branch for the prompt context line.
- * @param cwd - operational working directory to query.
- * @returns branch name, or `undefined` outside a worktree or on any failure.
- */
-export function gitBranch(cwd: string): string | undefined {
-  try {
-    const branch = execFileSync('git', ['branch', '--show-current'], {
-      cwd,
-      encoding: 'utf8',
-      env: scrubbedParentEnv(),
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 1_000,
-    }).trim()
-    /* v8 ignore next -- detached-HEAD behavior is exercised by the runtime smoke, not the unit checkout. */
-    return branch === '' ? undefined : branch
-  } catch (_gitUnavailableOrOutsideWorktree) {
-    return undefined
-  }
 }
 
 /**

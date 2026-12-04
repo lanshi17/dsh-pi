@@ -1,0 +1,111 @@
+{
+  "schema": "dsh-pi/startup-benchmark@1",
+  "ok": true,
+  "createdAt": "2026-12-04T03:34:15.540Z",
+  "label": "baseline ca0f1db reference build 2026-12-04",
+  "command": {
+    "launcher": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/.dsh-pi/tmp-tests/frozen/bin/dsh-pi",
+    "args": [],
+    "cwd": "/mnt/data/Projects/OpenSource/Admin/dsh-pi"
+  },
+  "readiness": {
+    "mode": "log",
+    "preset": "bridge",
+    "pattern": "DSH: (?!connecting\\b|unavailable\\b)\\S",
+    "timeoutMs": 120000
+  },
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "7.0.0-43-generic",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600K",
+    "cpuCount": 20,
+    "totalMemMiB": 31271,
+    "dshPiVersion": "0.13.1",
+    "dshHome": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/.dsh-pi/tmp-tests/frozen-home",
+    "dsh": "0.2.2-rc.5",
+    "omp": "omp/19.4.3",
+    "gitCommit": "ca0f1db"
+  },
+  "cold": {
+    "ms": 3411.87
+  },
+  "warm": {
+    "n": 10,
+    "runsMs": [
+      3092.16,
+      3099.49,
+      3103.39,
+      3125.94,
+      3126.78,
+      3154.01,
+      3160.24,
+      3231.44,
+      3507.94,
+      3738.13
+    ],
+    "minMs": 3092.16,
+    "medianMs": 3140.4,
+    "maxMs": 3738.13,
+    "meanMs": 3233.95,
+    "stddevMs": 215.89
+  },
+  "runs": [
+    {
+      "index": 1,
+      "kind": "cold",
+      "ms": 3411.87
+    },
+    {
+      "index": 2,
+      "kind": "warm",
+      "ms": 3154.01
+    },
+    {
+      "index": 3,
+      "kind": "warm",
+      "ms": 3738.13
+    },
+    {
+      "index": 4,
+      "kind": "warm",
+      "ms": 3507.94
+    },
+    {
+      "index": 5,
+      "kind": "warm",
+      "ms": 3092.16
+    },
+    {
+      "index": 6,
+      "kind": "warm",
+      "ms": 3125.94
+    },
+    {
+      "index": 7,
+      "kind": "warm",
+      "ms": 3099.49
+    },
+    {
+      "index": 8,
+      "kind": "warm",
+      "ms": 3103.39
+    },
+    {
+      "index": 9,
+      "kind": "warm",
+      "ms": 3160.24
+    },
+    {
+      "index": 10,
+      "kind": "warm",
+      "ms": 3126.78
+    },
+    {
+      "index": 11,
+      "kind": "warm",
+      "ms": 3231.44
+    }
+  ]
+}

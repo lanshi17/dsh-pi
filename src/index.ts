@@ -28,7 +28,7 @@ import type {
   ToolCatalogLike,
   ToolsLike,
 } from './contracts.js'
-import './events.js'
+import type {} from './events.js'
 import { registerAgentsCommand } from './agents-command.js'
 import { registerSupervisorCommand } from './supervisor-command.js'
 import { registerPiCommand } from './command.js'
@@ -37,14 +37,8 @@ import { registerAdvisor } from './advisor.js'
 import { registerTypesafeJudge } from './judge.js'
 import { registerHooks } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
-import { LspManager, readLspConfig } from './lsp.js'
-import { registerLspTool } from './lsp-tool.js'
-import { DapManager, readDapConfig } from './dap.js'
-import { registerDapTool } from './dap-tool.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
-import { BrowserManager, readBrowserConfig } from './browser.js'
-import { registerBrowserTool } from './browser-tool.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -229,29 +223,45 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
 
   whenService<ToolsLike>(ctx, 'tools', tools => {
+    // The three optional tool suites are off unless a row turns them on, so
+    // their modules are loaded by the effect that owns them instead of by the
+    // entry: a profile without them never reads them off disk, and one that
+    // ships a broken suite degrades to a warning instead of a failed boot.
     if (config.lsp) {
-      const manager = new LspManager(readLspConfig(), logger)
-      const disposeLsp = registerLspTool(tools, manager, logger)
-      ctx.effect(() => () => {
-        disposeLsp?.()
-        void manager.dispose()
-      }, 'dsh-pi lsp tool')
+      loadOptionalFeature(ctx, logger, 'lsp tool', async () => {
+        const { LspManager, readLspConfig } = await import('./lsp.js')
+        const { registerLspTool } = await import('./lsp-tool.js')
+        const manager = new LspManager(readLspConfig(), logger)
+        const disposeLsp = registerLspTool(tools, manager, logger)
+        return () => {
+          disposeLsp?.()
+          void manager.dispose()
+        }
+      })
     }
     if (config.dap) {
-      const manager = new DapManager(readDapConfig(), logger)
-      const disposeDap = registerDapTool(tools, manager, logger)
-      ctx.effect(() => () => {
-        disposeDap?.()
-        void manager.dispose()
-      }, 'dsh-pi dap tool')
+      loadOptionalFeature(ctx, logger, 'dap tool', async () => {
+        const { DapManager, readDapConfig } = await import('./dap.js')
+        const { registerDapTool } = await import('./dap-tool.js')
+        const manager = new DapManager(readDapConfig(), logger)
+        const disposeDap = registerDapTool(tools, manager, logger)
+        return () => {
+          disposeDap?.()
+          void manager.dispose()
+        }
+      })
     }
     if (config.browser) {
-      const manager = new BrowserManager(readBrowserConfig(), undefined, logger)
-      const disposeBrowser = registerBrowserTool(tools, manager, logger)
-      ctx.effect(() => () => {
-        disposeBrowser?.()
-        void manager.close()
-      }, 'dsh-pi browser tool')
+      loadOptionalFeature(ctx, logger, 'browser tool', async () => {
+        const { BrowserManager, readBrowserConfig } = await import('./browser.js')
+        const { registerBrowserTool } = await import('./browser-tool.js')
+        const manager = new BrowserManager(readBrowserConfig(), undefined, logger)
+        const disposeBrowser = registerBrowserTool(tools, manager, logger)
+        return () => {
+          disposeBrowser?.()
+          void manager.close()
+        }
+      })
     }
     const dispose = registerRuleTool(tools, config, logger)
     toolRegistered = dispose !== undefined
@@ -274,6 +284,48 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
 
   logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)}, judge=${onOff(config.typesafe)})`)
+}
+
+/**
+ * Load one optional tool suite inside the effect that owns its teardown.
+ *
+ * The suite's modules are read only when a row enables it, so a profile that
+ * never turns the suite on never pays for it, and a suite that cannot load —
+ * absent package, broken build, unreadable disk — degrades to one warning
+ * instead of a failed activation. A fiber disposed while the import is still
+ * in flight runs the late teardown immediately, so nothing outlives its scope.
+ *
+ * @param ctx - the plugin activation context.
+ * @param logger - host logger.
+ * @param label - effect label, also the warning prefix.
+ * @param start - loads the suite and resolves its teardown.
+ */
+function loadOptionalFeature(
+  ctx: Context,
+  logger: LoggerLike,
+  label: string,
+  start: () => Promise<() => void>,
+): void {
+  ctx.effect(() => {
+    let disposed = false
+    let teardown: (() => void) | undefined
+    void start().then(
+      (stop) => {
+        if (disposed) {
+          stop()
+          return
+        }
+        teardown = stop
+      },
+      (error: unknown) => {
+        if (!disposed) logger.warn?.(`dsh-pi: ${label} unavailable: ${error instanceof Error ? error.message : String(error)}`)
+      },
+    )
+    return () => {
+      disposed = true
+      teardown?.()
+    }
+  }, `dsh-pi ${label}`)
 }
 
 interface CoreCallbacks {

@@ -59,6 +59,29 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   `--agent`/`--plan` still bypass the picker. The bridge exposes the list as a
   new `a2a-agents` packet (validated by the transport), so the frontend never
   guesses which agents answered.
+- `scripts/measure-startup.mjs` measures how long the interactive app takes to
+  become usable. It launches the real entry (`bin/dsh-pi`) through `script(1)`
+  and stops at a readiness marker the app already emits — `bridge` (default,
+  `DSH: <provider>/<model>`) or `frontend` — or at a caller-supplied regex or
+  TCP port, reports one cold plus `--runs` warm launches, and can write
+  (`--out`), label and compare the result against a recorded baseline
+  (`--baseline`, `--max-regression`, exit 3 on a warm-median regression). The
+  recorded pre-optimisation baseline and the rules for a trustworthy
+  comparison are in `docs/perf/startup-baseline.md`.
+
+### Changed
+
+- Interactive startup no longer pays for work the first frame does not need.
+  The terminal's `/`-command modules — worktree, local files, move, cost,
+  provider add/remove, team, collaboration and join, marketplace search,
+  commit, changelog, hotkeys, stats (panel and dashboard), cast recorder,
+  hooks, custom tools, security runs, and the `/dump`, `/save`, `/copy` and
+  `/context` renderers — join the graph on the keystroke that reaches them,
+  and the LSP, DAP and browser suites load inside the effect that owns their
+  teardown, so a profile that leaves them off never reads them off disk and a
+  suite that cannot load degrades to one warning instead of a failed boot. The
+  prompt's Git branch is probed after the first frame instead of on the mount
+  path, and the coordination events are imported as types only.
 
 ### Fixed
 

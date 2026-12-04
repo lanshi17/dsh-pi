@@ -32,6 +32,7 @@ import { pluginVersion } from '../version.js'
 import { closestMatches, joinChoices } from '../suggest.js'
 import { PI_COMPLETION_HINT } from '../pi-grammar.js'
 import { matchesConfiguredIdentity } from './identity.ts'
+import { lazyModule } from './lazy.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
 import {
   assembleContextFor,
@@ -144,14 +145,11 @@ import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
-import { parseCopyRequest } from './chat/copy-request.ts'
+
 import { subagentTargetCompletions } from './chat/agent-completions.ts'
-import { statusPanelRows, type StatusField } from './chat/status.ts'
+import type { StatusField } from './chat/status.ts'
 import { turnViewRange, withinTurnView, type TurnViewRange } from './chat/turn-view.ts'
-import { renderSessionMarkdown } from './chat/session-markdown.ts'
-import { renderSessionJsonl } from './chat/session-jsonl.ts'
-import { renderSessionJson } from './chat/session-json.ts'
-import { parseSaveRequest } from './chat/save-request.ts'
+
 import { pathArgumentCompletions } from './chat/path-completion.ts'
 import { appendPromptHistory, clearPromptHistory, deletePromptHistoryEntry, filterPromptHistory, loadPromptHistory, promptHistoryFilePath, promptHistoryPosition, rememberPrompt } from './chat/prompt-history.ts'
 import { eventsAfterSeq, lastSeq } from './chat/window.ts'
@@ -180,7 +178,6 @@ import {
   BANNER_REVEAL_INTERVAL_MS,
   BANNER_REVEAL_STEPS,
   formatCwd,
-  gitBranch,
   HintEditor,
   isCompactCheckpoint,
   sessionReferenceCard,
@@ -195,39 +192,26 @@ import { checkpointSessionCache } from './chat/checkpoint.ts'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
-import { contextRows, contextTitle } from './chat/context.ts'
-import { createGitRunner, GitError, gitViewRows, parseGitRequest } from './chat/git.ts'
-import { addWorktree, defaultWorktreeBranch, isValidWorktreeBranch, listWorktrees, removeWorktree, repositoryRoot, resolveWorktreeTarget, worktreePathFor, worktreeRows, worktreesHome } from './chat/worktree.ts'
-import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
+
+import { createGitRunner, GitError, gitViewRows, parseGitRequest, type GitRunner } from './chat/git.ts'
 import { createUrlOpener, lastSessionLink } from './chat/links.ts'
-import { createLocalFile, editorCommandFromEnv, listLocalFiles, localRoot, resolveLocalTarget, runEditor } from './chat/local-file.ts'
 import { withSuspendedUi } from './chat/suspend.ts'
 import { askSideQuestion, recentConversation, SIDE_QUESTION_TIMEOUT_MS } from './chat/side-question.ts'
 import { retryablePrompt } from './chat/retry.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { setupRows } from './chat/setup.ts'
-import { resolveMoveTarget } from './chat/move.ts'
 import { BackgroundJobs } from './chat/background.ts'
-import { costBreakdown, costReport, readPricing } from './chat/cost.ts'
-import { parseProviderAdd, parseProviderRemove, providerSettingsValue } from './chat/provider-add.ts'
-import { balanceRows, teamRows, type AccountStateLike, type WalletLike } from './chat/team-account.ts'
-import { CollabServer, isCollabEnabled } from '../collab.js'
-import { parseJoinUrl, probeViewer } from './chat/join.ts'
-import { marketSearchRows } from './chat/market-search.ts'
-import { commitChanges, draftCommitMessage, parseCommitRequest } from './chat/commit.ts'
+import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
+import type { CollabServer } from '../collab.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
-import { readChangelog, type ChangelogView } from './chat/changelog.ts'
-import { hotkeyRows } from './chat/hotkeys.ts'
-import { computeStats, statsRows } from './chat/stats.ts'
-import { ScreenRecorder } from './chat/recorder.ts'
-import { startStatsDashboard, type StatsDashboard } from './chat/stats-server.ts'
+import type { ChangelogView } from './chat/changelog.ts'
+import type { ScreenRecorder } from './chat/recorder.ts'
+import type { StatsDashboard } from './chat/stats-server.ts'
 import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
-import { hooksStatus, hooksStatusText, trustHooks, untrustHooks } from '../hooks.js'
-import { customToolsStatus, customToolsStatusText, reloadCustomTools, trustCustomTools, untrustCustomTools } from '../custom-tools.js'
-import { createScannerRunner, isSecurityEnabled, listScans, planLines, readScan, readSecurityConfig, runScanner, saveScan, scanPlan, scanRows, type Finding } from '../security.js'
-import { createProfileCommandRunner, marketplaceRows, parseMarketplaceRequest, profileCommand, profileCommandReport, profilePackagePath, readProfilePackages } from './chat/marketplace.ts'
+import type { Finding } from '../security.js'
 import { credentialRows, directoryLines, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
+import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
 import { createResumeController } from './chat/resume.ts'
 import {
   mergeTuiSettings,
@@ -276,6 +260,43 @@ export type {
   TuiTheme,
   TuiViewport,
 } from './extension/types.ts'
+
+/**
+ * Command-only modules, joined to the graph on the keystroke that reaches them.
+ *
+ * A `/…` handler can only run after someone types it, so none of this belongs
+ * on the boot path: a cold start pays for the editor, the transcript and the
+ * palette, not for the marketplace, the scanner runner or the cast recorder.
+ * Every handler below awaits its module before touching the exports, which
+ * keeps one-shot setup and error reporting exactly where it was. Type-only
+ * imports stay static — they are erased at compile time.
+ */
+const worktreeModule = lazyModule(() => import('./chat/worktree.ts'))
+const localFilesModule = lazyModule(() => import('./chat/local-file.ts'))
+const moveModule = lazyModule(() => import('./chat/move.ts'))
+const costModule = lazyModule(() => import('./chat/cost.ts'))
+const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
+const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
+const collabModule = lazyModule(() => import('../collab.js'))
+const joinModule = lazyModule(() => import('./chat/join.ts'))
+const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
+const commitModule = lazyModule(() => import('./chat/commit.ts'))
+const changelogModule = lazyModule(() => import('./chat/changelog.ts'))
+const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
+const statsModule = lazyModule(() => import('./chat/stats.ts'))
+const recorderModule = lazyModule(() => import('./chat/recorder.ts'))
+const statsServerModule = lazyModule(() => import('./chat/stats-server.ts'))
+const hooksModule = lazyModule(() => import('../hooks.js'))
+const customToolsModule = lazyModule(() => import('../custom-tools.js'))
+const securityModule = lazyModule(() => import('../security.js'))
+const marketplaceModule = lazyModule(() => import('./chat/marketplace.ts'))
+const sessionMarkdownModule = lazyModule(() => import('./chat/session-markdown.ts'))
+const sessionJsonlModule = lazyModule(() => import('./chat/session-jsonl.ts'))
+const sessionJsonModule = lazyModule(() => import('./chat/session-json.ts'))
+const saveRequestModule = lazyModule(() => import('./chat/save-request.ts'))
+const copyRequestModule = lazyModule(() => import('./chat/copy-request.ts'))
+const contextModule = lazyModule(() => import('./chat/context.ts'))
+const statusRowsModule = lazyModule(() => import('./chat/status.ts'))
 
 /** First terminal Cordis state: FAILED, DISPOSED, and UNLOADING are unusable. */
 const FIBER_FAILED = 3 as FiberState.FAILED
@@ -414,6 +435,29 @@ export interface TuiController {
 }
 
 /**
+ * Read the checked-out branch after the first frame.
+ *
+ * `/` handlers and the prompt line only need a name, and the mount path must
+ * not spend a subprocess on it. A missing repository, a detached HEAD and a
+ * spawn failure all resolve to `undefined` — the same answer the synchronous
+ * probe gave — so the prompt simply keeps its branch fragment empty.
+ *
+ * @param runner - git invocation, already bounded and env-scrubbed.
+ * @param cwd - operational working directory to query.
+ * @returns branch name, or undefined outside a worktree or on any failure.
+ */
+async function probeGitBranch(runner: GitRunner, cwd: string): Promise<string | undefined> {
+  try {
+    const output = await runner(['branch', '--show-current'], cwd)
+    if (output.code !== 0) return undefined
+    const name = output.stdout.trim()
+    return name === '' ? undefined : name
+  } catch (_gitUnavailableOrOutsideWorktree) {
+    return undefined
+  }
+}
+
+/**
  * Start the interactive pi-tui channel for an already-created target agent.
  * @param ctx - agent, tools, session-event, and user-interaction context.
  * @param config - target agent, banner, and TUI presentation config.
@@ -547,7 +591,7 @@ export function createTuiChat(
     resolved.theme.color && resolved.theme.truecolor,
   )
   const formattedCwd = displayText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
-  const branch = runtime.gitBranch?.(cwd) ?? gitBranch(cwd)
+  let branch = runtime.gitBranch?.(cwd)
   const promptValues: TuiPromptValueHandle[] = [
     ctx.tuiPrompt.register('cwd', `  ${palette.bold(palette.accent(formattedCwd))}`),
     ctx.tuiPrompt.register('git/worktree', branch === undefined ? undefined : palette.dim(` (${displayText(branch)})`)),
@@ -637,9 +681,9 @@ export function createTuiChat(
   let lastSearchNeedle: string | undefined
   let lastFindQuery = ''
   /** Transcript lines one wheel notch moves; a page per notch overshoots. */
-const WHEEL_LINES = 3
+  const WHEEL_LINES = 3
 
-/** Inspection commands that should not drop the turn in view. */
+  /** Inspection commands that should not drop the turn in view. */
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'status', 'theme', 'title', 'tool', 'view',
   ])
@@ -882,7 +926,9 @@ const WHEEL_LINES = 3
     overlayManager,
     palette,
     cwd,
-    ...branch === undefined ? {} : { branch },
+    // Read through the closure: the asynchronous probe below can land after
+    // the first frame, and the Hub must show the branch it knows by then.
+    get branch() { return branch },
     tokens: () => tokens,
     contextWindow: () => modelController.contextWindow(),
     isDisposed,
@@ -890,7 +936,6 @@ const WHEEL_LINES = 3
   }
   const gitRunner = createGitRunner()
   const openUrl = createUrlOpener()
-  const profileRunner = createProfileCommandRunner()
   const disposePiPanels = [
     ctx.on('dsh-pi/open-hub', () => {
       void openPiHub(piPanelDeps).catch((error: unknown) => {
@@ -2078,7 +2123,8 @@ const WHEEL_LINES = 3
     return { kind: 'success' }
   }
 
-  const runCopy = (rawInput: string): CommandResult => {
+  const runCopy = async (rawInput: string): Promise<CommandResult> => {
+    const { parseCopyRequest } = await copyRequestModule()
     const request = parseCopyRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.kind === 'code') {
@@ -2132,6 +2178,7 @@ const WHEEL_LINES = 3
 
   /** `/local`: open one `.dsh-pi` markdown file in the user's editor. */
   const editLocalFile = async (name: string): Promise<void> => {
+    const { createLocalFile, editorCommandFromEnv, localRoot, resolveLocalTarget, runEditor } = await localFilesModule()
     const resolved = resolveLocalTarget(localRoot(cwd), name)
     if ('error' in resolved) {
       appendNotice(resolved.error, 'error')
@@ -2185,6 +2232,7 @@ const WHEEL_LINES = 3
       await editLocalFile(name)
       return { kind: 'success' }
     }
+    const { listLocalFiles, localRoot } = await localFilesModule()
     const files = listLocalFiles(localRoot(cwd))
     if (files.length === 0) {
       return { kind: 'error', text: 'No Markdown files under .dsh-pi yet; /local <name> creates one.' }
@@ -2203,9 +2251,10 @@ const WHEEL_LINES = 3
   }
 
   /** `/dump`: copy the whole transcript as Markdown through OSC 52. */
-  const runDump = (): CommandResult => {
+  const runDump = async (): Promise<CommandResult> => {
     const snapshot = agent.session.snapshotEvents()
     if (snapshot.length === 0) return { kind: 'error', text: 'Nothing to dump: this session has no events yet.' }
+    const { renderSessionMarkdown } = await sessionMarkdownModule()
     const body = renderSessionMarkdown(snapshot, {
       sessionId: String(agent.session.id),
       title: sessionTitle ?? '',
@@ -2223,7 +2272,8 @@ const WHEEL_LINES = 3
     return { kind: 'success' }
   }
 
-  const runSave = (rawInput: string): CommandResult => {
+  const runSave = async (rawInput: string): Promise<CommandResult> => {
+    const { parseSaveRequest } = await saveRequestModule()
     const request = parseSaveRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
     const selectedCode = request.code === true
@@ -2287,10 +2337,12 @@ const WHEEL_LINES = 3
           'Overwrite existing file?',
           displayText(target),
           () => {
-            const result = runSave(`--force ${rawInput}`)
-            if (result.kind === 'error' && result.text !== undefined && result.text !== '') {
-              appendNotice(result.text, 'error')
-            }
+            void (async () => {
+              const result = await runSave(`--force ${rawInput}`)
+              if (result.kind === 'error' && result.text !== undefined && result.text !== '') {
+                appendNotice(result.text, 'error')
+              }
+            })()
           },
           () => appendNotice(messages().notices.saveCancelled),
         )
@@ -2311,10 +2363,10 @@ const WHEEL_LINES = 3
       const body = request.code === true && codeBlock !== undefined
         ? `${codeBlock.body}\n`
         : format === 'jsonl'
-          ? renderSessionJsonl(events)
+          ? (await sessionJsonlModule()).renderSessionJsonl(events)
           : format === 'json'
-            ? renderSessionJson(events, meta)
-            : renderSessionMarkdown(events, meta)
+            ? (await sessionJsonModule()).renderSessionJson(events, meta)
+            : (await sessionMarkdownModule()).renderSessionMarkdown(events, meta)
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, body, 'utf8')
       const verb = request.path !== '' && existed && request.force === true ? messages().notices.saveVerbOverwrote : messages().notices.saveVerbSaved
@@ -2470,7 +2522,8 @@ const WHEEL_LINES = 3
   }
 
   /** `/context`: window occupancy, surface composition and the heaviest messages. */
-  const showContext = (): CommandResult => {
+  const showContext = async (): Promise<CommandResult> => {
+    const { contextRows, contextTitle } = await contextModule()
     let measurement: TokenMeasurement
     try {
       measurement = ctx.tokenMeter.measure(agent.session)
@@ -2564,6 +2617,18 @@ const WHEEL_LINES = 3
 
   /** `/wt`: create, list, switch or remove managed git worktrees. */
   const runWorktree = async (rawInput: string): Promise<CommandResult> => {
+    const {
+      addWorktree,
+      defaultWorktreeBranch,
+      isValidWorktreeBranch,
+      listWorktrees,
+      removeWorktree,
+      repositoryRoot,
+      resolveWorktreeTarget,
+      worktreePathFor,
+      worktreeRows,
+      worktreesHome,
+    } = await worktreeModule()
     const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
     const verb = (tokens[0] ?? '').toLowerCase()
     const rest = tokens.slice(1).join(' ')
@@ -2660,6 +2725,7 @@ const WHEEL_LINES = 3
   const runSetup = async (): Promise<CommandResult> => {
     const selection = currentSelection()
     const sandboxRead = readSandbox()
+    const { editorCommandFromEnv } = await localFilesModule()
     const editor = editorCommandFromEnv(process.env)
     const capabilities = getCapabilities()
     let skillsCount: number | undefined
@@ -2707,8 +2773,9 @@ const WHEEL_LINES = 3
   }
 
   /** `/hooks`: status, trust and revocation for `.dsh-pi/hooks.json`. */
-  const runHooks = (rawInput: string): CommandResult => {
+  const runHooks = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
+    const { hooksStatus, hooksStatusText, trustHooks, untrustHooks } = await hooksModule()
     if (verb === '' || verb === 'status') {
       return { kind: 'success', text: hooksStatusText(hooksStatus(cwd)) }
     }
@@ -2741,6 +2808,7 @@ const WHEEL_LINES = 3
   /** `/tools`: status, trust, revocation and reload for `.dsh-pi/tools/*.js`. */
   const runCustomTools = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
+    const { customToolsStatus, customToolsStatusText, reloadCustomTools, trustCustomTools, untrustCustomTools } = await customToolsModule()
     if (verb === 'list') {
       const catalog = ctx.get('tools', false) as unknown as {
         schemas(scope?: unknown): readonly { readonly name?: string, readonly description?: string }[]
@@ -2798,6 +2866,14 @@ const WHEEL_LINES = 3
 
   /** `/marketplace`: list, install or remove profile packages. */
   const runMarketplace = async (rawInput: string): Promise<CommandResult> => {
+    const {
+      marketplaceRows,
+      parseMarketplaceRequest,
+      profileCommand,
+      profileCommandReport,
+      profilePackagePath,
+      readProfilePackages,
+    } = await marketplaceModule()
     const request = parseMarketplaceRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.verb === 'list') {
@@ -2857,6 +2933,7 @@ const WHEEL_LINES = 3
         .catch(() => undefined)))
       const usable = results.filter((result): result is NonNullable<typeof result> => result !== undefined)
       const title = usable.length === 1 ? (usable[0]!.title?.['en'] ?? request.text) : request.text
+      const { marketSearchRows } = await marketSearchModule()
       openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${title}`, marketSearchRows(usable.map(result => ({ ...result, title: result.title?.['en'] }))), {
         anchor: 'center', width: '86%', minWidth: 52, maxHeight: '86%', margin: 1,
       })
@@ -2870,7 +2947,8 @@ const WHEEL_LINES = 3
       `This runs: ${command} ${args.join(' ')}`,
       () => {
         void (async () => {
-          const result = await profileRunner(command, args)
+          const { createProfileCommandRunner } = await marketplaceModule()
+          const result = await createProfileCommandRunner()(command, args)
           appendNotice(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
         })()
       },
@@ -2881,6 +2959,18 @@ const WHEEL_LINES = 3
 
   /** `/security`: plan, run, list or show local scanner runs. */
   const runSecurity = async (rawInput: string): Promise<CommandResult> => {
+    const {
+      createScannerRunner,
+      isSecurityEnabled,
+      listScans,
+      planLines,
+      readScan,
+      readSecurityConfig,
+      runScanner,
+      saveScan,
+      scanPlan,
+      scanRows,
+    } = await securityModule()
     const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
     const verb = (tokens[0] ?? 'plan').toLowerCase()
     if (!isSecurityEnabled()) {
@@ -2978,6 +3068,7 @@ const WHEEL_LINES = 3
     if (agent.status !== 'idle') {
       return { kind: 'error', text: `Move requires an idle agent (status: ${agent.status}).` }
     }
+    const { resolveMoveTarget } = await moveModule()
     const move = resolveMoveTarget(cwd, rawInput, {
       exists: path => existsSync(path),
       isDirectory: path => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true,
@@ -3048,6 +3139,7 @@ const WHEEL_LINES = 3
   sessionCleanups.push({ label: 'collab', run: stopCollab })
   const runCollab = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
+    const { CollabServer, isCollabEnabled } = await collabModule()
     if (!isCollabEnabled()) {
       return { kind: 'success', text: messages().notices.collabDisabled }
     }
@@ -3150,7 +3242,8 @@ const WHEEL_LINES = 3
   sessionCleanups.push({ label: 'background', run: () => { background?.dispose(); background = undefined } })
 
   /** `/cost`: estimate this session's spend from the logged usage and the user's price table. */
-  const runCost = (): CommandResult => {
+  const runCost = async (): Promise<CommandResult> => {
+    const { costBreakdown, costReport, readPricing } = await costModule()
     const route = agent.model.current()
     if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
     const file = join(homedir(), '.dsh-pi', 'pricing.json')
@@ -3163,6 +3256,7 @@ const WHEEL_LINES = 3
 
   /** `/commit`: stage everything and commit after confirmation. */
   const runCommit = async (rawInput: string): Promise<CommandResult> => {
+    const { commitChanges, draftCommitMessage, parseCommitRequest } = await commitModule()
     const parsed = parseCommitRequest(rawInput)
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
     const runner = createGitRunner()
@@ -3214,7 +3308,8 @@ const WHEEL_LINES = 3
   }
 
   /** `/record`: toggle an asciinema cast of this screen. */
-  const runRecord = (rawInput: string): CommandResult => {
+  const runRecord = async (rawInput: string): Promise<CommandResult> => {
+    const { ScreenRecorder } = await recorderModule()
     const argument = rawInput.trim().toLowerCase()
     if (argument === 'status') {
       return { kind: 'success', text: recorder === undefined ? messages().notices.recordIdle : messages().notices.recordStatus(recorder.path) }
@@ -3268,7 +3363,8 @@ const WHEEL_LINES = 3
     statsDashboard = undefined
     if (dashboard !== undefined) await dashboard.stop()
   }
-  const publishStats = (dashboard: StatsDashboard): void => {
+  const publishStats = async (dashboard: StatsDashboard): Promise<void> => {
+    const { computeStats } = await statsModule()
     dashboard.publish(computeStats(agent.session.snapshotEvents(), tokens))
   }
   const runStats = async (rawInput: string): Promise<CommandResult> => {
@@ -3281,6 +3377,7 @@ const WHEEL_LINES = 3
     if (argument === 'view' || argument === 'start') {
       if (statsDashboard !== undefined) return { kind: 'success', text: messages().notices.statsViewAlready(statsDashboard.url) }
       try {
+        const { startStatsDashboard } = await statsServerModule()
         statsDashboard = await startStatsDashboard()
       } catch (error: unknown) {
         statsDashboard = undefined
@@ -3290,12 +3387,15 @@ const WHEEL_LINES = 3
         await stopStatsDashboard()
         return { kind: 'error', text: 'The session was replaced while the dashboard started.' }
       }
-      publishStats(statsDashboard)
-      statsTimer = setInterval(() => { if (statsDashboard !== undefined) publishStats(statsDashboard) }, 2_000)
+      await publishStats(statsDashboard)
+      statsTimer = setInterval(() => {
+        if (statsDashboard !== undefined) void publishStats(statsDashboard)
+      }, 2_000)
       statsTimer.unref()
       return { kind: 'success', text: messages().notices.statsViewStarted(statsDashboard.url) }
     }
     if (argument !== '') return { kind: 'error', text: 'Usage: /stats [view|stop]' }
+    const { computeStats, statsRows } = await statsModule()
     const stats = computeStats(agent.session.snapshotEvents(), tokens)
     openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), {
       anchor: 'center', width: '64%', minWidth: 42, maxHeight: '70%', margin: 1,
@@ -3314,7 +3414,8 @@ const WHEEL_LINES = 3
   }
 
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
-  const showHotkeys = (): CommandResult => {
+  const showHotkeys = async (): Promise<CommandResult> => {
+    const { hotkeyRows } = await hotkeysModule()
     openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows(messages().hotkeys.groups), {
       anchor: 'center', width: '78%', minWidth: 48, maxHeight: '90%', margin: 1,
     })
@@ -3322,7 +3423,7 @@ const WHEEL_LINES = 3
   }
 
   /** `/changelog`: show this package's release entries. */
-  const runChangelog = (rawInput: string): CommandResult => {
+  const runChangelog = async (rawInput: string): Promise<CommandResult> => {
     const argument = rawInput.trim().toLowerCase()
     let view: ChangelogView = { last: 1 }
     if (argument === 'full' || argument === 'all') {
@@ -3334,6 +3435,7 @@ const WHEEL_LINES = 3
       if (!Number.isSafeInteger(count) || count < 1) return { kind: 'error', text: messages().notices.changelogUsage }
       view = { last: count }
     }
+    const { readChangelog } = await changelogModule()
     const result = readChangelog([cwd, dirname(fileURLToPath(import.meta.url))], view)
     if (result === undefined) return { kind: 'success', text: messages().notices.changelogNotFound }
     openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, {
@@ -3348,6 +3450,7 @@ const WHEEL_LINES = 3
     if (argument === '') {
       return { kind: 'success', text: collab === undefined ? messages().notices.joinNoLocal : `Collab link: ${collab.url}` }
     }
+    const { parseJoinUrl, probeViewer } = await joinModule()
     const target = parseJoinUrl(argument)
     if ('error' in target) return { kind: 'error', text: target.error }
     const probe = await probeViewer(target.url)
@@ -3502,10 +3605,11 @@ const WHEEL_LINES = 3
 
   /** `/provider`: registered LLM adapters and where they are configured. */
   /** `/provider add`: declare one route in the llm-pi-ai user settings. */
-  const runProvider = (rawInput: string): CommandResult => {
+  const runProvider = async (rawInput: string): Promise<CommandResult> => {
     const argument = rawInput.trim()
     const remove = /^remove(?:\s+([\s\S]*))?$/u.exec(argument)
     if (remove !== null) {
+      const { parseProviderRemove } = await providerAddModule()
       const target = parseProviderRemove(remove[1] ?? '')
       if ('error' in target) return { kind: 'error', text: target.error }
       const settings = ctx.get('settings', false) as unknown as {
@@ -3539,6 +3643,7 @@ const WHEEL_LINES = 3
     }
     const add = /^add(?:\s+([\s\S]*))?$/u.exec(argument)
     if (add === null) return showProviders()
+    const { parseProviderAdd, providerSettingsValue } = await providerAddModule()
     const parsed = parseProviderAdd(add[1] ?? '')
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
     const settings = ctx.get('settings', false) as unknown as {
@@ -3579,7 +3684,8 @@ const WHEEL_LINES = 3
   }
 
   /** `/team`: the root session's durable task board and Team mode. */
-  const showTeam = (rawInput: string): CommandResult => {
+  const showTeam = async (rawInput: string): Promise<CommandResult> => {
+    const { teamRows } = await teamAccountModule()
     const teams = ctx.get('agentTeams', false) as unknown as {
       isEnabled(agent: unknown): boolean
       setEnabled(agent: unknown, enabled: boolean): Promise<void>
@@ -3631,6 +3737,7 @@ const WHEEL_LINES = 3
         new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), 5_000)),
       ])
       if (isDisposed()) return
+      const { balanceRows } = await teamAccountModule()
       const rows = balance === undefined
         ? balanceRows(state, undefined, [], 'query timed out')
         : balance === null
@@ -3953,6 +4060,7 @@ const WHEEL_LINES = 3
       { label: 'Created', value: formatDiagnosticTime(agent.session.header.createdAt) },
       { label: 'Active', value: formatDiagnosticTime(latestActivity) },
     ]
+    const { statusPanelRows } = await statusRowsModule()
     const rows = statusPanelRows(fields, systemPrompt, registeredTools)
     if (mode === 'print') {
       chat.addChild(new Spacer(1))
@@ -5407,6 +5515,19 @@ const WHEEL_LINES = 3
   }
 
   rebuildTranscript(true)
+  // `git branch --show-current` is a subprocess. Probing it on the mount path
+  // would hold the first frame for as long as git takes to start (and up to the
+  // spawn timeout in a wedged checkout), so the prompt line fills in later.
+  if (runtime.gitBranch === undefined) {
+    void probeGitBranch(gitRunner, cwd).then((resolved) => {
+      if (disposed || resolved === undefined) return
+      branch = resolved
+      updatePromptValues()
+      requestRender()
+    }).catch((error: unknown) => {
+      ctx.logger.warn(`ui-tui: git branch probe failed: ${errorChain(error)}`)
+    })
+  }
   const restoredGoal = foldGoal(agent.session.snapshotEvents()).goal
   /* v8 ignore next -- goal replay coverage lives with the goal seam; the TUI only formats its startup notice. */
   if (restoredGoal !== undefined && restoredGoal.phase !== 'complete') {
