@@ -2,7 +2,7 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.14.1] — 2026-12-06
 
 ### Fixed
 
