@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -508,6 +508,61 @@ test('the OMP frontend selects DSH models and loads DSH skills', { skip: !canBoo
     await waitIdle()
     assert.equal(seen.length, beforeUnknown, 'a registry-only verb does not reach the model')
 
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP model picker sees a provider saved after startup', { skip: !canBootOmp() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-live-provider-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const app = startOmp(home)
+  try {
+    const ready = await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    let offset = ready.length
+    const openPicker = async (): Promise<string> => {
+      app.write('/model\r')
+      const output = await app.waitFor((text) => {
+        const frame = stripAnsi(text.slice(offset))
+        return frame.includes('Select the DSH model') && frame.includes('fake/fake-model')
+      })
+      const frame = stripAnsi(output.slice(offset))
+      app.write('\u001b[27u')
+      // A complete CSI-u Escape avoids waiting for the terminal's escape decoder.
+      const closed = await app.waitFor(text => text.length > output.length)
+      offset = closed.length
+      return frame
+    }
+
+    assert.doesNotMatch(await openPicker(), /fresh-gateway\/fresh-model/u)
+    const patch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+    const saved = readFileSync(patch, 'utf8').replace('- id: agent-default-model', [
+      '      fresh-gateway:',
+      '        apiKeyEnv: FAKE_KEY',
+      '        api: openai-completions',
+      `        baseURL: http://127.0.0.1:${String(provider.port)}/v1`,
+      '        models:',
+      '          - id: fresh-model',
+      '- id: agent-default-model',
+    ].join('\n'))
+    // A separate configuration process replaces the profile patch atomically.
+    writeFileSync(`${patch}.new`, saved)
+    renameSync(`${patch}.new`, patch)
+
+    const deadline = Date.now() + 5_000
+    let picker: string
+    do {
+      picker = await openPicker()
+    } while (!picker.includes('fresh-gateway/fresh-model') && Date.now() < deadline)
+    assert.match(picker, /fresh-gateway\/fresh-model/u)
+
+    app.write('/model fresh-gateway/fresh-model\r')
+    await app.waitFor(text => stripAnsi(text.slice(offset)).includes('DSH model: fresh-gateway/fresh-model'))
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

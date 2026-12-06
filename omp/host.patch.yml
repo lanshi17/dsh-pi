@@ -4,8 +4,6 @@
   disabled: true
 - id: tui-prompt
   disabled: true
-- id: hmr
-  disabled: true
 - insert:
     - id: dsh-pi-omp-bridge
       name: '@deepseek-harness-pi/dsh-pi/omp-bridge'

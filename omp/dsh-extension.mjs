@@ -420,7 +420,7 @@ export default function dshExtension(pi) {
     }
     const listing = await transport.models();
     if (listing.models.length === 0) {
-      ctx.ui.notify('No models are advertised by the DSH profile. Configure a route in dsh web → Models or in the profile, then restart dsh-pi.', 'warning');
+      ctx.ui.notify('No models are advertised by the DSH profile. Configure a provider for this profile, then run /model again.', 'warning');
       return;
     }
     if (!ctx.hasUI) {
