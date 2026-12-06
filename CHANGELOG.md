@@ -9,6 +9,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - OMP's `/model` picker shows providers and models saved to the active DSH
   profile without restarting the terminal.
 
+## [0.14.0] — 2026-12-04
+
 ### Added
 
 - TypeSafe judge for the two decisions that interrupt a turn. With
