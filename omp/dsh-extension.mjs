@@ -11,6 +11,7 @@ import { welcomeLines } from './dsh-welcome.mjs';
 
 const PROVIDER = 'dsh-bridge';
 const MODEL = 'agent';
+const BRIDGE_ROUTE = `${PROVIDER}/${MODEL}`;
 const TOOL_WIDGET = 'dsh-bridge-tool';
 const FANOUT_WIDGET = 'dsh-fanout-progress';
 const GUIDE_WIDGET = 'dsh-bridge-guide';
@@ -102,8 +103,36 @@ function commandCompletion(prefix, commands, dshOnly = false, skills = []) {
   return items.length ? { items, prefix } : null;
 }
 
-function dshAutocomplete(base, getCommands, waitForCommands, getSkills) {
-  // Leave mentions and paths to the original provider outside command-name tokens.
+const modelArgument = /^\s*\/model[\s:]+([\s\S]*)$/i;
+const modelOptionLabel = entry => `${entry.provider}/${entry.model}`;
+
+function modelArgumentAt(lines, row, col) {
+  const match = modelArgument.exec((lines[row] ?? '').slice(0, col));
+  if (!match) return undefined;
+  for (let index = 0; index < row; index++) {
+    if (lines[index].trim()) return undefined;
+  }
+  return match[1];
+}
+
+function modelCompletions(models, prefix) {
+  const query = prefix.toLowerCase();
+  const items = [];
+  for (const entry of models) {
+    const route = modelOptionLabel(entry);
+    const lower = route.toLowerCase();
+    if (lower === BRIDGE_ROUTE || lower === query) continue;
+    const matchesRoute = lower.startsWith(query) || entry.model.toLowerCase().startsWith(query);
+    if (!matchesRoute && !entry.name.toLowerCase().startsWith(query)) continue;
+    items.push({ value: route, label: route, description: entry.name,
+      // Enter on `/model ` should open the picker, not insert the first row.
+      descriptionMatch: query === '' || !matchesRoute });
+  }
+  return items.length ? { items, prefix } : null;
+}
+
+function dshAutocomplete(base, getCommands, waitForCommands, getSkills, listModels) {
+  // Leave mentions and paths to the original provider outside DSH commands.
   const isCommand = /^\s*\/[\w:.-]*$/;
   const dshPrefix = /^\s*\/dsh[ \t]+(\/?[\w-]*)$/i;
   const methods = new Map([
@@ -112,8 +141,21 @@ function dshAutocomplete(base, getCommands, waitForCommands, getSkills) {
       if (host) return commandCompletion(host[1], getCommands(), true);
       return isCommand.test(before) ? commandCompletion(before, [], false, getSkills()) : null;
     }],
+    // OMP's model mention palette otherwise handles `/model ` before getSuggestions.
+    ['trySyncMentionCompletion', (lines, row, col, lock) => modelArgumentAt(lines, row, col) === undefined
+      ? base.trySyncMentionCompletion?.(lines, row, col, lock) ?? null : null],
+    ['trySyncModelMentionCompletion', (lines, row, col) => modelArgumentAt(lines, row, col) === undefined
+      ? base.trySyncModelMentionCompletion?.(lines, row, col) ?? { kind: 'unhandled' } : { kind: 'unhandled' }],
+    ['shouldTriggerFileCompletion', (lines, row, col) => modelArgumentAt(lines, row, col) === undefined
+      && (base.shouldTriggerFileCompletion?.(lines, row, col) ?? true)],
     ['getSuggestions', async (lines, row, col, signal, onPartial) => {
       const before = (lines[row] ?? '').slice(0, col);
+      const route = modelArgumentAt(lines, row, col);
+      if (route !== undefined) {
+        if (/\s/.test(route)) return null;
+        const listing = await listModels();
+        return signal?.aborted ? null : modelCompletions(listing.models, route);
+      }
       if (lines.every((line, index) => index >= row || !line.trim())) {
         const host = dshPrefix.exec(before);
         if (host) return commandCompletion(host[1], getCommands() ?? await waitForCommands(signal), true);
@@ -305,6 +347,7 @@ export default function dshExtension(pi) {
   let transportError;
   let admission;
   let readyInfo;
+  let pendingCatalog;
   // Discovered skills as `skill:<name>` command entries. Filled after the
   // bridge answers its ready packet and refreshed by `/skills`; completion
   // reads it synchronously on every keystroke.
@@ -322,7 +365,8 @@ export default function dshExtension(pi) {
     if (ctx.hasUI) ctx.ui.notify('dsh-pi only sends prompts through dsh-bridge/agent.', 'error');
     return false;
   };
-  const modelOptionLabel = entry => `${entry.provider}/${entry.model}`;
+  // Concurrent completions and the picker share one read; later reads see live settings.
+  const listModels = () => pendingCatalog ??= transport.models().finally(() => { pendingCatalog = undefined; });
   const modelOption = entry => ({
     label: modelOptionLabel(entry),
     description: [
@@ -371,12 +415,15 @@ export default function dshExtension(pi) {
       packet.warning === undefined ? 'info' : 'warning');
   };
   const selectRoute = async (ctx, provider, model, reasoningEffort) => {
+    if (`${provider}/${model}` === BRIDGE_ROUTE) {
+      ctx.ui.notify(`${BRIDGE_ROUTE} is internal to dsh-pi. Run /model to select a DSH route.`, 'warning');
+      return;
+    }
     const packet = await transport.selectModel(provider, model, reasoningEffort);
     applySelection(ctx, packet);
   };
   const runModelCommand = async (ctx, raw) => {
     if (!transport) throw transportError ?? new Error('DSH transport was not initialized');
-    await transport.ready();
     const argument = raw.trim();
     if (argument !== '') {
       const parts = argument.split(/\s+/u).filter(Boolean);
@@ -403,7 +450,7 @@ export default function dshExtension(pi) {
         return;
       }
       if (provider === undefined) {
-        const listing = await transport.models();
+        const listing = await listModels();
         const matches = listing.models.filter(entry => entry.model === model);
         if (matches.length === 0) {
           ctx.ui.notify(`Unknown DSH model "${model}". Run /model to list routes.`, 'warning');
@@ -418,9 +465,9 @@ export default function dshExtension(pi) {
       await selectRoute(ctx, provider, model);
       return;
     }
-    const listing = await transport.models();
+    const listing = await listModels();
     if (listing.models.length === 0) {
-      ctx.ui.notify('No models are advertised by the DSH profile. Configure a provider for this profile, then run /model again.', 'warning');
+      ctx.ui.notify('No models are advertised by the DSH profile. Configure a provider in dsh web → Models for this profile, then run /model again.', 'warning');
       return;
     }
     if (!ctx.hasUI) {
@@ -707,7 +754,7 @@ export default function dshExtension(pi) {
       ctx.ui.addAutocompleteProvider(base => dshAutocomplete(base,
         () => readyInfo?.commands,
         async signal => (await transport.ready(signal).catch(() => undefined))?.commands ?? [],
-        () => skillCatalog));
+        () => skillCatalog, listModels));
       ctx.ui.setStatus(PROVIDER, 'DSH: connecting');
       void transport.ready().then(ready => {
         readyInfo = ready;

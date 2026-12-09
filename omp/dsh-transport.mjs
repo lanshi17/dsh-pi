@@ -9,6 +9,12 @@ const CANCEL_TIMEOUT_MS = 3_000;
 const CLOSE_TIMEOUT_MS = 5_500;
 const FAILED_CLOSE_TIMEOUT_MS = 1_000;
 
+const METADATA_REPLIES = new Map([
+  ['models', 'models'], ['skills', 'skills'], ['skill', 'skill-content'],
+  ['sessions', 'sessions'], ['preview', 'preview'], ['select-model', 'model-selected'],
+]);
+const METADATA_RESPONSE_TYPES = new Set(METADATA_REPLIES.values());
+
 export function describeError(error) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -37,6 +43,7 @@ export class DshTransport {
   #failure;
   #closing = false;
   #active;
+  #pending = new Map();
 
   constructor() {
     const patch = process.env.DSH_PI_OMP_PATCH;
@@ -77,15 +84,24 @@ export class DshTransport {
   }
 
   async request(packet, { signal, onUpdate, onQuestion }) {
+    const reply = METADATA_REPLIES.get(packet.type);
+    const exclusive = reply === undefined || packet.type === 'select-model';
     await this.ready(signal);
-    if (this.#active?.cancelled) await withAbort(this.#active.result.promise.catch(() => {}), signal);
+    if (exclusive && this.#active?.cancelled) await withAbort(this.#active.result.promise.catch(() => {}), signal);
     signal?.throwIfAborted();
     if (this.#failure) throw this.#failure;
     if (this.#closing) throw new Error('DSH bridge is closed');
-    if (this.#active) throw new Error('DSH is still processing another request');
+    if (exclusive && this.#active) throw new Error('DSH is still processing another request');
     const id = randomUUID();
     const result = Promise.withResolvers();
-    const active = { id, result, onUpdate, onQuestion };
+    const active = { id, result, reply, onUpdate, onQuestion };
+    this.#pending.set(id, active);
+    if (exclusive) this.#active = active;
+    if (reply !== undefined) {
+      // The host does not cancel metadata work: stop waiting, but consume its reply.
+      this.#send({ ...packet, id });
+      return await withAbort(result.promise, signal);
+    }
     const cancel = () => {
       active.cancelled = true;
       this.#dismissDialog(active);
@@ -95,7 +111,6 @@ export class DshTransport {
       }, CANCEL_TIMEOUT_MS);
       active.cancelTimer.unref();
     };
-    this.#active = active;
     signal?.addEventListener('abort', cancel, { once: true });
     try {
       this.#send({ ...packet, id });
@@ -157,7 +172,7 @@ export class DshTransport {
     clearTimeout(this.#readyTimer);
     const error = new Error('DSH bridge is closed');
     this.#ready.reject(error);
-    this.#settle(error);
+    this.#rejectPending(error);
     if (this.#child.exitCode === null && this.#child.signalCode === null && this.#child.pid !== undefined) {
       if (!this.#failure) {
         this.#child.stdin.end('{"type":"close"}\n');
@@ -180,7 +195,7 @@ export class DshTransport {
     this.#failure = error;
     clearTimeout(this.#readyTimer);
     this.#ready.reject(error);
-    this.#settle(error);
+    this.#rejectPending(error);
     if (terminate && this.#child.pid !== undefined) {
       this.#child.stdin.destroy();
       this.#child.kill();
@@ -197,10 +212,19 @@ export class DshTransport {
     this.#killTimer.unref();
   }
 
-  #settle(error, packet) {
-    const active = this.#active;
-    if (!active) return;
+  #rejectPending(error) {
+    for (const active of this.#pending.values()) {
+      this.#dismissDialog(active);
+      active.result.reject(error);
+    }
+    this.#pending.clear();
     this.#active = undefined;
+  }
+
+  #settle(error, packet) {
+    const active = this.#pending.get(packet.id);
+    this.#pending.delete(packet.id);
+    if (this.#active === active) this.#active = undefined;
     this.#dismissDialog(active);
     if (error) active.result.reject(error);
     else active.result.resolve(packet);
@@ -234,12 +258,15 @@ export class DshTransport {
         this.#fail(error);
         return;
       }
-      if (this.#active?.id !== packet.id) throw new Error('error for an unknown request');
-      this.#settle(error);
+      if (!this.#pending.has(packet.id)) throw new Error('error for an unknown request');
+      this.#settle(error, packet);
       return;
     }
-    const active = this.#active;
-    if (!active || active.id !== packet.id) throw new Error('response for an unknown request');
+    const active = this.#pending.get(packet.id);
+    if (!active) throw new Error('response for an unknown request');
+    if (active.reply === undefined ? METADATA_RESPONSE_TYPES.has(packet.type) : active.reply !== packet.type) {
+      throw new Error(`unexpected ${packet.type} response`);
+    }
     switch (packet.type) {
       case 'models':
         if (!Array.isArray(packet.models) || !packet.models.every(model =>

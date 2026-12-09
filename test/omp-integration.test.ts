@@ -40,6 +40,7 @@ async function startFakeProvider(options: {
   readonly askUser?: boolean
   readonly onRequest?: (body: ProviderRequest) => void
   readonly reject?: boolean
+  readonly disconnectModel?: string
   readonly stallFirst?: { started(): void, closed(): void }
   /** Answer the `/supervisor` planning call with a two-task JSON plan. */
   readonly planReply?: boolean
@@ -75,6 +76,10 @@ async function startFakeProvider(options: {
         // An unparsable request still gets a plain answer.
       }
       options.onRequest?.(parsed)
+      if (options.disconnectModel !== undefined && parsed.model === options.disconnectModel) {
+        response.destroy()
+        return
+      }
       if (requests++ === 0 && options.stallFirst !== undefined) {
         response.once('close', options.stallFirst.closed)
         options.stallFirst.started()
@@ -563,6 +568,63 @@ test('the OMP model picker sees a provider saved after startup', { skip: !canBoo
 
     app.write('/model fresh-gateway/fresh-model\r')
     await app.waitFor(text => stripAnsi(text.slice(offset)).includes('DSH model: fresh-gateway/fresh-model'))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('first OMP launch completes DSH models and can recover from a disconnected default', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ disconnectModel: 'fake-model', onRequest: request => seen.push(request) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-first-model-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi', [
+    '      configured:',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    `        baseURL: http://127.0.0.1:${String(provider.port)}/v1`,
+    '        models:',
+    '          - id: vendor/chat',
+    '            name: Configured Chat',
+  ])
+  const patch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+  // Use machine-wide DSH settings with no per-profile provider configuration.
+  const shared = readFileSync(patch, 'utf8').replace('      fake:\n', '      fake:\n        retryPolicy: { mode: normal, maxRetries: 0 }\n')
+  writeFileSync(join(home, 'cordis.patch.yml'), shared)
+  writeFileSync(patch, '[]\n')
+  const app = startOmp(home)
+  try {
+    const ready = await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('/model ')
+    const menu = await app.waitFor(text => /configured\/vendor\/chat|dsh-bridge\/agent/u.test(stripAnsi(text.slice(ready.length))))
+    assert.match(stripAnsi(menu.slice(ready.length)), /configured\/vendor\/chat/u)
+    assert.doesNotMatch(stripAnsi(menu.slice(ready.length)), /dsh-bridge\/agent/u)
+    app.write('\r')
+    const picker = await app.waitFor(text => stripAnsi(text.slice(menu.length)).includes('Select the DSH model'))
+    assert.match(stripAnsi(picker.slice(menu.length)), /configured\/vendor\/chat/u)
+    app.write('\u001b[27u')
+    const closed = await app.waitFor(text => text.length > picker.length)
+    assert.equal(seen.length, 0, 'model discovery does not call the configured endpoint')
+
+    app.write('/model dsh-bridge/agent\r')
+    const guard = await app.waitFor(text => stripAnsi(text.slice(closed.length)).includes('dsh-bridge/agent is internal to dsh-pi'))
+    assert.doesNotMatch(stripAnsi(guard.slice(closed.length)), /Unknown DSH provider/u)
+    app.write('Can you connect?\r')
+    const failure = await app.waitFor(text => stripAnsi(text.slice(guard.length)).includes('DSH model fake/fake-model: Connection error.'))
+    assert.ok(seen.some(request => request.model === 'fake-model'))
+
+    app.write('/model configured')
+    const matching = await app.waitFor(text => stripAnsi(text.slice(failure.length)).includes('configured/vendor/chat'))
+    app.write('\t\r')
+    const selected = await app.waitFor(text => stripAnsi(text.slice(matching.length)).includes('DSH model: configured/vendor/chat'))
+    assert.ok(seen.every(request => request.model === 'fake-model'), 'switching routes does not call a model')
+    app.write('Use the configured gateway\r')
+    await app.waitFor(text => stripAnsi(text.slice(selected.length)).includes('FAKE REPLY 42'))
+    assert.equal(seen.at(-1)?.model, 'vendor/chat')
+
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

@@ -2,6 +2,15 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.14.2] — 2026-12-09
+
+### Fixed
+
+- `/model` completion shows the active DSH profile's models from the first launch
+  instead of offering the internal `dsh-bridge/agent` placeholder.
+- A connection failure names the failing DSH route. Model discovery still works,
+  so you can use `/model` to switch to another configured route.
+
 ## [0.14.1] — 2026-12-06
 
 ### Fixed

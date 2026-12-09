@@ -31,6 +31,7 @@ Already installed? Upgrade the launcher and confirm the installed version:
 ```sh
 npm install -g @deepseek-harness-pi/dsh-pi@latest
 dsh-pi --version
+dsh-pi setup
 ```
 
 Interactive startup checks `@deepseek-ai/dsh@latest` at most once every six hours.
@@ -96,6 +97,11 @@ description; `/skills search <query>` filters it and
 The picker lists every route the profile registers, including a provider whose
 credential is not stored yet: its profile's declared models are shown so the
 route can still be selected (the request then reports the missing credential).
+The picker and `/model ` argument completions read DSH settings, not OMP's
+provider settings. Put shared DSH providers in `$DSH_HOME/cordis.patch.yml`,
+or use `$DSH_HOME/profiles/dsh-pi/cordis.patch.yml` for a provider specific to
+this profile. If the active provider cannot be reached, `/model` can still switch
+to another configured route.
 The OMP status bar's context meter uses the active route's resolved window
 (for example `1M`, or `8.2K` for an 8k model), refreshed after every route
 switch, rather than the bridge's registration placeholder. Its occupancy and

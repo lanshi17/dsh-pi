@@ -193,3 +193,26 @@ test('a session listing with a malformed row is rejected', async t => {
     await transport.close().catch(() => {})
   }
 })
+
+test('model discovery stays available during a turn and receives its own reply', async t => {
+  const { transport, send, requests } = start(t)
+  send({ type: 'ready', sessionId: 'session' })
+  const completion = transport.request({ type: 'prompt', content: [{ type: 'text', text: 'Hi' }] }, handlers)
+  const listing = transport.request({ type: 'models' }, handlers)
+  await setImmediate()
+  const prompt = requests().find(request => request.type === 'prompt')
+  const models = requests().find(request => request.type === 'models')
+  assert.ok(prompt && models)
+  const catalog = { type: 'models', id: models.id, models: [{ provider: 'gateway', model: 'chat', name: 'Chat' }] }
+  send(catalog)
+  assert.deepEqual(await listing, catalog)
+  send({ type: 'error', id: prompt.id, message: 'Connection error.' })
+  await assert.rejects(completion, /Connection error/u)
+  const selection = transport.request({ type: 'select-model', provider: 'gateway', model: 'chat' }, handlers)
+  await setImmediate()
+  const id = requests().find(request => request.type === 'select-model')?.id
+  assert.ok(id)
+  const selected = { type: 'model-selected', id, selection: { provider: 'gateway', model: 'chat' }, name: 'Chat' }
+  send(selected)
+  assert.deepEqual(await selection, selected)
+})

@@ -612,7 +612,13 @@ export function apply(ctx: Context, config: Config = {}): void {
       case 'aborted': return done(activity, 'cancelled')
       case 'completed': return done(activity, 'completed', commandText)
       case 'max-tokens': throw new Error('The DSH model reached its output-token limit before completing the turn.')
-      case 'error': throw new Error(end.error.message)
+      case 'error': {
+        const route = agent.model.current()
+        if (route !== undefined && (end.error.code === 'TRANSPORT' || end.error.code === 'TIMEOUT' || end.error.code === 'STREAM_CLOSED')) {
+          throw new Error(`DSH model ${route.provider}/${route.model}: ${end.error.message} Check the provider endpoint and network, or use /model to switch routes.`)
+        }
+        throw new Error(end.error.message)
+      }
       case 'blocked': throw new Error('DSH blocked the turn before completion.')
       default: throw new Error(`DSH turn ended without completion: ${end.kind}.`)
     }
