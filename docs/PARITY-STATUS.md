@@ -1,5 +1,10 @@
 # oh-my-pi parity — stage report
 
+> **Frozen as of 0.15.0.** This ledger tracked parity with oh-my-pi while
+> the terminal was being built. That phase is complete: the product direction
+> now lives in [`DEOMP-ROADMAP.md`](DEOMP-ROADMAP.md), and new features are no
+> longer measured against oh-my-pi. This file is kept for historical reference
+> and will be removed when the bridge is removed (phase 3).
 A one-page snapshot of where the port stands. Details live in
 [`PARITY.md`](PARITY.md) (the itemized ledger), [`OMP-PARITY-PLAN.md`](OMP-PARITY-PLAN.md)
 (phases and build decisions) and [`PARITY-DSH-TUI.md`](PARITY-DSH-TUI.md) (the

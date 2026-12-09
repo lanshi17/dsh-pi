@@ -1,5 +1,10 @@
 # dsh-TUI parity ledger
 
+> **Frozen as of 0.15.0.** This ledger tracked parity with oh-my-pi while
+> the terminal was being built. That phase is complete: the product direction
+> now lives in [`DEOMP-ROADMAP.md`](DEOMP-ROADMAP.md), and new features are no
+> longer measured against oh-my-pi. This file is kept for historical reference
+> and will be removed when the bridge is removed (phase 3).
 dsh-TUI (`@deepseek-harness-tui/dsh-tui`) is a multi-kernel terminal (DSH,
 Claude, Codex) with its own onboarding, panels and renderer extensions. dsh-pi
 is a DSH-only front door: it composes the DSH host and its own terminal

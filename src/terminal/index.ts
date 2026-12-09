@@ -5848,7 +5848,7 @@ export function disposeRootAndExit(
    and apps/cli PTY smokes cover the real entry */
 export function apply(ctx: Context, config: Config): void {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    throw new Error('ui-tui: both stdin and stdout must be TTYs; use the one-shot @deepseek-ai/dsh-cli-demo app for pipes')
+    throw new Error('ui-tui: both stdin and stdout must be TTYs; use dsh-pi -p or dsh-pi headless for non-interactive runs')
   }
   // Truecolor is a terminal capability, so detect it here at the process
   // boundary from COLORTERM; an explicit theme value still wins.

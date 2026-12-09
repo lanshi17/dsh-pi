@@ -1,5 +1,10 @@
 # oh-my-pi parity ledger
 
+> **Frozen as of 0.15.0.** This ledger tracked parity with oh-my-pi while
+> the terminal was being built. That phase is complete: the product direction
+> now lives in [`DEOMP-ROADMAP.md`](DEOMP-ROADMAP.md), and new features are no
+> longer measured against oh-my-pi. This file is kept for historical reference
+> and will be removed when the bridge is removed (phase 3).
 This ledger describes the shared DSH plugin and the in-tree terminal
 (`dsh-pi legacy`). The default `dsh-pi` launcher now runs the original OMP
 frontend against DSH; see [the architecture](ARCHITECTURE.md) for that path.
