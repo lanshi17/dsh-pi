@@ -1,4 +1,6 @@
 # OMP owns the UI only; DSH already runs policy, retries, and compaction.
+# Ignore OMP's native project settings layer while keeping the workspace for the editor.
+disabledProviders: [native]
 autoResume: false
 steeringMode: one-at-a-time
 followUpMode: one-at-a-time

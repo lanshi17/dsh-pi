@@ -148,13 +148,16 @@ function sessionWorkspace(id) {
 function launchOmp(env, forward) {
   const executable = env.DSH_PI_OMP || 'omp'
   return launchChild(executable, [
-    '--profile', PROFILE, 'launch', '--allow-home',
+    '--profile', 'dsh-pi-frontend', 'launch', '--allow-home',
     '--trusted-extension', join(ROOT, 'omp', 'dsh-extension.mjs'),
     '--config', join(ROOT, 'omp', 'frontend.yml'),
     '--model', 'dsh-bridge/agent', '--models', 'dsh-bridge/agent', '--tools=',
     '--no-session', '--no-title', '--offline', '--no-lsp', '--no-skills', '--no-rules', '--no-context-files',
     ...forward,
-  ], { env }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
+  ], {
+    // Renderer state is private to dsh-pi; ignore standalone OMP configuration and overlays.
+    env: { ...env, PI_CONFIG_DIR: join('.dsh-pi', 'omp'), PI_CONFIG_FILES: '' },
+  }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
 }
 
 async function runHeadless(argv) {
