@@ -39,7 +39,7 @@ test('reading tolerates a missing, corrupt or foreign file', () => {
 
 test('settings layer over the profile without disturbing other theme keys', () => {
   const merged = mergeTuiSettings(
-    { fullscreen: true, theme: { palette: 'omp', leftPrompt: 'x' } },
+    { fullscreen: true, theme: { palette: 'violet', leftPrompt: 'x' } },
     { fullscreen: false, palette: 'ansi', showReasoning: false },
   )
   assert.equal(merged.fullscreen, false)
@@ -62,7 +62,7 @@ test('writing merges with what is already on disk', () => {
 })
 
 test('rows toggle every key and mark only live keys as immediate', () => {
-  const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'omp' }, showReasoning: true })
+  const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'violet' }, showReasoning: true })
   assert.deepEqual(toggleSetting(snapshot, 'palette'), { palette: 'ansi' })
   assert.deepEqual(toggleSetting(snapshot, 'fullscreen'), { fullscreen: false })
   assert.deepEqual(toggleSetting(snapshot, 'showReasoning'), { showReasoning: false })
@@ -79,5 +79,5 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.equal(rows.find(row => row.key === 'vim')?.live, true)
   assert.equal(rows.find(row => row.key === 'notify')?.value, 'off')
   assert.equal(rows.find(row => row.key === 'activity')?.value, 'ohm')
-  assert.equal(rows.find(row => row.key === 'palette')?.value, 'omp')
+  assert.equal(rows.find(row => row.key === 'palette')?.value, 'violet')
 })
