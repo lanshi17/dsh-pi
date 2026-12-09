@@ -31,6 +31,8 @@ export interface TuiRuntime {
   terminal: Terminal
   /** Exit hook used by terminal shutdown or a target-agent startup failure. */
   exit(code: number): void
+  /** Prompt supplied by the launcher for the first mount only. */
+  initialPrompt?: string
   /**
    * Override the prompt's logical working-directory label without changing the session directory used by tools.
    * @param cwd - Operational working directory from the session header.

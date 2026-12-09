@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
-import { dshInvocation } from './dsh-child.mjs';
+import { dshInvocation } from '../bin/dsh-child.mjs';
 import { isTurnUsage } from './dsh-usage.mjs';
 
 const READY_TIMEOUT_MS = 30_000;

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 
 // @ts-expect-error Launcher modules are JavaScript outside the TypeScript project.
-import { dshInvocation } from '../omp/dsh-child.mjs'
+import { dshInvocation } from '../bin/dsh-child.mjs'
 
 // Exercise the Windows selection branch even when the test host is POSIX.
 // Fixture paths stay native to the test host, and no processes are spawned here.

@@ -42,8 +42,9 @@ that exposes such an endpoint; it is not the default.
 
 | mode | marker | meaning |
 | --- | --- | --- |
-| `--ready-preset bridge` (default) | `DSH: (?!connecting\|unavailable)\S` | OMP is mounted **and** the extension has a live DSH session with a selected route. This is the end-to-end startup number. |
-| `--ready-preset frontend` | `DSH: connecting` | OMP has mounted and the extension has spawned the DSH bridge. Useful for the credential prompt or a profile without a default model, where the bridge may never show a route. |
+| `--target terminal` (default) | `dsh >` | The in-tree terminal is interactive. |
+| `--target omp` | `DSH: (?!connecting\|unavailable)\S` | OMP is mounted and has a live DSH session with a selected route. |
+| `--target omp --ready-preset frontend` | `DSH: connecting` | OMP has mounted and started the DSH bridge; the session need not be ready yet. |
 | `--ready <regex>` | caller-supplied | Matched per line (`m` flag) after ANSI/control-sequence stripping. |
 | `--ready-port <host:port>` | TCP connect | For deployments that expose a health port; polled every 25 ms. |
 
@@ -51,7 +52,7 @@ A useful breakdown without changing the app:
 
 ```sh
 # spawn → OMP mounted, bridge starting
-node scripts/measure-startup.mjs --ready-preset frontend --runs 20
+node scripts/measure-startup.mjs --target omp --ready-preset frontend --runs 20
 
 # spawn → DSH session ready (default)
 node scripts/measure-startup.mjs --runs 20
@@ -131,10 +132,10 @@ node scripts/measure-startup.mjs
 node scripts/measure-startup.mjs --json --out /tmp/startup.json
 
 # compare with the recorded baseline; nonzero on a >15% warm-median regression
-node scripts/measure-startup.mjs --baseline docs/perf/startup-baseline.json --max-regression 15
+node scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json --max-regression 15
 
 # frontend-only phase
-node scripts/measure-startup.mjs --ready-preset frontend
+node scripts/measure-startup.mjs --target omp --ready-preset frontend
 ```
 
 Useful options (`--help` has the full list):
@@ -233,7 +234,7 @@ Rules for a trustworthy comparison:
 
 ```sh
 pnpm build
-node scripts/measure-startup.mjs --runs 10 --json --out docs/perf/startup-baseline.json \
+node scripts/measure-startup.mjs --runs 10 --json --out docs/perf/startup-terminal-0.15.json \
   --label "baseline $(date -I) $(uname -m)"
 ```
 
@@ -243,7 +244,7 @@ optimisations this baseline exists to measure.
 
 ```sh
 # quick sanity check against the first baseline
-node scripts/measure-startup.mjs --baseline docs/perf/startup-baseline.json
+node scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json
 ```
 
 Commit the result together with the table above. The JSON keeps the command,

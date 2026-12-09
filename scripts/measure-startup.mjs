@@ -136,8 +136,8 @@ function parseArgs(argv) {
     launcher: LAUNCHER,
     cwd: ROOT,
     readyMode: 'log',
-    readyPreset: 'terminal',
-    readyPattern: READY_PRESETS.terminal,
+    readyPreset: undefined,
+    readyPattern: undefined,
     target: 'terminal',
     readyPort: undefined,
     env: {},
@@ -178,7 +178,7 @@ function parseArgs(argv) {
         break
       case '--ready-preset': {
         const preset = take()
-        if (!(preset in READY_PRESETS)) throw new UsageError(`unknown --ready-preset ${JSON.stringify(preset)}; use ${Object.keys(READY_PRESETS).join(' or ')}`)
+        if (!Object.hasOwn(READY_PRESETS, preset)) throw new UsageError(`unknown --ready-preset ${JSON.stringify(preset)}; use ${Object.keys(READY_PRESETS).join(' or ')}`)
         options.readyMode = 'log'
         options.readyPreset = preset
         options.readyPattern = READY_PRESETS[preset]
@@ -207,7 +207,7 @@ function parseArgs(argv) {
       case '--label': options.label = take(); break
       case '--target': {
         const target = take()
-        if (!(target in TARGETS)) throw new UsageError(`unknown --target ${JSON.stringify(target)}; use ${Object.keys(TARGETS).join(' or ')}`)
+        if (!Object.hasOwn(TARGETS, target)) throw new UsageError(`unknown --target ${JSON.stringify(target)}; use ${Object.keys(TARGETS).join(' or ')}`)
         options.target = target
         break
       }
@@ -224,6 +224,10 @@ function parseArgs(argv) {
   options.appArgs = [...pending, ...options.appArgs]
   const target = TARGETS[options.target]
   options.appArgs = [...target.args, ...options.appArgs]
+  if (options.readyMode === 'log' && options.readyPreset === undefined) {
+    options.readyPreset = options.target === 'omp' ? 'bridge' : 'terminal'
+    options.readyPattern = READY_PRESETS[options.readyPreset]
+  }
   if (options.readyMode === 'log' && options.readyPreset !== 'custom' && !target.presets.includes(options.readyPreset)) {
     throw new UsageError(`--ready-preset ${options.readyPreset} measures the ${options.readyPreset === 'terminal' ? 'in-tree terminal' : 'OMP bridge'} path; use --target ${options.readyPreset === 'terminal' ? 'terminal' : 'omp'} or a custom --ready pattern`)
   }
@@ -479,7 +483,7 @@ function captureEnvironment(options) {
 function probeEnvironment(options, environment) {
   const env = appEnv(options)
   environment.dsh = versionOf(env.DSH_PI_DSH || 'dsh', env)
-  environment.omp = versionOf(env.DSH_PI_OMP || 'omp', env)
+  if (options.target === 'omp') environment.omp = versionOf(env.DSH_PI_OMP || 'omp', env)
   const git = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8', timeout: 5_000 })
   environment.gitCommit = git.status === 0 ? git.stdout.trim() : undefined
 }

@@ -330,7 +330,7 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
       bin,
     ]) mkdirSync(path, { recursive: true })
     writeFileSync(join(linked, 'package.json'), JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '9.9.9' }))
-    for (const file of ['omp/dsh-extension.mjs', 'omp/host.patch.yml', 'omp/workspace.patch.yml', 'omp/frontend.yml', 'lib/types/index.js']) {
+    for (const file of ['omp/dsh-extension.mjs', 'omp/host.patch.yml', 'omp/frontend.yml', 'lib/types/index.js']) {
       writeFileSync(join(linked, file), '')
     }
     writeFileSync(join(profile, 'package.json'), JSON.stringify({

@@ -1,0 +1,11 @@
+# Read the saved workspace without mounting a TUI or creating an agent.
+- id: agent-loop
+  config:
+    agents: []
+- id: tui
+  disabled: true
+- id: tui-prompt
+  disabled: true
+- insert:
+    - id: dsh-pi-session-workspace
+      name: '@deepseek-harness-pi/dsh-pi/session-workspace'

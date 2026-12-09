@@ -15,7 +15,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compatibleDshVersion, dshInvocation } from '../omp/dsh-child.mjs'
+import { compatibleDshVersion, dshInvocation } from '../bin/dsh-child.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DSH_HOME = process.env.DSH_HOME ?? join(homedir(), '.dsh')
@@ -107,13 +107,14 @@ if (!existsSync(PROFILE)) {
 }
 
 const packageFiles = [
+  'bin/workspace.patch.yml',
   'prompts/persona.md',
   'skills/pi-workflow/SKILL.md',
   'skills/semantic-compression/SKILL.md',
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
 ]
-const frontendFiles = ['omp/dsh-child.mjs', 'omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/dsh-usage.mjs', 'omp/dsh-welcome.mjs', 'omp/frontend.yml', 'omp/host.patch.yml', 'omp/workspace.patch.yml']
+const frontendFiles = ['omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/dsh-usage.mjs', 'omp/dsh-welcome.mjs', 'omp/frontend.yml', 'omp/host.patch.yml']
 const missingFrontend = frontendFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFrontend.length === 0) record('PASS', 'omp frontend', 'extension and configuration present')
 else record('FAIL', 'omp frontend', `missing ${missingFrontend.join(', ')}`)
@@ -125,7 +126,7 @@ else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 if (existsSync(join(ROOT, 'node_modules', '@earendil-works', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
 else record('FAIL', 'dependencies', 'missing node_modules; run: pnpm install')
 
-for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/omp-bridge.js']) {
+for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js', 'lib/types/omp-bridge.js']) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
   else record('FAIL', 'build', `missing ${entry}; run: pnpm build`)
 }

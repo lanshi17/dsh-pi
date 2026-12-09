@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compatibleDshVersion, dshInvocation } from '../omp/dsh-child.mjs'
+import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
 
 const LAUNCHER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
@@ -127,15 +127,13 @@ function parseInvocation(argv) {
     return { headless, cwd, forward: [...native, ...forward] }
   }
   if (unsupportedInTui !== undefined) throw new Error(`unsupported option ${unsupportedInTui}; see dsh-pi --help`)
-  if (hideThinking) forward.unshift('--hide-thinking')
-  return { headless, forward, resume, cwd }
+  return { headless, forward, resume, cwd, hideThinking }
 }
 
-/** Read the persisted session header before OMP resolves any relative attachments. */
+/** Read the persisted session header through the active DSH profile. */
 function sessionWorkspace(id) {
   const { command, args: argv, ...options } = dshInvocation([
-    '--profile', PROFILE, '--patch', join(ROOT, 'omp', 'host.patch.yml'),
-    '--patch', join(ROOT, 'omp', 'workspace.patch.yml'),
+    '--profile', PROFILE, '--patch', join(ROOT, 'bin', 'workspace.patch.yml'),
   ], { ...process.env, DSH_RESUME_SESSION: id })
   const result = spawnSync(command, argv, {
     ...options, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', timeout: 20_000,
@@ -404,17 +402,19 @@ function readHandoff(file) {
 }
 
 /** Run the app, then either exit or restart into the session it asked for. */
-async function runApp(argv) {
-  const parsed = splitResume(argv)
-  const { rest } = parsed
-  let resume = parsed.resume
+async function runApp({ forward, resume, prompt, hideThinking }) {
   const handoff = handoffPath()
   for (let attempt = 0; attempt <= HANDOFF_LIMIT; attempt += 1) {
     rmSync(handoff, { force: true })
     const env = { ...process.env, DSH_PI_LAUNCHED: '1', DSH_PI_HANDOFF_FILE: handoff }
     if (resume === undefined) delete env.DSH_RESUME_SESSION
     else env.DSH_RESUME_SESSION = resume
-    const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...rest], env)
+    if (prompt === undefined) delete env.DSH_PI_INITIAL_PROMPT
+    else env.DSH_PI_INITIAL_PROMPT = prompt
+    if (hideThinking) env.DSH_PI_HIDE_THINKING = '1'
+    else delete env.DSH_PI_HIDE_THINKING
+    prompt = undefined
+    const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...forward], env)
     const code = await new Promise((resolveExit) => {
       const child = spawn(command, args, { ...options, stdio: 'inherit' })
       child.on('error', (error) => {
@@ -508,7 +508,7 @@ function profileLinksThisCheckout(dir, name) {
 function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
   if (root === undefined) return
-  if (!existsSync(join(root, 'lib', 'types', 'index.js')) || !existsSync(join(root, 'omp', 'dsh-extension.mjs'))) return
+  if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
   ROOT = root
 }
 
@@ -794,7 +794,8 @@ try {
     process.stderr.write(LEGACY_DEPRECATION)
     adoptProfilePackage()
     ensureProfile(process.stderr, autoUpdate)
-    process.exit(await runApp(args.slice(1)))
+    const { resume, rest } = splitResume(args.slice(1))
+    process.exit(await runApp({ resume, forward: rest }))
   }
   if (command === 'omp') {
     process.stderr.write(OMP_DEPRECATION)
@@ -812,6 +813,7 @@ try {
     } else if (invocation.cwd !== undefined) {
       process.chdir(invocation.cwd)
     }
+    if (invocation.hideThinking) invocation.forward.unshift('--hide-thinking')
     process.exit(await runOmp(invocation))
   }
   if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
@@ -838,9 +840,12 @@ try {
     }
     process.chdir(workspace)
   }
-  const terminalArgs = []
-  if (invocation.resume !== undefined) terminalArgs.push('--resume', invocation.resume)
-  process.exit(await runApp([...terminalArgs, ...invocation.forward]))
+  const separator = invocation.forward.indexOf('--')
+  if (separator !== -1) invocation.forward.splice(separator, 1)
+  process.exit(await runApp({
+    forward: [], resume: invocation.resume, prompt: invocation.forward.join(' ') || undefined,
+    hideThinking: invocation.hideThinking,
+  }))
 } catch (error) {
   process.stderr.write(`dsh-pi: ${error.message}\n`)
   process.exit(1)

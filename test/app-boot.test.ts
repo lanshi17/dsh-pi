@@ -258,23 +258,43 @@ async function sendCommand(app: AppRun, command: string): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 400))
 }
 
-test('the real app boots in a temp profile and answers a prompt', { skip: !canBoot() }, async () => {
+test('the default launcher submits a literal prompt and resumes directly in its saved workspace', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
-    createProfile(home, provider.port)
-    const app = startApp(home)
+    createProfile(home, provider.port, 'dsh-pi')
+    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+    const env = { DSH_PI_OMP: join(home, 'missing-omp'), DSH_PI_AUTO_UPDATE: '0' }
+    const app = startApp(home, `${launcher} -- --literal prompt`, env)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-      app.write('hello\r')
       await app.waitFor(text => text.includes('FAKE REPLY 42'))
       await sendCommand(app, '/save out.md')
       await app.waitFor(text => text.includes('Saved session'))
       const saved = readFileSync(join(home, 'ws', 'out.md'), 'utf8')
       assert.match(saved, /FAKE REPLY 42/u)
+      assert.match(saved, /--literal prompt/u)
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
+      const id = /dsh-pi --resume (main-session-[\da-f-]{36})/u.exec(stripAnsi(app.output()))?.[1]
+      assert.ok(id, 'the launcher prints a resumable session id')
+      const mismatched = startApp(home, `${launcher} --resume ${id} --cwd ${JSON.stringify(home)}`, env)
+      assert.equal(await mismatched.waitExit(), 1)
+      assert.match(stripAnsi(mismatched.output()), /--cwd does not match the resumed session workspace/u)
+
+      const resumed = startApp(home, `cd ${JSON.stringify(home)} && ${launcher} --resume ${id}`, env)
+      try {
+        await resumed.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+        await sendCommand(resumed, '/save resumed.md')
+        await resumed.waitFor(text => text.includes('Saved session'))
+        assert.match(readFileSync(join(home, 'ws', 'resumed.md'), 'utf8'), /--literal prompt/u)
+        const resumedExit = resumed.waitExit()
+        resumed.write('/q\r')
+        assert.equal(await resumedExit, 0)
+      } finally {
+        if (resumed.child.exitCode === null) resumed.child.kill('SIGKILL')
+      }
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }

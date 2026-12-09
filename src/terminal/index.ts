@@ -5571,6 +5571,7 @@ export function createTuiChat(
   // session, so there is no prior turn to collide with; invokeSkill reports an
   // unknown skill as a notice.
   if (config.initialSkill !== undefined) invokeSkill(config.initialSkill, '')
+  else if (runtime.initialPrompt !== undefined) editor.onSubmit(runtime.initialPrompt)
 
   return {
     async dispose(): Promise<void> {
@@ -5606,6 +5607,7 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
   let switching = false
   /** Launcher-seeded first turn applies to the boot mount only, never a swap. */
   let pendingInitialSkill = config.initialSkill
+  let pendingInitialPrompt = runtime.initialPrompt
 
   const stopWaiting = (): void => {
     disposeCreated()
@@ -5622,12 +5624,14 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
     pendingInitialSkill = undefined
     mounted = createTuiChat(ctx, mountConfig, {
       ...runtime,
+      initialPrompt: pendingInitialPrompt,
       // In-process `/new` and live-session resume: the host owns agent creation
       // and the channel swap, so the chat only asks and keeps its boundary.
       newSession: () => replaceSession(),
       adoptSession: target => adoptSession(target),
       forkSession: options => forkSession(options),
     }, agent.id)
+    pendingInitialPrompt = undefined
     // The host row's `/pi` probes read one in-process record of what the
     // terminal actually mounted. Hub, settings sections and the stats scene
     // live in the terminal extension surface and are not mounted yet.
@@ -5857,14 +5861,18 @@ export function apply(ctx: Context, config: Config): void {
   const settings: TuiSettings = readTuiSettings(settingsFilePath())
   setLocale(resolveLocale(settings.lang, process.env))
   const layered = mergeTuiSettings(config, settings)
+  const initialPrompt = process.env.DSH_PI_INITIAL_PROMPT
+  delete process.env.DSH_PI_INITIAL_PROMPT
   mountTui(ctx, Object.assign(
     {},
     layered,
     { theme: Object.assign({}, layered.theme, { truecolor }) },
     initialSkill === undefined ? {} : { initialSkill },
+    process.env.DSH_PI_HIDE_THINKING === '1' ? { showReasoning: false } : {},
   ), {
     terminal: new ProcessTerminal(),
     exit: (code) => { disposeRootAndExit(ctx, code) },
+    initialPrompt,
     ...resumeHost === undefined ? {} : { handoffResume: (sessionId, cwd) => resumeHost.handoff(sessionId, cwd) },
     ...goodbyeMessage === undefined ? {} : { goodbyeMessage },
   })

@@ -92,11 +92,9 @@ New dispatch contract:
 | `dsh-pi legacy` | alias of bare `dsh-pi`, prints a deprecation notice to stderr |
 | `dsh-pi -p` / non-TTY / `--mode json` | unchanged: DSH headless |
 
-`--resume` and the handoff loop already exist on the `runApp` path (the
-in-tree terminal invented them; OMP borrowed them), so the flip is a
-dispatch-only change in `bin/dsh-pi` plus usage/docs. Proof: launcher unit
-tests updated; PTY smoke test asserts bare `dsh-pi` boots the in-tree terminal
-(no `omp` spawn).
+The default terminal and the compatibility frontend both resolve an explicit
+`--resume` through DSH session persistence, then start in the recorded
+workspace. The default terminal does not load or spawn OMP for this lookup.
 
 ### 1c. Resume picker parity — verified already present
 
@@ -156,10 +154,10 @@ shim anywhere in the package.
 
 - `omp/` directory **deleted**, not renamed: `dsh-extension.mjs`,
   `dsh-transport.mjs`, `dsh-resume-picker.mjs`, `dsh-sessions.mjs`,
-  `dsh-welcome.mjs`, `dsh-usage.mjs`, `frontend.yml`, `host.patch.yml`,
-  `workspace.patch.yml` and `dsh-child.mjs`'s OMP-launch half. Whatever the
-  bridge still does better than the terminal at that point is either ported
-  first or consciously dropped in the release notes.
+  `dsh-welcome.mjs`, `dsh-usage.mjs`, `frontend.yml` and `host.patch.yml`.
+  The launcher and session lookup under `bin/` are independent of the bridge.
+  Any remaining bridge-only behavior should be ported first or explicitly
+  dropped in the release notes.
 - `src/omp-bridge.ts` + `src/omp-bridge/` deleted (the DSH-side mount that
   only the bridge patch ever loads), including the `./omp-bridge` export in
   `package.json`. No compatibility shim: a clean cutover.
