@@ -97,6 +97,15 @@ test('editorCommandFromEnv prefers VISUAL over EDITOR', () => {
   assert.equal(editorCommandFromEnv({ VISUAL: '  ', EDITOR: '  ' }), undefined)
 })
 
+test('runEditor passes the file to a shell wrapper as its first positional argument', { skip: process.platform === 'win32' }, t => {
+  const root = tempRoot(t)
+  const path = join(root, 'note.md')
+  createLocalFile(path)
+  const outcome = runEditor({ command: 'sh', args: ['-c', 'printf edited >> "$1"', 'sh'] }, path)
+  assert.equal(outcome.status, 0)
+  assert.equal(readFileSync(path, 'utf8'), 'edited')
+})
+
 test('runEditor reports a missing executable instead of throwing', t => {
   const root = tempRoot(t)
   const path = join(root, 'note.md')

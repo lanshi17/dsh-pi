@@ -183,7 +183,11 @@ export function editorCommandFromEnv(env: NodeJS.ProcessEnv): EditorCommand | un
  * @returns the exit status, or the spawn failure.
  */
 export function runEditor(editor: EditorCommand, path: string): { readonly status: number | null, readonly error?: string } {
-  const result = spawnSync(editor.command, [...editor.args, path], { stdio: 'inherit' })
+  // POSIX `sh -c` uses the first extra argument as `$0` and the next one as
+  // `$1`. A shell wrapper spells `$0` in the command line itself, so append
+  // the file without duplicating that command name.
+  const args = [...editor.args, path]
+  const result = spawnSync(editor.command, args, { stdio: 'inherit' })
   if (result.error !== undefined) return { status: null, error: result.error.message }
   return { status: result.status }
 }

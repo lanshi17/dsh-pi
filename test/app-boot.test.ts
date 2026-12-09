@@ -474,7 +474,7 @@ test('the real app opens a local file in the external editor and restores the UI
     createProfile(home, provider.port)
     mkdirSync(join(home, 'ws', '.dsh-pi'), { recursive: true })
     writeFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'seed\n', 'utf8')
-    const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh` })
+    const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh`, VISUAL: undefined })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
