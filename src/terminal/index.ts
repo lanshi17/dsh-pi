@@ -82,7 +82,7 @@ import type {
   TuiTheme,
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
-import { accentOverride, brandText, createPalette, markdownTheme, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
+import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
 import { contentText, parseArguments } from './components/content.ts'
 import {
   cacheHitRate,
@@ -3947,7 +3947,7 @@ export function createTuiChat(
 
   const openThemePicker = (): void => {
     const descriptions: Record<PaletteFlavor, string> = {
-      omp: 'oh-my-pi accent/status hues',
+      violet: 'dsh-pi violet accent/status hues',
       ansi: "the terminal's 16 colors",
       nord: 'Nord frost/aurora hues',
       solarized: 'Solarized accent set',
@@ -3993,14 +3993,15 @@ export function createTuiChat(
       openThemePicker()
       return { kind: 'success' }
     }
-    if (!(PALETTE_FLAVORS as readonly string[]).includes(argument)) {
+    const flavor = normalizePaletteFlavor(argument)
+    if (flavor === undefined) {
       const suggestions = closestMatches(argument, [...PALETTE_FLAVORS])
       const hint = suggestions.length === 0 ? '' : ` Did you mean "${suggestions[0]!}"?`
       return { kind: 'error', text: `Unknown theme "${rawInput.trim()}".${hint} Usage: /theme [${PALETTE_FLAVORS.join('|')}]` }
     }
-    applyThemeFlavor(argument as PaletteFlavor)
+    applyThemeFlavor(flavor)
     appendNotice([
-      messages().notices.themeSession(argument),
+      messages().notices.themeSession(flavor),
       ...(resolved.theme.color ? [] : [messages().notices.themeInvisible]),
     ].join(' '))
     return { kind: 'success' }
@@ -4500,7 +4501,7 @@ export function createTuiChat(
     register({
       name: 'theme',
       description: 'Show or switch this session\'s palette flavor',
-      input: { hint: '[omp|ansi]' },
+      input: { hint: '[violet|ansi|nord|solarized|gruvbox]' },
       handler: ({ rawInput }) => runTheme(rawInput),
     })
     register({

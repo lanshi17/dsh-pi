@@ -17,7 +17,7 @@ import {
 export interface TuiThemeConfig {
   /** Apply the built-in color palette. */
   color?: boolean
-  /** `omp` pins oh-my-pi's hues, `ansi` follows the terminal's 16 colors, and `nord`/`solarized`/`gruvbox` are named palettes. */
+  /** `violet` pins dsh-pi's hues, `ansi` follows the terminal's 16 colors, and `nord`/`solarized`/`gruvbox` are named palettes. */
   palette?: PaletteFlavor
   /** Paint the startup banner with the 24-bit DeepSeek brand gradient. */
   truecolor?: boolean
@@ -113,7 +113,7 @@ const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
 const colorSchema = z.boolean().default(true)
-const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('omp')
+const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
 const truecolorSchema = z.boolean()
 const DEFAULT_LEFT_PROMPT = '${model}${cwd}${git/worktree}${token_meter/cache_hit_rate}${context}'
@@ -274,7 +274,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     background: config?.background ?? false,
     theme: {
       color: config?.theme?.color ?? true,
-      palette: config?.theme?.palette ?? 'omp',
+      palette: config?.theme?.palette ?? 'violet',
       truecolor: config?.theme?.truecolor ?? false,
       leftPrompt: config?.theme?.leftPrompt ?? DEFAULT_LEFT_PROMPT,
       rightPrompt: config?.theme?.rightPrompt ?? DEFAULT_RIGHT_PROMPT,

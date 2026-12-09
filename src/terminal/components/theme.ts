@@ -95,11 +95,21 @@ export interface RoleSpec {
  * @param scheme - Active terminal color scheme; only `code` differs between them.
  * @returns The SGR spec for every color and attribute role.
  */
-/** Every palette flavor: the terminal's own colors, oh-my-pi's hues, and three named palettes. */
-export const PALETTE_FLAVORS = ['omp', 'ansi', 'nord', 'solarized', 'gruvbox'] as const
+/** Every palette flavor: the terminal's own colors, dsh-pi's violet hues, and three named palettes. */
+export const PALETTE_FLAVORS = ['violet', 'ansi', 'nord', 'solarized', 'gruvbox'] as const
 
 /** One palette flavor. */
 export type PaletteFlavor = (typeof PALETTE_FLAVORS)[number]
+
+/**
+ * Normalize a user-typed or settings-persisted flavor. `omp` was the violet
+ * flavor's name before the dsh rebrand; it stays accepted silently so older
+ * settings files keep working.
+ */
+export function normalizePaletteFlavor(value: string): PaletteFlavor | undefined {
+  const flavor = value === 'omp' ? 'violet' : value
+  return (PALETTE_FLAVORS as readonly string[]).includes(flavor) ? flavor as PaletteFlavor : undefined
+}
 
 /** Named palette roles per scheme (accent, code, success, warning, error). */
 const NAMED_PALETTES: Readonly<Record<'nord' | 'solarized' | 'gruvbox', { readonly dark: Record<string, string>, readonly light: Record<string, string> }>> = Object.freeze({
@@ -117,8 +127,8 @@ const NAMED_PALETTES: Readonly<Record<'nord' | 'solarized' | 'gruvbox', { readon
   },
 })
 
-/** oh-my-pi's dark palette roles (packages/tui dark.json, accent/status hues). */
-const OMP_DARK = {
+/** The violet flavor's dark roles (adapted from oh-my-pi's accent/status hues). */
+const VIOLET_DARK = {
   accent: '#a798d7',
   code: '#69add0',
   success: '#68b78d',
@@ -126,8 +136,8 @@ const OMP_DARK = {
   error: '#ea7f81',
 } as const
 
-/** oh-my-pi's light palette roles, darkened for 4.5:1 on paper. */
-const OMP_LIGHT = {
+/** The violet flavor's light roles, darkened for 4.5:1 on paper. */
+const VIOLET_LIGHT = {
   accent: '#4f7070',
   code: '#466a91',
   success: '#4e744e',
@@ -144,12 +154,12 @@ function truecolorOpen(hex: string): string {
 /**
  * Color roles for one palette flavor.
  * @param scheme - active terminal color scheme.
- * @param flavor - `ansi` follows the terminal's 16 colors; `omp` pins oh-my-pi's.
+ * @param flavor - `ansi` follows the terminal's 16 colors; `violet` pins dsh-pi's hues.
  */
 function colorSpecs(scheme: TerminalColorScheme, flavor: PaletteFlavor): Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>> {
   const named = flavor === 'nord' || flavor === 'solarized' || flavor === 'gruvbox'
     ? NAMED_PALETTES[flavor][scheme === 'light' ? 'light' : 'dark']
-    : flavor === 'omp' ? (scheme === 'light' ? OMP_LIGHT : OMP_DARK) : undefined
+    : flavor === 'violet' ? (scheme === 'light' ? VIOLET_LIGHT : VIOLET_DARK) : undefined
   if (named !== undefined) {
     const fg = (hex: string): RoleSpec => ({
       open: truecolorOpen(hex),

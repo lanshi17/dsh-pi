@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 test('the catalog lists the five flavors', () => {
-  assert.deepEqual([...PALETTE_FLAVORS], ['omp', 'ansi', 'nord', 'solarized', 'gruvbox'])
+  assert.deepEqual([...PALETTE_FLAVORS], ['violet', 'ansi', 'nord', 'solarized', 'gruvbox'])
 })
 
 test('named palettes use truecolor roles per scheme', () => {
@@ -32,9 +32,9 @@ test('named palettes use truecolor roles per scheme', () => {
     }
     assert.notEqual(dark.colors.code.open, light.colors.code.open, `${flavor} light differs`)
   }
-  // ansi and omp keep their existing shapes.
+  // ansi and violet keep their existing shapes.
   assert.equal(paletteSpec('dark', 'ansi').colors.accent.open, '95')
-  assert.match(paletteSpec('dark', 'omp').colors.accent.open, /^38;2;/u)
+  assert.match(paletteSpec('dark', 'violet').colors.accent.open, /^38;2;/u)
 })
 
 test('parseHexColor normalizes six-digit colors', () => {
@@ -74,8 +74,8 @@ test('settings accept named palettes and cycle through the catalog', t => {
 
   const snapshot = {
     fullscreen: true, fullscreenExitTranscript: true, showReasoning: true, showHardwareCursor: false,
-    vim: false, notify: 'off' as const, activity: 'ohm' as const, palette: 'omp' as const,
+    vim: false, notify: 'off' as const, activity: 'ohm' as const, palette: 'violet' as const,
   }
   assert.equal(toggleSetting(snapshot, 'palette').palette, 'ansi')
-  assert.equal(toggleSetting({ ...snapshot, palette: 'gruvbox' }, 'palette').palette, 'omp')
+  assert.equal(toggleSetting({ ...snapshot, palette: 'gruvbox' }, 'palette').palette, 'violet')
 })

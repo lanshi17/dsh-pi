@@ -84,8 +84,9 @@ export function readTuiSettings(file: string): TuiSettings {
   if (record['lang'] === 'en' || record['lang'] === 'zh') settings.lang = record['lang']
   if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
   if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
-  if (typeof record.palette === 'string' && (PALETTE_FLAVORS as readonly string[]).includes(record.palette)) {
-    settings.palette = record.palette as PaletteFlavor
+  if (typeof record.palette === 'string' && ((PALETTE_FLAVORS as readonly string[]).includes(record.palette) || record.palette === 'omp')) {
+    // `omp` was the violet flavor's name before the dsh rebrand; normalize it.
+    settings.palette = (record.palette === 'omp' ? 'violet' : record.palette) as PaletteFlavor
   }
   return settings
 }
@@ -146,7 +147,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
     vim: config.vim ?? false,
     notify: config.notify ?? 'off',
     activity: config.activity ?? 'ohm',
-    palette: config.theme?.palette ?? 'omp',
+    palette: config.theme?.palette ?? 'violet',
   }
 }
 

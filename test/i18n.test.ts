@@ -122,7 +122,7 @@ test('setup and settings labels follow the active language', () => {
     vim: false,
     notify: 'off',
     activity: 'ohm',
-    palette: 'omp',
+    palette: 'violet',
   }
   try {
     setLocale('zh')
