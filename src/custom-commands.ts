@@ -14,6 +14,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
+import { loadCapability, type CapabilityResult, type Provider, type Sourced } from './capability/index.js'
 import type { ResolvedConfig } from './config.js'
 import type { CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { expandHome } from './rules.js'
@@ -59,6 +60,74 @@ export function commandRoots(
 }
 
 /**
+ * The prompt-commands capability: `/pi-<name>` files keyed by command name,
+ * so a project file shadows a same-named user file.
+ */
+const PROMPT_COMMAND_CAPABILITY = Object.freeze({
+  id: 'prompt-commands',
+  key: (command: PromptCommand) => command.command,
+})
+
+/** One command root as a capability provider. */
+function commandProvider(
+  root: { readonly scope: 'project' | 'user'; readonly dir: string },
+  logger: LoggerLike,
+): Provider<PromptCommand> {
+  return {
+    id: root.scope,
+    level: root.scope,
+    priority: root.scope === 'project' ? 100 : 50,
+    load: () => {
+      let entries: string[]
+      try {
+        entries = readdirSync(root.dir).sort()
+      } catch {
+        return { items: [] }
+      }
+      const items: PromptCommand[] = []
+      for (const entry of entries) {
+        if (!entry.toLowerCase().endsWith('.md') || entry.startsWith('.')) continue
+        const parsed = readCommandFile(resolve(root.dir, entry), root.scope, logger)
+        if (parsed === undefined) continue
+        items.push(parsed)
+      }
+      return { items }
+    },
+  }
+}
+
+/**
+ * Discover prompt-command files from both roots with full provenance. A
+ * missing or unreadable directory contributes nothing; a duplicate name
+ * keeps the project file and the loser stays visible in `all` as shadowed.
+ * The historical file cap applies across the merged survivors, preserving
+ * the pre-capability registration order exactly.
+ * @param config - resolved plugin config.
+ * @param logger - host logger for skip warnings.
+ * @param cwd - boot directory for the relative project path.
+ * @returns the capability merge result; `items` are the surviving commands.
+ */
+export function loadPromptCommandsDetailed(
+  config: ResolvedConfig,
+  logger: LoggerLike,
+  cwd: string = process.cwd(),
+): CapabilityResult<PromptCommand> {
+  const providers = commandRoots(config, cwd).map(root => commandProvider(root, logger))
+  const merged = loadCapability(PROMPT_COMMAND_CAPABILITY, providers, { cwd })
+  if (merged.items.length <= MAX_COMMAND_FILES) return merged
+  // The cap must not resurrect shadowed rows: trim survivors, keep shadowed
+  // rows in `all` for diagnostics. A capped-out survivor is simply absent,
+  // exactly as before the capability migration.
+  const kept = new Set<Sourced<PromptCommand>>(merged.items.slice(0, MAX_COMMAND_FILES))
+  return Object.freeze({
+    items: Object.freeze(merged.items.slice(0, MAX_COMMAND_FILES)),
+    all: Object.freeze(merged.all.filter(row => kept.has(row) || row.shadowed)),
+    warnings: merged.warnings,
+    providers: merged.providers,
+  })
+}
+
+/**
  * Discover prompt-command files from both roots. A missing or unreadable
  * directory contributes nothing; a duplicate name keeps the project file.
  * @param config - resolved plugin config.
@@ -71,29 +140,7 @@ export function loadPromptCommands(
   logger: LoggerLike,
   cwd: string = process.cwd(),
 ): PromptCommand[] {
-  const commands: PromptCommand[] = []
-  const seen = new Set<string>()
-  for (const root of commandRoots(config, cwd)) {
-    let entries: string[]
-    try {
-      entries = readdirSync(root.dir).sort()
-    } catch {
-      continue
-    }
-    for (const entry of entries) {
-      if (commands.length >= MAX_COMMAND_FILES) break
-      if (!entry.toLowerCase().endsWith('.md') || entry.startsWith('.')) continue
-      const parsed = readCommandFile(resolve(root.dir, entry), root.scope, logger)
-      if (parsed === undefined) continue
-      if (seen.has(parsed.command)) {
-        logger.debug?.(`dsh-pi: prompt command ${parsed.command} from ${parsed.path} is shadowed`)
-        continue
-      }
-      seen.add(parsed.command)
-      commands.push(parsed)
-    }
-  }
-  return commands
+  return [...loadPromptCommandsDetailed(config, logger, cwd).items]
 }
 
 /**

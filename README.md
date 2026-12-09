@@ -1,21 +1,24 @@
 # dsh-pi
 
-The original [oh-my-pi](https://omp.sh) interactive terminal for
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
-OMP handles the interactive editor and display. DSH owns the agent, models,
-tools, policies and sessions, and runs non-interactive commands natively.
+A terminal for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+The default terminal runs directly in DSH. DSH owns the agent, models, tools,
+policies and sessions; it also runs non-interactive commands natively.
+
+Configure models, credentials, permissions and tools in DSH, not in OMP. Use
+`$DSH_HOME/cordis.patch.yml` for settings shared by DSH profiles, or
+`$DSH_HOME/profiles/dsh-pi/cordis.patch.yml` for the interactive profile.
 
 The DSH plugin also provides durable rules, curated memory, bundled skills,
-magic keywords, prompt commands and the `/pi` control surface. The previous
-in-tree interface remains available as `dsh-pi legacy`.
+magic keywords, prompt commands and the `/pi` control surface. The deprecated
+`dsh-pi omp` command keeps the upstream OMP frontend available during migration.
 
 ## Install
 
 Requirements: Node `^22.19 || >=24` for dsh-pi (DSH may require a newer Node),
 and DSH stable or RC releases on the `0.2.x` line from `0.2.2-rc.5` onward.
-The interactive profile requires `pnpm` for installation and [OMP](https://omp.sh)
-on `PATH` (verified with OMP 19.4.0). `DSH_PI_OMP` and `DSH_PI_DSH` can point to other
-executables.
+The interactive profile requires `pnpm` for installation. `DSH_PI_DSH` can select
+a different DSH executable. Only the deprecated `dsh-pi omp` command requires
+[OMP](https://omp.sh) on `PATH` (or via `DSH_PI_OMP`).
 
 ```sh
 npm install -g pnpm@11 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
@@ -24,7 +27,7 @@ dsh-pi
 
 The first interactive launch creates `$DSH_HOME/profiles/dsh-pi`
 (`~/.dsh/profiles/dsh-pi` by default) from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` does
-this explicitly; `dsh-pi doctor` checks both runtimes and the profile.
+this explicitly; `dsh-pi doctor` checks the DSH runtime and profile.
 
 Already installed? Upgrade the launcher and confirm the installed version:
 
@@ -60,13 +63,13 @@ of the way and every request asks you, so nothing else needs to be configured.
 ## Usage
 
 ```sh
-dsh-pi                                   # original OMP interactive terminal
+dsh-pi                                   # interactive terminal on the DSH profile
 dsh-pi -p 'Summarize this repository'     # native DSH one-shot answer
 git diff | dsh-pi                        # native DSH reads the task from stdin
 dsh-pi --mode json 'Explain this module'  # native DSH newline-delimited events
 dsh-pi headless --help                   # native DSH headless options
-dsh-pi --resume <dsh-session-id>          # resume in the OMP terminal
-dsh-pi legacy                             # previous in-tree interface
+dsh-pi --resume <dsh-session-id>          # resume a DSH session
+dsh-pi omp                               # deprecated upstream OMP frontend
 ```
 
 `-p`, `--print`, `--json`, `--mode text|json`, piped stdin, or redirected stdout
@@ -75,6 +78,11 @@ Scripts can use `dsh-pi headless` to pass options directly to DSH. To resume
 headlessly, run from the session's recorded workspace and pass `--session-id`
 (or `--resume` through the launcher). OMP slash commands, `@file` expansion
 and OMP JSON events are not part of the headless interface.
+
+### Deprecated OMP frontend (`dsh-pi omp`)
+
+The compatibility frontend uses dsh-pi's bundled settings rather than standalone
+OMP settings or `PI_CONFIG_FILES` overlays. DSH still owns the conversation.
 
 In OMP, type `/` for terminal commands or `/dsh ` (with a trailing space) for
 commands from the active DSH profile. Tab inserts the selected command so you
@@ -139,14 +147,14 @@ that session's workspace; `/resume <id-or-title>` reopens one without the
 picker. The resumed transcript replays the
 recent conversation above the prompt as read-only rows — DSH already holds that
 history, so the model is not asked twice. Without
-the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again for a fresh session, or pass
-`--resume` with the DSH ID; `/dsh-session` shows the attached ID and recent
-history. Running `dsh --profile dsh-pi` still uses the legacy row.
+the launcher (`dsh --profile dsh-pi`), start `dsh-pi omp` again for a fresh OMP
+session, or pass `dsh-pi omp --resume <id>`. `/dsh-session` shows the attached ID
+and recent history.
 Tool status, approval prompts and questions come from DSH. Text and reasoning are
 shown when DSH commits a model step, so discarded attempts never appear as
 part of the answer.
 
-## In-tree terminal (`dsh-pi legacy`)
+## Default interactive terminal (`dsh-pi`)
 
 | Surface | What you get |
 | --- | --- |

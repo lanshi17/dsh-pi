@@ -1,9 +1,9 @@
 # Architecture
 
-dsh-pi is a DSH bundle and a launcher for the original OMP frontend.
-The host row (`lib/types/index.js`) contributes the persona, rules, memory,
-skills, keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The
-interactive launcher uses the same DSH profile for OMP and the in-tree terminal.
+dsh-pi is a DSH bundle with an in-tree terminal. The host row
+(`lib/types/index.js`) contributes the persona, rules, memory, skills,
+keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The deprecated
+OMP frontend uses the same DSH profile as the default terminal.
 
 ## Profile
 
@@ -29,10 +29,10 @@ a malformed answer never fails a request closed.
 
 The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
-needed. `dsh-pi legacy` starts the in-tree terminal directly; the default TTY
-launch starts OMP instead.
+needed. The default TTY launch starts the in-tree terminal directly; `dsh-pi omp`
+is the compatibility frontend.
 
-## OMP interactive terminal
+## Deprecated OMP interactive terminal (`dsh-pi omp`)
 
 `omp/dsh-extension.mjs` registers the command-backed OMP model
 `dsh-bridge/agent`. It starts `dsh --profile dsh-pi --patch …/host.patch.yml`
@@ -53,6 +53,13 @@ come from the `ready`, `model-selected` and `done` packets rather than OMP's
 estimates. The root `/` menu lists terminal commands and `/supervisor`. Other DSH commands complete
 and run as `/dsh /<command>`; they never fall through to an OMP command of the
 same name. Sessions, models, credentials, tools, compaction and memory stay in DSH.
+
+The launcher gives the OMP renderer its own config root (`~/.dsh-pi/omp`) and
+ignores inherited `PI_CONFIG_FILES`. The bundled overlay disables the native
+OMP project settings provider. OMP still opens in the real workspace for file
+completion and attachments: this is configuration isolation, not a filesystem
+sandbox. DSH retains the original `DSH_HOME` and workspace and merges its own
+shared and profile patches.
 
 `/supervisor` fans a task out to local subagents directly. OMP shows planning
 and worker status above the editor; only the final report enters the transcript.
@@ -77,7 +84,7 @@ to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
 permissions, output format and exit status. The launcher does not start OMP,
 mount the bridge or install the interactive profile on this path.
 
-## In-tree terminal (`dsh-pi legacy`)
+## Default interactive terminal (`dsh-pi`)
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
 application (`@deepseek-ai/dsh-tui`), removed upstream and maintained here.

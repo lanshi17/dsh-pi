@@ -381,7 +381,7 @@ test('the launcher reopens the session in a new workspace after /move', { skip: 
     createProfile(home, provider.port, 'dsh-pi')
     const moved = join(home, 'moved')
     mkdirSync(moved, { recursive: true })
-    const app = startApp(home, `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))} legacy`)
+    const app = startApp(home, `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`, { DSH_PI_OMP: join(home, 'missing-omp') })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
       await new Promise(resolve => setTimeout(resolve, 1_000))
@@ -409,7 +409,7 @@ test('the launcher resumes a persisted session from the picker', { skip: !canBoo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port, 'dsh-pi')
-    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))} legacy`
+    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
     const first = startApp(home, launcher)
     try {
       await first.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)

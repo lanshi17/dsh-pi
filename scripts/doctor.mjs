@@ -73,7 +73,7 @@ try {
 }
 
 const omp = spawnSync(process.env.DSH_PI_OMP || 'omp', ['--version'], { encoding: 'utf8', timeout: 20_000 })
-if (omp.error !== undefined || omp.status !== 0) record('FAIL', 'omp', 'not found or not runnable; install oh-my-pi or use dsh-pi legacy')
+if (omp.error !== undefined || omp.status !== 0) record('INFO', 'omp', 'not available; only the deprecated dsh-pi omp command needs it')
 else record('PASS', 'omp', omp.stdout.trim())
 
 if (!existsSync(PROFILE)) {

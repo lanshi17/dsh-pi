@@ -259,10 +259,8 @@ function startApp(home: string, command: string, extraEnv: NodeJS.ProcessEnv = {
   }
 }
 function startOmp(home: string, extraEnv: NodeJS.ProcessEnv = {}, args: readonly string[] = []): AppRun {
-  const overlays = join(home, 'omp-test.yml')
-  writeFileSync(overlays, 'tui:\n  motion: none\n')
-  const command = [process.execPath, launcher, ...args].map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
-  return startApp(home, command, { PI_CONFIG_FILES: overlays, ...extraEnv })
+  const command = [process.execPath, launcher, 'omp', ...args].map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
+  return startApp(home, command, { PI_MOTION: 'none', ...extraEnv })
 }
 
 async function headlessCli(home: string, args: readonly string[], stdin?: string): Promise<{
@@ -326,6 +324,35 @@ test('a configured DSH credential stays out of the UI and /login shows DSH instr
     const guidance = await app.waitFor(text => stripAnsi(text).includes('To replace it, update UX_TEST_CREDENTIAL'))
     assert.match(stripAnsi(guidance), /configured at launch/u)
     assert.doesNotMatch(guidance, new RegExp(marker, 'u'))
+    const exit = app.waitExit()
+    app.write('\u0004')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('the OMP renderer ignores standalone and project OMP settings while DSH handles the turn', { skip: !canBootOmp() }, async t => {
+  const seen: ProviderRequest[] = []
+  const provider = await startFakeProvider({ onRequest: request => seen.push(request) })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-config-boundary-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'dsh-pi')
+  const project = join(home, 'ws', '.omp')
+  const overlay = join(home, 'omp-overlay.yml')
+  const settings = 'tui:\n  screen: fullscreen\n'
+  for (const directory of [join(home, '.omp', 'profiles', 'dsh-pi', 'agent'), join(home, 'other-omp', 'profiles', 'dsh-pi-frontend', 'agent'), project]) {
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(join(directory, 'config.yml'), settings)
+  }
+  writeFileSync(overlay, settings)
+  const app = startOmp(home, { PI_CONFIG_DIR: 'other-omp', PI_CONFIG_FILES: overlay })
+  try {
+    await app.waitFor(text => stripAnsi(text).includes('DSH: fake/fake-model'))
+    app.write('Use the selected DSH model\r')
+    const transcript = await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+    assert.ok(!transcript.includes('\x1b[?1049h'), 'standalone OMP settings must not switch the renderer to the alternate screen')
+    assert.ok(seen.some(request => request.model === 'fake-model' && JSON.stringify(request.messages).includes('Use the selected DSH model')))
     const exit = app.waitExit()
     app.write('\u0004')
     assert.equal(await exit, 0)

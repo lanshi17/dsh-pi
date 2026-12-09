@@ -14,10 +14,10 @@ function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: nu
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-function runTerminal(env: NodeJS.ProcessEnv) {
+function runTerminal(env: NodeJS.ProcessEnv, mode = '') {
   return spawnSync('script', process.platform === 'darwin'
-    ? ['-q', '/dev/null', process.execPath, LAUNCHER]
-    : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}"`, '/dev/null'], {
+    ? ['-q', '/dev/null', process.execPath, LAUNCHER, ...(mode ? [mode] : [])]
+    : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}" ${mode}`, '/dev/null'], {
     encoding: 'utf8', input: '', timeout: 5000, env,
   })
 }
@@ -114,12 +114,10 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
     dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${ROOT}` },
     dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
   }))
-  const omp = join(dir, 'omp')
-  writeFileSync(omp, '#!/bin/sh\nprintf "OMP host: "\n"${DSH_PI_DSH:-dsh}" --version\n', { mode: 0o755 })
   const start = (expected: string, overrides: NodeJS.ProcessEnv = {}) => {
-    const result = runTerminal({ ...env, DSH_PI_OMP: omp, ...overrides })
+    const result = runTerminal({ ...env, DSH_PI_OMP: join(dir, 'missing-omp'), ...overrides })
     assert.equal(result.status, 0, result.error?.message ?? result.stdout)
-    assert.ok(result.stdout.replaceAll('\r', '').includes(`OMP host: ${expected}\n`), result.stdout)
+    assert.ok(result.stdout.replaceAll('\r', '').split('\n').includes(expected), result.stdout)
     return result.stdout
   }
   const history = () => readFileSync(lookups, 'utf8').trim().split('\n')
@@ -356,7 +354,7 @@ exit 0
     const result = runTerminal({
       ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home,
       DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
-    })
+    }, 'omp')
     assert.equal(result.status, 0, result.stderr)
     const lines = readFileSync(log, 'utf8').trim().split('\n')
     assert.equal(lines.some(line => line === 'plugin'), false, 'the linked checkout is not replaced')

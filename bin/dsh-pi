@@ -5,18 +5,19 @@
  * A Node entry (not a shell script) so npm's Windows shim works and the same
  * code path runs everywhere.
  *
- *   dsh-pi [prompt]      run the original OMP TUI against the DSH profile
+ *   dsh-pi [prompt]      open the dsh-pi terminal on the DSH profile
  *   dsh-pi -p [prompt]   run DSH's native headless app
  *   dsh-pi headless      pass arguments directly to DSH headless
- *   dsh-pi legacy        boot the in-tree terminal directly
+ *   dsh-pi omp           deprecated: launch the upstream OMP frontend bridge
  *   dsh-pi setup         create or repair the DSH profile
  *   dsh-pi update-dsh    install the latest compatible DSH for this launcher
  *   dsh-pi doctor        diagnose the profile, build and package
  *   dsh-pi --version     print the dsh-pi version
  *   dsh-pi --help        this text
  *
- * DSH owns the conversation in both UIs. The native OMP extension starts
- * the installed DSH profile with an overlay that replaces the terminal row.
+ * DSH owns the conversation in every mode. The terminal talks to the DSH
+ * profile directly; the deprecated `omp` subcommand instead bridges the
+ * upstream oh-my-pi binary over stdio until the bridge is removed.
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -45,16 +46,17 @@ const HANDOFF_LIMIT = 5
 const LEGACY_TUI = '@deepseek-harness-tui/dsh-tui'
 const LEGACY_PLUGIN = 'dsh-pi'
 
-const USAGE = `dsh-pi — the original oh-my-pi interface for DeepSeek Harness.
+const USAGE = `dsh-pi — the DeepSeek Harness terminal.
 
 Usage:
-  dsh-pi [prompt]                 open OMP when stdin and stdout are terminals
+  dsh-pi [prompt]                 open the dsh-pi terminal when stdin and stdout are terminals
   dsh-pi -p [prompt]              run DSH headless and print the answer
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
   dsh-pi --resume <session>       reopen a DSH session
-  dsh-pi --cwd <directory>       start in a different workspace
-  dsh-pi legacy [app arguments]   use the previous in-tree terminal
+  dsh-pi --cwd <directory>        start in a different workspace
+  dsh-pi omp [app arguments]      deprecated: use the upstream OMP frontend (removal pending)
+  dsh-pi legacy                   deprecated alias of plain dsh-pi
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
   dsh-pi doctor                   diagnose the installation
@@ -63,9 +65,13 @@ Usage:
 
   Piped input or redirected output uses DSH headless. See
   dsh-pi headless --help for native options. Use -- before literal prompts
-  beginning with a dash. In the TUI, use / to browse and run commands, or
-  /dsh-session to find the DSH session ID. Set DSH_PI_AUTO_UPDATE=0 to skip
-  automatic DSH updates at interactive startup.`
+  beginning with a dash. In the terminal, use / to browse and run commands.
+  Set DSH_PI_AUTO_UPDATE=0 to skip automatic DSH updates at interactive
+  startup.`
+
+/** Printed once when a deprecated entry is used. */
+const OMP_DEPRECATION = 'dsh-pi: the omp bridge is deprecated and will be removed in 0.17.0; the dsh-pi terminal is the default frontend\n'
+const LEGACY_DEPRECATION = 'dsh-pi: `dsh-pi legacy` is deprecated; plain `dsh-pi` now starts the terminal directly\n'
 
 function parseInvocation(argv) {
   const forward = []
@@ -785,13 +791,43 @@ try {
     process.exit(0)
   }
   if (command === 'legacy') {
+    process.stderr.write(LEGACY_DEPRECATION)
     adoptProfilePackage()
     ensureProfile(process.stderr, autoUpdate)
     process.exit(await runApp(args.slice(1)))
   }
+  if (command === 'omp') {
+    process.stderr.write(OMP_DEPRECATION)
+    const ompArgs = args.slice(1)
+    const invocation = parseInvocation(ompArgs)
+    if (invocation.headless) throw new Error('dsh-pi omp is interactive-only; use dsh-pi -p or dsh-pi headless')
+    adoptProfilePackage()
+    ensureProfile(process.stderr, autoUpdate)
+    if (invocation.resume !== undefined) {
+      const workspace = sessionWorkspace(invocation.resume)
+      if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {
+        throw new Error(`--cwd does not match the resumed session workspace: ${workspace}`)
+      }
+      process.chdir(workspace)
+    } else if (invocation.cwd !== undefined) {
+      process.chdir(invocation.cwd)
+    }
+    process.exit(await runOmp(invocation))
+  }
   if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
   const invocation = parseInvocation(args)
-  if (invocation.resume === undefined && invocation.cwd !== undefined) process.chdir(invocation.cwd)
+  // `--cwd` reaches any child — headless or terminal — through the launcher's
+  // own working directory. In the headless shape `resume` is already encoded
+  // in the native argv, so `invocation.resume` is undefined there and this
+  // covers it; in the terminal shape a resume chdirs to the session workspace
+  // below instead, and a conflicting `--cwd` is rejected there.
+  if (invocation.resume === undefined && invocation.cwd !== undefined) {
+    try {
+      process.chdir(invocation.cwd)
+    } catch (error) {
+      throw new Error(`cannot start in ${invocation.cwd}: ${error.message}`)
+    }
+  }
   if (invocation.headless) process.exit(await runHeadless(invocation.forward))
   adoptProfilePackage()
   ensureProfile(process.stderr, autoUpdate)
@@ -802,7 +838,9 @@ try {
     }
     process.chdir(workspace)
   }
-  process.exit(await runOmp(invocation))
+  const terminalArgs = []
+  if (invocation.resume !== undefined) terminalArgs.push('--resume', invocation.resume)
+  process.exit(await runApp([...terminalArgs, ...invocation.forward]))
 } catch (error) {
   process.stderr.write(`dsh-pi: ${error.message}\n`)
   process.exit(1)
