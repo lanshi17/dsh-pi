@@ -8,16 +8,16 @@ against the same wall clock before and after.
 ## What the harness runs
 
 Each launch is a full app start through `script(1)` (a real pseudo-terminal, the
-same technique `test/omp-integration.test.ts` uses):
+same technique `test/app-boot.test.ts` uses):
 
 ```
 spawn script(1)
   └─ node bin/dsh-pi
-       └─ omp <frontend flags>
-            └─ omp/dsh-extension.mjs
-                 └─ dsh --profile dsh-pi --patch omp/host.patch.yml
-                      └─ dsh-pi host row, agent loop, bridge `ready` packet
-                           └─ UI status row: "DSH: <provider>/<model>"
+       └─ dsh --profile dsh-pi
+            └─ dsh-pi host row, agent loop, in-tree terminal
+                 └─ prompt: "dsh >"
+
+The deprecated target inserts OMP in front of the same profile (`--target omp`).
 ```
 
 The measured interval starts immediately before spawning the pseudo-terminal and
@@ -94,8 +94,8 @@ launch also pays for that one-time work.
 
 - Linux or macOS with `script(1)` (util-linux or BSD). Windows is rejected with
   exit code 2 because the TUI needs a POSIX pseudo-terminal.
-- Node `^22.19` or `>=24`, `dsh` (0.2.2-rc.5 or newer on the 0.2 line) and
-  `omp` on `PATH` (or `DSH_PI_DSH` / `DSH_PI_OMP`).
+- Node `^22.19` or `>=24` and `dsh` (0.2.2-rc.5 or newer on the 0.2 line), or
+  `DSH_PI_DSH`. Only `--target omp` needs `omp` on `PATH` or `DSH_PI_OMP`.
 - A built checkout: `lib/` must be at least as new as `src/`. The harness
   preflight refuses to measure a stale build because `bin/dsh-pi` would run an
   inline `tsc` on the first launch and the number would be a build time. Run
@@ -103,9 +103,9 @@ launch also pays for that one-time work.
   that path; do not use it for optimisation comparisons.
 - `$DSH_HOME/profiles/dsh-pi` exists and links this checkout (run `dsh-pi
   setup` once), and `$DSH_HOME` is writable.
-- For the `bridge` marker, a configured default model route. Credentials are
-  only needed for an actual prompt, not for the ready packet. Use
-  `--ready-preset frontend` when the profile only reaches the credential prompt.
+- A configured default model route. Credentials are only needed for an actual
+  prompt. For `--target omp`, the `bridge` marker is the same ready route and
+  `frontend` stops when OMP has mounted and started the bridge.
 
 In a sandbox where `$DSH_HOME` is read-only, point it at a writable seeded copy
 (the measured app must be able to write `profiles/dsh-pi/cordis.yml`):
@@ -162,10 +162,13 @@ common causes (unwritable `DSH_HOME`, a dead DSH bridge, missing `script`/`dsh`/
 (`ok: false`, `error`, `errorRun`, `errorOutput`) after the diagnostics on
 stderr, so pipelines can classify the failure.
 
-## Recorded baseline
+## Recorded baselines
 
-Baseline file: [`docs/perf/startup-baseline.json`](startup-baseline.json)
-(schema `dsh-pi/startup-benchmark@1`), recorded 2026-12-04.
+Current baseline file: [`docs/perf/startup-terminal-0.15.json`](startup-terminal-0.15.json)
+(schema `dsh-pi/startup-benchmark@1`), recorded 2026-12-09.
+
+Historical OMP-bridge baseline: [`docs/perf/startup-baseline.json`](startup-baseline.json),
+recorded 2026-12-04.
 
 | | value |
 | --- | --- |
@@ -173,8 +176,8 @@ Baseline file: [`docs/perf/startup-baseline.json`](startup-baseline.json)
 | build under test | frozen reference copy of `bin/`, `omp/`, `lib/`, `prompts/`, `skills/` |
 | machine | 13th Gen Intel Core i5-13600K, 20 threads, 31 GiB RAM |
 | OS / Node | Linux 7.0.0-43-generic / Node v24.14.1 |
-| dsh / omp | 0.2.2-rc.5 / omp 19.4.3 |
-| readiness | `bridge` (`DSH: <provider>/<model>`) |
+| dsh | 0.2.2-rc.5 |
+| readiness | `bridge` (`DSH: <provider>/<model>`), deprecated OMP target |
 | DSH_HOME | disposable seeded profile, writable |
 | app route | `commandcode/deepseek/deepseek-v4.1-flash` |
 
@@ -227,7 +230,7 @@ Rules for a trustworthy comparison:
 - compare medians from at least 10 warm launches; if the difference is smaller
   than the recorded spread (stddev, and the max-run outliers above), run three
   sessions and compare the medians before calling it a regression;
-- regenerate the baseline after upgrading `dsh`, `omp`, Node, or the profile's
+- regenerate the baseline after upgrading `dsh`, Node, or the profile's
   bundle/model configuration, because all of them change boot work.
 
 ## Regenerating the baseline

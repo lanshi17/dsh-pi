@@ -47,12 +47,11 @@ a specific executable. Run `dsh-pi update-dsh` to check immediately, and
 
 ### Credentials
 
-Starting with `0.12.1`, if the selected DeepSeek API route has no key, the OMP
-terminal shows setup instructions before you send a prompt. Enter `/login`
-to view the DSH instructions instead of opening OMP's account picker. For the
-default route, set `DEEPSEEK_API_KEY` in the launch environment, or run `dsh web`
-and save the key on the **Models** page. If you configured a different
-credential reference for the route, use the variable named in the terminal.
+If the selected DeepSeek API route has no key, the terminal shows setup
+instructions before you send a prompt. For the default route, set
+`DEEPSEEK_API_KEY` in the launch environment, or run `dsh web` and save the key
+on the **Models** page. If you configured a different credential reference for
+the route, use the variable named in the terminal.
 Restart `dsh-pi` after setup. Never paste credentials into the chat.
 
 The optional TypeSafe judge reads `TYPESAFE_API_KEY` (or the variable named by
@@ -63,7 +62,7 @@ of the way and every request asks you, so nothing else needs to be configured.
 ## Usage
 
 ```sh
-dsh-pi                                   # interactive terminal on the DSH profile
+dsh-pi                                   # interactive terminal, or one initial prompt
 dsh-pi -p 'Summarize this repository'     # native DSH one-shot answer
 git diff | dsh-pi                        # native DSH reads the task from stdin
 dsh-pi --mode json 'Explain this module'  # native DSH newline-delimited events
@@ -74,10 +73,12 @@ dsh-pi omp                               # deprecated upstream OMP frontend
 
 `-p`, `--print`, `--json`, `--mode text|json`, piped stdin, or redirected stdout
 select the native `headless` DSH profile, not the interactive `dsh-pi` profile.
+In the interactive terminal, positional words form one initial prompt submitted
+after startup; use `--` before a prompt that starts with a dash.
 Scripts can use `dsh-pi headless` to pass options directly to DSH. To resume
 headlessly, run from the session's recorded workspace and pass `--session-id`
-(or `--resume` through the launcher). OMP slash commands, `@file` expansion
-and OMP JSON events are not part of the headless interface.
+(or `--resume` through the launcher). Native headless mode does not use the
+interactive terminal's commands or JSON events.
 
 ### Deprecated OMP frontend (`dsh-pi omp`)
 
@@ -118,20 +119,14 @@ prompt of its newest step plus the summed billable buckets, so the meter shows
 what DSH actually sent to the model instead of OMP's estimate of the bridge
 stream.
 
-The editor opens under the dsh-pi brand: oh-my-pi's 12×5 gradient block mark
-beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version, centered
-above the prompt in the welcome card's style. The first prompt removes it; a
-guide command such as `/help` replaces it with its own text. OMP's own `omp`
-card stays disabled, so its product name and credential tips never appear.
 Use `/login` for credential setup. If the launcher reports an older DSH version,
 run `dsh-pi update-dsh`. If you set `DSH_PI_DSH`, update that executable or unset the override.
 A launcher installed globally drives whichever dsh-pi checkout the profile
 already links, so a development checkout is not silently replaced by the older
 global copy; run `dsh-pi setup` from the checkout to point the profile at it explicitly.
 
-In OMP, `/dsh-session` shows the DSH session ID. Run DSH commands with the
-`/dsh` prefix, for example `/dsh /pi status` or `/dsh /plan off`. Use `/login`
-for credential instructions and `/model` to select a route. Credentials and
+In the default terminal, `/dsh-session` shows the DSH session ID. DSH commands
+are available through the `/` completion surface, and credentials and
 permissions stay in the DSH profile.
 
 `/supervisor <task>` is visible in the OMP `/` menu and fans the task out to local subagents directly —
@@ -147,8 +142,8 @@ that session's workspace; `/resume <id-or-title>` reopens one without the
 picker. The resumed transcript replays the
 recent conversation above the prompt as read-only rows — DSH already holds that
 history, so the model is not asked twice. Without
-the launcher (`dsh --profile dsh-pi`), start `dsh-pi omp` again for a fresh OMP
-session, or pass `dsh-pi omp --resume <id>`. `/dsh-session` shows the attached ID
+the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again for a fresh terminal
+session, or pass `dsh-pi --resume <id>`. `/dsh-session` shows the attached ID
 and recent history.
 Tool status, approval prompts and questions come from DSH. Text and reasoning are
 shown when DSH commits a model step, so discarded attempts never appear as

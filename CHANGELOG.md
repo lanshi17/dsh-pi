@@ -2,6 +2,41 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.14.3] — 2026-12-09
+
+### Changed
+
+- `dsh-pi` starts the in-tree terminal directly. It runs in the DSH profile,
+  needs no OMP installation, and keeps OMP as the deprecated `dsh-pi omp`
+  compatibility frontend during migration.
+- The terminal opens with dsh-pi's own lockup rather than the OMP welcome
+  card. Startup is about 43% faster than the bridged OMP path on the recorded
+  baseline (1441 ms vs 2533 ms warm median).
+- `--resume` on the default path resolves the session's workspace through DSH
+  session persistence, without loading the OMP bridge, and reopens in the
+  recorded directory; a conflicting `--cwd` is rejected on both paths.
+- Positional words on the interactive command line form one initial prompt
+  submitted once the terminal is up; `--hide-thinking` now applies to the
+  in-tree terminal too.
+- `scripts/measure-startup.mjs` defaults to `--target terminal`; `--target omp`
+  keeps the bridge measurable.
+
+### Fixed
+
+- The deprecated OMP frontend is isolated from standalone OMP settings and
+  inherited overlays; DSH profile configuration remains authoritative.
+- Native session startup resolves workspace state without importing the OMP
+  bridge helpers, and package checks enforce the required launcher artifacts.
+- Tool configuration resolution types compile under the test configuration.
+
+### Added
+
+- `src/capability/`: provider-prioritized config-discovery kernel (priority
+  merge, dedupe-key shadowing, provenance metadata) adopted from oh-my-pi's
+  capability layer. Prompt commands (`/pi-*`) load through it: a project
+  command shadowing a same-named user command now carries provenance through
+  `loadPromptCommandsDetailed`, with behavior unchanged.
+
 ## [0.14.2] — 2026-12-09
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "description": "A native terminal and plugin for DeepSeek Harness.",
   "keywords": [
     "dsh",
