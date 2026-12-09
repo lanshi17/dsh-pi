@@ -113,7 +113,7 @@ import {
   ContextCardComponent,
   type ToolCardVisibility,
   HeaderComponent,
-  OMP_TIPS,
+  DSH_TIPS,
   StreamingAssistantComponent,
   ToolCardComponent,
   matchesToolCardFilter,
@@ -4539,7 +4539,7 @@ export function createTuiChat(
     register({
       name: 'tips',
       description: 'Show keyboard and workflow tips',
-      handler: () => ({ kind: 'success', text: ['Tips:', ...tipLines(OMP_TIPS)].join('\n') }),
+      handler: () => ({ kind: 'success', text: ['Tips:', ...tipLines(DSH_TIPS)].join('\n') }),
     })
     register({
       name: 'retry',
