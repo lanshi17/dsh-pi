@@ -98,14 +98,15 @@ dispatch-only change in `bin/dsh-pi` plus usage/docs. Proof: launcher unit
 tests updated; PTY smoke test asserts bare `dsh-pi` boots the in-tree terminal
 (no `omp` spawn).
 
-### 1c. Resume picker parity
+### 1c. Resume picker parity — verified already present
 
-The one surface where OMP's frontend is strictly ahead: search-as-you-type,
-scope filtering, pins, and a preview pane in one picker. The in-tree
-terminal's `/resume` scan already has pins, workspace scopes and a `Ctrl+P`
-tail preview; 0.15.0 unifies them into the same single-picker interaction
-(search narrows live, preview follows the highlight). Proof: PTY case driving
-the picker with a query string and asserting the preview updates.
+Written as a build item on the assumption that OMP's picker was strictly
+ahead; the 0.15.0 audit found the in-tree `ResumePicker` already ships every
+one of those surfaces: live search narrowing (title, session id, workspace
+label), workspace/all scopes, pins ordered first with `Alt+P` toggles, and a
+highlight-following preview pane with a bounded wait. Nothing to build.
+Remaining proof burden is test coverage, not code: the PTY resume case
+exercises the picker end to end.
 
 ### 1d. Brand pass 1
 
