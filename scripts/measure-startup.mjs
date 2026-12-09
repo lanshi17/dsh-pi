@@ -35,6 +35,18 @@ const READY_PRESETS = {
   frontend: String.raw`DSH: connecting\b`,
   /** The DSH bridge answered `ready` and the UI shows the selected route. */
   bridge: String.raw`DSH: (?!connecting\b|unavailable\b)\S`,
+  /** The in-tree terminal's prompt is up: the app is interactive. */
+  terminal: String.raw`dsh\s+>`,
+}
+
+/**
+ * Which frontend the measured launch boots. `terminal` is the default `dsh-pi`
+ * dispatch; `omp` prepends the deprecated subcommand so both paths stay
+ * measurable side by side while the bridge exists.
+ */
+const TARGETS = {
+  terminal: { args: [], presets: ['terminal'] },
+  omp: { args: ['omp'], presets: ['frontend', 'bridge'] },
 }
 
 const USAGE = `dsh-pi startup benchmark
@@ -47,7 +59,9 @@ Options:
   --timeout <ms>          Readiness timeout per launch (default: 120000)
   --launcher <path>       App entry to spawn (default: bin/dsh-pi)
   --ready <regex>         Custom readiness pattern matched against app output
-  --ready-preset <name>   bridge (default) or frontend; see below
+  --ready-preset <name>   terminal (default), bridge or frontend; see below
+  --target <name>         terminal (default) or omp; omp prepends the deprecated
+                        subcommand so the bridge path stays measurable
   --ready-port <addr>     Wait for a TCP endpoint instead, e.g. 127.0.0.1:7331
   --env <KEY=VALUE>       Set an env var for the app; --env KEY unsets it
   --cwd <dir>             App working directory (default: this checkout)
@@ -61,10 +75,11 @@ Options:
   -h, --help              This text
 
 Readiness presets:
-  bridge    "DSH: <provider>/<model>" — the extension has a live DSH session.
-            Requires a configured default model route.
+  terminal  "dsh >" — the in-tree terminal's prompt; the default target's signal.
+  bridge    "DSH: <provider>/<model>" — the OMP extension has a live DSH session.
+            Requires a configured default model route. Only valid with --target omp.
   frontend  "DSH: connecting" — OMP mounted and the DSH bridge was spawned,
-            before the bridge answers. Works with the credential prompt too.
+            before the bridge answers. Only valid with --target omp.
 
 Every invocation first runs one cold launch, then --runs warm launches.
 The process exits non-zero on a timeout, an early exit, a spawn failure,
@@ -121,8 +136,9 @@ function parseArgs(argv) {
     launcher: LAUNCHER,
     cwd: ROOT,
     readyMode: 'log',
-    readyPreset: 'bridge',
-    readyPattern: READY_PRESETS.bridge,
+    readyPreset: 'terminal',
+    readyPattern: READY_PRESETS.terminal,
+    target: 'terminal',
     readyPort: undefined,
     env: {},
     appArgs: [],
@@ -189,6 +205,12 @@ function parseArgs(argv) {
         break
       }
       case '--label': options.label = take(); break
+      case '--target': {
+        const target = take()
+        if (!(target in TARGETS)) throw new UsageError(`unknown --target ${JSON.stringify(target)}; use ${Object.keys(TARGETS).join(' or ')}`)
+        options.target = target
+        break
+      }
       case '--allow-stale-build': options.allowStaleBuild = true; break
       case '--quiet': options.quiet = true; break
       case '-h':
@@ -200,6 +222,11 @@ function parseArgs(argv) {
   }
   // Bare words are forwarded to the app; `--` remains the unambiguous form.
   options.appArgs = [...pending, ...options.appArgs]
+  const target = TARGETS[options.target]
+  options.appArgs = [...target.args, ...options.appArgs]
+  if (options.readyMode === 'log' && options.readyPreset !== 'custom' && !target.presets.includes(options.readyPreset)) {
+    throw new UsageError(`--ready-preset ${options.readyPreset} measures the ${options.readyPreset === 'terminal' ? 'in-tree terminal' : 'OMP bridge'} path; use --target ${options.readyPreset === 'terminal' ? 'terminal' : 'omp'} or a custom --ready pattern`)
+  }
   if (options.readyMode === 'log') {
     try {
       options.readyRegex = new RegExp(options.readyPattern, 'mu')

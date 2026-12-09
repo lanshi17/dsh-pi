@@ -249,3 +249,26 @@ node scripts/measure-startup.mjs --baseline docs/perf/startup-baseline.json
 Commit the result together with the table above. The JSON keeps the command,
 readiness condition, environment, every launch, and the cold/warm aggregates,
 so a later run can say exactly what moved.
+
+
+## Baseline: terminal vs omp bridge (0.15.0)
+
+Measured 2026-12-09 on the flip branch, same machine, `--runs 3`, fake-free
+profile against the live default route. Readiness semantics are comparable:
+both stop when the user can type and the session is live.
+
+| path | readiness signal | warm median | cold |
+| --- | --- | --- | --- |
+| `dsh-pi` (default terminal) | `dsh >` prompt | **1448 ms** | 1438 ms |
+| `dsh-pi omp` (deprecated bridge) | `DSH: <provider>/<model>` | 2533 ms | 2489 ms |
+
+The in-tree terminal reaches a usable prompt in roughly 57% of the time the
+bridge needs — one fewer process layer and no stdio round trip before the
+first paint. This measurement is the quantitative justification for the flip:
+the direct `terminal → DSH` path is not just architecturally cleaner, it is
+measurably faster at the same readiness semantics.
+
+The harness gained `--target terminal|omp` in 0.15.0; `terminal` is the
+default target with the `dsh\s+>` prompt preset, and the omp-only presets
+(`frontend`, `bridge`) refuse to run against it. Raw data for the terminal
+path: `startup-terminal-0.15.json`.

@@ -1,0 +1,81 @@
+{
+  "schema": "dsh-pi/startup-benchmark@1",
+  "ok": true,
+  "createdAt": "2026-12-09T09:50:24.009Z",
+  "label": "terminal-default",
+  "command": {
+    "launcher": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/bin/dsh-pi",
+    "args": [],
+    "cwd": "/mnt/data/Projects/OpenSource/Admin/dsh-pi"
+  },
+  "readiness": {
+    "mode": "log",
+    "preset": "terminal",
+    "pattern": "dsh\\s+>",
+    "timeoutMs": 45000
+  },
+  "environment": {
+    "node": "v24.14.1",
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "7.0.0-44-generic",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600K",
+    "cpuCount": 20,
+    "totalMemMiB": 31271,
+    "dshPiVersion": "0.14.2",
+    "dshHome": "/home/lanshi/.dsh",
+    "dsh": "0.2.2-rc.5",
+    "omp": "omp/19.4.9",
+    "gitCommit": "eb01139"
+  },
+  "cold": {
+    "ms": 1455.09
+  },
+  "warm": {
+    "n": 5,
+    "runsMs": [
+      1426.91,
+      1439.91,
+      1441.25,
+      1454.96,
+      1459.12
+    ],
+    "minMs": 1426.91,
+    "medianMs": 1441.25,
+    "maxMs": 1459.12,
+    "meanMs": 1444.43,
+    "stddevMs": 12.89
+  },
+  "runs": [
+    {
+      "index": 1,
+      "kind": "cold",
+      "ms": 1455.09
+    },
+    {
+      "index": 2,
+      "kind": "warm",
+      "ms": 1459.12
+    },
+    {
+      "index": 3,
+      "kind": "warm",
+      "ms": 1441.25
+    },
+    {
+      "index": 4,
+      "kind": "warm",
+      "ms": 1454.96
+    },
+    {
+      "index": 5,
+      "kind": "warm",
+      "ms": 1426.91
+    },
+    {
+      "index": 6,
+      "kind": "warm",
+      "ms": 1439.91
+    }
+  ]
+}
