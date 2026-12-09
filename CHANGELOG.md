@@ -2,24 +2,35 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [0.14.3] — 2026-12-09
+## [0.15.0] — 2026-12-09
+
+The self-hosted terminal release. `dsh-pi` is now its own product end to end:
+the default interactive path is `terminal → DSH` with no oh-my-pi binary,
+bridge, or brand in it, and the startup banner, palette, and docs speak dsh.
 
 ### Changed
 
 - `dsh-pi` starts the in-tree terminal directly. It runs in the DSH profile,
   needs no OMP installation, and keeps OMP as the deprecated `dsh-pi omp`
-  compatibility frontend during migration.
-- The terminal opens with dsh-pi's own lockup rather than the OMP welcome
-  card. Startup is about 43% faster than the bridged OMP path on the recorded
-  baseline (1441 ms vs 2533 ms warm median).
+  compatibility frontend during migration (removal planned for 0.17.0);
+  `dsh-pi legacy` is a deprecated alias of the default.
+- The terminal opens with dsh-pi's own lockup — a `>` chevron dissolving into
+  the `_` prompt cursor in the DeepSeek brand gradient — rather than the OMP
+  welcome card. Startup is about 43% faster than the bridged OMP path on the
+  recorded baseline (1441 ms vs 2533 ms warm median).
 - `--resume` on the default path resolves the session's workspace through DSH
   session persistence, without loading the OMP bridge, and reopens in the
   recorded directory; a conflicting `--cwd` is rejected on both paths.
 - Positional words on the interactive command line form one initial prompt
   submitted once the terminal is up; `--hide-thinking` now applies to the
   in-tree terminal too.
+- The default palette flavor is renamed `violet` (same hues; `omp` stays
+  silently accepted in settings and `/theme` input as a legacy alias), so the
+  theme a new user sees carries no other product's name.
 - `scripts/measure-startup.mjs` defaults to `--target terminal`; `--target omp`
   keeps the bridge measurable.
+- The four oh-my-pi parity ledgers in `docs/` are frozen; the product
+  direction lives in `docs/DEOMP-ROADMAP.md`.
 
 ### Fixed
 
@@ -28,6 +39,11 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - Native session startup resolves workspace state without importing the OMP
   bridge helpers, and package checks enforce the required launcher artifacts.
 - Tool configuration resolution types compile under the test configuration.
+- The TTY guard's error points at `dsh-pi -p` / `dsh-pi headless` instead of
+  the nonexistent upstream demo app.
+- `/local` passes the file to shell-wrapped editors (`sh -c '… $1'`) as the
+  first positional argument, and the picker regression test no longer depends
+  on the host's `VISUAL` override.
 
 ### Added
 
@@ -36,6 +52,20 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   capability layer. Prompt commands (`/pi-*`) load through it: a project
   command shadowing a same-named user command now carries provenance through
   `loadPromptCommandsDetailed`, with behavior unchanged.
+
+### Migration notes
+
+- Interactive use needs nothing: `dsh-pi` opens the terminal. Flows depending
+  on the OMP frontend should pin `dsh-pi omp` explicitly and plan retirement
+  before 0.17.0.
+- Settings or profiles with `theme.palette: omp` keep working; the flavor is
+  now named `violet` in pickers and docs.
+
+## [0.14.3] — 2026-12-09 (unreleased; merged into 0.15.0)
+
+The 0.14.3 version number was assigned to the launcher-flip work mid-stream,
+but never reached npm. Its entire content ships in 0.15.0; the entry is kept
+here only so the version sequence in git history stays explicable.
 
 ## [0.14.2] — 2026-12-09
 
