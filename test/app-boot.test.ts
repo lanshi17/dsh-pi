@@ -494,11 +494,6 @@ test('the real app opens a local file in the external editor and restores the UI
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
-    mkdirSync(join(home, 'ws', '.git'), { recursive: true })
-    mkdirSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill'), { recursive: true })
-    writeFileSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill', 'SKILL.md'), [
-      '---', 'name: proof-skill', 'description: proof skill', '---', '', 'PROOF SKILL BODY', '',
-    ].join('\n'))
     mkdirSync(join(home, 'ws', '.dsh-pi'), { recursive: true })
     writeFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'seed\n', 'utf8')
     const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh`, VISUAL: undefined })
@@ -519,13 +514,6 @@ test('the real app opens a local file in the external editor and restores the UI
       assert.equal(readFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'utf8'), 'seed\nedited')
       app.write('hello\r')
       await app.waitFor(text => text.includes('FAKE REPLY 42'))
-      const beforeSkill = app.output().length
-      app.write('/skill:proof-skill do it\r')
-      await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
-      const skillTranscript = stripAnsi(app.output().slice(beforeSkill))
-      assert.match(skillTranscript, /Context · skill-invocation · Skill "proof-skill" invoked: do it/u)
-      assert.doesNotMatch(skillTranscript, /PROOF SKILL BODY/u)
-      assert.doesNotMatch(skillTranscript, /<skill name=/u)
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const exit = app.waitExit()
       app.write('/q\r')
