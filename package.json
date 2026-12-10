@@ -165,5 +165,5 @@
   "bin": {
     "dsh-pi": "./bin/dsh-pi"
   },
-  "packageManager": "pnpm@11.7.0"
+  "packageManager": "pnpm@12.28.0"
 }

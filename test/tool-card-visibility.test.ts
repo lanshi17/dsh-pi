@@ -88,10 +88,10 @@ test('ToolCardComponent exposes title and result status for the picker', () => {
   assert.equal(target.errorLabel, undefined)
 })
 
-test('ToolCardComponent reopens a hidden card expanded', () => {
+test('ToolCardComponent renders one compact row while hidden and reopens expanded', () => {
   const target = card()
   target.setVisibility('hidden')
-  assert.deepEqual(target.render(80), [])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Tool / bash'])
   assert.equal(target.toggleExpanded(), 'expanded')
   assert.ok(target.render(80).length > 0)
 })

@@ -12,6 +12,7 @@ import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { errorChain, LlmError, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { TuiOverlaySession } from '../extension/types.ts'
 import { displayText } from '../components/text.ts'
+import { refreshProviderModels } from '../../model-catalog.ts'
 import {
   ModelDialog,
   readModelChoices,
@@ -256,6 +257,14 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
   }
 
   const handleModelCommand = async (raw: string): Promise<void> => {
+    try {
+      const failed = await refreshProviderModels(ctx)
+      if (failed.length > 0 && !deps.isDisposed()) deps.appendNotice(`Could not refresh: ${failed.join(', ')}. Showing saved models.`, 'warning')
+    } catch (error: unknown) {
+      // A gateway that cannot answer must not block the picker: the stored
+      // catalog is still worth showing, with the reason kept in the notice.
+      if (!deps.isDisposed()) deps.appendNotice(`Could not refresh the model catalog: ${errorChain(error)}. Showing saved models.`, 'warning')
+    }
     const choices = await readModelChoices(ctx, current())
     if (deps.isDisposed()) return
     const argument = raw.trim()

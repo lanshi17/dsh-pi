@@ -2,6 +2,14 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- `/provider add` opens a searchable directory of provider presets and a
+  custom-route option. Selecting a preset prefills the endpoint, protocol and
+  credential variable and focuses the model field.
+
 ## [0.15.1] — 2026-12-10
 
 ### Added

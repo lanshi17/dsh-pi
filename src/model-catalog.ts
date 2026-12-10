@@ -17,7 +17,8 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { LlmConfigurableProvider, LlmModelInfo } from '@deepseek-ai/dsh-llm'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import type { LlmConfigurableProvider, LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
 
 /** One model a stored provider profile declares. */
 export interface DeclaredModel {
@@ -122,6 +123,102 @@ export function readDeclaredProviderModels(ctx: Context): Map<string, DeclaredMo
     if (models.length > 0) result.set(provider.provider, models)
   }
   return result
+}
+
+/** Effective configured pi-ai profiles, including entries without a live adapter. */
+export function readProviderProfiles(ctx: Context): Map<string, Record<string, unknown>> {
+  const root = optional<SettingsLike>(ctx, 'settings')?.describe({ redactSecrets: true })
+    .find(entry => entry.ns === 'llm-pi-ai')?.value
+  const providers = valueAt(root, ['providers'])
+  const result = new Map<string, Record<string, unknown>>()
+  if (isRecord(providers)) {
+    for (const [name, profile] of Object.entries(providers)) {
+      if (isRecord(profile)) result.set(name, profile)
+    }
+  }
+  return result
+}
+
+/**
+ * The key for one credential reference: the DSH credential store first, then
+ * the launching environment, which is where a hand-exported key lives.
+ * @param ctx - context carrying the optional credentials service.
+ * @param apiKeyEnv - credential reference the route stores.
+ * @returns the key, or `undefined` when nothing holds one.
+ */
+export async function resolveRouteKey(ctx: Context, apiKeyEnv: string): Promise<string | undefined> {
+  return (await ctx.get('credentials', false)?.resolve(credentialRef(apiKeyEnv)))?.value ?? process.env[apiKeyEnv]
+}
+
+/** One settings mutation a route refresh asks for. */
+interface ModelSetOperation {
+  readonly op: 'set'
+  readonly path: string[]
+  readonly value: unknown
+}
+
+/** What one route's discovery produced: a mutation, a failure, or neither. */
+interface RouteRefresh {
+  readonly operation?: ModelSetOperation
+  /** Route name, when the gateway could not be read. */
+  readonly failure?: string
+}
+
+/**
+ * Discover one configured route's models and express the new ones as a
+ * settings mutation. Routes that are not pi-ai, have no key or are unchanged
+ * produce nothing.
+ */
+async function refreshRoute(ctx: Context, provider: LlmConfigurableProvider, root: unknown): Promise<RouteRefresh> {
+  if (provider.settingsNs !== 'llm-pi-ai') return {}
+  const profile = valueAt(root, provider.settingsPath)
+  if (!isRecord(profile)) return {}
+  const { baseURL, api, apiKeyEnv } = profile
+  if (typeof baseURL !== 'string' || typeof api !== 'string' || typeof apiKeyEnv !== 'string' || !apiKeyEnv) return {}
+  const apiKey = await resolveRouteKey(ctx, apiKeyEnv)
+  if (!apiKey) return {}
+  try {
+    const discovered = await ctx.llm.discoverModels('llm-pi-ai', { baseURL, api, apiKey }, AbortSignal.timeout(5_000))
+    const added = undeclaredModels(discovered, declaredModelsOf(profile))
+    if (added.length === 0) return {}
+    const existing = Array.isArray(profile.models) ? profile.models : []
+    return { operation: { op: 'set', path: [...provider.settingsPath, 'models'], value: [...existing, ...added] } }
+  } catch {
+    return { failure: provider.provider }
+  }
+}
+
+/**
+ * The advertised models one profile does not declare yet, reduced to the
+ * metadata a settings entry keeps.
+ * @param advertised - what the gateway currently lists.
+ * @param declared - what the profile already declares.
+ * @returns the new models in advertised order.
+ */
+function undeclaredModels(advertised: readonly LlmDiscoveredModel[], declared: readonly DeclaredModel[]): DeclaredModel[] {
+  const known = new Set(declared.map(model => model.id))
+  return advertised.filter(model => !known.has(model.id)).map(({ id, name, contextWindow, maxTokens }) => ({
+    id,
+    ...(name !== undefined && { name }),
+    ...(contextWindow !== undefined && { contextWindow }),
+    ...(maxTokens !== undefined && { maxTokens }),
+  }))
+}
+
+/**
+ * Refresh configured pi-ai routes on explicit /model, never during completion.
+ * @returns the routes whose gateway could not be read.
+ */
+export async function refreshProviderModels(ctx: Context): Promise<string[]> {
+  const settings = optional<SettingsLike & {
+    mutate(ns: string, ops: readonly ModelSetOperation[]): Promise<void>
+  }>(ctx, 'settings')
+  if (settings === undefined) return []
+  const root = settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'llm-pi-ai')?.value
+  const refreshed = await Promise.all(ctx.llm.listConfigurableProviders().map(provider => refreshRoute(ctx, provider, root)))
+  const operations = refreshed.flatMap(entry => entry.operation === undefined ? [] : [entry.operation])
+  if (operations.length > 0) await settings.mutate('llm-pi-ai', operations)
+  return refreshed.flatMap(entry => entry.failure === undefined ? [] : [entry.failure])
 }
 
 /**

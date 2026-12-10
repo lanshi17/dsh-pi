@@ -170,6 +170,14 @@ export interface Messages {
     readonly statsViewStopped: string
     readonly statsViewNotRunning: string
     readonly statsViewAlready: (url: string) => string
+    /** `/provider add` preset picker. */
+    readonly providerPicker: {
+      readonly title: string
+      readonly custom: string
+      readonly customHint: string
+      readonly noMatch: string
+      readonly footer: string
+    }
     /** `/provider add` wizard: labels, hints and validation. */
     readonly providerWizard: {
       readonly title: string
@@ -187,6 +195,14 @@ export interface Messages {
       readonly envPresent: string
       readonly envMissing: (variable: string) => string
       readonly probing: string
+      readonly saving: string
+      readonly saveFailed: string
+      /** `Ctrl+K` key entry: masked dialog, its footer and the form hint. */
+      readonly secret: {
+        readonly label: string
+        readonly dialogHint: string
+        readonly openHint: string
+      }
       readonly probeOk: (count: number) => string
       readonly probeFailed: (message: string) => string
       readonly probeNoKey: (variable: string) => string
@@ -203,6 +219,11 @@ export interface Messages {
     readonly providerAddSavedDefault: (name: string, model: string) => string
     readonly providerAddCancelled: string
     readonly providerAddNoSettings: string
+    readonly providerEditTitle: (name: string) => string
+    readonly providerNotEditable: (name: string) => string
+    readonly providerCredentialUnavailable: string
+    readonly providerDiscoveryEmpty: string
+    readonly providerOpenAction: string
     readonly providerAddFailed: (message: string) => string
     readonly providerRemoveTitle: (name: string) => string
     readonly providerRemoved: (name: string) => string
@@ -453,20 +474,34 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewStopped: 'Stats dashboard stopped.',
       statsViewNotRunning: 'No stats dashboard is running.',
       statsViewAlready: url => `Stats dashboard already running: ${url}`,
+      providerPicker: {
+        title: 'Choose a model provider',
+        custom: '＋ Custom route…',
+        customHint: 'start from an empty form',
+        noMatch: 'No preset matches; use the custom route.',
+        footer: 'Type to search · ↑/↓ choose · Enter opens · Esc clears search or closes',
+      },
       providerWizard: {
         title: 'Add a model provider',
         labels: {
           name: 'Name', baseUrl: 'Base URL', api: 'Protocol', apiKeyEnv: 'API key env',
           model: 'Model', context: 'Context window', asDefault: 'Default route',
         },
-        navHint: 'Tab/Shift+Tab move · Enter advances · Esc cancels',
+        navHint: 'Tab/Shift+Tab move · Enter on the last row saves · Esc cancels',
         probeHint: 'Ctrl+T fetches the model list',
         envPresent: '· set in this shell',
-        envMissing: variable => `· not set: export ${variable}=…`,
+        envMissing: () => '· Ctrl+K to enter or replace the key',
         probing: 'fetching models…',
+        saving: 'Saving provider…',
+        saveFailed: 'Could not save the provider.',
+        secret: {
+          label: 'API key',
+          dialogHint: 'Enter accepts · Esc clears',
+          openHint: 'Ctrl+K API key',
+        },
         probeOk: count => `✓ ${String(count)} models found; pick one below`,
         probeFailed: message => `✗ could not fetch models: ${message}`,
-        probeNoKey: variable => `✗ set ${variable} in your shell before fetching models`,
+        probeNoKey: variable => `✗ No key for ${variable}. Enter it with Ctrl+K.`,
         errors: {
           name: 'Name must be lower-case letters, digits and dashes.',
           baseUrl: 'Base URL must start with http:// or https://.',
@@ -480,6 +515,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       providerAddSavedDefault: (name, model) => `Provider "${name}" saved and set as the default (${name}/${model}).`,
       providerAddCancelled: 'Provider add cancelled.',
       providerAddNoSettings: 'The settings service is not mounted; add the route to the profile patch instead.',
+      providerEditTitle: name => `Edit provider "${name}"`,
+      providerNotEditable: name => `Provider "${name}" has no editable pi-ai profile.`,
+      providerCredentialUnavailable: 'Could not save the API key. Check the credential reference and DSH credential store.',
+      providerDiscoveryEmpty: 'No models discovered. Check the endpoint and key, or enter a model ID.',
+      providerOpenAction: 'open',
       providerAddFailed: message => `Could not save the provider: ${message}`,
       providerRemoveTitle: name => `Remove provider "${name}"?`,
       providerRemoved: name => `Provider "${name}" removed.`,
@@ -774,20 +814,34 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewStopped: '统计面板已停止。',
       statsViewNotRunning: '没有运行中的统计面板。',
       statsViewAlready: url => `统计面板已在运行：${url}`,
+      providerPicker: {
+        title: '选择模型供应商',
+        custom: '＋ 自定义路由…',
+        customHint: '从空白表单开始',
+        noMatch: '没有匹配的预置，请使用自定义路由。',
+        footer: '输入搜索 · ↑/↓ 选择 · Enter 打开 · Esc 清空搜索或关闭',
+      },
       providerWizard: {
         title: '添加模型供应商',
         labels: {
           name: '名称', baseUrl: '接口地址', api: '协议', apiKeyEnv: '密钥变量',
           model: '模型', context: '上下文窗口', asDefault: '设为默认',
         },
-        navHint: 'Tab/Shift+Tab 切换 · Enter 前进 · Esc 取消',
+        navHint: 'Tab/Shift+Tab 切换 · 最后一行按 Enter 保存 · Esc 取消',
         probeHint: 'Ctrl+T 获取模型列表',
         envPresent: '· 当前 shell 已设置',
-        envMissing: variable => `· 未设置：export ${variable}=…`,
+        envMissing: () => '· Ctrl+K 输入或更换密钥',
         probing: '正在获取模型…',
+        saving: '正在保存供应商…',
+        saveFailed: '无法保存供应商。',
+        secret: {
+          label: 'API 密钥',
+          dialogHint: 'Enter 确认 · Esc 清空',
+          openHint: 'Ctrl+K 输入密钥',
+        },
         probeOk: count => `✓ 找到 ${String(count)} 个模型，可在下方选择`,
         probeFailed: message => `✗ 获取模型失败：${message}`,
-        probeNoKey: variable => `✗ 请先在 shell 中设置 ${variable} 再获取模型`,
+        probeNoKey: variable => `✗ ${variable} 没有可用密钥，按 Ctrl+K 输入。`,
         errors: {
           name: '名称只能包含小写字母、数字和短横线。',
           baseUrl: '接口地址必须以 http:// 或 https:// 开头。',
@@ -801,6 +855,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       providerAddSavedDefault: (name, model) => `Provider "${name}" 已保存，并设为默认（${name}/${model}）。`,
       providerAddCancelled: '已取消添加 provider。',
       providerAddNoSettings: 'settings 服务未挂载；请改为把路由写入 profile patch。',
+      providerEditTitle: name => `编辑供应商「${name}」`,
+      providerNotEditable: name => `供应商「${name}」没有可编辑的 pi-ai 配置。`,
+      providerCredentialUnavailable: '无法保存 API 密钥，请检查凭证引用和 DSH 凭证库。',
+      providerDiscoveryEmpty: '未获取到模型，请检查接口地址和密钥，或手动填写模型 ID。',
+      providerOpenAction: '打开',
       providerAddFailed: message => `无法保存 provider：${message}`,
       providerRemoveTitle: name => `删除 provider "${name}"？`,
       providerRemoved: name => `Provider "${name}" 已删除。`,

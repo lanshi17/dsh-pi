@@ -45,7 +45,7 @@ import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
-import { createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, errorChain, type MessageSource } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-llm-retry'
 import { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
@@ -135,7 +135,11 @@ import {
   targetLabel,
   type DetailsSelection,
 } from './components/dialogs.ts'
-import { ProviderWizard } from './components/provider-wizard.ts'
+import { ProviderPresetPicker, ProviderWizard } from './components/provider-wizard.ts'
+import { readProviderProfiles, resolveRouteKey } from '../model-catalog.js'
+import type { ProviderDraft } from './components/provider-wizard.ts'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import { PROVIDER_PRESETS, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import {
   parseSkillCommand,
@@ -143,7 +147,8 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
+import { isMouseReport, mouseWheelDirection, parseMouseReport, type MouseReport } from './chat/mouse.ts'
+import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection, selectionPoint, selectionText, shiftSelection, type SelectionRange } from './chat/mouse-selection.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
@@ -515,9 +520,9 @@ export function createTuiChat(
   let planActive = false
   const compactionStatusLine = new Text('', 0, 0)
   let showReasoning = resolved.showReasoning
-  // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden drops
-  // tool cards entirely, collapsed previews, expanded shows full bodies.
-  let toolsVisibility: ToolCardVisibility = 'collapsed'
+  // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden leaves
+  // one status row per call, collapsed previews, expanded shows full bodies.
+  let toolsVisibility: ToolCardVisibility = 'hidden'
   let streaming: StreamingAssistantComponent | undefined
   let completedStreaming: StreamingAssistantComponent | undefined
   // One shared accumulator serves every step's timing footer; per-footer
@@ -707,6 +712,8 @@ export function createTuiChat(
       underlineTextInStyledLine(line, needle, text => palette.underline(text), occurrence),
   )
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
+  /** Drag endpoints in screen rows while the user selects transcript text. */
+  let mouseSelection: SelectionRange | undefined
   let sidePanelOpen = false
   /** Live facts for the side panel, recomputed on render. */
   const sidePanelLines = (): string[] => {
@@ -742,9 +749,26 @@ export function createTuiChat(
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
   const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight, palette)
   const splitTranscript = new SplitTranscript(transcriptViewport, sidePanel, sidePanelHeight, text => palette.dim(text), () => sidePanelOpen)
+  /**
+   * Screen rows above the transcript: the banner and the view status line.
+   * Selection reports arrive as absolute rows, while the rows the transcript
+   * paints start at zero, so both the hit test and the highlight need this.
+   */
+  const transcriptTopRow = (width: number): number =>
+    header.render(width).length + viewStatus.render(width).length
+  /** The transcript with the drag highlight composited over its rows. */
+  const selectedTranscript: { invalidate(): void, render(width: number): string[] } = {
+    invalidate: () => { splitTranscript.invalidate() },
+    render: (width: number): string[] => {
+      const lines = splitTranscript.render(width)
+      if (mouseSelection === undefined) return lines
+      const rows = shiftSelection(mouseSelection, -transcriptTopRow(width))
+      return paintSelection(lines, rows, text => palette.selected(text))
+    },
+  }
   ui.addChild(header)
   ui.addChild(viewStatus)
-  ui.addChild(splitTranscript)
+  ui.addChild(selectedTranscript)
   ui.addChild(scrollIndicator)
   ui.addChild(new Spacer(1))
   todoContainer.addChild(planModeStrip)
@@ -952,6 +976,59 @@ export function createTuiChat(
   const renderStatus = (): void => {
     streaming?.invalidate()
     requestRender()
+  }
+  /** Visible transcript rows stamped with the screen row each one paints on. */
+  const transcriptScreenRows = (width: number): { row: number, text: string }[] => {
+    const top = transcriptTopRow(width)
+    return transcriptViewport.visibleRows().map((row, index) => ({ row: top + index, text: row.text }))
+  }
+
+  /** Finish the drag and put its plain transcript text on the clipboard. */
+  const finishMouseSelection = (): void => {
+    if (mouseSelection === undefined) return
+    const text = selectionText(transcriptScreenRows(runtime.terminal.columns), mouseSelection)
+    mouseSelection = undefined
+    if (text.trim() !== '') {
+      runtime.terminal.write(osc52Sequence(text))
+      appendNotice(`Copied selection (${String(text.length)} characters) via OSC 52.`)
+    }
+    requestRender()
+  }
+
+  /** Drop any active drag highlight without copying. */
+  const clearMouseSelection = (): void => {
+    if (mouseSelection === undefined) return
+    mouseSelection = undefined
+    requestRender()
+  }
+
+  /**
+   * Route one decoded mouse report through the drag-selection state machine.
+   * @param report - decoded press, drag motion or release.
+   * @returns `true` when the report belonged to a selection.
+   */
+  const handleTranscriptDrag = (report: MouseReport): boolean => {
+    const width = runtime.terminal.columns
+    const top = transcriptTopRow(width)
+    const bottom = top + transcriptViewport.geometry().rows - 1
+    const point = selectionPoint(report)
+    if (isSelectionPress(report)) {
+      if (point.row < top || point.row > bottom) return false
+      mouseSelection = { anchor: point, active: point }
+      requestRender()
+      return true
+    }
+    if (mouseSelection === undefined) return false
+    if (isSelectionMotion(report)) {
+      mouseSelection = { ...mouseSelection, active: point }
+      if (point.row < top) transcriptViewport.scrollBy(-WHEEL_LINES)
+      else if (point.row > bottom) transcriptViewport.scrollBy(WHEEL_LINES)
+      requestRender()
+      return true
+    }
+    if (!isSelectionRelease(report)) return false
+    finishMouseSelection()
+    return true
   }
 
   /** Stop the turn-phase running and fade-out timers and drop both states. */
@@ -1203,7 +1280,8 @@ export function createTuiChat(
             const label = typeof labelled.plugin === 'string' ? labelled.plugin
               : typeof labelled.kind === 'string' ? labelled.kind
                 : 'context'
-            const card = new ContextCardComponent(label, text, resolved.maxToolOutputLines, palette)
+            const summary = 'summary' in source && typeof source.summary === 'string' ? source.summary : undefined
+            const card = new ContextCardComponent(label, text, resolved.maxToolOutputLines, palette, summary)
             card.setExpanded(toolsVisibility === 'expanded')
             contextCards.add(card)
             chat.addChild(new Spacer(1))
@@ -1288,12 +1366,13 @@ export function createTuiChat(
         header.invalidate()
         updateTerminalTitle()
         break
-      case 'step/end':
+      case 'step/end': {
         if (streaming === undefined) startAssistantStep(event.data)
         streaming?.complete(event.time)
         completedStreaming = streaming
         streaming = undefined
         break
+      }
       // Every turn/end kind presents why the agent stopped: `completed` is
       // presented by the settled assistant message and its Completed timing
       // header; every other kind appends an explicit notice.
@@ -1362,6 +1441,8 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
+    // The rows a drag pointed at are about to disappear.
+    mouseSelection = undefined
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -3609,10 +3690,21 @@ export function createTuiChat(
   /** `/provider add`: declare one route in the llm-pi-ai user settings. */
   const runProvider = async (rawInput: string): Promise<CommandResult> => {
     const argument = rawInput.trim()
-    const remove = /^remove(?:\s+([\s\S]*))?$/u.exec(argument)
-    if (remove !== null) {
+    // The subcommand word is matched case-insensitively; every value after it
+    // keeps its case: credential variables and model ids are case-sensitive.
+    const [firstWord = ''] = argument.split(/\s+/u)
+    const subcommand = firstWord.toLowerCase()
+    const rest = argument.slice(firstWord.length).trim()
+    if (subcommand === 'edit') {
+      const profile = readProviderProfiles(ctx).get(rest)
+      if (rest === '') return showProviders()
+      if (profile === undefined) return { kind: 'error', text: messages().notices.providerNotEditable(rest) }
+      editProvider(rest, profile)
+      return { kind: 'success' }
+    }
+    if (subcommand === 'remove') {
       const { parseProviderRemove } = await providerAddModule()
-      const target = parseProviderRemove(remove[1] ?? '')
+      const target = parseProviderRemove(rest)
       if ('error' in target) return { kind: 'error', text: target.error }
       const settings = ctx.get('settings', false) as unknown as {
         mutate(ns: string, ops: readonly { op: 'unset', path: string[] }[]): Promise<void>
@@ -3643,14 +3735,13 @@ export function createTuiChat(
       )
       return { kind: 'success' }
     }
-    const add = /^add(?:\s+([\s\S]*))?$/u.exec(argument)
-    if (add === null) return showProviders()
-    const { parseProviderAdd, providerSettingsValue } = await providerAddModule()
-    if ((add[1] ?? '').trim() === '') {
-      openProviderWizard()
+    if (subcommand !== 'add') return showProviders()
+    if (rest === '') {
+      openProviderPicker()
       return { kind: 'success' }
     }
-    const parsed = parseProviderAdd(add[1] ?? '')
+    const { parseProviderAdd, providerSettingsValue } = await providerAddModule()
+    const parsed = parseProviderAdd(rest)
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
     const settings = ctx.get('settings', false) as unknown as {
       mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
@@ -3662,7 +3753,12 @@ export function createTuiChat(
     openConfirm(
       messages().notices.providerAddTitle(parsed.profile.name),
       JSON.stringify(value, null, 2),
-      () => { void saveProviderRoute(parsed.profile) },
+      () => {
+        void saveProviderRoute(parsed.profile).then(error => {
+          if (error !== undefined) appendNotice(error, 'error')
+          requestRender()
+        })
+      },
       () => { appendNotice(messages().notices.providerAddCancelled) },
       'add',
     )
@@ -3670,19 +3766,38 @@ export function createTuiChat(
   }
 
   /** Persist one route through the settings service; shared by the flag form and the wizard. */
-  const saveProviderRoute = async (profile: ProviderAddProfile): Promise<void> => {
+  const saveProviderRoute = async (profile: ProviderAddProfile, apiKey?: string): Promise<string | undefined> => {
     const settings = ctx.get('settings', false) as unknown as {
-      mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
+      mutate(ns: string, ops: readonly ({ op: 'set', path: string[], value: unknown } | { op: 'unset', path: string[] })[]): Promise<void>
     } | undefined
-    if (settings === undefined) {
-      appendNotice(messages().notices.providerAddNoSettings, 'error')
-      return
-    }
+    if (settings === undefined) return messages().notices.providerAddNoSettings
     try {
+      const credentials = ctx.get('credentials', false)
+      const reference = apiKey === undefined || !profile.apiKeyEnv ? undefined : credentialRef(profile.apiKeyEnv)
+      if (apiKey !== undefined && (reference === undefined || credentials === undefined)) return messages().notices.providerCredentialUnavailable
       const { providerSettingsValue } = await providerAddModule()
-      await settings.mutate('llm-pi-ai', [{
-        op: 'set', path: ['providers', profile.name], value: providerSettingsValue(profile),
-      }])
+      const value = providerSettingsValue(profile)
+      const path = ['providers', profile.name]
+      const existing = readProviderProfiles(ctx).get(profile.name)
+      if (existing === undefined) {
+        await settings.mutate('llm-pi-ai', [{ op: 'set', path, value }])
+      } else {
+        const previous: { id: string }[] = Array.isArray(existing.models) ? existing.models : []
+        const model = (value.models as readonly { id: string }[])[0]!
+        value.models = previous.some(entry => entry.id === model.id)
+          ? previous.map(entry => entry.id === model.id ? { ...entry, ...model } : entry) : [...previous, model]
+        await settings.mutate('llm-pi-ai', [
+          ...Object.entries(value).map(([field, fieldValue]) => ({ op: 'set' as const, path: [...path, field], value: fieldValue })),
+          ...!profile.apiKeyEnv && existing.apiKeyEnv ? [{ op: 'unset' as const, path: [...path, 'apiKeyEnv'] }] : [],
+        ])
+      }
+      if (apiKey !== undefined && reference !== undefined && credentials !== undefined) {
+        try {
+          await credentials.set(reference, apiKey)
+        } catch {
+          return messages().notices.providerCredentialUnavailable
+        }
+      }
       if (profile.asDefault === true) {
         const defaults = ctx.get('agentDefaultModel', false) as unknown as {
           saveSelection(selection: { provider: string, model: string }): Promise<void>
@@ -3693,44 +3808,88 @@ export function createTuiChat(
         ? messages().notices.providerAddSavedDefault(profile.name, profile.model)
         : messages().notices.providerAddSaved(profile.name))
     } catch (error: unknown) {
-      appendNotice(messages().notices.providerAddFailed(errorChain(error)), 'error')
+      const detail = errorChain(error)
+      return messages().notices.providerAddFailed(apiKey === undefined ? detail : detail.replaceAll(apiKey, '[redacted]'))
     }
     requestRender()
   }
 
-  /** `/provider add` with no flags: the same route as a keyboard form. */
-  const openProviderWizard = (): void => {
+  /** `/provider add` with no flags: pick a known gateway, or start blank. */
+  const openProviderPicker = (): void => {
+    const overlay = overlayManager.open({
+      create: () => new ProviderPresetPicker({
+        palette,
+        strings: messages().notices.providerPicker,
+        presets: PROVIDER_PRESETS,
+        choose: (preset: ProviderPreset) => {
+          void overlay.close()
+          openProviderWizard({ name: preset.id, baseUrl: preset.baseUrl, api: preset.api, apiKeyEnv: preset.apiKeyEnv })
+        },
+        chooseCustom: () => {
+          void overlay.close()
+          openProviderWizard()
+        },
+        cancel: () => {
+          void overlay.close()
+          appendNotice(messages().notices.providerAddCancelled)
+        },
+      }),
+      options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 22, margin: 1 },
+    })
+    requestRender()
+  }
+
+  /** Open the route form on one stored profile, prefilled and in editing mode. */
+  const editProvider = (name: string, profile: Record<string, unknown>): void => {
+    const models: { id?: string, contextWindow?: number }[] = Array.isArray(profile.models) ? profile.models : []
+    const current = agent.model.current()
+    const model = (current?.provider === name ? models.find(entry => entry.id === current.model) : undefined) ?? models[0]
+    openProviderWizard({
+      name,
+      baseUrl: typeof profile.baseURL === 'string' ? profile.baseURL : '',
+      api: typeof profile.api === 'string' ? profile.api : undefined,
+      apiKeyEnv: typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : '',
+      model: model?.id,
+      context: model?.contextWindow,
+    }, true)
+  }
+
+  const openProviderWizard = (initial?: Partial<ProviderDraft>, editing = false): void => {
     const overlay = overlayManager.open({
       create: () => new ProviderWizard({
         palette,
-        strings: messages().notices.providerWizard,
+        strings: editing ? { ...messages().notices.providerWizard, title: messages().notices.providerEditTitle(initial?.name ?? '') }
+          : messages().notices.providerWizard,
+        initial,
+        editing,
         envPresent: variable => (process.env[variable] ?? '') !== '',
-        render: () => { requestRender() },
-        probe: async (baseUrl, apiKeyEnv) => {
-          const key = apiKeyEnv === '' ? '' : process.env[apiKeyEnv] ?? ''
-          const response = await fetch(`${baseUrl.replace(/\/+$/u, '')}/models`, {
-            headers: key === '' ? {} : { authorization: `Bearer ${key}` },
-            signal: AbortSignal.timeout(15_000),
-          })
-          if (!response.ok) return { error: `HTTP ${String(response.status)}` }
-          const body = await response.json() as { data?: { id?: unknown }[] }
-          return {
-            models: (body.data ?? [])
-              .map(entry => (typeof entry.id === 'string' ? entry.id : ''))
-              .filter(id => id !== ''),
-          }
+        hasStoredKey: async variable => (await ctx.get('credentials', false)?.describe(credentialRef(variable)))?.configured === true,
+        render: requestRender,
+        probe: async (baseURL, apiKeyEnv, api, enteredKey) => {
+          const apiKey = enteredKey ?? (apiKeyEnv === '' ? undefined : await resolveRouteKey(ctx, apiKeyEnv))
+          const models = await ctx.llm.discoverModels('llm-pi-ai', { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
+          return { models: models.map(model => model.id) }
         },
-        submit: (draft) => {
-          void overlay.close()
-          void saveProviderRoute({
-            name: draft.name,
-            baseURL: draft.baseUrl,
-            api: draft.api,
-            apiKeyEnv: draft.apiKeyEnv,
-            model: draft.model,
+        submit: async (draft, apiKey) => {
+          let model = draft.model
+          if (model === '') {
+            try {
+              const models = await ctx.llm.discoverModels('llm-pi-ai', {
+                baseURL: draft.baseUrl, api: draft.api, apiKey,
+              }, AbortSignal.timeout(5_000))
+              model = models[0]?.id ?? ''
+            } catch {
+              // Do not show errors from a request carrying a new secret.
+            }
+            if (model === '') return messages().notices.providerDiscoveryEmpty
+          }
+          const error = await saveProviderRoute({
+            name: draft.name, baseURL: draft.baseUrl, api: draft.api, apiKeyEnv: draft.apiKeyEnv, model,
             ...draft.context === undefined ? {} : { contextWindow: draft.context },
             asDefault: draft.asDefault,
-          })
+          }, apiKey)
+          if (error === undefined) void overlay.close()
+          return error
         },
         cancel: () => {
           void overlay.close()
@@ -3811,11 +3970,32 @@ export function createTuiChat(
   const showProviders = (): CommandResult => {
     const providers = ctx.llm.listProviders()
     const current = agent.model.current()
-    const rows: PanelRow[] = providers.length === 0
-      ? [{ text: 'No providers are registered in this profile.', tone: 'dim', selectable: false }]
-      : providerRows(providers, current?.provider)
-    rows.push({ text: 'Add a route with /provider add (opens a form); pick one with /model.', tone: 'dim', selectable: false })
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(providers.length)}`, rows, { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 })
+    const profiles = readProviderProfiles(ctx)
+    const names = providers.map(provider => provider.id)
+    const rows: PanelRow[] = [{ text: messages().notices.providerPicker.title, tone: 'accent' }]
+    for (const [index, row] of providerRows(providers, current?.provider).entries()) {
+      rows.push({ ...row, selectable: profiles.has(names[index]!) })
+    }
+    for (const name of profiles.keys()) {
+      if (names.includes(name)) continue
+      names.push(name)
+      rows.push({ text: name })
+    }
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(names.length)}`, rows,
+      { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 }, {
+        actionLabel: messages().notices.providerOpenAction,
+        initialIndex: current !== undefined && profiles.has(current.provider) ? names.indexOf(current.provider) + 1 : 0,
+        activate: controller => {
+          controller.close()
+          if (controller.index === 0) {
+            openProviderPicker()
+            return
+          }
+          const name = names[controller.index - 1]
+          const profile = name === undefined ? undefined : profiles.get(name)
+          if (name !== undefined && profile !== undefined) editProvider(name, profile)
+        },
+      })
     return { kind: 'success' }
   }
 
@@ -4674,8 +4854,8 @@ export function createTuiChat(
     })
     register({
       name: 'provider',
-      description: 'List registered LLM providers, or add/remove a route in the user settings',
-      input: { hint: '[add <name> --base-url <url> --model <id> ...|remove <name>]' },
+      description: 'Manage model providers in the graphical list',
+      input: { hint: '[add|remove]' },
       handler: ({ rawInput }) => runProvider(rawInput),
     })
     register({
@@ -4981,7 +5161,7 @@ export function createTuiChat(
     }
   }
 
-  const dispatchMessage = (content: ContentBlock[], attachedContext?: UserMessage): void => {
+  const dispatchMessage = (content: ContentBlock[], attachedContext?: UserMessage, source: MessageSource = { kind: 'user' }): void => {
     if (disposed) {
       appendNotice(`Agent "${agent.id}" is disposed.`, 'error')
       return
@@ -4992,7 +5172,7 @@ export function createTuiChat(
       if (attachedContext !== undefined) {
         agent.inject(attachedContext)
       }
-      const message = createUserMessage({ content, source: { kind: 'user' } })
+      const message = createUserMessage({ content, source })
       // Tracked before steering: an idle driver claims the next-step message
       // synchronously, so its `agent/inbox/claimed` can run before steer returns.
       pendingSteering.add(message.id)
@@ -5006,14 +5186,14 @@ export function createTuiChat(
       return
     }
     if (attachedContext === undefined) {
-      agent.followup(createUserMessage({ content, source: { kind: 'user' } }))
+      agent.followup(createUserMessage({ content, source }))
       return
     }
     // Idle: the snapshot rides the prompt's admission transaction so a
     // blocking hook discards both together.
     let cleanedUp = false
     let discarded = false
-    const message: UserMessage = createUserMessage({ content, source: { kind: 'user' } })
+    const message: UserMessage = createUserMessage({ content, source })
     const cleanup = (): void => {
       // Every completion path detaches both listeners. Keep this
       // idempotent so later cleanup paths cannot double-release them.
@@ -5054,8 +5234,8 @@ export function createTuiChat(
   }
 
   /** Deliver a user turn to the agent: steer while running, send while idle, or report a disposed agent. */
-  const deliver = (payload: string): void => {
-    dispatchMessage([{ type: 'text', text: payload }])
+  const deliver = (payload: string, source?: MessageSource): void => {
+    dispatchMessage([{ type: 'text', text: payload }], undefined, source)
   }
 
   /** Load a manually invoked skill and deliver its rendered body as a user turn, reporting lookup outcomes as notices. */
@@ -5313,7 +5493,13 @@ export function createTuiChat(
       }
       return { consume: true }
     }
+    const mouse = parseMouseReport(data)
+    if (mouse !== undefined && screen.isActive() && !overlayManager.hasActiveOverlay()
+      && questionContainer.children.length === 0 && handleTranscriptDrag(mouse)) {
+      return { consume: true }
+    }
     if (isMouseReport(data)) return { consume: true }
+    if (mouseSelection !== undefined) clearMouseSelection()
     if (overlayManager.hasActiveOverlay()) return undefined
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()

@@ -6,6 +6,7 @@
  */
 
 import { truncateToWidth, type Component } from '@earendil-works/pi-tui'
+import { skipAnsiSequence, stripAnsi } from './text.ts'
 import type { Palette } from './theme.ts'
 
 /** Scrolling state shared with the key/command handlers. */
@@ -28,13 +29,9 @@ export function createTranscriptScrollState(): TranscriptScrollState {
  * budgets, padding short content at the bottom so the pinned UI below it does
  * not drift upward.
  */
-const ANSI_SEQUENCE = /\x1b\[[0-9;]*[A-Za-z]/gu
-const OSC_SEQUENCE = /\x1b\][^\u0007]*(?:\u0007|\x1b\\)/gu
-const ANSI_TOKEN = /^\x1b(?:\[[0-9;]*[A-Za-z]|\][^\u0007]*(?:\u0007|\x1b\\))/u
-
 /** Strip styling and collapse whitespace for line-level search. */
 function plainLine(line: string): string {
-  return line.replace(ANSI_SEQUENCE, '').replace(OSC_SEQUENCE, '').replace(/\s+/gu, ' ').trim()
+  return stripAnsi(line).replace(/\s+/gu, ' ').trim()
 }
 
 /**
@@ -63,8 +60,7 @@ export function underlineTextInStyledLine(
   const rawIndex: number[] = []
   for (let index = 0; index < line.length;) {
     if (line[index] === '\x1b') {
-      const token = ANSI_TOKEN.exec(line.slice(index))
-      index += token === null ? 1 : token[0].length
+      index = skipAnsiSequence(line, index)
       continue
     }
     rawIndex.push(index)
@@ -178,6 +174,22 @@ export class TranscriptViewport implements Component {
     return Math.max(0, maxStart - this.state.offsetFromTop)
   }
 
+  /** Absolute source row indices currently visible, and the rendered plain rows. */
+  visibleRows(): readonly { index: number, text: string }[] {
+    const lines = this.source.render(this.lastWidth)
+    const rows: { index: number, text: string }[] = []
+    const end = Math.min(lines.length, this.lastStart + this.lastBudget)
+    for (let index = this.lastStart; index < end; index += 1) {
+      rows.push({ index, text: lines[index] ?? '' })
+    }
+    return rows
+  }
+
+  /** Absolute first visible row and last rendered width, for mouse cell mapping. */
+  geometry(): { start: number, width: number, rows: number } {
+    return { start: this.lastStart, width: this.lastWidth, rows: this.lastBudget }
+  }
+
   /**
    * Move the window by a signed line count.
    * @param lines - negative scrolls toward older output, positive toward the bottom.
@@ -222,7 +234,7 @@ export class TranscriptViewport implements Component {
     const starts: number[] = []
     let joined = ''
     for (const line of lines) {
-      const plain = line.replace(ANSI_SEQUENCE, '').replace(OSC_SEQUENCE, '').replace(/\s+/gu, ' ').trim()
+      const plain = plainLine(line)
       starts.push(joined.length)
       joined += `${plain} `
     }

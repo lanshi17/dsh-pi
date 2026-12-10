@@ -361,6 +361,11 @@ class StepTimingComponent extends Container {
     this.rebuild()
   }
 
+  /** Whether the completion time is pinned, so the footer shows the step's end. */
+  isComplete(): boolean {
+    return this.completionTime !== undefined
+  }
+
   override invalidate(): void {
     this.rebuild()
     super.invalidate()
@@ -382,7 +387,13 @@ interface StreamingBlock {
   text: string
 }
 
-/** A live assistant step: streamed reasoning/text blocks until the message settles. */
+/**
+ * The one row a streaming step shows before its message settles. Model text is
+ * transcript content only once it is complete, so the live body stays a marker.
+ */
+const LIVE_STEP_ROW = '… waiting'
+
+/** A live assistant step: one timing row while it streams, full text after the message settles. */
 export class StreamingAssistantComponent extends Container {
   private readonly blocks = new Map<number, StreamingBlock>()
   private settledContent: readonly ContentBlock[] | undefined
@@ -433,6 +444,7 @@ export class StreamingAssistantComponent extends Container {
    */
   complete(time: number): void {
     this.timing.complete(time)
+    this.rebuild()
   }
 
   override invalidate(): void {
@@ -491,19 +503,19 @@ export class StreamingAssistantComponent extends Container {
       || (this.showReasoning && textBlocks(content, 'reasoning').trim() !== '')
   }
 
-  /** The settled content when available, otherwise the streamed blocks in model order. */
+  /** The settled content; live chunks are intentionally not transcript content. */
   private presentedContent(): readonly ContentBlock[] {
-    return this.settledContent ?? [...this.blocks.entries()]
-      .sort(([left], [right]) => left - right)
-      .flatMap<ContentBlock>(([, block]) => {
-        if (block.type === 'text') return [{ type: 'text', text: block.text }]
-        if (block.type === 'reasoning') return [{ type: 'reasoning', text: block.text }]
-        return []
-      })
+    return this.settledContent ?? []
   }
 
   private rebuild(): void {
     this.clear()
+    if (this.settledContent === undefined) {
+      if (!this.foldedContinuation || this.timing.isComplete()) {
+        this.addChild(new Text(this.palette.dim(LIVE_STEP_ROW), 0, 0))
+      }
+      return
+    }
     const children = assistantMessageChildren(
       this.presentedContent(),
       this.showReasoning,
@@ -528,7 +540,7 @@ interface CardBody {
 }
 
 /**
- * Ctrl+O card-visibility cycle: `hidden` drops tool cards from the transcript,
+ * Ctrl+O card-visibility cycle: `hidden` keeps one status row per call,
  * `collapsed` previews the first body lines, `expanded` shows everything.
  */
 export type ToolCardVisibility = 'hidden' | 'collapsed' | 'expanded'
@@ -743,9 +755,17 @@ export class ToolCardComponent extends CachedCardComponent {
   }
 
   protected renderLines(width: number): string[] {
-    // Hidden renders nothing — not even the leading gap — so the transcript
-    // keeps only the conversation, the way Codex hides tool calls.
-    if (this.visibility === 'hidden') return []
+    // Hidden is the compact execution log: one status row per call, no output.
+    if (this.visibility === 'hidden') {
+      const isError = this.result?.isError ?? false
+      const statusColor = this.result === undefined
+        ? this.palette.warning
+        : isError ? this.palette.error : this.palette.success
+      const desc = this.headerDescription()
+      const glyph = this.result === undefined ? '○' : '●'
+      const headerText = `${glyph} Tool / ${displayText(this.name)}${desc === undefined ? '' : ` / ${displayInlineText(desc)}`}`
+      return [statusColor(truncateToWidth(headerText, Math.max(1, width - 2), ''))]
+    }
     const isError = this.result?.isError ?? false
     // A ring marker: hollow while the call is pending, filled once it settles;
     // the header color (warning/success/error) tells pending from ok from error.
@@ -1002,6 +1022,7 @@ export class ContextCardComponent extends CachedCardComponent {
     private readonly text: string,
     private readonly maxOutputLines: number,
     private readonly palette: Palette,
+    private readonly summary?: string,
   ) {
     super()
   }
@@ -1016,11 +1037,11 @@ export class ContextCardComponent extends CachedCardComponent {
   }
 
   protected renderLines(width: number): string[] {
-    const header = this.palette.dim(`Context · ${displayText(this.label)}`)
+    const header = this.palette.dim(`Context · ${displayText(this.label)}${this.summary === undefined ? '' : ` · ${displayText(this.summary)}`}`)
     // Emptiness is decided on the stripped text: styling a blank body would yield
     // one escape-only row, which reads as a stray blank line under the header.
     const stripped = stripReminderFrame(this.text)
-    if (stripped === '') return [header]
+    if (stripped === '' || this.summary !== undefined) return [header]
     const body = stripped.split('\n')
       .map(line => line === '' ? line : this.palette.dim(displayText(line)))
     const visibleBody = this.expanded

@@ -32,9 +32,24 @@ function canBoot(): boolean {
 }
 
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly toolFile?: string, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[] } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly toolFile?: string, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
+  let modelLists = 0
   const server = createServer((request, response) => {
+    if (options.listModels === true && request.method === 'GET' && request.url === '/v1/models') {
+      if (!['Bearer test-key', 'Bearer rotated-key'].includes(String(request.headers.authorization))) {
+        response.writeHead(401).end()
+        return
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      const id = modelLists++ === 0 ? 'fixture-listed-model' : 'fixture-new-model'
+      response.end(JSON.stringify({ data: [{ id }] }))
+      return
+    }
+    if (options.listModels === true && request.method === 'POST' && request.headers.authorization !== 'Bearer rotated-key') {
+      response.writeHead(401).end()
+      return
+    }
     if (request.method !== 'POST' || !(request.url ?? '').includes('chat/completions')) {
       response.writeHead(404, { 'content-type': 'application/json' })
       response.end('{}')
@@ -43,6 +58,10 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
     let body = ''
     request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
     request.on('end', () => {
+      if (options.listModels === true && JSON.parse(body).model !== 'fixture-new-model') {
+        response.writeHead(400).end()
+        return
+      }
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
       const chunk = (delta: Record<string, unknown>, finish: string | null = null): string => `data: ${JSON.stringify({
         id: 'fake-1',
@@ -349,8 +368,11 @@ test('the real app renders a tool card and the follow-up answer', { skip: !canBo
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
-      await app.waitFor(text => text.includes('PTY TOOL LINE'))
+      await app.waitFor(text => text.includes('● Tool / read'))
       await app.waitFor(text => text.includes('TOOL DONE'))
+      const beforeDrag = app.output().length
+      app.write('\x1b[<0;8;8M\x1b[<32;18;8M\x1b[<32;28;9M\x1b[<3;28;9m')
+      await app.waitFor(text => stripAnsi(text.slice(beforeDrag)).includes('Copied selection'))
       await sendCommand(app, '/tools list')
       await app.waitFor(text => /⬢ Tools · \d+/u.test(stripAnsi(text)))
       app.write('\u001B')
@@ -472,6 +494,11 @@ test('the real app opens a local file in the external editor and restores the UI
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
+    mkdirSync(join(home, 'ws', '.git'), { recursive: true })
+    mkdirSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill'), { recursive: true })
+    writeFileSync(join(home, 'ws', '.dsh', 'skills', 'proof-skill', 'SKILL.md'), [
+      '---', 'name: proof-skill', 'description: proof skill', '---', '', 'PROOF SKILL BODY', '',
+    ].join('\n'))
     mkdirSync(join(home, 'ws', '.dsh-pi'), { recursive: true })
     writeFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'seed\n', 'utf8')
     const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh`, VISUAL: undefined })
@@ -492,6 +519,13 @@ test('the real app opens a local file in the external editor and restores the UI
       assert.equal(readFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'utf8'), 'seed\nedited')
       app.write('hello\r')
       await app.waitFor(text => text.includes('FAKE REPLY 42'))
+      const beforeSkill = app.output().length
+      app.write('/skill:proof-skill do it\r')
+      await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+      const skillTranscript = stripAnsi(app.output().slice(beforeSkill))
+      assert.match(skillTranscript, /Context · skill-invocation · Skill "proof-skill" invoked: do it/u)
+      assert.doesNotMatch(skillTranscript, /PROOF SKILL BODY/u)
+      assert.doesNotMatch(skillTranscript, /<skill name=/u)
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const exit = app.waitExit()
       app.write('/q\r')
@@ -539,6 +573,79 @@ test('provider add writes the route into the profile patch', { skip: !canBoot() 
   } finally {
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('provider search prefills an editable route and saves the selected discovered model', { skip: !canBoot() }, async (t) => {
+  const provider = await startFakeProvider({ listModels: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  const app = startApp(home, undefined, { TOKENSPLUS_API_KEY: undefined })
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
+    app.write('token\r')
+    await app.waitFor(text => {
+      const rendered = stripAnsi(text)
+      return rendered.includes('Add a model provider') && rendered.includes('https://api.tokenplus.cn/v1')
+        && rendered.includes('TOKENSPLUS_API_KEY')
+    })
+
+    // From Model, move back to Base URL and direct discovery at the test server.
+    const base = `http://127.0.0.1:${String(provider.port)}/v1`
+    app.write(`\x1b[Z\x1b[Z\x1b[Z\x15${base}\x0b`)
+    await app.waitFor(text => stripAnsi(text).includes('Enter accepts'))
+    app.write('wrong-key\r\t\t\t\t\t\r')
+    await app.waitFor(text => stripAnsi(text).includes('No models discovered'))
+    const beforeRetry = app.output().length
+    app.write('\x0b')
+    await app.waitFor(text => stripAnsi(text.slice(beforeRetry)).includes('Enter accepts'))
+    app.write('\x15test-key\r\r')
+    await app.waitFor(text => stripAnsi(text).includes('Provider "tokensplus" saved'))
+    const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const route = patch.slice(patch.indexOf('tokensplus:'))
+    assert.ok(route.includes(base))
+    assert.match(route, /api: openai-responses/u)
+    assert.match(route, /apiKeyEnv: TOKENSPLUS_API_KEY/u)
+    assert.match(route, /id: fixture-listed-model/u)
+    assert.doesNotMatch(route, /test-key/u)
+    assert.doesNotMatch(stripAnsi(app.output()), /test-key/u)
+    // Shape the saved route like a real user profile: extra retry policy and several models.
+    const seeded = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    writeFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), seeded.replace('id: fixture-listed-model', 'id: fixture-listed-model\n        retryPolicy:\n          mode: normal\n          maxRetries: 5'))
+    await sendCommand(app, '/model tokensplus/fixture-new-model')
+    await app.waitFor(text => stripAnsi(text).includes('Model selected: tokensplus/fixture-new-model.'))
+    const beforePanel = app.output().length
+    await sendCommand(app, '/provider')
+    await app.waitFor(text => /❯\s+● tokensplus/u.test(stripAnsi(text.slice(beforePanel))))
+    app.write('\r')
+    await app.waitFor(text => stripAnsi(text).includes('Edit provider "tokensplus"'))
+    const beforeKey = app.output().length
+    app.write('\x0b')
+    await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Enter accepts'))
+    const beforeSave = app.output().length
+    // Switch to Chat Completions for the fixture and keep the existing model selection.
+    app.write('rotated-key\r\t \t\t\t\t\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforeSave)).includes('Provider "tokensplus" saved'))
+    const edited = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    assert.match(edited.slice(edited.indexOf('tokensplus:')), /api: openai-completions/u)
+    assert.match(edited, /id: fixture-listed-model/u)
+    assert.match(edited, /id: fixture-new-model/u)
+    assert.match(edited.slice(edited.indexOf('tokensplus:')), /retryPolicy:/u)
+    assert.doesNotMatch(edited + stripAnsi(app.output()), /rotated-key|wrong-key/u)
+    app.write('hello after key rotation\r')
+    await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
 
@@ -1172,6 +1279,9 @@ test('the real app opens the details selector and cycles a mode', { skip: !canBo
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/details\r')
       await app.waitFor(text => text.includes('Tool cards'), 20_000)
+      // The transcript starts on the hidden phase, so Tab walks to collapsed.
+      app.write('\t')
+      await app.waitFor(text => text.includes('collapsed'))
       app.write('\t')
       await app.waitFor(text => text.includes('expanded'))
       app.write('\u001B')

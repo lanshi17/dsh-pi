@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Key, matchesKey } from '@earendil-works/pi-tui'
+import { Key } from '@earendil-works/pi-tui'
 import {
   normalizeBaseUrl,
+  ProviderPresetPicker,
   ProviderWizard,
   PROVIDER_PROTOCOLS,
   suggestCredentialVariable,
   type ProviderDraft,
   type ProviderWizardStrings,
 } from '../src/terminal/components/provider-wizard.ts'
+import { PROVIDER_PRESETS, searchProviderPresets } from '../src/terminal/chat/provider-presets.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 
 const strings: ProviderWizardStrings = {
@@ -19,6 +21,8 @@ const strings: ProviderWizardStrings = {
   },
   navHint: 'Tab moves', probeHint: 'Ctrl+T fetches', envPresent: '· set', envMissing: variable => `· missing ${variable}`,
   probing: 'fetching', probeOk: count => `ok ${String(count)}`, probeFailed: message => `failed ${message}`,
+  saving: 'saving', saveFailed: 'save failed',
+  secret: { label: 'API key', dialogHint: 'Enter accepts · Esc clears', openHint: 'Ctrl+K API key' },
   probeNoKey: variable => `no key ${variable}`,
   errors: {
     name: 'bad name', baseUrl: 'bad url', apiKeyEnv: 'bad env', model: 'bad model', context: 'bad context',
@@ -40,8 +44,11 @@ const SEQUENCES: Record<string, string> = {
 /** Drive one wizard with a scripted key sequence and a stubbed gateway. */
 function harness(options: {
   readonly env?: Record<string, string>
+  readonly storedKey?: boolean
   readonly models?: readonly string[]
   readonly failProbe?: string
+  readonly initial?: Partial<ProviderDraft>
+  readonly editing?: boolean
 } = {}): {
   readonly wizard: ProviderWizard
   readonly submitted: ProviderDraft[]
@@ -58,6 +65,7 @@ function harness(options: {
     palette: createPalette(false, 'dark', 'violet'),
     strings,
     envPresent: variable => (options.env ?? {})[variable] !== undefined,
+    hasStoredKey: async () => options.storedKey === true,
     probe: async (baseUrl, apiKeyEnv) => {
       probeCalls.push({ baseUrl, apiKeyEnv })
       if (options.failProbe !== undefined) return { error: options.failProbe }
@@ -65,6 +73,8 @@ function harness(options: {
     },
     render: () => {},
     submit: draft => { submitted.push(draft) },
+    initial: options.initial,
+    editing: options.editing,
     cancel: () => { cancelled.push(1) },
   })
   return {
@@ -212,4 +222,129 @@ test('every row is reachable and the footer advertises the shortcuts', () => {
   }
   assert.equal(seen.size, labels.length, `visited ${String(seen.size)} distinct rows`)
   assert.match(h.text(), /Ctrl\+T fetches/u)
+})
+
+test('the preset catalog searches id, label, credential variable and keywords', () => {
+  assert.ok(searchProviderPresets('token').some(preset => preset.id === 'tokensplus'))
+  assert.ok(searchProviderPresets('TOKENSPLUS_API_KEY').some(preset => preset.id === 'tokensplus'))
+  assert.deepEqual(searchProviderPresets('API.TOKENPLUS.CN').map(preset => preset.id), ['tokensplus'])
+  assert.ok(searchProviderPresets('聚合').some(preset => preset.id === 'tokensplus'))
+  assert.ok(searchProviderPresets('claude').some(preset => preset.id === 'anthropic'))
+  assert.deepEqual(searchProviderPresets('no-such-gateway'), [])
+  assert.equal(searchProviderPresets('').length, PROVIDER_PRESETS.length)
+})
+
+test('typing a provider search makes Enter select the first match', () => {
+  const chosen: string[] = []
+  let custom = 0
+  let cancelled = 0
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: {
+      title: 'Add a model provider', custom: '＋ Custom route…', customHint: 'blank form',
+      noMatch: 'no preset matches', footer: 'type to search',
+    },
+    presets: PROVIDER_PRESETS,
+    choose: preset => { chosen.push(preset.id) },
+    chooseCustom: () => { custom += 1 },
+    cancel: () => { cancelled += 1 },
+  })
+  const frame = (): string => picker.render(76).join('\n')
+  assert.match(frame(), /Custom route/u)
+  for (const char of 'token') picker.handleInput(char)
+  assert.match(frame(), /TokenPlus/u)
+  assert.doesNotMatch(frame(), /Anthropic/u)
+  picker.handleInput('\r')
+  assert.deepEqual(chosen, ['tokensplus'])
+  // Escape clears the filter first, then cancels.
+  picker.handleInput('\x1b')
+  assert.equal(cancelled, 0)
+  picker.handleInput('\x1b')
+  assert.equal(cancelled, 1)
+  assert.equal(custom, 0)
+})
+
+test('the picker offers the custom route when nothing matches', () => {
+  let custom = 0
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: {
+      title: 'Add a model provider', custom: '＋ Custom route…', customHint: 'blank form',
+      noMatch: 'no preset matches', footer: 'type to search',
+    },
+    presets: PROVIDER_PRESETS,
+    choose: () => {},
+    chooseCustom: () => { custom += 1 },
+    cancel: () => {},
+  })
+  for (const char of 'zzz') picker.handleInput(char)
+  assert.match(picker.render(76).join('\n'), /no preset matches/u)
+  picker.handleInput('\r')
+  assert.equal(custom, 1, 'Enter on the custom row starts a blank form')
+})
+
+test('a chosen preset prefills the form', () => {
+  const submitted: ProviderDraft[] = []
+  const preset = PROVIDER_PRESETS.find(entry => entry.id === 'tokensplus')
+  assert.ok(preset !== undefined)
+  const wizard = new ProviderWizard({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings,
+    envPresent: () => false,
+    hasStoredKey: async () => false,
+    probe: async () => ({ models: [] }),
+    render: () => {},
+    submit: draft => { submitted.push(draft) },
+    cancel: () => {},
+    initial: { name: preset.id, baseUrl: preset.baseUrl, api: preset.api, apiKeyEnv: preset.apiKeyEnv },
+  })
+  const frame = wizard.render(76).join('\n')
+  assert.match(frame, /tokensplus/u)
+  assert.match(frame, /https:\/\/api\.tokenplus\.cn\/v1/u)
+  assert.match(frame, /TOKENSPLUS_API_KEY/u)
+  // Model is the only missing field; fill it and submit.
+  for (const char of 'teleai/xing4.1-preview:free') wizard.handleInput(char)
+  wizard.handleInput('\r')
+  wizard.handleInput('\r')
+  wizard.handleInput('\r')
+  assert.equal(submitted[0]?.name, 'tokensplus')
+  assert.equal(submitted[0]?.api, 'openai-responses')
+  assert.equal(submitted[0]?.apiKeyEnv, 'TOKENSPLUS_API_KEY')
+  assert.equal(submitted[0]?.baseUrl, 'https://api.tokenplus.cn/v1')
+  assert.equal(submitted[0]?.model, 'teleai/xing4.1-preview:free')
+})
+
+test('editing starts on Base URL, locks the name, and submits the existing route', () => {
+  const submitted: ProviderDraft[] = []
+  const wizard = new ProviderWizard({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings,
+    envPresent: () => true,
+    hasStoredKey: async () => false,
+    probe: async () => ({ models: [] }),
+    render: () => {},
+    submit: draft => { submitted.push(draft) },
+    cancel: () => {},
+    initial: {
+      name: 'commandcode',
+      baseUrl: 'https://api.commandcode.ai/provider/v1',
+      api: 'openai-responses',
+      apiKeyEnv: 'COMMANDCODE_API_KEY',
+      model: 'deepseek/deepseek-v4.1-flash',
+      context: 1000000,
+    },
+    editing: true,
+  })
+  const frame = wizard.render(76).join('\n')
+  assert.match(frame, /commandcode/u)
+  assert.match(frame, /❯\s+Base URL/u, 'editing starts on the first editable field')
+  wizard.handleInput('x')
+  assert.match(wizard.render(76).join('\n'), /provider\/v1x/u)
+  assert.doesNotMatch(wizard.render(76).join('\n'), /xcommandcode/u, 'the locked provider name cannot be edited')
+  wizard.handleInput('\x7f')
+  for (let index = 0; index < 5; index += 1) wizard.handleInput('\t')
+  wizard.handleInput('\r')
+  assert.equal(submitted[0]?.name, 'commandcode')
+  assert.equal(submitted[0]?.model, 'deepseek/deepseek-v4.1-flash')
+  assert.equal(submitted[0]?.context, 1000000)
 })
