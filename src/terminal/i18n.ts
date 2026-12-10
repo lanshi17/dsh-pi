@@ -170,6 +170,34 @@ export interface Messages {
     readonly statsViewStopped: string
     readonly statsViewNotRunning: string
     readonly statsViewAlready: (url: string) => string
+    /** `/provider add` wizard: labels, hints and validation. */
+    readonly providerWizard: {
+      readonly title: string
+      readonly labels: {
+        readonly name: string
+        readonly baseUrl: string
+        readonly api: string
+        readonly apiKeyEnv: string
+        readonly model: string
+        readonly context: string
+        readonly asDefault: string
+      }
+      readonly navHint: string
+      readonly probeHint: string
+      readonly envPresent: string
+      readonly envMissing: (variable: string) => string
+      readonly probing: string
+      readonly probeOk: (count: number) => string
+      readonly probeFailed: (message: string) => string
+      readonly probeNoKey: (variable: string) => string
+      readonly errors: {
+        readonly name: string
+        readonly baseUrl: string
+        readonly apiKeyEnv: string
+        readonly model: string
+        readonly context: string
+      }
+    }
     readonly providerAddTitle: (name: string) => string
     readonly providerAddSaved: (name: string) => string
     readonly providerAddSavedDefault: (name: string, model: string) => string
@@ -425,6 +453,28 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewStopped: 'Stats dashboard stopped.',
       statsViewNotRunning: 'No stats dashboard is running.',
       statsViewAlready: url => `Stats dashboard already running: ${url}`,
+      providerWizard: {
+        title: 'Add a model provider',
+        labels: {
+          name: 'Name', baseUrl: 'Base URL', api: 'Protocol', apiKeyEnv: 'API key env',
+          model: 'Model', context: 'Context window', asDefault: 'Default route',
+        },
+        navHint: 'Tab/Shift+Tab move · Enter advances · Esc cancels',
+        probeHint: 'Ctrl+T fetches the model list',
+        envPresent: '· set in this shell',
+        envMissing: variable => `· not set: export ${variable}=…`,
+        probing: 'fetching models…',
+        probeOk: count => `✓ ${String(count)} models found; pick one below`,
+        probeFailed: message => `✗ could not fetch models: ${message}`,
+        probeNoKey: variable => `✗ set ${variable} in your shell before fetching models`,
+        errors: {
+          name: 'Name must be lower-case letters, digits and dashes.',
+          baseUrl: 'Base URL must start with http:// or https://.',
+          apiKeyEnv: 'The key env must be upper-case letters, digits and underscores.',
+          model: 'Pick or type a model id.',
+          context: 'Context window must be a positive integer.',
+        },
+      },
       providerAddTitle: name => `Add provider "${name}"?`,
       providerAddSaved: name => `Provider "${name}" saved; the next request can use it.`,
       providerAddSavedDefault: (name, model) => `Provider "${name}" saved and set as the default (${name}/${model}).`,
@@ -724,6 +774,28 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewStopped: '统计面板已停止。',
       statsViewNotRunning: '没有运行中的统计面板。',
       statsViewAlready: url => `统计面板已在运行：${url}`,
+      providerWizard: {
+        title: '添加模型供应商',
+        labels: {
+          name: '名称', baseUrl: '接口地址', api: '协议', apiKeyEnv: '密钥变量',
+          model: '模型', context: '上下文窗口', asDefault: '设为默认',
+        },
+        navHint: 'Tab/Shift+Tab 切换 · Enter 前进 · Esc 取消',
+        probeHint: 'Ctrl+T 获取模型列表',
+        envPresent: '· 当前 shell 已设置',
+        envMissing: variable => `· 未设置：export ${variable}=…`,
+        probing: '正在获取模型…',
+        probeOk: count => `✓ 找到 ${String(count)} 个模型，可在下方选择`,
+        probeFailed: message => `✗ 获取模型失败：${message}`,
+        probeNoKey: variable => `✗ 请先在 shell 中设置 ${variable} 再获取模型`,
+        errors: {
+          name: '名称只能包含小写字母、数字和短横线。',
+          baseUrl: '接口地址必须以 http:// 或 https:// 开头。',
+          apiKeyEnv: '密钥变量只能包含大写字母、数字和下划线。',
+          model: '请选择或输入模型 ID。',
+          context: '上下文窗口必须是正整数。',
+        },
+      },
       providerAddTitle: name => `添加 provider "${name}"？`,
       providerAddSaved: name => `Provider "${name}" 已保存；下一次请求即可使用。`,
       providerAddSavedDefault: (name, model) => `Provider "${name}" 已保存，并设为默认（${name}/${model}）。`,

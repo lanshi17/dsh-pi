@@ -2,6 +2,19 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.15.1] — 2026-12-10
+
+### Added
+
+- `/provider add` with no arguments opens a keyboard form instead of demanding
+  seven flags: name, base URL, protocol, credential variable, model, context
+  window and default toggle, driven by `Tab`/`Shift+Tab`/`Enter`/`Esc`.
+  `Ctrl+T` fetches the gateway's model list over the declared credential and
+  turns the model row into a picker; a pasted `…/v1/responses` endpoint
+  collapses to its base URL; the credential variable is derived from the route
+  name and reports whether it is present in the shell. The flag form stays for
+  scripts, and both paths write the same `llm-pi-ai` settings entry.
+
 ## [0.15.0] — 2026-12-09
 
 The self-hosted terminal release. `dsh-pi` is now its own product end to end:

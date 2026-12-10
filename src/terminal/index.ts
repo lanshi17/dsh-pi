@@ -135,6 +135,8 @@ import {
   targetLabel,
   type DetailsSelection,
 } from './components/dialogs.ts'
+import { ProviderWizard } from './components/provider-wizard.ts'
+import type { ProviderAddProfile } from './chat/provider-add.ts'
 import {
   parseSkillCommand,
   renderSkillInvocation,
@@ -3644,6 +3646,10 @@ export function createTuiChat(
     const add = /^add(?:\s+([\s\S]*))?$/u.exec(argument)
     if (add === null) return showProviders()
     const { parseProviderAdd, providerSettingsValue } = await providerAddModule()
+    if ((add[1] ?? '').trim() === '') {
+      openProviderWizard()
+      return { kind: 'success' }
+    }
     const parsed = parseProviderAdd(add[1] ?? '')
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
     const settings = ctx.get('settings', false) as unknown as {
@@ -3656,31 +3662,84 @@ export function createTuiChat(
     openConfirm(
       messages().notices.providerAddTitle(parsed.profile.name),
       JSON.stringify(value, null, 2),
-      () => {
-        void (async () => {
-          try {
-            await settings.mutate('llm-pi-ai', [{ op: 'set', path: ['providers', parsed.profile.name], value }])
-            if (parsed.profile.asDefault === true) {
-              const defaults = ctx.get('agentDefaultModel', false) as unknown as {
-                saveSelection(selection: { provider: string, model: string }): Promise<void>
-              } | undefined
-              if (defaults !== undefined) {
-                await defaults.saveSelection({ provider: parsed.profile.name, model: parsed.profile.model })
-              }
-            }
-            appendNotice(parsed.profile.asDefault === true
-              ? messages().notices.providerAddSavedDefault(parsed.profile.name, parsed.profile.model)
-              : messages().notices.providerAddSaved(parsed.profile.name))
-          } catch (error: unknown) {
-            appendNotice(messages().notices.providerAddFailed(errorChain(error)), 'error')
-          }
-          requestRender()
-        })()
-      },
+      () => { void saveProviderRoute(parsed.profile) },
       () => { appendNotice(messages().notices.providerAddCancelled) },
       'add',
     )
     return { kind: 'success' }
+  }
+
+  /** Persist one route through the settings service; shared by the flag form and the wizard. */
+  const saveProviderRoute = async (profile: ProviderAddProfile): Promise<void> => {
+    const settings = ctx.get('settings', false) as unknown as {
+      mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
+    } | undefined
+    if (settings === undefined) {
+      appendNotice(messages().notices.providerAddNoSettings, 'error')
+      return
+    }
+    try {
+      const { providerSettingsValue } = await providerAddModule()
+      await settings.mutate('llm-pi-ai', [{
+        op: 'set', path: ['providers', profile.name], value: providerSettingsValue(profile),
+      }])
+      if (profile.asDefault === true) {
+        const defaults = ctx.get('agentDefaultModel', false) as unknown as {
+          saveSelection(selection: { provider: string, model: string }): Promise<void>
+        } | undefined
+        if (defaults !== undefined) await defaults.saveSelection({ provider: profile.name, model: profile.model })
+      }
+      appendNotice(profile.asDefault === true
+        ? messages().notices.providerAddSavedDefault(profile.name, profile.model)
+        : messages().notices.providerAddSaved(profile.name))
+    } catch (error: unknown) {
+      appendNotice(messages().notices.providerAddFailed(errorChain(error)), 'error')
+    }
+    requestRender()
+  }
+
+  /** `/provider add` with no flags: the same route as a keyboard form. */
+  const openProviderWizard = (): void => {
+    const overlay = overlayManager.open({
+      create: () => new ProviderWizard({
+        palette,
+        strings: messages().notices.providerWizard,
+        envPresent: variable => (process.env[variable] ?? '') !== '',
+        render: () => { requestRender() },
+        probe: async (baseUrl, apiKeyEnv) => {
+          const key = apiKeyEnv === '' ? '' : process.env[apiKeyEnv] ?? ''
+          const response = await fetch(`${baseUrl.replace(/\/+$/u, '')}/models`, {
+            headers: key === '' ? {} : { authorization: `Bearer ${key}` },
+            signal: AbortSignal.timeout(15_000),
+          })
+          if (!response.ok) return { error: `HTTP ${String(response.status)}` }
+          const body = await response.json() as { data?: { id?: unknown }[] }
+          return {
+            models: (body.data ?? [])
+              .map(entry => (typeof entry.id === 'string' ? entry.id : ''))
+              .filter(id => id !== ''),
+          }
+        },
+        submit: (draft) => {
+          void overlay.close()
+          void saveProviderRoute({
+            name: draft.name,
+            baseURL: draft.baseUrl,
+            api: draft.api,
+            apiKeyEnv: draft.apiKeyEnv,
+            model: draft.model,
+            ...draft.context === undefined ? {} : { contextWindow: draft.context },
+            asDefault: draft.asDefault,
+          })
+        },
+        cancel: () => {
+          void overlay.close()
+          appendNotice(messages().notices.providerAddCancelled)
+        },
+      }),
+      options: { anchor: 'center', width: '80%', minWidth: 56, maxHeight: 24, margin: 1 },
+    })
+    requestRender()
   }
 
   /** `/team`: the root session's durable task board and Team mode. */
@@ -3755,7 +3814,7 @@ export function createTuiChat(
     const rows: PanelRow[] = providers.length === 0
       ? [{ text: 'No providers are registered in this profile.', tone: 'dim', selectable: false }]
       : providerRows(providers, current?.provider)
-    rows.push({ text: 'Configure providers in the profile patch (llm-pi-ai.providers); pick a route with /model.', tone: 'dim', selectable: false })
+    rows.push({ text: 'Add a route with /provider add (opens a form); pick one with /model.', tone: 'dim', selectable: false })
     openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(providers.length)}`, rows, { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 })
     return { kind: 'success' }
   }
