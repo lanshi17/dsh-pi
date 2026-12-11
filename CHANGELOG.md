@@ -24,9 +24,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - The footer shortens a long working directory by eliding middle components,
   falling back to the basename, and injected context collapses to one header
   line until `Ctrl+O`.
-- Fullscreen leaves mouse reporting off so the terminal keeps native drag-copy;
-  `PgUp`/`PgDn` and `/scroll` stay the in-app scrolling path. Same-day step
-  completions read as a bare clock.
+- Fullscreen reports button and SGR mouse events, so a left drag across the
+  transcript paints a selection and `Ctrl+C` copies it through OSC 52; floating
+  dialogs keep native `Shift`+drag, and `PgUp`/`PgDn` and `/scroll` stay the
+  in-app scrolling path. Same-day step completions read as a bare clock.
 - `/help` lists grouped commands without the discovered-skill catalog, while
   `/help <text>` still searches skills.
 

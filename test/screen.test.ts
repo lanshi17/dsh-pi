@@ -92,13 +92,13 @@ test('inline mode never writes screen-control sequences', () => {
   assert.deepEqual(terminal.writes, [])
 })
 
-test('fullscreen leaves mouse reporting off so the terminal owns selection', () => {
+test('fullscreen requests SGR wheel reports and releases them on exit', () => {
   const fullscreen = fakeTerminal()
   const screen = createScreenController(fullscreen, { fullscreen: true, exitTranscript: true })
   screen.enter()
-  assert.doesNotMatch(fullscreen.writes[0] ?? '', /\x1b\[\?100[026]h/u, 'no mouse mode captures drags or wheels')
+  assert.match(fullscreen.writes[0] ?? '', /\x1b\[\?1002h\x1b\[\?1006h/u)
   screen.leave()
-  assert.doesNotMatch(fullscreen.writes[1] ?? '', /\x1b\[\?100[026]l/u, 'no mouse mode needs release')
+  assert.match(fullscreen.writes[1] ?? '', /^\x1b\[\?1006l\x1b\[\?1002l\x1b\[\?1049l/u)
 
   // Inline mode keeps the terminal's own scrollback and selection untouched.
   const inline = fakeTerminal()

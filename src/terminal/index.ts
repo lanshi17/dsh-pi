@@ -148,7 +148,8 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
+import { isMouseReport, mouseWheelDirection, parseMouseReport, type MouseReport } from './chat/mouse.ts'
+import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection, selectionPoint, selectionText, shiftSelection, type SelectionRange } from './chat/mouse-selection.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -487,7 +488,25 @@ export function createTuiChat(
   const resolved = resolveTuiConfig(config)
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
-  const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
+  let mouseSelection: SelectionRange | undefined
+  let dragging = false
+  let selectionFrame: { lines: string[], offset: number, width: number, height: number } | undefined
+  const ui = new class extends TUI {
+    override render(width: number): string[] {
+      const lines = super.render(width)
+      if (!resolved.fullscreen) return lines
+      const height = runtime.terminal.rows
+      const offset = Math.max(0, lines.length - height)
+      if (mouseSelection !== undefined && selectionFrame !== undefined
+        && (selectionFrame.width !== width || selectionFrame.height !== height || selectionFrame.offset !== offset)) {
+        mouseSelection = undefined
+        dragging = false
+      }
+      selectionFrame = { lines, offset, width, height }
+      return mouseSelection === undefined ? lines
+        : paintSelection(lines, shiftSelection(mouseSelection, offset), palette.selected)
+    }
+  }(runtime.terminal, resolved.showHardwareCursor)
   // oh-my-pi's `fullscreen` screen mode: the layout is already budgeted to the
   // terminal's rows, so the only missing piece is owning the alternate screen.
   // Inline deployments (`fullscreen: false`) keep the renderer's own output in
@@ -962,6 +981,41 @@ export function createTuiChat(
     requestRender()
   }
 
+  const copyMouseSelection = (): boolean => {
+    const frame = selectionFrame
+    if (mouseSelection === undefined || frame === undefined || dragging) return false
+    const text = selectionText(frame.lines.slice(frame.offset).map((text, row) => ({ row, text })), mouseSelection)
+    if (text.trim() === '') return false
+    runtime.terminal.write(osc52Sequence(text))
+    return true
+  }
+
+  /** Drop any active drag highlight without copying. */
+  const clearMouseSelection = (): void => {
+    if (mouseSelection === undefined) return
+    mouseSelection = undefined
+    dragging = false
+    requestRender()
+  }
+
+  /** Track a left drag in visible terminal cells. */
+  const handleFrameDrag = (report: MouseReport): void => {
+    const frame = selectionFrame
+    if (frame === undefined || frame.width !== runtime.terminal.columns || frame.height !== runtime.terminal.rows) return
+    const { row, column } = selectionPoint(report)
+    const point = { row: Math.min(row, frame.height - 1), column: Math.min(column, frame.width - 1) }
+    if (isSelectionPress(report)) {
+      dragging = true
+      mouseSelection = { anchor: point, active: point }
+    } else if (dragging && mouseSelection !== undefined && (isSelectionMotion(report) || isSelectionRelease(report))) {
+      const { anchor } = mouseSelection
+      if (isSelectionRelease(report)) dragging = false
+      mouseSelection = !dragging && anchor.row === point.row && anchor.column === point.column
+        ? undefined : { anchor, active: point }
+    } else return
+    requestRender()
+  }
+
   /** Stop the turn-phase running and fade-out timers and drop both states. */
   const clearTurnStatus = (): void => {
     if (runningStatus !== undefined) {
@@ -1372,6 +1426,8 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
+    // The rows a drag pointed at are about to disappear.
+    mouseSelection = undefined
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -5512,23 +5568,27 @@ export function createTuiChat(
   }
 
   const removeInputListener = ui.addInputListener((data) => {
-    // The alternate screen owns no scrollback, so a wheel report is ours to
-    // route: one notch moves three lines through the transcript. Fullscreen
-    // keeps DEC 1000/1006 off so the terminal owns drag-copy, which means a
-    // report only arrives from a terminal or multiplexer that reports anyway;
-    // every report is still swallowed here — a click must never reach the
-    // editor as text — and, with a panel open, the wheel does not scroll
-    // behind it.
+    // Wheel events still scroll the transcript rather than prompt history.
     const wheel = mouseWheelDirection(data)
     if (wheel !== undefined) {
       if (!overlayManager.hasActiveOverlay()
         && questionContainer.children.length === 0
         && transcriptViewport.scrollBy(wheel * WHEEL_LINES)) {
+        clearMouseSelection()
         requestRender()
       }
       return { consume: true }
     }
+    const mouse = parseMouseReport(data)
+    if (mouse !== undefined && screen.isActive() && !overlayManager.hasActiveOverlay()) handleFrameDrag(mouse)
     if (isMouseReport(data)) return { consume: true }
+    // A finished selection turns Ctrl+C into copy before anything else —
+    // including the fallthrough that clears the highlight on unrelated input.
+    if (mouseSelection !== undefined && !overlayManager.hasActiveOverlay()
+      && matchesKey(data, Key.ctrl('c')) && copyMouseSelection()) {
+      return { consume: true }
+    }
+    if (mouseSelection !== undefined) clearMouseSelection()
     if (overlayManager.hasActiveOverlay()) return undefined
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()
