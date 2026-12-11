@@ -11,3 +11,8 @@ lib/
 
 # Previous local eval artifacts.
 /.omp/
+
+# Local environment files never ship; the example stays tracked.
+.env
+.env.*
+!.env.example
