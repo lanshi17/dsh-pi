@@ -5,7 +5,7 @@
  * @module dsh-pi/terminal
  */
 
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -148,7 +148,8 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { mouseWheelDirection } from './chat/mouse.ts'
+import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
+import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
@@ -3253,10 +3254,27 @@ export function createTuiChat(
   sessionCleanups.push({ label: 'background', run: () => { background?.dispose(); background = undefined } })
 
   /**
+   * Shell lines are a keyboard affordance: a launcher-seeded prompt is text
+   * nobody typed at the prompt, so it may not start a child process.
+   */
+  let acceptingShellLines = true
+  /** Children still running, so session teardown cannot leave one behind. */
+  const shellChildren = new Set<ChildProcess>()
+  sessionCleanups.push({
+    label: 'shell lines',
+    run: () => {
+      for (const child of shellChildren) child.kill('SIGTERM')
+      shellChildren.clear()
+    },
+  })
+
+  /**
    * `!cmd`: run one shell line in the foreground of the transcript. The card
    * streams stdout/stderr live and folds long output behind the tool-card
    * budget; the editor stays responsive because the child is async. Output
    * never enters the conversation — the model only sees what the user quotes.
+   * The buffer is bounded ({@link appendShellOutput}) and frames are coalesced,
+   * so a chatty command cannot outgrow memory or starve the render loop.
    */
   const runShellLine = (command: string): void => {
     const header = new Text(palette.accent(`$ ${displayText(command)}`), 0, 0)
@@ -3267,37 +3285,47 @@ export function createTuiChat(
     chat.addChild(body)
     chat.addChild(status)
     requestRender()
-    let output = ''
-    const child = spawn('sh', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
-    const cap = resolved.maxToolOutputLines * 4
-    const renderBody = (finished: { code: number | null, signal: string | null } | undefined): void => {
-      const visible = output.replace(/\n+$/u, '').split('\n')
-      // Tail-skewed folding: a command's last lines carry its result — errors,
-      // summaries, final state — so the head is what yields to the budget.
-      const folded = visible.length > cap
-        ? [palette.dim(`… +${visible.length - cap} earlier lines`), ...visible.slice(-cap)]
-        : visible
-      body.setText(finished === undefined ? palette.dim(folded.join('\n')) : folded.join('\n'))
+    let output: ShellLineOutput = EMPTY_SHELL_OUTPUT
+    const cap = Math.max(1, resolved.maxToolOutputLines * 4)
+    let pendingPaint: ReturnType<typeof setTimeout> | undefined
+    const paint = (finished?: { code: number | null, signal: NodeJS.Signals | null }): void => {
+      if (pendingPaint !== undefined) {
+        clearTimeout(pendingPaint)
+        pendingPaint = undefined
+      }
+      const rows = shellOutputRows(output, cap)
+      body.setText(finished === undefined ? palette.dim(rows.join('\n')) : rows.join('\n'))
       if (finished !== undefined) {
-        const detail = finished.signal !== null ? `signal ${finished.signal}` : `exit ${String(finished.code ?? 1)}`
-        status.setText(palette.dim(detail))
+        status.setText(palette.dim(finished.signal !== null ? `signal ${finished.signal}` : `exit ${String(finished.code ?? 1)}`))
       }
       requestRender()
     }
+    /** Coalesce a burst of chunks into one frame; the tail is what matters. */
+    const schedulePaint = (): void => {
+      if (pendingPaint !== undefined) return
+      pendingPaint = setTimeout(() => {
+        pendingPaint = undefined
+        paint()
+      }, SHELL_LINE_PAINT_INTERVAL_MS)
+    }
+    const child = spawn('sh', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    shellChildren.add(child)
     child.stdout.on('data', (chunk: Buffer) => {
-      output += chunk.toString('utf8')
-      renderBody(undefined)
+      output = appendShellOutput(output, chunk.toString('utf8'))
+      schedulePaint()
     })
     child.stderr.on('data', (chunk: Buffer) => {
-      output += chunk.toString('utf8')
-      renderBody(undefined)
+      output = appendShellOutput(output, chunk.toString('utf8'))
+      schedulePaint()
     })
     child.once('error', (error) => {
-      output += `${output === '' ? '' : '\n'}${errorChain(error)}`
-      renderBody({ code: 1, signal: null })
+      shellChildren.delete(child)
+      output = appendShellOutput(output, `${output.text === '' ? '' : '\n'}${errorChain(error)}`)
+      paint({ code: 1, signal: null })
     })
     child.once('close', (code, signal) => {
-      renderBody({ code, signal })
+      shellChildren.delete(child)
+      paint({ code, signal })
     })
   }
 
@@ -3756,6 +3784,16 @@ export function createTuiChat(
       const value = providerSettingsValue(profile)
       const path = ['providers', profile.name]
       const existing = readProviderProfiles(ctx).get(profile.name)
+      // Store the secret first: a route pointing at a reference with no key is
+      // worse than a stored key with no route, because the write would have
+      // reported failure while the config already changed.
+      if (apiKey !== undefined && reference !== undefined && credentials !== undefined) {
+        try {
+          await credentials.set(reference, apiKey)
+        } catch {
+          return messages().notices.providerCredentialUnavailable
+        }
+      }
       if (existing === undefined) {
         await settings.mutate('llm-pi-ai', [{ op: 'set', path, value }])
       } else {
@@ -3767,13 +3805,6 @@ export function createTuiChat(
           ...Object.entries(value).map(([field, fieldValue]) => ({ op: 'set' as const, path: [...path, field], value: fieldValue })),
           ...!profile.apiKeyEnv && existing.apiKeyEnv ? [{ op: 'unset' as const, path: [...path, 'apiKeyEnv'] }] : [],
         ])
-      }
-      if (apiKey !== undefined && reference !== undefined && credentials !== undefined) {
-        try {
-          await credentials.set(reference, apiKey)
-        } catch {
-          return messages().notices.providerCredentialUnavailable
-        }
       }
       if (profile.asDefault === true) {
         const defaults = ctx.get('agentDefaultModel', false) as unknown as {
@@ -5385,15 +5416,23 @@ export function createTuiChat(
       else invokeSkill(skillName, instructions)
       return
     }
-    if (value.startsWith('!')) {
+    if (text.startsWith('!')) {
       // `!cmd` runs the shell line inside the session, as the boot tip
       // promises. The command streams into a transcript card while the editor
       // stays live; the output never reaches the model unless the user quotes
       // it. Long output folds behind the same budget as tool cards.
-      const command = value.slice(1).trim()
+      const command = text.slice(1).trim()
       if (command === '') {
         restoreSubmittedInput()
         appendNotice('Usage: !<shell command>', 'warning')
+        return
+      }
+      if (!acceptingShellLines) {
+        // A launcher-seeded prompt arrives through this same submit path, and
+        // running its `!` line would execute shell nobody typed. Hand the line
+        // back to the editor instead: the human decides whether to run it.
+        restoreSubmittedInput()
+        appendNotice('An initial prompt cannot run a shell line; press Enter to run it yourself.', 'warning')
         return
       }
       editor.addToHistory(text)
@@ -5473,10 +5512,13 @@ export function createTuiChat(
   }
 
   const removeInputListener = ui.addInputListener((data) => {
-    // The alternate screen owns no scrollback, so the wheel is ours to route:
-    // one notch moves three lines through the transcript. Every other mouse
-    // report is swallowed here — a click must never reach the editor as text —
-    // and, with a panel open, the wheel does not scroll behind it.
+    // The alternate screen owns no scrollback, so a wheel report is ours to
+    // route: one notch moves three lines through the transcript. Fullscreen
+    // keeps DEC 1000/1006 off so the terminal owns drag-copy, which means a
+    // report only arrives from a terminal or multiplexer that reports anyway;
+    // every report is still swallowed here — a click must never reach the
+    // editor as text — and, with a panel open, the wheel does not scroll
+    // behind it.
     const wheel = mouseWheelDirection(data)
     if (wheel !== undefined) {
       if (!overlayManager.hasActiveOverlay()
@@ -5486,6 +5528,7 @@ export function createTuiChat(
       }
       return { consume: true }
     }
+    if (isMouseReport(data)) return { consume: true }
     if (overlayManager.hasActiveOverlay()) return undefined
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()
@@ -5803,7 +5846,16 @@ export function createTuiChat(
   // session, so there is no prior turn to collide with; invokeSkill reports an
   // unknown skill as a notice.
   if (config.initialSkill !== undefined) invokeSkill(config.initialSkill, '')
-  else if (runtime.initialPrompt !== undefined) editor.onSubmit(runtime.initialPrompt)
+  else if (runtime.initialPrompt !== undefined) {
+    // Launcher-seeded text is not keyboard input, so `!cmd` inside it must not
+    // start a child process; the submit path pre-fills the editor instead.
+    acceptingShellLines = false
+    try {
+      editor.onSubmit(runtime.initialPrompt)
+    } finally {
+      acceptingShellLines = true
+    }
+  }
 
   return {
     async dispose(): Promise<void> {

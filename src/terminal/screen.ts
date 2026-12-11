@@ -24,13 +24,10 @@ export const ENTER_ALT_SCREEN = '\x1b[?1049h'
 export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 /** Clear the alternate buffer and home the cursor so the first frame starts at row 1. */
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
-/**
- * Fullscreen leaves mouse reporting off: the terminal keeps native drag-copy
- * everywhere, while its wheel stream remains useful for scrolling the app.
- */
-export const ENTER_MOUSE_REPORTING = ''
-/** No mouse modes are enabled, so there is nothing to release on exit. */
-export const EXIT_MOUSE_REPORTING = ''
+/** Request SGR mouse reports so the wheel is not translated into history keys. */
+export const ENTER_MOUSE_REPORTING = '\x1b[?1000h\x1b[?1006h'
+/** Release mouse reporting before restoring the shell's screen. */
+export const EXIT_MOUSE_REPORTING = '\x1b[?1006l\x1b[?1000l'
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
 

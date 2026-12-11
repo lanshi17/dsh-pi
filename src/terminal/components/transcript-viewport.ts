@@ -174,22 +174,6 @@ export class TranscriptViewport implements Component {
     return Math.max(0, maxStart - this.state.offsetFromTop)
   }
 
-  /** Absolute source row indices currently visible, and the rendered plain rows. */
-  visibleRows(): readonly { index: number, text: string }[] {
-    const lines = this.source.render(this.lastWidth)
-    const rows: { index: number, text: string }[] = []
-    const end = Math.min(lines.length, this.lastStart + this.lastBudget)
-    for (let index = this.lastStart; index < end; index += 1) {
-      rows.push({ index, text: lines[index] ?? '' })
-    }
-    return rows
-  }
-
-  /** Absolute first visible row and last rendered width, for mouse cell mapping. */
-  geometry(): { start: number, width: number, rows: number } {
-    return { start: this.lastStart, width: this.lastWidth, rows: this.lastBudget }
-  }
-
   /**
    * Move the window by a signed line count.
    * @param lines - negative scrolls toward older output, positive toward the bottom.

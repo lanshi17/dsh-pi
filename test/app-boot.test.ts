@@ -335,6 +335,13 @@ test('the real app runs language, help and collab commands', { skip: !canBoot() 
       await sendCommand(app, '/help')
       await app.waitFor(text => text.includes('命令') && text.includes('终端'))
       await app.waitFor(text => text.includes('/bg') && text.includes('/cost') && text.includes('/team') && text.includes('/balance'))
+      // The bare list is a command index, not the skill catalog: concrete
+      // `/skill:<name>` rows belong to the search path below.
+      assert.doesNotMatch(stripAnsi(app.output()), /\/skill:[a-z]/u, 'bare /help lists no discovered skill rows')
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 200))
+      await sendCommand(app, '/help semantic')
+      await app.waitFor(text => stripAnsi(text).includes('/skill:semantic-compression'))
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 200))
       await sendCommand(app, '/help bg')
@@ -377,6 +384,99 @@ test('the real app renders a tool card and the follow-up answer', { skip: !canBo
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app runs a shell line without starting a model turn', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await sendCommand(app, '!echo hello && echo world')
+      await app.waitFor(text => stripAnsi(text).includes('$ echo hello && echo world'))
+      await app.waitFor(text => stripAnsi(text).includes('exit 0'))
+      const rendered = stripAnsi(app.output())
+      assert.ok(rendered.includes('hello'), 'the first output line is painted')
+      assert.ok(rendered.includes('world'), 'the second output line is painted')
+      // The line never became a turn: the fake provider answers anything it
+      // receives, so its reply would be proof of a model call.
+      assert.equal(rendered.includes('FAKE REPLY 42'), false, 'no model turn started')
+      // Leading whitespace is trimmed before routing, so a stray space must not
+      // turn the line into a model prompt.
+      await sendCommand(app, '  !echo spaced')
+      await app.waitFor(text => stripAnsi(text).includes('$ echo spaced'))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('a suggested skill never replaces a typed command on Enter', { skip: !canBoot() }, async (t) => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-usage-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  let requests = 0
+  provider.server.on('request', req => { if (req.method === 'POST') requests += 1 })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'usage-evidence')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: usage-evidence\ndescription: Isolated fixture skill.\n---\n\nFIXTURE SKILL BODY\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/usage')
+  await app.waitFor(text => stripAnsi(text).includes('→ skill:usage-evidence'), 4_000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('Unknown command "/usage"'), 4_000)
+  const before = app.output().length
+  await sendCommand(app, '/help')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('Aliases: /search'), 4_000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(before)), /\/skill:usage-evidence/u)
+  const search = app.output().length
+  await sendCommand(app, '/help usage-evidence')
+  await app.waitFor(text => stripAnsi(text.slice(search)).includes('/skill:usage-evidence'), 4_000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+  assert.equal(requests, 0)
+})
+
+test('a launcher-seeded initial prompt cannot run a shell line', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  let requests = 0
+  provider.server.on('request', req => { if (req.method === 'POST') requests += 1 })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const sentinel = join(home, 'ws', 'sentinel')
+  try {
+    createProfile(home, provider.port, 'dsh-pi')
+    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+    const app = startApp(home, `${launcher} '!touch sentinel'`, { DSH_PI_AUTO_UPDATE: '0' })
+    try {
+      await app.waitFor(text => stripAnsi(text).includes('An initial prompt cannot run a shell line'))
+      assert.equal(existsSync(sentinel), false, 'no child process ran')
+      assert.equal(requests, 0, 'no model request was started')
+      app.write('\r')
+      await app.waitFor(() => existsSync(sentinel), 4_000)
+      await app.waitFor(text => stripAnsi(text).includes('exit 0'))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+      assert.equal(requests, 0, 'deliberate shell execution did not start a model request')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }

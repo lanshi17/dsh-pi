@@ -306,15 +306,18 @@ export class ProviderWizard implements Component, Focusable {
       return
     }
     const apiKey = this.secret.getValue().trim() || undefined
-    if (!await this.hasUsableKey(apiKey, apiKeyEnv)) {
-      this.status = this.deps.strings.probeNoKey(apiKeyEnv)
-      this.statusTone = 'error'
-      return
-    }
     this.probing = true
     this.status = this.deps.strings.probing
     this.statusTone = 'dim'
     try {
+      // The credential lookup is part of the probe: a store or decrypt failure
+      // has to land in the same failed status as a gateway error, not escape as
+      // a rejected promise nobody awaits.
+      if (!await this.hasUsableKey(apiKey, apiKeyEnv)) {
+        this.status = this.deps.strings.probeNoKey(apiKeyEnv)
+        this.statusTone = 'error'
+        return
+      }
       const result = await this.deps.probe(baseUrl, apiKeyEnv, this.protocols[this.apiIndex] ?? PROVIDER_PROTOCOLS[0], apiKey)
       if ('error' in result) {
         this.status = this.deps.strings.probeFailed(result.error)

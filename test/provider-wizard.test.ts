@@ -45,6 +45,8 @@ const SEQUENCES: Record<string, string> = {
 function harness(options: {
   readonly env?: Record<string, string>
   readonly storedKey?: boolean
+  /** Makes the credential store reject, as a locked or decrypting store does. */
+  readonly storedKeyError?: string
   readonly models?: readonly string[]
   readonly failProbe?: string
   readonly initial?: Partial<ProviderDraft>
@@ -65,7 +67,10 @@ function harness(options: {
     palette: createPalette(false, 'dark', 'violet'),
     strings,
     envPresent: variable => (options.env ?? {})[variable] !== undefined,
-    hasStoredKey: async () => options.storedKey === true,
+    hasStoredKey: async () => {
+      if (options.storedKeyError !== undefined) throw new Error(options.storedKeyError)
+      return options.storedKey === true
+    },
     probe: async (baseUrl, apiKeyEnv) => {
       probeCalls.push({ baseUrl, apiKeyEnv })
       if (options.failProbe !== undefined) return { error: options.failProbe }
@@ -162,6 +167,18 @@ test('invalid fields block submission and name the offending row', () => {
   h.key(Key.enter) // submit -> rejected
   assert.equal(h.submitted.length, 0, 'an invalid name or URL blocks submission')
   assert.match(h.text(), /bad name/u, 'the first problem is reported')
+})
+
+test('a credential store failure reports probeFailed instead of rejecting', async () => {
+  const h = harness({ storedKeyError: 'store offline' })
+  h.type('tokensplus')
+  h.key(Key.tab)
+  h.type('https://api.tokenplus.cn/v1')
+  h.key(Key.tab, Key.tab, Key.tab) // api, env, model
+  h.key(Key.ctrl('t'))
+  await h.wizard.probeDone
+  assert.match(h.text(), /failed store offline/u)
+  assert.deepEqual(h.probeCalls, [], 'the probe never reached the gateway')
 })
 
 test('Ctrl+T probes the gateway and Enter picks a suggested model', async () => {
