@@ -11,6 +11,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
   CURSOR_MARKER,
   Editor,
+  getKeybindings,
   truncateToWidth,
   visibleWidth,
   type EditorOptions,
@@ -91,31 +92,17 @@ export class HintEditor extends Editor {
 
   override handleInput(data: string): void {
     if (!this.vimEnabled) {
-      // pi-tui submits the *highlighted completion* when Enter lands while the
-      // slash menu is open: `/usage` + Enter became `skill:skill-usage` and
-      // fired a skill prompt the user never typed (twice observed in the UX
-      // audit). Enter may only pass when the highlighted completion equals
-      // the typed text verbatim — a no-op confirmation. Anything else is the
-      // menu's pre-highlighted first row the user never asked for, so the
-      // menu closes and the typed text submits as written. Explicit
-      // completion stays on Tab. Members are private upstream; the cast is
-      // the price of not forking the editor.
-      if (data === '\r' || data === '\n') {
-        const self = this as unknown as {
-          autocompleteState: unknown
-          autocompleteList?: { getSelectedItem(): { value: string } | null }
-          cancelAutocomplete(): void
-        }
-        if (self.autocompleteState != null) {
-          const selected = self.autocompleteList?.getSelectedItem()
-          if (selected == null || this.getText().trim() !== selected.value) self.cancelAutocomplete()
-        }
+      // The slash menu is advisory until Tab. Dismiss it through the editor's
+      // public input path so Enter submits the actual draft, not the first match.
+      if (this.isShowingAutocomplete() && /^[!/]/u.test(this.getText().trimStart())
+        && getKeybindings().matches(data, 'tui.input.submit')) {
+        super.handleInput('\x1b')
       }
       super.handleInput(data)
       return
     }
-    // A slash command (or `!` bash line) typed on an empty prompt opens insert
-    // mode: the command line stays reachable without leaving normal mode first.
+    // A command prefix on an empty prompt opens insert mode so the user can
+    // type it without leaving normal mode first.
     if (this.vimState.mode === 'normal' && this.getText() === '' && (data === '/' || data === '!')) {
       this.vimState.mode = 'insert'
       super.handleInput(data)
