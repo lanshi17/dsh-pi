@@ -9,6 +9,35 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - `/provider add` opens a searchable directory of provider presets and a
   custom-route option. Selecting a preset prefills the endpoint, protocol and
   credential variable and focuses the model field.
+- `!<command>` runs a shell line inside the session: stdout/stderr stream into a
+  transcript card with the exit status, long output folds tail-first under a
+  bounded buffer, and the text never reaches the model. Only a typed line runs —
+  a launcher-seeded initial prompt that starts with `!` is placed in the editor.
+
+### Changed
+
+- The model picker sizes its route column against the dialog's width and refits
+  on resize, so wide terminals show complete `provider/model` routes and narrow
+  ones keep the description column.
+- `/resume` opens on the first resumable session, and the arrows skip rows
+  `Enter` cannot take instead of landing on the live session.
+- The footer shortens a long working directory by eliding middle components,
+  falling back to the basename, and injected context collapses to one header
+  line until `Ctrl+O`.
+- Fullscreen leaves mouse reporting off so the terminal keeps native drag-copy;
+  `PgUp`/`PgDn` and `/scroll` stay the in-app scrolling path. Same-day step
+  completions read as a bare clock.
+- `/help` lists grouped commands without the discovered-skill catalog, while
+  `/help <text>` still searches skills.
+
+### Fixed
+
+- `Enter` no longer applies a pre-highlighted autocomplete: `/usage` submits as
+  typed instead of loading an unrelated skill, and a leading space cannot
+  smuggle a `!` line into a model prompt.
+- A provider route is only persisted after its credential is stored, and a
+  credential-store failure reports as a failed probe instead of an unhandled
+  rejection.
 
 ## [0.15.1] — 2026-12-10
 
