@@ -201,6 +201,28 @@ test('narrow render keeps descriptions and ellipsizes clipped ids', () => {
   assert.match(rows, /…/u, 'clipped id must carry an explicit ellipsis')
 })
 
+test('a short model picker keeps the highlighted choice and keyboard hints visible after resize', () => {
+  let rows = 20
+  let selected: string | undefined
+  const choices = Array.from({ length: 12 }, (_, i) => choice('fixture', `model-${i}`, `Choice ${i}`))
+  const dialog = new ModelDialog(choices, undefined, 8, palette,
+    ({ choice: picked }) => { selected = picked.model }, () => {}, () => rows)
+  dialog.render(110)
+  for (let i = 0; i < 6; i += 1) dialog.handleInput('\x1b[B')
+  rows = 8
+  const short = dialog.render(54)
+  assert.ok(short.length <= rows)
+  assert.match(short.join('\n'), /→ fixture\/model-6/u)
+  assert.match(short.join('\n'), /Esc clear\/close/u)
+  assert.match(short.at(-1) ?? '', /^╰.*╯$/u)
+  rows = 4
+  const shortest = dialog.render(54)
+  assert.equal(shortest.length, rows)
+  assert.match(shortest.join('\n'), /→ fixture\/model-6/u)
+  dialog.handleInput('\r')
+  assert.equal(selected, 'model-6')
+})
+
 /* ---------- /help skill-catalog exclusion ---------- */
 
 test('the help Commands component renders only what grouping supplies', () => {

@@ -231,7 +231,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     }
     void modelOverlay?.close()
     const session = overlayManager.open({
-      create: () => new ModelDialog(
+      create: host => new ModelDialog(
         choices,
         current(),
         resolved.maxModelOptions,
@@ -241,6 +241,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
           selectModel(selection.choice, { effort: selection.reasoningEffort })
         },
         () => { void session.close() },
+        () => Math.min(resolved.modelDialogMaxHeight, host.viewport.rows - 2),
       ),
       options: {
         width: resolved.modelDialogWidth,

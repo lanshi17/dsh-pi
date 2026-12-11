@@ -227,6 +227,7 @@ export function renderDialog(
 /** Keyboard model selector rendered as a bordered overlay, with a filter box and per-model reasoning-effort cycling. */
 export class ModelDialog implements Component {
   private list: SelectList
+  private listMaxVisible: number
   private readonly filter = new Input()
   private readonly items: Map<string, SelectItem>
   private readonly choices: Map<string, ModelChoice>
@@ -240,6 +241,7 @@ export class ModelDialog implements Component {
     private readonly palette: Palette,
     private readonly done: (selection: ModelDialogSelection) => void,
     private readonly cancel: () => void,
+    private readonly availableRows: () => number = () => Infinity,
   ) {
     this.items = new Map()
     this.choices = new Map()
@@ -261,6 +263,7 @@ export class ModelDialog implements Component {
         description: this.describeChoice(choice, isCurrent),
       })
     }
+    this.listMaxVisible = maxVisible
     this.list = this.buildList(this.currentValue, 56)
   }
 
@@ -273,7 +276,7 @@ export class ModelDialog implements Component {
     // and narrow ones trade route width for a surviving description. Clipped
     // ids carry an explicit ellipsis instead of vanishing mid-string.
     const cap = Math.max(24, Math.min(56, width - 18))
-    const list = new SelectList(items, this.maxVisible, dialogSelectTheme(this.palette), {
+    const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette), {
       maxPrimaryColumnWidth: cap,
       truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth, '…'),
     })
@@ -372,25 +375,30 @@ export class ModelDialog implements Component {
   render(width: number): string[] {
     const innerWidth = Math.max(1, width - 4)
     this.filter.focused = true
-    // The primary column cap derives from the render width. The first render
-    // always builds for the measured width — a hysteresis band around a guessed
-    // construction width dropped every description when the dialog opened
-    // narrow (caught by the gauntlet); later crossings of the band rebuild too.
-    if (this.listWidth === undefined || Math.abs(innerWidth - this.listWidth) >= 8) {
+    const rows = this.availableRows()
+    const footer = wrapTextWithAnsi(this.palette.dim(messages().pickers.model.footer), innerWidth)
+    // Reserve two borders, the filter, and one choice before adding hints.
+    const hints = rows >= 4 + footer.length ? footer : []
+    const spacious = rows >= 6 + this.maxVisible + hints.length
+    const choiceRows = Math.max(1, rows - 3 - hints.length - (spacious ? 2 : 0))
+    // SelectList adds a position indicator below a windowed list.
+    const maxVisible = Math.min(this.maxVisible, Math.max(1, choiceRows - 1))
+    if (this.listMaxVisible !== maxVisible || this.listWidth === undefined || Math.abs(innerWidth - this.listWidth) >= 8) {
       const current = this.list.getSelectedItem()
       this.listWidth = innerWidth
+      this.listMaxVisible = maxVisible
       this.list = this.buildList(current?.value, innerWidth)
     }
     const selected = this.list.getSelectedItem()
     const filterContent = truncateToWidth(this.filter.render(innerWidth).join(''), innerWidth, '')
     return renderDialog(messages().pickers.model.title, [
       filterContent,
-      '',
+      ...spacious ? [''] : [],
       ...selected === null
         ? [this.palette.dim(messages().pickers.model.noMatch)]
-        : this.list.render(innerWidth),
-      '',
-      ...wrapTextWithAnsi(this.palette.dim(messages().pickers.model.footer), innerWidth),
+        : this.list.render(innerWidth).slice(0, choiceRows),
+      ...spacious ? [''] : [],
+      ...hints,
     ], width, this.palette)
   }
 }

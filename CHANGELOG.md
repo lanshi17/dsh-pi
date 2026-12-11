@@ -18,7 +18,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 - The model picker sizes its route column against the dialog's width and refits
   on resize, so wide terminals show complete `provider/model` routes and narrow
-  ones keep the description column.
+  ones keep the description column; on a short terminal it fits the viewport by
+  giving up spacing and the hint footer before it gives up the highlighted row.
 - `/resume` opens on the first resumable session, and the arrows skip rows
   `Enter` cannot take instead of landing on the live session.
 - The footer shortens a long working directory by eliding middle components,
