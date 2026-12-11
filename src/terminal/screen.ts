@@ -25,15 +25,12 @@ export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 /** Clear the alternate buffer and home the cursor so the first frame starts at row 1. */
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
 /**
- * Report wheel, button and drag events while the alternate screen is owned.
- * The alternate buffer has no scrollback of its own, so the transcript only
- * scrolls if the wheel reaches the application. Button-event tracking (1002)
- * adds drag motion, so fullscreen can implement selection itself. SGR encoding
- * (1006) is what modern terminals send; 1000 is the button-reporting mode.
+ * Fullscreen leaves mouse reporting off: the terminal keeps native drag-copy
+ * everywhere, while its wheel stream remains useful for scrolling the app.
  */
-export const ENTER_MOUSE_REPORTING = '\x1b[?1000h\x1b[?1002h\x1b[?1006h'
-/** Stop mouse reporting so the restored shell gets its own selection and wheel back. */
-export const EXIT_MOUSE_REPORTING = '\x1b[?1006l\x1b[?1002l\x1b[?1000l'
+export const ENTER_MOUSE_REPORTING = ''
+/** No mouse modes are enabled, so there is nothing to release on exit. */
+export const EXIT_MOUSE_REPORTING = ''
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
 

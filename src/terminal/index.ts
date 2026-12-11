@@ -5,6 +5,7 @@
  * @module dsh-pi/terminal
  */
 
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -147,8 +148,7 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection, parseMouseReport, type MouseReport } from './chat/mouse.ts'
-import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection, selectionPoint, selectionText, shiftSelection, type SelectionRange } from './chat/mouse-selection.ts'
+import { mouseWheelDirection } from './chat/mouse.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
@@ -185,6 +185,7 @@ import {
   BANNER_REVEAL_INTERVAL_MS,
   BANNER_REVEAL_STEPS,
   formatCwd,
+  shortenCwd,
   HintEditor,
   isCompactCheckpoint,
   sessionReferenceCard,
@@ -676,6 +677,7 @@ export function createTuiChat(
     parseTuiPromptTemplate(displayInlineText(resolved.theme.leftPrompt)),
     parseTuiPromptTemplate(displayInlineText(resolved.theme.rightPrompt)),
     valueName => ctx.tuiPrompt.get(valueName),
+    width => width < 6 ? undefined : `  ${palette.bold(palette.accent(shortenCwd(formattedCwd, width - 2)))}`,
   )
   // A fixed-height window over the transcript keeps the editor, todo strip and
   // prompt row pinned while older output scrolls inside the app.
@@ -712,8 +714,6 @@ export function createTuiChat(
       underlineTextInStyledLine(line, needle, text => palette.underline(text), occurrence),
   )
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
-  /** Drag endpoints in screen rows while the user selects transcript text. */
-  let mouseSelection: SelectionRange | undefined
   let sidePanelOpen = false
   /** Live facts for the side panel, recomputed on render. */
   const sidePanelLines = (): string[] => {
@@ -749,26 +749,9 @@ export function createTuiChat(
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
   const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight, palette)
   const splitTranscript = new SplitTranscript(transcriptViewport, sidePanel, sidePanelHeight, text => palette.dim(text), () => sidePanelOpen)
-  /**
-   * Screen rows above the transcript: the banner and the view status line.
-   * Selection reports arrive as absolute rows, while the rows the transcript
-   * paints start at zero, so both the hit test and the highlight need this.
-   */
-  const transcriptTopRow = (width: number): number =>
-    header.render(width).length + viewStatus.render(width).length
-  /** The transcript with the drag highlight composited over its rows. */
-  const selectedTranscript: { invalidate(): void, render(width: number): string[] } = {
-    invalidate: () => { splitTranscript.invalidate() },
-    render: (width: number): string[] => {
-      const lines = splitTranscript.render(width)
-      if (mouseSelection === undefined) return lines
-      const rows = shiftSelection(mouseSelection, -transcriptTopRow(width))
-      return paintSelection(lines, rows, text => palette.selected(text))
-    },
-  }
   ui.addChild(header)
   ui.addChild(viewStatus)
-  ui.addChild(selectedTranscript)
+  ui.addChild(splitTranscript)
   ui.addChild(scrollIndicator)
   ui.addChild(new Spacer(1))
   todoContainer.addChild(planModeStrip)
@@ -976,59 +959,6 @@ export function createTuiChat(
   const renderStatus = (): void => {
     streaming?.invalidate()
     requestRender()
-  }
-  /** Visible transcript rows stamped with the screen row each one paints on. */
-  const transcriptScreenRows = (width: number): { row: number, text: string }[] => {
-    const top = transcriptTopRow(width)
-    return transcriptViewport.visibleRows().map((row, index) => ({ row: top + index, text: row.text }))
-  }
-
-  /** Finish the drag and put its plain transcript text on the clipboard. */
-  const finishMouseSelection = (): void => {
-    if (mouseSelection === undefined) return
-    const text = selectionText(transcriptScreenRows(runtime.terminal.columns), mouseSelection)
-    mouseSelection = undefined
-    if (text.trim() !== '') {
-      runtime.terminal.write(osc52Sequence(text))
-      appendNotice(`Copied selection (${String(text.length)} characters) via OSC 52.`)
-    }
-    requestRender()
-  }
-
-  /** Drop any active drag highlight without copying. */
-  const clearMouseSelection = (): void => {
-    if (mouseSelection === undefined) return
-    mouseSelection = undefined
-    requestRender()
-  }
-
-  /**
-   * Route one decoded mouse report through the drag-selection state machine.
-   * @param report - decoded press, drag motion or release.
-   * @returns `true` when the report belonged to a selection.
-   */
-  const handleTranscriptDrag = (report: MouseReport): boolean => {
-    const width = runtime.terminal.columns
-    const top = transcriptTopRow(width)
-    const bottom = top + transcriptViewport.geometry().rows - 1
-    const point = selectionPoint(report)
-    if (isSelectionPress(report)) {
-      if (point.row < top || point.row > bottom) return false
-      mouseSelection = { anchor: point, active: point }
-      requestRender()
-      return true
-    }
-    if (mouseSelection === undefined) return false
-    if (isSelectionMotion(report)) {
-      mouseSelection = { ...mouseSelection, active: point }
-      if (point.row < top) transcriptViewport.scrollBy(-WHEEL_LINES)
-      else if (point.row > bottom) transcriptViewport.scrollBy(WHEEL_LINES)
-      requestRender()
-      return true
-    }
-    if (!isSelectionRelease(report)) return false
-    finishMouseSelection()
-    return true
   }
 
   /** Stop the turn-phase running and fade-out timers and drop both states. */
@@ -1281,7 +1211,7 @@ export function createTuiChat(
               : typeof labelled.kind === 'string' ? labelled.kind
                 : 'context'
             const summary = 'summary' in source && typeof source.summary === 'string' ? source.summary : undefined
-            const card = new ContextCardComponent(label, text, resolved.maxToolOutputLines, palette, summary)
+            const card = new ContextCardComponent(label, text, palette, summary)
             card.setExpanded(toolsVisibility === 'expanded')
             contextCards.add(card)
             chat.addChild(new Spacer(1))
@@ -1441,8 +1371,6 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
-    // The rows a drag pointed at are about to disappear.
-    mouseSelection = undefined
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -1780,18 +1708,18 @@ export function createTuiChat(
     hint: '[instructions]',
   }))
 
-  const helpCommands = (): HelpCommand[] => [
+  const helpCommands = (includeSkills = true): HelpCommand[] => [
     ...ctx.commands.list(agent).map(command => ({
       name: command.name,
       description: command.description,
       ...(command.input === undefined ? {} : { hint: command.input.hint }),
     })),
-    ...skillHelpRows(),
+    ...includeSkills ? skillHelpRows() : [],
   ]
 
   const showHelp = (rawInput: string): void => {
-    const commands = helpCommands()
     const query = rawInput.trim()
+    const commands = helpCommands(query !== '')
     if (query !== '') {
       const name = query.replace(/^\/+/u, '').split(/\s+/u)[0] ?? ''
       const command = findHelpCommand(commands, name)
@@ -1841,10 +1769,10 @@ export function createTuiChat(
     ))
     chat.addChild(new Spacer(1))
     chat.addChild(new Text([
-      'Enter send • Shift/Alt+Enter newline • Up/Down prompt history',
-      'Wheel/PgUp/PgDn scroll the transcript • Ctrl+Home/End top/bottom • Esc cancel turn • Ctrl+O cards',
-      'Shift+drag selects text while the wheel is reported • /scroll reaches it from the prompt',
-      'Ctrl+R reasoning • Ctrl+F transcript search • F3/Shift+F3 next/prev hit • Ctrl+T tool cards • Ctrl+P prompt history • Ctrl+L redraw',
+      'Enter send • Shift/Alt+Enter newline • ↑/↓ from an empty prompt: history',
+      'PgUp/PgDn scroll • Ctrl+Home/End top/bottom • Esc cancel turn • Ctrl+O cards',
+      'Ctrl+R reasoning • Ctrl+F transcript search • F3/Shift+F3 next/prev hit',
+      'Ctrl+T tool cards • Ctrl+P prompt history • Ctrl+L redraw • /hotkeys full list',
       'Aliases: /search /hist /cls /keys',
       'Ctrl+C cancel while running; clear input or exit while idle • Ctrl+D exit',
     ].map(line => palette.dim(line)).join('\n'), 0, 0))
@@ -3323,6 +3251,55 @@ export function createTuiChat(
     }
   }
   sessionCleanups.push({ label: 'background', run: () => { background?.dispose(); background = undefined } })
+
+  /**
+   * `!cmd`: run one shell line in the foreground of the transcript. The card
+   * streams stdout/stderr live and folds long output behind the tool-card
+   * budget; the editor stays responsive because the child is async. Output
+   * never enters the conversation — the model only sees what the user quotes.
+   */
+  const runShellLine = (command: string): void => {
+    const header = new Text(palette.accent(`$ ${displayText(command)}`), 0, 0)
+    const body = new Text('', 0, 0)
+    const status = new Text(palette.dim('running…'), 0, 0)
+    chat.addChild(new Spacer(1))
+    chat.addChild(header)
+    chat.addChild(body)
+    chat.addChild(status)
+    requestRender()
+    let output = ''
+    const child = spawn('sh', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    const cap = resolved.maxToolOutputLines * 4
+    const renderBody = (finished: { code: number | null, signal: string | null } | undefined): void => {
+      const visible = output.replace(/\n+$/u, '').split('\n')
+      // Tail-skewed folding: a command's last lines carry its result — errors,
+      // summaries, final state — so the head is what yields to the budget.
+      const folded = visible.length > cap
+        ? [palette.dim(`… +${visible.length - cap} earlier lines`), ...visible.slice(-cap)]
+        : visible
+      body.setText(finished === undefined ? palette.dim(folded.join('\n')) : folded.join('\n'))
+      if (finished !== undefined) {
+        const detail = finished.signal !== null ? `signal ${finished.signal}` : `exit ${String(finished.code ?? 1)}`
+        status.setText(palette.dim(detail))
+      }
+      requestRender()
+    }
+    child.stdout.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      renderBody(undefined)
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      renderBody(undefined)
+    })
+    child.once('error', (error) => {
+      output += `${output === '' ? '' : '\n'}${errorChain(error)}`
+      renderBody({ code: 1, signal: null })
+    })
+    child.once('close', (code, signal) => {
+      renderBody({ code, signal })
+    })
+  }
 
   /** `/cost`: estimate this session's spend from the logged usage and the user's price table. */
   const runCost = async (): Promise<CommandResult> => {
@@ -5408,6 +5385,22 @@ export function createTuiChat(
       else invokeSkill(skillName, instructions)
       return
     }
+    if (value.startsWith('!')) {
+      // `!cmd` runs the shell line inside the session, as the boot tip
+      // promises. The command streams into a transcript card while the editor
+      // stays live; the output never reaches the model unless the user quotes
+      // it. Long output folds behind the same budget as tool cards.
+      const command = value.slice(1).trim()
+      if (command === '') {
+        restoreSubmittedInput()
+        appendNotice('Usage: !<shell command>', 'warning')
+        return
+      }
+      editor.addToHistory(text)
+      editor.setText('')
+      runShellLine(command)
+      return
+    }
     if (value.startsWith('/')) {
       editor.addToHistory(text)
       editor.setText('')
@@ -5493,13 +5486,6 @@ export function createTuiChat(
       }
       return { consume: true }
     }
-    const mouse = parseMouseReport(data)
-    if (mouse !== undefined && screen.isActive() && !overlayManager.hasActiveOverlay()
-      && questionContainer.children.length === 0 && handleTranscriptDrag(mouse)) {
-      return { consume: true }
-    }
-    if (isMouseReport(data)) return { consume: true }
-    if (mouseSelection !== undefined) clearMouseSelection()
     if (overlayManager.hasActiveOverlay()) return undefined
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()

@@ -448,19 +448,27 @@ export function formatQueuedStatus(queued: number): string | undefined {
 }
 
 /**
- * Format a completion timestamp as `YYYY-MM-DD HH:MM:SS` in local time.
+ * Format a completion timestamp for the step footer. Same-day completions read
+ * as a bare clock (`14:17:07`) — the date is noise inside a live session; an
+ * older step (a resumed transcript) keeps the full `YYYY-MM-DD HH:MM:SS`.
  * @param time - Epoch milliseconds.
  * @returns The formatted local timestamp.
  */
 export function formatCompletionTime(time: number): string {
   const date = new Date(time)
+  const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map(value => value.toString().padStart(2, '0'))
+    .join(':')
+  const today = new Date()
+  if (date.getFullYear() === today.getFullYear()
+    && date.getMonth() === today.getMonth()
+    && date.getDate() === today.getDate()) {
+    return clock
+  }
   const parts = [
     date.getFullYear().toString().padStart(4, '0'),
     (date.getMonth() + 1).toString().padStart(2, '0'),
     date.getDate().toString().padStart(2, '0'),
   ]
-  const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]
-    .map(value => value.toString().padStart(2, '0'))
-    .join(':')
   return `${parts.join('-')} ${clock}`
 }

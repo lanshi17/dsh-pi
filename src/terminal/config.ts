@@ -51,7 +51,7 @@ export interface TuiConfig {
   questionDialogWidth?: number
   /** User-question panel maximum height in terminal rows. */
   questionDialogMaxHeight?: number
-  /** Model-selector width in terminal columns. */
+  /** Model-selector width in terminal columns, clamped to the terminal. */
   modelDialogWidth?: number
   /** Model-selector maximum height in terminal rows. */
   modelDialogMaxHeight?: number
@@ -99,7 +99,7 @@ const maxResumeOptionsSchema = z.number().step(1).min(1).default(8)
 const resumeScanConcurrencySchema = z.number().step(1).min(1).default(4)
 const questionDialogWidthSchema = z.number().step(1).min(20).default(200)
 const questionDialogMaxHeightSchema = z.number().step(1).min(6).default(20)
-const modelDialogWidthSchema = z.number().step(1).min(20).default(76)
+const modelDialogWidthSchema = z.number().step(1).min(20).default(110)
 const modelDialogMaxHeightSchema = z.number().step(1).min(6).default(20)
 const detailsDialogWidthSchema = z.number().step(1).min(20).default(72)
 const fileSearchMaxResultsSchema = z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_RESULTS)
@@ -259,7 +259,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     resumeScanConcurrency: config?.resumeScanConcurrency ?? 4,
     questionDialogWidth: config?.questionDialogWidth ?? 200,
     questionDialogMaxHeight: config?.questionDialogMaxHeight ?? 20,
-    modelDialogWidth: config?.modelDialogWidth ?? 76,
+    modelDialogWidth: config?.modelDialogWidth ?? 110,
     modelDialogMaxHeight: config?.modelDialogMaxHeight ?? 20,
     detailsDialogWidth: config?.detailsDialogWidth ?? 72,
     fileSearchMaxResults: config?.fileSearchMaxResults ?? DEFAULT_FILE_SEARCH_MAX_RESULTS,

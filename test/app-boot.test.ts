@@ -370,9 +370,6 @@ test('the real app renders a tool card and the follow-up answer', { skip: !canBo
       app.write('read it\r')
       await app.waitFor(text => text.includes('● Tool / read'))
       await app.waitFor(text => text.includes('TOOL DONE'))
-      const beforeDrag = app.output().length
-      app.write('\x1b[<0;8;8M\x1b[<32;18;8M\x1b[<32;28;9M\x1b[<3;28;9m')
-      await app.waitFor(text => stripAnsi(text.slice(beforeDrag)).includes('Copied selection'))
       await sendCommand(app, '/tools list')
       await app.waitFor(text => /⬢ Tools · \d+/u.test(stripAnsi(text)))
       app.write('\u001B')

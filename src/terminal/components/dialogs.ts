@@ -165,6 +165,7 @@ export class PromptContextComponent implements Component {
     private readonly leftTemplate: readonly TuiPromptTemplateToken[],
     private readonly rightTemplate: readonly TuiPromptTemplateToken[],
     private readonly resolve: (name: string) => string | undefined,
+    private readonly fitCwd?: (width: number) => string | undefined,
   ) {}
 
   invalidate(): void {}
@@ -173,7 +174,18 @@ export class PromptContextComponent implements Component {
     const right = truncateToWidth(renderTuiPromptTemplate(this.rightTemplate, this.resolve), width, '')
     const rightWidth = visibleWidth(right)
     const leftCapacity = Math.max(0, width - rightWidth - (rightWidth === 0 ? 0 : 2))
-    const left = truncateToWidth(renderTuiPromptTemplate(this.leftTemplate, this.resolve), leftCapacity, '')
+    let left = renderTuiPromptTemplate(this.leftTemplate, this.resolve)
+    if (visibleWidth(left) > leftCapacity) {
+      const fitCwd = this.fitCwd
+      const cwdIndex = fitCwd === undefined ? -1 : this.leftTemplate.findIndex(token => token.kind === 'value' && token.name === 'cwd')
+      if (fitCwd !== undefined && cwdIndex !== -1
+        && !this.leftTemplate.some((token, index) => index > cwdIndex && token.kind === 'value' && token.name === 'cwd')) {
+        const withoutPath = renderTuiPromptTemplate(this.leftTemplate, name => name === 'cwd' ? undefined : this.resolve(name))
+        const cwd = fitCwd(leftCapacity - visibleWidth(withoutPath))
+        left = cwd === undefined ? withoutPath : renderTuiPromptTemplate(this.leftTemplate, name => name === 'cwd' ? cwd : this.resolve(name))
+      }
+      left = truncateToWidth(left, leftCapacity, '…')
+    }
     if (rightWidth === 0) return [left]
     const gap = ' '.repeat(Math.max(0, width - visibleWidth(left) - rightWidth))
     return [`${left}${gap}${right}`]
@@ -249,19 +261,31 @@ export class ModelDialog implements Component {
         description: this.describeChoice(choice, isCurrent),
       })
     }
-    this.list = this.buildList(this.currentValue)
+    this.list = this.buildList(this.currentValue, 56)
   }
 
   /** Build a SelectList over the currently filtered items, selecting `selectValue` when present. */
-  private buildList(selectValue: string | undefined): SelectList {
+  private buildList(selectValue: string | undefined, width: number): SelectList {
     const items = this.filteredItems()
-    const list = new SelectList(items, this.maxVisible, dialogSelectTheme(this.palette))
+    // pi-tui drops the description column when the primary column leaves less
+    // than ten columns for it, so the cap scales with the dialog's actual
+    // width: wide terminals keep full `provider/model` routes (34-51 columns)
+    // and narrow ones trade route width for a surviving description. Clipped
+    // ids carry an explicit ellipsis instead of vanishing mid-string.
+    const cap = Math.max(24, Math.min(56, width - 18))
+    const list = new SelectList(items, this.maxVisible, dialogSelectTheme(this.palette), {
+      maxPrimaryColumnWidth: cap,
+      truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth, '…'),
+    })
     const index = selectValue === undefined ? 0 : items.findIndex(item => item.value === selectValue)
     list.setSelectedIndex(Math.max(0, index))
     list.onSelect = (item) => { this.confirm(item) }
     list.onCancel = this.cancel
     return list
   }
+
+  /** Width the list was last built for; undefined until the first render measures it. */
+  private listWidth: number | undefined
 
   /** Items matching the filter box, as a case-insensitive substring over the label, model name, and description. */
   private filteredItems(): SelectItem[] {
@@ -325,7 +349,7 @@ export class ModelDialog implements Component {
       if (this.filter.getValue() === '') this.cancel()
       else {
         this.filter.setValue('')
-        this.list = this.buildList(undefined)
+        this.list = this.buildList(undefined, this.listWidth ?? 56)
       }
     } else if (
       matchesKey(data, Key.up)
@@ -339,7 +363,7 @@ export class ModelDialog implements Component {
       this.filter.handleInput(data)
       if (this.filter.getValue() !== previous) {
         const selected = this.list.getSelectedItem()
-        this.list = this.buildList(selected?.value)
+        this.list = this.buildList(selected?.value, this.listWidth ?? 56)
       }
     }
     this.invalidate()
@@ -348,16 +372,25 @@ export class ModelDialog implements Component {
   render(width: number): string[] {
     const innerWidth = Math.max(1, width - 4)
     this.filter.focused = true
-    const results = this.filteredItems()
+    // The primary column cap derives from the render width. The first render
+    // always builds for the measured width — a hysteresis band around a guessed
+    // construction width dropped every description when the dialog opened
+    // narrow (caught by the gauntlet); later crossings of the band rebuild too.
+    if (this.listWidth === undefined || Math.abs(innerWidth - this.listWidth) >= 8) {
+      const current = this.list.getSelectedItem()
+      this.listWidth = innerWidth
+      this.list = this.buildList(current?.value, innerWidth)
+    }
+    const selected = this.list.getSelectedItem()
     const filterContent = truncateToWidth(this.filter.render(innerWidth).join(''), innerWidth, '')
     return renderDialog(messages().pickers.model.title, [
       filterContent,
       '',
-      ...results.length === 0
+      ...selected === null
         ? [this.palette.dim(messages().pickers.model.noMatch)]
         : this.list.render(innerWidth),
       '',
-      this.palette.dim(messages().pickers.model.footer),
+      ...wrapTextWithAnsi(this.palette.dim(messages().pickers.model.footer), innerWidth),
     ], width, this.palette)
   }
 }
@@ -553,7 +586,12 @@ export class ResumePicker implements Component, Focusable {
    */
   setCandidates(candidates: readonly ResumeCandidate[]): void {
     this.candidates = candidates
-    this.selectedIndex = 0
+    // The freshest row is usually the live current session, which answers
+    // Enter with 'unavailable: current session' — a trap for the muscle-memory
+    // resume. Land the highlight on the first row that can actually resume;
+    // disabled rows stay visible above for orientation.
+    const firstEnabled = this.filtered().findIndex(candidate => candidate.disabledReason === undefined)
+    this.selectedIndex = Math.max(0, firstEnabled)
     // A still-loading error is false the moment rows exist.
     this.error = ''
     this.refreshPreview()
@@ -656,6 +694,24 @@ export class ResumePicker implements Component, Focusable {
     return scoped.filter(candidate => candidate.title.toLocaleLowerCase().includes(query)
       || candidate.record.header.id.toLocaleLowerCase().includes(query)
       || (this.scope === 'all' && candidate.workspaceLabel.toLocaleLowerCase().includes(query)))
+  }
+
+  /**
+   * Move the selection one row in `direction`, skipping rows Enter cannot
+   * resume. Disabled rows stay visible — the live current session at the top
+   * is orientation, not a trap — but the wrap-around walk never lands on one.
+   * With no enabled row the selection stays put, where Enter's error message
+   * explains why.
+   */
+  private stepEnabled(filtered: readonly ResumeCandidate[], direction: -1 | 1): number {
+    if (filtered.length === 0) return 0
+    if (!filtered.some(candidate => candidate.disabledReason === undefined)) return this.selectedIndex
+    let index = this.selectedIndex
+    for (let steps = 0; steps < filtered.length; steps += 1) {
+      index = (index + direction + filtered.length) % filtered.length
+      if (filtered[index]?.disabledReason === undefined) return index
+    }
+    return this.selectedIndex
   }
 
   private visibleCandidateCount(): number {
@@ -769,11 +825,9 @@ export class ResumePicker implements Component, Focusable {
         this.error = ''
       }
     } else if (matchesKey(data, Key.up)) {
-      this.selectedIndex = filtered.length === 0
-        ? 0
-        : (this.selectedIndex + filtered.length - 1) % filtered.length
+      this.selectedIndex = this.stepEnabled(filtered, -1)
     } else if (matchesKey(data, Key.down)) {
-      this.selectedIndex = filtered.length === 0 ? 0 : (this.selectedIndex + 1) % filtered.length
+      this.selectedIndex = this.stepEnabled(filtered, 1)
     } else if (matchesKey(data, Key.pageUp)) {
       this.selectedIndex = Math.max(0, this.selectedIndex - this.visibleCandidateCount())
     } else if (matchesKey(data, Key.pageDown)) {

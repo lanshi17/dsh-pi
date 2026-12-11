@@ -91,6 +91,26 @@ export class HintEditor extends Editor {
 
   override handleInput(data: string): void {
     if (!this.vimEnabled) {
+      // pi-tui submits the *highlighted completion* when Enter lands while the
+      // slash menu is open: `/usage` + Enter became `skill:skill-usage` and
+      // fired a skill prompt the user never typed (twice observed in the UX
+      // audit). Enter may only pass when the highlighted completion equals
+      // the typed text verbatim — a no-op confirmation. Anything else is the
+      // menu's pre-highlighted first row the user never asked for, so the
+      // menu closes and the typed text submits as written. Explicit
+      // completion stays on Tab. Members are private upstream; the cast is
+      // the price of not forking the editor.
+      if (data === '\r' || data === '\n') {
+        const self = this as unknown as {
+          autocompleteState: unknown
+          autocompleteList?: { getSelectedItem(): { value: string } | null }
+          cancelAutocomplete(): void
+        }
+        if (self.autocompleteState != null) {
+          const selected = self.autocompleteList?.getSelectedItem()
+          if (selected == null || this.getText().trim() !== selected.value) self.cancelAutocomplete()
+        }
+      }
       super.handleInput(data)
       return
     }
@@ -194,6 +214,33 @@ export function formatCwd(cwd: string | undefined): string {
   if (isAbsolute(rel)) return cwd
   if (rel !== '..' && !rel.startsWith(`..${sep}`)) return `~${sep}${rel}`
   return cwd
+}
+
+/**
+ * Fit a formatted cwd to a prompt width, preserving trailing path components.
+ * @param formatted - Prompt label from {@link formatCwd}.
+ * @param budget - Maximum visible columns.
+ * @returns The full path or its shortened label.
+ */
+export function shortenCwd(formatted: string, budget: number): string {
+  if (visibleWidth(formatted) <= budget) return formatted
+  const first = formatted.indexOf(sep, formatted.startsWith(sep) ? 1 : 0)
+  if (first === -1) return truncateToWidth(formatted, budget, '…')
+  const last = formatted.lastIndexOf(sep)
+  const head = `${formatted.slice(0, first)}${sep}…`
+  let start = first
+  while (start <= last) {
+    const candidate = head + formatted.slice(start)
+    if (visibleWidth(candidate) <= budget) return candidate
+    if (start === last) break
+    start = formatted.indexOf(sep, start + 1)
+  }
+  // Below the head+tail budget the joined form degrades to noise like `…/u…`;
+  // the basename alone still identifies the workspace, so it is the last
+  // thing to yield.
+  const basename = formatted.slice(last + 1)
+  if (visibleWidth(basename) <= budget) return basename
+  return truncateToWidth(basename, budget, '…')
 }
 
 /**

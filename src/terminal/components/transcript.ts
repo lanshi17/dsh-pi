@@ -1000,10 +1000,9 @@ function stripReminderFrame(text: string): string {
 
 /**
  * Injected context (plugin/goal source, e.g. `workspace-context`), rendered as a
- * collapsible dim card that shares the tool-card `Ctrl+O` toggle. The header is
- * `Context · <label>`; the body is the message text as dim prose, one tone with
- * the header and the fold marker, folded to `maxOutputLines`, with a surrounding
- * reminder frame stripped because the source label already names the context.
+ * collapsible dim card that shares the tool-card `Ctrl+O` toggle. Its body is
+ * shown on demand with its surrounding reminder frame stripped. Summary-only
+ * cards use their producer's summary in place of the body.
  *
  * Injected context is prose, not markup, so this card does not parse it. The
  * `<system-reminder>` frame is a prompting convention no model is trained on
@@ -1020,7 +1019,6 @@ export class ContextCardComponent extends CachedCardComponent {
   constructor(
     private readonly label: string,
     private readonly text: string,
-    private readonly maxOutputLines: number,
     private readonly palette: Palette,
     private readonly summary?: string,
   ) {
@@ -1037,17 +1035,12 @@ export class ContextCardComponent extends CachedCardComponent {
   }
 
   protected renderLines(width: number): string[] {
-    const header = this.palette.dim(`Context · ${displayText(this.label)}${this.summary === undefined ? '' : ` · ${displayText(this.summary)}`}`)
-    // Emptiness is decided on the stripped text: styling a blank body would yield
-    // one escape-only row, which reads as a stray blank line under the header.
-    const stripped = stripReminderFrame(this.text)
-    if (stripped === '' || this.summary !== undefined) return [header]
-    const body = stripped.split('\n')
-      .map(line => line === '' ? line : this.palette.dim(displayText(line)))
-    const visibleBody = this.expanded
-      ? body
-      : preview(body, this.maxOutputLines, count => this.palette.dim(`… +${count} lines (Ctrl+O to expand)`))
-    return [header, ...new Text(visibleBody.join('\n'), 0, 0).render(width)]
+    const stripped = this.summary === undefined ? stripReminderFrame(this.text) : ''
+    const suffix = this.summary !== undefined ? ` · ${displayText(this.summary)}`
+      : !this.expanded && stripped !== '' ? ' · Ctrl+O to expand' : ''
+    const header = this.palette.dim(truncateToWidth(`Context · ${displayText(this.label)}${suffix}`, width, '…'))
+    return !this.expanded || stripped === '' ? [header]
+      : [header, ...new Text(this.palette.dim(displayText(stripped)), 0, 0).render(width)]
   }
 }
 

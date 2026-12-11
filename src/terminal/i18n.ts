@@ -616,7 +616,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         title: 'Select model',
         noMatch: '  No models match the filter',
         current: 'current',
-        footer: 'type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc',
+        footer: 'Type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc clear/close',
       },
       find: {
         title: 'Search transcript',
@@ -956,7 +956,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         title: '选择模型',
         noMatch: '  没有匹配的模型',
         current: '当前',
-        footer: '输入以过滤 • ↑/↓ 移动 • Shift+Tab 推理档位 • Enter 选择 • Esc',
+        footer: '输入以过滤 • ↑/↓ 移动 • Shift+Tab 推理档位 • Enter 选择 • Esc 清除/关闭',
       },
       find: {
         title: '搜索会话',
