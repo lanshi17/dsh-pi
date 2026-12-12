@@ -3,9 +3,10 @@
  * Prove where a dsh-pi session puts its clipboard writes, and who owns the screen.
  *
  * Two questions decide whether copying out of a terminal works:
- *   startup  does the app leave the alternate buffer and the mouse to the
- *            terminal? A session that takes either one removes the terminal's
- *            own selection, which is the only route into a VTE clipboard.
+ *   startup  does the app take the alternate buffer for its full-screen layout
+ *            and report the wheel only? Drag and hover tracking (DEC 1002/1003)
+ *            would remove the terminal's own selection; DEC 1000/1006 keeps it
+ *            alive through the terminal's Shift+drag override.
  *   probe    does `/copy test` actually write an OSC 52 sequence? A terminal that
  *            accepts it then receives the marker; one that drops it does not.
  *
@@ -27,11 +28,13 @@ const MAX_CAPTURE = 4_000_000
 const PROBE_MARKER = 'dsh-pi-copy-test'
 /** OSC 52 set sequence; the match group is the base64 payload. */
 const OSC52 = /\u001b\]52;c;([A-Za-z0-9+/=]*)(?:\u0007|\u001b\\)/u
-/** DEC mode 1049: the alternate buffer, which hides the shell's scrollback. */
+/** DEC mode 1049: the alternate buffer, restored byte-for-byte on exit. */
 const ALT_SCREEN = /\u001b\[\?1049h/u
-/** DEC modes 1002/1006: the app taking the mouse away from the terminal. */
-const MOUSE_REPORTING = /\u001b\[\?1002h/u
-/** Clear the visible screen and home the cursor — what a pseudo-fullscreen does. */
+/** DEC modes 1000/1006: wheel plus button press/release, no pointer motion. */
+const WHEEL_REPORTING = /\u001b\[\?1000h/u
+/** DEC modes 1002/1003: pointer motion, which would swallow drag-selection. */
+const MOTION_REPORTING = /\u001b\[\?100[23]h/u
+/** Clear the visible screen and home the cursor — the first frame's window. */
 const CLEAR_SCREEN = /\u001b\[2J\u001b\[H/u
 /** The tmux DCS envelope that carries a clipboard write to the client. */
 const TMUX_ENVELOPE = /\u001bPtmux;/u
@@ -49,9 +52,10 @@ Usage:
   node scripts/verify-copy.mjs [options]
 
 Options:
-  --mode <startup|probe>  startup (default) checks that the terminal keeps its
-                          alternate buffer and its mouse; probe runs /copy test
-                          and requires the OSC 52 write
+  --mode <startup|probe>  startup (default) checks that the app took the
+                          alternate buffer and reports the wheel without
+                          tracking drags; probe runs /copy test and requires the
+                          OSC 52 write
   --entry <command>       App to run (default: $DSH_PI_DSH or dsh)
   --args <text>           Arguments for the app (default: "--profile dsh-pi")
   --home <dir>            DSH_HOME for the launch (default: the app's own)
@@ -62,10 +66,10 @@ Options:
   -h, --help              This text
 
 Exit codes:
-  0  startup: the terminal owns the screen and the mouse
+  0  startup: full-screen with wheel-only mouse reporting
      probe:   /copy test wrote its marker through OSC 52
-  1  the app took the alternate buffer or the mouse, or wrote no clipboard
-     sequence
+  1  startup: inline or drag-tracking mouse reporting
+     probe:   no OSC 52 write or the marker is missing
   2  usage or environment problem (no script(1), startup failure)`
 
 class UsageError extends Error {}
@@ -219,7 +223,8 @@ async function probe(options) {
     mode: options.mode,
     emitted: match !== null,
     alternateScreen: ALT_SCREEN.test(capture),
-    mouseReporting: MOUSE_REPORTING.test(capture),
+    wheelReporting: WHEEL_REPORTING.test(capture),
+    motionReporting: MOTION_REPORTING.test(capture),
     cleared: CLEAR_SCREEN.test(capture),
     passthrough: TMUX_ENVELOPE.test(capture) ? 'tmux' : SCREEN_ENVELOPE.test(capture) ? 'screen' : 'none',
     hostWriter: hostClipboardWriter(),
@@ -239,11 +244,13 @@ function report(options, result) {
     return
   }
   const screen = result.alternateScreen
-    ? 'alternate buffer (the shell scrollback is hidden)'
-    : result.cleared ? 'pseudo-fullscreen (cleared, scrollback kept)' : 'inline (no clear)'
-  const mouse = result.mouseReporting
-    ? 'app-owned (?1002h — mouseSelection is on; the terminal no longer selects text)'
-    : 'terminal-owned (no ?1002h, so drag-selection and the terminal’s copy shortcut work)'
+    ? 'alternate buffer (the shell screen returns on exit)'
+    : result.cleared ? 'inline, cleared once' : 'inline (no clear)'
+  const mouse = result.motionReporting
+    ? 'drag-tracking (?1002h/?1003h — the terminal no longer selects text itself)'
+    : result.wheelReporting
+      ? 'wheel-only (?1000h/?1006h — the wheel scrolls the transcript; Shift+drag still selects natively)'
+      : 'terminal-owned (no reporting, so drag-selection and the terminal’s copy shortcut work)'
   const lines = [
     `mode:        ${result.mode}`,
     `screen:      ${screen}`,
@@ -279,7 +286,7 @@ async function main(argv) {
   report(options, result)
   if (!result.ready) return 2
   if (result.mode === 'probe') return result.emitted && result.marker ? 0 : 1
-  return result.alternateScreen || result.mouseReporting ? 1 : 0
+  return result.alternateScreen && !result.motionReporting ? 0 : 1
 }
 
 process.exitCode = await main(process.argv.slice(2))

@@ -1276,14 +1276,16 @@ test('the real app toggles a setting and persists it', { skip: !canBoot() }, asy
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/settings\r')
       await app.waitFor(text => /⬢ Settings/u.test(stripAnsi(text)), 20_000)
-      for (let step = 0; step < 5; step += 1) {
+      // Row order: fullscreen, exit replay, wheel, reasoning, palette, cursor,
+      // vim. Two steps land on the wheel switch, which ships on.
+      for (let step = 0; step < 2; step += 1) {
         app.write('\u001B[B')
         await new Promise(resolve => setTimeout(resolve, 120))
       }
       app.write('\r')
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const file = join(home, '.dsh-pi', 'settings.json')
-      assert.match(readFileSync(file, 'utf8'), /"vim":\s*true/u)
+      assert.match(readFileSync(file, 'utf8'), /"mouseWheel":\s*false/u)
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 300))
       const exit = app.waitExit()
@@ -1536,6 +1538,120 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app scrolls the transcript with the wheel and leaves selection to the terminal', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      // The screen is taken with the wheel reported and nothing else: DEC 1000/
+      // 1006 carry the notch, and no motion mode (1002/1003) may be set, because
+      // a terminal in motion reporting stops selecting text itself.
+      const startup = app.output()
+      assert.ok(startup.includes('\u001B[?1049h'), 'fullscreen takes the alternate buffer')
+      assert.ok(startup.includes('\u001B[?1000h'), 'the wheel is reported')
+      assert.ok(!startup.includes('\u001B[?1002h'), 'drag motion must never be reported')
+      assert.ok(!startup.includes('\u001B[?1003h'), 'pointer motion must never be reported')
+
+      // Enough rows to scroll: `/status print` appends the status block (summary,
+      // system prompt, tool inventory) to the transcript instead of an overlay,
+      // so the viewport itself is what has to move.
+      app.write('/status print\r')
+      await app.waitFor(text => text.includes('Registered tools'), 20_000)
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      for (let notch = 0; notch < 4; notch += 1) {
+        app.write('\u001B[<64;5;10M')
+        await new Promise(resolve => setTimeout(resolve, 150))
+      }
+      await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)), 20_000)
+
+      // Up/Down stay with the prompt editor's history: they never move the
+      // viewport, and the viewport keeps its anchor while history changes.
+      app.write('\u001B[A')
+      await app.waitFor(text => /dsh\s+>\s+\/status print/u.test(stripAnsi(text).slice(-2_000)), 20_000)
+      assert.match(stripAnsi(app.output()).slice(-2_000), /scrolled back/u, 'history navigation must not move the window')
+
+      // Back down to the live bottom: the follow indicator clears.
+      for (let notch = 0; notch < 6; notch += 1) {
+        app.write('\u001B[<65;5;10M')
+        await new Promise(resolve => setTimeout(resolve, 150))
+      }
+      await app.waitFor(text => !/scrolled back/u.test(stripAnsi(text).slice(-1_500)), 20_000)
+
+      // Down from the newest history entry restores the empty draft, so `/q`
+      // is not appended to the recalled prompt.
+      app.write('\u001B[B')
+      await new Promise(resolve => setTimeout(resolve, 500))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+      const shutdown = app.output()
+      assert.ok(shutdown.includes('\u001B[?1000l'), 'the wheel is handed back on exit')
+      assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released on exit')
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+/** Every live process under one pid, with its command line, found through `ps`. */
+function sessionProcesses(pid: number): { pid: number, args: string }[] {
+  let children: { pid: number, args: string }[] = []
+  try {
+    const out = execFileSync('ps', ['-o', 'pid=', '--ppid', String(pid)], { encoding: 'utf8' })
+    children = out.trim().split('\n')
+      .map(line => Number(line.trim()))
+      .filter(child => Number.isInteger(child) && child > 0)
+      .map((child) => {
+        let args = ''
+        try {
+          args = execFileSync('ps', ['-o', 'args=', '-p', String(child)], { encoding: 'utf8' }).trim()
+        } catch {
+          // A process that exited between the two calls has no command line.
+        }
+        return { pid: child, args }
+      })
+  } catch {
+    // No children: the pid is the session itself.
+  }
+  return children.flatMap(child => [child, ...sessionProcesses(child.pid)])
+}
+
+test('the real app hands the screen back when a signal ends it', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      assert.ok(app.output().includes('\u001B[?1049h'), 'the app owns the alternate buffer')
+      // A signal ends the process without running an `exit` handler, so the
+      // controller's own handler has to restore the terminal before dying. The
+      // signal has to reach the app itself: `script` and its shell are between.
+      const target = sessionProcesses(app.child.pid ?? 0).filter(proc => /dsh\b/u.test(proc.args)).at(-1)
+      assert.ok(target !== undefined, 'the app process is running')
+      const exit = app.waitExit()
+      process.kill(target.pid, 'SIGTERM')
+      await exit
+      const shutdown = app.output()
+      assert.ok(shutdown.includes('\u001B[?1000l'), 'mouse reporting stops')
+      assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }

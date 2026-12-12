@@ -72,26 +72,26 @@ export interface TuiConfig {
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
-   * Pseudo-fullscreen: clear the visible screen at startup and draw the
-   * full-height layout in place, leaving the alternate buffer, the mouse and the
-   * scrollback to the terminal. On by default; `false` skips the clear and draws
-   * inline.
+   * Full-screen mode: take the alternate buffer for the lifetime of the session
+   * and draw the full-height layout in it. The shell's scrollback and cursor come
+   * back untouched on exit. On by default; `false` draws inline in the
+   * scrollback instead.
    */
   fullscreen?: boolean
   /**
-   * Replay the transcript into the normal screen's scrollback on exit, so the
+   * Replay the transcript into the restored screen's scrollback on exit, so the
    * conversation survives the process. Only applies in fullscreen mode.
    */
   fullscreenExitTranscript?: boolean
   /**
-   * Take the mouse for in-app drag selection (the wheel then scrolls the
-   * transcript viewport). Off by default: a terminal that reports the mouse
-   * stops selecting text itself, and every VTE build (GNOME Terminal,
-   * Terminator, Tilix) ignores OSC 52 — there, the terminal's own selection is
-   * the only route to the desktop clipboard. Turn it on for a terminal that
-   * accepts OSC 52 writes (kitty, WezTerm, iTerm2, Windows Terminal).
+   * Report the wheel so it scrolls the transcript viewport. On by default; a
+   * terminal that reports the wheel keeps selecting natively through its
+   * reporting override (Shift+drag, Option in Terminal.app and iTerm2). `false`
+   * leaves the wheel to the terminal and disables alternate scroll for the
+   * session, so a notch cannot arrive as an arrow key and move through command
+   * history.
    */
-  mouseSelection?: boolean
+  mouseWheel?: boolean
   /** Enable `/bg` background shell commands. */
   background?: boolean
   /** Color and prompt-template settings. */
@@ -121,7 +121,7 @@ const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
-const mouseSelectionSchema = z.boolean().default(false)
+const mouseWheelSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
 const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
@@ -164,7 +164,7 @@ const tuiConfigSchemaFields = {
   activity: activitySchema,
   fullscreen: fullscreenSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
-  mouseSelection: mouseSelectionSchema,
+  mouseWheel: mouseWheelSchema,
   background: backgroundSchema,
   theme: TuiThemeConfigSchema,
   title: titleSchema,
@@ -210,6 +210,7 @@ export const Config: z<Config> = z.object({
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
+  mouseWheel: tuiConfigSchemaFields.mouseWheel,
   background: tuiConfigSchemaFields.background,
   theme: tuiConfigSchemaFields.theme,
   title: tuiConfigSchemaFields.title,
@@ -249,7 +250,7 @@ export interface ResolvedTuiConfig {
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   fullscreenExitTranscript: boolean
-  mouseSelection: boolean
+  mouseWheel: boolean
   background: boolean
   theme: ResolvedTuiThemeConfig
   title: string
@@ -284,7 +285,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? true,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
-    mouseSelection: config?.mouseSelection ?? false,
+    mouseWheel: config?.mouseWheel ?? true,
     background: config?.background ?? false,
     theme: {
       color: config?.theme?.color ?? true,

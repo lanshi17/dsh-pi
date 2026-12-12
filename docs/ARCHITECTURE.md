@@ -97,9 +97,11 @@ persistence and the model-facing `ask_user_question` tool stay in the host.
 
 `src/terminal/screen.ts` owns the alternate screen: fullscreen is the default
 screen mode (the transcript viewport is budgeted to the terminal's rows
-already), and exiting replays the transcript into the normal screen's
-scrollback. `src/terminal/config.ts` exposes `fullscreen` and
-`fullscreenExitTranscript` for deployments that want the inline mode back.
+already), it reports the wheel with DEC 1000/1006 so the viewport scrolls while
+drag-selection stays the terminal's, and exiting restores the normal screen and
+replays the transcript into its scrollback. `src/terminal/config.ts` exposes
+`fullscreen`, `fullscreenExitTranscript` and `mouseWheel` for deployments that
+want the inline mode or the terminal's own wheel back.
 
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar

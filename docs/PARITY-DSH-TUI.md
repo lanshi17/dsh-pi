@@ -118,7 +118,7 @@ session family):
 | dsh-TUI | Status | Notes |
 | --- | --- | --- |
 | `/vim` | Shipped | normal/insert layer over the pi-tui editor: h j k l w b 0 $ G g g, i a I A o O, x X d d D C s, u, counts; `/` or `!` on an empty prompt opens insert; persisted in `~/.dsh-pi/settings.json` |
-| `/terminal-setup` | Shipped | lists the capabilities this front door expects (truecolor, no alternate-buffer takeover, terminal-owned mouse, OSC 52 as an optional route, cursor) |
+| `/terminal-setup` | Shipped | lists the capabilities this front door expects (truecolor, alternate buffer for full screen, wheel-only mouse reporting with Shift+drag selection, OSC 52 as an optional route, cursor) |
 | `/connect` | Not applicable | remote-machine kernel; out of this bundle's scope |
 | `/workspace` | Shipped (read-only) | workspace list with session counts; switching happens by resuming a session there |
 | `/home` | Shipped (read-only) | the same workspace list; resume opens the target session's workspace |

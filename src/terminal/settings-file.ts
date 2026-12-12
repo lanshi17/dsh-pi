@@ -19,6 +19,7 @@ import { messages } from './i18n.ts'
 export interface TuiSettings {
   readonly fullscreen?: boolean
   readonly fullscreenExitTranscript?: boolean
+  readonly mouseWheel?: boolean
   readonly showReasoning?: boolean
   readonly showHardwareCursor?: boolean
   readonly vim?: boolean
@@ -32,6 +33,7 @@ export interface TuiSettings {
 export interface SettingsSnapshot {
   readonly fullscreen: boolean
   readonly fullscreenExitTranscript: boolean
+  readonly mouseWheel: boolean
   readonly showReasoning: boolean
   readonly showHardwareCursor: boolean
   readonly vim: boolean
@@ -78,7 +80,7 @@ export function readTuiSettings(file: string): TuiSettings {
   const record = recordOf(parsed)
   if (record === undefined) return {}
   const settings: { -readonly [K in keyof TuiSettings]: TuiSettings[K] } = {}
-  for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim'] as const) {
+  for (const key of ['fullscreen', 'fullscreenExitTranscript', 'mouseWheel', 'showReasoning', 'showHardwareCursor', 'vim'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
   if (record['lang'] === 'en' || record['lang'] === 'zh') settings.lang = record['lang']
@@ -101,6 +103,7 @@ export function mergeTuiSettings(config: Config, settings: TuiSettings): Config 
   const merged: Config = { ...config }
   if (settings.fullscreen !== undefined) merged.fullscreen = settings.fullscreen
   if (settings.fullscreenExitTranscript !== undefined) merged.fullscreenExitTranscript = settings.fullscreenExitTranscript
+  if (settings.mouseWheel !== undefined) merged.mouseWheel = settings.mouseWheel
   if (settings.showReasoning !== undefined) merged.showReasoning = settings.showReasoning
   if (settings.showHardwareCursor !== undefined) merged.showHardwareCursor = settings.showHardwareCursor
   if (settings.vim !== undefined) merged.vim = settings.vim
@@ -142,6 +145,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
     fullscreen: config.fullscreen ?? true,
     fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
+    mouseWheel: config.mouseWheel ?? true,
     showReasoning: config.showReasoning ?? true,
     showHardwareCursor: config.showHardwareCursor ?? false,
     vim: config.vim ?? false,
@@ -161,6 +165,7 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
   switch (key) {
     case 'fullscreen': return { fullscreen: !snapshot.fullscreen }
     case 'fullscreenExitTranscript': return { fullscreenExitTranscript: !snapshot.fullscreenExitTranscript }
+    case 'mouseWheel': return { mouseWheel: !snapshot.mouseWheel }
     case 'showReasoning': return { showReasoning: !snapshot.showReasoning }
     case 'showHardwareCursor': return { showHardwareCursor: !snapshot.showHardwareCursor }
     case 'vim': return { vim: !snapshot.vim }
@@ -184,6 +189,7 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
   return [
     { key: 'fullscreen', label: labels.fullscreen, value: snapshot.fullscreen ? values.on : values.off, live: false },
     { key: 'fullscreenExitTranscript', label: labels.fullscreenExitTranscript, value: snapshot.fullscreenExitTranscript ? values.on : values.off, live: false },
+    { key: 'mouseWheel', label: labels.mouseWheel, value: snapshot.mouseWheel ? values.on : values.off, live: false },
     { key: 'showReasoning', label: labels.showReasoning, value: snapshot.showReasoning ? values.shown : values.hidden, live: true },
     { key: 'palette', label: labels.palette, value: snapshot.palette, live: true },
     { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },

@@ -149,8 +149,7 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection, parseMouseReport, type MouseReport } from './chat/mouse.ts'
-import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection, selectionPoint, selectionText, shiftSelection, type SelectionRange } from './chat/mouse-selection.ts'
+import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -489,34 +488,15 @@ export function createTuiChat(
   const resolved = resolveTuiConfig(config)
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
-  let mouseSelection: SelectionRange | undefined
-  let dragging = false
-  let selectionFrame: { lines: string[], offset: number, width: number, height: number } | undefined
-  const ui = new class extends TUI {
-    override render(width: number): string[] {
-      const lines = super.render(width)
-      if (!resolved.fullscreen) return lines
-      const height = runtime.terminal.rows
-      const offset = Math.max(0, lines.length - height)
-      if (mouseSelection !== undefined && selectionFrame !== undefined
-        && (selectionFrame.width !== width || selectionFrame.height !== height || selectionFrame.offset !== offset)) {
-        mouseSelection = undefined
-        dragging = false
-      }
-      selectionFrame = { lines, offset, width, height }
-      return mouseSelection === undefined ? lines
-        : paintSelection(lines, shiftSelection(mouseSelection, offset), palette.selected)
-    }
-  }(runtime.terminal, resolved.showHardwareCursor)
-  // Pseudo-fullscreen: the layout is already budgeted to the terminal's rows, so
-  // the only missing piece is a clean window — the visible screen is cleared and
-  // the first frame starts at row one. The alternate buffer and the mouse stay
-  // with the terminal, whose own selection is the only clipboard route into a
-  // VTE desktop. Inline deployments (`fullscreen: false`) skip the clear.
+  const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
+  // Full-screen: the layout is already budgeted to the terminal's rows, so
+  // fullscreen mode only has to take the alternate buffer and report the wheel.
+  // Selection, copy and paste stay the terminal's: the app never sees a drag.
+  // Inline deployments (`fullscreen: false`) own nothing and draw in place.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
     exitTranscript: resolved.fullscreenExitTranscript,
-    mouseSelection: resolved.mouseSelection,
+    mouseWheel: resolved.mouseWheel,
   })
   const chat = new Container()
   let promptHistory: string[] = []
@@ -1029,47 +1009,6 @@ export function createTuiChat(
     requestRender()
   }
 
-  const copyMouseSelection = (): boolean => {
-    const frame = selectionFrame
-    if (mouseSelection === undefined || frame === undefined || dragging) return false
-    const text = selectionText(frame.lines.slice(frame.offset).map((text, row) => ({ row, text })), mouseSelection)
-    if (text.trim() === '') return false
-    copyToClipboard(text)
-    // The copy is otherwise invisible: dropping the highlight and reporting the
-    // payload is the only in-session evidence that the app emitted the write,
-    // and it hands Ctrl+C back to its interrupt meaning.
-    const facts = clipboardFacts(text)
-    clearMouseSelection()
-    appendNotice(messages().notices.copiedSelection(facts.lines, facts.bytes))
-    return true
-  }
-
-  /** Drop any active drag highlight without copying. */
-  const clearMouseSelection = (): void => {
-    if (mouseSelection === undefined) return
-    mouseSelection = undefined
-    dragging = false
-    requestRender()
-  }
-
-  /** Track a left drag in visible terminal cells. */
-  const handleFrameDrag = (report: MouseReport): void => {
-    const frame = selectionFrame
-    if (frame === undefined || frame.width !== runtime.terminal.columns || frame.height !== runtime.terminal.rows) return
-    const { row, column } = selectionPoint(report)
-    const point = { row: Math.min(row, frame.height - 1), column: Math.min(column, frame.width - 1) }
-    if (isSelectionPress(report)) {
-      dragging = true
-      mouseSelection = { anchor: point, active: point }
-    } else if (dragging && mouseSelection !== undefined && (isSelectionMotion(report) || isSelectionRelease(report))) {
-      const { anchor } = mouseSelection
-      if (isSelectionRelease(report)) dragging = false
-      mouseSelection = !dragging && anchor.row === point.row && anchor.column === point.column
-        ? undefined : { anchor, active: point }
-    } else return
-    requestRender()
-  }
-
   /** Stop the turn-phase running and fade-out timers and drop both states. */
   const clearTurnStatus = (): void => {
     if (runningStatus !== undefined) {
@@ -1379,8 +1318,6 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
-    // The rows a drag pointed at are about to disappear.
-    mouseSelection = undefined
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -5514,27 +5451,21 @@ export function createTuiChat(
   }
 
   const removeInputListener = ui.addInputListener((data) => {
-    // Wheel events still scroll the transcript rather than prompt history.
+    // A wheel notch moves the transcript viewport, never command history:
+    // scrolling up leaves the follow-the-bottom anchor for an absolute one, and
+    // scrolling back down to the bottom resumes following new output.
     const wheel = mouseWheelDirection(data)
     if (wheel !== undefined) {
       if (!overlayManager.hasActiveOverlay()
         && questionContainer.children.length === 0
         && transcriptViewport.scrollBy(wheel * WHEEL_LINES)) {
-        clearMouseSelection()
         requestRender()
       }
       return { consume: true }
     }
-    const mouse = parseMouseReport(data)
-    if (mouse !== undefined && screen.isActive() && !overlayManager.hasActiveOverlay()) handleFrameDrag(mouse)
+    // Presses and releases are reported because the wheel protocol carries them,
+    // but nothing here acts on them: no custom selection, no click handling.
     if (isMouseReport(data)) return { consume: true }
-    // A finished selection turns Ctrl+C into copy before anything else —
-    // including the fallthrough that clears the highlight on unrelated input.
-    if (mouseSelection !== undefined && !overlayManager.hasActiveOverlay()
-      && matchesKey(data, Key.ctrl('c')) && copyMouseSelection()) {
-      return { consume: true }
-    }
-    if (mouseSelection !== undefined) clearMouseSelection()
     if (overlayManager.hasActiveOverlay()) return undefined
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()
@@ -5615,9 +5546,12 @@ export function createTuiChat(
       }
       return { consume: true }
     }
+    // Ctrl+D ends the session from an empty prompt, the way a shell does: a
+    // draft is never discarded by an exit key, so the half-typed turn stays
+    // recoverable (Esc or Ctrl+C clear it).
     if (matchesKey(data, Key.ctrl('d'))) {
       if (agent.status === 'running') appendNotice(messages().notices.cancelBeforeExit, 'warning')
-      else requestExit()
+      else if (editor.getText() === '') requestExit()
       return { consume: true }
     }
     return undefined
@@ -6152,8 +6086,9 @@ export function apply(ctx: Context, config: Config): void {
     initialSkill === undefined ? {} : { initialSkill },
     process.env.DSH_PI_HIDE_THINKING === '1' ? { showReasoning: false } : {},
   ), {
-    // The renderer clears the scrollback on full redraws (a resize does one),
-    // which is only harmless inside the alternate buffer this UI no longer owns.
+    // The renderer clears the scrollback on full redraws (a resize does one);
+    // the alternate buffer this UI owns restores the shell's own on exit, so the
+    // write is dropped instead of erasing it.
     terminal: new ScrollbackSafeTerminal(),
     exit: (code) => { disposeRootAndExit(ctx, code) },
     initialPrompt,

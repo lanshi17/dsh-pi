@@ -73,7 +73,7 @@ test('settings accept named palettes and cycle through the catalog', t => {
   assert.equal(readTuiSettings(file).palette, undefined)
 
   const snapshot = {
-    fullscreen: true, fullscreenExitTranscript: true, showReasoning: true, showHardwareCursor: false,
+    fullscreen: true, fullscreenExitTranscript: true, mouseWheel: true, showReasoning: true, showHardwareCursor: false,
     vim: false, notify: 'off' as const, activity: 'ohm' as const, palette: 'violet' as const,
   }
   assert.equal(toggleSetting(snapshot, 'palette').palette, 'ansi')

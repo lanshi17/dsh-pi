@@ -117,6 +117,7 @@ test('setup and settings labels follow the active language', () => {
   const snapshot: SettingsSnapshot = {
     fullscreen: true,
     fullscreenExitTranscript: true,
+    mouseWheel: true,
     showReasoning: true,
     showHardwareCursor: false,
     vim: false,
@@ -135,7 +136,7 @@ test('setup and settings labels follow the active language', () => {
     assert.match(setup, /未选择路由/u)
     assert.match(setup, /设置 \$VISUAL 或 \$EDITOR 以使用 \/local/u)
     const settings = settingsRows(snapshot).map(row => row.label)
-    assert.ok(settings.includes('伪全屏（启动清屏）'))
+    assert.ok(settings.includes('全屏（备用屏幕）'))
     assert.ok(settings.includes('调色板'))
     setLocale('en')
     const english = setupRows(facts).map(row => row.text).join('\n')

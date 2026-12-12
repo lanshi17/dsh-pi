@@ -6,16 +6,24 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
-- Fullscreen is a pseudo-fullscreen: the visible screen is cleared once at
-  startup and the layout takes the whole height, but the app no longer takes the
-  alternate buffer or the mouse. The terminal keeps its drag-selection, its
-  wheel and its scrollback, which is the only clipboard route in a VTE terminal
-  (GNOME Terminal, Terminator, Tilix), where OSC 52 is ignored. In-app wheel and
-  drag selection move behind `mouseSelection: true`, and the renderer's
-  `\x1b[3J` scrollback clear is dropped so a resize cannot erase the shell
-  history the session now shares. `scripts/verify-copy.mjs` checks the new
-  split: `startup` (default) reports who owns the screen and the mouse,
-  `--mode probe` still runs `/copy test` and requires its marker.
+- Fullscreen is full-screen again, in the terminal-native sense: the app takes
+  the alternate buffer (DEC 1049) for the life of the session, so the layout
+  fills the window and the shell's screen, cursor and scrollback come back
+  byte-for-byte on exit (a signal-handler restore covers an interrupted
+  process). The conversation is replayed into the restored scrollback
+  afterwards. The wheel scrolls the transcript viewport through wheel-only
+  reporting — DEC 1000 plus SGR 1006, never DEC 1002/1003 — so no drag, hover or
+  click is ever an application event and text selection stays the terminal's own
+  through its reporting override (Shift+drag; Option in Terminal.app and
+  iTerm2). The in-app selection engine, its `Ctrl+C` copy path and the
+  `mouseSelection` key are gone; `mouseWheel` (default on) is the escape hatch
+  that leaves the wheel to the terminal and turns alternate scroll off, so a
+  notch cannot arrive as an arrow key and walk command history. The renderer's
+  `\x1b[3J` scrollback clear is still dropped, and the wheel mode is
+  re-asserted every two seconds for a reattached multiplexer client.
+  `scripts/verify-copy.mjs` checks the split: `startup` (default) reports that
+  the alternate buffer is taken and no pointer motion is reported, `--mode
+  probe` still runs `/copy test` and requires its marker.
 - The package manager moves to pnpm 12.29.0 (`packageManager` in
   `package.json`), and the project settings turn off pnpm's once-a-day "Update
   available!" banner. pnpm 12 records the pinned manager in a leading boot
@@ -33,11 +41,11 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   markers: a persistent multiplexer (shpool, tmux, `screen`) keeps the markers of
   whoever created the session, so gating on them decided against the person
   actually typing.
-- The opted-in mouse channel (`mouseSelection: true`) re-asserts its mode every
-  two seconds. A multiplexer restores the client terminal around its own client,
-  so after a detach/reattach — or a session started before anyone attached — the
-  drag reports never reached the app: dragging selected nothing, `Ctrl+C`
-  interrupted instead of copying, and no copy notice appeared.
+- The wheel channel re-asserts its mouse mode every two seconds. A multiplexer
+  restores the client terminal around its own client, so after a detach/reattach
+  — or a session started before anyone attached — the notches never reached the
+  app and the wheel fell back to the terminal's alternate-scroll arrows, which
+  the editor read as command history.
 
 ## [0.15.0] — 2026-12-12
 
