@@ -4,7 +4,11 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
-## [0.16.0] — 2026-12-12
+## [0.15.0] — 2026-12-12
+
+The first 0.15 build published to npm: it carries everything tagged
+`v0.15.0` and `v0.15.1` in git (those releases never reached the registry)
+plus the clipboard route below.
 
 ### Added
 
