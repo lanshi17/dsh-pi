@@ -12,10 +12,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   byte-for-byte on exit (a signal-handler restore covers an interrupted
   process). The conversation is replayed into the restored scrollback
   afterwards. The wheel scrolls the transcript viewport through wheel-only
-  reporting — DEC 1000 plus SGR 1006, never DEC 1002/1003 — so no drag, hover or
-  click is ever an application event and text selection stays the terminal's own
-  through its reporting override (Shift+drag; Option in Terminal.app and
-  iTerm2). The in-app selection engine, its `Ctrl+C` copy path and the
+  reporting — DEC 1000 plus SGR 1006, never DEC 1002/1003 — so no drag or hover
+  is ever an application event, the press/release pair the wheel protocol
+  carries is ignored, and text selection stays the terminal's own through its
+  reporting override (Shift+drag; Option in Terminal.app and iTerm2). The in-app selection engine, its `Ctrl+C` copy path and the
   `mouseSelection` key are gone; `mouseWheel` (default on) is the escape hatch
   that leaves the wheel to the terminal and turns alternate scroll off, so a
   notch cannot arrive as an arrow key and walk command history. The renderer's

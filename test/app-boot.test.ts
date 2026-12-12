@@ -1660,3 +1660,36 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('the real app only exits on Ctrl+D from an empty prompt', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 500))
+      // A half-typed turn must survive the exit key: the draft stays on screen
+      // and the process keeps running.
+      app.write('draft-marker')
+      await app.waitFor(text => /dsh\s+>\s+draft-marker/u.test(stripAnsi(text)), 20_000)
+      app.write('\u0004')
+      await new Promise(resolve => setTimeout(resolve, 1_000))
+      assert.equal(app.child.exitCode, null, 'Ctrl+D with a draft must not exit')
+      assert.match(stripAnsi(app.output()).slice(-1_500), /dsh\s+>\s+draft-marker/u, 'the draft is still there')
+
+      // Clearing the draft hands the exit key back.
+      app.write('\u0003')
+      await new Promise(resolve => setTimeout(resolve, 500))
+      const exit = app.waitExit()
+      app.write('\u0004')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
