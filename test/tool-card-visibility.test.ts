@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import { matchesToolCardFilter, ToolCardComponent } from '../src/terminal/components/transcript.ts'
+import { AssistantReportComponent, matchesToolCardFilter, ToolActivityComponent, ToolCardComponent } from '../src/terminal/components/transcript.ts'
 import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 
 function card(definition?: ToolDefinition): ToolCardComponent {
@@ -98,4 +98,52 @@ test('ToolCardComponent renders one compact row while hidden and reopens expande
   assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['× Failed · bash'])
   assert.equal(target.toggleExpanded(), 'expanded')
   assert.ok(target.render(80).length > 0)
+})
+
+test('activity shows all four entries, folds the moving middle, and reopens history', () => {
+  const palette = createPalette(false)
+  let compact = true
+  const feed = new ToolActivityComponent(palette, () => compact)
+  const names = ['read', 'write', 'read', 'edit', 'bash', 'grep', 'glob']
+  const add = (index: number): void => {
+    const name = names[index]!
+    const definition = { presentCall: () => ({ card: 'generic', title: `entry-${index}` }) } as unknown as ToolDefinition
+    const entry = new ToolCardComponent(name, { value: {}, valid: true }, definition, 6, 1000, palette, markdownTheme(palette))
+    entry.setVisibility('hidden')
+    feed.add(entry)
+  }
+  const entries = (): string[] => feed.render(100).join('\n').match(/entry-\d/g) ?? []
+  for (let index = 0; index < 4; index++) add(index)
+  assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-2', 'entry-3'])
+  assert.doesNotMatch(feed.render(100).join('\n'), /more action/u)
+  add(4)
+  assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-3', 'entry-4'])
+  assert.match(feed.render(100).join('\n'), /1 more action \(1 read\) · Ctrl\+O to expand/u)
+  add(5)
+  add(6)
+  assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
+  assert.match(feed.render(100).join('\n'), /3 more actions \(1 read, 1 edit, 1 command\)/u)
+  compact = false
+  assert.deepEqual(entries(), names.map((_, index) => `entry-${index}`))
+  compact = true
+  assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
+})
+
+test('the final result never renders reasoning and surfaces even folded failures', () => {
+  const palette = createPalette(false)
+  const feed = new ToolActivityComponent(palette, () => true)
+  for (let index = 0; index < 5; index++) {
+    const entry = card(presenter)
+    entry.setVisibility('hidden')
+    entry.updateResult(result(index === 2))
+    feed.add(entry)
+  }
+  const rows = new AssistantReportComponent([
+    { type: 'reasoning', text: 'PRIVATE TRACE' },
+    { type: 'text', text: 'Public answer' },
+  ], 'completed', 0, palette, markdownTheme(palette), '', feed).render(100).join('\n')
+  assert.match(rows, /Final result · Completed/u)
+  assert.match(rows, /Public answer/u)
+  assert.match(rows, /Failed · BashError: EXIT: command failed/u)
+  assert.doesNotMatch(rows, /PRIVATE TRACE/u)
 })

@@ -41,9 +41,9 @@ import { contentText, type ParsedArguments } from './content.ts'
 import { formatCompletionTime } from '../chat/timing.ts'
 
 /** Concatenate the text of every block of one type, separated by blank lines. */
-function textBlocks(content: readonly ContentBlock[], type: 'text' | 'reasoning'): string {
+function textBlocks(content: readonly ContentBlock[]): string {
   return content
-    .filter((block): block is Extract<ContentBlock, { type: typeof type }> => block.type === type)
+    .filter((block): block is Extract<ContentBlock, { type: 'text' }> => block.type === 'text')
     .map(block => block.text)
     .join('\n\n')
 }
@@ -302,19 +302,84 @@ export class UserMessageComponent extends Container {
 
 /** A report rendered once a turn completes, never while its steps run. */
 export class AssistantReportComponent extends Container {
-  constructor(content: readonly ContentBlock[], showReasoning: boolean, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string) {
+  constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activity?: ToolActivityComponent) {
     super()
-    const text = mathToUnicode(displayText(textBlocks(content, 'text').trim()))
-    if (text === '') return
+    const text = mathToUnicode(displayText(textBlocks(content).trim()))
     this.addChild(new Spacer(1))
-    this.addChild(new Text(messageHeader('Assistant', palette.accent, palette), 0, 0))
-    const reasoning = showReasoning ? displayText(textBlocks(content, 'reasoning').trim()) : ''
-    if (reasoning !== '') {
-      this.addChild(new Text(palette.italic(palette.dim('Reasoning')), 0, 0))
-      this.addChild(new Markdown(reasoning, 0, 0, mdTheme, { color: value => palette.dim(value), italic: true }))
-    }
+    const status = outcome === 'completed' ? 'Completed' : `Stopped: ${outcome}`
+    this.addChild(new Text(messageHeader(`Final result · ${status}`, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
+    activity?.appendResultFacts(this)
     this.addChild(new Text(palette.dim(`Completed ${formatCompletionTime(completedAt)}`), 0, 0))
+  }
+}
+
+const INTENTS = {
+  ttft: 'Preparing the next step.',
+  thinking: 'Determining the next action.',
+  tools: 'Executing tool actions.',
+  responding: 'Preparing the final result.',
+  settled: 'Final result ready.',
+}
+
+/** One turn-wide activity group; compact rendering visits only the head and tail. */
+export class ToolActivityComponent implements Component {
+  private readonly cards: ToolCardComponent[] = []
+  private readonly omitted = { read: 0, edit: 0, command: 0, other: 0 }
+  phase: keyof typeof INTENTS = 'ttft'
+
+  constructor(private readonly palette: Palette, private readonly compact: () => boolean) {}
+
+  add(card: ToolCardComponent): void {
+    this.cards.push(card)
+    const cardJoiningMiddle = this.cards.length > 4 ? this.cards.at(-3) : undefined
+    if (cardJoiningMiddle !== undefined) this.omitted[cardJoiningMiddle.activityKind]++
+  }
+
+  invalidate(): void {
+    for (const card of this.cards) card.invalidate()
+  }
+
+  render(width: number): string[] {
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
+    const lines = [dim(`Agent · ${INTENTS[this.phase]}`)]
+    if (this.phase === 'settled' || this.cards.length === 0) return lines
+    lines.push(dim('Tool execution'))
+    const folded = this.compact() && this.cards.length > 4
+    for (let index = 0; index < this.cards.length; index++) {
+      if (folded && index === 2) {
+        const count = this.cards.length - 4
+        const breakdown = Object.entries(this.omitted).flatMap(([kind, count]) => count === 0 ? [] : [
+          `${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`,
+        ]).join(', ')
+        lines.push(dim(`… ${count} more ${count === 1 ? 'action' : 'actions'} (${breakdown}) · Ctrl+O to expand`))
+        index = this.cards.length - 2
+      }
+      lines.push(...this.cards[index]!.render(width))
+    }
+    return lines
+  }
+
+  appendResultFacts(report: Container): void {
+    const files = new Map<string, boolean>()
+    for (const card of this.cards) {
+      for (const diff of card.appliedDiffs) {
+        if (!files.has(diff.path)) files.set(diff.path, diff.oldText === null)
+      }
+    }
+    for (const [path, created] of files) {
+      report.addChild(new Text(this.palette.dim(`${created ? 'Created' : 'Modified'} · ${displayInlineText(path)}`), 0, 0))
+    }
+    for (const card of this.cards) {
+      const outcome = card.commandOutcome
+      if (outcome !== undefined) {
+        report.addChild(new Text(this.palette.dim(`Command · ${displayInlineText(outcome)}`), 0, 0))
+      }
+      if (card.isError || !card.hasResult) {
+        const issue = card.hasResult ? `Failed · ${card.errorLabel ?? card.title}` : `Unfinished · ${card.title}`
+        report.addChild(new Text(this.palette.warning(displayInlineText(issue)), 0, 0))
+      }
+    }
   }
 }
 
@@ -502,6 +567,30 @@ export class ToolCardComponent extends CachedCardComponent {
     this.dropLines()
   }
 
+  get activityKind(): 'read' | 'edit' | 'command' | 'other' {
+    if (this.name === 'read') return 'read'
+    if (/^(bash|sh|shell)$/u.test(this.name)) return 'command'
+    if (/^(edit|write|apply_patch)$/u.test(this.name)) return 'edit'
+    const view = this.callView
+    if (view.card === 'terminal') return 'command'
+    if (view.card === 'diff') return 'edit'
+    if (view.card === 'generic' && view.kind === 'execute') return 'command'
+    if (view.card === 'generic' && view.kind === 'edit') return 'edit'
+    if (view.card === 'generic' && view.kind === 'read') return 'read'
+    return 'other'
+  }
+
+  get appliedDiffs(): readonly FileDiff[] {
+    return !this.isError && this.resultView?.card === 'diff' ? this.resultView.diffs : []
+  }
+
+  get commandOutcome(): string | undefined {
+    const view = this.resultView
+    if (view?.card !== 'terminal') return undefined
+    const status = view.signal !== undefined ? `signal ${view.signal}` : view.exitCode !== undefined ? `exit ${view.exitCode}` : undefined
+    return status === undefined ? undefined : `${this.terminalPending()?.description || this.title} · ${status}`
+  }
+
   /** Current card visibility, used by the `/tool` picker. */
   get visibilityState(): ToolCardVisibility {
     return this.visibility
@@ -512,7 +601,11 @@ export class ToolCardComponent extends CachedCardComponent {
     return this.result !== undefined
   }
 
-  /** Whether the landed result is an error. */
+  /**
+   * Whether the landed result is an error. The empty result object this
+   * renderer has before `tool/result` lands is an error-only carrier for the
+   * IPC result handoff, so it may not satisfy `ToolResult`'s fields statically.
+   */
   get isError(): boolean {
     return this.result?.isError === true
   }
@@ -549,7 +642,7 @@ export class ToolCardComponent extends CachedCardComponent {
     if (this.visibility === 'hidden') {
       const pending = this.result === undefined
       const failed = this.result?.isError === true
-      const statusColor = pending ? this.palette.warning : failed ? this.palette.error : this.palette.success
+      const statusColor = failed ? this.palette.error : this.palette.dim
       const terminal = this.terminalPending()
       const edit = this.callView.card === 'diff' || /^(?:edit|write|apply_patch)$/u.test(this.name)
       const explore = /^(?:read|find|grep|glob|ls|search|web_search|web_fetch)$/u.test(this.name)

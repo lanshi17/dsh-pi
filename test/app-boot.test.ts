@@ -32,7 +32,7 @@ function canBoot(): boolean {
 }
 
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly toolFile?: string, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly toolFile?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -139,12 +139,12 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
       if (options.toolFile !== undefined && !sawToolResult) {
         response.write(chunk({ role: 'assistant', content: 'INTERMEDIATE PROSE MUST NOT RENDER' }))
         response.write(chunk({
-          tool_calls: [{
-            index: 0,
-            id: 'call_1',
+          tool_calls: Array.from({ length: options.toolCount ?? 1 }, (_, index) => ({
+            index,
+            id: `call_${index + 1}`,
             type: 'function',
             function: { name: 'read', arguments: JSON.stringify({ file_path: options.toolFile }) },
-          }],
+          })),
         }))
         response.write(chunk({}, 'tool_calls'))
         response.write('data: [DONE]\n\n')
@@ -369,7 +369,7 @@ test('the real app shows tool progress before publishing only the completed repo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   const probe = join(home, 'ws', 'probe.txt')
   const release = Promise.withResolvers<void>()
-  const provider = await startFakeProvider({ toolFile: probe, beforeToolReply: () => release.promise })
+  const provider = await startFakeProvider({ toolFile: probe, toolCount: 5, beforeToolReply: () => release.promise })
   try {
     createProfile(home, provider.port)
     writeFileSync(probe, 'PTY TOOL LINE\nsecond line\n', 'utf8')
@@ -377,12 +377,15 @@ test('the real app shows tool progress before publishing only the completed repo
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
-      const working = stripAnsi(await app.waitFor(text => stripAnsi(text).includes('● Explored ·')))
+      const working = stripAnsi(await app.waitFor(text => /1 more action \(1 read\) · Ctrl\+O to expand/u.test(stripAnsi(text)) && stripAnsi(text).includes('● Explored ·')))
+      assert.match(working, /Agent · .*\./u)
       assert.doesNotMatch(working, /INTERMEDIATE PROSE MUST NOT RENDER|TOOL DONE|PTY TOOL LINE|Model wait/u)
       release.resolve()
       const finished = stripAnsi(await app.waitFor(text => text.includes('TOOL DONE')))
       assert.doesNotMatch(finished, /INTERMEDIATE PROSE MUST NOT RENDER/u)
-      await sendCommand(app, '/details reasoning off')
+      await sendCommand(app, '/details expanded')
+      await app.waitFor(text => (stripAnsi(text).match(/Explored ·/gu) ?? []).length >= 5)
+      assert.match(stripAnsi(app.output()), /Final result · Completed/u)
       // Replay uses the same filtering, rather than exposing old model preambles.
       assert.doesNotMatch(stripAnsi(app.output()), /INTERMEDIATE PROSE MUST NOT RENDER/u)
       await sendCommand(app, '/tools list')

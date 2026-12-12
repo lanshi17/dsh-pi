@@ -115,6 +115,7 @@ import {
   HeaderComponent,
   DSH_TIPS,
   AssistantReportComponent,
+  ToolActivityComponent,
   ToolCardComponent,
   matchesToolCardFilter,
   validateToolCardQuery,
@@ -546,6 +547,14 @@ export function createTuiChat(
   // one status row per call, collapsed previews, expanded shows full bodies.
   let toolsVisibility: ToolCardVisibility = 'hidden'
   let pendingReport: Extract<SessionEvent, { type: 'assistant/message' }>['data'] | undefined
+  let activity: ToolActivityComponent | undefined
+  const ensureActivity = (): ToolActivityComponent => {
+    if (activity === undefined) {
+      activity = new ToolActivityComponent(palette, () => toolsVisibility === 'hidden')
+      chat.addChild(activity)
+    }
+    return activity
+  }
   const stepTimingTracker = new StepTimingTracker()
   let runningStatus: RunningStatus | undefined
   let fadingStatus: FadingStatus | undefined
@@ -1234,6 +1243,7 @@ export function createTuiChat(
         break
       }
       case 'step/start':
+        ensureActivity().phase = 'ttft'
         pendingReport = undefined
         break
       case 'assistant/message':
@@ -1251,7 +1261,9 @@ export function createTuiChat(
       // Compact tool rows come without a transcript spacer.
       case 'tool/call':
         pendingReport = undefined
-        chat.addChild(parsedTool(event))
+        const feed = ensureActivity()
+        feed.phase = 'tools'
+        feed.add(parsedTool(event))
         break
       case 'tool/result': {
         const callId = event.data.message.source.callId
@@ -1267,7 +1279,7 @@ export function createTuiChat(
             mdTheme,
           )
           card.setVisibility(toolsVisibility)
-          chat.addChild(card)
+          ensureActivity().add(card)
           allToolCards.add(card)
           toolCardInfo.set(card, { name: 'tool', callId, turn: event.data.turn })
         }
@@ -1291,17 +1303,17 @@ export function createTuiChat(
         const report = pendingReport?.turn === event.data.turn ? pendingReport : undefined
         pendingReport = undefined
         const reason = event.data.reason
+        if (activity !== undefined) activity.phase = 'settled'
+        const content = report?.message.content ?? []
+        chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activity))
+        activity = undefined
         switch (reason.kind) {
-          case 'completed':
-            if (report !== undefined) {
-              const answer = assistantAnswerText(report.message.content)
-              if (answer.trim() !== '') {
-                assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-                chat.addChild(new AssistantReportComponent(report.message.content, showReasoning, event.time, palette, mdTheme, cwd))
-              }
-            }
+          case 'completed': {
+            const answer = assistantAnswerText(content)
+            if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
             notifyTurnComplete()
             break
+          }
           case 'error': {
             if (!liveErrors.delete(event.data.turn)) appendNotice(reason.error.message, 'error')
             break
@@ -1368,6 +1380,7 @@ export function createTuiChat(
     contextCards.clear()
     assistantAnswers = []
     steeringCards.clear()
+    activity = undefined
     pendingReport = undefined
     todo.update([])
     const transcriptCalls = transcriptToolCallIds(agent.session)
@@ -1595,12 +1608,13 @@ export function createTuiChat(
       card.setExpanded(toolsVisibility === 'expanded')
       card.setHidden(toolsVisibility === 'hidden')
     }
+    redrawTranscript()
     appendNotice(toolsVisibility === 'hidden' ? 'Compact tool log.' : `Tool and context cards ${toolsVisibility}.`)
   }
 
   const toggleTools = (): void => {
     // The cycle order puts the two common reading modes adjacent: preview ->
-    // full detail -> conversation-only, then back to the preview default.
+    // full detail -> summary-only, then back to the preview default.
     setToolsVisibility(toolsVisibility === 'collapsed' ? 'expanded'
       : toolsVisibility === 'expanded' ? 'hidden' : 'collapsed')
   }
@@ -1608,13 +1622,13 @@ export function createTuiChat(
   const setReasoning = (show: boolean): void => {
     showReasoning = show
     redrawTranscript()
-    appendNotice(`Reasoning blocks ${showReasoning ? 'shown' : 'hidden'}.`)
+    appendNotice('Model reasoning is never shown in this terminal.')
   }
 
   const toggleReasoning = (): void => { setReasoning(!showReasoning) }
 
   // The selector and the argument grammar mutate the same closure state the
-  // Ctrl+O cycle and Ctrl+R toggle drive, so every entry converges.
+  // Ctrl+O cycle and Ctrl+R notice drive, so every entry converges.
   let detailsOverlay: TuiOverlaySession | undefined
   const showDetailsSelector = (): void => {
     void detailsOverlay?.close()
@@ -3602,7 +3616,7 @@ export function createTuiChat(
         if (row.key === 'palette' && patch.palette !== undefined) {
           applyThemeFlavor(patch.palette)
         } else if (row.key === 'showReasoning' && patch.showReasoning !== undefined) {
-          runDetails(`reasoning ${patch.showReasoning ? 'on' : 'off'}`)
+          appendNotice('Model reasoning is never shown in this terminal.')
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
           appendNotice(`Task notifications: ${patch.notify}.`)
@@ -5613,7 +5627,14 @@ export function createTuiChat(
       return
     }
     if (frame.type !== 'chunk') return
-    if (streamedPosition !== undefined) stepTimingTracker.observeChunk(streamedPosition, frame.time, frame.chunk)
+    if (streamedPosition !== undefined) {
+      stepTimingTracker.observeChunk(streamedPosition, frame.time, frame.chunk)
+      const chunk = frame.chunk
+      if (activity !== undefined) {
+        if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') activity.phase = 'thinking'
+        else if (chunk.type === 'text-delta' || chunk.type === 'block-start' && chunk.blockType === 'text') activity.phase = 'responding'
+      }
+    }
   })
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
     if (subject !== agent || message.source.kind !== 'user') return
