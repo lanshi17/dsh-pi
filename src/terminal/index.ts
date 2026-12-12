@@ -18,7 +18,6 @@ import {
   Spacer,
   Text,
   TUI,
-  ProcessTerminal,
   getCapabilities,
   matchesKey,
   visibleWidth,
@@ -153,7 +152,7 @@ import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
-import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, isRemoteSession, MAX_CLIPBOARD_CHARS, nativeClipboardCommand, normalizeLanguage, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
+import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
 
 import { subagentTargetCompletions } from './chat/agent-completions.ts'
 import type { StatusField } from './chat/status.ts'
@@ -234,7 +233,7 @@ import {
   type TuiSettings,
 } from './settings-file.ts'
 import type { TuiResumeHost, TuiRuntime } from './runtime.ts'
-import { createScreenController } from './screen.ts'
+import { ScrollbackSafeTerminal, createScreenController } from './screen.ts'
 import { WorkspaceFileSearch } from './chat/file-autocomplete.ts'
 
 export { TuiPromptService } from './prompt.ts'
@@ -507,13 +506,15 @@ export function createTuiChat(
         : paintSelection(lines, shiftSelection(mouseSelection, offset), palette.selected)
     }
   }(runtime.terminal, resolved.showHardwareCursor)
-  // oh-my-pi's `fullscreen` screen mode: the layout is already budgeted to the
-  // terminal's rows, so the only missing piece is owning the alternate screen.
-  // Inline deployments (`fullscreen: false`) keep the renderer's own output in
-  // the terminal's scrollback and never enter it.
+  // Pseudo-fullscreen: the layout is already budgeted to the terminal's rows, so
+  // the only missing piece is a clean window — the visible screen is cleared and
+  // the first frame starts at row one. The alternate buffer and the mouse stay
+  // with the terminal, whose own selection is the only clipboard route into a
+  // VTE desktop. Inline deployments (`fullscreen: false`) skip the clear.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
     exitTranscript: resolved.fullscreenExitTranscript,
+    mouseSelection: resolved.mouseSelection,
   })
   const chat = new Container()
   let promptHistory: string[] = []
@@ -943,26 +944,28 @@ export function createTuiChat(
   }
 
   /**
-   * Clipboard route for this launch, resolved once: the multiplexer envelope and
-   * whether the terminal is on the far side of an SSH hop do not change.
+   * Clipboard routes for this launch, resolved once: the multiplexer envelope
+   * and the installed host writers do not change while the session runs.
    */
   const clipboardMultiplexer = classifyMultiplexer()
-  const clipboardIsRemote = isRemoteSession()
+  const clipboardWriters = nativeClipboardCommands()
 
   /**
    * Put text on the user's clipboard.
    *
    * The terminal sequence always goes out first, through the ordered write path
-   * so it cannot tear a frame; over SSH that is the only route, because the
-   * host's own clipboard belongs to the server. A local session also runs the
-   * platform clipboard writer, which is what makes a copy work in terminals that
-   * refuse OSC 52.
+   * so it cannot tear a frame. The host writer runs as well, whatever the
+   * environment claims: a persistent session (shpool, tmux, `screen`) keeps the
+   * SSH markers of whoever created it, so treating them as "the client is
+   * elsewhere" decides against the person actually typing, and the write itself
+   * is harmless when this host is not the one on screen. It is what makes a copy
+   * work in terminals that ignore OSC 52 — GNOME Terminal, Terminator and every
+   * other VTE build.
    * @param text - clipboard payload.
    */
   const copyToClipboard = (text: string): void => {
     runtime.terminal.write(clipboardSequences(text, clipboardMultiplexer))
-    if (clipboardIsRemote) return
-    const writer = nativeClipboardCommand()
+    const writer = clipboardWriters[0]
     if (writer === undefined) return
     try {
       const child = spawn(writer.command, [...writer.args], {
@@ -1476,8 +1479,8 @@ export function createTuiChat(
 
   /**
    * Render the whole transcript (not the scrolled window) for the exit replay.
-   * A component that throws must not strand the terminal in the alternate
-   * screen, so a failed render simply replays nothing.
+   * A component that throws must not strand the channel with mouse reporting
+   * or colors still on, so a failed render simply replays nothing.
    */
   const replayTranscript = (): readonly string[] | undefined => {
     if (!screen.isActive() || !resolved.fullscreenExitTranscript) return undefined
@@ -6123,7 +6126,9 @@ export function apply(ctx: Context, config: Config): void {
     initialSkill === undefined ? {} : { initialSkill },
     process.env.DSH_PI_HIDE_THINKING === '1' ? { showReasoning: false } : {},
   ), {
-    terminal: new ProcessTerminal(),
+    // The renderer clears the scrollback on full redraws (a resize does one),
+    // which is only harmless inside the alternate buffer this UI no longer owns.
+    terminal: new ScrollbackSafeTerminal(),
     exit: (code) => { disposeRootAndExit(ctx, code) },
     initialPrompt,
     ...resumeHost === undefined ? {} : { handoffResume: (sessionId, cwd) => resumeHost.handoff(sessionId, cwd) },

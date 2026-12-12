@@ -4,6 +4,41 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Changed
+
+- Fullscreen is a pseudo-fullscreen: the visible screen is cleared once at
+  startup and the layout takes the whole height, but the app no longer takes the
+  alternate buffer or the mouse. The terminal keeps its drag-selection, its
+  wheel and its scrollback, which is the only clipboard route in a VTE terminal
+  (GNOME Terminal, Terminator, Tilix), where OSC 52 is ignored. In-app wheel and
+  drag selection move behind `mouseSelection: true`, and the renderer's
+  `\x1b[3J` scrollback clear is dropped so a resize cannot erase the shell
+  history the session now shares. `scripts/verify-copy.mjs` checks the new
+  split: `startup` (default) reports who owns the screen and the mouse,
+  `--mode probe` still runs `/copy test` and requires its marker.
+- The package manager moves to pnpm 12.29.0 (`packageManager` in
+  `package.json`), and the project settings turn off pnpm's once-a-day "Update
+  available!" banner. pnpm 12 records the pinned manager in a leading boot
+  document inside `pnpm-lock.yaml`, so `pnpm install --frozen-lockfile` now
+  checks the pin too; no dependency was re-resolved.
+
+### Fixed
+
+- A copy reaches the clipboard on a desktop whose terminal ignores OSC 52. The
+  host writer is now chosen from `PATH` — a stock GNOME desktop ships neither
+  `wl-copy` nor `xclip`, so the old chain fired a write at a missing binary and
+  copied nothing — and GPaste (`gpaste-client`) joins the chain, which is the
+  only route into the clipboard of a VTE terminal (GNOME Terminal, Terminator,
+  Tilix; VTE has no OSC 52). The writer also runs when the session carries SSH
+  markers: a persistent multiplexer (shpool, tmux, `screen`) keeps the markers of
+  whoever created the session, so gating on them decided against the person
+  actually typing.
+- The opted-in mouse channel (`mouseSelection: true`) re-asserts its mode every
+  two seconds. A multiplexer restores the client terminal around its own client,
+  so after a detach/reattach — or a session started before anyone attached — the
+  drag reports never reached the app: dragging selected nothing, `Ctrl+C`
+  interrupted instead of copying, and no copy notice appeared.
+
 ## [0.15.0] — 2026-12-12
 
 The first 0.15 build published to npm: it carries everything tagged

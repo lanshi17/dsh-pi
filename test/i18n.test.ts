@@ -135,7 +135,7 @@ test('setup and settings labels follow the active language', () => {
     assert.match(setup, /未选择路由/u)
     assert.match(setup, /设置 \$VISUAL 或 \$EDITOR 以使用 \/local/u)
     const settings = settingsRows(snapshot).map(row => row.label)
-    assert.ok(settings.includes('全屏备用屏'))
+    assert.ok(settings.includes('伪全屏（启动清屏）'))
     assert.ok(settings.includes('调色板'))
     setLocale('en')
     const english = setupRows(facts).map(row => row.text).join('\n')
@@ -181,7 +181,7 @@ test('notices and short values follow the active language', () => {
 test('save, copy and theme notices follow the active language', () => {
   try {
     setLocale('zh')
-    assert.match(messages().notices.copiedCode('js'), /已通过 OSC 52 复制 js 代码块/u)
+    assert.match(messages().notices.copiedCode('js'), /已复制 js 代码块/u)
     assert.match(messages().notices.copiedReply(2), /第 2 条助手回复/u)
     assert.match(messages().notices.dumpCopied(10, 200, 1000), /截断到前 1000 个字符/u)
     assert.match(messages().notices.themeSession('nord'), /主题：nord/u)
@@ -192,7 +192,7 @@ test('save, copy and theme notices follow the active language', () => {
     )
     setLocale('en')
     assert.equal(messages().notices.saveScopeTurn(3), 'turn 3')
-    assert.match(messages().notices.dumpCopied(10, 200, undefined), /Copied the transcript \(10 lines, 200 bytes\) via OSC 52\./u)
+    assert.match(messages().notices.dumpCopied(10, 200, undefined), /Copied the transcript \(10 lines, 200 bytes\)\./u)
     assert.match(messages().notices.themeSession('nord'), /^Theme: nord\. Session only/u)
   } finally {
     setLocale('en')

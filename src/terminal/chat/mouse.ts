@@ -1,9 +1,10 @@
 /**
  * Mouse-report decoding for the transcript viewport.
  *
- * The alternate screen has no scrollback of its own, so the wheel only works if
- * the application reads it: `screen.ts` turns on button reporting (DEC 1000)
- * with SGR encoding (DEC 1006) while it owns the alternate buffer, and these
+ * The terminal's own mouse is the default (drag-selection and the scrollback
+ * stay with it), so this decoder only sees traffic when the opt-in
+ * `mouseSelection` channel took the mouse: `screen.ts` then turns on
+ * button-event reporting (DEC 1002) with SGR encoding (DEC 1006), and these
  * helpers classify what arrives. Everything that is not a wheel notch still
  * counts as a mouse event and must be swallowed, or a click would be typed into
  * the editor as escape-sequence garbage.

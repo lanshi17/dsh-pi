@@ -1,10 +1,13 @@
 /**
  * Terminal clipboard helpers for `/copy`: OSC 52 writes the last assistant
  * reply through the client terminal, so copying also works over SSH when the
- * terminal supports the sequence.
+ * terminal supports the sequence, and a host clipboard writer covers the
+ * terminals that ignore it (every VTE build: GNOME Terminal, Terminator).
  * @module dsh-pi/terminal/chat/clipboard
  */
 
+import { existsSync } from 'node:fs'
+import { delimiter, join } from 'node:path'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 
 /** Largest reply body sent through one OSC 52 sequence. */
@@ -39,16 +42,6 @@ export function classifyMultiplexer(env: Readonly<Record<string, string | undefi
   if (term.startsWith('tmux')) return 'tmux'
   if (term.startsWith('screen')) return 'screen'
   return null
-}
-
-/**
- * Whether the terminal is on the other side of an SSH hop, where the host's own
- * clipboard belongs to the server rather than to the person typing.
- * @param env - environment to read (defaults to the process).
- * @returns whether this is a remote session.
- */
-export function isRemoteSession(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
-  return Boolean(env.SSH_CONNECTION ?? env.SSH_TTY ?? env.SSH_CLIENT)
 }
 
 /**
@@ -106,30 +99,90 @@ export interface NativeClipboardCommand {
 }
 
 /**
- * The host's own clipboard writer for a local session. Over SSH the host
- * clipboard is the server's, so callers skip this entirely.
- * @param platform - `process.platform`.
- * @param env - environment to read (defaults to the process).
- * @returns the command to run, or `undefined` when the session has no clipboard.
+ * Session bus address for a desktop helper: the environment usually carries it,
+ * but a socket-activated multiplexer daemon (systemd `--user`, shpool) can hand
+ * a session the runtime directory without the variable.
+ * @param env - environment to read.
+ * @returns a D-Bus session address, or `undefined` when the runtime dir is unknown.
  */
-export function nativeClipboardCommand(
-  platform: NodeJS.Platform = process.platform,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): NativeClipboardCommand | undefined {
-  if (env.TERMUX_VERSION !== undefined && env.TERMUX_VERSION !== '') {
-    return { command: 'termux-clipboard-set', args: [] }
-  }
+function sessionBusAddress(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  const configured = env.DBUS_SESSION_BUS_ADDRESS ?? ''
+  if (configured !== '') return configured
+  const runtimeDir = env.XDG_RUNTIME_DIR ?? ''
+  return runtimeDir === '' ? undefined : `unix:path=${runtimeDir}/bus`
+}
+
+/**
+ * Candidate host clipboard writers in preference order, before the availability
+ * filter. Terminals that own the clipboard themselves (wl-copy, xclip, xsel)
+ * come first; GPaste closes the list because it is the only way to reach the
+ * clipboard of a VTE desktop (GNOME Terminal, Terminator, Tilix) that ignores
+ * OSC 52.
+ * @param platform - `process.platform`.
+ * @param env - environment to read.
+ * @returns every writer worth trying, best first.
+ */
+function candidateClipboardCommands(
+  platform: NodeJS.Platform,
+  env: Readonly<Record<string, string | undefined>>,
+): NativeClipboardCommand[] {
+  if ((env.TERMUX_VERSION ?? '') !== '') return [{ command: 'termux-clipboard-set', args: [] }]
   if (platform === 'darwin') {
     // pbcopy decodes stdin per LANG and defaults to ASCII, which mangles a
     // non-ASCII payload under `LANG=C` or a minimal launchd environment.
-    return { command: 'pbcopy', args: [], env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' } }
+    return [{ command: 'pbcopy', args: [], env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' } }]
   }
-  if (platform === 'win32') return { command: 'clip', args: [] }
-  if (env.WSL_DISTRO_NAME !== undefined && env.WSL_DISTRO_NAME !== '') return { command: 'clip.exe', args: [] }
-  if (platform !== 'linux') return undefined
-  if ((env.WAYLAND_DISPLAY ?? '') !== '') return { command: 'wl-copy', args: [] }
-  if ((env.DISPLAY ?? '') !== '') return { command: 'xclip', args: ['-selection', 'clipboard'] }
-  return undefined
+  if (platform === 'win32') return [{ command: 'clip', args: [] }]
+  const candidates: NativeClipboardCommand[] = []
+  if ((env.WSL_DISTRO_NAME ?? '') !== '') candidates.push({ command: 'clip.exe', args: [] })
+  if (platform !== 'linux') return candidates
+  if ((env.WAYLAND_DISPLAY ?? '') !== '') candidates.push({ command: 'wl-copy', args: [] })
+  if ((env.DISPLAY ?? '') !== '') {
+    candidates.push({ command: 'xclip', args: ['-selection', 'clipboard'] })
+    candidates.push({ command: 'xsel', args: ['--clipboard', '--input'] })
+  }
+  const bus = sessionBusAddress(env)
+  candidates.push({
+    command: 'gpaste-client',
+    args: [],
+    ...bus === undefined ? {} : { env: { DBUS_SESSION_BUS_ADDRESS: bus } },
+  })
+  return candidates
+}
+
+/**
+ * Whether a command resolves through `PATH`.
+ * @param command - executable name.
+ * @param env - environment holding `PATH`.
+ * @returns whether at least one `PATH` entry holds the file.
+ */
+function commandOnPath(
+  command: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  for (const directory of (env.PATH ?? '').split(delimiter)) {
+    if (directory !== '' && existsSync(join(directory, command))) return true
+  }
+  return false
+}
+
+/**
+ * The host clipboard writers this session can actually run.
+ *
+ * The list is resolved from `PATH` rather than assumed: a Wayland or X session
+ * that has no `wl-copy`/`xclip` installed (a stock GNOME desktop ships neither)
+ * would otherwise fire a write into a missing binary and copy nothing.
+ * @param platform - `process.platform`.
+ * @param env - environment to read (defaults to the process).
+ * @param hasCommand - availability probe, injectable for tests.
+ * @returns installed writers, best first; empty when the host has no clipboard.
+ */
+export function nativeClipboardCommands(
+  platform: NodeJS.Platform = process.platform,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  hasCommand: (command: string, env: Readonly<Record<string, string | undefined>>) => boolean = commandOnPath,
+): NativeClipboardCommand[] {
+  return candidateClipboardCommands(platform, env).filter(candidate => hasCommand(candidate.command, env))
 }
 
 /** Size facts for one clipboard write. */

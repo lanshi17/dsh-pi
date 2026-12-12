@@ -9,9 +9,8 @@ import {
   codeBlocks,
   codeExtension,
   codeLanguages,
-  isRemoteSession,
   lastCodeBlock,
-  nativeClipboardCommand,
+  nativeClipboardCommands,
   normalizeLanguage,
   parseCodeBlocks,
   SCREEN_PASSTHROUGH_CHUNK,
@@ -127,13 +126,6 @@ test('classifyMultiplexer prefers session markers over TERM', () => {
   assert.equal(classifyMultiplexer({}), null)
 })
 
-test('isRemoteSession follows the SSH markers', () => {
-  assert.equal(isRemoteSession({ SSH_CONNECTION: '10.0.0.1 50000 10.0.0.2 22' }), true)
-  assert.equal(isRemoteSession({ SSH_TTY: '/dev/pts/3' }), true)
-  assert.equal(isRemoteSession({ SSH_CLIENT: '10.0.0.1 50000 22' }), true)
-  assert.equal(isRemoteSession({ TERM: 'xterm-256color' }), false)
-})
-
 test('wrapTmuxPassthrough doubles every ESC of the payload', () => {
   const wrapped = wrapTmuxPassthrough(osc52Sequence('hi'))
   assert.equal(wrapped, `\x1bPtmux;\x1b\x1b]52;c;aGk=\x07\x1b\\`)
@@ -160,17 +152,57 @@ test('clipboardSequences keeps the plain write for a direct terminal and for tmu
   assert.equal(clipboardSequences('body', 'screen'), wrapScreenPassthrough(plain))
 })
 
-test('nativeClipboardCommand picks the host writer and skips a headless Linux host', () => {
-  assert.deepEqual(nativeClipboardCommand('darwin', {}), {
-    command: 'pbcopy',
-    args: [],
-    env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' },
-  })
-  assert.deepEqual(nativeClipboardCommand('win32', {}), { command: 'clip', args: [] })
-  assert.deepEqual(nativeClipboardCommand('linux', { WSL_DISTRO_NAME: 'Ubuntu' }), { command: 'clip.exe', args: [] })
-  assert.deepEqual(nativeClipboardCommand('linux', { TERMUX_VERSION: '0.118' }), { command: 'termux-clipboard-set', args: [] })
-  assert.deepEqual(nativeClipboardCommand('linux', { WAYLAND_DISPLAY: 'wayland-0' }), { command: 'wl-copy', args: [] })
-  assert.deepEqual(nativeClipboardCommand('linux', { DISPLAY: ':0' }), { command: 'xclip', args: ['-selection', 'clipboard'] })
-  assert.equal(nativeClipboardCommand('linux', {}), undefined)
-  assert.equal(nativeClipboardCommand('freebsd', {}), undefined)
+test('nativeClipboardCommands keeps the platform writers in preference order', () => {
+  const all = (): boolean => true
+  assert.deepEqual(nativeClipboardCommands('darwin', {}, all), [
+    { command: 'pbcopy', args: [], env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' } },
+  ])
+  assert.deepEqual(nativeClipboardCommands('win32', {}, all), [{ command: 'clip', args: [] }])
+  assert.deepEqual(nativeClipboardCommands('linux', { WSL_DISTRO_NAME: 'Ubuntu' }, command => command === 'clip.exe'), [
+    { command: 'clip.exe', args: [] },
+  ])
+  assert.deepEqual(nativeClipboardCommands('linux', { TERMUX_VERSION: '0.118' }, all), [
+    { command: 'termux-clipboard-set', args: [] },
+  ])
+  assert.deepEqual(nativeClipboardCommands('linux', { WAYLAND_DISPLAY: 'wayland-0' }, command => command === 'wl-copy'), [
+    { command: 'wl-copy', args: [] },
+  ])
+  assert.deepEqual(nativeClipboardCommands('linux', { DISPLAY: ':0' }, command => command === 'xclip'), [
+    { command: 'xclip', args: ['-selection', 'clipboard'] },
+  ])
+  assert.deepEqual(nativeClipboardCommands('linux', { DISPLAY: ':0' }, command => command === 'xsel'), [
+    { command: 'xsel', args: ['--clipboard', '--input'] },
+  ])
+  assert.deepEqual(nativeClipboardCommands('freebsd', {}, all), [])
+})
+
+test('nativeClipboardCommands only returns writers that are installed', () => {
+  // A stock GNOME desktop has no wl-copy/xclip; the write used to go to a
+  // missing binary and the copy silently did nothing.
+  assert.deepEqual(nativeClipboardCommands('linux', { WAYLAND_DISPLAY: 'wayland-0' }, () => false), [])
+  assert.deepEqual(nativeClipboardCommands('linux', {}, () => false), [])
+})
+
+test('nativeClipboardCommands falls back to GPaste with a session bus address', () => {
+  const gpasteOnly = (command: string): boolean => command === 'gpaste-client'
+  // A VTE terminal ignores OSC 52, so GPaste is the route that still copies.
+  assert.deepEqual(
+    nativeClipboardCommands('linux', { WAYLAND_DISPLAY: 'wayland-0', XDG_RUNTIME_DIR: '/run/user/1000' }, gpasteOnly),
+    [{ command: 'gpaste-client', args: [], env: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus' } }],
+  )
+  // A session already carrying the address keeps it.
+  assert.deepEqual(
+    nativeClipboardCommands('linux', { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/tmp/bus' }, gpasteOnly),
+    [{ command: 'gpaste-client', args: [], env: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/tmp/bus' } }],
+  )
+  // No runtime dir and no address: still worth a try, the daemon may be reachable.
+  assert.deepEqual(
+    nativeClipboardCommands('linux', {}, gpasteOnly),
+    [{ command: 'gpaste-client', args: [] }],
+  )
+  // An installed desktop writer is preferred; the caller takes the first one.
+  assert.deepEqual(
+    nativeClipboardCommands('linux', { WAYLAND_DISPLAY: 'wayland-0' }, command => command === 'wl-copy' || command === 'gpaste-client'),
+    [{ command: 'wl-copy', args: [] }, { command: 'gpaste-client', args: [] }],
+  )
 })

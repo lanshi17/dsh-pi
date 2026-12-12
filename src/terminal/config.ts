@@ -72,9 +72,10 @@ export interface TuiConfig {
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
-   * Own the alternate screen for the session's lifetime (oh-my-pi's
-   * `fullscreen` screen mode). On by default; `false` keeps the transcript in
-   * the terminal's own scrollback.
+   * Pseudo-fullscreen: clear the visible screen at startup and draw the
+   * full-height layout in place, leaving the alternate buffer, the mouse and the
+   * scrollback to the terminal. On by default; `false` skips the clear and draws
+   * inline.
    */
   fullscreen?: boolean
   /**
@@ -82,6 +83,15 @@ export interface TuiConfig {
    * conversation survives the process. Only applies in fullscreen mode.
    */
   fullscreenExitTranscript?: boolean
+  /**
+   * Take the mouse for in-app drag selection (the wheel then scrolls the
+   * transcript viewport). Off by default: a terminal that reports the mouse
+   * stops selecting text itself, and every VTE build (GNOME Terminal,
+   * Terminator, Tilix) ignores OSC 52 — there, the terminal's own selection is
+   * the only route to the desktop clipboard. Turn it on for a terminal that
+   * accepts OSC 52 writes (kitty, WezTerm, iTerm2, Windows Terminal).
+   */
+  mouseSelection?: boolean
   /** Enable `/bg` background shell commands. */
   background?: boolean
   /** Color and prompt-template settings. */
@@ -111,6 +121,7 @@ const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
+const mouseSelectionSchema = z.boolean().default(false)
 const backgroundSchema = z.boolean().default(false)
 const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
@@ -153,6 +164,7 @@ const tuiConfigSchemaFields = {
   activity: activitySchema,
   fullscreen: fullscreenSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
+  mouseSelection: mouseSelectionSchema,
   background: backgroundSchema,
   theme: TuiThemeConfigSchema,
   title: titleSchema,
@@ -237,6 +249,7 @@ export interface ResolvedTuiConfig {
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   fullscreenExitTranscript: boolean
+  mouseSelection: boolean
   background: boolean
   theme: ResolvedTuiThemeConfig
   title: string
@@ -271,6 +284,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? true,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
+    mouseSelection: config?.mouseSelection ?? false,
     background: config?.background ?? false,
     theme: {
       color: config?.theme?.color ?? true,

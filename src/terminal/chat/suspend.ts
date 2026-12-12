@@ -2,11 +2,11 @@
  * Hand the terminal to a foreground child (an external editor) and take it
  * back afterwards.
  *
- * The alternate screen cannot be shared: the child needs the normal screen and
- * the terminal's own modes. The sequence mirrors the resume/new-session
- * handoffs — stop the renderer, leave the alternate screen, run the child, then
- * re-enter and force a full repaint, because the renderer kept geometry from
- * before the release while the re-entered screen is blank.
+ * The window cannot be shared: the child needs the terminal's own modes and its
+ * whole screen. The sequence mirrors the resume/new-session handoffs — stop the
+ * renderer, give the screen back, run the child, then take it again and force a
+ * full repaint, because the renderer kept geometry from before the release while
+ * the screen it comes back to is blank.
  *
  * @module dsh-pi/terminal/chat/suspend
  */
@@ -17,9 +17,9 @@ export interface SuspendHost {
   drain(): Promise<void>
   /** Stop the renderer and restore the terminal's cooked mode. */
   stop(): void
-  /** Leave the alternate screen (no transcript replay). */
+  /** Give the screen back (no transcript replay). */
   leave(): void
-  /** Re-enter the alternate screen. */
+  /** Take the screen again. */
   enter(): void
   /** Restart the renderer and input handling. */
   start(): void

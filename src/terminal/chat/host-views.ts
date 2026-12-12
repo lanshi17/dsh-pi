@@ -170,9 +170,9 @@ export function credentialRows(records: readonly CredentialLike[]): PanelRow[] {
 export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',
-    '- Alternate screen support (DEC 1049) for fullscreen; `fullscreen: false` keeps inline mode.',
-    '- Mouse reporting for wheel scrolling; Shift+drag keeps native text selection.',
-    '- OSC 52 clipboard writes for /copy over SSH.',
+    '- No alternate buffer is taken: fullscreen is a pseudo-fullscreen that clears the screen and leaves the scrollback with you; `fullscreen: false` keeps inline mode.',
+    '- The mouse stays with the terminal, so drag-selection and the terminal’s copy shortcut work (VTE builds have no OSC 52); `mouseSelection: true` trades that for the in-app wheel and drag selection.',
+    '- Clipboard writes for /copy: OSC 52 through the terminal, plus the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`). VTE terminals (GNOME Terminal, Terminator) ignore OSC 52 and rely on that writer.',
     '- A terminal with a hardware cursor; enable it with /settings → Hardware cursor (next launch).',
   ]
 }

@@ -98,7 +98,7 @@ export async function startNewSession(deps: NewSessionDeps, options: NewSessionO
         screen.enter()
         ui.start()
         // The renderer kept geometry from before the release; a re-entered
-        // alternate screen is blank, so the next frame must be a full one.
+        // screen it comes back to is blank, so the next frame must be a full one.
         ui.requestRender(true)
         ui.setFocus(editor)
       }

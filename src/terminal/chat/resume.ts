@@ -393,7 +393,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       if (handoffFile === undefined) throw new Error('resume handoff lost its launcher request file')
       writeResumeHandoff(handoffFile, checked)
       // The launcher re-execs into the session's own workspace; this process
-      // has already released the alternate screen and must not replay.
+      // has already given the screen back and must not replay.
       runtime.exit(0)
     } catch (error: unknown) {
       if (!deps.isDisposed()) {
@@ -401,7 +401,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
           screen.enter()
           ui.start()
           // The renderer kept geometry from before the release; a re-entered
-          // alternate screen is blank, so the next frame must be a full one.
+          // screen it comes back to is blank, so the next frame must be a full one.
           ui.requestRender(true)
           ui.setFocus(editor)
           deps.appendNotice(`Resume handoff failed: ${errorChain(error)}`, 'error')

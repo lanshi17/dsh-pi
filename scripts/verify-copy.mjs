@@ -1,21 +1,16 @@
 #!/usr/bin/env node
 /**
- * Prove whether this machine's dsh-pi emits a terminal clipboard write.
+ * Prove where a dsh-pi session puts its clipboard writes, and who owns the screen.
  *
- * A drag-copy bug splits in two: the app either writes an OSC 52 sequence or it
- * does not. A terminal or multiplexer that drops the write looks identical from
- * the user's side, so this script drives the real TUI under `script(1)` and
- * inspects the bytes the app sent to its pseudo-terminal.
+ * Two questions decide whether copying out of a terminal works:
+ *   startup  does the app leave the alternate buffer and the mouse to the
+ *            terminal? A session that takes either one removes the terminal's
+ *            own selection, which is the only route into a VTE clipboard.
+ *   probe    does `/copy test` actually write an OSC 52 sequence? A terminal that
+ *            accepts it then receives the marker; one that drops it does not.
  *
- * Two probes:
- *   drag   left-press, drag and release across the transcript, then Ctrl+C —
- *          the fullscreen selection path
- *   probe  type `/copy test` — the command path, present in every version that
- *          ships `/copy`
- *
- * The report also says whether the running build enables drag tracking
- * (`DEC ?1002h`), which is the difference between an old release and a dropped
- * clipboard write.
+ * The script drives the real TUI under `script(1)` so both answers come from the
+ * bytes the app wrote, not from reading its code.
  *
  * POSIX only: the probe needs script(1) and a working profile.
  *
@@ -23,7 +18,8 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { delimiter, join, resolve } from 'node:path'
 
 /** Lazily sized output keeps a chatty repaint from pinning unbounded memory. */
 const MAX_CAPTURE = 4_000_000
@@ -31,37 +27,45 @@ const MAX_CAPTURE = 4_000_000
 const PROBE_MARKER = 'dsh-pi-copy-test'
 /** OSC 52 set sequence; the match group is the base64 payload. */
 const OSC52 = /\u001b\]52;c;([A-Za-z0-9+/=]*)(?:\u0007|\u001b\\)/u
-/** Mouse modes the fullscreen renderer enables when it supports drag selection. */
-const DRAG_TRACKING = /\u001b\[\?1002h/u
-/**
- * Fullscreen ownership, so a failure distinguishes inline mode from a bug.
- */
+/** DEC mode 1049: the alternate buffer, which hides the shell's scrollback. */
 const ALT_SCREEN = /\u001b\[\?1049h/u
+/** DEC modes 1002/1006: the app taking the mouse away from the terminal. */
+const MOUSE_REPORTING = /\u001b\[\?1002h/u
+/** Clear the visible screen and home the cursor — what a pseudo-fullscreen does. */
+const CLEAR_SCREEN = /\u001b\[2J\u001b\[H/u
 /** The tmux DCS envelope that carries a clipboard write to the client. */
 const TMUX_ENVELOPE = /\u001bPtmux;/u
 /** A GNU screen DCS chunk that starts a clipboard write. */
 const SCREEN_ENVELOPE = /\u001bP\u001b\]52;c;/u
+/**
+ * Host clipboard writers, in the order the app prefers them. A terminal that
+ * ignores OSC 52 (every VTE build) only receives a copy through one of these.
+ */
+const HOST_WRITERS = ['termux-clipboard-set', 'pbcopy', 'clip', 'clip.exe', 'wl-copy', 'xclip', 'xsel', 'gpaste-client']
 
-const USAGE = `dsh-pi clipboard write probe
+const USAGE = `dsh-pi clipboard and screen-ownership probe
 
 Usage:
   node scripts/verify-copy.mjs [options]
 
 Options:
-  --mode <drag|probe>   drag (default) or probe
-  --entry <command>     App to run (default: $DSH_PI_DSH or dsh)
-  --args <text>         Arguments for the app (default: "--profile dsh-pi")
-  --home <dir>          DSH_HOME for the launch (default: the app's own)
-  --ready <regex>       Prompt pattern that ends startup (default: dsh\\s+>)
-  --drag <y1:x1-y2:x2>  Selection endpoints, 1-based cells (default: 3:2-12:60)
-  --wait <ms>           Time to wait for the clipboard write (default: 8000)
-  --startup <ms>        Startup budget before the probe gives up (default: 120000)
-  --json                Write the machine-readable result to stdout
-  -h, --help            This text
+  --mode <startup|probe>  startup (default) checks that the terminal keeps its
+                          alternate buffer and its mouse; probe runs /copy test
+                          and requires the OSC 52 write
+  --entry <command>       App to run (default: $DSH_PI_DSH or dsh)
+  --args <text>           Arguments for the app (default: "--profile dsh-pi")
+  --home <dir>            DSH_HOME for the launch (default: the app's own)
+  --ready <regex>         Prompt pattern that ends startup (default: dsh\\\\s+>)
+  --wait <ms>             Time to wait for the clipboard write (default: 8000)
+  --startup <ms>          Startup budget before the probe gives up (default: 120000)
+  --json                  Write the machine-readable result to stdout
+  -h, --help              This text
 
 Exit codes:
-  0  the app wrote the clipboard payload
-  1  the app started but did not write it
+  0  startup: the terminal owns the screen and the mouse
+     probe:   /copy test wrote its marker through OSC 52
+  1  the app took the alternate buffer or the mouse, or wrote no clipboard
+     sequence
   2  usage or environment problem (no script(1), startup failure)`
 
 class UsageError extends Error {}
@@ -70,21 +74,13 @@ function quote(value) {
   return `'${String(value).replaceAll("'", "'\\''")}'`
 }
 
-function parseDrag(spec) {
-  const match = /^(\d+):(\d+)-(\d+):(\d+)$/u.exec(spec)
-  if (match === null) throw new UsageError(`--drag needs y1:x1-y2:x2, got ${JSON.stringify(spec)}`)
-  const [y1, x1, y2, x2] = match.slice(1).map(Number)
-  return { y1, x1, y2, x2 }
-}
-
 export function parseOptions(argv) {
   const options = {
-    mode: 'drag',
+    mode: 'startup',
     entry: process.env.DSH_PI_DSH ?? 'dsh',
     args: '--profile dsh-pi',
     home: undefined,
     ready: String.raw`dsh\s+>`,
-    drag: { y1: 3, x1: 2, y2: 12, x2: 60 },
     waitMs: 8_000,
     startupMs: 120_000,
     json: false,
@@ -103,7 +99,6 @@ export function parseOptions(argv) {
       case '--args': options.args = value(); break
       case '--home': options.home = value(); break
       case '--ready': options.ready = value(); break
-      case '--drag': options.drag = parseDrag(value()); break
       case '--wait': options.waitMs = Number(value()); break
       case '--startup': options.startupMs = Number(value()); break
       case '--json': options.json = true; break
@@ -112,7 +107,7 @@ export function parseOptions(argv) {
       default: throw new UsageError(`unknown option ${JSON.stringify(argument)}`)
     }
   }
-  if (options.mode !== 'drag' && options.mode !== 'probe') throw new UsageError('--mode is drag or probe')
+  if (options.mode !== 'startup' && options.mode !== 'probe') throw new UsageError('--mode is startup or probe')
   if (!Number.isFinite(options.waitMs) || options.waitMs <= 0) throw new UsageError('--wait needs a positive number')
   if (!Number.isFinite(options.startupMs) || options.startupMs <= 0) throw new UsageError('--startup needs a positive number')
   return options
@@ -131,6 +126,19 @@ function killTree(child) {
   }
 }
 
+/**
+ * The first host clipboard writer installed here, if any.
+ * @returns the executable name, or `undefined` when the host cannot copy.
+ */
+function hostClipboardWriter() {
+  for (const command of HOST_WRITERS) {
+    for (const directory of (process.env.PATH ?? '').split(delimiter)) {
+      if (directory !== '' && existsSync(join(directory, command))) return command
+    }
+  }
+  return undefined
+}
+
 /** Drop terminal controls so prompt matching survives color and repaints. */
 function visible(text) {
   return text.replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/gu, '')
@@ -139,9 +147,6 @@ function visible(text) {
 }
 
 const sleep = ms => new Promise(resolveSleep => { setTimeout(resolveSleep, ms) })
-
-/** One SGR mouse report: button/coordinates in cells, `M` press, `m` release. */
-const mouse = (button, x, y, release = false) => `\u001b[<${String(button)};${String(x)};${String(y)}${release ? 'm' : 'M'}`
 
 /**
  * Drive one app launch and report what reached the pseudo-terminal.
@@ -184,25 +189,19 @@ async function probe(options) {
     }
     await sleep(100)
   }
-  // Let the first full frame land so the drag targets painted rows.
+  // Let the first full frame land so the startup facts cover the mounted UI.
   await sleep(1_000)
   const started = capture.length
+  let match = null
   if (options.mode === 'probe') {
     child.stdin.write('/copy test\r')
-  } else {
-    const { y1, x1, y2, x2 } = options.drag
-    child.stdin.write(mouse(0, x1, y1) + mouse(32, Math.min(x2, x1 + 8), y1) + mouse(32, x2, y2) + mouse(0, x2, y2, true))
-    await sleep(300)
-    child.stdin.write('\u0003')
-  }
-
-  const waitDeadline = Date.now() + options.waitMs
-  let match = null
-  for (;;) {
-    match = OSC52.exec(capture.slice(started))
-    if (match !== null) break
-    if (exited !== undefined || Date.now() > waitDeadline) break
-    await sleep(100)
+    const waitDeadline = Date.now() + options.waitMs
+    for (;;) {
+      match = OSC52.exec(capture.slice(started))
+      if (match !== null) break
+      if (exited !== undefined || Date.now() > waitDeadline) break
+      await sleep(100)
+    }
   }
   killTree(child)
   const recent = visible(capture.slice(started))
@@ -212,15 +211,14 @@ async function probe(options) {
     ready: true,
     mode: options.mode,
     emitted: match !== null,
-    dragTracking: DRAG_TRACKING.test(capture),
     alternateScreen: ALT_SCREEN.test(capture),
+    mouseReporting: MOUSE_REPORTING.test(capture),
+    cleared: CLEAR_SCREEN.test(capture),
     passthrough: TMUX_ENVELOPE.test(capture) ? 'tmux' : SCREEN_ENVELOPE.test(capture) ? 'screen' : 'none',
-    remote: Boolean(process.env.SSH_CONNECTION ?? process.env.SSH_TTY ?? process.env.SSH_CLIENT),
-    notice: /Copied (?:the selection|assistant reply)|已通过 OSC 52 复制/u.test(recent),
+    hostWriter: hostClipboardWriter(),
     marker: decoded.includes(PROBE_MARKER),
     bytes: decoded === '' ? 0 : Buffer.byteLength(decoded, 'utf8'),
-    preview: decoded.slice(0, 200),
-    detail: match === null ? recent.slice(-1_500) : '',
+    detail: match === null && options.mode === 'probe' ? recent.slice(-1_500) : '',
   }
 }
 
@@ -233,19 +231,25 @@ function report(options, result) {
     process.stdout.write(`probe: the app never reached its prompt (${result.reason})\n${result.detail}\n`)
     return
   }
+  const screen = result.alternateScreen
+    ? 'alternate buffer (the shell scrollback is hidden)'
+    : result.cleared ? 'pseudo-fullscreen (cleared, scrollback kept)' : 'inline (no clear)'
+  const mouse = result.mouseReporting
+    ? 'app-owned (?1002h — mouseSelection is on; the terminal no longer selects text)'
+    : 'terminal-owned (no ?1002h, so drag-selection and the terminal’s copy shortcut work)'
   const lines = [
-    `mode:     ${result.mode}`,
-    `fullscreen: ${result.alternateScreen ? 'yes' : 'no'}`,
-    `drag tracking (?1002h): ${result.dragTracking ? 'enabled in this build' : 'missing — this build predates drag selection'}`,
-    `session:  ${result.remote ? 'SSH — terminal sequence only' : 'local — terminal sequence plus the host clipboard writer'}`,
+    `mode:        ${result.mode}`,
+    `screen:      ${screen}`,
+    `mouse:       ${mouse}`,
     `pass-through: ${result.passthrough === 'none' ? 'none (plain OSC 52)' : `wrapped for ${result.passthrough}`}`,
-    `clipboard write: ${result.emitted ? `emitted (${String(result.bytes)} bytes)` : 'not emitted'}`,
+    `host writer: ${result.hostWriter ?? 'none installed — OSC 52 is the only route, and VTE terminals ignore it'}`,
   ]
-  if (result.emitted && options.mode === 'probe') lines.push(`marker present: ${result.marker ? 'yes' : 'no'}`)
-  if (result.emitted && options.mode === 'drag') lines.push(`copy notice: ${result.notice ? 'shown' : 'missing'}`)
-  if (result.preview !== '') lines.push(`payload: ${JSON.stringify(result.preview)}`)
-  if (!result.emitted && result.detail !== '') lines.push(`last output:\n${result.detail}`)
+  if (result.mode === 'probe') {
+    lines.push(`clipboard:   ${result.emitted ? `OSC 52 emitted (${String(result.bytes)} bytes)` : 'no OSC 52 write'}`)
+    if (result.emitted) lines.push(`marker:      ${result.marker ? 'present' : 'missing — /copy test changed'}`)
+  }
   process.stdout.write(`${lines.join('\n')}\n`)
+  if (result.detail !== '') process.stdout.write(`last output:\n${result.detail}\n`)
 }
 
 async function main(argv) {
@@ -266,7 +270,9 @@ async function main(argv) {
   }
   const result = await probe(options)
   report(options, result)
-  return result.ready && result.emitted ? 0 : result.ready ? 1 : 2
+  if (!result.ready) return 2
+  if (result.mode === 'probe') return result.emitted && result.marker ? 0 : 1
+  return result.alternateScreen || result.mouseReporting ? 1 : 0
 }
 
 process.exitCode = await main(process.argv.slice(2))
