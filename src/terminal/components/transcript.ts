@@ -155,6 +155,7 @@ export const DSH_TIPS = [
   '/pi stats opens the live session dashboard.',
   '/pi rule remembers a working preference for this project.',
   'Press shift+tab to cycle the reasoning effort.',
+  'Paste a screenshot or long text and it collapses to a numbered [image #1]/[paste #2] reference; ctrl+v pastes a clipboard image.',
 ] as const
 const DSH_TIP = DSH_TIPS[Math.max(0, new Date().getDate() - 1) % DSH_TIPS.length] ?? DSH_TIPS[0]
 

@@ -4,6 +4,26 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Added
+
+- Clipboard attachments in the prompt editor. Pasting an image-file path, a
+  clipboard image (`Ctrl+V`, or an empty paste on an image-only clipboard), or
+  text past the configurable `pasteChars`/`pasteLines` thresholds (1000
+  characters / 10 lines by default) collapses it into a compact numbered
+  placeholder — `[image #1 · 1920×1080]`, `[paste #2 · 128 lines]` — that
+  never expands inline, deletes atomically as one grapheme, and keeps stable
+  numbering for the life of the message (deleting one attachment never
+  renumbers the survivors, and ids are not reused). The visual reference and
+  the payload stay separate: submitting carries the reference lines in the
+  user text while image bytes go through the host attachment store as vision
+  inputs and pasted text rides verbatim inside an `<attachment>` context
+  block, so the agent resolves `#N` references to complete, never-truncated
+  content, and the durable session log preserves the association across
+  resume. Clipboard image reads use `wl-paste` on Wayland, `xclip` on X11 and
+  `pngpaste` on macOS, and are refused over SSH where the readable clipboard
+  belongs to the remote host; a paste that is ordinary short text still
+  inserts inline with no attachment.
+
 ### Changed
 
 - Fullscreen is full-screen again, in the terminal-native sense: the app takes

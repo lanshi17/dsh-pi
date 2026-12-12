@@ -94,6 +94,16 @@ export interface TuiConfig {
   mouseWheel?: boolean
   /** Enable `/bg` background shell commands. */
   background?: boolean
+  /**
+   * Single-line paste length boundary in characters: pastes at or below it
+   * insert inline, longer pastes collapse into a numbered attachment.
+   */
+  pasteChars?: number
+  /**
+   * Paste line-count boundary: pastes of at most this many lines insert
+   * inline, anything longer collapses into a numbered attachment.
+   */
+  pasteLines?: number
   /** Color and prompt-template settings. */
   theme?: TuiThemeConfig
   /** Terminal window title while the UI is mounted; a logged session title prefixes it. */
@@ -123,6 +133,8 @@ const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const mouseWheelSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
+const pasteCharsSchema = z.number().step(1).min(1).default(1000)
+const pasteLinesSchema = z.number().step(1).min(1).default(10)
 const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
@@ -166,6 +178,8 @@ const tuiConfigSchemaFields = {
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
   mouseWheel: mouseWheelSchema,
   background: backgroundSchema,
+  pasteChars: pasteCharsSchema,
+  pasteLines: pasteLinesSchema,
   theme: TuiThemeConfigSchema,
   title: titleSchema,
 }
@@ -212,6 +226,8 @@ export const Config: z<Config> = z.object({
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
   mouseWheel: tuiConfigSchemaFields.mouseWheel,
   background: tuiConfigSchemaFields.background,
+  pasteChars: tuiConfigSchemaFields.pasteChars,
+  pasteLines: tuiConfigSchemaFields.pasteLines,
   theme: tuiConfigSchemaFields.theme,
   title: tuiConfigSchemaFields.title,
 })
@@ -252,6 +268,8 @@ export interface ResolvedTuiConfig {
   fullscreenExitTranscript: boolean
   mouseWheel: boolean
   background: boolean
+  pasteChars: number
+  pasteLines: number
   theme: ResolvedTuiThemeConfig
   title: string
 }
@@ -287,6 +305,8 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     mouseWheel: config?.mouseWheel ?? true,
     background: config?.background ?? false,
+    pasteChars: config?.pasteChars ?? 1000,
+    pasteLines: config?.pasteLines ?? 10,
     theme: {
       color: config?.theme?.color ?? true,
       palette: config?.theme?.palette ?? 'violet',

@@ -80,6 +80,20 @@ export class HintEditor extends Editor {
   }
 
   /**
+   * Force insert mode after an externally-captured bracketed paste. The vim
+   * layer's own contract is that a paste lands in insert whatever the mode
+   * was; when a subclass intercepts the paste frame before the vim layer
+   * sees it, this is the seam that preserves the contract without feeding
+   * the frame itself into a buffer that would wait for its end marker.
+   */
+  enterInsertModeAfterPaste(): void {
+    if (!this.vimEnabled) return
+    this.vimState.mode = 'insert'
+    this.vimState.count = 0
+    this.vimState.pending = ''
+  }
+
+  /**
    * Turn the Vim layer on or off. Enabling starts in normal mode; disabling
    * restores the editor's own emacs-style handling with no residue.
    * @param enabled - whether normal-mode handling applies.

@@ -167,6 +167,10 @@ export interface Messages {
     readonly recordFailed: (message: string) => string
     readonly recordStatus: (path: string) => string
     readonly recordIdle: string
+    readonly pasteNoImage: string
+    readonly pasteNoStore: string
+    readonly pasteImageError: (reason: string) => string
+    readonly pasteImageSave: (message: string) => string
     readonly statsViewStarted: (url: string) => string
     readonly statsViewStopped: string
     readonly statsViewNotRunning: string
@@ -472,6 +476,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordFailed: message => `Could not start recording: ${message}`,
       recordStatus: path => `Recording to ${path}.`,
       recordIdle: 'Not recording.',
+      pasteNoImage: 'No image on the clipboard.',
+      pasteNoStore: 'This deployment cannot store image attachments.',
+      pasteImageError: reason => `Pasted image could not be read: ${reason}.`,
+      pasteImageSave: message => `Pasted image could not be stored: ${message}`,
       statsViewStarted: url => `Stats dashboard: ${url}`,
       statsViewStopped: 'Stats dashboard stopped.',
       statsViewNotRunning: 'No stats dashboard is running.',
@@ -815,6 +823,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordFailed: message => `无法开始录制：${message}`,
       recordStatus: path => `正在录制到 ${path}。`,
       recordIdle: '当前未录制。',
+      pasteNoImage: '剪贴板中没有图片。',
+      pasteNoStore: '当前部署不支持存储图片附件。',
+      pasteImageError: reason => `无法读取粘贴的图片：${reason}。`,
+      pasteImageSave: message => `无法存储粘贴的图片：${message}`,
       statsViewStarted: url => `统计面板：${url}`,
       statsViewStopped: '统计面板已停止。',
       statsViewNotRunning: '没有运行中的统计面板。',

@@ -135,7 +135,7 @@ session family):
 | Launchpad / onboarding | landing page, 4-step wizard, `/setup` | welcome card + tips | P3 |
 | Pixel whale / mascot | animated whale, click to wake | static gradient mark | P3 (optional) |
 | Native cursor | terminal cursor shape/blink inheritance | hardware cursor marker only | P3 |
-| Images | Kitty/Sixel thumbnails, paste-time fitting | standalone `![alt](path)` lines load local files (png/jpeg/gif/webp, 8 MB cap) through pi-tui's Kitty/Sixel renderer and fall back to `[Image: …]` text; pasted attachments are not wired | Shipped (local files) |
+| Images | Kitty/Sixel thumbnails, paste-time fitting | standalone `![alt](path)` lines load local files through pi-tui's Kitty/Sixel renderer; clipboard and image-path pastes collapse to numbered `[image #N]` attachments whose bytes reach the model as vision inputs through the host attachment store | Shipped |
 | Mermaid | Unicode diagram rendering | ` ```mermaid ` blocks parse into nodes/edges: linear flows draw as boxed Unicode with arrows, branches as a structured node/edge list; unknown directives stay as notes | Shipped (text diagrams) |
 | LaTeX | Unicode math, optional image rendering | `$…$` and `$$…$$` rewritten to Unicode before Markdown (symbols, scripts, fractions, roots); code spans and prose dollars stay literal. Image math is not implemented | Shipped (text form) |
 | Notifications | completion / approval / question / plan-review | turn-complete notification via OSC 9 or BEL, configured by `notify` in `/settings` | Shipped (completion) |

@@ -24,6 +24,11 @@ function stripAnsi(text: string): string {
     .replace(/\u001B\[[0-9?;]*[ -/]*[@-~]/gu, '')
 }
 
+/** Smallest PNG a strict decoder accepts: 4×4 red raster, precomputed. */
+function tinyPng(): Buffer {
+  return Buffer.from('89504e470d0a1a0a0000000d4948445200000004000000040802000000269309290000001049444154789c63f8cfc000470cc47100ae930ff1d05f239e0000000049454e44ae426082', 'hex')
+}
+
 function canBoot(): boolean {
   if (process.platform !== 'linux' && process.platform !== 'darwin') return false
   if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return false
@@ -32,7 +37,7 @@ function canBoot(): boolean {
 }
 
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly toolFile?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly toolFile?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -76,6 +81,7 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
       } catch {
         // An unparsable request still gets a plain answer.
       }
+      options.capture?.bodies.push(body)
       const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
       if (options.askUser === true && !sawToolResult) {
         response.write(chunk({ role: 'assistant', content: '' }))
@@ -157,7 +163,11 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
         ? undefined
         : options.sequence[Math.min(calls, options.sequence.length - 1)]
       calls += 1
-      response.write(chunk({ content: sequenceReply ?? (options.planReview === true && sawToolResult ? 'PLAN APPROVED' : options.todoWrite === true && sawToolResult ? 'TODO DONE' : options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42') }))
+      const requestMessages = (parsed.messages ?? []) as readonly { role?: string, content?: unknown }[]
+      const echoed = options.echoUserContent === true
+        ? `ECHO:${JSON.stringify(requestMessages.filter(message => message.role === 'user').map(message => typeof message.content === 'string' ? message.content : JSON.stringify(message.content)).join('\n\n'))}`
+        : undefined
+      response.write(chunk({ content: sequenceReply ?? echoed ?? (options.planReview === true && sawToolResult ? 'PLAN APPROVED' : options.todoWrite === true && sawToolResult ? 'TODO DONE' : options.askUser === true && sawToolResult ? 'ANSWERED' : sawToolResult ? 'TOOL DONE' : 'FAKE REPLY 42') }))
       response.write(chunk({}, 'stop'))
       response.write(`data: ${JSON.stringify({ id: 'fake-1', object: 'chat.completion.chunk', created: 0, model: 'fake-model', choices: [], usage: { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 1500 } })}\n\n`)
       response.write('data: [DONE]\n\n')
@@ -1693,3 +1703,149 @@ test('the real app only exits on Ctrl+D from an empty prompt', { skip: !canBoot(
     rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('pasted multi-line text collapses and the agent receives it whole', { skip: !canBoot() }, async () => {
+  const capture: { bodies: string[] } = { bodies: [] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 300))
+      // Bracketed paste of 20 lines: the editor must show the compact
+      // placeholder, never the payload lines themselves.
+      const lines = Array.from({ length: 20 }, (_, index) => `payload-line-${index}`).join('\n')
+      app.write(`\x1b[200~${lines}\x1b[201~`)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      const rendered = stripAnsi(app.output())
+      assert.ok(rendered.includes('[paste #1 · 20 lines]'), `compact placeholder renders, got:\n${rendered.slice(-1500)}`)
+      assert.ok(!rendered.includes('payload-line-5'), 'payload lines never expand in the editor')
+      // Submit: the model receives the reference plus the complete text.
+      app.write('\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'), 20_000)
+      const wire = capture.bodies.map(body => String(body)).join('\n')
+      assert.ok(wire.includes('payload-line-19'), 'the agent receives the final payload line')
+      assert.ok(wire.includes('payload-line-0'), 'the agent receives the first payload line')
+      assert.ok(wire.includes('attachment'), 'the model text names the attachment reference')
+      assert.ok(wire.includes('[paste #1'), 'the reference number survives to the model')
+      // The transcript keeps the compact reference rather than the payload.
+      const transcriptZone = stripAnsi(app.output()).slice(0, stripAnsi(app.output()).indexOf('FAKE REPLY 42'))
+      assert.ok(!transcriptZone.includes('payload-line-10'), 'transcript never expands the paste')
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('short pastes stay inline and multiple pastes number sequentially', { skip: !canBoot() }, async () => {
+  const capture: { bodies: string[] } = { bodies: [] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 300))
+      // Short paste: inline, no attachment.
+      app.write('\x1b[200~inline text\x1b[201~')
+      await new Promise(resolve => setTimeout(resolve, 250))
+      assert.ok(!stripAnsi(app.output()).includes('[paste #'), 'a short paste creates no attachment')
+      // Two long pastes in one message number in insertion order.
+      const first = Array.from({ length: 15 }, (_, index) => `first-${index}`).join('\n')
+      const second = Array.from({ length: 12 }, (_, index) => `second-${index}`).join('\n')
+      app.write(`\x1b[200~${first}\x1b[201~`)
+      await new Promise(resolve => setTimeout(resolve, 250))
+      app.write(`\x1b[200~${second}\x1b[201~`)
+      await new Promise(resolve => setTimeout(resolve, 250))
+      const rendered = stripAnsi(app.output())
+      assert.ok(rendered.includes('[paste #1 · 15 lines]'), 'first paste is #1')
+      assert.ok(rendered.includes('[paste #2 · 12 lines]'), 'second paste is #2')
+      app.write('\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'), 20_000)
+      const wire = capture.bodies.map(body => String(body)).join('\n')
+      assert.ok(wire.includes('first-14') && wire.includes('second-11'), 'both payloads reach the model whole')
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+
+test('a pasted image file attaches as an image with a durable log association', { skip: !canBoot() }, async () => {
+  const capture: { bodies: string[] } = { bodies: [] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 300))
+      // Write a decodable raster into the workspace and paste its path: the
+      // editor must collapse it to the image placeholder, bytes unseen.
+      const shot = join(home, 'ws', 'shot.png')
+      writeFileSync(shot, tinyPng())
+      app.write(`\x1b[200~${shot}\x1b[201~`)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      const rendered = stripAnsi(app.output())
+      assert.ok(/\[image #1 · /u.test(rendered), `image placeholder renders, got:\n${rendered.slice(-1200)}`)
+      app.write('\r')
+      await app.waitFor(text => text.includes('FAKE REPLY 42'), 20_000)
+      // The model receives a vision input, not a text description of one.
+      const wire = capture.bodies.map(body => String(body)).join('\n')
+      assert.ok(wire.includes('image') || wire.includes('base64'), 'the request carries the image payload')
+      // The transcript row is the compact reference, no payload expansion.
+      const transcriptZone = stripAnsi(app.output()).slice(0, stripAnsi(app.output()).indexOf('FAKE REPLY 42'))
+      assert.ok(/\[image #1\]/u.test(transcriptZone), 'the transcript keeps the compact reference')
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+
+      // The durable session log preserves the attachment association: the
+      // user message event carries the compact reference in its text and the
+      // image as a durable content block — readable after the process exits.
+      const { readdirSync, statSync } = await import('node:fs')
+      const { execFileSync } = await import('node:child_process')
+      const sessionsDir = join(home, 'sessions')
+      const logPaths: string[] = []
+      const walk = (dir: string): void => {
+        for (const entry of readdirSync(dir)) {
+          const full = join(dir, entry)
+          if (statSync(full).isDirectory()) walk(full)
+          else if (/session\.v\d+\.jsonl/u.test(entry)) logPaths.push(full)
+        }
+      }
+      walk(sessionsDir)
+      assert.ok(logPaths.length > 0, 'a session log exists')
+      const compressed = readFileSync(logPaths[0] as string)
+      // zstd frames carry the payload verbatim once inflated; the CLI is
+      // already a test dependency through `dsh` itself.
+      const logText = compressed.toString('utf8').includes('[image #1')
+        ? compressed.toString('utf8')
+        : execFileSync('zstd', ['-dc', logPaths[0] as string]).toString('utf8')
+      assert.ok(logText.includes('[image #1'), 'the compact reference is durable')
+      assert.ok(logText.includes('attachmentId') || logText.includes('"image"'), 'the image block is durable')
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+

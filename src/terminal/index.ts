@@ -41,6 +41,9 @@ import {
   type AgentStatus,
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
+import { AttachmentEditor } from './chat/attachment-editor.ts'
+import { expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
+import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
@@ -445,6 +448,28 @@ export interface TuiController {
 }
 
 /**
+ * Transcript form of a user message: attachment reference lines rewritten
+ * back to their compact placeholders, and the verbatim pasted-text context
+ * block dropped — the transcript shows what the user saw, never the expanded
+ * payload. The full content stays in the durable log for the agent.
+ * @param content - durable user content blocks.
+ */
+function transcriptUserText(content: readonly ContentBlock[]): string {
+  const parts: string[] = []
+  for (const block of content) {
+    if (block.type !== 'text') continue
+    // The pasted-text context block is machine carriage, not user prose: a
+    // block that opens with the attachment tag is payload end to end.
+    if (/^<attachment id="\d+" type="(?:paste|image)">/u.test(block.text.trimStart())) continue
+    parts.push(block.text)
+  }
+  return parts
+    .join('\n\n')
+    .replace(/\[(paste|image) #(\d+) — attachment \d+\]/gu, (whole, kind: string, visibleId: string) => `[${kind} #${visibleId}]`)
+    .replace(/\[(paste|image) #(\d+) — attachment missing\]/gu, (whole, kind: string, visibleId: string) => `[${kind} #${visibleId} — missing]`)
+}
+
+/**
  * Read the checked-out branch after the first frame.
  *
  * `/` handlers and the prompt line only need a name, and the mount path must
@@ -506,7 +531,7 @@ export function createTuiChat(
   const inputTemplate = parseTuiPromptTemplate(displayInlineText(resolved.theme.inputPrompt))
   const renderInputPrompt = (): string => renderTuiPromptTemplate(inputTemplate, valueName => ctx.tuiPrompt.get(valueName))
   const initialInputPrompt = renderInputPrompt()
-  const editor = new HintEditor(ui, {
+  const editor = new AttachmentEditor(ui, {
     borderColor: palette.dim,
     selectList: selectTheme(palette),
   } satisfies EditorTheme, {
@@ -519,6 +544,8 @@ export function createTuiChat(
     vim: resolved.vim,
   })
   editor.hintPrefix = initialInputPrompt
+  editor.pasteThresholds = { chars: resolved.pasteChars, lines: resolved.pasteLines }
+  editor.clipboardImageProbe = () => readClipboardImage()
   const todo = new TodoComponent(palette)
   const planModeStrip = new PlanModeComponent(palette)
   let planActive = false
@@ -563,6 +590,13 @@ export function createTuiChat(
   // rather than declaring an injection that would make the TUI require them.
   const skills = ctx.get('skills')
   const cwd = agent.session.header.cwd ?? process.cwd()
+  editor.workspaceCwd = cwd
+  // Conversion outcomes surface as transcript notices; `appendNotice` is
+  // defined below but only ever fires from a paste, never at mount time.
+  editor.onPasteNotice = (notice) => {
+    if (notice.kind === 'no-image') appendNotice(messages().notices.pasteNoImage)
+    else if (notice.kind === 'image-error') appendNotice(messages().notices.pasteImageError(notice.detail), 'warning')
+  }
   // Persisted prompts seed both `/history` and the editor's up-arrow history;
   // new submissions append redacted records asynchronously.
   const promptHistoryFile = promptHistoryFilePath(cwd)
@@ -1177,7 +1211,12 @@ export function createTuiChat(
           }
           break
         }
-        const text = displayText(contentText(event.data.content).trim())
+        // The user text carries machine-readable reference lines plus the
+        // full attachment context block. The transcript restores the compact
+        // references and drops the payload block: collapse visually, never
+        // expand — the payload itself stays durably in the session log for
+        // the agent.
+        const text = displayText(transcriptUserText(event.data.content).trim())
         if (text) {
           chat.addChild(new Spacer(1))
           chat.addChild(new UserMessageComponent(text, palette, mdTheme, 'You', cwd))
@@ -5392,20 +5431,97 @@ export function createTuiChat(
       appendNotice(messages().notices.noModel, 'warning')
       return
     }
+    // Clipboard attachments ride with the submission. `value` is the buffer
+    // text as submitted — the stock form, `[paste #N +M lines]` — because the
+    // stock submit path clears the editor before this callback runs. The
+    // display rewrite maps those markers onto their kind labels before
+    // expansion, so references in the log read the way the user saw them.
+    const expansion = expandPasteSubmission(editor.displayRewrite(value).trim(), editor.pasteStore)
+    const hasAttachments = expansion.parts.length > 0
+
+    /**
+     * Build the submission's content blocks: the expanded user text first,
+     * then one image block per referenced clipboard image in order, with the
+     * pasted-text payloads carried as an attachment context block spliced in
+     * after the text. The agent reads `[image #N — attachment N]` inline and
+     * resolves it against these blocks; nothing is ever truncated.
+     */
+    const buildSubmissionContent = async (): Promise<{ content: ContentBlock[]; context: string } | { error: string }> => {
+      const content: ContentBlock[] = []
+      if (expansion.text !== '') content.push({ type: 'text', text: expansion.text })
+      const imagePayloads = expansion.parts.flatMap(part => part.payload.kind === 'image' ? [part.payload] : [])
+      if (imagePayloads.length > 0) {
+        const store = ctx.get('attachments')
+        if (store === undefined) return { error: messages().notices.pasteNoStore }
+        try {
+          const refs = await store.saveImages(imagePayloads.map(payload => ({
+            data: Buffer.from(payload.data, 'base64'),
+            mediaType: payload.mediaType as ImageMediaType,
+          })))
+          for (const ref of refs) content.push({ type: 'image', attachment: ref })
+        } catch (error: unknown) {
+          return { error: messages().notices.pasteImageSave(errorChain(error)) }
+        }
+      }
+      return { content, context: pasteAttachmentContext(expansion.parts) }
+    }
+
+    /**
+     * Dispatch the final blocks. The attachment context (full pasted text)
+     * rides inside the same user message directly after the user text, so
+     * the durable log keeps the association and the agent resolves `#N`
+     * references without a second channel.
+     */
+    const dispatchSubmission = (blocks: ContentBlock[], contextText: string, additionalContext?: UserMessage): void => {
+      if (contextText === '') {
+        dispatchMessage(blocks, additionalContext)
+        return
+      }
+      const merged = [...blocks]
+      const firstText = merged.findIndex(block => block.type === 'text')
+      const attachmentBlock: ContentBlock = { type: 'text', text: contextText }
+      if (firstText < 0) merged.unshift(attachmentBlock)
+      else merged.splice(firstText + 1, 0, attachmentBlock)
+      dispatchMessage(merged, additionalContext)
+    }
+
+    /** Clear the editor and reset attachment numbering once the message is handed off. */
+    const settleSubmittedEditor = (): void => {
+      editor.addToHistory(text)
+      if (editor.getText() === value || editor.getText() === '') editor.setText('')
+      editor.resetAttachments()
+    }
+
     promptHistory = rememberPrompt(promptHistory, text)
     void appendPromptHistory(promptHistoryFile, text)
     let parsed: ReturnType<typeof parseSessionReferenceText>
     try {
-      parsed = parseSessionReferenceText(text)
+      parsed = parseSessionReferenceText(expansion.text)
     } catch (error: unknown) {
       restoreSubmittedInput()
       appendNotice(`Invalid session reference: ${errorChain(error)}`, 'error')
       return
     }
     if (parsed.references.length === 0) {
-      editor.addToHistory(text)
-      editor.setText('')
-      dispatchMessage([{ type: 'text', text: parsed.text }])
+      if (!hasAttachments) {
+        settleSubmittedEditor()
+        dispatchMessage([{ type: 'text', text: parsed.text }])
+        return
+      }
+      editor.disableSubmit = true
+      void buildSubmissionContent().then((built) => {
+        if (disposed) return
+        if ('error' in built) {
+          restoreSubmittedInput()
+          appendNotice(built.error, 'error')
+          return
+        }
+        settleSubmittedEditor()
+        dispatchSubmission(built.content, built.context)
+      }).finally(() => {
+        editor.disableSubmit = false
+        requestRender()
+      })
       return
     }
     const sessionReferences = ctx.get('sessionReferenceResolver')
@@ -5425,19 +5541,32 @@ export function createTuiChat(
     const controller = new AbortController()
     referenceControllers.add(controller)
     editor.disableSubmit = true
-    void sessionReferences.prepare(
-      agent,
-      [{ type: 'text', text: parsed.text }],
-      parsed.references,
-      { provider: route.provider, model: route.model },
-      controller.signal,
-    ).then((prepared) => {
+    void (async () => {
+      let base: { content: ContentBlock[]; context: string } | undefined
+      if (hasAttachments) {
+        const built = await buildSubmissionContent()
+        if ('error' in built) return built
+        base = built
+      }
+      const prepared = await sessionReferences.prepare(
+        agent,
+        base === undefined ? [{ type: 'text', text: parsed.text }] : base.content,
+        parsed.references,
+        { provider: route.provider, model: route.model },
+        controller.signal,
+      )
+      return { prepared, base }
+    })().then((settled) => {
       if (disposed) return
-      editor.addToHistory(text)
-      if (editor.getText() === value) editor.setText('')
+      if ('error' in settled) {
+        restoreSubmittedInput()
+        appendNotice(settled.error, 'error')
+        return
+      }
+      settleSubmittedEditor()
       // The snapshot travels with the prompt so a blocking admission hook
       // discards them together — see dispatchMessage's attached-context path.
-      dispatchMessage(prepared.content, prepared.additionalContext)
+      dispatchSubmission(settled.prepared.content, settled.base?.context ?? '', settled.prepared.additionalContext)
     }, (error: unknown) => {
       if (!disposed && !controller.signal.aborted) {
         restoreSubmittedInput()
