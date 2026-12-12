@@ -1,6 +1,11 @@
-# pnpm 11 reads project settings only from this file. .npmrc keeps credentials,
+# pnpm 12 reads project settings only from this file. .npmrc keeps credentials,
 # the registry and TLS options, so peer/build settings do not belong there.
 #
+# No "Update available!" banner during builds. The package manager moves by
+# bumping `packageManager` in package.json and regenerating the lockfile, so a
+# once-a-day nag in the middle of a release build buys nothing.
+updateNotifier: false
+
 # Peers must stay installed: the dsh-* dev dependencies get their type packages
 # from the auto-installed peer graph, and turning this off fails `tsc`.
 autoInstallPeers: true
