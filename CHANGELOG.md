@@ -4,6 +4,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-12
+
 ### Added
 
 - `/provider add` opens a searchable directory of provider presets and a
@@ -16,9 +18,23 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - `/copy test` sends a fixed marker through OSC 52 and says what a stale
   clipboard implies, so a terminal or multiplexer that drops the write is
   diagnosable from inside the session.
+- `scripts/verify-copy.mjs` drives the real TUI under `script(1)` and reports
+  whether the running build enables drag tracking and emits the OSC 52 write,
+  so "the app never wrote it" is told apart from "the terminal dropped it"
+  without guessing. Exit 1 means the app started and stayed silent; exit 2 is a
+  usage or startup problem.
 
 ### Changed
 
+- A copy reaches the clipboard through the layer that actually owns the screen:
+  tmux gets the DCS passthrough envelope in addition to the plain OSC 52 write
+  (it may keep the plain one in its own paste buffer when `allow-passthrough` is
+  off), GNU screen the envelope chunked under its 768-character string limit, and
+  zellij or a direct terminal the plain sequence. A local session also runs the
+  host clipboard writer (`pbcopy`, `clip`/`clip.exe`, `wl-copy`, `xclip`,
+  `termux-clipboard-set`) so a terminal that refuses OSC 52 still copies; an SSH
+  session sends only the terminal sequence, because the server's clipboard is
+  not the one being typed into.
 - The model picker sizes its route column against the dialog's width and refits
   on resize, so wide terminals show complete `provider/model` routes and narrow
   ones keep the description column; on a short terminal it fits the viewport by
@@ -42,6 +58,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Fixed
 
+- A copied mouse selection clears its highlight and reports how many lines and
+  bytes it sent. The notice is the only in-session evidence that the app wrote
+  the clipboard sequence, and dropping the highlight hands `Ctrl+C` back to its
+  interrupt meaning instead of re-copying the same text.
 - `Enter` no longer applies a pre-highlighted autocomplete: `/usage` submits as
   typed instead of loading an unrelated skill, and a leading space cannot
   smuggle a `!` line into a model prompt.

@@ -153,7 +153,7 @@ import { isSelectionMotion, isSelectionPress, isSelectionRelease, paintSelection
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
-import { assistantAnswerAt, assistantAnswerText, clipboardFacts, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, normalizeLanguage, osc52Sequence, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
+import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, isRemoteSession, MAX_CLIPBOARD_CHARS, nativeClipboardCommand, normalizeLanguage, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
 
 import { subagentTargetCompletions } from './chat/agent-completions.ts'
 import type { StatusField } from './chat/status.ts'
@@ -942,6 +942,43 @@ export function createTuiChat(
     terminalWrite(data)
   }
 
+  /**
+   * Clipboard route for this launch, resolved once: the multiplexer envelope and
+   * whether the terminal is on the far side of an SSH hop do not change.
+   */
+  const clipboardMultiplexer = classifyMultiplexer()
+  const clipboardIsRemote = isRemoteSession()
+
+  /**
+   * Put text on the user's clipboard.
+   *
+   * The terminal sequence always goes out first, through the ordered write path
+   * so it cannot tear a frame; over SSH that is the only route, because the
+   * host's own clipboard belongs to the server. A local session also runs the
+   * platform clipboard writer, which is what makes a copy work in terminals that
+   * refuse OSC 52.
+   * @param text - clipboard payload.
+   */
+  const copyToClipboard = (text: string): void => {
+    runtime.terminal.write(clipboardSequences(text, clipboardMultiplexer))
+    if (clipboardIsRemote) return
+    const writer = nativeClipboardCommand()
+    if (writer === undefined) return
+    try {
+      const child = spawn(writer.command, [...writer.args], {
+        env: { ...process.env, ...writer.env },
+        stdio: ['pipe', 'ignore', 'ignore'],
+      })
+      // Clipboard copy is best effort: a missing binary or a revoked pipe must
+      // never surface as an unhandled error in the middle of a session.
+      child.on('error', () => {})
+      child.stdin?.on('error', () => {})
+      child.stdin?.end(text, 'utf8')
+    } catch {
+      // Same contract: the terminal sequence already carried the payload.
+    }
+  }
+
   const piPanelDeps = {
     ctx,
     agent,
@@ -978,7 +1015,13 @@ export function createTuiChat(
     if (mouseSelection === undefined || frame === undefined || dragging) return false
     const text = selectionText(frame.lines.slice(frame.offset).map((text, row) => ({ row, text })), mouseSelection)
     if (text.trim() === '') return false
-    runtime.terminal.write(osc52Sequence(text))
+    copyToClipboard(text)
+    // The copy is otherwise invisible: dropping the highlight and reporting the
+    // payload is the only in-session evidence that the app emitted the write,
+    // and it hands Ctrl+C back to its interrupt meaning.
+    const facts = clipboardFacts(text)
+    clearMouseSelection()
+    appendNotice(messages().notices.copiedSelection(facts.lines, facts.bytes))
     return true
   }
 
@@ -2071,7 +2114,7 @@ export function createTuiChat(
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.kind === 'test') {
       const marker = 'dsh-pi-copy-test'
-      runtime.terminal.write(osc52Sequence(marker))
+      copyToClipboard(marker)
       return { kind: 'success', text: messages().notices.clipboardProbe(marker) }
     }
     if (request.kind === 'code') {
@@ -2084,7 +2127,7 @@ export function createTuiChat(
         }
       }
       try {
-        runtime.terminal.write(osc52Sequence(selected.block.body))
+        copyToClipboard(selected.block.body)
         appendNotice(messages().notices.copiedCode(selected.label))
         return { kind: 'success' }
       } catch (error: unknown) {
@@ -2099,7 +2142,7 @@ export function createTuiChat(
       }
     }
     try {
-      runtime.terminal.write(osc52Sequence(text))
+      copyToClipboard(text)
       appendNotice(messages().notices.copiedReply(request.position))
       return { kind: 'success' }
     } catch (error: unknown) {
@@ -2211,7 +2254,7 @@ export function createTuiChat(
     })
     const facts = clipboardFacts(body)
     try {
-      runtime.terminal.write(osc52Sequence(body))
+      copyToClipboard(body)
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not copy the transcript: ${errorChain(error)}` }
     }

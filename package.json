@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "A native terminal and plugin for DeepSeek Harness.",
   "keywords": [
     "dsh",
@@ -22,6 +22,7 @@
     "bin",
     "omp",
     "scripts/doctor.mjs",
+    "scripts/verify-copy.mjs",
     "cordis.patch.yml",
     "dsh-plugin.json",
     "docs/ARCHITECTURE.md",

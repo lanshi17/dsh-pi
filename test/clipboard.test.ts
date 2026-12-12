@@ -2,15 +2,22 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   assistantAnswerAt,
+  classifyMultiplexer,
   clipboardFacts,
+  clipboardSequences,
   assistantAnswerText,
   codeBlocks,
   codeExtension,
   codeLanguages,
+  isRemoteSession,
   lastCodeBlock,
+  nativeClipboardCommand,
   normalizeLanguage,
   parseCodeBlocks,
+  SCREEN_PASSTHROUGH_CHUNK,
   selectCodeBlock,
+  wrapScreenPassthrough,
+  wrapTmuxPassthrough,
   MAX_CLIPBOARD_CHARS,
   osc52Sequence,
   recordAssistantAnswer,
@@ -108,4 +115,62 @@ test('clipboardFacts reports lines, bytes and truncation', () => {
     bytes: MAX_CLIPBOARD_CHARS + 1,
     truncated: true,
   })
+})
+
+test('classifyMultiplexer prefers session markers over TERM', () => {
+  assert.equal(classifyMultiplexer({ TMUX: '/tmp/tmux-1000/default,1,0', TERM: 'screen-256color' }), 'tmux')
+  assert.equal(classifyMultiplexer({ STY: '1234.pts-0.host', TERM: 'xterm-256color' }), 'screen')
+  assert.equal(classifyMultiplexer({ ZELLIJ: '0', TERM: 'xterm-256color' }), 'zellij')
+  assert.equal(classifyMultiplexer({ TERM: 'tmux-256color' }), 'tmux')
+  assert.equal(classifyMultiplexer({ TERM: 'screen.xterm-256color' }), 'screen')
+  assert.equal(classifyMultiplexer({ TERM: 'xterm-kitty' }), null)
+  assert.equal(classifyMultiplexer({}), null)
+})
+
+test('isRemoteSession follows the SSH markers', () => {
+  assert.equal(isRemoteSession({ SSH_CONNECTION: '10.0.0.1 50000 10.0.0.2 22' }), true)
+  assert.equal(isRemoteSession({ SSH_TTY: '/dev/pts/3' }), true)
+  assert.equal(isRemoteSession({ SSH_CLIENT: '10.0.0.1 50000 22' }), true)
+  assert.equal(isRemoteSession({ TERM: 'xterm-256color' }), false)
+})
+
+test('wrapTmuxPassthrough doubles every ESC of the payload', () => {
+  const wrapped = wrapTmuxPassthrough(osc52Sequence('hi'))
+  assert.equal(wrapped, `\x1bPtmux;\x1b\x1b]52;c;aGk=\x07\x1b\\`)
+})
+
+test('wrapScreenPassthrough chunks under the DCS string limit', () => {
+  const long = 'x'.repeat(SCREEN_PASSTHROUGH_CHUNK * 2 + 1)
+  const chunks = wrapScreenPassthrough(long).match(/\x1bP[^\x1b]*\x1b\\/gu) ?? []
+  assert.equal(chunks.length, 3)
+  const payload = chunks.map(chunk => chunk.slice(2, -2)).join('')
+  assert.equal(payload, long)
+  assert.equal(chunks[0]!.length, SCREEN_PASSTHROUGH_CHUNK + 4)
+})
+
+test('clipboardSequences keeps the plain write for a direct terminal and for tmux', () => {
+  const plain = osc52Sequence('body')
+  assert.equal(clipboardSequences('body'), plain)
+  assert.equal(clipboardSequences('body', null), plain)
+  assert.equal(clipboardSequences('body', 'zellij'), plain)
+  // tmux 3.3+ drops an envelope when allow-passthrough is off, but may still
+  // keep the plain write in its own paste buffer: both are sent.
+  assert.equal(clipboardSequences('body', 'tmux'), plain + wrapTmuxPassthrough(plain))
+  // screen discards an unforwarded OSC, so it gets the envelope alone.
+  assert.equal(clipboardSequences('body', 'screen'), wrapScreenPassthrough(plain))
+})
+
+test('nativeClipboardCommand picks the host writer and skips a headless Linux host', () => {
+  assert.deepEqual(nativeClipboardCommand('darwin', {}), {
+    command: 'pbcopy',
+    args: [],
+    env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' },
+  })
+  assert.deepEqual(nativeClipboardCommand('win32', {}), { command: 'clip', args: [] })
+  assert.deepEqual(nativeClipboardCommand('linux', { WSL_DISTRO_NAME: 'Ubuntu' }), { command: 'clip.exe', args: [] })
+  assert.deepEqual(nativeClipboardCommand('linux', { TERMUX_VERSION: '0.118' }), { command: 'termux-clipboard-set', args: [] })
+  assert.deepEqual(nativeClipboardCommand('linux', { WAYLAND_DISPLAY: 'wayland-0' }), { command: 'wl-copy', args: [] })
+  assert.deepEqual(nativeClipboardCommand('linux', { DISPLAY: ':0' }), { command: 'xclip', args: ['-selection', 'clipboard'] })
+  assert.equal(nativeClipboardCommand('linux', {}), undefined)
+  assert.equal(nativeClipboardCommand('freebsd', {}), undefined)
 })

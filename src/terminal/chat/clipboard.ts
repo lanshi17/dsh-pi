@@ -11,6 +11,8 @@ import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 export const MAX_CLIPBOARD_CHARS = 100_000
 /** Assistant replies retained for `/copy n`. */
 export const MAX_COPY_HISTORY = 20
+/** Multiplexer layer a clipboard sequence has to travel through to reach the client. */
+export type ClipboardMultiplexer = 'tmux' | 'screen' | 'zellij' | null
 
 /**
  * Build one OSC 52 clipboard sequence.
@@ -20,6 +22,114 @@ export const MAX_COPY_HISTORY = 20
 export function osc52Sequence(text: string): string {
   const clipped = text.length > MAX_CLIPBOARD_CHARS ? text.slice(0, MAX_CLIPBOARD_CHARS) : text
   return `\x1b]52;c;${Buffer.from(clipped, 'utf8').toString('base64')}\x07`
+}
+
+/**
+ * Classify the multiplexer layer from the environment. Session markers win over
+ * `TERM`, which survives `sudo`/`su` and env-sanitizing launchers that strip
+ * them; a direct terminal classifies as `null`.
+ * @param env - environment to read (defaults to the process).
+ * @returns the layer that must forward escape sequences, or `null`.
+ */
+export function classifyMultiplexer(env: Readonly<Record<string, string | undefined>> = process.env): ClipboardMultiplexer {
+  if (env.TMUX !== undefined && env.TMUX !== '') return 'tmux'
+  if (env.STY !== undefined && env.STY !== '') return 'screen'
+  if (env.ZELLIJ !== undefined && env.ZELLIJ !== '') return 'zellij'
+  const term = (env.TERM ?? '').toLowerCase()
+  if (term.startsWith('tmux')) return 'tmux'
+  if (term.startsWith('screen')) return 'screen'
+  return null
+}
+
+/**
+ * Whether the terminal is on the other side of an SSH hop, where the host's own
+ * clipboard belongs to the server rather than to the person typing.
+ * @param env - environment to read (defaults to the process).
+ * @returns whether this is a remote session.
+ */
+export function isRemoteSession(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  return Boolean(env.SSH_CONNECTION ?? env.SSH_TTY ?? env.SSH_CLIENT)
+}
+
+/**
+ * Wrap a sequence in tmux's DCS passthrough envelope: tmux strips one ESC level
+ * and types the payload into the attached client's terminal.
+ * @param sequence - bytes to forward unchanged.
+ * @returns the envelope with every ESC of the payload doubled.
+ */
+export function wrapTmuxPassthrough(sequence: string): string {
+  return `\x1bPtmux;${sequence.replaceAll('\x1b', '\x1b\x1b')}\x1b\\`
+}
+
+/** GNU screen caps one DCS string, so a payload rides in chunks of this many characters. */
+export const SCREEN_PASSTHROUGH_CHUNK = 768
+
+/**
+ * Wrap a sequence in GNU screen's DCS passthrough, chunked under screen's own
+ * string limit. Screen forwards each chunk verbatim, so the client reassembles
+ * the sequence from consecutive writes.
+ * @param sequence - bytes to forward unchanged.
+ * @returns one or more DCS envelopes.
+ */
+export function wrapScreenPassthrough(sequence: string): string {
+  let wrapped = ''
+  for (let index = 0; index < sequence.length; index += SCREEN_PASSTHROUGH_CHUNK) {
+    wrapped += `\x1bP${sequence.slice(index, index + SCREEN_PASSTHROUGH_CHUNK)}\x1b\\`
+  }
+  return wrapped
+}
+
+/**
+ * Everything one clipboard write sends to the terminal.
+ *
+ * tmux gets the plain sequence *and* the envelope: with `allow-passthrough off`
+ * (the 3.3 default) it drops the envelope but may still keep the plain write in
+ * its own paste buffer. screen drops an unforwarded OSC, so it gets the envelope
+ * alone. A direct terminal and zellij take the plain sequence.
+ * @param text - clipboard payload.
+ * @param multiplexer - layer hosting the process.
+ * @returns the bytes to write in one terminal write.
+ */
+export function clipboardSequences(text: string, multiplexer: ClipboardMultiplexer = null): string {
+  const plain = osc52Sequence(text)
+  if (multiplexer === 'tmux') return plain + wrapTmuxPassthrough(plain)
+  if (multiplexer === 'screen') return wrapScreenPassthrough(plain)
+  return plain
+}
+
+/** A host clipboard writer: reads the payload from stdin. */
+export interface NativeClipboardCommand {
+  readonly command: string
+  readonly args: readonly string[]
+  /** Extra environment for the child, when locale would corrupt the payload. */
+  readonly env?: Readonly<Record<string, string>>
+}
+
+/**
+ * The host's own clipboard writer for a local session. Over SSH the host
+ * clipboard is the server's, so callers skip this entirely.
+ * @param platform - `process.platform`.
+ * @param env - environment to read (defaults to the process).
+ * @returns the command to run, or `undefined` when the session has no clipboard.
+ */
+export function nativeClipboardCommand(
+  platform: NodeJS.Platform = process.platform,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): NativeClipboardCommand | undefined {
+  if (env.TERMUX_VERSION !== undefined && env.TERMUX_VERSION !== '') {
+    return { command: 'termux-clipboard-set', args: [] }
+  }
+  if (platform === 'darwin') {
+    // pbcopy decodes stdin per LANG and defaults to ASCII, which mangles a
+    // non-ASCII payload under `LANG=C` or a minimal launchd environment.
+    return { command: 'pbcopy', args: [], env: { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' } }
+  }
+  if (platform === 'win32') return { command: 'clip', args: [] }
+  if (env.WSL_DISTRO_NAME !== undefined && env.WSL_DISTRO_NAME !== '') return { command: 'clip.exe', args: [] }
+  if (platform !== 'linux') return undefined
+  if ((env.WAYLAND_DISPLAY ?? '') !== '') return { command: 'wl-copy', args: [] }
+  if ((env.DISPLAY ?? '') !== '') return { command: 'xclip', args: ['-selection', 'clipboard'] }
+  return undefined
 }
 
 /** Size facts for one clipboard write. */
