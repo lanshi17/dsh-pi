@@ -384,7 +384,7 @@ test('the real app shows tool progress before publishing only the completed repo
       const finished = stripAnsi(await app.waitFor(text => text.includes('TOOL DONE')))
       assert.doesNotMatch(finished, /INTERMEDIATE PROSE MUST NOT RENDER/u)
       await sendCommand(app, '/details expanded')
-      await app.waitFor(text => (stripAnsi(text).match(/Explored ·/gu) ?? []).length >= 5)
+      await app.waitFor(text => (stripAnsi(text).match(/Tool \/ read/gu) ?? []).length >= 5)
       assert.match(stripAnsi(app.output()), /Final result · Completed/u)
       // Replay uses the same filtering, rather than exposing old model preambles.
       assert.doesNotMatch(stripAnsi(app.output()), /INTERMEDIATE PROSE MUST NOT RENDER/u)
