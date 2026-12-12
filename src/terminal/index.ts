@@ -42,6 +42,7 @@ import {
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import { AttachmentEditor } from './chat/attachment-editor.ts'
+import { ExitConfirm, isInterruptBurst, isTerminalReport } from './chat/exit-confirm.ts'
 import { expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -561,13 +562,32 @@ export function createTuiChat(
     activityPhase = phase
     if (activity !== undefined) activity.phase = phase
   }
+  // Every group the current turn opened, in transcript order: a user message
+  // that lands mid-turn seals one group and the rest of the turn opens another
+  // below it.
+  let turnActivities: ToolActivityComponent[] = []
   const ensureActivity = (): ToolActivityComponent => {
     if (activity === undefined) {
       activity = new ToolActivityComponent(palette, () => toolsVisibility === 'hidden')
       activity.phase = activityPhase
       chat.addChild(activity)
+      turnActivities.push(activity)
     }
     return activity
+  }
+  /**
+   * Close the current group without closing the turn.
+   *
+   * A user message can land in the middle of a turn (a steering submission).
+   * Without this, every later tool card keeps growing the group above that
+   * message, so the transcript reads as if the work happened before the
+   * instruction. Sealing keeps the finished rows where they were and lets the
+   * next card open a group below the message.
+   */
+  const sealActivity = (): void => {
+    if (activity === undefined) return
+    activity.sealed = true
+    activity = undefined
   }
   const stepTimingTracker = new StepTimingTracker()
   let runningStatus: RunningStatus | undefined
@@ -853,6 +873,24 @@ export function createTuiChat(
     requestRender()
   }
 
+  // Ctrl+C leaves only on a second press. The first one arms the exit and puts
+  // the reminder in the prompt's placeholder row, so a stray Ctrl+C while
+  // reaching for a scroll or a chord costs one keystroke instead of the
+  // session. The wait between the two presses is unbounded — take as long as
+  // needed — because the arming is dropped by any real keystroke rather than by
+  // a timer: once the reminder is gone, the next Ctrl+C arms again instead of
+  // leaving. Presses that belong to one keystroke (a held key, or both bytes in
+  // one chunk) never confirm their own arming.
+  const exitConfirm = new ExitConfirm()
+  /** Placeholder row for an armed exit, or `undefined` when the editor shows nothing. */
+  const exitHint = (): string | undefined =>
+    exitConfirm.isArmed ? palette.warning(displayInlineText(messages().notices.confirmExit)) : undefined
+  const disarmExit = (): void => {
+    if (!exitConfirm.disarm()) return
+    editor.hint = exitHint()
+    requestRender()
+  }
+
   const extensionTheme: TuiTheme = Object.freeze({
     text: (value: string) => palette.text(value),
     brand: (value: string) => resolved.theme.color
@@ -1090,7 +1128,7 @@ export function createTuiChat(
     else if (fadeOutGlyph !== undefined) beginFadeOut(fadeOutGlyph)
     else clearTurnStatus()
     editor.borderColor = status === 'running' ? text => palette.accent(text) : text => palette.dim(text)
-    editor.hint = status === 'running' ? palette.dim(displayInlineText(resolved.theme.inputPlaceholder)) : undefined
+    editor.hint = status === 'running' ? palette.dim(displayInlineText(resolved.theme.inputPlaceholder)) : exitHint()
     if (status === 'running') {
       const events = agent.session.snapshotEvents()
       const turn = priorTurn ?? openTurn(events)
@@ -1180,6 +1218,7 @@ export function createTuiChat(
     }
     switch (event.type) {
       case 'user/message': {
+        sealActivity()
         // Injected context (plugin/goal source) renders as a dim context card,
         // not a human bubble; only a direct human prompt is a user message. The
         // boolean avoids narrowing `source`, so the label keeps its full union.
@@ -1217,6 +1256,7 @@ export function createTuiChat(
         // expand — the payload itself stays durably in the session log for
         // the agent.
         const text = displayText(transcriptUserText(event.data.content).trim())
+        sealActivity()
         if (text) {
           chat.addChild(new Spacer(1))
           chat.addChild(new UserMessageComponent(text, palette, mdTheme, 'You', cwd))
@@ -1290,8 +1330,13 @@ export function createTuiChat(
         const reason = event.data.reason
         setActivityPhase('settled')
         const content = report?.message.content ?? []
-        chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activity))
+        const activities = turnActivities
+        // Every group of the turn settles together: the compact report view then
+        // hides their rows, and the facts of all of them reach the report.
+        for (const group of activities) group.phase = 'settled'
+        chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activities))
         activity = undefined
+        turnActivities = []
         switch (reason.kind) {
           case 'completed': {
             const answer = assistantAnswerText(content)
@@ -1364,6 +1409,7 @@ export function createTuiChat(
     assistantAnswers = []
     steeringCards.clear()
     activity = undefined
+    turnActivities = []
     pendingReport = undefined
     todo.update([])
     const transcriptCalls = transcriptToolCallIds(agent.session)
@@ -1748,7 +1794,7 @@ export function createTuiChat(
       'Ctrl+R reasoning • Ctrl+F transcript search • F3/Shift+F3 next/prev hit',
       'Ctrl+T tool cards • Ctrl+P prompt history • Ctrl+L redraw • /hotkeys full list',
       'Aliases: /search /hist /cls /keys',
-      'Ctrl+C cancel while running; clear input or exit while idle • Ctrl+D exit',
+      'Ctrl+C cancel while running; clear input; press twice while idle to exit • Ctrl+D exit',
     ].map(line => palette.dim(line)).join('\n'), 0, 0))
     requestRender()
   }
@@ -5579,7 +5625,70 @@ export function createTuiChat(
     })
   }
 
+  // Escape belongs to whatever dialog is on screen. The listener below enforces
+  // that while one is open, but two windows still fall through to the turn: a
+  // dialog that just closed (a held or repeated press arrives after it
+  // disappeared) and a slash command that is still preparing one (`/model`
+  // refreshes the catalog before it opens its picker). Cancelling the reply
+  // because a picker closed is never what the user meant.
+  const ESC_CANCEL_GUARD_MS = 300
+  let lastDialogKeyAt: number | undefined
+  /** Whether Escape still belongs to a dialog instead of the running turn. */
+  const dialogOwnsCancel = (): boolean =>
+    commandControllers.size > 0
+    || (lastDialogKeyAt !== undefined && now() - lastDialogKeyAt < ESC_CANCEL_GUARD_MS)
+
+  // One Ctrl+C press, however many bytes carried it. Shared by the key branch
+  // and the coalesced-chunk branch below, so both follow the same arming rules.
+  const handleCtrlC = (): void => {
+    if (agent.status === 'running') {
+      disarmExit()
+      agent.cancel({ kind: 'user' })
+      return
+    }
+    if (editor.getText() !== '') {
+      // setText cancels the completion list too, but nothing schedules a frame
+      // from inside an input listener: without this render the cleared editor
+      // and its dismissed list stay on screen until the next key, which reads
+      // as "Ctrl+C did nothing".
+      disarmExit()
+      editor.setText('')
+      requestRender()
+      return
+    }
+    switch (exitConfirm.press()) {
+      case 'arm':
+        // First press: arm instead of leaving, and say so in the placeholder
+        // row the editor already reserves for an empty prompt.
+        editor.hint = exitHint()
+        requestRender()
+        return
+      case 'exit':
+        requestExit()
+        return
+      case 'repeat':
+        // Same keystroke, still arriving: the reminder stays up and the exit
+        // waits for a press the user actually made.
+        return
+    }
+  }
+
   const removeInputListener = ui.addInputListener((data) => {
+    // Several interrupt bytes in one chunk are one keystroke — a repeat, or a
+    // terminal that hands both halves over at once — and neither byte matches
+    // the key on its own. Without this, the chunk below would read as "some
+    // other key" and drop the pending exit.
+    const interruptBurst = data.length > 1 && isInterruptBurst(data)
+    // Any other keystroke disarms the pending exit, so the reminder under the
+    // prompt never outlives the input that would have made a second Ctrl+C the
+    // wrong one. Replies the terminal sends by itself (wheel notches, size
+    // reports) were never typed: they must not silently cancel the reminder.
+    if (exitConfirm.isArmed
+      && !interruptBurst
+      && !matchesKey(data, Key.ctrl('c'))
+      && !isTerminalReport(data)) {
+      disarmExit()
+    }
     // A wheel notch moves the transcript viewport, never command history:
     // scrolling up leaves the follow-the-bottom anchor for an absolute one, and
     // scrolling back down to the bottom resumes following new output.
@@ -5595,7 +5704,10 @@ export function createTuiChat(
     // Presses and releases are reported because the wheel protocol carries them,
     // but nothing here acts on them: no custom selection, no click handling.
     if (isMouseReport(data)) return { consume: true }
-    if (overlayManager.hasActiveOverlay()) return undefined
+    if (overlayManager.hasActiveOverlay()) {
+      lastDialogKeyAt = now()
+      return undefined
+    }
     if (questionContainer.children.length === 0
       && !editor.isShowingAutocomplete()
       && (editor.getLines().length === 1 || transcriptViewport.scrolled)) {
@@ -5657,22 +5769,11 @@ export function createTuiChat(
       return { consume: true }
     }
     if (matchesKey(data, Key.escape) && agent.status === 'running') {
-      agent.cancel({ kind: 'user' })
+      if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' })
       return { consume: true }
     }
-    if (matchesKey(data, Key.ctrl('c'))) {
-      if (agent.status === 'running') {
-        agent.cancel({ kind: 'user' })
-      } else if (editor.getText() !== '') {
-        // setText cancels the completion list too, but nothing schedules a
-        // frame from inside an input listener: without this render the cleared
-        // editor and its dismissed list stay on screen until the next key,
-        // which reads as "Ctrl+C did nothing".
-        editor.setText('')
-        requestRender()
-      } else {
-        requestExit()
-      }
+    if (interruptBurst || matchesKey(data, Key.ctrl('c'))) {
+      handleCtrlC()
       return { consume: true }
     }
     // Ctrl+D ends the session from an empty prompt, the way a shell does: a

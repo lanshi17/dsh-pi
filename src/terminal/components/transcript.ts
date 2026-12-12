@@ -301,16 +301,22 @@ export class UserMessageComponent extends Container {
   }
 }
 
-/** A report rendered once a turn completes, never while its steps run. */
+/**
+ * A report rendered once a turn completes, never while its steps run.
+ *
+ * A turn can own several activity groups — a user message that lands mid-turn
+ * closes the group before it — so the report collects result facts from every
+ * group of the turn, in order.
+ */
 export class AssistantReportComponent extends Container {
-  constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activity?: ToolActivityComponent) {
+  constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activities: readonly ToolActivityComponent[]) {
     super()
     const text = mathToUnicode(displayText(textBlocks(content).trim()))
     this.addChild(new Spacer(1))
     const status = outcome === 'completed' ? 'Completed' : `Stopped: ${outcome}`
     this.addChild(new Text(messageHeader(`Final result · ${status}`, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
-    activity?.appendResultFacts(this)
+    for (const activity of activities) activity.appendResultFacts(this)
     this.addChild(new Text(palette.dim(`${outcome === 'completed' ? 'Completed' : 'Ended'} ${formatCompletionTime(completedAt)}`), 0, 0))
   }
 }
@@ -323,11 +329,21 @@ export const ACTIVITY_INTENTS = {
   settled: 'Final result ready.',
 }
 
-/** One turn-wide activity group; compact rendering visits only the head and tail. */
+/**
+ * One activity group; compact rendering visits only the head and tail.
+ *
+ * A group normally spans a whole turn, but a user message that lands mid-turn
+ * (a steering submission) seals the group before it: the rows already rendered
+ * stay above that message, and the rest of the turn's tool cards open a fresh
+ * group below it. A sealed group is history, so it drops the live phase line
+ * instead of claiming to be executing anything.
+ */
 export class ToolActivityComponent implements Component {
   private readonly cards: ToolCardComponent[] = []
   private readonly omitted = { read: 0, edit: 0, command: 0, other: 0 }
   phase: keyof typeof ACTIVITY_INTENTS = 'ttft'
+  /** Sealed by a mid-turn user message: no live phase line, no further cards. */
+  sealed = false
 
   constructor(private readonly palette: Palette, private readonly compact: () => boolean) {}
 
@@ -342,10 +358,24 @@ export class ToolActivityComponent implements Component {
   }
 
   render(width: number): string[] {
+    // A sealed group is history: the compact report view hides it once the turn
+    // is over, and anything else shows its rows without a live phase line.
+    if (this.sealed) {
+      if (this.cards.length === 0) return []
+      if (this.phase === 'settled' && this.compact()) return []
+      return this.rowLines(width)
+    }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
     const lines = [dim(`Agent · ${ACTIVITY_INTENTS[this.phase]}`)]
     if (this.phase === 'settled' && this.compact() || this.cards.length === 0) return lines
     lines.push(dim('Tool execution'))
+    return [...lines, ...this.rowLines(width)]
+  }
+
+  /** One row per card, folding the moving middle while the view is compact. */
+  private rowLines(width: number): string[] {
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
+    const lines: string[] = []
     const folded = this.compact() && this.cards.length > 4
     for (let index = 0; index < this.cards.length; index++) {
       if (folded && index === 2) {

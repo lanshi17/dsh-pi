@@ -82,6 +82,7 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
         // An unparsable request still gets a plain answer.
       }
       options.capture?.bodies.push(body)
+      const toolResults = Array.isArray(parsed.messages) ? parsed.messages.filter(message => message?.role === 'tool').length : 0
       const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
       if (options.askUser === true && !sawToolResult) {
         response.write(chunk({ role: 'assistant', content: '' }))
@@ -157,12 +158,47 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
         response.end()
         return
       }
+      // Steering probe: one blocking command first, so the test has a window to
+      // send a second prompt, then a second tool call after that prompt.
+      if (options.slowCommand !== undefined && toolResults === 0) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_slow',
+            type: 'function',
+            function: { name: 'bash', arguments: JSON.stringify({ command: options.slowCommand, description: 'slow step' }) },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
+      if (options.afterSlowCommandFile !== undefined && toolResults === 1) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({
+          tool_calls: [{
+            index: 0,
+            id: 'call_after',
+            type: 'function',
+            function: { name: 'read', arguments: JSON.stringify({ file_path: options.afterSlowCommandFile }) },
+          }],
+        }))
+        response.write(chunk({}, 'tool_calls'))
+        response.write('data: [DONE]\n\n')
+        response.end()
+        return
+      }
       if (sawToolResult) await options.beforeToolReply?.()
       response.write(chunk({ role: 'assistant', content: '' }))
       const sequenceReply = options.sequence === undefined
         ? undefined
         : options.sequence[Math.min(calls, options.sequence.length - 1)]
       calls += 1
+      // A cancelled turn aborts the request while a hold is pending; the late
+      // write must not throw inside the fixture's async handler.
+      if (response.destroyed || response.writableEnded) return
       const requestMessages = (parsed.messages ?? []) as readonly { role?: string, content?: unknown }[]
       const echoed = options.echoUserContent === true
         ? `ECHO:${JSON.stringify(requestMessages.filter(message => message.role === 'user').map(message => typeof message.content === 'string' ? message.content : JSON.stringify(message.content)).join('\n\n'))}`
@@ -1849,3 +1885,136 @@ test('a pasted image file attaches as an image with a durable log association', 
   }
 })
 
+
+test('a steering message keeps the rest of the turn below it', { skip: !canBoot() }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const probe = join(home, 'ws', 'probe.txt')
+  const provider = await startFakeProvider({ slowCommand: 'sleep 3', afterSlowCommandFile: probe })
+  try {
+    createProfile(home, provider.port)
+    writeFileSync(probe, 'STEER PROBE FILE\n', 'utf8')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      // Steer while the blocking command still runs: the second tool call of the
+      // turn arrives after this message, so its row has to render below it.
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      await new Promise(resolve => setTimeout(resolve, 800))
+      app.write('STEERING MARKER TEXT\r')
+      await app.waitFor(text => stripAnsi(text).includes('TOOL DONE'), 60_000)
+      // The tool rows the exit replay needs are behind the card visibility.
+      await sendCommand(app, '/details expanded')
+      await app.waitFor(text => stripAnsi(text).includes('Read ') && stripAnsi(text).includes('STEER PROBE FILE'))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+      // The exit transcript is the rendered conversation in component order, so
+      // it is the transcript a reader actually sees, replayed top to bottom.
+      const raw = app.output()
+      const replay = stripAnsi(raw.slice(raw.lastIndexOf('\u001B[?1049l')))
+      const steering = replay.indexOf('STEERING MARKER TEXT')
+      const read = replay.lastIndexOf('STEER PROBE FILE')
+      assert.ok(steering > 0, `the steering message is in the replay:\n${replay}`)
+      assert.ok(read > steering, `the tool row that ran after the message renders below it:\n${replay}`)
+      assert.ok(replay.indexOf('slow step') < steering, 'the command before the message stays above it')
+      assert.doesNotMatch(replay.slice(0, steering), /STEER PROBE FILE/u)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Escape in a model dialog never cancels the running turn', { skip: !canBoot() }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const probe = join(home, 'ws', 'probe.txt')
+  const holds: (() => void)[] = []
+  const hold = (): Promise<void> => new Promise(resolve => { holds.push(resolve) })
+  const provider = await startFakeProvider({ toolFile: probe, beforeToolReply: hold })
+  try {
+    createProfile(home, provider.port)
+    writeFileSync(probe, 'PROBE\n', 'utf8')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('read it\r')
+      await app.waitFor(text => stripAnsi(text).includes('Explored'), 30_000)
+      // While the reply is held the turn is running; open the picker over it.
+      app.write('/model\r')
+      await app.waitFor(text => text.includes('fake-model-2'), 30_000)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      // A held or repeated Escape closes the picker and must stop there: the
+      // remaining presses belong to the dialog that just disappeared.
+      for (let press = 0; press < 3; press += 1) {
+        app.write('\u001B')
+        await new Promise(resolve => setTimeout(resolve, 20))
+      }
+      await new Promise(resolve => setTimeout(resolve, 700))
+      assert.doesNotMatch(stripAnsi(app.output()), /Turn cancelled/u, 'closing the picker must not cancel the turn')
+      holds.shift()?.()
+      await app.waitFor(text => stripAnsi(text).includes('TOOL DONE'), 30_000)
+
+      // Escape still cancels once it is the turn's key again.
+      const before = app.output().length
+      app.write('hold it\r')
+      await app.waitFor(() => stripAnsi(app.output().slice(before)).includes('press enter to steer'), 20_000)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      app.write('\u001B')
+      await app.waitFor(() => stripAnsi(app.output().slice(before)).includes('Turn cancelled'), 20_000)
+
+      holds.shift()?.()
+      await new Promise(resolve => setTimeout(resolve, 300))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    for (const resolve of holds) resolve()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the real app only exits on a repeated Ctrl+C from an empty prompt', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      await new Promise(resolve => setTimeout(resolve, 500))
+      // Two interrupt bytes delivered together are one keystroke however the
+      // terminal splits the chunk: they arm the exit and say so where the
+      // prompt's placeholder goes, and the process keeps running.
+      app.write('\u0003\u0003')
+      await app.waitFor(text => stripAnsi(text).includes('Press Ctrl+C again to exit.'), 20_000)
+      await new Promise(resolve => setTimeout(resolve, 500))
+      assert.equal(app.child.exitCode, null, 'bytes of one keystroke never confirm each other')
+
+      // Any other key cancels the pending exit, so the next Ctrl+C arms again
+      // instead of leaving.
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      app.write('\u0003')
+      await new Promise(resolve => setTimeout(resolve, 500))
+      assert.equal(app.child.exitCode, null, 'a key between the presses disarms the exit')
+
+      // The wait between the presses is unbounded: nobody has to hit a window.
+      await new Promise(resolve => setTimeout(resolve, 3_000))
+      const exit = app.waitExit()
+      app.write('\u0003')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})

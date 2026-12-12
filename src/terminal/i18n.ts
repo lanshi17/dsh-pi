@@ -165,6 +165,7 @@ export interface Messages {
     readonly recordStarted: (path: string) => string
     readonly recordStopped: (path: string) => string
     readonly recordFailed: (message: string) => string
+    readonly confirmExit: string
     readonly recordStatus: (path: string) => string
     readonly recordIdle: string
     readonly pasteNoImage: string
@@ -474,6 +475,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
       recordStopped: path => `Recording stopped: ${path}.`,
       recordFailed: message => `Could not start recording: ${message}`,
+      confirmExit: 'Press Ctrl+C again to exit.',
       recordStatus: path => `Recording to ${path}.`,
       recordIdle: 'Not recording.',
       pasteNoImage: 'No image on the clipboard.',
@@ -583,7 +585,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: 'Cycle reasoning effort in the model picker' },
         ] },
         { title: 'Session', items: [
-          { keys: 'Ctrl+C', action: 'Cancel the running turn; clear input; exit when idle' },
+          { keys: 'Ctrl+C', action: 'Cancel the running turn; clear input; press twice when idle to exit' },
           { keys: 'Ctrl+D', action: 'Exit from an empty prompt' },
         ] },
       ],
@@ -821,6 +823,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
       recordStopped: path => `录制已停止：${path}。`,
       recordFailed: message => `无法开始录制：${message}`,
+      confirmExit: '再按一次 Ctrl+C 退出。',
       recordStatus: path => `正在录制到 ${path}。`,
       recordIdle: '当前未录制。',
       pasteNoImage: '剪贴板中没有图片。',
@@ -930,7 +933,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: '在模型选择器中切换推理档位' },
         ] },
         { title: '会话控制', items: [
-          { keys: 'Ctrl+C', action: '取消运行中的轮次；清空输入；空闲时退出' },
+          { keys: 'Ctrl+C', action: '取消运行中的轮次；清空输入；空闲时连按两次退出' },
           { keys: 'Ctrl+D', action: '空输入时退出' },
         ] },
       ],

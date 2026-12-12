@@ -149,7 +149,7 @@ test('a settled feed still opens its complete history outside the compact mode',
   feed.phase = 'settled'
   const rows = feed.render(100).join('\n')
   assert.equal((rows.match(/Ran ·/gu) ?? []).length, 5)
-  const stopped = new AssistantReportComponent([], 'error', 0, palette, markdownTheme(palette), '', feed).render(100).join('\n')
+  const stopped = new AssistantReportComponent([], 'error', 0, palette, markdownTheme(palette), '', [feed]).render(100).join('\n')
   assert.match(stopped, /Final result · Stopped: error/u)
   assert.match(stopped, /Ended 1970/u)
   assert.doesNotMatch(stopped, /Completed 1970/u)
@@ -167,9 +167,49 @@ test('the final result never renders reasoning and surfaces even folded failures
   const rows = new AssistantReportComponent([
     { type: 'reasoning', text: 'PRIVATE TRACE' },
     { type: 'text', text: 'Public answer' },
-  ], 'completed', 0, palette, markdownTheme(palette), '', feed).render(100).join('\n')
+  ], 'completed', 0, palette, markdownTheme(palette), '', [feed]).render(100).join('\n')
   assert.match(rows, /Final result · Completed/u)
   assert.match(rows, /Public answer/u)
   assert.match(rows, /Failed · BashError: EXIT: command failed/u)
   assert.doesNotMatch(rows, /PRIVATE TRACE/u)
+})
+
+test('a mid-turn user message seals the group before it', () => {
+  const palette = createPalette(false)
+  let compact = true
+  const earlier = new ToolActivityComponent(palette, () => compact)
+  const failed = card()
+  failed.setVisibility('hidden')
+  failed.updateResult(result(true))
+  earlier.add(failed)
+  earlier.sealed = true
+
+  // While the turn runs the rows stay where they were, without a live phase.
+  assert.deepEqual(earlier.render(100).map(line => line.trimEnd()), ['× Failed · bash'])
+  assert.doesNotMatch(earlier.render(100).join('\n'), /Agent ·/u)
+
+  // After the turn the compact report view hides the sealed group entirely.
+  earlier.phase = 'settled'
+  assert.deepEqual(earlier.render(100), [])
+  compact = false
+  assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
+})
+
+test('the report collects result facts from every group of a turn', () => {
+  const palette = createPalette(false)
+  const earlier = new ToolActivityComponent(palette, () => true)
+  const failed = card()
+  failed.setVisibility('hidden')
+  failed.updateResult(result(true))
+  earlier.add(failed)
+  earlier.sealed = true
+
+  const later = new ToolActivityComponent(palette, () => true)
+  const unfinished = card()
+  unfinished.setVisibility('hidden')
+  later.add(unfinished)
+
+  const report = new AssistantReportComponent([], 'completed', 0, palette, markdownTheme(palette), '', [earlier, later]).render(100).join('\n')
+  assert.match(report, /Failed · BashError: EXIT: command failed/u)
+  assert.match(report, /Unfinished · bash/u)
 })

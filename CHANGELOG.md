@@ -26,6 +26,17 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
+- `Ctrl+C` leaves only on a second press. The first press on an empty idle
+  prompt arms the exit and shows `Press Ctrl+C again to exit.` in the prompt's
+  placeholder row; any other keystroke disarms it, so a stray `Ctrl+C` costs one
+  keystroke instead of the session. The wait between the two presses is
+  unbounded — the arming ends when the user types, never on a timer — and only
+  bytes of one keystroke are ignored, so neither a burst the terminal delivers
+  in a single chunk nor a stray terminal reply (a wheel notch, a size or
+  attribute report) can confirm or cancel the exit. `Ctrl+C` still cancels a
+  running turn and still clears a draft, while `/exit`, `/q` and `Ctrl+D` on an
+  empty prompt leave at once.
+
 - Fullscreen is full-screen again, in the terminal-native sense: the app takes
   the alternate buffer (DEC 1049) for the life of the session, so the layout
   fills the window and the shell's screen, cursor and scrollback come back
@@ -49,6 +60,18 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   available!" banner. pnpm 12 records the pinned manager in a leading boot
   document inside `pnpm-lock.yaml`, so `pnpm install --frozen-lockfile` now
   checks the pin too; no dependency was re-resolved.
+
+- Escape in a model or provider dialog no longer cancels the running turn. The
+  dialog keeps the key while it is open, again for a moment after it closes (a
+  held or repeated press used to fall straight through to the turn once the
+  picker disappeared), and while the slash command that opens it is still
+  working — `/model` refreshes the provider catalogs before the picker appears,
+  and an Escape pressed in that gap killed the reply being read.
+- A steering message no longer collects the rest of the turn's tool rows above
+  itself. A user message that lands mid-turn seals the activity group before it,
+  so later tool cards open a new group below the message and the transcript keeps
+  the order things happened in; the turn's report still gathers result facts
+  (created/modified files, command outcomes, failures) from every group.
 
 ### Fixed
 
