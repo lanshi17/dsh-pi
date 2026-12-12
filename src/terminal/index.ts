@@ -115,7 +115,7 @@ import {
   type ToolCardVisibility,
   HeaderComponent,
   DSH_TIPS,
-  StreamingAssistantComponent,
+  AssistantReportComponent,
   ToolCardComponent,
   matchesToolCardFilter,
   validateToolCardQuery,
@@ -544,15 +544,8 @@ export function createTuiChat(
   // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden leaves
   // one status row per call, collapsed previews, expanded shows full bodies.
   let toolsVisibility: ToolCardVisibility = 'hidden'
-  let streaming: StreamingAssistantComponent | undefined
-  let completedStreaming: StreamingAssistantComponent | undefined
-  // One shared accumulator serves every step's timing footer; per-footer
-  // replay of the whole log is quadratic on a long resumed session.
+  let pendingReport: Extract<SessionEvent, { type: 'assistant/message' }>['data'] | undefined
   const stepTimingTracker = new StepTimingTracker()
-  // Assistant step components in model order per turn, for hidden-mode folding:
-  // with tool cards hidden, a turn keeps one Assistant header and later steps
-  // render as headerless continuations (see applyTurnFolding).
-  const assistantSteps = new Map<number, StreamingAssistantComponent[]>()
   let runningStatus: RunningStatus | undefined
   let fadingStatus: FadingStatus | undefined
   /**
@@ -977,7 +970,6 @@ export function createTuiChat(
   ]
 
   const renderStatus = (): void => {
-    streaming?.invalidate()
     requestRender()
   }
 
@@ -1106,96 +1098,6 @@ export function createTuiChat(
   }
 
   /**
-   * Re-derive hidden-mode folding for one turn: the first step with a visible
-   * body owns the turn's single Assistant header, every other step renders as a
-   * headerless continuation (empty ones render nothing). Any other visibility
-   * restores the per-step headers.
-   */
-  const applyTurnFolding = (turn: number): void => {
-    const steps = assistantSteps.get(turn)
-    if (steps === undefined) return
-    let headerSeen = false
-    for (const step of steps) {
-      if (toolsVisibility !== 'hidden') {
-        step.setFoldedContinuation(false)
-      } else if (!headerSeen && step.hasVisibleBody()) {
-        headerSeen = true
-        step.setFoldedContinuation(false)
-      } else {
-        step.setFoldedContinuation(true)
-      }
-    }
-  }
-
-  const registerAssistantStep = (component: StreamingAssistantComponent): void => {
-    const steps = assistantSteps.get(component.position.turn) ?? []
-    steps.push(component)
-    assistantSteps.set(component.position.turn, steps)
-    applyTurnFolding(component.position.turn)
-  }
-
-  const removeStreaming = (current: StreamingAssistantComponent | undefined): void => {
-    if (current === undefined) return
-    for (const child of [current, current.timing]) {
-      const index = chat.children.indexOf(child)
-      /* v8 ignore next -- streaming components and their timing footers are retained only while attached to the chat. */
-      if (index >= 0) chat.children.splice(index, 1)
-    }
-    const steps = assistantSteps.get(current.position.turn)
-    /* v8 ignore next -- every attached streaming component is registered in the fold map. */
-    if (steps === undefined) return
-    const index = steps.indexOf(current)
-    /* v8 ignore next -- registration precedes attachment, so the component is present until this removal. */
-    if (index < 0) return
-    steps.splice(index, 1)
-    // A retracted step may have owned the turn's hidden-mode header.
-    applyTurnFolding(current.position.turn)
-  }
-
-  /**
-   * Move the running step's timing footer to the tail of the chat so it trails
-   * the tool cards the step just appended. A completed footer (its step ended,
-   * so `streaming` is cleared) stays pinned where it is.
-   */
-  const trailStreamingTiming = (): void => {
-    /* v8 ignore next -- every replayed tool event follows its step/start, so an open step always owns an attached footer here. */
-    if (streaming === undefined) return
-    const footer = streaming.timing
-    const index = chat.children.indexOf(footer)
-    /* v8 ignore next -- the open step's footer is attached to the chat whenever a tool event of that step renders. */
-    if (index < 0) return
-    chat.children.splice(index, 1)
-    chat.addChild(footer)
-  }
-
-  const clearStreaming = (): void => {
-    removeStreaming(streaming)
-    streaming = undefined
-  }
-
-  const retractFailedStreaming = (): void => {
-    removeStreaming(streaming ?? completedStreaming)
-    streaming = undefined
-    completedStreaming = undefined
-  }
-
-  const startAssistantStep = (position: StepPosition): void => {
-    streaming = new StreamingAssistantComponent(
-      position,
-      () => agent.session.snapshotEvents(),
-      stepTimingTracker,
-      now,
-      showReasoning,
-      palette,
-      mdTheme,
-      cwd,
-    )
-    registerAssistantStep(streaming)
-    chat.addChild(streaming)
-    chat.addChild(streaming.timing)
-  }
-
-  /**
    * Steering submissions render as soon as the agent's inbox accepts them, so
    * the running turn shows the interruption before it claims it. The entry is
    * removed when the inbox claims or discards the message: a claimed steering
@@ -1267,9 +1169,9 @@ export function createTuiChat(
                 : 'context'
             const summary = 'summary' in source && typeof source.summary === 'string' ? source.summary : undefined
             const card = new ContextCardComponent(label, text, palette, summary)
+            card.setHidden(toolsVisibility === 'hidden')
             card.setExpanded(toolsVisibility === 'expanded')
             contextCards.add(card)
-            chat.addChild(new Spacer(1))
             chat.addChild(card)
           }
           break
@@ -1286,23 +1188,13 @@ export function createTuiChat(
         break
       }
       case 'step/start':
-        startAssistantStep(event.data)
+        pendingReport = undefined
         break
-      case 'assistant/message': {
-        const answer = assistantAnswerText(event.data.message.content)
-        if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-        completedStreaming = undefined
-        // A settled component stays attached but never absorbs a later message
-        // of the same step; both the live and replay paths start a new one.
-        if (streaming === undefined || streaming.isSettled() || !chat.children.includes(streaming)) startAssistantStep(event.data)
-        if (streaming !== undefined) {
-          streaming.settle(event.data.message.content)
-          applyTurnFolding(streaming.position.turn)
-        }
+      case 'assistant/message':
+        pendingReport = event.data.message.content.some(block => block.type === 'tool-call') ? undefined : event.data
         break
-      }
       case 'llm/retry': {
-        retractFailedStreaming()
+        pendingReport = undefined
         const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
         appendNotice(
           `Retrying model request (${event.data.retry}/${retryLimit}) in ${event.data.delayMs}ms: ${event.data.failure.message}`,
@@ -1310,11 +1202,10 @@ export function createTuiChat(
         )
         break
       }
-      // No external Spacer for tool cards: the card renders its own leading
-      // gap, so the hidden state removes the row and the gap together.
+      // Compact tool rows come without a transcript spacer.
       case 'tool/call':
+        pendingReport = undefined
         chat.addChild(parsedTool(event))
-        trailStreamingTiming()
         break
       case 'tool/result': {
         const callId = event.data.message.source.callId
@@ -1336,7 +1227,6 @@ export function createTuiChat(
         }
         card.updateResult(event.data)
         toolCards.delete(callId)
-        trailStreamingTiming()
         break
       }
       case 'todo/write':
@@ -1351,21 +1241,19 @@ export function createTuiChat(
         header.invalidate()
         updateTerminalTitle()
         break
-      case 'step/end': {
-        if (streaming === undefined) startAssistantStep(event.data)
-        streaming?.complete(event.time)
-        completedStreaming = streaming
-        streaming = undefined
-        break
-      }
-      // Every turn/end kind presents why the agent stopped: `completed` is
-      // presented by the settled assistant message and its Completed timing
-      // header; every other kind appends an explicit notice.
       case 'turn/end': {
-        clearStreaming()
+        const report = pendingReport?.turn === event.data.turn ? pendingReport : undefined
+        pendingReport = undefined
         const reason = event.data.reason
         switch (reason.kind) {
           case 'completed':
+            if (report !== undefined) {
+              const answer = assistantAnswerText(report.message.content)
+              if (answer.trim() !== '') {
+                assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
+                chat.addChild(new AssistantReportComponent(report.message.content, showReasoning, event.time, palette, mdTheme, cwd))
+              }
+            }
             notifyTurnComplete()
             break
           case 'error': {
@@ -1432,9 +1320,9 @@ export function createTuiChat(
     allToolCards.clear()
     toolCardInfo.clear()
     contextCards.clear()
-    assistantSteps.clear()
+    assistantAnswers = []
     steeringCards.clear()
-    streaming = undefined
+    pendingReport = undefined
     todo.update([])
     const transcriptCalls = transcriptToolCallIds(agent.session)
     const snapshot = agent.session.snapshotEvents()
@@ -1464,21 +1352,10 @@ export function createTuiChat(
     requestRender()
   }
 
-  /**
-   * Rebuild the view without dropping an in-flight assistant stream. Replay
-   * cannot recreate a partially streamed message (it is not in the log yet), so
-   * the live component is detached before the rebuild and re-attached after it.
-   */
-  const rebuildTranscriptPreservingStream = (populateHistory: boolean): void => {
-    const activeStreaming = streaming
+  const redrawTranscript = (): void => {
     transcriptViewport.clearFocus()
-    rebuildTranscript(populateHistory)
+    rebuildTranscript(false)
     transcriptViewport.scrollToBottom()
-    if (activeStreaming === undefined) return
-    streaming = activeStreaming
-    registerAssistantStep(activeStreaming)
-    chat.addChild(activeStreaming)
-    chat.addChild(activeStreaming.timing)
   }
 
   /** Leave any single-turn view and restore the live transcript. */
@@ -1488,7 +1365,7 @@ export function createTuiChat(
     lastSearchNeedle = undefined
     transcriptViewport.clearFocus()
     viewStatus.setText('')
-    rebuildTranscriptPreservingStream(false)
+    redrawTranscript()
     return true
   }
 
@@ -1498,7 +1375,7 @@ export function createTuiChat(
     lastSearchNeedle = undefined
     transcriptViewport.clearFocus()
     viewStatus.setText(palette.dim(`viewing turn ${String(range.turn)} · /view all to return live`))
-    rebuildTranscriptPreservingStream(false)
+    redrawTranscript()
     transcriptViewport.scrollToTop()
     requestRender()
   }
@@ -1634,7 +1511,7 @@ export function createTuiChat(
     Object.assign(palette, createPalette(resolved.theme.color, currentScheme, currentFlavor))
     Object.assign(mdTheme, markdownTheme(palette))
     // `setStatus` below re-derives `editor.borderColor` from the new palette.
-    rebuildTranscriptPreservingStream(false)
+    redrawTranscript()
     setStatus(agent.status)
     requestRender()
   }
@@ -1668,13 +1545,11 @@ export function createTuiChat(
   const setToolsVisibility = (next: ToolCardVisibility): void => {
     toolsVisibility = next
     for (const card of allToolCards) card.setVisibility(toolsVisibility)
-    // Context cards carry injected instructions rather than tool traffic, so
-    // they never hide: the hidden phase reads as their collapsed preview.
-    for (const card of contextCards) card.setExpanded(toolsVisibility === 'expanded')
-    // Hidden mode folds each turn's steps into one assistant message; other
-    // modes restore the per-step Assistant headers.
-    for (const turn of assistantSteps.keys()) applyTurnFolding(turn)
-    appendNotice(toolsVisibility === 'hidden' ? 'Tool cards hidden.' : `Tool and context cards ${toolsVisibility}.`)
+    for (const card of contextCards) {
+      card.setExpanded(toolsVisibility === 'expanded')
+      card.setHidden(toolsVisibility === 'hidden')
+    }
+    appendNotice(toolsVisibility === 'hidden' ? 'Compact tool log.' : `Tool and context cards ${toolsVisibility}.`)
   }
 
   const toggleTools = (): void => {
@@ -1686,8 +1561,7 @@ export function createTuiChat(
 
   const setReasoning = (show: boolean): void => {
     showReasoning = show
-    rebuildTranscriptPreservingStream(false)
-    streaming?.setShowReasoning(showReasoning)
+    redrawTranscript()
     appendNotice(`Reasoning blocks ${showReasoning ? 'shown' : 'hidden'}.`)
   }
 
@@ -1926,7 +1800,7 @@ export function createTuiChat(
     transcriptViewport.clearFocus()
     viewStatus.setText('')
     clearedThroughSeq = lastSeq(agent.session.snapshotEvents())
-    rebuildTranscriptPreservingStream(false)
+    redrawTranscript()
     appendNotice(messages().notices.transcriptCleared)
   }
 
@@ -2195,6 +2069,11 @@ export function createTuiChat(
     const { parseCopyRequest } = await copyRequestModule()
     const request = parseCopyRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
+    if (request.kind === 'test') {
+      const marker = 'dsh-pi-copy-test'
+      runtime.terminal.write(osc52Sequence(marker))
+      return { kind: 'success', text: messages().notices.clipboardProbe(marker) }
+    }
     if (request.kind === 'code') {
       const selected = selectCodeBlock(assistantAnswers, request.selector)
       if (selected === undefined) {
@@ -4715,8 +4594,8 @@ export function createTuiChat(
     })
     register({
       name: 'copy',
-      description: 'Copy an assistant reply or a code block to the clipboard',
-      input: { hint: '[<n>|code <n|lang>]' },
+      description: 'Copy a reply or code block, or test the terminal clipboard',
+      input: { hint: '[<n>|code [<n|lang>]|test]' },
       handler: ({ rawInput }) => runCopy(rawInput),
     })
     register({
@@ -5677,8 +5556,8 @@ export function createTuiChat(
     return undefined
   })
 
-  // The chunk frame carries no turn/step; remember the attempt's start frame
-  // and prefer the step currently rendering when a start frame was missed.
+  // The chunk frame carries no turn/step; retain the attempt's start position
+  // for the activity indicator, not for rendering intermediate prose.
   let streamedPosition: StepPosition | undefined
   const disposeAssistantStream = ctx.on('agent/assistant-stream', ({ agent: subject, frame }) => {
     if (subject !== agent) return
@@ -5688,20 +5567,7 @@ export function createTuiChat(
       return
     }
     if (frame.type !== 'chunk') return
-    const position = streaming?.position ?? streamedPosition
-    if (position === undefined) return
-    stepTimingTracker.observeChunk(position, frame.time, frame.chunk)
-    if (streaming === undefined
-      || streaming.position.turn !== position.turn
-      || streaming.position.step !== position.step) {
-      requestRender()
-      return
-    }
-    streaming.update(frame.chunk)
-    // The first streamed text/reasoning may make this step the turn's
-    // hidden-mode header owner (or a continuation with a visible body).
-    applyTurnFolding(streaming.position.turn)
-    requestRender()
+    if (streamedPosition !== undefined) stepTimingTracker.observeChunk(streamedPosition, frame.time, frame.chunk)
   })
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
     if (subject !== agent || message.source.kind !== 'user') return

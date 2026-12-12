@@ -18,7 +18,7 @@ import {
 } from '@earendil-works/pi-tui'
 import { diffLines as compareLines } from 'diff'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock, StreamChunk } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type {
   TerminalCallView,
@@ -38,12 +38,7 @@ import { gradientText, type Palette } from './theme.ts'
 import { pluginVersion } from '../../version.js'
 import type { JsonValue, TodoItem } from '../compat.ts'
 import { contentText, type ParsedArguments } from './content.ts'
-import {
-  formatCompletionTime,
-  formatTimingTotals,
-  type StepPosition,
-  type StepTimingTracker,
-} from '../chat/timing.ts'
+import { formatCompletionTime } from '../chat/timing.ts'
 
 /** Concatenate the text of every block of one type, separated by blank lines. */
 function textBlocks(content: readonly ContentBlock[], type: 'text' | 'reasoning'): string {
@@ -305,226 +300,21 @@ export class UserMessageComponent extends Container {
   }
 }
 
-/**
- * Children of a settled assistant message: optional reasoning block then the
- * response text. A folded continuation (a later step of a turn while tool cards
- * are hidden) drops the `Assistant` header and renders nothing when it has no
- * visible body, so tool-only steps leave no blank segment behind.
- */
-function assistantMessageChildren(
-  content: readonly ContentBlock[],
-  showReasoning: boolean,
-  foldedContinuation: boolean,
-  palette: Palette,
-  mdTheme: MarkdownTheme,
-  cwd: string,
-): Component[] {
-  const reasoning = displayText(textBlocks(content, 'reasoning').trim())
-  const text = mathToUnicode(displayText(textBlocks(content, 'text').trim()))
-  const showsReasoning = reasoning !== '' && showReasoning
-  if (foldedContinuation && !showsReasoning && text === '') return []
-  const children: Component[] = [new Spacer(1)]
-  if (!foldedContinuation) {
-    children.push(new Text(messageHeader('Assistant', palette.accent, palette), 0, 0))
-  }
-  if (showsReasoning) {
-    children.push(
-      new Text(palette.italic(palette.dim('Reasoning')), 0, 0),
-      new Markdown(reasoning, 0, 0, mdTheme, { color: value => palette.dim(value), italic: true }),
-    )
-  }
-  if (text) children.push(...markdownBody(text, mdTheme, value => palette.text(value), cwd))
-  return children
-}
-
-/**
- * A step's timing summary, rendered as a self-refreshing footer that stays at
- * the tail of the step's output. Kept separate from the assistant message so
- * the timing line trails any tool cards the step appends after its message.
- */
-class StepTimingComponent extends Container {
-  private completionTime: number | undefined
-
-  constructor(
-    private readonly position: StepPosition,
-    private readonly events: () => readonly SessionEvent[],
-    private readonly tracker: StepTimingTracker,
-    private readonly now: () => number,
-    private readonly palette: Palette,
-  ) {
+/** A report rendered once a turn completes, never while its steps run. */
+export class AssistantReportComponent extends Container {
+  constructor(content: readonly ContentBlock[], showReasoning: boolean, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string) {
     super()
-    this.rebuild()
-  }
-
-  complete(time: number): void {
-    this.completionTime = time
-    this.rebuild()
-  }
-
-  /** Whether the completion time is pinned, so the footer shows the step's end. */
-  isComplete(): boolean {
-    return this.completionTime !== undefined
-  }
-
-  override invalidate(): void {
-    this.rebuild()
-    super.invalidate()
-  }
-
-  private rebuild(): void {
-    this.clear()
-    const totals = this.tracker.totalsAt(this.events(), this.position, this.completionTime ?? this.now())
-    const timing = formatTimingTotals(totals, true)
-    const header = this.completionTime === undefined
-      ? timing
-      : `${timing} · Completed ${formatCompletionTime(this.completionTime)}`
-    this.addChild(new Text(this.palette.dim(header), 0, 0))
-  }
-}
-
-interface StreamingBlock {
-  type: string
-  text: string
-}
-
-/**
- * The one row a streaming step shows before its message settles. Model text is
- * transcript content only once it is complete, so the live body stays a marker.
- */
-const LIVE_STEP_ROW = '… waiting'
-
-/** A live assistant step: one timing row while it streams, full text after the message settles. */
-export class StreamingAssistantComponent extends Container {
-  private readonly blocks = new Map<number, StreamingBlock>()
-  private settledContent: readonly ContentBlock[] | undefined
-  private foldedContinuation = false
-  /**
-   * The step's timing footer. The renderer keeps it at the tail of the chat so
-   * it trails any tool cards the step appends after this assistant message; it
-   * is not a child of this component.
-   */
-  readonly timing: StepTimingComponent
-
-  constructor(
-    /** The step's turn/step coordinates, used to group steps into their turn. */
-    readonly position: StepPosition,
-    events: () => readonly SessionEvent[],
-    tracker: StepTimingTracker,
-    now: () => number,
-    private showReasoning: boolean,
-    private readonly palette: Palette,
-    private readonly mdTheme: MarkdownTheme,
-    private readonly cwd: string,
-  ) {
-    super()
-    this.timing = new StepTimingComponent(position, events, tracker, now, palette)
-    this.rebuild()
-  }
-
-  /**
-   * Replace the streamed blocks with the step's settled content.
-   * @param content - The settled assistant content blocks.
-   */
-  settle(content: readonly ContentBlock[]): void {
-    this.settledContent = content
-    this.rebuild()
-  }
-
-  /**
-   * Whether this step's assistant message has settled.
-   * @returns `true` once {@link settle} has run.
-   */
-  isSettled(): boolean {
-    return this.settledContent !== undefined
-  }
-
-  /**
-   * Pin the step's timing footer to its completion time.
-   * @param time - Step completion time in epoch milliseconds.
-   */
-  complete(time: number): void {
-    this.timing.complete(time)
-    this.rebuild()
-  }
-
-  override invalidate(): void {
-    this.rebuild()
-    this.timing.invalidate()
-    super.invalidate()
-  }
-
-  /**
-   * Fold one streamed chunk into the live block buffer and re-render.
-   * @param chunk - The streamed assistant chunk.
-   */
-  update(chunk: StreamChunk): void {
-    if (chunk.type === 'block-start') {
-      this.blocks.set(chunk.index, { type: chunk.blockType, text: '' })
-    } else if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') {
-      const type = chunk.type === 'text-delta' ? 'text' : 'reasoning'
-      const block = this.blocks.get(chunk.index) ?? { type, text: '' }
-      block.text += chunk.text
-      this.blocks.set(chunk.index, block)
-    } else if (chunk.type === 'block-end' && (chunk.block.type === 'text' || chunk.block.type === 'reasoning')) {
-      this.blocks.set(chunk.index, { type: chunk.block.type, text: chunk.block.text })
+    const text = mathToUnicode(displayText(textBlocks(content, 'text').trim()))
+    if (text === '') return
+    this.addChild(new Spacer(1))
+    this.addChild(new Text(messageHeader('Assistant', palette.accent, palette), 0, 0))
+    const reasoning = showReasoning ? displayText(textBlocks(content, 'reasoning').trim()) : ''
+    if (reasoning !== '') {
+      this.addChild(new Text(palette.italic(palette.dim('Reasoning')), 0, 0))
+      this.addChild(new Markdown(reasoning, 0, 0, mdTheme, { color: value => palette.dim(value), italic: true }))
     }
-    this.rebuild()
-    this.timing.invalidate()
-  }
-
-  /**
-   * Toggle whether reasoning blocks render, then re-render.
-   * @param show - Whether to show reasoning blocks.
-   */
-  setShowReasoning(show: boolean): void {
-    this.showReasoning = show
-    this.rebuild()
-  }
-
-  /**
-   * Mark this step as a folded continuation of its turn: no `Assistant` header,
-   * and no output at all while the step has no visible body. Used while tool
-   * cards are hidden so a turn reads as one assistant message.
-   * @param folded - Whether to render as a headerless continuation.
-   */
-  setFoldedContinuation(folded: boolean): void {
-    if (this.foldedContinuation === folded) return
-    this.foldedContinuation = folded
-    this.rebuild()
-  }
-
-  /**
-   * Whether the step currently renders visible reasoning or text.
-   * @returns `true` when a header-owning render would show a body.
-   */
-  hasVisibleBody(): boolean {
-    const content = this.presentedContent()
-    return textBlocks(content, 'text').trim() !== ''
-      || (this.showReasoning && textBlocks(content, 'reasoning').trim() !== '')
-  }
-
-  /** The settled content; live chunks are intentionally not transcript content. */
-  private presentedContent(): readonly ContentBlock[] {
-    return this.settledContent ?? []
-  }
-
-  private rebuild(): void {
-    this.clear()
-    if (this.settledContent === undefined) {
-      if (!this.foldedContinuation || this.timing.isComplete()) {
-        this.addChild(new Text(this.palette.dim(LIVE_STEP_ROW), 0, 0))
-      }
-      return
-    }
-    const children = assistantMessageChildren(
-      this.presentedContent(),
-      this.showReasoning,
-      this.foldedContinuation,
-      this.palette,
-      this.mdTheme,
-      this.cwd,
-    )
-    for (const child of children) this.addChild(child)
+    for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
+    this.addChild(new Text(palette.dim(`Completed ${formatCompletionTime(completedAt)}`), 0, 0))
   }
 }
 
@@ -757,14 +547,18 @@ export class ToolCardComponent extends CachedCardComponent {
   protected renderLines(width: number): string[] {
     // Hidden is the compact execution log: one status row per call, no output.
     if (this.visibility === 'hidden') {
-      const isError = this.result?.isError ?? false
-      const statusColor = this.result === undefined
-        ? this.palette.warning
-        : isError ? this.palette.error : this.palette.success
-      const desc = this.headerDescription()
-      const glyph = this.result === undefined ? '○' : '●'
-      const headerText = `${glyph} Tool / ${displayText(this.name)}${desc === undefined ? '' : ` / ${displayInlineText(desc)}`}`
-      return [statusColor(truncateToWidth(headerText, Math.max(1, width - 2), ''))]
+      const pending = this.result === undefined
+      const failed = this.result?.isError === true
+      const statusColor = pending ? this.palette.warning : failed ? this.palette.error : this.palette.success
+      const terminal = this.terminalPending()
+      const edit = this.callView.card === 'diff' || /^(?:edit|write|apply_patch)$/u.test(this.name)
+      const explore = /^(?:read|find|grep|glob|ls|search|web_search|web_fetch)$/u.test(this.name)
+      const action = failed ? 'Failed' : terminal !== undefined || this.name === 'bash' ? pending ? 'Running' : 'Ran'
+        : edit ? pending ? 'Editing' : 'Edited'
+          : explore ? pending ? 'Exploring' : 'Explored' : pending ? 'Running' : 'Used'
+      const detail = terminal?.description || terminal?.title || this.bodyTitle() || this.name
+      const label = failed && detail !== this.name ? `${this.name} · ${detail}` : detail
+      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width, '…'))]
     }
     const isError = this.result?.isError ?? false
     // A ring marker: hollow while the call is pending, filled once it settles;
@@ -1015,6 +809,7 @@ function stripReminderFrame(text: string): string {
  */
 export class ContextCardComponent extends CachedCardComponent {
   private expanded = false
+  private hidden = false
 
   constructor(
     private readonly label: string,
@@ -1034,7 +829,13 @@ export class ContextCardComponent extends CachedCardComponent {
     this.dropLines()
   }
 
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden
+    this.dropLines()
+  }
+
   protected renderLines(width: number): string[] {
+    if (this.hidden) return []
     const stripped = this.summary === undefined ? stripReminderFrame(this.text) : ''
     const suffix = this.summary !== undefined ? ` · ${displayText(this.summary)}`
       : !this.expanded && stripped !== '' ? ' · Ctrl+O to expand' : ''

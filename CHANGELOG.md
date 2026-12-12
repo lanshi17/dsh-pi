@@ -13,6 +13,9 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   transcript card with the exit status, long output folds tail-first under a
   bounded buffer, and the text never reaches the model. Only a typed line runs —
   a launcher-seeded initial prompt that starts with `!` is placed in the editor.
+- `/copy test` sends a fixed marker through OSC 52 and says what a stale
+  clipboard implies, so a terminal or multiplexer that drops the write is
+  diagnosable from inside the session.
 
 ### Changed
 
@@ -31,6 +34,11 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
   in-app scrolling path. Same-day step completions read as a bare clock.
 - `/help` lists grouped commands without the discovered-skill catalog, while
   `/help <text>` still searches skills.
+- A turn publishes its report once it completes instead of streaming prose into
+  the log: while it runs, tool work reads as compact action rows (`Explored`,
+  `Edited`, `Running`, `Ran`, `Failed`) and intermediate model text stays out of
+  the transcript. `/details` and the tool panel still reach the tool output and
+  reasoning, and failures and cancellations keep their notices.
 
 ### Fixed
 

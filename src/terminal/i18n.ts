@@ -96,6 +96,7 @@ export interface Messages {
     readonly openNoLink: string
     readonly copiedCode: (label: string) => string
     readonly copiedReply: (position: number) => string
+    readonly clipboardProbe: (marker: string) => string
     readonly dumpCopied: (lines: number, bytes: number, truncatedAt: number | undefined) => string
     readonly themeSession: (flavor: string) => string
     readonly themeInvisible: string
@@ -403,6 +404,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: 'No web link in this session yet.',
       copiedCode: label => `Copied ${label} code block via OSC 52 (the terminal must support clipboard writes).`,
       copiedReply: position => `Copied assistant reply #${String(position)} via OSC 52 (the terminal must support clipboard writes).`,
+      clipboardProbe: marker => `Clipboard request sent. Paste in another local window: expected ${marker}. If unchanged, check the terminal’s OSC 52 settings or any multiplexer in between.`,
       dumpCopied: (lines, bytes, truncatedAt) => `Copied the transcript (${String(lines)} lines, ${String(bytes)} bytes) via OSC 52${truncatedAt === undefined ? '' : `, truncated to the first ${String(truncatedAt)} characters`}. The terminal must support clipboard writes.`,
       themeSession: flavor => `Theme: ${flavor}. Session only; set theme.palette in the profile to keep it across launches.`,
       themeInvisible: 'Color is off in this profile, so the switch is not visible.',
@@ -743,6 +745,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: '本会话还没有网页链接。',
       copiedCode: label => `已通过 OSC 52 复制 ${label} 代码块（终端需支持剪贴板写入）。`,
       copiedReply: position => `已通过 OSC 52 复制第 ${String(position)} 条助手回复（终端需支持剪贴板写入）。`,
+      clipboardProbe: marker => `已发送剪贴板请求。请在另一个本地窗口粘贴，预期为 ${marker}。若未变化，请检查终端的 OSC 52 设置或中间的终端复用器。`,
       dumpCopied: (lines, bytes, truncatedAt) => `已通过 OSC 52 复制整段会话（${String(lines)} 行，${String(bytes)} 字节）${truncatedAt === undefined ? '' : `，截断到前 ${String(truncatedAt)} 个字符`}。终端需支持剪贴板写入。`,
       themeSession: flavor => `主题：${flavor}。仅本会话生效；写入 profile 的 theme.palette 可跨启动保留。`,
       themeInvisible: '本 profile 关闭了颜色，切换主题不可见。',

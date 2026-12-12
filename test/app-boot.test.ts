@@ -32,7 +32,7 @@ function canBoot(): boolean {
 }
 
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly toolFile?: string, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly toolFile?: string, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -57,7 +57,7 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
     }
     let body = ''
     request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8') })
-    request.on('end', () => {
+    request.on('end', async () => {
       if (options.listModels === true && JSON.parse(body).model !== 'fixture-new-model') {
         response.writeHead(400).end()
         return
@@ -137,7 +137,7 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
         return
       }
       if (options.toolFile !== undefined && !sawToolResult) {
-        response.write(chunk({ role: 'assistant', content: '' }))
+        response.write(chunk({ role: 'assistant', content: 'INTERMEDIATE PROSE MUST NOT RENDER' }))
         response.write(chunk({
           tool_calls: [{
             index: 0,
@@ -151,6 +151,7 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
         response.end()
         return
       }
+      if (sawToolResult) await options.beforeToolReply?.()
       response.write(chunk({ role: 'assistant', content: '' }))
       const sequenceReply = options.sequence === undefined
         ? undefined
@@ -364,10 +365,11 @@ test('the real app runs language, help and collab commands', { skip: !canBoot() 
   }
 })
 
-test('the real app renders a tool card and the follow-up answer', { skip: !canBoot() }, async () => {
+test('the real app shows tool progress before publishing only the completed report', { skip: !canBoot() }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   const probe = join(home, 'ws', 'probe.txt')
-  const provider = await startFakeProvider({ toolFile: probe })
+  const release = Promise.withResolvers<void>()
+  const provider = await startFakeProvider({ toolFile: probe, beforeToolReply: () => release.promise })
   try {
     createProfile(home, provider.port)
     writeFileSync(probe, 'PTY TOOL LINE\nsecond line\n', 'utf8')
@@ -375,8 +377,14 @@ test('the real app renders a tool card and the follow-up answer', { skip: !canBo
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
-      await app.waitFor(text => text.includes('● Tool / read'))
-      await app.waitFor(text => text.includes('TOOL DONE'))
+      const working = stripAnsi(await app.waitFor(text => stripAnsi(text).includes('● Explored ·')))
+      assert.doesNotMatch(working, /INTERMEDIATE PROSE MUST NOT RENDER|TOOL DONE|PTY TOOL LINE|Model wait/u)
+      release.resolve()
+      const finished = stripAnsi(await app.waitFor(text => text.includes('TOOL DONE')))
+      assert.doesNotMatch(finished, /INTERMEDIATE PROSE MUST NOT RENDER/u)
+      await sendCommand(app, '/details reasoning off')
+      // Replay uses the same filtering, rather than exposing old model preambles.
+      assert.doesNotMatch(stripAnsi(app.output()), /INTERMEDIATE PROSE MUST NOT RENDER/u)
       await sendCommand(app, '/tools list')
       await app.waitFor(text => /⬢ Tools · \d+/u.test(stripAnsi(text)))
       app.write('\u001B')
@@ -388,6 +396,7 @@ test('the real app renders a tool card and the follow-up answer', { skip: !canBo
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
   } finally {
+    release.resolve()
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }

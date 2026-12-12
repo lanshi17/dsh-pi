@@ -91,7 +91,11 @@ test('ToolCardComponent exposes title and result status for the picker', () => {
 test('ToolCardComponent renders one compact row while hidden and reopens expanded', () => {
   const target = card()
   target.setVisibility('hidden')
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Tool / bash'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Running · bash'])
+  target.updateResult(result(false))
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Ran · bash'])
+  target.updateResult(result(true))
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['× Failed · bash'])
   assert.equal(target.toggleExpanded(), 'expanded')
   assert.ok(target.render(80).length > 0)
 })

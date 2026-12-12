@@ -17,3 +17,9 @@ test('parseCopyRequest reads code selectors by position or language', () => {
   assert.deepEqual(parseCopyRequest('code 0'), { error: COPY_USAGE })
   assert.deepEqual(parseCopyRequest('codex'), { error: COPY_USAGE })
 })
+
+test('the clipboard probe accepts only a standalone test argument', () => {
+  assert.deepEqual(parseCopyRequest(' TEST '), { kind: 'test' })
+  assert.deepEqual(parseCopyRequest('test extra'), { error: COPY_USAGE })
+  assert.deepEqual(parseCopyRequest('code test'), { kind: 'code', selector: 'test' })
+})
