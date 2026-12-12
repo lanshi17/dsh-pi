@@ -115,6 +115,7 @@ import {
   HeaderComponent,
   DSH_TIPS,
   AssistantReportComponent,
+  ACTIVITY_INTENTS,
   ToolActivityComponent,
   ToolCardComponent,
   matchesToolCardFilter,
@@ -548,9 +549,15 @@ export function createTuiChat(
   let toolsVisibility: ToolCardVisibility = 'hidden'
   let pendingReport: Extract<SessionEvent, { type: 'assistant/message' }>['data'] | undefined
   let activity: ToolActivityComponent | undefined
+  let activityPhase: keyof typeof ACTIVITY_INTENTS = 'ttft'
+  const setActivityPhase = (phase: keyof typeof ACTIVITY_INTENTS): void => {
+    activityPhase = phase
+    if (activity !== undefined) activity.phase = phase
+  }
   const ensureActivity = (): ToolActivityComponent => {
     if (activity === undefined) {
       activity = new ToolActivityComponent(palette, () => toolsVisibility === 'hidden')
+      activity.phase = activityPhase
       chat.addChild(activity)
     }
     return activity
@@ -1243,7 +1250,7 @@ export function createTuiChat(
         break
       }
       case 'step/start':
-        ensureActivity().phase = 'ttft'
+        setActivityPhase('ttft')
         pendingReport = undefined
         break
       case 'assistant/message':
@@ -1262,7 +1269,7 @@ export function createTuiChat(
       case 'tool/call':
         pendingReport = undefined
         const feed = ensureActivity()
-        feed.phase = 'tools'
+        setActivityPhase('tools')
         feed.add(parsedTool(event))
         break
       case 'tool/result': {
@@ -1303,7 +1310,7 @@ export function createTuiChat(
         const report = pendingReport?.turn === event.data.turn ? pendingReport : undefined
         pendingReport = undefined
         const reason = event.data.reason
-        if (activity !== undefined) activity.phase = 'settled'
+        setActivityPhase('settled')
         const content = report?.message.content ?? []
         chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activity))
         activity = undefined
@@ -5630,10 +5637,8 @@ export function createTuiChat(
     if (streamedPosition !== undefined) {
       stepTimingTracker.observeChunk(streamedPosition, frame.time, frame.chunk)
       const chunk = frame.chunk
-      if (activity !== undefined) {
-        if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') activity.phase = 'thinking'
-        else if (chunk.type === 'text-delta' || chunk.type === 'block-start' && chunk.blockType === 'text') activity.phase = 'responding'
-      }
+      if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') setActivityPhase('thinking')
+      else if (chunk.type === 'text-delta' || chunk.type === 'block-start' && chunk.blockType === 'text') setActivityPhase('responding')
     }
   })
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {

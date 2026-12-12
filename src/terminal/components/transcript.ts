@@ -310,11 +310,11 @@ export class AssistantReportComponent extends Container {
     this.addChild(new Text(messageHeader(`Final result · ${status}`, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
     activity?.appendResultFacts(this)
-    this.addChild(new Text(palette.dim(`Completed ${formatCompletionTime(completedAt)}`), 0, 0))
+    this.addChild(new Text(palette.dim(`${outcome === 'completed' ? 'Completed' : 'Ended'} ${formatCompletionTime(completedAt)}`), 0, 0))
   }
 }
 
-const INTENTS = {
+export const ACTIVITY_INTENTS = {
   ttft: 'Preparing the next step.',
   thinking: 'Determining the next action.',
   tools: 'Executing tool actions.',
@@ -326,7 +326,7 @@ const INTENTS = {
 export class ToolActivityComponent implements Component {
   private readonly cards: ToolCardComponent[] = []
   private readonly omitted = { read: 0, edit: 0, command: 0, other: 0 }
-  phase: keyof typeof INTENTS = 'ttft'
+  phase: keyof typeof ACTIVITY_INTENTS = 'ttft'
 
   constructor(private readonly palette: Palette, private readonly compact: () => boolean) {}
 
@@ -342,8 +342,8 @@ export class ToolActivityComponent implements Component {
 
   render(width: number): string[] {
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
-    const lines = [dim(`Agent · ${INTENTS[this.phase]}`)]
-    if (this.phase === 'settled' || this.cards.length === 0) return lines
+    const lines = [dim(`Agent · ${ACTIVITY_INTENTS[this.phase]}`)]
+    if (this.phase === 'settled' && this.compact() || this.cards.length === 0) return lines
     lines.push(dim('Tool execution'))
     const folded = this.compact() && this.cards.length > 4
     for (let index = 0; index < this.cards.length; index++) {

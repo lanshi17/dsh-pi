@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import { AssistantReportComponent, matchesToolCardFilter, ToolActivityComponent, ToolCardComponent } from '../src/terminal/components/transcript.ts'
+import { ACTIVITY_INTENTS, AssistantReportComponent, matchesToolCardFilter, ToolActivityComponent, ToolCardComponent } from '../src/terminal/components/transcript.ts'
 import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 
 function card(definition?: ToolDefinition): ToolCardComponent {
@@ -127,6 +127,32 @@ test('activity shows all four entries, folds the moving middle, and reopens hist
   assert.deepEqual(entries(), names.map((_, index) => `entry-${index}`))
   compact = true
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
+})
+
+test('the live activity phase survives rebuilding the feed component', () => {
+  const palette = createPalette(false)
+  let phase: keyof typeof ACTIVITY_INTENTS = 'thinking'
+  const feed = new ToolActivityComponent(palette, () => true)
+  feed.phase = phase
+  assert.match(feed.render(100).join('\n'), /Determining the next action\./u)
+})
+
+test('a settled feed still opens its complete history outside the compact mode', () => {
+  const palette = createPalette(false)
+  const feed = new ToolActivityComponent(palette, () => false)
+  for (let index = 0; index < 5; index++) {
+    const entry = card(presenter)
+    entry.setVisibility('hidden')
+    entry.updateResult(result(false))
+    feed.add(entry)
+  }
+  feed.phase = 'settled'
+  const rows = feed.render(100).join('\n')
+  assert.equal((rows.match(/Ran ·/gu) ?? []).length, 5)
+  const stopped = new AssistantReportComponent([], 'error', 0, palette, markdownTheme(palette), '', feed).render(100).join('\n')
+  assert.match(stopped, /Final result · Stopped: error/u)
+  assert.match(stopped, /Ended 1970/u)
+  assert.doesNotMatch(stopped, /Completed 1970/u)
 })
 
 test('the final result never renders reasoning and surfaces even folded failures', () => {
