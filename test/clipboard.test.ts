@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   assistantAnswerAt,
@@ -205,4 +208,44 @@ test('nativeClipboardCommands falls back to GPaste with a session bus address', 
     nativeClipboardCommands('linux', { WAYLAND_DISPLAY: 'wayland-0' }, command => command === 'wl-copy' || command === 'gpaste-client'),
     [{ command: 'wl-copy', args: [] }, { command: 'gpaste-client', args: [] }],
   )
+})
+
+test('nativeClipboardCommands resolves writers from the PATH it is given', t => {
+  // The injected probe above only proves the plumbing; this exercises the
+  // shipped probe, which is what decides whether a copy fires at a binary that
+  // does not exist. A stock GNOME desktop ships neither wl-copy nor xclip.
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-clipboard-'))
+  t.after(() => { rmSync(dir, { recursive: true, force: true }) })
+  const install = (name: string): void => {
+    const path = join(dir, name)
+    writeFileSync(path, '#!/bin/sh\nexit 0\n', 'utf8')
+    chmodSync(path, 0o755)
+  }
+  const empty = join(dir, 'nothing')
+  install('gpaste-client')
+
+  // Nothing installed on this PATH: the candidate list must not survive.
+  assert.deepEqual(nativeClipboardCommands('linux', { PATH: empty, DISPLAY: ':0' }), [])
+  assert.deepEqual(nativeClipboardCommands('linux', { DISPLAY: ':0' }), [])
+  // Only the installed one comes back, in preference order.
+  assert.deepEqual(nativeClipboardCommands('linux', { PATH: dir, DISPLAY: ':0' }).map(writer => writer.command), [
+    'gpaste-client',
+  ])
+  install('xclip')
+  assert.deepEqual(nativeClipboardCommands('linux', { PATH: dir, DISPLAY: ':0' }).map(writer => writer.command), [
+    'xclip',
+    'gpaste-client',
+  ])
+  // A file that cannot be executed is not a writer: the copy would fire at a
+  // path that only fails. `existsSync` alone accepts it.
+  writeFileSync(join(dir, 'xsel'), 'not a program', 'utf8')
+  assert.deepEqual(nativeClipboardCommands('linux', { PATH: dir, DISPLAY: ':0' }).map(writer => writer.command), [
+    'xclip',
+    'gpaste-client',
+  ])
+  // An empty PATH entry is not the working directory.
+  assert.deepEqual(nativeClipboardCommands('linux', { PATH: `:${dir}`, DISPLAY: ':0' }).map(writer => writer.command), [
+    'xclip',
+    'gpaste-client',
+  ])
 })

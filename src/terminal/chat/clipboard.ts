@@ -6,7 +6,7 @@
  * @module dsh-pi/terminal/chat/clipboard
  */
 
-import { existsSync } from 'node:fs'
+import { accessSync, constants } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 
@@ -151,17 +151,24 @@ function candidateClipboardCommands(
 }
 
 /**
- * Whether a command resolves through `PATH`.
+ * Whether a command resolves through `PATH` to something the shell could run.
  * @param command - executable name.
  * @param env - environment holding `PATH`.
- * @returns whether at least one `PATH` entry holds the file.
+ * @returns whether at least one `PATH` entry holds an executable file by that
+ *   name; an empty entry (which would mean the working directory) never counts.
  */
 function commandOnPath(
   command: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
   for (const directory of (env.PATH ?? '').split(delimiter)) {
-    if (directory !== '' && existsSync(join(directory, command))) return true
+    if (directory === '') continue
+    try {
+      accessSync(join(directory, command), constants.X_OK)
+      return true
+    } catch {
+      // Missing here, a directory, or not executable: the next entry decides.
+    }
   }
   return false
 }

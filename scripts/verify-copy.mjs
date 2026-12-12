@@ -18,7 +18,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { accessSync, constants } from 'node:fs'
 import { delimiter, join, resolve } from 'node:path'
 
 /** Lazily sized output keeps a chatty repaint from pinning unbounded memory. */
@@ -127,13 +127,20 @@ function killTree(child) {
 }
 
 /**
- * The first host clipboard writer installed here, if any.
+ * The first host clipboard writer installed here, if any. The app requires an
+ * executable, so reporting a plain file would disagree with what it will run.
  * @returns the executable name, or `undefined` when the host cannot copy.
  */
 function hostClipboardWriter() {
   for (const command of HOST_WRITERS) {
     for (const directory of (process.env.PATH ?? '').split(delimiter)) {
-      if (directory !== '' && existsSync(join(directory, command))) return command
+      if (directory === '') continue
+      try {
+        accessSync(join(directory, command), constants.X_OK)
+        return command
+      } catch {
+        // Missing here or not executable: the next entry decides.
+      }
     }
   }
   return undefined
