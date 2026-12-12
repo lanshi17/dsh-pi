@@ -197,7 +197,7 @@ To configure an authenticated gateway, open `/provider add`, choose a preset, th
 
 To change an existing pi-ai provider, open `/provider` and select its row, or run `/provider edit <name>`. Update the endpoint or protocol, or replace the key with `Ctrl+K`. Leaving the key untouched keeps the saved credential; a failed save leaves the form open. Existing model entries are kept. Use `/model` to switch the active session to the desired route.
 
-During execution, the transcript stays compact: one `… waiting` row for the running model step and one `○/● Tool / <name>` row per tool call. Model text appears after the step completes. `Ctrl+O` cycles the detail level; `Ctrl+R` toggles reasoning blocks when you need the full diagnostic view.
+During execution, the transcript stays compact: the prompt caret carries the activity glyph and each tool call leaves one action row (`Exploring`, `Edited`, `Running`, `Ran`, `Failed`). The turn's report and its `Completed` timestamp appear together once the turn finishes. `Ctrl+O` cycles the detail level; `Ctrl+R` toggles reasoning blocks when you need the full diagnostic view.
 
 | Command | Meaning |
 | --- | --- |
