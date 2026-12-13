@@ -42,7 +42,14 @@ import {
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import { AttachmentEditor } from './chat/attachment-editor.ts'
-import { ExitConfirm, isInterruptBurst, isTerminalReport } from './chat/exit-confirm.ts'
+import {
+  EXIT_CONFIRM_SETTLE_MS,
+  ExitConfirm,
+  interruptEvent,
+  isInterruptBurst,
+  isTerminalReport,
+  type CtrlCEvent,
+} from './chat/exit-confirm.ts'
 import { expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -881,11 +888,19 @@ export function createTuiChat(
   // a timer: once the reminder is gone, the next Ctrl+C arms again instead of
   // leaving. Presses that belong to one keystroke (a held key, or both bytes in
   // one chunk) never confirm their own arming.
-  const exitConfirm = new ExitConfirm()
+  const exitConfirm = new ExitConfirm(now)
   /** Placeholder row for an armed exit, or `undefined` when the editor shows nothing. */
   const exitHint = (): string | undefined =>
     exitConfirm.isArmed ? palette.warning(displayInlineText(messages().notices.confirmExit)) : undefined
+  /** Pending settle of a confirming Ctrl+C, cancelled by the next press. */
+  let exitSettleTimer: ReturnType<typeof setTimeout> | undefined
+  const clearExitSettle = (): void => {
+    if (exitSettleTimer === undefined) return
+    clearTimeout(exitSettleTimer)
+    exitSettleTimer = undefined
+  }
   const disarmExit = (): void => {
+    clearExitSettle()
     if (!exitConfirm.disarm()) return
     editor.hint = exitHint()
     requestRender()
@@ -1181,7 +1196,11 @@ export function createTuiChat(
 
   const renderSteering = (message: UserMessage): void => {
     if (steeringCards.has(message.id)) return
-    const text = displayText(contentText(message.content).trim())
+    // Steering is user-facing transcript content, so use the same compact form
+    // as a committed user message. Flattening every text block here would print
+    // the machine-carried attachment context — the complete pasted payload —
+    // before the compact message replaces it at the step boundary.
+    const text = displayText(transcriptUserText(message.content).trim())
     if (text === '') return
     const spacer = new Spacer(1)
     const card = new UserMessageComponent(text, palette, mdTheme, 'Steering', cwd)
@@ -1585,6 +1604,22 @@ export function createTuiChat(
       return
     }
     void shutdown(true)
+  }
+
+  /**
+   * Wait out the settle window after a confirming Ctrl+C. A tap is one press and
+   * then silence; a held key keeps interrupting, and every further press — plus
+   * any other keystroke through {@link disarmExit} — clears this timer before it
+   * can fire, so holding Ctrl+C never leaves the session.
+   */
+  const armExitSettle = (): void => {
+    clearExitSettle()
+    exitSettleTimer = setTimeout(() => {
+      exitSettleTimer = undefined
+      if (!exitConfirm.settle()) return
+      editor.hint = undefined
+      requestExit()
+    }, EXIT_CONFIRM_SETTLE_MS)
   }
 
   let currentScheme: TerminalColorScheme = 'dark'
@@ -5638,9 +5673,11 @@ export function createTuiChat(
     commandControllers.size > 0
     || (lastDialogKeyAt !== undefined && now() - lastDialogKeyAt < ESC_CANCEL_GUARD_MS)
 
-  // One Ctrl+C press, however many bytes carried it. Shared by the key branch
-  // and the coalesced-chunk branch below, so both follow the same arming rules.
-  const handleCtrlC = (): void => {
+  // One Ctrl+C key event, however many bytes carried it. Shared by the key
+  // branch and the coalesced-chunk branch below, so both follow the same arming
+  // rules. Held-key repeats and key-up reports reach this point too — the
+  // terminal types them as Ctrl+C — so the event kind decides what they mean.
+  const handleCtrlC = (event: CtrlCEvent): void => {
     if (agent.status === 'running') {
       disarmExit()
       agent.cancel({ kind: 'user' })
@@ -5656,19 +5693,25 @@ export function createTuiChat(
       requestRender()
       return
     }
-    switch (exitConfirm.press()) {
+    switch (exitConfirm.press(event)) {
       case 'arm':
         // First press: arm instead of leaving, and say so in the placeholder
         // row the editor already reserves for an empty prompt.
         editor.hint = exitHint()
         requestRender()
         return
-      case 'exit':
-        requestExit()
+      case 'confirm':
+        // A real second press, but a held key looks like one until it stops
+        // repeating: leave only once the settle window passes in silence.
+        armExitSettle()
         return
       case 'repeat':
         // Same keystroke, still arriving: the reminder stays up and the exit
         // waits for a press the user actually made.
+        clearExitSettle()
+        return
+      case 'ignored':
+        // A key-up, or a repeat of a key that never armed anything.
         return
     }
   }
@@ -5679,14 +5722,12 @@ export function createTuiChat(
     // the key on its own. Without this, the chunk below would read as "some
     // other key" and drop the pending exit.
     const interruptBurst = data.length > 1 && isInterruptBurst(data)
+    const ctrlC = interruptBurst || matchesKey(data, Key.ctrl('c'))
     // Any other keystroke disarms the pending exit, so the reminder under the
     // prompt never outlives the input that would have made a second Ctrl+C the
     // wrong one. Replies the terminal sends by itself (wheel notches, size
     // reports) were never typed: they must not silently cancel the reminder.
-    if (exitConfirm.isArmed
-      && !interruptBurst
-      && !matchesKey(data, Key.ctrl('c'))
-      && !isTerminalReport(data)) {
+    if (exitConfirm.isArmed && !ctrlC && !isTerminalReport(data)) {
       disarmExit()
     }
     // A wheel notch moves the transcript viewport, never command history:
@@ -5772,8 +5813,8 @@ export function createTuiChat(
       if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' })
       return { consume: true }
     }
-    if (interruptBurst || matchesKey(data, Key.ctrl('c'))) {
-      handleCtrlC()
+    if (ctrlC) {
+      handleCtrlC(interruptEvent(data))
       return { consume: true }
     }
     // Ctrl+D ends the session from an empty prompt, the way a shell does: a
@@ -5905,6 +5946,7 @@ export function createTuiChat(
     skillAbort.abort()
     fileSearch.dispose()
     removeInputListener()
+    clearExitSettle()
     disposeCommandChanges()
     disposeSkillChanges()
     disposePromptChanges()

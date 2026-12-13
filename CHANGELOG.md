@@ -2,14 +2,6 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
-
-### Fixed
-
-- The interactive terminal no longer prints a message after each successful
-  DeepSeek Account model-list refresh. Refreshes still run, and failures are
-  still reported.
-
 ## [0.15.1] — 2026-12-13
 
 The first npm publication carrying the 0.15.1 version number. The older
@@ -44,12 +36,20 @@ terminal-native fullscreen input model, and the fixes below.
   prompt arms the exit and shows `Press Ctrl+C again to exit.` in the prompt's
   placeholder row; any other keystroke disarms it, so a stray `Ctrl+C` costs one
   keystroke instead of the session. The wait between the two presses is
-  unbounded — the arming ends when the user types, never on a timer — and only
-  bytes of one keystroke are ignored, so neither a burst the terminal delivers
-  in a single chunk nor a stray terminal reply (a wheel notch, a size or
-  attribute report) can confirm or cancel the exit. `Ctrl+C` still cancels a
-  running turn and still clears a draft, while `/exit`, `/q` and `Ctrl+D` on an
-  empty prompt leave at once.
+  unbounded — the arming ends when the user types, never on a timer — and one
+  keystroke can never confirm itself: a `Ctrl+C` held down only arms. That takes
+  two rules. Terminals speaking the Kitty keyboard protocol report each event's
+  type, so repeats (`:2u`) and the key-up that ends the arming press (`:3u`) are
+  neither presses nor confirmations — they used to arrive as `Ctrl+C` and the
+  key-up confirmed the exit by itself. Legacy terminals send bare `\x03`, where
+  the confirming press must stay quiet for a short settle window first: a tap is
+  one press and then silence, whereas a held key keeps interrupting (its first
+  repeat arrives after the keyboard's 250–660ms repeat delay, far slower than a
+  hand taps) and cancels the exit. A burst the terminal delivers in a single
+  chunk and a stray terminal reply (a wheel notch, a size or attribute report)
+  are still ignored rather than counted. `Ctrl+C` still cancels a running turn
+  and still clears a draft, while `/exit`, `/q` and `Ctrl+D` on an empty prompt
+  leave at once.
 
 - Fullscreen is full-screen again, in the terminal-native sense: the app takes
   the alternate buffer (DEC 1049) for the life of the session, so the layout
@@ -103,6 +103,23 @@ terminal-native fullscreen input model, and the fixes below.
   — or a session started before anyone attached — the notches never reached the
   app and the wheel fell back to the terminal's alternate-scroll arrows, which
   the editor read as command history.
+- Pasted text can no longer write terminal control sequences into the editor:
+  control bytes are filtered before insertion, the way the stock paste path
+  filtered them, so a crafted paste cannot emit an OSC/CSI sequence merely by
+  being rendered.
+- Clearing a draft drops its clipboard attachments too. A pasted reference typed
+  afterwards is only text, never a route back to content the user had just
+  cleared; a failed submission still restores both the draft and its live
+  attachments.
+- A pasted image-shaped path is checked as a regular file and by size before it
+  is opened, so a FIFO or oversized file cannot hang the input loop or be read
+  into memory only to be rejected.
+- A steering message shows the same compact attachment references as a committed
+  message instead of printing the machine-carried full paste while the turn is
+  still running.
+- The interactive terminal no longer prints a message after each successful
+  DeepSeek Account model-list refresh. Refreshes still run, and failures are
+  still reported.
 
 ## [0.15.0] — 2026-12-12
 

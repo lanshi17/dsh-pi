@@ -10,6 +10,8 @@
 
 import assert from 'node:assert/strict'
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { expandPasteSubmission } from '../src/terminal/chat/paste-attachments.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -65,6 +67,28 @@ test('short pastes insert inline without creating attachments', () => {
   paste(editor, 'one\ntwo')
   assert.ok(editor.getText().includes('one\ntwo'), 'short multi-line stays inline')
   assert.equal(editor.pasteStore.ids.length, 0)
+})
+
+test('short pastes strip terminal control bytes before rendering', () => {
+  const { editor } = createEditor()
+  paste(editor, 'safe\u001b]52;c;c2VjcmV0\apwned')
+  assert.equal(editor.getText(), 'safe]52;c;c2VjcmV0apwned')
+  assert.ok(!editor.render(80).some(row => row.includes('\u001b]52')), 'no OSC reaches the terminal frame')
+})
+
+test('clearing the editor drops attachment payloads', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  assert.deepEqual(editor.pasteStore.ids, [1])
+  editor.setText('')
+  assert.deepEqual(editor.pasteStore.ids, [], 'Ctrl+C cannot leave payload behind')
+  paste(editor, '[paste #1 · 20 lines]')
+  let submitted = ''
+  editor.onSubmit = value => { submitted = value }
+  editor.handleInput('\r')
+  assert.equal(submitted, '[paste #1 · 20 lines]', 'only the typed reference is submitted')
+  const expansion = expandPasteSubmission(editor.displayRewrite(submitted), editor.pasteStore)
+  assert.deepEqual(expansion.parts, [], 'no cleared payload can ride along')
 })
 
 test('multi-line pastes collapse into a numbered attachment', () => {
@@ -305,6 +329,17 @@ test('a missing pasted image path falls back to inline text', () => {
   paste(editor, '/definitely/not/here.png')
   assert.equal(editor.getText(), '/definitely/not/here.png')
   assert.equal(editor.pasteStore.ids.length, 0)
+})
+
+test('readPastedImageFile refuses a FIFO without opening it', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-fifo-'))
+  try {
+    const fifo = join(dir, 'pipe.png')
+    assert.equal(spawnSync('mkfifo', [fifo]).status, 0)
+    assert.deepEqual(readPastedImageFile(fifo, ''), { kind: 'error', reason: 'unreadable' })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('readPastedImageFile reports unsupported and oversized inputs', () => {

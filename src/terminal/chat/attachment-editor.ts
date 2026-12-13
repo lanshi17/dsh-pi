@@ -16,7 +16,7 @@
  * @module dsh-pi/terminal/chat/attachment-editor
  */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { EditorTheme, TUI } from '@earendil-works/pi-tui'
@@ -81,6 +81,15 @@ export function readPastedImageFile(path: string, cwd: string): PastedImageResul
   if (mediaType === undefined) return { kind: 'error', reason: 'unsupported' }
   let bytes: Buffer
   try {
+    // Only ordinary files are image candidates. A FIFO or device named like an
+    // image never reaches `readFileSync`: opening one can wait forever for a
+    // writer, which would freeze the input loop before the user can delete the
+    // pasted path. The size check runs before the read too, so a huge file is
+    // refused without first copying it into memory.
+    const stats = statSync(resolvedPath)
+    if (!stats.isFile() || stats.size === 0 || stats.size > MAX_PASTED_IMAGE_BYTES) {
+      return { kind: 'error', reason: 'unreadable' }
+    }
     bytes = readFileSync(resolvedPath)
   } catch {
     return { kind: 'error', reason: 'missing' }
@@ -314,7 +323,14 @@ export class AttachmentEditor extends HintEditor {
    * numbered attachment, and an image-shaped path attaches the file itself.
    * @param text - pasted text after bracketed-paste framing is stripped.
    */
-  pasteText(text: string): void {
+  pasteText(rawText: string): void {
+    // Pasted bytes are data, never keyboard input: the stock paste path strips
+    // control characters before inserting, and this replacement must keep that
+    // invariant. Otherwise a short paste containing CSI/OSC would be written
+    // back to the terminal on the next render — including OSC 52 clipboard
+    // writes — without the user submitting anything. Newlines survive because
+    // they are text structure; every other C0/C1 control byte is dropped.
+    const text = [...rawText].filter(char => char === '\n' || char.charCodeAt(0) >= 32).join('')
     const imagePath = pastedImagePath(text)
     if (imagePath !== undefined) {
       const loaded = readPastedImageFile(imagePath, this.workspaceCwd)
@@ -504,10 +520,12 @@ export class AttachmentEditor extends HintEditor {
 
   override setText(text: string): void {
     super.setText(text)
-    // The payloads stay: `setText` is also how a failed submission restores
-    // the draft, and that restore is worthless if the attachments are gone.
-    // Payloads whose markers the new text does not carry are dropped by the
-    // next reconciliation sweep instead — one mechanism for every loss path.
+    // Keep the payload lifecycle tied to the text even when the replacement is
+    // made outside ordinary key input. Failed submissions restore the exact
+    // draft and must keep their payloads; Ctrl+C clears to an empty draft and
+    // must drop them just as deletion would. Reconciling here closes the gap
+    // the paste-capture path otherwise leaves open until the next keystroke.
+    this.reconcilePasteIds()
   }
 
   /** Reset attachment numbering once a message has been handed to the agent. */

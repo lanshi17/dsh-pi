@@ -2018,7 +2018,7 @@ test('Escape in a model dialog never cancels the running turn', { skip: !canBoot
   }
 })
 
-test('the real app only exits on a repeated Ctrl+C from an empty prompt', { skip: !canBoot() }, async () => {
+test('the real app only exits on a repeated Ctrl+C from an empty prompt and never on a held one', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
@@ -2042,6 +2042,18 @@ test('the real app only exits on a repeated Ctrl+C from an empty prompt', { skip
       app.write('\u0003')
       await new Promise(resolve => setTimeout(resolve, 500))
       assert.equal(app.child.exitCode, null, 'a key between the presses disarms the exit')
+
+      // Holding the key must not leave either. A keyboard repeats the byte only
+      // after its repeat delay — 250–660ms, slower than a hand taps — so the
+      // first repeat looks exactly like a confirmation; the repeats that follow
+      // every 33ms give it up again. This train is one held key.
+      await new Promise(resolve => setTimeout(resolve, 500))
+      for (let repeat = 0; repeat < 40; repeat += 1) {
+        app.write('\u0003')
+        await new Promise(resolve => setTimeout(resolve, 33))
+      }
+      await new Promise(resolve => setTimeout(resolve, 400))
+      assert.equal(app.child.exitCode, null, 'a held Ctrl+C only arms the exit')
 
       // The wait between the presses is unbounded: nobody has to hit a window.
       await new Promise(resolve => setTimeout(resolve, 3_000))
