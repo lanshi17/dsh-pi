@@ -2,6 +2,14 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Fixed
+
+- The interactive terminal no longer prints a message after each successful
+  DeepSeek Account model-list refresh. Refreshes still run, and failures are
+  still reported.
+
 ## [0.15.1] — 2026-12-13
 
 The first npm publication carrying the 0.15.1 version number. The older

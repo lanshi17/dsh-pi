@@ -9,10 +9,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -361,6 +361,44 @@ test('the default launcher submits a literal prompt and resumes directly in its 
       } finally {
         if (resumed.child.exitCode === null) resumed.child.kill('SIGKILL')
       }
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('the terminal hides successful account catalog refreshes but keeps diagnostics', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const profile = join(home, 'profiles', 'dsh-pi-test')
+    const probe = join(profile, 'account-catalog-probe.mjs')
+    writeFileSync(probe, `
+export const inject = ['tui']
+export function apply() {
+  const tag = '[llm-deepseek-account]'
+  const listing = 'model listing from https://api.deepseek.com/models'
+  console.error(tag, listing + ' loaded 2 model(s), skipped 0 row(s)')
+  console.error(tag, listing + ' loaded 3 model(s), skipped 1 row(s)')
+  console.warn(tag, listing + ' failed (fixture failure); keeping the previous catalog')
+  console.error(tag, 'fixture account error')
+}
+`)
+    appendFileSync(join(profile, 'cordis.patch.yml'), `- insert:\n    - id: account-catalog-probe\n      name: ${JSON.stringify(pathToFileURL(probe).href)}\n`)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => text.includes('fixture account error'))
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+      const output = stripAnsi(app.output())
+      assert.doesNotMatch(output, /model listing from https:\/\/api\.deepseek\.com\/models loaded/u)
+      assert.match(output, /model listing from https:\/\/api\.deepseek\.com\/models failed \(fixture failure\)/u)
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }

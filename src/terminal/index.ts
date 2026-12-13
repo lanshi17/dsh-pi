@@ -6309,6 +6309,18 @@ export function apply(ctx: Context, config: Config): void {
   const layered = mergeTuiSettings(config, settings)
   const initialPrompt = process.env.DSH_PI_INITIAL_PROMPT
   delete process.env.DSH_PI_INITIAL_PROMPT
+  // The host writes successful account catalog refreshes to the same terminal
+  // the TUI draws on. Drop only that diagnostic, not stderr or the refresh itself.
+  ctx.effect(() => {
+    const original = console.error
+    const filtered = (...args: unknown[]): void => {
+      if (args.length === 2 && args[0] === '[llm-deepseek-account]' && typeof args[1] === 'string'
+        && /^model listing from \S+ loaded \d+ model\(s\), skipped \d+ row\(s\)$/u.test(args[1])) return
+      original.apply(console, args)
+    }
+    console.error = filtered
+    return () => { if (console.error === filtered) console.error = original }
+  }, 'ui-tui: quiet account catalog refresh')
   mountTui(ctx, Object.assign(
     {},
     layered,
