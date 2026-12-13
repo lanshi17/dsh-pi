@@ -117,6 +117,10 @@ terminal-native fullscreen input model, and the fixes below.
 - A steering message shows the same compact attachment references as a committed
   message instead of printing the machine-carried full paste while the turn is
   still running.
+- Attachment payloads survive the two edit paths that temporarily hide their
+  markers: recalling history while composing returns the draft with its
+  attachments intact, and a message started while the previous paste is still
+  being handed off keeps its payloads when that handoff completes.
 - The interactive terminal no longer prints a message after each successful
   DeepSeek Account model-list refresh. Refreshes still run, and failures are
   still reported.

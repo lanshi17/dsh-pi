@@ -5464,6 +5464,7 @@ export function createTuiChat(
     scrollTranscriptTo('bottom')
     const restoreSubmittedInput = (): void => {
       if (editor.getText() === '') editor.setText(value)
+      editor.restoreSubmissionAttachments()
     }
     // `/skill:<name>` carries a colon, which the command registry's name
     // grammar rejects, so it is intercepted before generic command routing.
@@ -5566,11 +5567,11 @@ export function createTuiChat(
       dispatchMessage(merged, additionalContext)
     }
 
-    /** Clear the editor and reset attachment numbering once the message is handed off. */
+    /** Clear the editor and retire only the handed-off attachments once the message is gone. */
     const settleSubmittedEditor = (): void => {
       editor.addToHistory(text)
       if (editor.getText() === value || editor.getText() === '') editor.setText('')
-      editor.resetAttachments()
+      editor.settleSubmissionAttachments(expansion.parts.map(part => part.id))
     }
 
     promptHistory = rememberPrompt(promptHistory, text)

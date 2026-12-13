@@ -374,6 +374,35 @@ test('rendered rows carry the display labels, never raw payload content', () => 
   assert.ok(!rows.some(row => row.includes('line 5')), 'payload lines never render')
 })
 
+test('a fresh attachment typed during handoff survives submission settlement', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  editor.onSubmit = () => {}
+  editor.handleInput('\r')
+  // The stock submit has cleared the editor; the async channel work is still
+  // in flight when the user starts the next message.
+  paste(editor, `${TWENTY_LINES}\nfresh`)
+  assert.deepEqual(editor.pasteStore.ids, [1, 2], 'both payloads exist until the first handoff settles')
+  editor.settleSubmissionAttachments([1])
+  assert.deepEqual(editor.pasteStore.ids, [2], 'only the handed-off payload retires')
+  assert.match(editor.getDisplayText(), /paste #2 · 21 lines/, 'the fresh draft marker and payload stay aligned')
+})
+
+test('history browsing preserves a draft attachment round trip', () => {
+  const { editor } = createEditor()
+  editor.addToHistory('older prompt')
+  paste(editor, TWENTY_LINES)
+  assert.deepEqual(editor.pasteStore.ids, [1])
+  // History navigation only takes over Up at column zero on the first visual
+  // line; pastes leave the cursor after the marker.
+  editor.handleInput('\x01')
+  editor.handleInput('\x1b[A')
+  assert.equal(editor.getText(), 'older prompt', 'up recalls history')
+  editor.handleInput('\x1b[B')
+  assert.match(editor.getText(), /^\[paste #1 /, 'down restores the draft marker')
+  assert.equal(editor.pasteStore.get(1)?.kind, 'text', 'down also restores the payload')
+})
+
 test('a restored draft keeps attachments editable', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)

@@ -170,6 +170,7 @@ interface StockSeams {
   pastes: Map<number, string>
   pasteCounter: number
   state: { lines: string[]; cursorLine: number; cursorCol: number }
+  historyIndex: number
   pushUndoSnapshot(): void
   cancelAutocomplete(): void
   exitHistoryBrowsing(): void
@@ -210,6 +211,10 @@ export class AttachmentEditor extends HintEditor {
   /** Keys that arrived while an async clipboard probe ran, replayed in order. */
   private heldInput: string[] = []
   private pendingProbes = 0
+  /** Payloads parked while history browsing borrows the buffer; keyed by the ids the draft referenced. */
+  private historyPayloads: [number, PastePayload][] | undefined
+  /** Payloads of the submission currently being handed off, parked until the channel settles or restores the draft. */
+  private submissionPayloads: [number, PastePayload][] | undefined
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
     super(tui, theme, options)
@@ -221,6 +226,23 @@ export class AttachmentEditor extends HintEditor {
     // resolves references against the payload store.
     const editor = this as unknown as { expandPasteMarkers: (text: string) => string }
     editor.expandPasteMarkers = (text: string): string => text
+    // History browsing swaps the buffer through the stock editor's private
+    // state, not `setText`, so it would look exactly like a deletion to the
+    // reconciliation sweep. Wrap the navigation seam instead: entering history
+    // parks the draft's payloads with the draft; returning to the draft puts
+    // them back before the sweep can reap them.
+    const seam = this as unknown as { navigateHistory: (direction: number) => void }
+    const navigate = seam.navigateHistory.bind(this)
+    seam.navigateHistory = (direction: number): void => {
+      const stock = this.stock()
+      const wasComposing = stock.historyIndex === -1
+      if (wasComposing) this.historyPayloads = this.pasteStore.snapshotPayloads()
+      navigate(direction)
+      if (stock.historyIndex === -1 && this.historyPayloads !== undefined) {
+        this.pasteStore.restorePayloads(this.historyPayloads)
+        this.historyPayloads = undefined
+      }
+    }
   }
 
   private stock(): StockSeams {
@@ -303,6 +325,12 @@ export class AttachmentEditor extends HintEditor {
     //    explicit `resetAttachments` owns the lifecycle from there.
     const referenced = new Set(this.referencedPasteIds())
     const skipDrop = this.submittedAt !== undefined && this.getText() === ''
+    if (skipDrop) {
+      // Park, not drop: the submission may still fail and restore the draft,
+      // and the user may type a fresh draft while images upload. `settle` and
+      // `restore` below own the two ends of that transaction.
+      this.submissionPayloads = this.pasteStore.snapshotPayloads()
+    }
     this.submittedAt = undefined
     if (!skipDrop) {
       for (const id of [...this.pasteStore.ids]) {
@@ -528,13 +556,50 @@ export class AttachmentEditor extends HintEditor {
     this.reconcilePasteIds()
   }
 
-  /** Reset attachment numbering once a message has been handed to the agent. */
+  /** Restore the parked submission payloads when a failed handoff restores its draft. */
+  restoreSubmissionAttachments(): void {
+    if (this.submissionPayloads === undefined) return
+    const entries = this.submissionPayloads
+    this.submissionPayloads = undefined
+    for (const [id, payload] of entries) {
+      if (this.pasteStore.get(id) === undefined) this.pasteStore.restorePayloads([[id, payload]])
+    }
+  }
+
+  /** Clear attachment numbering once a message has been handed to the agent. */
   resetAttachments(): void {
     this.pasteStore.reset()
+    this.submissionPayloads = undefined
+    this.historyPayloads = undefined
     this.displayForms.clear()
     const stock = this.stock()
     stock.pastes.clear()
     stock.pasteCounter = 0
+  }
+
+  /**
+   * Settle a handed-off submission without erasing a draft the user started
+   * while images or references were being prepared. When the editor is empty —
+   * the common path, since the stock submit already cleared it — this is the
+   * ordinary reset. When new text arrived meanwhile, only the submitted ids are
+   * retired: the fresh draft keeps its markers, payloads and numbering.
+   * @param submittedIds - attachment ids the handed-off message referenced.
+   */
+  settleSubmissionAttachments(submittedIds: readonly number[]): void {
+    if (this.getText() === '') {
+      this.resetAttachments()
+      return
+    }
+    const submitted = new Set(submittedIds)
+    this.submissionPayloads = undefined
+    const referenced = new Set(this.referencedPasteIds())
+    const stock = this.stock()
+    for (const id of submitted) {
+      if (referenced.has(id)) continue
+      this.pasteStore.remove(id)
+      stock.pastes.delete(id)
+    }
+    this.reconcilePasteIds()
   }
 
   /** Attachment ids the buffer still references, in first-appearance order. */
