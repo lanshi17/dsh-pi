@@ -5463,7 +5463,8 @@ export function createTuiChat(
     if (!keepsView) resetTurnView()
     scrollTranscriptTo('bottom')
     const restoreSubmittedInput = (): void => {
-      if (editor.getText() === '') editor.setText(value)
+      if (editor.getText() !== '') return
+      editor.setText(value)
       editor.restoreSubmissionAttachments()
     }
     // `/skill:<name>` carries a colon, which the command registry's name

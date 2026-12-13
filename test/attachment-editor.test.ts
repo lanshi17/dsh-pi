@@ -386,6 +386,18 @@ test('a failed handoff restores the submitted attachment payload', () => {
   assert.equal(editor.pasteStore.get(1)?.kind, 'text', 'the restored draft can resolve its marker')
 })
 
+test('payload restoration replaces the parked submission set exactly', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  editor.onSubmit = () => {}
+  editor.handleInput('\r')
+  paste(editor, `${TWENTY_LINES}\nfresh`)
+  editor.restoreSubmissionAttachments()
+  assert.deepEqual(editor.pasteStore.ids, [1], 'the failed submission set is restored exactly')
+  editor.handleInput('x')
+  assert.deepEqual(editor.pasteStore.ids, [], 'ordinary reconciliation drops the now-unreferenced old payload')
+})
+
 test('a fresh attachment typed during handoff survives submission settlement', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)
