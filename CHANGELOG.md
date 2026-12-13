@@ -2,7 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.15.1] — 2026-12-13
+
+The first npm publication carrying the 0.15.1 version number. The older
+`v0.15.1` git tag never reached the registry and its content shipped in the
+published 0.15.0 build; this release is the npm successor to that build, not a
+repeat of the tag. It adds clipboard attachments, double-press `Ctrl+C`, the
+terminal-native fullscreen input model, and the fixes below.
 
 ### Added
 
