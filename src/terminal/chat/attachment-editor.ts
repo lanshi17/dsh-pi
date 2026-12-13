@@ -561,9 +561,7 @@ export class AttachmentEditor extends HintEditor {
     if (this.submissionPayloads === undefined) return
     const entries = this.submissionPayloads
     this.submissionPayloads = undefined
-    for (const [id, payload] of entries) {
-      if (this.pasteStore.get(id) === undefined) this.pasteStore.restorePayloads([[id, payload]])
-    }
+    this.pasteStore.restorePayloads(entries)
   }
 
   /** Clear attachment numbering once a message has been handed to the agent. */

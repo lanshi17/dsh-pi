@@ -374,6 +374,18 @@ test('rendered rows carry the display labels, never raw payload content', () => 
   assert.ok(!rows.some(row => row.includes('line 5')), 'payload lines never render')
 })
 
+test('a failed handoff restores the submitted attachment payload', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  let submitted = ''
+  editor.onSubmit = value => { submitted = value }
+  editor.handleInput('\r')
+  assert.deepEqual(editor.pasteStore.ids, [1], 'the payload is parked for the handoff')
+  editor.setText(submitted)
+  editor.restoreSubmissionAttachments()
+  assert.equal(editor.pasteStore.get(1)?.kind, 'text', 'the restored draft can resolve its marker')
+})
+
 test('a fresh attachment typed during handoff survives submission settlement', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)
