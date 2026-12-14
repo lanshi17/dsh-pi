@@ -2,7 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.15.2] — 2026-12-14
+
+Adds SSH clipboard attachments and condenses finished turns so completed work
+no longer replays its tool history.
 
 ### Changed
 
