@@ -2,8 +2,8 @@
  * Screen ownership: fullscreen takes the alternate buffer and reports the wheel,
  * and nothing else. The controller only writes control sequences, so a fake
  * terminal pins the exact byte stream the real one needs: the alternate buffer
- * so the shell's screen and scrollback come back untouched, DEC 1000/1006 for the
- * wheel (never 1002/1003, which would capture drags and hover), and the paired
+ * so the shell's screen and scrollback come back untouched, DEC 1002/1006 for
+ * the wheel and the drags the in-app selection reads (never 1003 hover), and the paired
  * restores on every exit path. The config defaults are covered here too: they
  * are what makes the shipped behaviour what it is.
  *
@@ -49,7 +49,7 @@ test('fullscreen and a reported wheel are the defaults', () => {
   assert.equal(resolveTuiConfig({ mouseWheel: false }).mouseWheel, false)
 })
 
-test('enter takes the alternate buffer and reports the wheel only', () => {
+test('enter takes the alternate buffer and reports button-drag tracking', () => {
   const terminal = fakeTerminal()
   const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: true })
   assert.equal(screen.isActive(), false)
@@ -58,9 +58,9 @@ test('enter takes the alternate buffer and reports the wheel only', () => {
   assert.equal(screen.isActive(), true)
   assert.deepEqual(terminal.writes, [`${ENTER_SCREEN}${ENTER_MOUSE_REPORTING}`])
   // Every notch of the wheel, and nothing that would report a drag or a hover:
-  // a terminal in 1002/1003 mode stops selecting text itself.
-  assert.equal(ENTER_MOUSE_REPORTING, '\x1b[?1000h\x1b[?1006h')
-  assert.ok(!terminal.writes[0]?.includes('?1002h'))
+  // 1002 feeds the in-app drag selection; hover (1003) is never requested.
+  assert.equal(ENTER_MOUSE_REPORTING, '\x1b[?1002h\x1b[?1006h')
+  assert.ok(!terminal.writes[0]?.includes('?1003h'))
   assert.ok(!terminal.writes[0]?.includes('?1003h'))
 })
 

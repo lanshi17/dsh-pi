@@ -160,7 +160,8 @@ import {
   SKILL_COMMAND_PREFIX,
 } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection } from './chat/mouse.ts'
+import { isMouseReport, mouseWheelDirection, splitMouseReports } from './chat/mouse.ts'
+import { paintSelection, shiftSelection, SelectionTracker, type SelectionFrame } from './chat/mouse-selection.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -521,10 +522,31 @@ export function createTuiChat(
   const resolved = resolveTuiConfig(config)
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
-  const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
+  const selection = new SelectionTracker()
+  let selectionFrame: SelectionFrame | undefined
+  const ui = new class extends TUI {
+    override render(width: number): string[] {
+      const lines = super.render(width)
+      if (!resolved.fullscreen || resolved.mouseWheel === false) return lines
+      const height = runtime.terminal.rows
+      const offset = Math.max(0, lines.length - height)
+      // Endpoints are frame rows: they mean nothing once the window geometry
+      // they were taken in changes underneath them.
+      const previous = selectionFrame
+      if (selection.range !== undefined && previous !== undefined
+        && (previous.width !== width || previous.height !== height || previous.offset !== offset)) {
+        selection.clear()
+      }
+      selectionFrame = { lines, offset, width, height }
+      return selection.range === undefined ? lines
+        : paintSelection(lines, shiftSelection(selection.range, offset), palette.selected)
+    }
+  }(runtime.terminal, resolved.showHardwareCursor)
   // Full-screen: the layout is already budgeted to the terminal's rows, so
-  // fullscreen mode only has to take the alternate buffer and report the wheel.
-  // Selection, copy and paste stay the terminal's: the app never sees a drag.
+  // fullscreen mode only has to take the alternate buffer and report the mouse.
+  // Reporting swallows the terminal's native selection, so the app owns one
+  // instead: a left drag paints the range in reverse video and releasing it
+  // copies the text (copy-on-select); Shift+drag stays the terminal's own.
   // Inline deployments (`fullscreen: false`) own nothing and draw in place.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
@@ -1421,6 +1443,8 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
+    // The rows a drag pointed at are about to disappear.
+    selection.clear()
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -5737,6 +5761,8 @@ export function createTuiChat(
     // scrolling back down to the bottom resumes following new output.
     const wheel = mouseWheelDirection(data)
     if (wheel !== undefined) {
+      // A notch under a resting highlight re-anchors the rows it points at.
+      if (selection.range !== undefined) selection.clear()
       if (!overlayManager.hasActiveOverlay()
         && questionContainer.children.length === 0
         && transcriptViewport.scrollBy(wheel * WHEEL_LINES)) {
@@ -5744,9 +5770,44 @@ export function createTuiChat(
       }
       return { consume: true }
     }
-    // Presses and releases are reported because the wheel protocol carries them,
-    // but nothing here acts on them: no custom selection, no click handling.
+    // Drag tracking: the reports a fast gesture batches into one chunk are
+    // decoded one by one, or the highlight would freeze on the press cell.
+    // Releasing a non-empty drag copies through copyToClipboard's two lanes,
+    // which is what makes the selection reach a VTE desktop that ignores
+    // OSC 52. The highlight stays painted afterwards — it is the only
+    // evidence of what the clipboard holds — until the next press, key or
+    // scroll clears it.
+    const reports = splitMouseReports(data)
+    if (reports.length > 0) {
+      const frame = selectionFrame
+      // A question panel is modal input like an overlay: drags over it never
+      // start a selection, though a finished highlight stays painted behind it.
+      const selectable = screen.isActive() && !overlayManager.hasActiveOverlay() && questionContainer.children.length === 0 && frame !== undefined
+      if (selectable && frame !== undefined) {
+        for (const report of reports) {
+          const effect = selection.handle(report, frame, now(), () => {
+            const edge = selection.edge
+            if (edge === undefined || !transcriptViewport.scrollBy(edge.direction)) return
+            if (selectionFrame !== undefined) selection.extendToEdge(selectionFrame)
+            requestRender()
+          })
+          if (effect.copy !== undefined) {
+            copyToClipboard(effect.copy)
+            const facts = clipboardFacts(effect.copy)
+            appendNotice(messages().notices.copiedSelection(facts.lines, facts.bytes))
+          }
+        }
+        if (selection.range !== undefined || selection.dragging) requestRender()
+      }
+      return { consume: true }
+    }
     if (isMouseReport(data)) return { consume: true }
+    // Any other keystroke clears the resting highlight: the rows it points at
+    // are about to be repainted or scrolled by whatever the key does.
+    if (selection.range !== undefined) {
+      selection.clear()
+      requestRender()
+    }
     if (overlayManager.hasActiveOverlay()) {
       lastDialogKeyAt = now()
       return undefined
@@ -5948,6 +6009,9 @@ export function createTuiChat(
     skillAbort.abort()
     fileSearch.dispose()
     removeInputListener()
+    // The edge-scroll interval must not outlive the channel: its tick scrolls
+    // and repaints a UI whose terminal is already restored.
+    selection.clear()
     clearExitSettle()
     disposeCommandChanges()
     disposeSkillChanges()

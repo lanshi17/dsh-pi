@@ -2,6 +2,28 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- In-app drag selection with copy-on-select. Mouse reporting moves from wheel-only
+  (DEC 1000) to button-drag tracking (DEC 1002, still never hover motion), which
+  swallows the terminal's native selection, so the app owns one the way omp does:
+  a left drag across the transcript paints the range in reverse video and
+  releasing the button copies the text through the same two-lane clipboard write
+  as `/copy` (OSC 52 plus the host clipboard writer — the only route a VTE
+  terminal honors). A double-click selects the word under the pointer with
+  iTerm2-style joiners, so `src/terminal/mouse.ts` selects as one token; a
+  triple-click selects the row edge-to-edge; and dragging against the top or
+  bottom edge scrolls the viewport to extend the range. The highlight stays
+  painted after the copy as the visible evidence of what the clipboard holds and
+  drops on the next press, keystroke, scroll or rebuild, and a fast drag's
+  coalesced reports are decoded individually so the highlight follows the pointer
+  instead of freezing on the press cell. Native selection stays reachable through
+  the terminal's reporting override (Shift+drag; Option in Terminal.app and
+  iTerm2), and `mouseWheel: false` still reports nothing at all, handing wheel
+  and selection back to the terminal.
+
 ## [0.15.1] — 2026-12-13
 
 The first npm publication carrying the 0.15.1 version number. The older

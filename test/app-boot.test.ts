@@ -1631,7 +1631,7 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
-test('the real app scrolls the transcript with the wheel and leaves selection to the terminal', { skip: !canBoot() }, async () => {
+test('the real app scrolls the transcript with the wheel and copies a drag selection', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
@@ -1640,13 +1640,12 @@ test('the real app scrolls the transcript with the wheel and leaves selection to
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
-      // The screen is taken with the wheel reported and nothing else: DEC 1000/
-      // 1006 carry the notch, and no motion mode (1002/1003) may be set, because
-      // a terminal in motion reporting stops selecting text itself.
+      // The screen is taken with button-drag tracking reported: DEC 1002/1006
+      // carry the notch and the drags the in-app selection reads, and the hover
+      // mode (1003) is never set.
       const startup = app.output()
       assert.ok(startup.includes('\u001B[?1049h'), 'fullscreen takes the alternate buffer')
-      assert.ok(startup.includes('\u001B[?1000h'), 'the wheel is reported')
-      assert.ok(!startup.includes('\u001B[?1002h'), 'drag motion must never be reported')
+      assert.ok(startup.includes('\u001B[?1002h'), 'button-drag tracking is reported for the in-app selection')
       assert.ok(!startup.includes('\u001B[?1003h'), 'pointer motion must never be reported')
 
       // Enough rows to scroll: `/status print` appends the status block (summary,
@@ -1674,6 +1673,13 @@ test('the real app scrolls the transcript with the wheel and leaves selection to
       }
       await app.waitFor(text => !/scrolled back/u.test(stripAnsi(text).slice(-1_500)), 20_000)
 
+      // A left drag across visible rows copies the covered text on release:
+      // the gesture rides in one coalesced chunk — press, two motions, release —
+      // the way a fast real drag arrives from the pty, and the copy notice is
+      // the in-transcript evidence of the clipboard write.
+      app.write('\u001B[<0;3;8M\u001B[<32;12;9M\u001B[<32;20;10M\u001B[<0;20;10m')
+      await app.waitFor(text => /Copied the selection \(\d+ lines, \d+ bytes\)/u.test(stripAnsi(text)), 20_000)
+
       // Down from the newest history entry restores the empty draft, so `/q`
       // is not appended to the recalled prompt.
       app.write('\u001B[B')
@@ -1682,7 +1688,7 @@ test('the real app scrolls the transcript with the wheel and leaves selection to
       app.write('/q\r')
       assert.equal(await exit, 0)
       const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1000l'), 'the wheel is handed back on exit')
+      assert.ok(shutdown.includes('\u001B[?1002l'), 'mouse reporting is handed back on exit')
       assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released on exit')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
@@ -1734,7 +1740,7 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
       process.kill(target.pid, 'SIGTERM')
       await exit
       const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1000l'), 'mouse reporting stops')
+      assert.ok(shutdown.includes('\u001B[?1002l'), 'mouse reporting stops')
       assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')

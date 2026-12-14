@@ -171,7 +171,7 @@ export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',
     '- The alternate buffer is taken for full screen and restored untouched on exit; `fullscreen: false` keeps inline mode.',
-    '- Only the wheel is reported (DEC 1000/1006, never pointer motion): the wheel scrolls the transcript and Shift+drag selects natively (Option in Terminal.app and iTerm2). `mouseWheel: false` leaves the wheel to the terminal.',
+    '- Button-drag tracking is reported (DEC 1002/1006, never hover motion): the wheel scrolls the transcript, a left drag paints an in-app selection whose release copies it, and Shift+drag still selects natively (Option in Terminal.app and iTerm2). `mouseWheel: false` reports nothing and leaves both to the terminal.',
     '- Clipboard writes for /copy: OSC 52 through the terminal, plus the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`). VTE terminals (GNOME Terminal, Terminator) ignore OSC 52 and rely on that writer.',
     '- A terminal with a hardware cursor; enable it with /settings → Hardware cursor (next launch).',
   ]

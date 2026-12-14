@@ -10,14 +10,14 @@
  * into that scrollback afterwards, so the session outlives the process.
  *
  * The wheel needs mouse reporting, and a terminal hands reporting out only as a
- * whole: the minimum that carries a wheel notch is normal tracking (DEC 1000 —
- * wheel plus button press/release) with SGR coordinates (DEC 1006). Pointer
- * motion (DEC 1002/1003) is deliberately *not* requested, so no drag, hover or
- * selection is ever an application event, and nothing here paints, copies or
- * reinterprets the terminal's own selection. Selecting text stays the terminal's
- * job through its reporting override — Shift+drag (Option in Terminal.app and
- * iTerm2 by default) — which is the convention every full-screen terminal
- * application relies on. `mouseWheel: false` reports nothing at all and the
+ * whole: button-event tracking (DEC 1002 — wheel, press/release and drags with
+ * a button held) with SGR coordinates (DEC 1006). Hover motion (DEC 1003) is
+ * deliberately *not* requested, so only gestures with a button down are ever
+ * application events. Reporting swallows the terminal's native selection, so the
+ * app paints and copies its own (see `chat/mouse-selection.ts`); the terminal's
+ * own selection stays reachable through its reporting override — Shift+drag
+ * (Option in Terminal.app and iTerm2 by default) — the convention every
+ * full-screen terminal application relies on. `mouseWheel: false` reports nothing at all and the
  * terminal keeps the wheel; DEC 1007 (alternate scroll) is then turned off for
  * the session so a wheel notch cannot arrive as an arrow key and move through
  * command history instead.
@@ -42,13 +42,15 @@ export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 /** Clear the alternate buffer and home the cursor so the first frame starts at row 1. */
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
 /**
- * Report the wheel and button press/release, with SGR cell coordinates. Pointer
- * motion is not requested: a drag is never an application event, so the
- * terminal's own selection keeps working through its reporting override.
+ * Report wheel, button and drag events, with SGR cell coordinates. Button-event
+ * tracking (DEC 1002) captures the wheel and left-button drags the in-app
+ * selection engine reads; hover motion (DEC 1003) is never requested. Any
+ * reporting swallows the terminal's native selection, which Shift+drag (Option
+ * in Terminal.app and iTerm2) still reaches through the reporting override.
  */
-export const ENTER_MOUSE_REPORTING = '\x1b[?1000h\x1b[?1006h'
+export const ENTER_MOUSE_REPORTING = '\x1b[?1002h\x1b[?1006h'
 /** Stop mouse reporting so the restored shell gets its own selection and wheel back. */
-export const EXIT_MOUSE_REPORTING = '\x1b[?1006l\x1b[?1000l'
+export const EXIT_MOUSE_REPORTING = '\x1b[?1006l\x1b[?1002l'
 /**
  * Alternate scroll: the terminal turns wheel notches into arrow keys while the
  * alternate buffer is active. Only written when the channel does not report the
