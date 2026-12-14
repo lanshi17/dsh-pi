@@ -170,6 +170,8 @@ export interface Messages {
     readonly recordStatus: (path: string) => string
     readonly recordIdle: string
     readonly pasteNoImage: string
+    readonly remotePasteFailed: string
+    readonly attachmentCommand: string
     readonly pasteNoStore: string
     readonly pasteImageError: (reason: string) => string
     readonly pasteImageSave: (message: string) => string
@@ -481,9 +483,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordStatus: path => `Recording to ${path}.`,
       recordIdle: 'Not recording.',
       pasteNoImage: 'No image on the clipboard.',
-      pasteNoStore: 'This deployment cannot store image attachments.',
-      pasteImageError: reason => `Pasted image could not be read: ${reason}.`,
-      pasteImageSave: message => `Pasted image could not be stored: ${message}`,
+      remotePasteFailed: 'Clipboard transfer failed. Run dsh-pi attach on the client and paste again.',
+      attachmentCommand: 'Send attachments in a chat message. Commands cannot carry attachments.',
+      pasteNoStore: 'This deployment cannot store attachments.',
+      pasteImageError: reason => `Could not read attachment: ${reason}.`,
+      pasteImageSave: message => `Could not store attachment: ${message}`,
       statsViewStarted: url => `Stats dashboard: ${url}`,
       statsViewStopped: 'Stats dashboard stopped.',
       statsViewNotRunning: 'No stats dashboard is running.',
@@ -831,9 +835,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       recordStatus: path => `正在录制到 ${path}。`,
       recordIdle: '当前未录制。',
       pasteNoImage: '剪贴板中没有图片。',
-      pasteNoStore: '当前部署不支持存储图片附件。',
-      pasteImageError: reason => `无法读取粘贴的图片：${reason}。`,
-      pasteImageSave: message => `无法存储粘贴的图片：${message}`,
+      remotePasteFailed: '剪贴板传输失败。请在本机运行 dsh-pi attach 后重新粘贴。',
+      attachmentCommand: '请在聊天消息中发送附件，命令不支持附件。',
+      pasteNoStore: '当前部署不支持存储附件。',
+      pasteImageError: reason => `无法读取附件：${reason}。`,
+      pasteImageSave: message => `无法存储附件：${message}`,
       statsViewStarted: url => `统计面板：${url}`,
       statsViewStopped: '统计面板已停止。',
       statsViewNotRunning: '没有运行中的统计面板。',

@@ -1891,7 +1891,7 @@ test('a pasted image file attaches as an image with a durable log association', 
       assert.ok(wire.includes('image') || wire.includes('base64'), 'the request carries the image payload')
       // The transcript row is the compact reference, no payload expansion.
       const transcriptZone = stripAnsi(app.output()).slice(0, stripAnsi(app.output()).indexOf('FAKE REPLY 42'))
-      assert.ok(/\[image #1\]/u.test(transcriptZone), 'the transcript keeps the compact reference')
+      assert.ok(transcriptZone.includes('[image #1 · 4×4]'), 'the transcript keeps the compact reference')
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
@@ -1929,6 +1929,81 @@ test('a pasted image file attaches as an image with a durable log association', 
   }
 })
 
+
+test('remote clipboard images stay collapsed and persist with their original message', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-remote-'))
+  t.after(() => {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  const profilePatch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+  const yaml = readFileSync(profilePatch, 'utf8').replaceAll('            maxTokens: 1024', '            maxTokens: 1024\n            input: [text, image]')
+  writeFileSync(profilePatch, yaml)
+  const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+  const env = { DSH_PI_AUTO_UPDATE: '0', SSH_TTY: '/dev/pts/1', TMUX: '', STY: '', ZELLIJ: '' }
+  const app = startApp(home, launcher, env)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => text.includes('\x1b[?5522$p') && /dsh\s+>/.test(stripAnsi(text)))
+  app.write('\x1b[?5522;1$y')
+  await app.waitFor(text => text.includes('\x1b[?5522h'))
+  const osc = '\x1b]5522;type=read:status='
+  const st = '\x1b\\'
+  const password = Buffer.from('one-time').toString('base64')
+  const mimeList = Buffer.from('image/png text/plain').toString('base64')
+  app.write(`${osc}OK:pw=${password}${st}${osc}DATA:mime=Lg==:pw=${password};${mimeList}${st}${osc}DONE:pw=${password}${st}`)
+  const idPattern = /\x1b\]5522;type=read:id=([\w-]+):pw=([\w+/=]+):name=UGFzdGUgZXZlbnQ=;aW1hZ2UvcG5n/u
+  const responseId = idPattern.exec(await app.waitFor(text => idPattern.test(text)))?.[1]
+  assert.ok(responseId)
+  const png = tinyPng()
+  const encoded = png.toString('base64')
+  app.write(`${osc}OK:id=${responseId}${st}${osc}DATA:id=${responseId}:mime=aW1hZ2UvcG5n;${encoded}${st}`)
+  const pasted = Array.from({ length: 12 }, (_, index) => `remote-line-${index}`).join('\r\n')
+  app.write(`\x1b[200~${pasted}\x1b[201~${osc}DONE:id=${responseId}${st}`)
+  await app.waitFor(text => stripAnsi(text).includes('[image #1 · 4×4]') && stripAnsi(text).includes('[paste #2 · 12 lines]'))
+  assert.doesNotMatch(stripAnsi(app.output()), /remote-line-5|iVBORw0KGgo/u)
+  app.write('compare #1 and #2\r')
+  await app.waitFor(text => text.includes('FAKE REPLY 42'))
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('data:image/png;base64,') && request.includes('image_url'))
+  assert.ok(request.includes('Image #1 is vision input 1'))
+  assert.ok(request.includes('remote-line-0') && request.includes('remote-line-11'))
+  assert.ok(!stripAnsi(app.output()).includes('remote-line-5'))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+  assert.ok(app.output().includes('\x1b[?5522l'))
+  const id = /dsh-pi --resume (main-session-[\da-f-]{36})/u.exec(stripAnsi(app.output()))?.[1]
+  assert.ok(id)
+  const resumed = startApp(home, `${launcher} --resume ${id}`, env)
+  t.after(() => { if (resumed.child.exitCode === null) resumed.child.kill('SIGKILL') })
+  await resumed.waitFor(text => stripAnsi(text).includes('[image #1 · 4×4]') && stripAnsi(text).includes('[paste #2 · 12 lines]'))
+  assert.doesNotMatch(stripAnsi(resumed.output()), /remote-line-5|iVBORw0KGgo/u)
+  capture.bodies.length = 0
+  resumed.write('recall the attachments\r')
+  await resumed.waitFor(() => capture.bodies.some(body => body.includes('recall the attachments')))
+  assert.ok(capture.bodies.some(body => body.includes('remote-line-11') && body.includes('data:image/png;base64,')))
+  await resumed.waitFor(text => stripAnsi(text).includes('recall the attachments'))
+  const path = join(home, 'local file.ts')
+  const source = 'const clientSource = 42\r\n\t// complete source'
+  writeFileSync(path, source)
+  const encode = (...flags: string[]) => execFileSync(process.execPath, [join(repo, 'bin', 'dsh-pi'), 'attach', '--stdout', ...flags, path], { encoding: 'utf8' })
+  const code = encode('--code')
+  const file = encode()
+  assert.equal(file, `data:application/x-dsh-file;name=local%20file.ts;base64,${Buffer.from(source).toString('base64')}`)
+  rmSync(path)
+  resumed.write(`\x1b[200~${code}\x1b[201~\x1b[200~${file}\x1b[201~`)
+  await resumed.waitFor(text => text.includes('[code #1 · 2 lines]') && text.includes('[file #2 · '))
+  resumed.write(' explain the code\r')
+  await resumed.waitFor(() => capture.bodies.some(body => body.includes('explain the code')))
+  assert.ok(capture.bodies.some(body => body.includes(JSON.stringify(source).slice(1, -1)) && body.includes('local file.ts')))
+  assert.doesNotMatch(resumed.output(), /clientSource|x-dsh-code|x-dsh-file/u)
+  const resumedExit = resumed.waitExit()
+  resumed.write('/q\r')
+  assert.equal(await resumedExit, 0)
+})
 
 test('a steering message keeps the rest of the turn below it', { skip: !canBoot() }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))

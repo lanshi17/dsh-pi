@@ -12,6 +12,7 @@ import {
   DEFAULT_PASTE_THRESHOLDS,
   PasteAttachmentStore,
   clipboardIsLocal,
+  decodeAttachmentUri,
   expandPasteSubmission,
   imagePasteMeta,
   pasteAttachmentContext,
@@ -26,15 +27,17 @@ test('paste collapse thresholds: inline inside, collapsed past either bound', ()
   assert.equal(shouldCollapsePaste('x'.repeat(1001)), true)
   const ten = Array.from({ length: 10 }, () => 'x').join('\n')
   const eleven = Array.from({ length: 11 }, () => 'x').join('\n')
-  assert.equal(shouldCollapsePaste(ten), false, 'exactly at the line bound stays inline')
-  assert.equal(shouldCollapsePaste(eleven), true)
-  // A short multi-line paste under both bounds stays inline.
-  assert.equal(shouldCollapsePaste('one\ntwo'), false)
+  assert.equal(shouldCollapsePaste(ten, { chars: 1000, lines: 10 }), false)
+  assert.equal(shouldCollapsePaste(eleven, { chars: 1000, lines: 10 }), true)
+  assert.equal(shouldCollapsePaste('one\ntwo'), true)
+  assert.equal(shouldCollapsePaste('one\rtwo'), true)
+  assert.equal(shouldCollapsePaste('one\r\ntwo', { chars: 1000, lines: 2 }), false)
   // Custom thresholds apply.
   assert.equal(shouldCollapsePaste('one\ntwo', { chars: 1000, lines: 1 }), true)
   assert.equal(shouldCollapsePaste('x'.repeat(2000), { chars: 2000, lines: 10 }), false)
   assert.equal(DEFAULT_PASTE_THRESHOLDS.chars, 1000)
-  assert.equal(DEFAULT_PASTE_THRESHOLDS.lines, 10)
+  assert.equal(DEFAULT_PASTE_THRESHOLDS.lines, 1)
+  assert.equal(pasteLinesMeta('a\r\nb\rc'), '3 lines')
 })
 
 test('metadata labels: line counts and image dimensions', () => {
@@ -67,7 +70,7 @@ test('expansion resolves references and carries payloads once each', () => {
   const expansion = expandPasteSubmission('look [paste #1 · 1 line] and [image #2 · 2×2] end', store)
   assert.equal(
     expansion.text,
-    'look [paste #1 — attachment 1] and [image #2 — attachment 2] end',
+    'look [paste #1 · 1 line] and [image #2 · 2×2] end',
   )
   assert.deepEqual(expansion.parts.map(part => [part.id, part.payload.kind]), [[1, 'text'], [2, 'image']])
   // Repeated references resolve to one payload entry.
@@ -80,7 +83,7 @@ test('expansion tolerates padding spaces inside display markers', () => {
   store.add({ kind: 'text', text: 'body' })
   const expansion = expandPasteSubmission('[paste #1 · 1 line  ] end', store)
   assert.equal(expansion.parts.length, 1)
-  assert.match(expansion.text, /attachment 1/)
+  assert.equal(expansion.text, '[paste #1 · 1 line  ] end')
 })
 
 test('expansion degrades missing payloads to a visible note', () => {
@@ -98,8 +101,22 @@ test('paste context carries complete text payloads verbatim', () => {
   const expansion = expandPasteSubmission('[paste #1 · 4 lines][image #2 · 1 KB]', store)
   const context = pasteAttachmentContext(expansion.parts)
   assert.ok(context.includes(body), 'the pasted body survives verbatim')
-  assert.ok(context.startsWith('<attachment id="1" type="paste">'))
+  assert.ok(context.startsWith('<attachment id="1" type="paste" size="4 lines">'))
   assert.ok(!context.includes('AAAA'), 'image bytes never ride the text context')
+})
+
+test('client attachment URIs preserve file and code payloads safely', () => {
+  const source = 'line one\r\n\tline two\n'
+  assert.deepEqual(
+    decodeAttachmentUri(`data:application/x-dsh-code;name=main.ts;base64,${Buffer.from(source).toString('base64')}`),
+    { kind: 'code', name: 'main.ts', text: source },
+  )
+  assert.deepEqual(
+    decodeAttachmentUri(`data:application/x-dsh-file;name=report.csv;base64,${Buffer.from([0, 255, 1]).toString('base64')}`),
+    { kind: 'file', name: 'report.csv', data: Buffer.from([0, 255, 1]).toString('base64') },
+  )
+  assert.equal(decodeAttachmentUri(`data:application/x-dsh-code;name=../secret.ts;base64,${Buffer.from(source).toString('base64')}`), undefined)
+  assert.equal(decodeAttachmentUri('data:image/png;base64,not-base64'), undefined)
 })
 
 test('clipboard locality refuses SSH sessions', () => {

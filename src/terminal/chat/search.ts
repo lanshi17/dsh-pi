@@ -6,7 +6,7 @@
  */
 
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { contentText } from '../components/content.ts'
+import { contentText, transcriptUserText } from '../components/content.ts'
 import { displayInlineText } from '../components/text.ts'
 
 /** Longest searchable text taken from one event. */
@@ -51,7 +51,7 @@ function eventSearchText(event: SessionEvent): { role: TranscriptMatch['role']; 
     case 'user/message': {
       // Non-user sources are plugin/goal context, not human prompts.
       if (event.data.source.kind !== 'user') return undefined
-      return { role: 'you', text: contentText(event.data.content) }
+      return { role: 'you', text: transcriptUserText(event.data.content) }
     }
     case 'assistant/message':
       return { role: 'assistant', text: contentText(event.data.message.content) }

@@ -57,6 +57,7 @@ Usage:
   dsh-pi --cwd <directory>        start in a different workspace
   dsh-pi omp [app arguments]      deprecated: use the upstream OMP frontend (removal pending)
   dsh-pi legacy                   deprecated alias of plain dsh-pi
+  dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
   dsh-pi doctor                   diagnose the installation
@@ -770,6 +771,11 @@ switch (command) {
 }
 
 try {
+  if (command === 'attach') {
+    const { copyAttachment } = await import('./attach.mjs')
+    await copyAttachment(args.slice(1))
+    process.exit(0)
+  }
   if (command === 'update-dsh') {
     if (args.length !== 1) throw new Error('usage: dsh-pi update-dsh')
     const { version } = updateDsh()

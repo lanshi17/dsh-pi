@@ -6,7 +6,7 @@
  */
 
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { contentText } from '../components/content.ts'
+import { contentText, transcriptUserText } from '../components/content.ts'
 
 /** Preview rows the picker has room to show. */
 export const MAX_PREVIEW_LINES = 5
@@ -46,7 +46,7 @@ export function summarizeSessionPreview(
     if (event.type === 'user/message') {
       if (event.data.source.kind !== 'user') continue
       label = 'You'
-      text = contentText(event.data.content)
+      text = transcriptUserText(event.data.content)
     } else if (event.type === 'assistant/message') {
       label = 'Assistant'
       text = contentText(event.data.message.content)

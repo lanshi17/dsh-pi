@@ -34,12 +34,12 @@ function failedTurn(turn = 1, reason: Record<string, unknown> = { kind: 'error',
 }
 
 test('an errored turn yields its opening prompt', () => {
-  assert.deepEqual(retryablePrompt(failedTurn(3)), { kind: 'ready', prompt: 'Fix the footer', turn: 3 })
+  assert.deepEqual(retryablePrompt(failedTurn(3)), { kind: 'ready', content: [{ type: 'text', text: 'Fix the footer' }], turn: 3 })
 })
 
 test('an interrupted turn yields its opening prompt', () => {
   const events = failedTurn(2, { kind: 'interrupted' })
-  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'Fix the footer', turn: 2 })
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', content: [{ type: 'text', text: 'Fix the footer' }], turn: 2 })
 })
 
 test('runtime context before the prompt does not become the retry text', () => {
@@ -50,7 +50,7 @@ test('runtime context before the prompt does not become the retry text', () => {
     user('Real prompt', 4),
     turnEnd(5, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
   ]
-  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'Real prompt', turn: 1 })
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', content: [{ type: 'text', text: 'Real prompt' }], turn: 1 })
 })
 
 test('the first user message after turn/start wins over steering', () => {
@@ -60,7 +60,7 @@ test('the first user message after turn/start wins over steering', () => {
     user('steering later', 3),
     turnEnd(4, 1, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
   ]
-  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'opening prompt', turn: 1 })
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', content: [{ type: 'text', text: 'opening prompt' }], turn: 1 })
 })
 
 test('completed, cancelled, blocked and token-limited turns are refused', () => {
@@ -105,5 +105,5 @@ test('only the last failed turn is retried', () => {
     user('second prompt', 5),
     turnEnd(6, 2, { kind: 'error', error: { message: 'boom', code: 'UNKNOWN' } }),
   ]
-  assert.deepEqual(retryablePrompt(events), { kind: 'ready', prompt: 'second prompt', turn: 2 })
+  assert.deepEqual(retryablePrompt(events), { kind: 'ready', content: [{ type: 'text', text: 'second prompt' }], turn: 2 })
 })

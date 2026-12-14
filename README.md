@@ -191,6 +191,32 @@ The front door is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
+### Pasting attachments over SSH
+
+The `tui` settings `pasteLines` (1) and `pasteChars` (1000) set the maximum
+inline paste size. Longer pastes appear as numbered references. Backspace
+removes one reference. The agent receives the full text and, on a vision
+route, the images. The session keeps the attachments when you resume.
+
+Terminals with [OSC 5522 paste events](https://sw.kovidgoyal.net/kitty/clipboard/)
+can send clipboard images directly through SSH. `Ctrl+V` explicitly requests
+an image and may trigger a terminal permission prompt. If your terminal or
+multiplexer lacks support, run one of these commands **on the client** with
+dsh-pi installed, then paste normally in the remote prompt.
+
+```sh
+dsh-pi attach                   # clipboard screenshot
+dsh-pi attach screenshot.png    # PNG, JPEG, GIF or WebP
+dsh-pi attach report.csv        # saved file available to the agent
+dsh-pi attach --code main.ts    # complete UTF-8 source in model context
+```
+
+`attach` replaces the local clipboard with encoded text. It needs a clipboard
+writer such as `wl-copy`, `xclip` or `pbcopy`. For screenshots it also needs
+`wl-paste`, `xclip` or `pngpaste`. Use `--stdout` to pipe to your own writer.
+The helper and SSH image transfers accept up to 8 MiB per attachment. The host
+can impose lower limits. A pasted path alone refers to the remote filesystem.
+
 ## In-tree terminal commands
 
 To configure an authenticated gateway, open `/provider add`, choose a preset, then press `Ctrl+K` to enter the masked API key. You can leave Model blank; saving discovers an initial model. Run `/model` to fetch new model IDs using the saved credential and choose one. If discovery fails, saved models remain available. The profile stores only the credential reference.
@@ -479,6 +505,8 @@ test/                  node:test suites (test/pty.test.ts and test/app-boot.test
 ```
 
 ## 中文速览
+
+SSH 下可直接粘贴多行文本，支持 OSC 5522 粘贴事件的终端也可直接粘贴截图。其他终端可在本机运行 `dsh-pi attach`（剪贴板截图）、`dsh-pi attach 文件路径` 或 `dsh-pi attach --code main.ts`，再用终端粘贴快捷键粘贴到远端。命令会覆盖本机剪贴板，单个附件上限为 8 MiB。`tui` 配置中的 `pasteLines` 和 `pasteChars` 默认分别为 1 和 1000，超过任一值就折叠。
 
 `dsh-pi` 只在交互终端使用原版 OMP。模型、工具、权限和会话由 DSH 管理。
 `dsh-pi -p '问题'`、管道输入和 `dsh-pi --mode json '问题'` 均直接使用原生 DSH

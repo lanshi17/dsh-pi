@@ -50,7 +50,7 @@ import {
   isTerminalReport,
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
-import { expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
+import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
@@ -94,7 +94,7 @@ import type {
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
 import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
-import { contentText, parseArguments } from './components/content.ts'
+import { contentText, parseArguments, transcriptUserText } from './components/content.ts'
 import {
   cacheHitRate,
   formatTokens,
@@ -457,28 +457,6 @@ export interface TuiController {
 }
 
 /**
- * Transcript form of a user message: attachment reference lines rewritten
- * back to their compact placeholders, and the verbatim pasted-text context
- * block dropped — the transcript shows what the user saw, never the expanded
- * payload. The full content stays in the durable log for the agent.
- * @param content - durable user content blocks.
- */
-function transcriptUserText(content: readonly ContentBlock[]): string {
-  const parts: string[] = []
-  for (const block of content) {
-    if (block.type !== 'text') continue
-    // The pasted-text context block is machine carriage, not user prose: a
-    // block that opens with the attachment tag is payload end to end.
-    if (/^<attachment id="\d+" type="(?:paste|image)">/u.test(block.text.trimStart())) continue
-    parts.push(block.text)
-  }
-  return parts
-    .join('\n\n')
-    .replace(/\[(paste|image) #(\d+) — attachment \d+\]/gu, (whole, kind: string, visibleId: string) => `[${kind} #${visibleId}]`)
-    .replace(/\[(paste|image) #(\d+) — attachment missing\]/gu, (whole, kind: string, visibleId: string) => `[${kind} #${visibleId} — missing]`)
-}
-
-/**
  * Read the checked-out branch after the first frame.
  *
  * `/` handlers and the prompt line only need a name, and the mount path must
@@ -575,7 +553,21 @@ export function createTuiChat(
   })
   editor.hintPrefix = initialInputPrompt
   editor.pasteThresholds = { chars: resolved.pasteChars, lines: resolved.pasteLines }
-  editor.clipboardImageProbe = () => readClipboardImage()
+  const terminal = runtime.terminal
+  if (terminal instanceof ScrollbackSafeTerminal && !clipboardIsLocal()) {
+    editor.requestRemoteImage = () => terminal.readRemoteImage()
+    terminal.onRemotePaste = payload => {
+      if (!editor.focused || disposed) return false
+      editor.enterInsertModeAfterPaste()
+      if (payload.kind === 'text') editor.pasteText(payload.text)
+      else editor.attachPayload(payload)
+      requestRender()
+      return true
+    }
+    terminal.onRemoteFailure = () => {
+      if (!disposed) appendNotice(messages().notices.remotePasteFailed, 'warning')
+    }
+  } else editor.clipboardImageProbe = () => readClipboardImage()
   const todo = new TodoComponent(palette)
   const planModeStrip = new PlanModeComponent(palette)
   let planActive = false
@@ -2705,7 +2697,7 @@ export function createTuiChat(
     }
     const lookup = retryablePrompt(agent.session.snapshotEvents())
     if (lookup.kind === 'refused') return { kind: 'error', text: lookup.reason }
-    deliver(lookup.prompt)
+    dispatchMessage([...lookup.content])
     appendNotice(`Re-queued the prompt from turn ${String(lookup.turn)}.`)
     return { kind: 'success' }
   }
@@ -5493,8 +5485,13 @@ export function createTuiChat(
     scrollTranscriptTo('bottom')
     const restoreSubmittedInput = (): void => {
       if (editor.getText() !== '') return
-      editor.setText(value)
       editor.restoreSubmissionAttachments()
+      editor.setText(value)
+    }
+    if ((text.startsWith('/') || text.startsWith('!')) && editor.pasteStore.ids.length) {
+      restoreSubmittedInput()
+      appendNotice(messages().notices.attachmentCommand, 'warning')
+      return
     }
     // `/skill:<name>` carries a colon, which the command registry's name
     // grammar rejects, so it is intercepted before generic command routing.
@@ -5548,29 +5545,38 @@ export function createTuiChat(
     // stock submit path clears the editor before this callback runs. The
     // display rewrite maps those markers onto their kind labels before
     // expansion, so references in the log read the way the user saw them.
-    const expansion = expandPasteSubmission(editor.displayRewrite(value).trim(), editor.pasteStore)
+    const displayPrompt = editor.displayRewrite(value).trim()
+    const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore)
     const hasAttachments = expansion.parts.length > 0
+    const beginHandoff = (): void => {
+      editor.disableSubmit = true
+      editor.parkDraft()
+    }
 
     /**
      * Build the submission's content blocks: the expanded user text first,
      * then one image block per referenced clipboard image in order, with the
      * pasted-text payloads carried as an attachment context block spliced in
-     * after the text. The agent reads `[image #N — attachment N]` inline and
+     * after the text. The agent reads numbered references inline and
      * resolves it against these blocks; nothing is ever truncated.
      */
     const buildSubmissionContent = async (): Promise<{ content: ContentBlock[]; context: string } | { error: string }> => {
       const content: ContentBlock[] = []
-      if (expansion.text !== '') content.push({ type: 'text', text: expansion.text })
+      if (parsed.text !== '') content.push({ type: 'text', text: parsed.text })
       const imagePayloads = expansion.parts.flatMap(part => part.payload.kind === 'image' ? [part.payload] : [])
-      if (imagePayloads.length > 0) {
+      if (imagePayloads.length || expansion.parts.some(part => part.payload.kind === 'file')) {
         const store = ctx.get('attachments')
         if (store === undefined) return { error: messages().notices.pasteNoStore }
         try {
-          const refs = await store.saveImages(imagePayloads.map(payload => ({
+          const refs = imagePayloads.length === 0 ? [] : await store.saveImages(imagePayloads.map(payload => ({
             data: Buffer.from(payload.data, 'base64'),
             mediaType: payload.mediaType as ImageMediaType,
           })))
-          for (const ref of refs) content.push({ type: 'image', attachment: ref })
+          let image = 0
+          for (const { payload } of expansion.parts) {
+            if (payload.kind === 'image') content.push({ type: 'image', attachment: refs[image++]! })
+            if (payload.kind === 'file') content.push({ type: 'file', attachment: await store.admitEncodedFile(payload) })
+          }
         } catch (error: unknown) {
           return { error: messages().notices.pasteImageSave(errorChain(error)) }
         }
@@ -5599,13 +5605,12 @@ export function createTuiChat(
 
     /** Clear the editor and retire only the handed-off attachments once the message is gone. */
     const settleSubmittedEditor = (): void => {
-      editor.addToHistory(text)
-      if (editor.getText() === value || editor.getText() === '') editor.setText('')
-      editor.settleSubmissionAttachments(expansion.parts.map(part => part.id))
+      editor.addToHistory(displayPrompt)
+      editor.settleSubmissionAttachments()
     }
 
-    promptHistory = rememberPrompt(promptHistory, text)
-    void appendPromptHistory(promptHistoryFile, text)
+    promptHistory = rememberPrompt(promptHistory, displayPrompt)
+    void appendPromptHistory(promptHistoryFile, displayPrompt)
     let parsed: ReturnType<typeof parseSessionReferenceText>
     try {
       parsed = parseSessionReferenceText(expansion.text)
@@ -5620,7 +5625,7 @@ export function createTuiChat(
         dispatchMessage([{ type: 'text', text: parsed.text }])
         return
       }
-      editor.disableSubmit = true
+      beginHandoff()
       void buildSubmissionContent().then((built) => {
         if (disposed) return
         if ('error' in built) {
@@ -5652,7 +5657,7 @@ export function createTuiChat(
     }
     const controller = new AbortController()
     referenceControllers.add(controller)
-    editor.disableSubmit = true
+    beginHandoff()
     void (async () => {
       let base: { content: ContentBlock[]; context: string } | undefined
       if (hasAttachments) {
@@ -6014,6 +6019,10 @@ export function createTuiChat(
     skillAbort.abort()
     fileSearch.dispose()
     removeInputListener()
+    if (terminal instanceof ScrollbackSafeTerminal) {
+      terminal.onRemotePaste = undefined
+      terminal.onRemoteFailure = undefined
+    }
     // The edge-scroll interval must not outlive the channel: its tick scrolls
     // and repaints a UI whose terminal is already restored.
     selection.clear()

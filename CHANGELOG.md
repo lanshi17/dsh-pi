@@ -18,6 +18,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- SSH clipboard attachments use the Kitty OSC 5522 paste-event protocol when the client terminal supports it. Remote image and text payloads stay collapsed in the editor, retain stable per-message references, travel through native model image/text paths, and survive session resume. `dsh-pi attach [--code] [file]` provides a bracketed-paste fallback for terminals without OSC 5522; `pasteLines` defaults to `1`, so every multi-line paste collapses.
+
 - In-app drag selection with copy-on-select. Mouse reporting moves from wheel-only
   (DEC 1000) to button-drag tracking (DEC 1002, still never hover motion), which
   swallows the terminal's native selection, so the app owns one the way omp does:

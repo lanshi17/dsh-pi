@@ -19,12 +19,15 @@
 import { readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
-import type { EditorTheme, TUI } from '@earendil-works/pi-tui'
+import { Key, matchesKey, type EditorTheme, type TUI } from '@earendil-works/pi-tui'
 import {
   DEFAULT_PASTE_THRESHOLDS,
   PasteAttachmentStore,
   imagePasteMeta,
-  pasteLinesMeta,
+  decodeAttachmentUri,
+  MAX_PASTED_IMAGE_BYTES,
+  pasteLineCount,
+  rasterPayload,
   pastedImagePath,
   shouldCollapsePaste,
   type PastePayload,
@@ -65,9 +68,6 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   '.gif': 'image/gif',
 }
 
-/** Largest pasted image file the editor reads inline, mirroring the transcript's local-image budget. */
-export const MAX_PASTED_IMAGE_BYTES = 8 * 1024 * 1024
-
 /**
  * Read one pasted image file as an attachment payload.
  * @param path - path as pasted; `~` and workspace-relative input tolerated.
@@ -95,7 +95,7 @@ export function readPastedImageFile(path: string, cwd: string): PastedImageResul
     return { kind: 'error', reason: 'missing' }
   }
   if (bytes.length === 0 || bytes.length > MAX_PASTED_IMAGE_BYTES) return { kind: 'error', reason: 'unreadable' }
-  return { kind: 'image', data: bytes.toString('base64'), mediaType }
+  return rasterPayload(bytes.toString('base64'), mediaType) ?? { kind: 'error', reason: 'unreadable' }
 }
 
 /** Probe clipboard image bytes; injectable so tests never touch a real clipboard. */
@@ -129,40 +129,19 @@ function markerSpans(line: string): { from: number; to: number; id: number }[] {
  * numbering is stable, so the label never lies.
  */
 function markerPair(id: number, payload: PastePayload): { buffer: string; display: string } {
-  const kind = payload.kind === 'image' ? 'image' : 'paste'
-  const bytes = payload.kind === 'image' ? Math.ceil(payload.data.length * 3 / 4) : payload.text.length
+  const kind = payload.kind === 'text' ? 'paste' : payload.kind
+  const lines = 'text' in payload ? pasteLineCount(payload.text) : 0
+  if (payload.kind === 'text' && lines > 1) {
+    return { buffer: `[paste #${id} +0${lines} lines]`, display: `[paste #${id} · ${lines} lines]` }
+  }
   const meta = payload.kind === 'image'
-    ? imagePasteMeta(payload.width, payload.height, bytes)
-    : payload.kind === 'text' && payload.text.split('\n').length > 1
-      ? pasteLinesMeta(payload.text)
-      : `${payload.text.length} chars`
-  // `+N lines` vs ` · N lines`: the display suffix is one column wider
-  // (`·` plus its surrounding spaces against `+` and one space), so the
-  // line count is zero-padded until the stock suffix catches up. Trailing
-  // display padding would sit inside the marker before `]`, which reads as
-  // a typo — leading zeros are the honest width filler.
-  if (payload.kind === 'text' && payload.text.split('\n').length > 1) {
-    const lines = `${payload.text.split('\n').length}`
-    const display = `[paste #${id} · ${lines} lines]`
-    const padded = lines.padStart(lines.length + 1, '0')
-    return { buffer: `[paste #${id} +${padded} lines]`, display }
-  }
+    ? imagePasteMeta(payload.width, payload.height, Buffer.byteLength(payload.data, 'base64'))
+    : payload.kind === 'file' ? `${Buffer.byteLength(payload.data, 'base64')} bytes`
+      : lines > 1 ? `${lines} lines` : `${payload.text.length} chars`
   const display = `[${kind} #${id} · ${meta}]`
-  const plain = `${bytes}`
-  // Display suffix ` · meta` spans meta + 3 columns (the leading space is
-  // shared); stock ` N chars` spans digits + 7. Padding digits with leading
-  // zeros makes both the same width; if the plain digits already exceed
-  // the meta budget, the display pads with trailing spaces instead.
-  const digits = Math.max(plain.length, meta.length - 4)
-  const buffer = `[paste #${id} ${plain.padStart(digits, '0')} chars]`
-  if (buffer.length === display.length) return { buffer, display }
-  if (buffer.length < display.length) {
-    return { buffer: `[paste #${id} ${plain.padStart(digits + (display.length - buffer.length), '0')} chars]`, display }
-  }
-  // Buffer came out wider: pad the display inside the brackets, before the
-  // closing bracket, so the visible shape stays `[kind #N · meta]`.
-  const gap = buffer.length - display.length
-  return { buffer, display: `${display.slice(0, -1)}${' '.repeat(gap)}]` }
+  // Only the rendered row needs padding when the shortest stock suffix is wider.
+  const digits = Math.max(1, display.length - `[paste #${id}  chars]`.length)
+  return { buffer: `[paste #${id} ${'0'.repeat(digits)} chars]`, display }
 }
 
 /** The stock editor's private seams this class depends on, typed once. */
@@ -198,6 +177,8 @@ export class AttachmentEditor extends HintEditor {
    * `undefined` disables probing: the key inserts nothing.
    */
   clipboardImageProbe: ClipboardImageProbe | undefined
+  /** Remote reads are completed by the terminal's ordered input stream. */
+  requestRemoteImage?: () => void
   /** Paste conversion reports, for status notices. */
   onPasteNotice?: (notice: PasteNotice) => void
   /** Workspace path pasted image paths resolve against; wired by the channel. */
@@ -214,7 +195,7 @@ export class AttachmentEditor extends HintEditor {
   /** Payloads parked while history browsing borrows the buffer; keyed by the ids the draft referenced. */
   private historyPayloads: [number, PastePayload][] | undefined
   /** Payloads of the submission currently being handed off, parked until the channel settles or restores the draft. */
-  private submissionPayloads: [number, PastePayload][] | undefined
+  private submissionPayloads: { entries: [number, PastePayload][]; nextId: number } | undefined
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
     super(tui, theme, options)
@@ -329,7 +310,7 @@ export class AttachmentEditor extends HintEditor {
       // Park, not drop: the submission may still fail and restore the draft,
       // and the user may type a fresh draft while images upload. `settle` and
       // `restore` below own the two ends of that transaction.
-      this.submissionPayloads = this.pasteStore.snapshotPayloads()
+      this.submissionPayloads ??= { entries: this.pasteStore.snapshotPayloads(), nextId: this.pasteStore.nextId }
     }
     this.submittedAt = undefined
     if (!skipDrop) {
@@ -349,16 +330,26 @@ export class AttachmentEditor extends HintEditor {
    * Paste clipboard text the way the user expects: short single-line text
    * lands inline, anything past the configured thresholds collapses into a
    * numbered attachment, and an image-shaped path attaches the file itself.
-   * @param text - pasted text after bracketed-paste framing is stripped.
+   * @param rawText - pasted text after bracketed-paste framing is stripped.
    */
   pasteText(rawText: string): void {
-    // Pasted bytes are data, never keyboard input: the stock paste path strips
-    // control characters before inserting, and this replacement must keep that
-    // invariant. Otherwise a short paste containing CSI/OSC would be written
-    // back to the terminal on the next render — including OSC 52 clipboard
-    // writes — without the user submitting anything. Newlines survive because
-    // they are text structure; every other C0/C1 control byte is dropped.
-    const text = [...rawText].filter(char => char === '\n' || char.charCodeAt(0) >= 32).join('')
+    const uri = rawText.trim()
+    if (/^data:(?:image\/[^,\s]+;base64,|application\/x-dsh-(?:file|code);)/iu.test(uri)) {
+      const payload = decodeAttachmentUri(uri)
+      if (!payload) {
+        this.onPasteNotice?.({ kind: 'image-error', detail: 'invalid attachment or over 8 MiB' })
+        return
+      }
+      this.attachPayload(payload)
+      return
+    }
+    // Preserve every byte of collapsed text. Only inline text is terminal input.
+    if (shouldCollapsePaste(rawText, this.pasteThresholds)) {
+      const id = this.attachPayload({ kind: 'text', text: rawText })
+      this.onPasteNotice?.({ kind: 'paste-collapsed', detail: `#${id}` })
+      return
+    }
+    const text = rawText.replace(/\r\n?/gu, '\n').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/gu, '')
     const imagePath = pastedImagePath(text)
     if (imagePath !== undefined) {
       const loaded = readPastedImageFile(imagePath, this.workspaceCwd)
@@ -372,11 +363,6 @@ export class AttachmentEditor extends HintEditor {
       }
       // A missing path still lands as text: the user sees what they pasted
       // and can correct it, which beats silently swallowing the paste.
-    }
-    if (shouldCollapsePaste(text, this.pasteThresholds)) {
-      const id = this.attachPayload({ kind: 'text', text })
-      this.onPasteNotice?.({ kind: 'paste-collapsed', detail: `#${id}` })
-      return
     }
     super.insertTextAtCursor(text)
   }
@@ -418,7 +404,7 @@ export class AttachmentEditor extends HintEditor {
   override handleInput(data: string): void {
     // Keys typed while a clipboard image probe is in flight wait for it, so
     // an Enter pressed right after Ctrl+V submits with the image attached.
-    if (this.pendingProbes > 0 && !data.includes('\u001B[200~')) {
+    if (this.pendingProbes > 0) {
       this.heldInput.push(data)
       return
     }
@@ -429,17 +415,18 @@ export class AttachmentEditor extends HintEditor {
       this.capturePaste(data)
       return
     }
-    if (data === '\x16') {
+    if (data === '\x16' || matchesKey(data, Key.ctrl('v'))) {
       // Ctrl+V: paste the clipboard image when one is present. Text travels
       // through the terminal's own paste (bracketed) instead, so the key is
       // a pure image probe.
-      void this.pasteClipboardImage()
+      if (this.requestRemoteImage) this.requestRemoteImage()
+      else void this.pasteClipboardImage()
       return
     }
     // The submit key is tracked before the fact: the stock submit clears
     // text, mirrors and counter inside this call, so afterwards nothing
     // distinguishes a handoff from a deletion — except this flag.
-    if (data === '\r') this.submittedAt = data
+    if (!this.disableSubmit && matchesKey(data, Key.enter)) this.submittedAt = data
     super.handleInput(data)
     // Stock editing may have renumbered or dropped paste ids; every path —
     // direct keys, vim replays, kill-ring edits — converges on this sweep.
@@ -460,7 +447,7 @@ export class AttachmentEditor extends HintEditor {
         const start = rest.indexOf('\u001B[200~')
         if (start < 0) break
         const before = rest.slice(0, start)
-        if (before !== '') this.replayKey(before)
+        if (before !== '') this.handleInput(before)
         // A bracketed paste always lands in insert mode, whatever the vim
         // mode was — the contract the vim layer applies to pastes it sees
         // itself. Capture bypasses that layer, so the transition is applied
@@ -471,26 +458,19 @@ export class AttachmentEditor extends HintEditor {
         rest = rest.slice(start + '\u001B[200~'.length)
         continue
       }
-      const end = rest.indexOf('\u001B[201~')
-      if (end < 0) {
-        this.pasteCapture += rest
-        return
-      }
-      this.pasteCapture += rest.slice(0, end)
-      const pasted = this.pasteCapture
+      const from = Math.max(0, this.pasteCapture.length - 5)
+      this.pasteCapture += rest
+      const end = this.pasteCapture.indexOf('\u001B[201~', from)
+      if (end < 0) return
+      const pasted = this.pasteCapture.slice(0, end)
+      rest = this.pasteCapture.slice(end + '\u001B[201~'.length)
       this.pasteCapture = undefined
-      rest = rest.slice(end + '\u001B[201~'.length)
-      const normalized = pasted.replace(/\r\n?/gu, '\n')
-      if (normalized !== '') this.pasteText(normalized)
+      if (pasted !== '') this.pasteText(pasted)
+      else if (this.requestRemoteImage) this.requestRemoteImage()
       else void this.pasteClipboardImage()
-      if (rest === '') return
+      if (rest !== '') this.handleInput(rest)
+      return
     }
-    if (rest !== '') this.replayKey(rest)
-  }
-
-  /** Forward non-paste input to the vim-aware layer below this class. */
-  private replayKey(data: string): void {
-    super.handleInput(data)
   }
 
   /**
@@ -505,12 +485,12 @@ export class AttachmentEditor extends HintEditor {
    * The suffixes are constructed to make that true: `+N lines` ↔ `· N lines`
    * and `N chars` ↔ `· WxH`-style labels padded or truncated to fit.
    */
-  displayRewrite(text: string): string {
+  displayRewrite(text: string, pad = false): string {
     return text.replace(
       /\[paste #(\d+)(( \+\d+ lines)|( \d+ chars))?\]/gu,
       (whole, idText: string, suffix: string | undefined) => {
         const frozen = this.displayForms.get(Number(idText))
-        if (frozen !== undefined) return frozen
+        if (frozen !== undefined) return pad ? frozen.padEnd(whole.length) : frozen
         // An orphaned marker — history recall after the payload is gone, or
         // a stale undo — still reads in display form. The stock suffix
         // carries the metadata (`+N lines`/`N chars`), so the rewrite is the
@@ -534,7 +514,7 @@ export class AttachmentEditor extends HintEditor {
     // Rewrite each stock-form marker with its display label: kind and
     // metadata come from the payload store, so the user reads
     // `[image #2 · 1920×1080]` while the editing grammar stays stock.
-    return rendered.map(line => this.displayRewrite(line))
+    return rendered.map(line => this.displayRewrite(line, true))
   }
 
   /**
@@ -556,12 +536,22 @@ export class AttachmentEditor extends HintEditor {
     this.reconcilePasteIds()
   }
 
+  /** Start the next message's numbering immediately, even during a slow upload. */
+  parkDraft(): void {
+    const entries = this.pasteStore.snapshotPayloads()
+    const nextId = this.pasteStore.nextId
+    this.resetAttachments()
+    this.submittedAt = undefined
+    this.submissionPayloads = { entries, nextId }
+  }
+
   /** Restore the parked submission payloads when a failed handoff restores its draft. */
   restoreSubmissionAttachments(): void {
     if (this.submissionPayloads === undefined) return
-    const entries = this.submissionPayloads
+    const { entries, nextId } = this.submissionPayloads
     this.submissionPayloads = undefined
-    this.pasteStore.restorePayloads(entries)
+    this.pasteStore.restorePayloads(entries, nextId)
+    for (const [id, payload] of entries) this.displayForms.set(id, markerPair(id, payload).display)
   }
 
   /** Clear attachment numbering once a message has been handed to the agent. */
@@ -575,29 +565,11 @@ export class AttachmentEditor extends HintEditor {
     stock.pasteCounter = 0
   }
 
-  /**
-   * Settle a handed-off submission without erasing a draft the user started
-   * while images or references were being prepared. When the editor is empty —
-   * the common path, since the stock submit already cleared it — this is the
-   * ordinary reset. When new text arrived meanwhile, only the submitted ids are
-   * retired: the fresh draft keeps its markers, payloads and numbering.
-   * @param submittedIds - attachment ids the handed-off message referenced.
-   */
-  settleSubmissionAttachments(submittedIds: readonly number[]): void {
-    if (this.getText() === '') {
-      this.resetAttachments()
-      return
-    }
-    const submitted = new Set(submittedIds)
+  /** The fresh draft is independent of the submission that just completed. */
+  settleSubmissionAttachments(): void {
+    this.submittedAt = undefined
     this.submissionPayloads = undefined
-    const referenced = new Set(this.referencedPasteIds())
-    const stock = this.stock()
-    for (const id of submitted) {
-      if (referenced.has(id)) continue
-      this.pasteStore.remove(id)
-      stock.pastes.delete(id)
-    }
-    this.reconcilePasteIds()
+    if (this.getText() === '') this.resetAttachments()
   }
 
   /** Attachment ids the buffer still references, in first-appearance order. */

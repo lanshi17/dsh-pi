@@ -6,6 +6,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { DEFAULT_PASTE_THRESHOLDS } from './chat/paste-attachments.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
 import {
   DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,
@@ -133,8 +134,8 @@ const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const mouseWheelSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
-const pasteCharsSchema = z.number().step(1).min(1).default(1000)
-const pasteLinesSchema = z.number().step(1).min(1).default(10)
+const pasteCharsSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.chars)
+const pasteLinesSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.lines)
 const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
@@ -305,8 +306,8 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     mouseWheel: config?.mouseWheel ?? true,
     background: config?.background ?? false,
-    pasteChars: config?.pasteChars ?? 1000,
-    pasteLines: config?.pasteLines ?? 10,
+    pasteChars: config?.pasteChars ?? DEFAULT_PASTE_THRESHOLDS.chars,
+    pasteLines: config?.pasteLines ?? DEFAULT_PASTE_THRESHOLDS.lines,
     theme: {
       color: config?.theme?.color ?? true,
       palette: config?.theme?.palette ?? 'violet',

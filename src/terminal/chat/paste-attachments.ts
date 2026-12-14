@@ -17,6 +17,8 @@ import { getImageDimensions } from '@earendil-works/pi-tui'
 /** One attachment payload behind an editor marker. */
 export type PastePayload =
   | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'code'; readonly text: string; readonly name: string }
+  | { readonly kind: 'file'; readonly data: string; readonly name: string }
   | { readonly kind: 'image'; readonly data: string; readonly mediaType: string; readonly width?: number; readonly height?: number }
 
 /**
@@ -28,22 +30,32 @@ export type PastePayload =
 export interface PasteThresholds {
   /** Maximum single-line length that still inserts inline (default 1000). */
   readonly chars: number
-  /** Maximum line count that still inserts inline (default 10). */
+  /** Maximum line count that still inserts inline (default 1). */
   readonly lines: number
 }
 
-/** Default conversion thresholds, matching the historical pi-tui editor behavior. */
-export const DEFAULT_PASTE_THRESHOLDS: PasteThresholds = { chars: 1000, lines: 10 }
+/** Ordinary single-line pastes remain inline. */
+export const DEFAULT_PASTE_THRESHOLDS: PasteThresholds = { chars: 1000, lines: 1 }
+
+/** Count terminal CR, LF and CRLF without allocating a string for every line. */
+export function pasteLineCount(text: string, stopAfter = Infinity): number {
+  let count = 1
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\r' && text[i + 1] === '\n') i++
+    if ((text[i] === '\n' || text[i] === '\r') && ++count > stopAfter) break
+  }
+  return count
+}
 
 /** Whether pasted text collapses into an attachment instead of inserting inline. */
 export function shouldCollapsePaste(text: string, thresholds: PasteThresholds = DEFAULT_PASTE_THRESHOLDS): boolean {
   if (text.length > thresholds.chars) return true
-  return text.split('\n').length > thresholds.lines
+  return pasteLineCount(text, thresholds.lines) > thresholds.lines
 }
 
 /** Line-count metadata for a collapsed text paste: `128 lines`, or `1 line`. */
 export function pasteLinesMeta(text: string): string {
-  const lines = text.split('\n').length
+  const lines = pasteLineCount(text)
   return `${lines} ${lines === 1 ? 'line' : 'lines'}`
 }
 
@@ -103,7 +115,8 @@ export class PasteAttachmentStore {
   }
 
   /** Restore one payload snapshot, replacing the live set. */
-  restorePayloads(entries: readonly [number, PastePayload][]): void {
+  restorePayloads(entries: readonly [number, PastePayload][], nextId = this.nextId): void {
+    this.counter = nextId - 1
     this.payloads.clear()
     for (const [id, payload] of entries) this.payloads.set(id, payload)
   }
@@ -118,8 +131,8 @@ export interface ExpandedPastePart {
 
 /**
  * Expand the markers surviving in submitted text against the payload store.
- * Markers are replaced by machine-readable reference lines, and each
- * referenced payload is returned once, in first-appearance order, so the
+ * Keep display metadata in the durable prompt. Each referenced payload
+ * is returned once, in insertion order, so the
  * channel can attach the full content beside the user text. References whose
  * payload is gone — the attachment was removed while editing, or the marker
  * was mangled — degrade to a visible `missing` note instead of vanishing.
@@ -132,25 +145,22 @@ export function expandPasteSubmission(
 ): { text: string; parts: ExpandedPastePart[] } {
   const parts: ExpandedPastePart[] = []
   const seen = new Set<number>()
-  // Display markers may carry padding spaces before `]` — the editor pads
-  // narrow metadata to the buffer form's width — so the tail match strips
-  // trailing whitespace rather than requiring `]` directly after the meta.
   const expanded = text.replace(
-    /\[(paste|image) #(\d+) · [^\]\n]*?\s*\]/gu,
+    /\[(paste|image|file|code) #(\d+) · [^\]\r\n]*\]/gu,
     (whole, kind: string, visibleId: string) => {
       const id = Number(visibleId)
       const payload = store.get(id)
-      if (payload === undefined) {
+      if (!payload || kind !== (payload.kind === 'text' ? 'paste' : payload.kind)) {
         return `[${kind} #${visibleId} — attachment missing]`
       }
       if (!seen.has(id)) {
         seen.add(id)
         parts.push({ id, payload })
       }
-      return `[${kind} #${visibleId} — attachment ${id}]`
+      return whole
     },
   )
-  return { text: expanded, parts }
+  return { text: expanded, parts: parts.sort((a, b) => a.id - b.id) }
 }
 
 /**
@@ -161,13 +171,20 @@ export function expandPasteSubmission(
  */
 export function pasteAttachmentContext(parts: readonly ExpandedPastePart[]): string {
   const sections: string[] = []
+  let imageIndex = 0
+  let fileIndex = 0
   for (const part of parts) {
     if (part.payload.kind === 'text') {
-      sections.push(`<attachment id="${part.id}" type="paste">\n${part.payload.text}\n</attachment>`)
+      sections.push(`<attachment id="${part.id}" type="paste" size="${pasteLinesMeta(part.payload.text)}">\n${part.payload.text}\n</attachment>`)
+    } else if (part.payload.kind === 'file' || part.payload.kind === 'code') {
+      const { kind, name } = part.payload
+      const safeName = name.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      const body = part.payload.kind === 'code' ? part.payload.text : `File #${part.id} is saved file ${++fileIndex} in this message.`
+      sections.push(`<attachment id="${part.id}" type="${kind}" name="${safeName}">\n${body}\n</attachment>`)
     } else {
-      const bytes = Math.ceil(part.payload.data.length * 3 / 4)
+      const bytes = Buffer.byteLength(part.payload.data, 'base64')
       const meta = imagePasteMeta(part.payload.width, part.payload.height, bytes)
-      sections.push(`<attachment id="${part.id}" type="image" media="${part.payload.mediaType}" size="${meta}">Image attachment #${part.id} (${meta}); its pixels accompany this message as a vision input in message order.</attachment>`)
+      sections.push(`<attachment id="${part.id}" type="image" media="${part.payload.mediaType}" size="${meta}">Image #${part.id} is vision input ${++imageIndex} in this message.</attachment>`)
     }
   }
   return sections.join('\n\n')
@@ -175,6 +192,46 @@ export function pasteAttachmentContext(parts: readonly ExpandedPastePart[]): str
 
 /** Raster clipboard formats the host image pipeline accepts. */
 export const CLIPBOARD_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
+
+/** Maximum input size for one transferred raster. */
+export const MAX_PASTED_IMAGE_BYTES = 8 * 1024 * 1024
+
+/** Strict decoding keeps corrupt transfers out of the attachment store. */
+export function decodeBase64(encoded: string, limit: number): Buffer | undefined {
+  if (!encoded || encoded.length % 4 !== 0 || Buffer.byteLength(encoded, 'base64') > limit) return undefined
+  const bytes = Buffer.from(encoded, 'base64')
+  return bytes.toString('base64') === encoded ? bytes : undefined
+}
+
+/** Validate raster metadata before inserting a marker. The host fully decodes on save. */
+export function rasterPayload(data: string, mediaType: string): Extract<PastePayload, { kind: 'image' }> | undefined {
+  const dims = getImageDimensions(data, mediaType)
+  if (!dims?.widthPx || !dims.heightPx) return undefined
+  return { kind: 'image', data, mediaType, width: dims.widthPx, height: dims.heightPx }
+}
+
+/** Decode one complete client transfer. A filename is display metadata only. */
+export function decodeAttachmentUri(uri: string): PastePayload | undefined {
+  const comma = uri.indexOf(',')
+  if (comma < 0) return undefined
+  const header = uri.slice(0, comma)
+  const data = uri.slice(comma + 1)
+  const bytes = decodeBase64(data, MAX_PASTED_IMAGE_BYTES)
+  if (!bytes) return undefined
+  const image = /^data:(image\/[a-z]+);base64$/iu.exec(header)
+  if (image) return rasterPayload(data, image[1]!.toLowerCase())
+  const file = /^data:application\/x-dsh-(file|code);name=([^;]+);base64$/u.exec(header)
+  if (!file) return undefined
+  try {
+    const name = decodeURIComponent(file[2]!)
+    if (!name || /[\\/\x00-\x1f\x7f-\x9f]/u.test(name) || name === '.' || name === '..') return undefined
+    if (file[1] === 'file') return { kind: 'file', name, data }
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+    return { kind: 'code', name, text }
+  } catch {
+    return undefined
+  }
+}
 
 /** Image bytes read from the system clipboard. */
 export interface ClipboardImage {
@@ -233,8 +290,7 @@ async function readClipboardCommand(
  * Read image bytes from the system clipboard, or `undefined` when none is
  * present or reachable. Wayland negotiates a raster MIME through `wl-paste`;
  * X11 reads `xclip` TARGETS; macOS reads through `pngpaste` when installed.
- * Over SSH the clipboard is the remote host's and reads are refused: the
- * terminal's own paste shortcut is the only honest path there.
+ * SSH sessions use the client terminal protocol instead of host commands.
  * @param env - environment probed for display and session facts.
  */
 export async function readClipboardImage(

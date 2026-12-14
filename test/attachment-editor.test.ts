@@ -65,8 +65,9 @@ test('short pastes insert inline without creating attachments', () => {
   assert.equal(editor.getText(), 'hello world')
   assert.equal(editor.pasteStore.ids.length, 0)
   paste(editor, 'one\ntwo')
-  assert.ok(editor.getText().includes('one\ntwo'), 'short multi-line stays inline')
-  assert.equal(editor.pasteStore.ids.length, 0)
+  assert.equal(editor.getDisplayText(), 'hello world[paste #1 · 2 lines]')
+  assert.deepEqual(editor.pasteStore.get(1), { kind: 'text', text: 'one\ntwo' })
+  assert.equal(editor.getText().includes('one\ntwo'), false, 'collapsed source does not enter the editor')
 })
 
 test('short pastes strip terminal control bytes before rendering', () => {
@@ -357,6 +358,14 @@ test('readPastedImageFile reports unsupported and oversized inputs', () => {
   }
 })
 
+test('image references keep compact metadata and stable numbers', () => {
+  const { editor } = createEditor()
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c626001000000050001a5f645400000000049454e44ae426082', 'hex')
+  editor.attachPayload({ kind: 'image', data: png.toString('base64'), mediaType: 'image/png', width: 1, height: 1 })
+  assert.equal(editor.getDisplayText(), '[image #1 · 1×1]')
+  assert.ok(editor.render(60).some(row => row.includes('[image #1 · 1×1]')))
+})
+
 test('display and buffer widths stay equal so the cursor never drifts', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)
@@ -401,15 +410,13 @@ test('payload restoration replaces the parked submission set exactly', () => {
 test('a fresh attachment typed during handoff survives submission settlement', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)
-  editor.onSubmit = () => {}
+  editor.onSubmit = () => editor.parkDraft()
   editor.handleInput('\r')
-  // The stock submit has cleared the editor; the async channel work is still
-  // in flight when the user starts the next message.
   paste(editor, `${TWENTY_LINES}\nfresh`)
-  assert.deepEqual(editor.pasteStore.ids, [1, 2], 'both payloads exist until the first handoff settles')
-  editor.settleSubmissionAttachments([1])
-  assert.deepEqual(editor.pasteStore.ids, [2], 'only the handed-off payload retires')
-  assert.match(editor.getDisplayText(), /paste #2 · 21 lines/, 'the fresh draft marker and payload stay aligned')
+  editor.settleSubmissionAttachments()
+  assert.deepEqual(editor.pasteStore.ids, [1])
+  assert.deepEqual(editor.pasteStore.get(1), { kind: 'text', text: `${TWENTY_LINES}\nfresh` })
+  assert.equal(editor.getDisplayText(), '[paste #1 · 21 lines]')
 })
 
 test('history browsing preserves a draft attachment round trip', () => {

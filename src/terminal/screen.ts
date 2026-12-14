@@ -34,6 +34,8 @@
  */
 
 import { ProcessTerminal, type Terminal } from '@earendil-works/pi-tui'
+import { RemoteClipboard } from './chat/remote-clipboard.ts'
+import { clipboardIsLocal, type PastePayload } from './chat/paste-attachments.ts'
 
 /** Enter the alternate buffer, saving the normal screen and cursor position. */
 export const ENTER_ALT_SCREEN = '\x1b[?1049h'
@@ -151,6 +153,38 @@ export function stripScrollbackClear(data: string): string {
  * exactly like `ProcessTerminal`'s own (raw mode, resize, drain).
  */
 export class ScrollbackSafeTerminal extends ProcessTerminal {
+  private clipboard?: RemoteClipboard
+  onRemotePaste?: (payload: PastePayload) => boolean
+  onRemoteFailure?: () => void
+
+  override start(onInput: (data: string) => void, onResize: () => void): void {
+    if (clipboardIsLocal()) return super.start(onInput, onResize)
+    const clipboard = new RemoteClipboard(data => this.write(data), onInput, payload => {
+      if (this.onRemotePaste?.(payload)) return
+      // Dialogs still receive ordinary text through their bracketed paste path.
+      if (payload.kind === 'text') onInput(`\x1b[200~${payload.text}\x1b[201~`)
+    }, () => this.onRemoteFailure?.())
+    this.clipboard = clipboard
+    super.start(data => clipboard.handleInput(data), onResize)
+    process.on('exit', this.stopClipboard)
+    clipboard.start()
+  }
+
+  readRemoteImage(): void {
+    this.clipboard?.readImage()
+  }
+
+  private readonly stopClipboard = (): void => {
+    process.off('exit', this.stopClipboard)
+    this.clipboard?.stop()
+    this.clipboard = undefined
+  }
+
+  override stop(): void {
+    this.stopClipboard()
+    super.stop()
+  }
+
   override write(data: string): void {
     super.write(stripScrollbackClear(data))
   }

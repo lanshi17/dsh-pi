@@ -87,8 +87,13 @@ try {
   console.error(`FAIL: could not parse npm pack output: ${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)
 }
-const files = Array.isArray(payload) && Array.isArray(payload[0]?.files)
-  ? payload[0].files.map(entry => String(entry.path ?? '')).filter(Boolean)
+const packRecord = Array.isArray(payload)
+  ? payload[0]
+  : Array.isArray(payload?.files)
+    ? payload
+    : payload?.[Object.keys(payload)[0]]
+const files = Array.isArray(packRecord?.files)
+  ? packRecord.files.map(entry => String(entry.path ?? '')).filter(Boolean)
   : []
 if (files.length === 0) {
   console.error('FAIL: npm pack returned no files')
