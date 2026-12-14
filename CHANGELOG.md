@@ -4,6 +4,18 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Changed
+
+- A completed turn no longer replays its tool history. The report block drops
+  the duplicated `Modified`/`Command` fact lines (the rows already scrolled by
+  in order, so printing them again under the report wrote every action twice),
+  and a settled activity group condenses to one countable summary line —
+  `12 actions (5 reads, 4 edits, 3 commands) · Ctrl+O to expand` — with failures
+  still surfaced in the report in warning tone. Shell-line cards follow the same
+  rule: streaming paints the generous tail, and the settled card shrinks to the
+  tool-card budget, so a chatty `!npm install` no longer buries the answer that
+  follows it. `Ctrl+O` still reopens the complete history.
+
 ### Added
 
 - In-app drag selection with copy-on-select. Mouse reporting moves from wheel-only

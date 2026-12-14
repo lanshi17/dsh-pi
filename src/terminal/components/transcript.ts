@@ -357,17 +357,34 @@ export class ToolActivityComponent implements Component {
     for (const card of this.cards) card.invalidate()
   }
 
+  /** Counted breakdown of the group's cards, for the compact summary line. */
+  private summaryLine(width: number): string {
+    const counts = new Map<string, number>()
+    for (const card of this.cards) counts.set(card.activityKind, (counts.get(card.activityKind) ?? 0) + 1)
+    const breakdown = ['read', 'edit', 'command', 'other'].flatMap(kind => {
+      const count = counts.get(kind) ?? 0
+      return count === 0 ? [] : [`${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`]
+    }).join(', ')
+    const failed = this.cards.filter(card => card.isError).length
+    const suffix = failed === 0 ? '' : ` · ${failed} failed`
+    const total = this.cards.length
+    return this.palette.dim(truncateToWidth(`${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`, width, '…'))
+  }
+
   render(width: number): string[] {
-    // A sealed group is history: the compact report view hides it once the turn
-    // is over, and anything else shows its rows without a live phase line.
+    // A finished group is history: compact mode keeps one countable summary
+    // line per group instead of replaying every row — the rows themselves are
+    // a keystroke away (Ctrl+O) and the report no longer repeats their facts.
+    if (this.phase === 'settled' && this.compact()) {
+      return this.cards.length === 0 ? [] : [this.summaryLine(width)]
+    }
     if (this.sealed) {
       if (this.cards.length === 0) return []
-      if (this.phase === 'settled' && this.compact()) return []
       return this.rowLines(width)
     }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
     const lines = [dim(`Agent · ${ACTIVITY_INTENTS[this.phase]}`)]
-    if (this.phase === 'settled' && this.compact() || this.cards.length === 0) return lines
+    if (this.cards.length === 0) return lines
     lines.push(dim('Tool execution'))
     return [...lines, ...this.rowLines(width)]
   }
@@ -392,20 +409,12 @@ export class ToolActivityComponent implements Component {
   }
 
   appendResultFacts(report: Container): void {
-    const files = new Map<string, boolean>()
+    // Successes are not repeated here: the tool rows already scrolled by in
+    // chronological order, so re-listing every modified file and command under
+    // the report prints the same facts twice. Only outcomes the rows cannot
+    // show at a glance — a failure inside an otherwise quiet tail, or a call
+    // the turn abandoned mid-flight — are surfaced, in warning tone.
     for (const card of this.cards) {
-      for (const diff of card.appliedDiffs) {
-        if (!files.has(diff.path)) files.set(diff.path, diff.oldText === null)
-      }
-    }
-    for (const [path, created] of files) {
-      report.addChild(new Text(this.palette.dim(`${created ? 'Created' : 'Modified'} · ${displayInlineText(path)}`), 0, 0))
-    }
-    for (const card of this.cards) {
-      const outcome = card.commandOutcome
-      if (outcome !== undefined) {
-        report.addChild(new Text(this.palette.dim(`Command · ${displayInlineText(outcome)}`), 0, 0))
-      }
       if (card.isError || !card.hasResult) {
         const issue = card.hasResult ? `Failed · ${card.errorLabel ?? card.title}` : `Unfinished · ${card.title}`
         report.addChild(new Text(this.palette.warning(displayInlineText(issue)), 0, 0))
@@ -599,7 +608,7 @@ export class ToolCardComponent extends CachedCardComponent {
   }
 
   get activityKind(): 'read' | 'edit' | 'command' | 'other' {
-    if (this.name === 'read') return 'read'
+    if (/^(?:read|find|grep|glob|ls|search|web_search|web_fetch)$/u.test(this.name)) return 'read'
     if (/^(bash|sh|shell)$/u.test(this.name)) return 'command'
     if (/^(edit|write|apply_patch)$/u.test(this.name)) return 'edit'
     const view = this.callView

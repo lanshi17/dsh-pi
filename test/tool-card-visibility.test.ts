@@ -188,9 +188,11 @@ test('a mid-turn user message seals the group before it', () => {
   assert.deepEqual(earlier.render(100).map(line => line.trimEnd()), ['× Failed · bash'])
   assert.doesNotMatch(earlier.render(100).join('\n'), /Agent ·/u)
 
-  // After the turn the compact report view hides the sealed group entirely.
+  // After the turn the compact report view condenses the sealed group to one
+  // summary line — the rows are a Ctrl+O away, and the failure fact reaches
+  // the report instead of repeating every row.
   earlier.phase = 'settled'
-  assert.deepEqual(earlier.render(100), [])
+  assert.match(earlier.render(100).join('\n'), /1 action \(1 command\) · 1 failed · Ctrl\+O to expand/u)
   compact = false
   assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
 })

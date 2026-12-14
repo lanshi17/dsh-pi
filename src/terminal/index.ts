@@ -3369,14 +3369,19 @@ export function createTuiChat(
     chat.addChild(status)
     requestRender()
     let output: ShellLineOutput = EMPTY_SHELL_OUTPUT
-    const cap = Math.max(1, resolved.maxToolOutputLines * 4)
+    // Streaming paints the generous tail; the settled card shrinks to the
+    // tool-card budget, so a chatty command does not bury the next turn under
+    // output nobody re-reads. The buffer itself is unaffected — nothing is
+    // lost, the fold is only visual.
+    const streamingCap = Math.max(1, resolved.maxToolOutputLines * 4)
+    const settledCap = Math.max(1, resolved.maxToolOutputLines)
     let pendingPaint: ReturnType<typeof setTimeout> | undefined
     const paint = (finished?: { code: number | null, signal: NodeJS.Signals | null }): void => {
       if (pendingPaint !== undefined) {
         clearTimeout(pendingPaint)
         pendingPaint = undefined
       }
-      const rows = shellOutputRows(output, cap)
+      const rows = shellOutputRows(output, finished === undefined ? streamingCap : settledCap)
       body.setText(finished === undefined ? palette.dim(rows.join('\n')) : rows.join('\n'))
       if (finished !== undefined) {
         status.setText(palette.dim(finished.signal !== null ? `signal ${finished.signal}` : `exit ${String(finished.code ?? 1)}`))
