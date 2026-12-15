@@ -2,7 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.15.6] — 2026-12-15
+
+Adds a built-in data center for conversations, providers, models, credentials
+and SQLite snapshots, plus `dsh-pi -c` to continue the latest chat.
 
 ### Added
 
