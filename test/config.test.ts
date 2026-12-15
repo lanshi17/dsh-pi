@@ -74,6 +74,22 @@ test('typesafe sub-switches follow an explicit master opt-in', () => {
   assert.equal(optedIn.typesafeApprovals, true)
   assert.equal(optedIn.typesafeQuestions, true)
   assert.equal(resolveConfig({ typesafe: true, typesafeApprovals: false }).typesafeApprovals, false)
+  const standard = Config as unknown as { '~standard': { validate(input: unknown): { value: unknown } } }
+  for (const input of [
+    {},
+    { typesafe: false },
+    { typesafe: false, typesafeApprovals: false },
+    { typesafe: true },
+    { typesafe: true, typesafeApprovals: false },
+  ]) {
+    const validated = resolveConfig(standard['~standard'].validate(input).value as Parameters<typeof resolveConfig>[0])
+    const direct = resolveConfig(input)
+    assert.deepEqual(
+      [validated.typesafe, validated.typesafeApprovals, validated.typesafeQuestions],
+      [direct.typesafe, direct.typesafeApprovals, direct.typesafeQuestions],
+      JSON.stringify(input),
+    )
+  }
 })
 
 test('resolveConfig ignores malformed row values', () => {
