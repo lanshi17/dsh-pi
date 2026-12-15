@@ -572,19 +572,23 @@ export class ProviderPresetPicker implements Component, Focusable {
   }
 
   private buildList(matched: readonly ProviderPreset[]): SelectList {
-    const items: SelectItem[] = [
-      ...matched.map(preset => ({
-        value: preset.id,
-        label: displayText(`${preset.label} · ${new URL(preset.baseUrl).host}`),
-        description: displayText(`${preset.api} · ${preset.apiKeyEnv}`),
-      })),
-      {
-        value: CUSTOM_ROUTE_ITEM,
-        label: displayText(this.deps.strings.custom),
-        description: displayText(this.deps.strings.customHint),
-      },
-    ]
+    const customItem: SelectItem = {
+      value: CUSTOM_ROUTE_ITEM,
+      label: displayText(this.deps.strings.custom),
+      description: displayText(this.deps.strings.customHint),
+    }
+    const presetItems: SelectItem[] = matched.map(preset => ({
+      value: preset.id,
+      label: displayText(`${preset.label} · ${new URL(preset.baseUrl).host}`),
+      description: displayText(preset.apiKeyEnv === '' ? preset.api : `${preset.api} · ${preset.apiKeyEnv}`),
+    }))
+    // A long catalog would scroll the custom row out of the first frame when
+    // nothing is typed; keep it at the top until the user narrows the search.
+    const items = this.filter.getValue().trim() === ''
+      ? [customItem, ...presetItems]
+      : [...presetItems, customItem]
     const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette))
+    if (this.filter.getValue().trim() === '' && presetItems.length > 0) list.setSelectedIndex(1)
     list.onSelect = (item) => {
       if (item.value === CUSTOM_ROUTE_ITEM) {
         this.deps.chooseCustom()
