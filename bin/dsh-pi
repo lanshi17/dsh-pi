@@ -23,6 +23,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { localEnvironment } from './local-data.mjs'
+import { holdInstallation } from './installation-lock.mjs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
@@ -53,6 +54,7 @@ Usage:
   dsh-pi -p [prompt]              run DSH headless and print the answer
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
+  dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
   dsh-pi --cwd <directory>        start in a different workspace
   dsh-pi omp [app arguments]      deprecated: use the upstream OMP frontend (removal pending)
@@ -61,6 +63,7 @@ Usage:
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
   dsh-pi data                     show this installation's private data directory
+  dsh-pi data --help              manage sessions, providers, models, keys and backups
   dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]
                                  copy legacy data into this installation
   dsh-pi doctor                   diagnose the installation
@@ -83,6 +86,7 @@ function parseInvocation(argv) {
   let json = false
   let unsupportedInTui
   let hideThinking = false
+  let latest = false
   let resume
   let cwd
   for (let i = 0; i < argv.length; i += 1) {
@@ -94,6 +98,10 @@ function parseInvocation(argv) {
     if (arg === '-p' || arg === '--print' || arg === '--json') {
       headless = true
       if (arg === '--json') json = true
+      continue
+    }
+    if (arg === '-c' || arg === '--continue') {
+      latest = true
       continue
     }
     if (arg === '--hide-thinking') {
@@ -123,15 +131,22 @@ function parseInvocation(argv) {
       if (value === 'json') json = true
     }
   }
+  if (latest && resume !== undefined) throw new Error('-c/--continue cannot be combined with --resume')
   if (headless) {
     if (hideThinking) throw new Error('--hide-thinking is only available in the OMP terminal')
     const native = []
     if (json) native.push('--json')
     if (resume !== undefined) native.push('--session-id', resume)
-    return { headless, cwd, forward: [...native, ...forward] }
+    return { headless, cwd, latest, forward: [...native, ...forward] }
   }
   if (unsupportedInTui !== undefined) throw new Error(`unsupported option ${unsupportedInTui}; see dsh-pi --help`)
-  return { headless, forward, resume, cwd, hideThinking }
+  return { headless, forward, resume, cwd, hideThinking, latest }
+}
+
+// Compiled history code only exists after ensureBuild / ensureProfile on a source checkout.
+async function latestSession() {
+  const { latestSessionIn } = await import('../lib/types/data-history.js')
+  return latestSessionIn(process.cwd())
 }
 
 /** Read the persisted session header through the active DSH profile. */
@@ -168,8 +183,12 @@ function launchOmp(env, forward) {
   }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
 }
 
-async function runHeadless(argv) {
+async function runHeadless(argv, latest = false) {
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  if (latest) {
+    const id = await latestSession()
+    if (id) argv.unshift('--session-id', id)
+  }
   const patches = ['--patch', join(ROOT, 'bin', 'headless.patch.yml')]
   let catalog
   if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
@@ -235,6 +254,11 @@ async function runOmp({ forward, resume }) {
     const next = readHandoff(handoff)
     rmSync(handoff, { force: true })
     if (next === undefined) return code
+    if (next.backup !== undefined) {
+      if (code !== 0) return code
+      await manageData(['restore', next.backup, '--yes'])
+      return 0
+    }
     if (next.cwd !== undefined) {
       try {
         process.chdir(next.cwd)
@@ -414,6 +438,7 @@ function readHandoff(file) {
     const parsed = JSON.parse(readFileSync(file, 'utf8'))
     const cwd = typeof parsed?.cwd === 'string' ? parsed.cwd : undefined
     if (parsed?.kind === 'new') return { fresh: true, cwd }
+    if (parsed?.kind === 'restore' && typeof parsed.backup === 'string') return { backup: parsed.backup }
     if (typeof parsed?.id !== 'string' || parsed.id === '') return undefined
     return { id: parsed.id, cwd }
   } catch {
@@ -446,6 +471,11 @@ async function runApp({ forward, resume, prompt, hideThinking }) {
     const next = readHandoff(handoff)
     rmSync(handoff, { force: true })
     if (next === undefined) return code
+    if (next.backup !== undefined) {
+      if (code !== 0) return code
+      await manageData(['restore', next.backup, '--yes'])
+      return 0
+    }
     if (next.cwd !== undefined) {
       try {
         process.chdir(next.cwd)
@@ -761,6 +791,15 @@ function ensureProfile(output = process.stdout, autoUpdate = false) {
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'install'], options)
 }
 
+let exclusive
+async function manageData(argv) {
+  // The compiled service is available only after building a source checkout.
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  const { dataCommand } = await import('../lib/types/data-center.js')
+  const result = await dataCommand(argv, exclusive)
+  process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result, null, 2)}\n`)
+}
+
 function runDoctor(argv) {
   const script = join(ROOT, 'scripts', 'doctor.mjs')
   const result = spawnSync(process.execPath, [script, ...argv], { stdio: 'inherit' })
@@ -796,8 +835,13 @@ try {
     process.exit(0)
   }
   localEnvironment(LAUNCHER_ROOT)
-  if (command === 'data') {
+  if (command === 'data' && args.length === 1) {
     process.stdout.write(`${process.env.HOME}\n`)
+    process.exit(0)
+  }
+  exclusive = holdInstallation(dshHome())
+  if (command === 'data') {
+    await manageData(args.slice(1))
     process.exit(0)
   }
   if (command === 'update-dsh') {
@@ -853,6 +897,7 @@ try {
     } else if (invocation.cwd !== undefined) {
       process.chdir(invocation.cwd)
     }
+    if (invocation.latest) invocation.resume = await latestSession()
     if (invocation.hideThinking) invocation.forward.unshift('--hide-thinking')
     process.exit(await runOmp(invocation))
   }
@@ -870,7 +915,7 @@ try {
       throw new Error(`cannot start in ${invocation.cwd}: ${error.message}`)
     }
   }
-  if (invocation.headless) process.exit(await runHeadless(invocation.forward))
+  if (invocation.headless) process.exit(await runHeadless(invocation.forward, invocation.latest))
   adoptProfilePackage()
   ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
@@ -881,6 +926,7 @@ try {
     }
     process.chdir(workspace)
   }
+  if (invocation.latest) invocation.resume = await latestSession()
   const separator = invocation.forward.indexOf('--')
   if (separator !== -1) invocation.forward.splice(separator, 1)
   process.exit(await runApp({

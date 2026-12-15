@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- `/data` manages conversations, providers, models, credentials and local SQLite snapshots. `dsh-pi data --help` lists offline operations, including verified restore with a rollback snapshot. Database snapshots exclude the encryption key and attachments.
+- `dsh-pi -c` (`--continue`) resumes the latest available conversation in the current directory or `--cwd`, starting fresh when none exists.
+
 ## [0.15.5] — 2026-12-15
 
 Moves persistent data into the installation directory, adds chat automation

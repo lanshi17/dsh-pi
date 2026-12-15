@@ -2,6 +2,14 @@
 
 Complete reference for commands available in the interactive terminal and in the `/pi` control surface. Terminal surfaces are described in [FEATURES.md](FEATURES.md).
 
+## Data center
+
+`/data` opens the management menu. `/data sessions [query]` and `/data archived [query]` search across workspaces. Labels and archive status belong to this view, not the original log. `/data providers`, `/data models`, `/data keys` and `/data backups` open the corresponding controls. Use the masked key form; never type a secret into a slash command.
+
+`dsh-pi data --help` lists the standalone commands. `summary`, `sessions`, `preview ID`, `providers`, `models`, `keys` and `backups` return JSON. `key set REF --stdin` accepts one key via a pipe, not an argument. Offline `provider set` adds a route or merges a model; `model set`, `model default` and `model remove` manage its declarations. Close running instances before offline route changes.
+
+`dsh-pi data backup` snapshots SQLite, including committed WAL changes, under `data/dsh/backups/`. `verify ID` checks the manifest, digest, database and any encrypted credentials. `restore ID --yes` requires exclusive access, creates an automatic rollback snapshot and prints its ID. Restoring from the terminal closes the app. `delete-backup ID --yes` permanently removes the selected snapshot. Only restore trusted local backups: snapshots do not include the master key, attachments or non-database files. Back up the entire installation data directory separately.
+
 ## In-tree terminal commands
 
 Run `dsh-pi data` to locate the private installation directory used as `~` below. `/local`, `/save` and `/export` resolve paths inside the workspace-specific directory under `data/dsh/workspaces/`. Paths outside it are rejected.
@@ -76,7 +84,8 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/vim [on\|off]` | Toggle Vim normal/insert handling in the editor (motions, inserts, `dd`/`x`/`D`, counts, `u`); persisted in `~/.dsh-pi/settings.json`. |
 | Markdown | Responses render Mermaid `flowchart`/`graph` blocks as Unicode text diagrams (boxed chains, node/edge lists for branches), `$…$` math as Unicode, and standalone `![alt](path)` images through Kitty/Sixel with a text fallback. |
 | `/provider [add\|remove <name>]` | List configured routes. `/provider add` opens a searchable catalog: TokenPlus, OpenAI, Anthropic, DeepSeek, OpenRouter, Moonshot, Zhipu and SiliconFlow. Type a name, alias or endpoint, and press Enter to prefill the editable form and jump to the model field. Choose **Custom route…** for a blank form. `Ctrl+T` fetches models using the selected protocol, or type the model ID directly. Existing flag-based add and remove commands still work. |
-| `/mcp`, `/plugin`, `/preset`, `/login` | Inspect MCP servers, Loader entries, agent presets and stored credential references (never the secret values). |
+| `/mcp`, `/plugin`, `/preset` | Inspect MCP servers, Loader entries and agent presets. |
+| `/login` | Open `/data keys` to manage stored credentials and view active sources. |
 | `/hooks [status\|trust\|untrust]` | `.dsh-pi/hooks.json` shell hooks: show the project/user files and trust state, record the current file hashes, or revoke them. Editing a file requires trusting it again. |
 | `/tools [list\|status\|trust\|untrust\|reload]` | `.dsh-pi/tools/*.js` custom tools: `list` shows every tool the agent can call (`✚` marks custom ones); each module default-exports one tool object (or an array) with `name`, `description`, `parameters`, `output.schema`/`output.render` and `execute`; hash-bound trust, config `customTools`, and `/tools reload` after an edit. |
 | `/marketplace [list\|indexes\|add <url>\|remove <url>\|search <text>\|install <package>\|remove <package>]` | The profile's npm packages: list declared dependencies and bundles, browse the plugin market indexes configured through the experimental market bundle (`search`, `indexes`, `add <url>`, `remove <url>`), or confirm-then-run `dsh plugin --profile dsh-pi add|remove <spec>`. Restart to load a change; install/remove without a catalog, upgrade is not ported. |

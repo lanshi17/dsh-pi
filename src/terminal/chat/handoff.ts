@@ -29,6 +29,11 @@ function writeHandoff(file: string, request: object): void {
   writeAtomic(checkedDataPath(dirname(file), file), `${JSON.stringify(request)}\n`)
 }
 
+/** The parent must wait for this process to exit before replacing the database. */
+export function writeRestoreHandoff(file: string, backup: string): void {
+  writeHandoff(file, { kind: 'restore', backup })
+}
+
 /**
  * Ask the launcher to reopen one persisted session in its own workspace.
  * @param file - Request-file path from {@link handoffFileFromEnv}.

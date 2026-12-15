@@ -72,8 +72,8 @@ function positiveInt(value: string, flag: string): number | string {
  * @param raw - text after `/provider add`.
  * @returns the validated profile, or a usage/validation error.
  */
-export function parseProviderAdd(raw: string): ProviderAddResult {
-  const tokens = tokenize(raw.trim())
+export function parseProviderAdd(raw: string | readonly string[]): ProviderAddResult {
+  const tokens = typeof raw === 'string' ? tokenize(raw.trim()) : raw
   const positional: string[] = []
   const flags = new Map<string, string>()
   for (let index = 0; index < tokens.length; index += 1) {

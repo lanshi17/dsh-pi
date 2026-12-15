@@ -21,6 +21,7 @@ dsh-pi
 dsh-pi                               # interactive terminal, or one initial prompt
 dsh-pi -p 'Summarize this repository' # native DSH one-shot answer
 git diff | dsh-pi                    # native DSH reads stdin
+dsh-pi -c                            # continue the latest available chat here, or start fresh
 dsh-pi --resume <session-id>         # resume a session
 dsh-pi omp                           # deprecated upstream OMP frontend
 ```
@@ -28,6 +29,8 @@ dsh-pi omp                           # deprecated upstream OMP frontend
 Highlights: `/provider add` (`Ctrl+K` masked key), `/model`, `/provider`, `/effort`; `/new`, `/resume`, `/fork`, `/rewind`; `/find`, `/history`; `!<command>` shell lines and `/bg`; `/pi` for rules, memory, skills, keywords and workflows; `/commit`, `/export`, `/shake`, `/retry`, `/reload-plugins`.
 
 ## Data and backups
+
+Open `/data` for conversation search, archive and resume, provider and model settings, masked API key entry, and SQLite backups. `dsh-pi data --help` lists [offline management commands](docs/COMMANDS.md#data-center). Database snapshots exclude the encryption key and attachments.
 
 Persistent data lives under the directory printed by `dsh-pi data`: sessions, providers, models, presets and AES-256-GCM encrypted credentials in `data/dsh/dsh-pi.sqlite`. Before upgrading or uninstalling, stop all processes and back up that whole directory; keep `data/dsh/credentials.key` with the database. `dsh-pi import-data` copies trusted legacy data and leaves the originals in place.
 

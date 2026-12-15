@@ -7,7 +7,9 @@ import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { credentialKey, credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from '../src/database.js'
-import SqliteCredentialProvider, { importCredentials } from '../src/sqlite-credentials.js'
+import SqliteCredentialProvider, {
+  importCredentials, listStoredCredentials, removeStoredCredential, setStoredKey, verifyCredentialKey,
+} from '../src/sqlite-credentials.js'
 
 function home(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-credentials-'))
@@ -56,7 +58,7 @@ test('stored refs override the launch environment; unset restores fallback and o
   assert.deepEqual(await provider.resolve(ref), { value: secret, source: 'file' })
   const info = await provider.describe(ref)
   assert.equal(info.writable, true)
-  assert.match(info.masked!, /^sk-priva•+1234$/u)
+  assert.match(info.masked!, /^•+$/u)
   await provider.unset(ref)
   await provider.unset(ref)
   assert.deepEqual(await provider.describe(ref), { configured: true, source: 'project-env', writable: true })
@@ -94,6 +96,93 @@ test('imports legacy refs, API credentials and OAuth grants atomically without p
   assert.throws(() => importCredentials({ refs: new Map([[badRef, 'secret']]), records: new Map([['oauth/bad', invalid]]) }),
     error => error instanceof TypeError && !String(error).includes('bad-property-secret'))
   assert.equal(await fresh.resolve(badRef), undefined)
+})
+
+test('data center lists only names, rotates encrypted refs and removes refs and records on live providers', async t => {
+  const dir = home(t)
+  const ctx = new Context()
+  ctx.provide('launchEnvironment', {
+    getFrom(name: string) { if (name === ref) return { value: 'inherited', source: 'process' } },
+  })
+  const provider = await mount(t, ctx)
+  const oauth = credentialKey('oauth', 'provider-test')
+  const grant = { kind: 'grant', payload: { access: 'refresh-token-secret' } } as const
+  assert.deepEqual(listStoredCredentials(), [])
+  assert.throws(() => removeStoredCredential(ref), /not found/)
+  assert.equal(existsSync(join(dir, 'credentials.key')), false)
+  await provider.modifyRecord(oauth, async () => grant)
+  setStoredKey(ref, 'sk-test-original-key')
+  assert.deepEqual(await provider.resolve(ref), { value: 'sk-test-original-key', source: 'file' })
+  setStoredKey(ref, 'sk-test-rotated-key')
+  assert.deepEqual(await provider.resolve(ref), { value: 'sk-test-rotated-key', source: 'file' })
+  assert.deepEqual(listStoredCredentials(), [{ name: ref, kind: 'ref' }, { name: oauth, kind: 'record' }])
+  assert.throws(() => setStoredKey(oauth, 'replacement'), /Invalid credential reference/)
+  assert.deepEqual(await provider.readRecord(oauth), grant)
+  removeStoredCredential(ref)
+  assert.deepEqual(await provider.resolve(ref), { value: 'inherited', source: 'env' })
+  removeStoredCredential(oauth)
+  assert.equal(await provider.readRecord(oauth), undefined)
+  assert.throws(() => removeStoredCredential(oauth), /not found/)
+  assert.deepEqual(listStoredCredentials(), [])
+  for (const file of readdirSync(dir)) {
+    const bytes = readFileSync(join(dir, file))
+    for (const text of [ref, oauth, grant.payload.access, 'sk-test-original-key', 'sk-test-rotated-key']) {
+      assert.equal(bytes.includes(text), false, `unexpected plaintext in ${file}`)
+    }
+  }
+})
+
+test('data center validation never quotes names or keys and failed edits preserve stored values', async t => {
+  home(t)
+  const provider = await mount(t)
+  setStoredKey(ref, 'original')
+  const wrong = 'sk-test-accidentally-pasted-secret'
+  const safeError = (error: unknown) => error instanceof TypeError && !String(error).includes(wrong)
+  assert.throws(() => setStoredKey(wrong, 'replacement'), safeError)
+  assert.throws(() => removeStoredCredential(wrong), safeError)
+  assert.throws(() => setStoredKey(ref, `bad\n${wrong}`), safeError)
+  assert.throws(() => setStoredKey(ref, '   '), /non-empty/)
+  assert.equal((await provider.resolve(ref))?.value, 'original')
+})
+
+test('backup validation checks every encrypted row against the supplied home without creating keys', t => {
+  const dir = home(t)
+  const other = mkdtempSync(join(dir, 'other-'))
+  const db = openDatabase()
+  try {
+    verifyCredentialKey(db, dir)
+    assert.deepEqual(listStoredCredentials(), [])
+    verifyCredentialKey(db, dir)
+    assert.equal(existsSync(join(dir, 'credentials.key')), false)
+    setStoredKey(ref, 'first-secret')
+    setStoredKey('SECOND_REF', 'second-secret')
+    verifyCredentialKey(db, dir)
+    assert.throws(() => verifyCredentialKey(db, other), /credentials.key/)
+    assert.equal(existsSync(join(other, 'credentials.key')), false)
+    writeFileSync(join(other, 'credentials.key'), randomBytes(32), { mode: 0o600 })
+    assert.throws(() => verifyCredentialKey(db, other), /credentials.key/)
+    db.exec('UPDATE credentials SET encrypted = zeroblob(length(encrypted)) WHERE rowid = 2')
+    assert.throws(() => verifyCredentialKey(db, dir), /Cannot authenticate/)
+  } finally {
+    db.close()
+  }
+})
+
+test('active record refresh blocks data center edits without interrupting the refresh', async t => {
+  home(t)
+  const provider = await mount(t)
+  setStoredKey(ref, 'original')
+  await provider.modifyRecord(key, async () => ({ kind: 'grant', payload: 'before' }))
+  await provider.modifyRecord(key, async () => {
+    assert.throws(() => setStoredKey(ref, 'replacement'), /in progress/)
+    assert.throws(() => removeStoredCredential(ref), /in progress/)
+    assert.throws(() => removeStoredCredential(key), /in progress/)
+    return { kind: 'grant', payload: 'after' }
+  })
+  assert.deepEqual(await provider.readRecord(key), { kind: 'grant', payload: 'after' })
+  assert.equal((await provider.resolve(ref))?.value, 'original')
+  removeStoredCredential(key)
+  assert.equal(await provider.readRecord(key), undefined)
 })
 
 test('serialized token refresh across connections keeps sessions writable; declines and failures leave no change', async t => {

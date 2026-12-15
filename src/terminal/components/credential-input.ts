@@ -1,0 +1,65 @@
+import { Key, decodeKittyPrintable, matchesKey, truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
+import { renderDialog } from './dialogs.js'
+import { BRACKETED_PASTE_END, BRACKETED_PASTE_START, displayInlineText } from './text.js'
+import { createPalette } from './theme.js'
+
+const palette = createPalette(false)
+
+/** Append-only secret entry: no editor history, undo stack, kill ring or plaintext rendering. */
+export class CredentialInput implements Component {
+  #value = ''
+  #paste: string | undefined
+  private invalid = false
+
+  constructor(
+    private readonly ref: string,
+    private readonly submit: (value: string) => void,
+    private readonly cancel: () => void,
+    private readonly zh: boolean,
+  ) {}
+
+  invalidate(): void { /* Rendered from current input on every frame. */ }
+
+  handleInput(data: string): void {
+    if (this.#paste !== undefined || data.startsWith(BRACKETED_PASTE_START)) {
+      this.#paste = this.#paste === undefined ? data.slice(BRACKETED_PASTE_START.length) : this.#paste + data
+      const end = this.#paste.indexOf(BRACKETED_PASTE_END)
+      if (end < 0) return
+      const pasted = this.#paste.slice(0, end).trim()
+      const remaining = this.#paste.slice(end + BRACKETED_PASTE_END.length)
+      this.#paste = undefined
+      // Never interpret clipboard control bytes as keystrokes or silently join multiple keys.
+      this.invalid = /\p{Cc}/u.test(pasted)
+      if (this.invalid) this.#value = ''
+      else this.#value += pasted
+      if (remaining) this.handleInput(remaining)
+      return
+    }
+    if (matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl('c'))) {
+      this.#value = ''
+      this.cancel()
+    } else if (matchesKey(data, Key.enter) || data === '\n') {
+      const value = this.#value.trim()
+      this.#value = ''
+      this.invalid = !value
+      if (value) this.submit(value)
+    } else if (matchesKey(data, Key.backspace)) {
+      this.#value = this.#value.replace(/.$/u, '')
+    } else {
+      const text = decodeKittyPrintable(data) ?? data
+      if (/\p{Cc}/u.test(text)) return
+      this.invalid = false
+      this.#value += text
+    }
+  }
+
+  render(width: number): string[] {
+    const title = this.zh ? 'API 密钥' : 'API key'
+    const hint = this.zh ? 'Enter 保存 · Esc 取消' : 'Enter save · Esc cancel'
+    const error = this.zh ? '请输入单行密钥' : 'Enter a non-empty, single-line key'
+    const mask = '•'.repeat(Math.max(0, Math.min(this.#value.length, width - 7)))
+    const body = [displayInlineText(this.ref), `❯ ${mask}▏`, this.invalid ? error : hint]
+    if (width < visibleWidth(title) + 4) return body.map(line => truncateToWidth(line, width, ''))
+    return renderDialog(title, body, width, palette)
+  }
+}

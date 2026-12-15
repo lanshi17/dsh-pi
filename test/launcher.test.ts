@@ -283,6 +283,8 @@ exit 0
 test('the launcher rejects malformed compatibility options', () => {
   for (const [args, message] of [
     [['--resume', '--print'], /--resume requires a value/u],
+    [['-c', '-r', 'abc'], /cannot be combined with --resume/u],
+    [['--resume=abc', '--continue'], /cannot be combined with --resume/u],
     [['--mode=rpc'], /--mode must be text or json/u],
   ] as const) {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-args-'))
@@ -302,6 +304,7 @@ test('non-interactive runs inherit native argv, streams and exit status without 
     const cases: [string[], string[], string?][] = [
       [[], []],
       [['--print'], []],
+      [['-p', '--', '-c'], ['--', '-c']],
       [['-p', '--cwd', dir, '--resume=abc', 'one task'], ['--session-id', 'abc', 'one task'], dir],
       [['--mode=json', '--', '--model literal'], ['--json', '--', '--model literal']],
       [['headless', '--permission-mode', 'workspace-write', '-'], ['--permission-mode', 'workspace-write', '-']],

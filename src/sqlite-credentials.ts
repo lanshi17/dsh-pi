@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
 import { setTimeout as delay } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { Service } from '@deepseek-ai/cordis'
@@ -118,6 +119,20 @@ class Cipher {
   }
 }
 
+/** Authenticate a candidate database against this installation without creating a key or modifying the database. */
+export function verifyCredentialKey(db: DatabaseSync, home: string): void {
+  try {
+    if (!db.prepare("SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = 'credentials' COLLATE NOCASE").get()) return
+    let cipher: Cipher | undefined
+    for (const row of db.prepare('SELECT id, hash, encrypted FROM main.credentials').iterate()) {
+      cipher ??= new Cipher(readKey(resolve(home, 'credentials.key'), false))
+      cipher.open(row as Row)
+    }
+  } catch {
+    throw new Error('Cannot authenticate stored credentials. Check credentials.key and the database.')
+  }
+}
+
 class Store {
   readonly db = openDatabase()
   private readonly path = resolve(process.env.DSH_HOME!, 'credentials.key')
@@ -161,19 +176,22 @@ class Store {
     return entries
   }
 
-  write(changes: Iterable<readonly [string, Value | undefined]>, replace = true): number {
+  write(changes: Iterable<readonly [string, Value | undefined]>, mode: 'provider' | 'import' | 'manage' = 'provider'): number {
     this.db.exec('BEGIN IMMEDIATE')
     try {
+      // Check under the write lock so a refresh cannot reserve the slot between
+      // the check and a data-center edit, even on another connection.
+      if (mode === 'manage' && this.writerActive()) throw new Error('A credential update is in progress. Try again later.')
       const existing = this.read()
       let cipher = this.cipher
       let count = 0
       for (const [name, value] of changes) {
-        if (!replace && existing.has(name)) continue
+        if (mode === 'import' && existing.has(name)) continue
         if (value === undefined) {
           if (!existing.has(name)) continue
           this.db.prepare('DELETE FROM credentials WHERE id = ?').run(cipher!.id(name))
         } else {
-          if (!replace && typeof value !== 'string' && this.writerActive()) {
+          if (mode === 'import' && typeof value !== 'string' && this.writerActive()) {
             throw new Error('A credential update is in progress. Retry the import when it finishes.')
           }
           cipher ??= new Cipher(readKey(this.path, true))
@@ -220,26 +238,52 @@ class Store {
   }
 }
 
+function withStore<T>(operation: (store: Store) => T): T {
+  const store = new Store()
+  try {
+    return operation(store)
+  } finally {
+    store.db.close()
+  }
+}
+
 /** Import the parsed dsh-credentials-local document once, preserving newer SQL values on retries. */
 export function importCredentials(document: {
   refs: ReadonlyMap<string, string>
   records: ReadonlyMap<string, CredentialRecord>
 }): number {
   if (!document.refs.size && !document.records.size) return 0
-  const store = new Store()
-  try {
-    return store.write([...document.refs, ...document.records], false)
-  } finally {
-    store.db.close()
-  }
+  return withStore(store => store.write([...document.refs, ...document.records], 'import'))
 }
 
-function mask(value: string): string {
-  const chars = Array.from(value)
-  const start = chars.findIndex(char => char === '-' || char === '_') + 6
-  const hidden = chars.length - start - 4
-  return hidden < 8 ? '•'.repeat(chars.length)
-    : chars.slice(0, start).join('') + '•'.repeat(hidden) + chars.slice(-4).join('')
+/** Only persisted names and their address types, never values, hints or hashes. */
+export function listStoredCredentials(): Array<{ name: string; kind: 'ref' | 'record' }> {
+  return withStore(store => Array.from(store.read(), ([name, { value }]) => ({
+    name, kind: typeof value === 'string' ? 'ref' as const : 'record' as const,
+  })).sort((a, b) => a.name.localeCompare(b.name)))
+}
+
+/** Create or rotate a reference. Record addresses (including OAuth grants) are disjoint. */
+export function setStoredKey(ref: string, value: string): void {
+  if (!isCredentialRefName(ref)) throw new TypeError('Invalid credential reference. Use an environment variable name.')
+  if (typeof value !== 'string' || !value.trim() || /\p{Cc}/u.test(value)) {
+    throw new TypeError('Expected a non-empty, single-line API key.')
+  }
+  withStore(store => store.write([[ref, value]], 'manage'))
+}
+
+export function removeStoredCredential(name: string): void {
+  if (!isCredentialRefName(name)) {
+    try {
+      parseCredentialKey(name)
+    } catch {
+      // The upstream parser echoes its input, which may be a pasted secret.
+      throw new TypeError('Invalid credential name.')
+    }
+  }
+  if (!withStore(store => store.write([[name, undefined]], 'manage'))) {
+    throw new Error('Stored credential not found.')
+  }
 }
 
 export default class SqliteCredentialProvider extends CredentialProvider {
@@ -293,8 +337,8 @@ export default class SqliteCredentialProvider extends CredentialProvider {
   override async describe(ref: CredentialRef): Promise<CredentialInfo> {
     const resolved = await this.resolve(ref)
     if (!resolved) return { configured: false, writable: true }
-    const { source, value } = resolved
-    return { configured: true, writable: true, source, ...source === 'file' ? { masked: mask(value) } : {} }
+    const { source } = resolved
+    return { configured: true, writable: true, source, ...source === 'file' ? { masked: '••••••••' } : {} }
   }
 
   private change(name: string, value: Value | undefined): void {

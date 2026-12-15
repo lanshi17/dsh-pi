@@ -927,6 +927,9 @@ test('native DSH headless handles stdin, literal arguments and JSON events witho
   assert.equal(resumed.code, 0, resumed.stderr)
   assert.equal(resumed.stdout.trim(), 'FAKE REPLY 42')
   assert.match(JSON.stringify(seen.at(-1)), /--model literal/u)
+  const latest = await headlessCli(home, ['-c', '-p', 'One more turn'])
+  assert.equal(latest.code, 0, latest.stderr)
+  assert.match(JSON.stringify(seen.at(-1)), /Continue headlessly/u)
 })
 
 test('the original OMP TUI answers a DSH question', { skip: !canBootOmp() }, async t => {

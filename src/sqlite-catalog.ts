@@ -1,6 +1,6 @@
 /** DSH edits a YAML projection. Index each committed change and recover a missing projection from SQLite. */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Context } from '@deepseek-ai/cordis'
@@ -105,6 +105,40 @@ function digest(entries: Patch[]): string {
   return createHash('sha256').update(JSON.stringify(entries.map(({ id, config }) => ({ id, config })))).digest('hex')
 }
 
+/** Mark a staged backup so an intervening YAML edit cannot displace the restored routes. */
+export function stageCatalogRestore(db: DatabaseSync): void {
+  schema(db)
+  const patches = load(db)
+  for (const patch of patches) {
+    if (!sections.includes(patch.id) || !record(patch.config)) throw new Error('Invalid catalog in backup')
+  }
+  db.exec(`UPDATE catalog_projection SET digest = 'restore';
+    INSERT OR REPLACE INTO catalog_projection VALUES ('dsh-pi', 'restore')`)
+}
+
+/** Offline maintenance runs under the launcher's exclusive installation lock. */
+export function editCatalog(change: (providers: Record<string, Config>, selection: Config) => void): void {
+  const entries = prepareCatalog()
+  const section = (id: string): Config => {
+    const found = entries.find(row => row.id === id)
+    if (found) return found.config
+    const config = {}
+    entries.push({ id, config })
+    return config
+  }
+  const pi = section('llm-pi-ai')
+  const providers = (pi.providers ??= Object.create(null)) as Record<string, Config>
+  const selection = section('agent-default-model')
+  change(providers, selection)
+  const db = openDatabase()
+  try {
+    db.exec('BEGIN IMMEDIATE')
+    store(db, entries.filter(entry => Object.keys(entry.config).length > 0))
+    db.exec('COMMIT')
+  } finally { db.close() }
+  prepareCatalog()
+}
+
 /** Each host write is atomic. Always read under the writer lock so a slow client cannot resurrect removed routes. */
 export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[] {
   const home = process.env.DSH_HOME
@@ -120,7 +154,13 @@ export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[]
     const last = db.prepare('SELECT digest FROM catalog_projection WHERE profile = ?').get(profile)?.digest
     const current = digest(entries)
     // A changed host projection is an edit. Otherwise SQLite owns the data.
-    if (!exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
+    const restore = last === 'restore'
+    if (restore) {
+      for (const name of ['session_projcache', 'session_projcache.json']) {
+        rmSync(checkedDataPath(home, join('storages', name)), { recursive: true, force: true })
+      }
+    }
+    if (restore || !exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
     if (legacyHome) {
       const legacy = [join(legacyHome, 'profiles', 'dsh-pi', 'cordis.patch.yml'), join(legacyHome, 'cordis.patch.yml')]
       const imported = new Map(legacy.flatMap(file => documentAt(file).entries).map(row => [row.id, row.config]))
@@ -134,7 +174,7 @@ export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[]
     if (changed) store(db, entries)
     const result = changed ? load(db) : before
     let saved = current
-    if ((!exists || current === last || legacyHome) && current !== digest(result)) {
+    if ((restore || !exists || current === last || legacyHome) && current !== digest(result)) {
       const rows = doc.toJS() as Patch[]
       for (let index = rows.length - 1; index >= 0; index--) {
         const row = rows[index]

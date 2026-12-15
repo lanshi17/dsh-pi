@@ -336,6 +336,103 @@ async function sendCommand(app: AppRun, command: string): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 400))
 }
 
+test('data center opens live routes, searches past conversations and restores the pre-rotation database after exit', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-data-'))
+  createProfile(home, provider.port, 'dsh-pi', 131072)
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const launcher = installedLauncher(home)
+  const data = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [launcher, 'data', ...args], { encoding: 'utf8' }))
+  const app = startApp(home, `node ${JSON.stringify(launcher)} -- search-sample-329`)
+  t.after(() => {
+    app.child.kill('SIGKILL')
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const press = async (input: string, expected: string) => {
+    const start = app.output().length
+    app.write(input)
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes(expected), 5500)
+  }
+  const dismiss = async () => {
+    const start = app.output().length
+    app.write('\u001b')
+    await app.waitFor(text => text.length > start, 3000)
+  }
+  const down = '\u001b[B'
+  await app.waitFor(text => text.includes('FAKE REPLY 42'), 12000)
+  await press('/data\r', 'Data center')
+  await press('\r', 'Search conversations')
+  await press('\r', 'Search by title')
+  await press('search-sample-329\r', 'Clear search')
+  await dismiss()
+  await press('/data providers\r', 'Add provider')
+  await press(`${down}\r`, 'Manage models')
+  await press(`${down}\r`, 'fake-model-2')
+  await press(`${down}\r`, 'Set default for new chats')
+  await press(`${down}\r`, 'default')
+  assert.equal(data('providers').default.model, 'fake-model-2')
+  await dismiss()
+  await press('/data backups\r', 'Create backup')
+  await press('\r', 'Database snapshot')
+  const [{ id }] = data('backups')
+  assert.equal(data('verify', id).id, id)
+  const blocked = spawnSync(process.execPath, [launcher, 'data', 'restore', id, '--yes'], { encoding: 'utf8' })
+  assert.equal(blocked.status, 1)
+  assert.match(blocked.stderr, /in use/u)
+  await dismiss()
+  await press('/data keys\r', 'Add API key')
+  await press(`${down}\r`, 'Store API key')
+  await press('\r', 'Enter save')
+  const value = 'private-fixture-opaque-58283'
+  await press(`\x1b[200~${value}\x1b[201~\r`, 'Encrypted')
+  assert.deepEqual(data('keys'), [{ name: 'FAKE_KEY', kind: 'ref' }])
+  assert.ok(!app.output().includes(value))
+  await press(`${down}\r`, 'Rotate API key')
+  await press(`${down}\r`, 'Environment fallback')
+  await press('y', 'FAKE_KEY · Environment')
+  assert.deepEqual(data('keys'), [])
+  await press(`${down}\r`, 'Store API key')
+  await press('\r', 'Enter save')
+  await press(`\x1b[200~${value}\x1b[201~\r`, 'Encrypted')
+  await dismiss()
+  await press('/data backups\r', 'Create backup')
+  await press(`${down}\r`, 'Restore and exit')
+  await press(`${down}\r`, 'Replace all database')
+  const done = app.waitExit(10000)
+  app.write('y')
+  assert.equal(await done, 0, stripAnsi(app.output().slice(-1000)))
+  assert.match(stripAnsi(app.output()), /"rollback"/u)
+  assert.deepEqual(data('keys'), [])
+  assert.equal(data('backups').length, 2)
+  const [chat] = data('sessions', 'search-sample-329')
+  assert.equal(chat.active, false)
+  assert.deepEqual(data('preview', chat.id).map((entry: {text: string}) => entry.text), ['search-sample-329', 'FAKE REPLY 42'])
+  data('label', chat.id, '已完成的对话')
+  data('archive', chat.id)
+  assert.deepEqual(data('sessions'), [])
+  assert.equal(data('sessions', '--archived')[0].title, '已完成的对话')
+  data('unarchive', chat.id)
+  assert.equal(data('sessions')[0].id, chat.id)
+  const reopened = startApp(home, `node ${JSON.stringify(launcher)}`)
+  t.after(() => { if (reopened.child.exitCode === null) reopened.child.kill('SIGKILL') })
+  await reopened.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  reopened.write('/lang zh\r')
+  await reopened.waitFor(text => text.includes('语言：中文（已保存）'), 3000)
+  reopened.write('/data sessions 329\r')
+  await reopened.waitFor(text => text.includes('已完成的对话') && text.includes('清除搜索'), 4000)
+  reopened.write(`${down.repeat(3)}\r`)
+  await reopened.waitFor(text => text.includes('打开对话'), 3000)
+  reopened.write('\r')
+  await reopened.waitFor(text => text.includes('FAKE REPLY 42'), 10000)
+  const finished = reopened.waitExit()
+  reopened.write('/exit\r')
+  assert.equal(await finished, 0)
+  assert.equal(capture.bodies.length, 1)
+})
+
 test('/restart flushes and resumes without replaying the launch prompt or losing pending schedules', { skip: !canBoot() }, async t => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ capture })
@@ -491,6 +588,36 @@ test('paused model turns resume into an attributed /commit without staging other
   const exit = app.waitExit()
   app.write('/exit\r')
   assert.equal(await exit, 0)
+})
+
+test('dsh-pi -c opens the latest conversation here without replaying a turn, or starts fresh', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-continue-'))
+  createProfile(home, provider.port, 'dsh-pi')
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const launcher = `node ${JSON.stringify(installedLauncher(home))}`
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  const launch = async (args: string, expected: string) => {
+    const app = startApp(home, `${launcher} ${args}`)
+    try {
+      await app.waitFor(text => stripAnsi(text).includes(expected), 8000)
+      const done = app.waitExit()
+      app.write('/exit\r')
+      assert.equal(await done, 0)
+      const id = /dsh-pi --resume (main-session-[\da-f-]{36})/u.exec(stripAnsi(app.output()))?.[1]
+      assert.ok(id)
+      return id
+    } finally { if (app.child.exitCode === null) app.child.kill('SIGKILL') }
+  }
+  const first = await launch('-c first-message', 'FAKE REPLY 42')
+  const second = await launch('newest-message', 'FAKE REPLY 42')
+  assert.notEqual(first, second)
+  const other = await launch('--cwd .. -c other-workspace', 'FAKE REPLY 42')
+  assert.notEqual(second, other)
+  assert.equal(await launch('-c', 'newest-message'), second)
+  assert.equal(await launch('--continue --cwd ..', 'other-workspace'), other)
+  assert.equal(capture.bodies.length, 3)
 })
 
 test('the default launcher submits a literal prompt and resumes directly in its saved workspace', { skip: !canBoot() }, async () => {
@@ -1915,8 +2042,8 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/login\r')
-      await app.waitFor(text => /⬢ Credentials · \d+/u.test(stripAnsi(text)), 20_000)
-      await app.waitFor(text => text.includes('No stored credentials'))
+      await app.waitFor(text => text.includes('Add API key') && text.includes('FAKE_KEY · Environment'))
+      assert.doesNotMatch(stripAnsi(app.output()), /test-key/u)
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 300))
       app.write('/plugin\r')

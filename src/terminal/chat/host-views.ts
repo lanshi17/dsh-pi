@@ -144,25 +144,6 @@ export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
   return lines
 }
 
-/** One stored credential as the service lists it (never the secret). */
-export interface CredentialLike {
-  readonly key: unknown
-  readonly kind: string
-}
-
-/**
- * Credential rows: record address and kind only.
- * @param records - stored credential records.
- * @returns panel rows.
- */
-export function credentialRows(records: readonly CredentialLike[]): PanelRow[] {
-  return records.map(record => ({
-    text: `${String(record.key)} · ${record.kind}`,
-    tone: 'dim',
-    selectable: false,
-  }))
-}
-
 /**
  * Terminal-setup guidance: what this front door needs from the terminal.
  * @returns one bullet per requirement.

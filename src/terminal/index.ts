@@ -209,7 +209,8 @@ import {
 } from './chat/model-command.ts'
 import { createQuestionQueue } from './chat/questions.ts'
 import { checkpointSessionCache } from './chat/checkpoint.ts'
-import { handoffFileFromEnv, writeResumeHandoff } from './chat/handoff.ts'
+import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff } from './chat/handoff.ts'
+import { openDataCenter } from './chat/data-center.ts'
 import { installPause } from './chat/pause.ts'
 import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
@@ -236,7 +237,7 @@ import type { ScreenRecorder } from './chat/recorder.ts'
 import type { StatsDashboard } from './chat/stats-server.ts'
 import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
 import type { Finding } from '../security.js'
-import { credentialRows, directoryLines, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
+import { directoryLines, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
 import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
 import { createResumeController } from './chat/resume.ts'
@@ -3999,16 +4000,18 @@ export function createTuiChat(
   }
 
   /** Open the route form on one stored profile, prefilled and in editing mode. */
-  const editProvider = (name: string, profile: Record<string, unknown>): void => {
+  const editProvider = (name: string, profile: Record<string, unknown>, modelId?: string): void => {
     const models: { id?: string, contextWindow?: number }[] = Array.isArray(profile.models) ? profile.models : []
     const current = agent.model.current()
-    const model = (current?.provider === name ? models.find(entry => entry.id === current.model) : undefined) ?? models[0]
+    const model = modelId === undefined
+      ? (current?.provider === name ? models.find(entry => entry.id === current.model) : undefined) ?? models[0]
+      : models.find(entry => entry.id === modelId)
     openProviderWizard({
       name,
       baseUrl: typeof profile.baseURL === 'string' ? profile.baseURL : '',
       api: typeof profile.api === 'string' ? profile.api : undefined,
       apiKeyEnv: typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : '',
-      model: model?.id,
+      model: model?.id ?? modelId,
       context: model?.contextWindow,
     }, true)
   }
@@ -4280,24 +4283,6 @@ export function createTuiChat(
     return {
       kind: 'success',
       text: directoryLines(cwd, sandbox.kind === 'mounted' ? sandbox.scope : undefined).join('\n'),
-    }
-  }
-
-  /** `/login`: stored credential records by address and kind (never secrets). */
-  const showCredentials = async (): Promise<CommandResult> => {
-    const credentials = ctx.get('credentials', false) as unknown as
-      | { listRecords(): Promise<readonly { key: unknown; kind: string }[]> }
-      | undefined
-    if (credentials === undefined) return { kind: 'success', text: 'The credential service is not mounted in this profile.' }
-    try {
-      const records = await credentials.listRecords()
-      const rows: PanelRow[] = records.length === 0
-        ? [{ text: 'No stored credentials; providers resolve apiKeyEnv from the environment.', tone: 'dim', selectable: false }]
-        : credentialRows(records)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('credentials')} · ${String(records.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 42, maxHeight: '90%', margin: 1 })
-      return { kind: 'success' }
-    } catch (error: unknown) {
-      return { kind: 'error', text: `Could not read credentials: ${errorChain(error)}` }
     }
   }
 
@@ -4710,11 +4695,11 @@ export function createTuiChat(
   const disposeSkillChanges = ctx.on('skills/change', updateSkills)
   updateSkills()
 
-  const restart = async (raw: string): Promise<CommandResult> => {
+  const restart = async (raw: string, backup?: string): Promise<CommandResult> => {
     if (raw.trim()) return { kind: 'error', text: 'Usage: /restart' }
     const t = messages().controls
     const handoff = handoffFileFromEnv()
-    if (!handoff && !runtime.handoffResume) return { kind: 'error', text: `${t.restartUnsupported} ${agent.session.id}` }
+    if (!handoff && (backup || !runtime.handoffResume)) return { kind: 'error', text: `${t.restartUnsupported} ${agent.session.id}` }
     const busy = (): boolean => !!compacting || committing || !!reloadInFlight || commandControllers.size > 1
       || ctx.agents.list().some(item => item.status !== 'idle' || item.inbox.nextStep.length || item.inbox.nextTurn.length
         || ctx.jobs.list(item.session.id).some(job => job.status === 'running'))
@@ -4730,7 +4715,8 @@ export function createTuiChat(
       await runtime.terminal.drainInput(100, 20)
       if (disposed || busy()) return { kind: 'error', text: t.restartBusy }
       if (handoff) {
-        writeResumeHandoff(handoff, { id: agent.session.id, cwd })
+        if (backup) writeRestoreHandoff(handoff, backup)
+        else writeResumeHandoff(handoff, { id: agent.session.id, cwd })
         await shutdown(false)
         runtime.exit(0)
       } else if (runtime.handoffResume) {
@@ -4761,6 +4747,18 @@ export function createTuiChat(
       ownedCommands.add(definition.name)
       commandCtx.commands.register(definition)
     }
+    const dataCenter = (input: string) => openDataCenter(piPanelDeps, {
+      notice: appendNotice, confirm: openConfirm,
+      resume: id => resume.resumeById(id), restore: id => restart('', id),
+      addProvider: openProviderPicker, editProvider,
+      model: route => modelController.queueModelCommand(route),
+    }, input)
+    register({
+      name: 'data',
+      description: currentLocale() === 'zh' ? '数据中心 · 历史对话、供应商、模型、密钥与备份' : 'Manage conversations, providers, models, keys and backups',
+      input: { hint: '[sessions [query]|archived [query]|providers|models|keys|backups]' },
+      handler: ({ rawInput }) => dataCenter(rawInput),
+    })
     register({ name: 'restart', description: 'Restart the launcher and resume this session in its workspace',
       handler: ({ rawInput }) => restart(rawInput) })
     register({ name: 'pause', description: 'Pause or resume all agents at model and tool boundaries',
@@ -5218,8 +5216,8 @@ export function createTuiChat(
     })
     register({
       name: 'login',
-      description: 'Show stored credential records (addresses and kinds only)',
-      handler: () => showCredentials(),
+      description: 'Manage stored credentials in the data center',
+      handler: () => dataCenter('keys'),
     })
     register({
       name: 'hooks',

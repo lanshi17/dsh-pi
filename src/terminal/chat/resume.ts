@@ -60,6 +60,7 @@ export interface ResumeController {
    * workspaces instead of the current one.
    */
   showResume(options?: { scope?: 'workspace' | 'all' }): void
+  resumeById(id: string): Promise<void>
 }
 
 /**
@@ -334,7 +335,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
     }
   }
 
-  const handoffResume = async (candidate: ResumeCandidate, overlay: TuiOverlaySession): Promise<void> => {
+  const handoffResume = async (candidate: ResumeCandidate, overlay?: TuiOverlaySession): Promise<void> => {
     if (resumeInFlight) return
     resumeInFlight = true
     let terminalReleased = false
@@ -342,7 +343,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       // A session already live in this runtime (the boot agent, or one `/new`
       // created earlier) needs no restart: the host moves the channel onto it.
       if (candidate.record.live && runtime.adoptSession !== undefined) {
-        await overlay.close()
+        await overlay?.close()
         resumeOverlay = undefined
         if (deps.isDisposed()) return
         await runtime.adoptSession(candidate.record.header.id)
@@ -355,7 +356,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       // request travels as a file because the child cannot run its parent.
       const handoffFile = handoffFileFromEnv()
       if (hostHandoff === undefined && handoffFile === undefined) {
-        await overlay.close()
+        await overlay?.close()
         resumeOverlay = undefined
         deps.appendNotice([
           `Session is resumable. Restart into it with: dsh-pi --resume ${checked.id}`,
@@ -373,7 +374,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
       // while its projections are still live, so listing it later shows the
       // title it ended on rather than the last throttled checkpoint.
       await checkpointSessionCache(ctx, agent.session, ctx.logger)
-      await overlay.close()
+      await overlay?.close()
       resumeOverlay = undefined
       await runtime.terminal.drainInput(100, 20)
       // Disposal can run while terminal draining is pending.
@@ -407,7 +408,7 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
           ui.setFocus(editor)
           deps.appendNotice(`Resume handoff failed: ${errorChain(error)}`, 'error')
         } else {
-          await overlay.close()
+          await overlay?.close()
           resumeOverlay = undefined
           deps.appendNotice(`Resume failed: ${errorChain(error)}`, 'error')
         }
@@ -418,6 +419,14 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
   }
 
   return {
+    async resumeById(id: string) {
+      if (agent.status !== 'idle') throw new Error('Resume requires an idle agent.')
+      const record = (await sessionQuery()?.listSessions())?.find(entry => entry.header.id === id)
+      if (!record) throw new Error('This session is no longer available.')
+      const candidate = summarize(record, undefined, undefined)
+      if (candidate.disabledReason) throw new Error(candidate.disabledReason)
+      await handoffResume(candidate)
+    },
     showResume(options?: { scope?: 'workspace' | 'all' }): void {
       if (agent.status !== 'idle') {
         deps.appendNotice('Resume requires the current turn to finish or be cancelled first.', 'warning')

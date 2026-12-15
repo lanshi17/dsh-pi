@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  credentialRows,
   directoryLines,
   mcpRows,
   pluginRows,
@@ -62,18 +61,6 @@ test('terminal setup lists the capabilities the front door expects', () => {
   assert.ok(lines.length >= 4)
   assert.ok(lines.some(line => line.includes('truecolor')))
   assert.ok(lines.some(line => line.includes('OSC 52')))
-})
-
-test('credential rows show addresses and kinds only', () => {
-  const rows = credentialRows([
-    { key: 'deepseek-account-platform/default', kind: 'grant' },
-    { key: 'llm/opencode-go', kind: 'api-key' },
-  ])
-  assert.deepEqual(rows.map(row => row.text), [
-    'deepseek-account-platform/default · grant',
-    'llm/opencode-go · api-key',
-  ])
-  assert.ok(rows.every(row => row.tone === 'dim'))
 })
 
 test('workspace rows put the current workspace first, then by count', () => {

@@ -4,6 +4,35 @@
 
 `dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/pi` 控制面。原版 OMP 前端保留为已弃用的 `dsh-pi omp`。
 
+## 数据中心
+
+输入 `/data`，用 ↑/↓ 选择项目，Enter 打开，Esc 关闭。各页也可以直接进入：
+
+| 入口 | 操作 |
+| --- | --- |
+| `/data sessions [关键词]` | 跨工作区查找标题、目录和消息，预览最近十条文字消息，打开、改名、归档。改名与归档只影响数据中心，不改原始记录。 |
+| `/data archived` | 查看与取消归档。运行中的会话不能归档。 |
+| `/data providers` | 添加、编辑或移除自定义供应商，查看对应模型与密钥引用。 |
+| `/data models` | 切换当前模型、单独设置新对话默认模型、增改模型。移除最后一个模型请改为移除供应商。 |
+| `/data keys` 或 `/login` | 查看来源，新增、更换或删除加密凭据。先填引用名（如 `EXAMPLE_API_KEY`），再在掩码框中填密钥。删除后环境变量可能仍生效。 |
+| `/data backups` | 创建、校验、恢复或删除 SQLite 快照。快照在 `data/dsh/backups/`，恢复先退出当前程序，再由启动器执行。 |
+
+无需启动聊天也可通过 `dsh-pi data --help` 管理。`dsh-pi data` 仍只输出数据目录。示例：
+
+```sh
+dsh-pi data summary
+dsh-pi data sessions 关键词
+dsh-pi data providers
+dsh-pi data models
+dsh-pi data keys
+dsh-pi data backup
+dsh-pi data backups
+dsh-pi data verify <备份ID>
+dsh-pi data restore <备份ID> --yes
+```
+
+恢复前关闭其他实例。程序校验内容摘要、SQLite 完整性及凭据解密能力，替换前自动保存回退快照，输出的 `rollback` 是其 ID。恢复会覆盖所有工作区的数据库内容，包括备份之后的会话、路由和密钥变更。**快照不含 `credentials.key`、附件、规则或导出文件，不能替代升级前的完整目录备份。** 仅恢复可信的本机备份。密钥已更换或吊销时，恢复旧记录不会使供应商重新启用它。
+
 ## 数据存储
 
 运行 `dsh-pi data` 查看当前安装的 `data/` 绝对路径。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。安装目录需要可写。此约定适用于 `dsh-pi` 启动器，单独运行 `dsh` 使用宿主自己的目录。
@@ -54,9 +83,13 @@ dsh-pi -p '总结这个仓库'                  # 原生 DSH 一次性回答
 git diff | dsh-pi                        # 原生 DSH 从 stdin 读取任务
 dsh-pi --mode json '解释这个模块'          # 原生 DSH 换行分隔事件
 dsh-pi headless --help                   # 原生 DSH headless 选项
+dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
+dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 dsh-pi omp                               # 已弃用的原版 OMP 前端
 ```
+
+`-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
 
 `-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。原生 headless 模式不使用交互终端的命令或 JSON 事件。
 
