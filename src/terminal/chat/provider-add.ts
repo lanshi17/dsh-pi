@@ -9,6 +9,8 @@
  * @module dsh-pi/terminal/chat/provider-add
  */
 
+import { DEFAULT_PROVIDER_PROTOCOL } from '../../provider-namespaces.js'
+
 export function validProviderUrl(value: string): boolean {
   const url = URL.parse(value)
   return !!url && /^https?:\/\/[^\s]+$/u.test(value) && !url.username && !url.password && !url.search && !url.hash
@@ -102,7 +104,7 @@ export function parseProviderAdd(raw: string | readonly string[]): ProviderAddRe
   if (!validProviderUrl(baseURL)) return { error: '--base-url must be an http(s) URL without credentials, query or fragment.' }
   const model = flags.get('model')
   if (model === undefined || model.trim() === '') return { error: `--model is required. ${USAGE}` }
-  const api = flags.get('api') ?? 'openai-completions'
+  const api = flags.get('api') ?? DEFAULT_PROVIDER_PROTOCOL
   const apiKeyEnv = flags.get('api-key-env')
   if (apiKeyEnv !== undefined && !/^[A-Z_][A-Z0-9_]*$/u.test(apiKeyEnv)) {
     return { error: `--api-key-env must be an upper-case environment variable: "${apiKeyEnv}".` }

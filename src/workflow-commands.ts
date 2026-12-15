@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import type { CommandResultLike } from './contracts.js'
 import { workspaceDataPath } from './data-paths.js'
+import { renderPrompt } from './prompts.js'
 
 /** Workflow commands accepted by `/pi`. */
 export const WORKFLOW_COMMANDS = ['review', 'commit', 'handoff'] as const
@@ -172,52 +173,22 @@ function reviewPrompt(target: string): string {
   const scope = target === ''
     ? 'the uncommitted working tree (staged and unstaged)'
     : `"${target}" (interpret it as a git revision, range, path, or flag)`
-  return [
-    'Run a prioritized code review.',
-    '',
-    `Review ${scope}. Start from git: \`git status --short\`, \`git diff\`, \`git diff --staged\`; scope the diff to the target when one was given. Read the touched files for context instead of reviewing the diff alone.`,
-    '',
-    'Report only findings you verified in the code, ordered by severity:',
-    '- P0: breaks correctness, data, security, or the build for users.',
-    '- P1: likely bug or regression that must be fixed before shipping.',
-    '- P2: maintainability or performance risk worth fixing soon.',
-    '- P3: polish only.',
-    '',
-    'For each finding: severity, `file:line`, what is wrong, why it matters, and your confidence. Do not pad the list; an empty finding list is a valid result.',
-    '',
-    'End with a verdict: `ship`, `ship after P0/P1 fixes`, or `do not ship`. If a subagent tool is visible, you may fan out independent reviewers and merge their findings; otherwise review directly. Do not edit files.',
-  ].join('\n')
+  return renderPrompt('workflow-review', { scope })
 }
 
 function commitPrompt(note: string): string {
   const execute = /(^|\s)--execute(\s|$)/u.test(note)
   const cleaned = oneLine(note.replace(/(^|\s)--execute(\s|$)/gu, ' '))
-  return [
-    'Prepare atomic commits for the current working tree.',
-    '',
-    'Inspect `git status --short`, `git diff`, `git diff --staged`, and `git log -5 --oneline`. Split unrelated changes into separate commits ordered by dependency, and reject a split with a cycle before writing anything. For each commit, state the message, the exact files/hunks it contains, and why it stands alone. Keep source before tests before docs, and leave lockfile noise out unless it belongs to the change.',
-    '',
-    execute
-      ? 'The user explicitly asked to execute: after presenting the plan, run the commits with `git add`/`git commit` (never `--amend`, never push). Stop and report if a hook or conflict fails.'
-      : 'Do not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/pi commit --execute` to apply it.',
-    note === '' ? '' : `\nAdditional note: ${cleaned}`,
-  ].filter(line => line !== '').join('\n')
+  const action = execute
+    ? 'The user explicitly asked to execute: after presenting the plan, run the commits with `git add`/`git commit` (never `--amend`, never push). Stop and report if a hook or conflict fails.'
+    : 'Do not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/pi commit --execute` to apply it.'
+  return renderPrompt('workflow-commit', { action })
+    + (note === '' ? '' : `\n\nAdditional note: ${cleaned}`)
 }
 
 function handoffPrompt(note: string, file: string): string {
-  return [
-    'Write a handoff document for the next agent.',
-    '',
-    `Write only to ${JSON.stringify(file)} (create the directory if needed; do not substitute a project path). Include:`,
-    '- the objective and its current status;',
-    '- decisions made and why;',
-    '- files changed and the checks already run, with their results;',
-    '- remaining work in priority order;',
-    '- open questions, risks, and the exact next file or command to start from.',
-    '',
-    'Use the session context; verify every path you name exists before writing it. Keep the document under 120 lines and do not paste large diffs. Finish by printing the path and a five-line summary.',
-    note === '' ? '' : `\nAdditional note: ${oneLine(note)}`,
-  ].filter(line => line !== '').join('\n')
+  return renderPrompt('workflow-handoff', { file: JSON.stringify(file) })
+    + (note === '' ? '' : `\n\nAdditional note: ${oneLine(note)}`)
 }
 
 /** Collapse caller input to one bounded line. */

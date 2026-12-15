@@ -19,6 +19,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ResolvedConfig } from './config.js'
 import type { AdvisorControlLike, LoggerLike } from './contracts.js'
 import type { PreStepDecisionLike, PreStepPayloadLike } from './events.js'
+import { loadPrompt, renderPrompt } from './prompts.js'
 import { getService } from './services.js'
 
 /** Producer source stamped on every advisor notice. */
@@ -34,12 +35,7 @@ export const MAX_REVIEW_CHARS = 1_200
 export const ADVISOR_TIMEOUT_MS = 60_000
 
 /** Instructions for the reviewer. */
-export const ADVISOR_SYSTEM = [
-  'You review one turn of a coding agent for a second pair of eyes.',
-  'Report only concrete problems: correctness bugs, unverified claims, scope drift, missed edge cases or risky commands.',
-  'Do not praise and do not restate the work. At most five short bullets.',
-  'If nothing is wrong, reply exactly: No issues.',
-].join('\n')
+export const ADVISOR_SYSTEM = loadPrompt('advisor-system')
 
 declare module '@deepseek-ai/dsh-llm/message' {
   interface MessageSourceMap {
@@ -130,11 +126,7 @@ function collapse(text: string): string {
 
 /** The user message shown to the reviewer. */
 export function buildReviewPrompt(material: string): string {
-  return [
-    'Review the turn below. Reply with concrete problems only, or exactly "No issues".',
-    '',
-    material,
-  ].join('\n')
+  return renderPrompt('advisor-user', { material })
 }
 
 /**

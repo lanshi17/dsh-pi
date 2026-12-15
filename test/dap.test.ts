@@ -180,7 +180,7 @@ test('the dap tool drives a full session', async t => {
     assert.match(String(await tool.execute({ action: 'evaluate', expression: 'x' }, {})), /42 \(number\)/u)
 
     assert.match(String(await tool.execute({ action: 'disconnect' }, {})), /Debug session ended/u)
-    assert.match(String(await tool.execute({ action: 'threads' }, {})), /No active debug session/u)
+    await assert.rejects(() => tool.execute({ action: 'threads' }, {}), /No active debug session/u)
   } finally {
     await manager.dispose()
   }
@@ -190,19 +190,19 @@ test('the dap tool explains bad arguments and missing configuration', async t =>
   const cwd = tempDir(t)
   const empty = new DapManager({ adapters: {} })
   const tool = createDapTool(empty, () => cwd)
-  assert.match(String(await tool.execute({ action: 'nope' }, {})), /unknown action "nope"/u)
-  assert.match(String(await tool.execute({ action: 'launch' }, {})), /No debug adapter is configured/u)
-  assert.match(String(await tool.execute({ action: 'breakpoints', file: 'a.js' }, {})), /needs "file"|non-empty "lines"/u)
-  assert.match(String(await tool.execute({ action: 'evaluate' }, {})), /needs "expression"/u)
+  await assert.rejects(() => tool.execute({ action: 'nope' }, {}), /unknown action "nope"/u)
+  await assert.rejects(() => tool.execute({ action: 'launch' }, {}), /No debug adapter is configured/u)
+  await assert.rejects(() => tool.execute({ action: 'breakpoints', file: 'a.js' }, {}), /needs "file"|non-empty "lines"/u)
+  await assert.rejects(() => tool.execute({ action: 'evaluate' }, {}), /needs "expression"/u)
   await empty.dispose()
 
   const manager = new DapManager(fakeConfig())
   const configured = createDapTool(manager, () => cwd)
   try {
-    assert.match(String(await configured.execute({ action: 'threads' }, {})), /No active debug session/u)
-    assert.match(String(await configured.execute({ action: 'breakpoints', file: '' }, {})), /needs "file"/u)
-    assert.match(String(await configured.execute({ action: 'breakpoints', file: 'a.js', lines: [] }, {})), /non-empty "lines"/u)
-    assert.match(String(await configured.execute({ action: 'variables' }, {})), /needs a positive integer "frameId"/u)
+    await assert.rejects(() => configured.execute({ action: 'threads' }, {}), /No active debug session/u)
+    await assert.rejects(() => configured.execute({ action: 'breakpoints', file: '' }, {}), /needs "file"/u)
+    await assert.rejects(() => configured.execute({ action: 'breakpoints', file: 'a.js', lines: [] }, {}), /non-empty "lines"/u)
+    await assert.rejects(() => configured.execute({ action: 'variables' }, {}), /needs a positive integer "frameId"/u)
   } finally {
     await manager.dispose()
   }

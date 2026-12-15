@@ -21,9 +21,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `true` | Let the TypeSafe judge answer approvals and choice questions when its key resolves; `/pi judge on\|off` toggles it at runtime. |
-| `typesafeApprovals` | `true` | Let the judge grant or refuse an approval; below the threshold the human answers. |
-| `typesafeQuestions` | `true` | Let the judge answer an `ask_user_question` batch; any unanswerable question sends the whole batch to the human. |
+| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves; `/pi judge on\|off` toggles it at runtime. |
+| `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
+| `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
 | `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |
 | `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
 | `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | Credential variable read from the launch environment. |
@@ -37,6 +37,17 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
 | `commands` | `true` | Load prompt commands. |
+| `promptCommandPrefix` | `pi-` | Prefix for prompt-command names; empty registers bare file names. |
+| `ruleTool` | `true` | Register the `pi_rule` tool. |
+| `customToolMaxFiles` / `customToolMaxBytes` | `20` / `131072` | Custom-tool module count and size caps. |
+| `customCommandMaxFiles` / `customCommandMaxBytes` | `32` / `64000` | Prompt-command file count and size caps. |
+| `customCommandMaxBodyChars` / `customCommandMaxArgChars` | `32000` / `2000` | Expanded prompt-command body and argument length caps. |
+| `hookTimeoutMs` / `hookMaxTimeoutMs` | `10000` / `60000` | Default and maximum hook timeout in milliseconds. |
+| `hookMaxOutputChars` | `64000` | Retained hook stdout/stderr length. |
+| `hookDenyExitCode` | `2` | Hook exit code that denies a pre-tool call. |
+| `projectHooksPath` / `userHooksPath` | `''` (`.dsh-pi/hooks.json` / `~/.dsh-pi/hooks.json`) | Optional hook-file overrides. |
+| `hooksTrustPath` / `toolsTrustPath` | `''` (`~/.dsh-pi/hooks-trust.json` / `~/.dsh-pi/tools-trust.json`) | Optional hash-trust record overrides. |
+| `hookEvents` | all four | Enabled host hook seams (`session-start`, `pre-tool`, `post-tool`, `turn-end`). |
 
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
@@ -71,4 +82,8 @@ through the DSH settings surface where one is mounted.
 | `DSH_BROWSER_ENDPOINT` | CDP endpoint for the optional `browser` tool (`~/.dsh-pi/browser.json` is the other source). |
 | `DSH_PI_DSH` | Selects a specific DSH executable for the launcher. |
 | `DSH_PI_OMP` | Selects a specific OMP executable for the deprecated `dsh-pi omp` frontend. |
+| `DSH_PI_OMP_CONFIG` | Overrides `omp/frontend.yml` for the OMP frontend; otherwise `~/.dsh-pi/omp/frontend.yml` wins when present. |
+| `DSH_PI_OMP_CONFIG_FILES` | Explicit `PI_CONFIG_FILES` list for the OMP frontend; empty ignores inherited overlays. |
+| `DSH_PI_OMP_ALLOW_LOCAL` | `1` lets the deprecated OMP frontend run local tools/shell lines (default keeps DSH as the tool owner). |
+| `DSH_PI_OMP_ALLOW_SESSION` | `1` lets the deprecated OMP frontend use OMP session switching/compaction (default keeps DSH as the conversation owner). |
 | `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic check for a newer supported DSH. |

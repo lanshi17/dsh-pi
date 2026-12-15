@@ -99,7 +99,7 @@ export type Response =
     maxTokens?: number
   }
   | { type: 'text' | 'thinking'; id: string; text: string }
-  | { type: 'tool'; id: string; name: string; status: 'start' | 'done' | 'error' }
+  | { type: 'tool'; id: string; callId: string; name: string; status: 'start' | 'done' | 'error' }
   | { type: 'command-progress'; id: string; key: string; text: string }
   | { type: 'question'; id: string; questionId: string; title: string; options: string[] }
   | { type: 'question-withdrawn'; id: string; questionId: string }

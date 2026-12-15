@@ -5,6 +5,7 @@ import { createBackup, deleteBackup, listBackups, restoreBackup, verifyBackup } 
 import { editCatalog, prepareCatalog } from './sqlite-catalog.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from './sqlite-credentials.js'
 import { parseProviderAdd, providerSettingsValue } from './terminal/chat/provider-add.js'
+import { DEFAULT_MODEL_NAMESPACE, PI_AI_NAMESPACE } from './provider-namespaces.js'
 
 const help = `dsh-pi data [command]   ·   /data opens the terminal data center
   summary                                Show database location, size and counts
@@ -62,8 +63,8 @@ export function assertRemovable(provider: string, model: string | undefined, ...
 
 function listRoutes() {
   const entries = prepareCatalog()
-  const profiles = entries.find(section => section.id === 'llm-pi-ai')?.config.providers as Record<string, Config> | undefined
-  const selection = entries.find(section => section.id === 'agent-default-model')?.config
+  const profiles = entries.find(section => section.id === PI_AI_NAMESPACE)?.config.providers as Record<string, Config> | undefined
+  const selection = entries.find(section => section.id === DEFAULT_MODEL_NAMESPACE)?.config
   const providers = Object.entries(profiles ?? {}).map(([name, profile]) => ({
     name, api: profile.api, baseURL: profile.baseURL, key: profile.apiKeyEnv,
     models: (Array.isArray(profile.models) ? profile.models : []).map(({ id, contextWindow, maxTokens }) => ({ id, contextWindow, maxTokens })),

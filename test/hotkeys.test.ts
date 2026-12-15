@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { hotkeyRows } from '../src/terminal/chat/hotkeys.ts'
+import { HotkeyRegistry } from '../src/terminal/chat/hotkey-registry.ts'
 import { messages, setLocale } from '../src/terminal/i18n.ts'
 
 test('hotkeyRows aligns keys and keeps one heading per group', () => {
@@ -19,6 +20,23 @@ test('hotkeyRows aligns keys and keeps one heading per group', () => {
   assert.match(text, /Enter {2,}Submit/u)
   assert.match(text, /PageUp \/ PageDown {2,}Scroll/u)
   assert.match(text, /Ctrl\+D {2,}Exit/u)
+})
+
+test('the shared hotkey table lets extensions override and restore built-ins', () => {
+  const errors: string[] = []
+  const registry = new HotkeyRegistry((id, error) => { errors.push(`${id}:${String(error)}`) })
+  const seen: string[] = []
+  registry.register({ id: 'builtin', keys: 'Ctrl+X', action: 'built in', group: 'Built-in', priority: 50, match: data => data === 'x', run: () => { seen.push('builtin') } })
+  const dispose = registry.register({ id: 'ext', keys: 'Ctrl+X', action: 'extension', priority: 100, match: data => data === 'x', run: () => { seen.push('ext') } })
+  assert.equal(registry.dispatch('x'), true)
+  assert.deepEqual(seen, ['ext'])
+  assert.deepEqual(registry.groups(), [{ title: 'Extensions', items: [{ keys: 'Ctrl+X', action: 'extension' }] }])
+  dispose()
+  assert.equal(registry.dispatch('x'), true)
+  assert.deepEqual(seen, ['ext', 'builtin'])
+  registry.register({ id: 'broken', keys: 'Ctrl+Y', action: 'throws', priority: 100, match: data => data === 'y', run: () => { throw new Error('boom') } })
+  assert.equal(registry.dispatch('y'), true)
+  assert.deepEqual(errors, ['broken:Error: boom'])
 })
 
 test('the catalog carries both languages with the same keys', () => {

@@ -139,7 +139,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       commandsLoaded = true
       const files = loadPromptCommands(config, logger, cwd)
       for (const dispose of promptDisposers.splice(0)) dispose()
-      const custom = registerPromptCommands(service, files, logger)
+      const custom = registerPromptCommands(service, files, logger, config)
       promptDisposers.push(...custom)
       customCommands = custom.length
       return customCommands
@@ -282,13 +282,15 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         }
       })
     }
-    const dispose = registerRuleTool(tools, config, logger)
-    toolRegistered = dispose !== undefined
-    if (dispose !== undefined) {
-      ctx.effect(() => () => {
-        dispose()
-        toolRegistered = false
-      }, 'dsh-pi pi_rule tool')
+    if (config.ruleTool) {
+      const dispose = registerRuleTool(tools, config, logger)
+      toolRegistered = dispose !== undefined
+      if (dispose !== undefined) {
+        ctx.effect(() => () => {
+          dispose()
+          toolRegistered = false
+        }, 'dsh-pi pi_rule tool')
+      }
     }
     if (config.memory) {
       const disposeMemory = registerMemoryTool(tools, config, logger)

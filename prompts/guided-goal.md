@@ -1,0 +1,1 @@
+Interview the user about this project goal in {{language}}. Ask exactly two concise questions, one about scope and constraints and one about measurable acceptance criteria. Return only the questions, one per line. Do not execute the task.

@@ -24,6 +24,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { localEnvironment } from './local-data.mjs'
 import { holdInstallation } from './installation-lock.mjs'
+import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
@@ -170,16 +171,24 @@ function sessionWorkspace(id) {
  */
 function launchOmp(env, forward) {
   const executable = env.DSH_PI_OMP || 'omp'
+  const userFrontend = join(env.HOME ?? homedir(), '.dsh-pi', 'omp', 'frontend.yml')
+  const frontendConfig = env.DSH_PI_OMP_CONFIG || (existsSync(userFrontend) ? userFrontend : join(ROOT, 'omp', 'frontend.yml'))
   return launchChild(executable, [
     '--profile', 'dsh-pi-frontend', 'launch', '--allow-home',
     '--trusted-extension', join(ROOT, 'omp', 'dsh-extension.mjs'),
-    '--config', join(ROOT, 'omp', 'frontend.yml'),
-    '--model', 'dsh-bridge/agent', '--models', 'dsh-bridge/agent', '--tools=',
+    '--config', frontendConfig,
+    '--model', 'dsh-bridge/agent', '--models', 'dsh-bridge/agent',
+    ...(env.DSH_PI_OMP_ALLOW_LOCAL === '1' ? [] : ['--tools=']),
     '--no-session', '--no-title', '--offline', '--no-lsp', '--no-skills', '--no-rules', '--no-context-files',
     ...forward,
   ], {
-    // Renderer state is private to dsh-pi; ignore standalone OMP configuration and overlays.
-    env: { ...env, PI_CONFIG_DIR: join(env.HOME, '.dsh-pi', 'omp'), PI_CONFIG_FILES: '' },
+    // Renderer state is private to dsh-pi unless explicitly overridden; inherited
+    // PI_CONFIG_FILES overlays stay ignored by default.
+    env: {
+      ...env,
+      PI_CONFIG_DIR: join(env.HOME, '.dsh-pi', 'omp'),
+      PI_CONFIG_FILES: env.DSH_PI_OMP_CONFIG_FILES ?? '',
+    },
   }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
 }
 

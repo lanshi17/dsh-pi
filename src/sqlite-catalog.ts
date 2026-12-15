@@ -8,11 +8,12 @@ import { parseDocument } from 'yaml'
 import { openDatabase } from './database.js'
 import { checkedDataPath, writeAtomic } from './data-paths.js'
 import { getService } from './services.js'
+import { DEEPSEEK_NAMESPACE, DEFAULT_MODEL_NAMESPACE, PI_AI_NAMESPACE } from './provider-namespaces.js'
 
 export const name = 'dsh-pi-catalog'
 type Config = Record<string, unknown>
 type Patch = { id: string; config: Config }
-const sections = ['llm-pi-ai', 'agent-default-model', 'llm-deepseek']
+const sections = [PI_AI_NAMESPACE, DEFAULT_MODEL_NAMESPACE, DEEPSEEK_NAMESPACE]
 
 function documentAt(file: string) {
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '[]'
@@ -57,7 +58,7 @@ function load(db: DatabaseSync): Patch[] {
   const entries = db.prepare('SELECT id, config FROM model_settings').all().map(({ id, config }) => ({
     id: String(id), config: JSON.parse(String(config)) as Config,
   }))
-  const pi = entries.find(row => row.id === 'llm-pi-ai')
+  const pi = entries.find(row => row.id === PI_AI_NAMESPACE)
   if (pi) {
     const providers = Object.create(null) as Record<string, Config>
     for (const row of db.prepare('SELECT name, config FROM providers ORDER BY rowid').iterate()) {
@@ -81,7 +82,7 @@ function store(db: DatabaseSync, entries: Patch[]): void {
   const model = db.prepare('INSERT INTO models VALUES (?, ?, ?)')
   for (const [id, config] of new Map(entries.map(entry => [entry.id, entry.config]))) {
     validate(config)
-    if (id !== 'llm-pi-ai') {
+    if (id !== PI_AI_NAMESPACE) {
       settings.run(id, JSON.stringify(config))
       continue
     }
@@ -126,9 +127,9 @@ export function editCatalog(change: (providers: Record<string, Config>, selectio
     entries.push({ id, config })
     return config
   }
-  const pi = section('llm-pi-ai')
+  const pi = section(PI_AI_NAMESPACE)
   const providers = (pi.providers ??= Object.create(null)) as Record<string, Config>
-  const selection = section('agent-default-model')
+  const selection = section(DEFAULT_MODEL_NAMESPACE)
   change(providers, selection)
   const db = openDatabase()
   try {
@@ -167,7 +168,7 @@ export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[]
       for (const [id, config] of imported) {
         const current = entries.findLast(row => row.id === id)
         if (!current) entries.push({ id, config })
-        else if (id === 'llm-pi-ai') current.config.providers = { ...(config.providers as Config), ...(current.config.providers as Config) }
+        else if (id === PI_AI_NAMESPACE) current.config.providers = { ...(config.providers as Config), ...(current.config.providers as Config) }
       }
     }
     const changed = digest(before) !== digest(entries)

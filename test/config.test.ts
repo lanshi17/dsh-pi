@@ -28,6 +28,11 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.projectCommandsDir, DEFAULT_PROJECT_COMMANDS)
   assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
+  assert.equal(resolved.typesafe, false, 'judge requires explicit opt-in')
+  assert.equal(resolved.typesafeApprovals, false)
+  assert.equal(resolved.typesafeQuestions, false)
+  assert.equal(resolved.ruleTool, true)
+  assert.equal(resolved.promptCommandPrefix, 'pi-')
 })
 
 test('resolveConfig reads DSH volatile references live', () => {
@@ -45,6 +50,30 @@ test('resolveConfig reads DSH volatile references live', () => {
   rulesPath = '   '
   assert.equal(config.magicKeywords, false)
   assert.equal(config.projectRulesPath, DEFAULT_PROJECT_RULES)
+})
+
+test('hook and trust overrides stay visible in the resolved config', () => {
+  const config = resolveConfig({
+    hookEvents: ['pre-tool', 'turn-end'],
+    toolsTrustPath: '~/trust/tools.json',
+    hooksTrustPath: '~/trust/hooks.json',
+    projectHooksPath: 'custom/hooks.json',
+    userHooksPath: '~/custom-hooks.json',
+  })
+  assert.deepEqual(config.hookEvents, ['pre-tool', 'turn-end'])
+  assert.equal(config.toolsTrustPath, '~/trust/tools.json')
+  assert.equal(config.hooksTrustPath, '~/trust/hooks.json')
+  assert.equal(config.projectHooksPath, 'custom/hooks.json')
+  assert.equal(config.userHooksPath, '~/custom-hooks.json')
+  assert.deepEqual(resolveConfig({}).hookEvents, ['session-start', 'pre-tool', 'post-tool', 'turn-end'])
+})
+
+test('typesafe sub-switches follow an explicit master opt-in', () => {
+  const optedIn = resolveConfig({ typesafe: true })
+  assert.equal(optedIn.typesafe, true)
+  assert.equal(optedIn.typesafeApprovals, true)
+  assert.equal(optedIn.typesafeQuestions, true)
+  assert.equal(resolveConfig({ typesafe: true, typesafeApprovals: false }).typesafeApprovals, false)
 })
 
 test('resolveConfig ignores malformed row values', () => {

@@ -13,6 +13,7 @@
 
 import type { GenerateOptions, StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { loadPrompt } from '../../prompts.ts'
 
 /** Most conversation text sent with one side question, in characters. */
 export const MAX_CONTEXT_CHARS = 4_000
@@ -21,11 +22,7 @@ export const MAX_CONTEXT_CHARS = 4_000
 export const SIDE_QUESTION_TIMEOUT_MS = 120_000
 
 /** Instructions for the one-shot call. */
-export const SIDE_QUESTION_SYSTEM = [
-  'You are answering a side question about the current coding session.',
-  'You have no tools and cannot run commands or edit files.',
-  'Answer concisely and concretely; say when the provided context is not enough.',
-].join('\n')
+export const SIDE_QUESTION_SYSTEM = loadPrompt('side-question')
 
 /** The route one side question runs on. */
 export interface SideQuestionRoute {

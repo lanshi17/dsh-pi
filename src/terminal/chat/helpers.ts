@@ -261,9 +261,9 @@ export function shortenCwd(formatted: string, budget: number): string {
  * @param session - session whose events to scan.
  * @returns the set of transcript tool-call ids.
  */
-export function transcriptToolCallIds(session: Session): Set<string> {
+export function transcriptToolCallIdsFrom(events: readonly SessionEvent[]): Set<string> {
   const ids = new Set<string>()
-  for (const event of session.snapshotEvents()) {
+  for (const event of events) {
     if (!isAppendSurfaceEvent(event) || event.type !== 'assistant/message') continue
     for (const block of event.data.message.content) {
       if (block.type === 'tool-call') ids.add(block.id)
@@ -271,6 +271,14 @@ export function transcriptToolCallIds(session: Session): Set<string> {
   }
   return ids
 }
+
+/** @param session - session whose events to scan. */
+export function transcriptToolCallIds(session: Session): Set<string> {
+  return transcriptToolCallIdsFrom(session.snapshotEvents())
+}
+
+/** Transcript row standing in for one compacted range. */
+export const COMPACTION_MARKER = '… earlier context was compacted …'
 
 /**
  * Whether an event is a landed compaction checkpoint. Recognition goes through

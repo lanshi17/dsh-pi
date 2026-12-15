@@ -20,12 +20,15 @@ const events: SessionEvent[] = [
   event(2, 'turn/start', { turn: 1 }),
   event(3, 'user/message', { content: [{ type: 'text', text: 'Fix the token bug' }], source: { kind: 'user' } }),
   event(4, 'user/message', { content: [{ type: 'text', text: 'injected goal' }], source: { kind: 'plugin', plugin: 'goal' } }),
-  event(5, 'assistant/message', {
-    turn: 1,
-    step: 1,
-    message: { content: [{ type: 'text', text: 'Updated the meter.' }] },
-    stream: [],
-  }),
+  {
+    ...event(5, 'assistant/message', {
+      turn: 1,
+      step: 1,
+      message: { content: [{ type: 'text', text: 'Updated the meter.' }, { type: 'tool-call', id: 'c1', name: 'bash', arguments: '{"command":"ls"}' }] },
+      stream: [],
+    }),
+    surfaceOp: 'append',
+  } as SessionEvent,
   event(6, 'tool/call', { callId: 'c1', name: 'bash', arguments: '{"command":"ls"}' }),
   event(7, 'tool/result', {
     message: { source: { callId: 'c1' }, content: [{ type: 'text', text: 'src/footer.ts' }] },
@@ -47,6 +50,25 @@ test('renderSessionMarkdown writes header, turns, messages and tool traffic', ()
   assert.doesNotMatch(text, /injected goal/u, 'plugin context is not conversation prose')
   assert.match(text, /^## Turn 2$/mu)
   assert.ok(text.endsWith('\n'))
+})
+
+test('renderSessionMarkdown hides attachment context and orphan tool calls', () => {
+  const text = renderSessionMarkdown([
+    {
+      ...event(1, 'user/message', {
+        content: [
+          { type: 'text', text: 'look at this' },
+          { type: 'text', text: '<attachment id="1" type="paste">secret payload</attachment>' },
+        ],
+        source: { kind: 'user' },
+      }),
+      surfaceOp: 'append',
+    } as SessionEvent,
+    event(2, 'tool/call', { callId: 'orphan', name: 'bash', arguments: '{}' }),
+  ], meta)
+  assert.match(text, /look at this/u)
+  assert.doesNotMatch(text, /secret payload|attachment id/u)
+  assert.doesNotMatch(text, /Tool call · bash/u, 'orphan tool calls are filtered like live replay')
 })
 
 test('renderSessionMarkdown grows the fence past embedded backticks', () => {

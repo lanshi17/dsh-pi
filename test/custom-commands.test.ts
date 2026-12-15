@@ -86,6 +86,16 @@ test('rejects oversized files and invalid names', t => {
   assert.equal(loadPromptCommands(config, {}).length, 0)
 })
 
+test('promptCommandPrefix config can register bare command names', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-commands-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(join(dir, 'ship.md'), 'Ship $ARGUMENTS', 'utf8')
+  const config = resolveConfig({ projectCommandsDir: dir, promptCommandPrefix: '', customCommandMaxFiles: 1 })
+  const commands = loadPromptCommands(config, {})
+  assert.equal(commands.length, 1)
+  assert.equal(commands[0]?.command, 'ship')
+})
+
 test('expands arguments, positional parameters, and appends unplaced arguments', () => {
   assert.equal(expandCommandBody('Review $ARGUMENTS', '123 auth'), 'Review 123 auth')
   assert.equal(expandCommandBody('Focus $1 and $2', 'auth tests'), 'Focus auth and tests')

@@ -174,10 +174,10 @@ test('the lsp tool returns text and explains bad arguments', async t => {
     writeFileSync(second, 'y\n', 'utf8')
     assert.match(String(await tool.execute({ action: 'definition', file: 'b.fake', line: 1, column: 1 }, {})), /b\.fake:1:1$/u)
     assert.match(String(await tool.execute({ action: 'diagnostics', file: 'a.fake' }, {})), /fake error/u)
-    assert.match(String(await tool.execute({ action: 'nope', file: 'a.fake' }, {})), /unknown action "nope"/u)
-    assert.match(String(await tool.execute({ action: 'hover', file: 'a.fake' }, {})), /needs 1-based integer "line" and "column"/u)
-    assert.match(String(await tool.execute({ action: 'hover', file: 'a.txt', line: 1, column: 1 }, {})), /No LSP server is configured/u)
-    assert.match(String(await tool.execute({ action: 'hover', file: '', line: 1, column: 1 }, {})), /"file" is required/u)
+    await assert.rejects(() => tool.execute({ action: 'nope', file: 'a.fake' }, {}), /unknown action "nope"/u)
+    await assert.rejects(() => tool.execute({ action: 'hover', file: 'a.fake' }, {}), /needs 1-based integer "line" and "column"/u)
+    await assert.rejects(() => tool.execute({ action: 'hover', file: 'a.txt', line: 1, column: 1 }, {}), /No LSP server is configured/u)
+    await assert.rejects(() => tool.execute({ action: 'hover', file: '', line: 1, column: 1 }, {}), /"file" is required/u)
   } finally {
     await manager.dispose()
   }

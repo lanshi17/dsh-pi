@@ -13,8 +13,12 @@ import type {
   Component,
   Focusable,
 } from '@earendil-works/pi-tui'
+import { matchesKey, type KeyId } from '@earendil-works/pi-tui'
+import type { HotkeyRegistry } from '../chat/hotkey-registry.ts'
 import type {
   TuiComponent,
+  TuiHotkey,
+  TuiSlashCommand,
   TuiFocusable,
   TuiOverlayCloseReason,
   TuiOverlayHost,
@@ -354,8 +358,54 @@ export class TuiExtensionServiceImpl extends Service implements TuiExtensionServ
     ctx: Context,
     readonly agent: Agent,
     private readonly overlays: TuiOverlayManager,
+    private readonly hotkeys: HotkeyRegistry,
+    private readonly slashCommands: Map<string, TuiSlashCommand>,
   ) {
     super(ctx, 'tui')
+  }
+
+  /** @inheritdoc */
+  registerSlashCommand(command: TuiSlashCommand): () => void {
+    const name = command.name.trim().replace(/^\/+/u, '')
+    if (name === '' || /\s/u.test(name)) throw new TypeError('tui.registerSlashCommand() needs a single non-empty name')
+    let dispose: (() => void) | undefined
+    const disposeOwner = this.ctx.effect(
+      () => () => { dispose?.() },
+      'tui.registerSlashCommand()',
+    )
+    const previous = this.slashCommands.get(name)
+    this.slashCommands.set(name, command)
+    dispose = () => {
+      if (this.slashCommands.get(name) !== command) return
+      if (previous === undefined) this.slashCommands.delete(name)
+      else this.slashCommands.set(name, previous)
+    }
+    return () => {
+      dispose?.()
+      void disposeOwner()
+    }
+  }
+
+  /** @inheritdoc */
+  registerHotkey(hotkey: TuiHotkey): () => void {
+    let dispose: (() => void) | undefined
+    const disposeOwner = this.ctx.effect(
+      () => () => { dispose?.() },
+      'tui.registerHotkey()',
+    )
+    dispose = this.hotkeys.register({
+      id: hotkey.id,
+      keys: hotkey.keys,
+      action: hotkey.action,
+      ...hotkey.group === undefined ? {} : { group: hotkey.group },
+      priority: hotkey.priority ?? 100,
+      match: data => (hotkey.enabled?.() ?? true) && matchesKey(data, hotkey.key as KeyId),
+      run: () => hotkey.handler(),
+    })
+    return () => {
+      dispose?.()
+      void disposeOwner()
+    }
   }
 
   /** @inheritdoc */

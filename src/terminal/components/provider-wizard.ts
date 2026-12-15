@@ -22,6 +22,7 @@ import {
   type Focusable,
   type SelectItem,
 } from '@earendil-works/pi-tui'
+import { PROVIDER_PROTOCOLS } from '../../provider-namespaces.js'
 import { renderDialog } from './dialogs.ts'
 import { displayText } from './text.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
@@ -98,8 +99,7 @@ export interface ProviderWizardDeps {
 
 type RowKey = 'name' | 'baseUrl' | 'api' | 'apiKeyEnv' | 'model' | 'context' | 'asDefault'
 
-/** Protocols the form offers, in the order they cycle. */
-export const PROVIDER_PROTOCOLS = ['openai-responses', 'openai-completions', 'anthropic-messages'] as const
+export { PROVIDER_PROTOCOLS }
 
 /** Sequence that moves an input's cursor to the end after a programmatic fill. */
 const END_OF_LINE = '\x1b[F'

@@ -113,9 +113,8 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
           const index = indexOf(input.index)
           const target: MemoryScope = scope === 'user' ? 'user' : 'project'
           const result = removeMemory(target, index, config, directory)
-          return result.removed
-            ? `Removed ${target} memory #${String(result.index)}: ${result.entry?.text ?? ''}`
-            : `No ${target} memory #${String(index)}.`
+          if (!result.removed) throw new Error(`No ${target} memory #${String(index)}.`)
+          return `Removed ${target} memory #${String(result.index)}: ${result.entry?.text ?? ''}`
         }
         case 'edit': {
           if (scope === 'all') throw new TypeError('pi_memory: scope=all is only valid for clear')
@@ -125,9 +124,8 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
           const target: MemoryScope = scope === 'user' ? 'user' : 'project'
           const result = editMemory(target, index, text, config, directory)
           if (!result.updated) {
-            return result.previous === undefined
-              ? `No ${target} memory #${String(index)}.`
-              : `${target} memory #${String(result.index)} already says: ${result.previous.text}`
+            if (result.previous === undefined) throw new Error(`No ${target} memory #${String(index)}.`)
+            return `${target} memory #${String(result.index)} already says: ${result.previous.text}`
           }
           return `Updated ${target} memory #${String(result.index)}: ${result.previous?.text ?? ''} → ${result.entry?.text ?? ''}`
         }

@@ -2,10 +2,8 @@
  * The model-callable `lsp` tool: hover, definition, references and
  * diagnostics over the language server that owns the file.
  *
- * Expected failures (no server for the extension, a server that will not
- * start, a timeout) come back as tool text, not thrown errors: a model can act
- * on "no LSP server is configured for .rb" by asking the user, while a thrown
- * tool error would just look like a crash.
+ * Tool failures throw: invalid arguments, a missing server and transport
+ * errors propagate so the agent marks the tool result `isError: true`.
  *
  * @module dsh-pi/lsp-tool
  */
@@ -72,15 +70,15 @@ export function createLspTool(manager: LspManager, cwd: () => string = () => pro
       const action = typeof record['action'] === 'string' ? record['action'] : ''
       const file = typeof record['file'] === 'string' ? record['file'].trim() : ''
       if (!(LSP_ACTIONS as readonly string[]).includes(action)) {
-        return `lsp: unknown action "${action}". Use one of: ${LSP_ACTIONS.join(', ')}.`
+        throw new TypeError(`lsp: unknown action "${action}". Use one of: ${LSP_ACTIONS.join(', ')}.`)
       }
-      if (file === '') return 'lsp: "file" is required.'
+      if (file === '') throw new TypeError('lsp: "file" is required.')
       const line = record['line']
       const column = record['column']
       const positional = action !== 'diagnostics'
       if (positional && (typeof line !== 'number' || !Number.isSafeInteger(line) || line < 1
         || typeof column !== 'number' || !Number.isSafeInteger(column) || column < 1)) {
-        return `lsp: action=${action} needs 1-based integer "line" and "column".`
+        throw new TypeError(`lsp: action=${action} needs 1-based integer "line" and "column".`)
       }
       try {
         const workspace = cwd()
@@ -98,7 +96,7 @@ export function createLspTool(manager: LspManager, cwd: () => string = () => pro
         }
       } catch (error: unknown) {
         const message = error instanceof LspError ? error.message : error instanceof Error ? error.message : String(error)
-        return `lsp ${action} failed: ${message}`
+        throw new LspError(`lsp ${action} failed: ${message}`)
       }
     },
   }

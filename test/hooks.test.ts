@@ -161,6 +161,30 @@ test('hooksStatusText names the gate and each file state', t => {
   assert.match(hooksStatusText(hooksStatus(cwd, home, true)), /trusted · 1 hook/u)
 })
 
+test('hookEvents restricts which configured host seams run', async t => {
+  const root = tempDir(t)
+  const cwd = join(root, 'project')
+  const home = join(root, 'home')
+  mkdirSync(cwd, { recursive: true })
+  writeHooks(hooksFilePath(cwd), { 'pre-tool': [{ command: 'exit 2', match: 'bash' }] })
+  trustHooks(cwd, home)
+  const fake = createFakeContext()
+  const control = registerHooks(fake.ctx, resolveConfig({ hooks: true, hookEvents: [] }), fake.ctx.logger as unknown as LoggerLike, { home })
+  const listener = [...(fake.listeners.get('tools/pre-execute') ?? [])][0] as (
+    exec: unknown,
+    next: () => Promise<{ kind: string }>,
+  ) => Promise<{ kind: string; reason?: string }>
+  assert.ok(listener !== undefined)
+  const decision = await listener({
+    name: 'bash',
+    callId: 'c1',
+    arguments: { command: 'rm -rf /' },
+    agent: { session: { id: 's', header: { cwd } } },
+  }, async () => ({ kind: 'allow' }))
+  assert.equal(decision.kind, 'allow')
+  control.dispose()
+})
+
 test('registerHooks installs nothing while disabled', () => {
   const fake = createFakeContext()
   const control = registerHooks(fake.ctx, resolveConfig({ hooks: false }), fake.ctx.logger as unknown as LoggerLike)

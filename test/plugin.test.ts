@@ -233,7 +233,7 @@ test('pi_rule adds, lists and clears the same files as /pi', async t => {
 
   const removed = await tool.execute({ action: 'remove', index: 1, scope: 'user' })
   assert.equal(removed, 'Removed user rule #1: Keep answers terse')
-  assert.equal(await tool.execute({ action: 'remove', index: 9 }), 'No project rule #9.')
+  await assert.rejects(() => tool.execute({ action: 'remove', index: 9 }), /No project rule #9\./u)
 
   const cleared = await tool.execute({ action: 'clear', scope: 'all' })
   assert.equal(cleared, 'Cleared 1 rule (project, user).')

@@ -25,6 +25,7 @@ import type { ContentBlock, GenerateOptions, StreamChunk } from '@deepseek-ai/ds
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SubagentActivation, SubagentActivationSpec } from '@deepseek-ai/dsh-subagent'
 import type { CommandDefinitionLike, CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
+import { loadPrompt, renderPrompt } from './prompts.js'
 import { getService } from './services.js'
 
 /** Command name. */
@@ -49,22 +50,7 @@ const USAGE = [
 ].join('\n')
 
 /** The planner's instructions; the JSON contract lives here and nowhere else. */
-export const SUPERVISOR_PLAN_SYSTEM = [
-  'You are the supervisor of a coding session. Split one task into slices that',
-  'separate coding agents can do concurrently in the same repository.',
-  '',
-  'Return JSON only, no prose, with this shape:',
-  '{"tasks":[{"name":"kebab-case-name","title":"one line","instructions":"what this worker must do"}]}',
-  '',
-  'Rules:',
-  '- Use at most the requested number of tasks; fewer is better than a fake split.',
-  '- Slices must not depend on each other: never assign two slices the same file,',
-  '  directory, generated artifact, or shared configuration.',
-  '- Never defer work ("later", "after the other worker") and never plan.',
-  '- Each instruction stands alone: the worker sees the original task and its own',
-  '  slice, not the other slices.',
-  '- Tests belong to the slice that owns the code they exercise.',
-].join('\n')
+export const SUPERVISOR_PLAN_SYSTEM = loadPrompt('supervisor-plan')
 
 /** One worker the command will start. */
 export interface SupervisorWorker {
@@ -170,7 +156,11 @@ export function parseSupervisorArgs(raw: string): SupervisorInvocation | string 
 
 /** The user message of the planning call. */
 export function planPrompt(task: string, workers: number): string {
-  return `Task:\n\n${task}\n\nReturn at most ${String(workers)} task${workers === 1 ? '' : 's'}.`
+  return renderPrompt('supervisor-plan-user', {
+    task,
+    workers: String(workers),
+    taskWord: workers === 1 ? 'task' : 'tasks',
+  })
 }
 
 /**
@@ -258,20 +248,12 @@ function firstLine(text: string): string {
 
 /** The user message one worker receives. */
 export function workerBrief(task: string, worker: SupervisorWorker): string {
-  return [
-    `You are worker "${worker.name}" in a supervised fan-out.`,
-    '',
-    'Original task:',
+  return renderPrompt('supervisor-worker', {
+    name: worker.name,
     task,
-    '',
-    `Your slice — ${worker.title}:`,
-    worker.instructions,
-    '',
-    'Work only on this slice. Other workers run at the same time on the other',
-    'slices: do not start, wait for, or coordinate with them, and do not edit',
-    'files outside your slice. Finish the slice, then report what you changed',
-    'and anything the supervisor must know.',
-  ].join('\n')
+    title: worker.title,
+    instructions: worker.instructions,
+  })
 }
 
 /** Block text of one subagent result, joined. */

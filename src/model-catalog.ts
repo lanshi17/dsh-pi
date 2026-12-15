@@ -19,6 +19,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { LlmConfigurableProvider, LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
+import { PI_AI_NAMESPACE } from './provider-namespaces.js'
 
 /** One model a stored provider profile declares. */
 export interface DeclaredModel {
@@ -128,7 +129,7 @@ export function readDeclaredProviderModels(ctx: Context): Map<string, DeclaredMo
 /** Effective configured pi-ai profiles, including entries without a live adapter. */
 export function readProviderProfiles(ctx: Context): Map<string, Record<string, unknown>> {
   const root = optional<SettingsLike>(ctx, 'settings')?.describe({ redactSecrets: true })
-    .find(entry => entry.ns === 'llm-pi-ai')?.value
+    .find(entry => entry.ns === PI_AI_NAMESPACE)?.value
   const providers = valueAt(root, ['providers'])
   const result = new Map<string, Record<string, unknown>>()
   if (isRecord(providers)) {
@@ -170,7 +171,7 @@ interface RouteRefresh {
  * produce nothing.
  */
 async function refreshRoute(ctx: Context, provider: LlmConfigurableProvider, root: unknown): Promise<RouteRefresh> {
-  if (provider.settingsNs !== 'llm-pi-ai') return {}
+  if (provider.settingsNs !== PI_AI_NAMESPACE) return {}
   const profile = valueAt(root, provider.settingsPath)
   if (!isRecord(profile)) return {}
   const { baseURL, api, apiKeyEnv } = profile
@@ -178,7 +179,7 @@ async function refreshRoute(ctx: Context, provider: LlmConfigurableProvider, roo
   const apiKey = await resolveRouteKey(ctx, apiKeyEnv)
   if (!apiKey) return {}
   try {
-    const discovered = await ctx.llm.discoverModels('llm-pi-ai', { baseURL, api, apiKey }, AbortSignal.timeout(5_000))
+    const discovered = await ctx.llm.discoverModels(PI_AI_NAMESPACE, { baseURL, api, apiKey }, AbortSignal.timeout(5_000))
     const added = undeclaredModels(discovered, declaredModelsOf(profile))
     if (added.length === 0) return {}
     const existing = Array.isArray(profile.models) ? profile.models : []
@@ -214,10 +215,10 @@ export async function refreshProviderModels(ctx: Context): Promise<string[]> {
     mutate(ns: string, ops: readonly ModelSetOperation[]): Promise<void>
   }>(ctx, 'settings')
   if (settings === undefined) return []
-  const root = settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'llm-pi-ai')?.value
+  const root = settings.describe({ redactSecrets: true }).find(entry => entry.ns === PI_AI_NAMESPACE)?.value
   const refreshed = await Promise.all(ctx.llm.listConfigurableProviders().map(provider => refreshRoute(ctx, provider, root)))
   const operations = refreshed.flatMap(entry => entry.operation === undefined ? [] : [entry.operation])
-  if (operations.length > 0) await settings.mutate('llm-pi-ai', operations)
+  if (operations.length > 0) await settings.mutate(PI_AI_NAMESPACE, operations)
   return refreshed.flatMap(entry => entry.failure === undefined ? [] : [entry.failure])
 }
 

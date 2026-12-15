@@ -33,17 +33,29 @@ export function contentText(content: readonly ContentBlock[]): string {
   return parts.join('')
 }
 
+const ATTACHMENT_CONTEXT = /^<attachment id="\d+" type="(?:paste|image|code|file)"(?:\s|>)/u
+
+/** Drop the separate attachment context block, including records written by older versions. */
+export function withoutAttachmentContext(content: readonly ContentBlock[]): ContentBlock[] {
+  return content.filter(block => block.type !== 'text' || !ATTACHMENT_CONTEXT.test(block.text.trimStart()))
+}
+
 /** Keep the original prompt and hide its separate attachment block, including older logs. */
 export function transcriptUserText(content: readonly ContentBlock[]): string {
   const parts: string[] = []
   for (const block of content) {
     if (block.type !== 'text') continue
-    if (parts.length && /^<attachment id="\d+" type="(?:paste|image|code|file)"(?:\s|>)/u.test(block.text.trimStart())) continue
+    if (ATTACHMENT_CONTEXT.test(block.text.trimStart())) continue
     parts.push(block.text)
   }
   return parts.join('\n\n')
     .replace(/\[(paste|image) #(\d+) — attachment \d+\]/gu, '[$1 #$2]')
     .replace(/\[(paste|image|file|code) #(\d+) — attachment missing\]/gu, '[$1 #$2 — missing]')
+}
+
+/** Flatten an assistant message without duplicating tool-call blocks rendered separately. */
+export function assistantText(content: readonly ContentBlock[]): string {
+  return contentText(content.filter(block => block.type !== 'tool-call'))
 }
 
 /** A tool call's arguments parsed from their JSON source, with a validity flag. */

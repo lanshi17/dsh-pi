@@ -25,6 +25,7 @@
     "scripts/verify-copy.mjs",
     "cordis.patch.yml",
     "dsh-plugin.json",
+    "providers.json",
     "docs/ARCHITECTURE.md",
     "docs/FEATURES.md",
     "docs/COMMANDS.md",

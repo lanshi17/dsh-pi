@@ -6,8 +6,9 @@
  */
 
 import { isReplacementSurfaceEvent, type SessionEvent } from '@deepseek-ai/dsh-session'
-import { contentText } from '../components/content.ts'
+import { assistantText, contentText, withoutAttachmentContext } from '../components/content.ts'
 import { displayText } from '../components/text.ts'
+import { COMPACTION_MARKER, transcriptToolCallIdsFrom } from './helpers.ts'
 
 /** Header metadata supplied by the terminal at save time. */
 export interface SessionMarkdownMeta {
@@ -56,26 +57,31 @@ export function renderSessionMarkdown(
     `- Events: ${String(events.length)}`,
     '',
   ]
+  const transcriptCalls = transcriptToolCallIdsFrom(events)
   for (const event of events) {
-    if (isReplacementSurfaceEvent(event)) continue
+    if (isReplacementSurfaceEvent(event)) {
+      if (event.type === 'user/message') lines.push(`*${COMPACTION_MARKER}*`, '')
+      continue
+    }
     switch (event.type) {
       case 'turn/start':
         lines.push(`## Turn ${String(event.data.turn)}`, '')
         break
       case 'user/message': {
         if (event.data.source.kind !== 'user') break
-        const text = contentText(event.data.content).trim()
+        const text = contentText(withoutAttachmentContext(event.data.content)).trim()
         if (text === '') break
         lines.push('### You', '', displayText(text), '')
         break
       }
       case 'assistant/message': {
-        const text = contentText(event.data.message.content).trim()
+        const text = assistantText(event.data.message.content).trim()
         if (text === '') break
         lines.push('### Assistant', '', displayText(text), '')
         break
       }
       case 'tool/call':
+        if (!transcriptCalls.has(event.data.callId)) break
         lines.push(
           `### Tool call · ${displayText(event.data.name)}`,
           '',

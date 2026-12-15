@@ -9,10 +9,9 @@
  * @module dsh-pi/persona
  */
 
-import { readFileSync } from 'node:fs'
 import type { ResolvedConfig } from './config.js'
 import type { AssembleContextLike, PromptSectionLike, SystemPromptLike } from './contracts.js'
-import { findPackageFile } from './package-files.js'
+import { loadPrompt } from './prompts.js'
 import { formatMemorySection, loadMemory } from './memory.js'
 import { formatRulesSection, loadRules } from './rules.js'
 
@@ -28,41 +27,13 @@ const PERSONA_ORDER = 60
 const RULES_ORDER = 61
 const MEMORY_ORDER = 62
 
-/** Fallback if the packaged prompt file cannot be read. */
-const FALLBACK_PERSONA = [
-  'You are dsh-pi, a coding agent tuned in oh-my-pi style: evidence-first, terse, and biased toward finishing the job.',
-  '',
-  '- Correctness first, then six-month maintainability. Delete dead weight; prefer boring design.',
-  '- No sycophancy and no emojis. State uncertainty at the claim; name the tradeoff.',
-  '- User-reported errors are ground truth. Reproduce once when the cause is not visible; NEVER rerun a check to confirm a reported failure.',
-  '- Direct entry: a named file is read on turn 1; a named symbol is searched for, not guessed.',
-  '- Single-pass edits: batch every known edit into one call.',
-  '- Verify once after the last edit with the narrowest check that covers the change; name the check and its result.',
-  '- NEVER narrate token budgets, session limits, or effort estimates. NEVER fabricate output.',
-].join('\n')
-
-/** Read once; prompt assembly runs on every turn. */
-let cachedPersona: string | undefined
-
 /**
- * Read the packaged persona prompt. The file is read once: prompt assembly
- * runs on every turn and must not touch the disk repeatedly.
- * @returns the Markdown body, or the built-in fallback if the file is absent.
+ * Read the packaged persona prompt. The prompt loader caches the file, so
+ * prompt assembly never touches the disk repeatedly.
+ * @returns the Markdown body.
  */
 export function loadBundledPersona(): string {
-  if (cachedPersona !== undefined) return cachedPersona
-  const path = findPackageFile('prompts/persona.md')
-  if (path === undefined) {
-    cachedPersona = FALLBACK_PERSONA
-    return cachedPersona
-  }
-  try {
-    const content = readFileSync(path, 'utf8').trim()
-    cachedPersona = content === '' ? FALLBACK_PERSONA : content
-  } catch {
-    cachedPersona = FALLBACK_PERSONA
-  }
-  return cachedPersona
+  return loadPrompt('persona')
 }
 
 /**

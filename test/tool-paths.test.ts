@@ -43,8 +43,8 @@ test('pi_memory rejects malformed arguments with actionable errors', async t => 
   for (const [args, pattern] of cases) {
     await assert.rejects(() => tool.execute(args, {}), pattern)
   }
-  assert.match(String(await tool.execute({ action: 'edit', index: 99, text: 'x' }, {})), /No project memory #99/u)
-  assert.match(String(await tool.execute({ action: 'remove', index: 99 }, {})), /No project memory #99/u)
+  await assert.rejects(() => tool.execute({ action: 'edit', index: 99, text: 'x' }, {}), /No project memory #99/u)
+  await assert.rejects(() => tool.execute({ action: 'remove', index: 99 }, {}), /No project memory #99/u)
 })
 
 test('pi_rule rejects malformed arguments and out-of-range indices', async t => {
@@ -65,8 +65,8 @@ test('pi_rule rejects malformed arguments and out-of-range indices', async t => 
   for (const [args, pattern] of cases) {
     await assert.rejects(() => tool.execute(args, {}), pattern)
   }
-  assert.match(String(await tool.execute({ action: 'edit', index: 99, text: 'x' }, {})), /No project rule #99/u)
-  assert.match(String(await tool.execute({ action: 'remove', index: 99 }, {})), /No project rule #99/u)
+  await assert.rejects(() => tool.execute({ action: 'edit', index: 99, text: 'x' }, {}), /No project rule #99/u)
+  await assert.rejects(() => tool.execute({ action: 'remove', index: 99 }, {}), /No project rule #99/u)
   await assert.rejects(() => tool.execute({ action: 'add', text: 'x'.repeat(501) }, {}), /longer than/u)
 })
 

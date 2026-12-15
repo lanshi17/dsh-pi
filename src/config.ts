@@ -6,6 +6,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { HOOK_EVENT_NAMES } from './hook-events.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -31,6 +32,10 @@ export interface Config {
   memory?: boolean
   /** Register Markdown prompt commands from the project and user command dirs. */
   commands?: boolean
+  /** Prefix applied to prompt-command names; empty registers the bare file name. */
+  promptCommandPrefix?: string
+  /** Register the model-callable `pi_rule` tool. */
+  ruleTool?: boolean
   /** Start with the oh-my-pi advisor reviewer enabled (`/pi advisor` toggles it). */
   advisor?: boolean
   /** Install the `.dsh-pi/hooks.json` shell-hook listeners (trust is still required). */
@@ -65,6 +70,36 @@ export interface Config {
   typesafeQuestionThreshold?: number
   /** Per-attempt network bound for one judgment, in milliseconds. */
   typesafeTimeoutMs?: number
+  /** Most custom tool files loaded from both roots. */
+  customToolMaxFiles?: number
+  /** Largest custom tool module accepted, in bytes. */
+  customToolMaxBytes?: number
+  /** Most prompt-command files registered from both roots. */
+  customCommandMaxFiles?: number
+  /** Largest prompt-command file accepted, in bytes. */
+  customCommandMaxBytes?: number
+  /** Longest expanded prompt-command body, in characters. */
+  customCommandMaxBodyChars?: number
+  /** Longest argument string substituted into a prompt command, in characters. */
+  customCommandMaxArgChars?: number
+  /** Default hook command timeout, in milliseconds. */
+  hookTimeoutMs?: number
+  /** Maximum hook command timeout, in milliseconds. */
+  hookMaxTimeoutMs?: number
+  /** Longest stdout/stderr retained from one hook, in characters. */
+  hookMaxOutputChars?: number
+  /** Hook exit code that denies a pre-tool call. */
+  hookDenyExitCode?: number
+  /** Project hook file override; empty keeps `.dsh-pi/hooks.json` in the workspace. */
+  projectHooksPath?: string
+  /** User hook file override; empty keeps `~/.dsh-pi/hooks.json`. */
+  userHooksPath?: string
+  /** Hook trust record override; empty keeps `~/.dsh-pi/hooks-trust.json`. */
+  hooksTrustPath?: string
+  /** Enabled hook events from the supported host seams. */
+  hookEvents?: string[]
+  /** Custom-tool trust record override; empty keeps `~/.dsh-pi/tools-trust.json`. */
+  toolsTrustPath?: string
   /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
   magicKeywords?: boolean
   /** Recognize `ultrathink` in a user prompt. */
@@ -99,6 +134,8 @@ export interface ResolvedConfig {
   readonly skills: boolean
   readonly memory: boolean
   readonly commands: boolean
+  readonly promptCommandPrefix: string
+  readonly ruleTool: boolean
   readonly advisor: boolean
   readonly hooks: boolean
   readonly customTools: boolean
@@ -116,6 +153,21 @@ export interface ResolvedConfig {
   readonly typesafeApprovalThreshold: number
   readonly typesafeQuestionThreshold: number
   readonly typesafeTimeoutMs: number
+  readonly customToolMaxFiles: number
+  readonly customToolMaxBytes: number
+  readonly customCommandMaxFiles: number
+  readonly customCommandMaxBytes: number
+  readonly customCommandMaxBodyChars: number
+  readonly customCommandMaxArgChars: number
+  readonly hookTimeoutMs: number
+  readonly hookMaxTimeoutMs: number
+  readonly hookMaxOutputChars: number
+  readonly hookDenyExitCode: number
+  readonly projectHooksPath: string
+  readonly userHooksPath: string
+  readonly hooksTrustPath: string
+  readonly hookEvents: readonly string[]
+  readonly toolsTrustPath: string
   readonly magicKeywords: boolean
   readonly magicKeywordsUltrathink: boolean
   readonly magicKeywordsChillax: boolean
@@ -151,6 +203,8 @@ export const Config: Schemastery<Config> = z.object({
   skills: z.boolean().default(true).volatile(),
   memory: z.boolean().default(true).volatile(),
   commands: z.boolean().default(true).volatile(),
+  promptCommandPrefix: z.string().default('pi-').volatile(),
+  ruleTool: z.boolean().default(true).volatile(),
   advisor: z.boolean().default(false),
   hooks: z.boolean().default(false),
   customTools: z.boolean().default(false),
@@ -159,7 +213,7 @@ export const Config: Schemastery<Config> = z.object({
   security: z.boolean().default(false),
   browser: z.boolean().default(false),
   collab: z.boolean().default(false),
-  typesafe: z.boolean().default(true).volatile(),
+  typesafe: z.boolean().default(false).volatile(),
   typesafeApprovals: z.boolean().default(true).volatile(),
   typesafeQuestions: z.boolean().default(true).volatile(),
   typesafeBaseUrl: z.string().default('').volatile(),
@@ -168,6 +222,21 @@ export const Config: Schemastery<Config> = z.object({
   typesafeApprovalThreshold: z.number().default(0.9).volatile(),
   typesafeQuestionThreshold: z.number().default(0.8).volatile(),
   typesafeTimeoutMs: z.number().default(10_000).volatile(),
+  customToolMaxFiles: z.number().default(20).volatile(),
+  customToolMaxBytes: z.number().default(128 * 1024).volatile(),
+  customCommandMaxFiles: z.number().default(32).volatile(),
+  customCommandMaxBytes: z.number().default(64_000).volatile(),
+  customCommandMaxBodyChars: z.number().default(32_000).volatile(),
+  customCommandMaxArgChars: z.number().default(2_000).volatile(),
+  hookTimeoutMs: z.number().default(10_000).volatile(),
+  hookMaxTimeoutMs: z.number().default(60_000).volatile(),
+  hookMaxOutputChars: z.number().default(64_000).volatile(),
+  hookDenyExitCode: z.number().default(2).volatile(),
+  projectHooksPath: z.string().default('').volatile(),
+  userHooksPath: z.string().default('').volatile(),
+  hooksTrustPath: z.string().default('').volatile(),
+  hookEvents: z.array(z.string()).default([...HOOK_EVENT_NAMES]).volatile(),
+  toolsTrustPath: z.string().default('').volatile(),
   magicKeywords: z.boolean().default(true).volatile(),
   magicKeywordsUltrathink: z.boolean().default(true).volatile(),
   magicKeywordsChillax: z.boolean().default(true).volatile(),
@@ -231,6 +300,13 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     get commands() {
       return bool('commands', true)
     },
+    get promptCommandPrefix() {
+      const value = unwrap(raw.promptCommandPrefix)
+      return typeof value === 'string' ? value : 'pi-'
+    },
+    get ruleTool() {
+      return bool('ruleTool', true)
+    },
     get advisor() {
       return bool('advisor', false)
     },
@@ -256,13 +332,13 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
       return bool('collab', false)
     },
     get typesafe() {
-      return bool('typesafe', true)
+      return bool('typesafe', false)
     },
     get typesafeApprovals() {
-      return bool('typesafeApprovals', true)
+      return bool('typesafeApprovals', bool('typesafe', false))
     },
     get typesafeQuestions() {
-      return bool('typesafeQuestions', true)
+      return bool('typesafeQuestions', bool('typesafe', false))
     },
     get typesafeBaseUrl() {
       const value = unwrap(raw.typesafeBaseUrl)
@@ -283,6 +359,57 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get typesafeTimeoutMs() {
       return positive('typesafeTimeoutMs', 10_000)
+    },
+    get customToolMaxFiles() {
+      return positive('customToolMaxFiles', 20)
+    },
+    get customToolMaxBytes() {
+      return positive('customToolMaxBytes', 128 * 1024)
+    },
+    get customCommandMaxFiles() {
+      return positive('customCommandMaxFiles', 32)
+    },
+    get customCommandMaxBytes() {
+      return positive('customCommandMaxBytes', 64_000)
+    },
+    get customCommandMaxBodyChars() {
+      return positive('customCommandMaxBodyChars', 32_000)
+    },
+    get customCommandMaxArgChars() {
+      return positive('customCommandMaxArgChars', 2_000)
+    },
+    get hookTimeoutMs() {
+      return positive('hookTimeoutMs', 10_000)
+    },
+    get hookMaxTimeoutMs() {
+      return positive('hookMaxTimeoutMs', 60_000)
+    },
+    get hookMaxOutputChars() {
+      return positive('hookMaxOutputChars', 64_000)
+    },
+    get hookDenyExitCode() {
+      return positive('hookDenyExitCode', 2)
+    },
+    get projectHooksPath() {
+      const value = unwrap(raw.projectHooksPath)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get userHooksPath() {
+      const value = unwrap(raw.userHooksPath)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get hooksTrustPath() {
+      const value = unwrap(raw.hooksTrustPath)
+      return typeof value === 'string' ? value.trim() : ''
+    },
+    get hookEvents() {
+      const value = unwrap(raw.hookEvents)
+      if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) return HOOK_EVENT_NAMES
+      return value
+    },
+    get toolsTrustPath() {
+      const value = unwrap(raw.toolsTrustPath)
+      return typeof value === 'string' ? value.trim() : ''
     },
     get magicKeywords() {
       return bool('magicKeywords', true)

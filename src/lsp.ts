@@ -202,9 +202,8 @@ export class LspClient {
     private readonly timeoutMs: number,
     private readonly logger?: LoggerLike,
   ) {
-    child.stdout.setEncoding('utf8')
     const read = createJsonRpcFrameReader(message => { this.dispatch(message) })
-    child.stdout.on('data', (chunk: string) => { read(chunk) })
+    child.stdout.on('data', (chunk: Buffer) => { read(chunk) })
     child.stderr.setEncoding('utf8')
     child.stderr.on('data', (chunk: string) => { this.logger?.debug?.(`dsh-pi lsp stderr: ${chunk.trim()}`) })
     child.on('exit', (code, signal) => { this.failAll(new LspError(`language server exited (${String(code ?? signal)})`)) })

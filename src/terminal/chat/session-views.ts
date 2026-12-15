@@ -9,6 +9,7 @@
 import type { JobView } from '@deepseek-ai/dsh-jobs'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { PanelRow } from '../pi.ts'
+import { loadPrompt } from '../../prompts.ts'
 import { cacheHitRate, formatTokens, type SessionTokenTotals } from './tokens.ts'
 
 /** One event-shaped row of the trace panel. */
@@ -115,22 +116,10 @@ export function tokenSummary(totals: SessionTokenTotals, context: TokenContext =
 }
 
 /** Prompt for `/recap`: a summary turn over the conversation so far. */
-export const RECAP_PROMPT = [
-  'Recap this session so far.',
-  '',
-  'Cover, in this order: what we set out to do; decisions made and why; files changed and the checks already run with their results; open threads, risks, and the next concrete step.',
-  'Read the transcript; verify every path you name. Do not edit files or run new commands.',
-  'Keep it under 20 lines and end with the next step as one imperative sentence.',
-].join('\n')
+export const RECAP_PROMPT = loadPrompt('session-recap')
 
 /** Prompt for `/init`: write the workspace's AGENTS.md. */
-export const INIT_PROMPT = [
-  'Create or update `AGENTS.md` at the workspace root.',
-  '',
-  'Read the repository first: `package.json` (or the equivalent manifest), the directory layout, existing docs, and the test/build scripts. Then write: project purpose, how to build and test (verify each command by reading the manifest, not by guessing), conventions an agent must follow, and known pitfalls.',
-  'If `AGENTS.md` already exists, merge into it instead of overwriting. Keep it under 80 lines, do not paste large file listings, and do not touch other files.',
-  'Finish by printing the path and a five-line summary.',
-].join('\n')
+export const INIT_PROMPT = loadPrompt('session-init')
 
 /**
  * Render welcome tips as transcript lines for `/tips`.

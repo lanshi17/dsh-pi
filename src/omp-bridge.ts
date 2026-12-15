@@ -78,25 +78,25 @@ async function routeCapacity(
 }
 
 /** Read the official route's live credential reference without resolving its value or requesting a model. */
+interface SettingsLike {
+  describe(options?: { readonly redactSecrets?: boolean }): readonly { readonly ns: string; readonly value: unknown }[]
+}
+
+/** Read the credential reference declared by any provider profile through public services. */
 async function modelAuthSetup(ctx: Context, provider: string): Promise<ModelAuthSetup | undefined> {
-  if (provider !== 'deepseek-official') return undefined
   try {
     const credentials = ctx.get('credentials')
     const directory = ctx.get('llm')?.listConfigurableProviders().find(route => route.provider === provider)
-    if (credentials === undefined || directory === undefined || directory.settingsPath.length !== 0) return undefined
-    // The provider directory exposes the local row id, not the Loader's qualified id.
-    const loader = ctx.get('loader') as {
-      entries(): Iterable<{ options: { id?: string; name?: string }; fiber?: { config: unknown } }>
-    } | undefined
-    let name: string | undefined
-    for (const entry of loader?.entries() ?? []) {
-      if (!entry.fiber || entry.options.id !== directory.settingsNs || entry.options.name !== '@deepseek-ai/dsh-llm-deepseek-api-key') continue
-      const config = entry.fiber.config as { apiKeyEnv?: string | { get(): string } } | undefined
-      const value = config?.apiKeyEnv
-      name = (typeof value === 'string' ? value : value?.get()) ?? 'DEEPSEEK_API_KEY'
-      break
+    if (credentials === undefined || directory === undefined) return undefined
+    const settings = (ctx.get as unknown as (key: string, strict: false) => unknown)('settings', false) as SettingsLike | undefined
+    if (settings === undefined) return undefined
+    let profile: unknown = settings.describe({ redactSecrets: true }).find(entry => String(entry.ns) === directory.settingsNs)?.value
+    for (const key of directory.settingsPath) {
+      profile = typeof profile === 'object' && profile !== null ? Reflect.get(profile, key) : undefined
     }
-    if (name === undefined) return undefined
+    if (typeof profile !== 'object' || profile === null) return undefined
+    const name = Reflect.get(profile, 'apiKeyEnv')
+    if (typeof name !== 'string' || name === '') return undefined
     const reference = credentialRef(name)
     return { reference, configured: (await credentials.describe(reference)).configured }
   } catch {
@@ -362,10 +362,25 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
   }
 
+  function finishTool(activity: Activity, callId: ToolCallId, name: string, status: 'done' | 'error'): void {
+    send({ type: 'tool', id: activity.request.id, callId, name, status })
+  }
+
+  function closePendingTools(activity: Activity): void {
+    for (const [callId, tool] of activity.tools) finishTool(activity, callId, tool.name, 'error')
+    activity.tools.clear()
+  }
+
   function cancel(activity: Activity): void {
     if (activity.controller.signal.aborted) return
     activity.controller.abort()
-    if (activity.submitted && candidate?.status === 'running') candidate.cancel({ kind: 'user' })
+    if (activity.submitted && candidate !== undefined) {
+      // Withdraw queued work even before the driver opens the turn, then abort
+      // whatever activity is already running.
+      candidate.inbox.clear()
+      candidate.cancel({ kind: 'user' })
+    }
+    closePendingTools(activity)
   }
 
   function disconnect(): void {
@@ -467,6 +482,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.on('session/event', (session, event) => {
     if (closing || candidate?.session !== session || active === undefined) return
     const activity = active
+    if (activity.controller.signal.aborted) return
     if (event.type === 'turn/start' && activity.request.type === 'command' && activity.submitted && activity.turn === undefined) {
       activity.turn = event.data.turn
     }
@@ -494,19 +510,20 @@ export function apply(ctx: Context, config: Config = {}): void {
         break
       case 'tool/call':
         activity.tools.set(event.data.callId, event.data)
-        send({ type: 'tool', id, name: event.data.name, status: 'start' })
+        send({ type: 'tool', id, callId: event.data.callId, name: event.data.name, status: 'start' })
         break
       case 'tool/result': {
         const callId = event.data.message.toolCallId
         const tool = activity.tools.get(callId)
         if (tool !== undefined) {
           activity.tools.delete(callId)
-          send({ type: 'tool', id, name: tool.name, status: event.data.message.isError === true ? 'error' : 'done' })
+          finishTool(activity, callId, tool.name, event.data.message.isError === true ? 'error' : 'done')
         }
         break
       }
       case 'turn/end':
         activity.end = event.data.reason
+        closePendingTools(activity)
         break
     }
   })

@@ -33,8 +33,12 @@ import { resetContributionState, setContributionState } from '../registry-state.
 import { pluginVersion } from '../version.js'
 import { closestMatches, joinChoices } from '../suggest.js'
 import { PI_COMPLETION_HINT } from '../pi-grammar.js'
+import type { TuiHotkey, TuiSlashCommand } from './extension/types.ts'
+import { loadPrompt } from '../prompts.js'
+import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { lazyModule } from './lazy.ts'
+import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
 import {
   assembleContextFor,
@@ -201,6 +205,7 @@ import {
   actionHints,
   isCompactCheckpoint,
   sessionReferenceCard,
+  COMPACTION_MARKER as COMPACTION_MARKER_FROM_HELPERS,
   transcriptToolCallIds,
 } from './chat/helpers.ts'
 import {
@@ -406,20 +411,42 @@ export abstract class TuiExtensionService extends Service {
    * @throws when the TUI has begun shutting down.
    */
   abstract openOverlay(request: TuiOverlayRequest): TuiOverlaySession
+
+  /**
+   * Register one keyboard binding in the terminal's shared hotkey table.
+   *
+   * The binding is owned by the calling plugin fiber and removed on dispose.
+   * Registering an id that already exists replaces the earlier binding until
+   * this registration is disposed.
+   *
+   * @param hotkey - key id, display metadata and handler.
+   * @returns a disposer that removes this registration.
+   */
+  abstract registerHotkey(hotkey: TuiHotkey): () => void
+
+  /**
+   * Register one terminal-local slash command. Names the host command grammar
+   * rejects (for example `skill:<name>`) are available through this table and
+   * are dispatched before built-in slash intercepts.
+   *
+   * @param command - name, description and handler.
+   * @returns a disposer that removes this registration.
+   */
+  abstract registerSlashCommand(command: TuiSlashCommand): () => void
 }
 
 export const name = 'ui-tui'
 export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'subagents', 'jobs', 'goals']
 
 /** Model guidance for path-only file references selected through the TUI. */
-export const FILE_REFERENCE_PROMPT = 'Paths prefixed with @ are files explicitly referenced by the user. Use the read tool when their contents are needed; do not claim to have inspected a file before reading it.'
+export const FILE_REFERENCE_PROMPT = loadPrompt('file-reference')
 
 /**
  * Transcript row standing in for one compacted range. The conversation the
  * compaction replaced stays rendered above it: the marker reports where the
  * model stopped seeing that history, not that the history is gone.
  */
-const COMPACTION_MARKER = '… earlier context was compacted …'
+const COMPACTION_MARKER = COMPACTION_MARKER_FROM_HELPERS
 
 interface RunningStatus {
   turn: number | undefined
@@ -1030,6 +1057,8 @@ export function createTuiChat(
   // terminal renders, so the panels stay in the terminal's modal queue.
   /** Command names this terminal owns; `/help` groups them under Terminal. */
   const ownedCommands = new Set<string>()
+  /** Terminal-local slash commands registered by TUI extensions. */
+  const terminalSlashCommands = new Map<string, TuiSlashCommand>()
 
   /**
    * Resources owned by this chat mount. They are released by `dispose()` so a
@@ -3655,7 +3684,7 @@ export function createTuiChat(
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
   const showHotkeys = async (): Promise<CommandResult> => {
     const { hotkeyRows } = await hotkeysModule()
-    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows(messages().hotkeys.groups), {
+    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows([...messages().hotkeys.groups, ...hotkeyRegistry.groups()]), {
       anchor: 'center', width: '78%', minWidth: 48, maxHeight: '90%', margin: 1,
     })
     return { kind: 'success' }
@@ -3868,11 +3897,11 @@ export function createTuiChat(
       if (settings === undefined) return { kind: 'error', text: messages().notices.providerAddNoSettings }
       openConfirm(
         messages().notices.providerRemoveTitle(target.name),
-        `llm-pi-ai.providers.${target.name}`,
+        `${PI_AI_NAMESPACE}.providers.${target.name}`,
         () => {
           void (async () => {
             try {
-              await settings.mutate('llm-pi-ai', [{ op: 'unset', path: ['providers', target.name] }])
+              await settings.mutate(PI_AI_NAMESPACE, [{ op: 'unset', path: ['providers', target.name] }])
               const defaults = ctx.get('agentDefaultModel', false) as unknown as {
                 currentSelection(): { provider: string }
               } | undefined
@@ -3947,13 +3976,13 @@ export function createTuiChat(
         }
       }
       if (existing === undefined) {
-        await settings.mutate('llm-pi-ai', [{ op: 'set', path, value }])
+        await settings.mutate(PI_AI_NAMESPACE, [{ op: 'set', path, value }])
       } else {
         const previous: { id: string }[] = Array.isArray(existing.models) ? existing.models : []
         const model = (value.models as readonly { id: string }[])[0]!
         value.models = previous.some(entry => entry.id === model.id)
           ? previous.map(entry => entry.id === model.id ? { ...entry, ...model } : entry) : [...previous, model]
-        await settings.mutate('llm-pi-ai', [
+        await settings.mutate(PI_AI_NAMESPACE, [
           ...Object.entries(value).map(([field, fieldValue]) => ({ op: 'set' as const, path: [...path, field], value: fieldValue })),
           ...!profile.apiKeyEnv && existing.apiKeyEnv ? [{ op: 'unset' as const, path: [...path, 'apiKeyEnv'] }] : [],
         ])
@@ -4029,14 +4058,14 @@ export function createTuiChat(
         render: requestRender,
         probe: async (baseURL, apiKeyEnv, api, enteredKey) => {
           const apiKey = enteredKey ?? (apiKeyEnv === '' ? undefined : await resolveRouteKey(ctx, apiKeyEnv))
-          const models = await ctx.llm.discoverModels('llm-pi-ai', { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
+          const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
           return { models: models.map(model => model.id) }
         },
         submit: async (draft, apiKey) => {
           let model = draft.model
           if (model === '') {
             try {
-              const models = await ctx.llm.discoverModels('llm-pi-ai', {
+              const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
                 baseURL: draft.baseUrl, api: draft.api, apiKey,
               }, AbortSignal.timeout(5_000))
               model = models[0]?.id ?? ''
@@ -4485,7 +4514,7 @@ export function createTuiChat(
     const listed = ctx.commands.list(agent)
     const helpCommands = [
       ...listed
-        .filter(command => !isAliasCommand(command.name))
+        .filter(command => !isAliasCommand(command.name, ownedCommands))
         .map(command => ({
           name: command.name,
           description: command.description,
@@ -4637,7 +4666,7 @@ export function createTuiChat(
           return {
             ...completion,
             getArgumentCompletions: (argumentPrefix: string) => {
-              const items = helpCommandCompletions(helpCommands, argumentPrefix)
+              const items = helpCommandCompletions(helpCommands, argumentPrefix, ownedCommands)
               return items.length === 0 ? null : items
             },
           }
@@ -5770,6 +5799,16 @@ export function createTuiChat(
       }).finally(() => { requestRender(); automation.wake() })
       return
     }
+    const terminalSlash = /^\/([^\s]+)(?:\s([\s\S]*))?$/u.exec(text)
+    const registeredSlash = terminalSlash === null ? undefined : terminalSlashCommands.get(terminalSlash[1]!)
+    if (registeredSlash !== undefined) {
+      editor.addToHistory(text)
+      editor.setText('')
+      void Promise.resolve(registeredSlash.handler(terminalSlash?.[2] ?? '')).catch(error => {
+        if (!disposed) appendNotice(errorChain(error), 'error')
+      })
+      return
+    }
     // `/skill:<name>` carries a colon, which the command registry's name
     // grammar rejects, so it is intercepted before generic command routing.
     if (text.startsWith(SKILL_COMMAND_PREFIX)) {
@@ -6032,6 +6071,73 @@ export function createTuiChat(
     }
   }
 
+  const hotkeyRegistry = new HotkeyRegistry((id, error) => {
+    appendNotice(`Hotkey ${id} failed: ${error instanceof Error ? error.message : String(error)}`, 'error')
+  })
+  const registerBuiltinHotkey = (
+    id: string,
+    keys: string,
+    action: string,
+    match: (data: string) => boolean,
+    run: (data: string) => void,
+  ): void => {
+    hotkeyRegistry.register({ id, keys, action, group: 'Built-in', priority: 50, match, run: (data) => { run(data); return true } })
+  }
+  registerBuiltinHotkey('scroll.page-up', 'PageUp / PageDown', 'Scroll the transcript',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete()
+      && (editor.getLines().length === 1 || transcriptViewport.scrolled)
+      && (matchesKey(data, Key.pageUp) || matchesKey(data, Key.pageDown)),
+    data => { scrollTranscript(matchesKey(data, Key.pageUp) ? -1 : 1) })
+  registerBuiltinHotkey('search.next', 'F3 / Shift+F3', 'Next or previous transcript match',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete()
+      && (matchesKey(data, Key.f3) || matchesKey(data, Key.shift('f3'))),
+    data => {
+      if (lastSearchNeedle === undefined) {
+        appendNotice(messages().notices.noFindQuery, 'warning')
+        return
+      }
+      const direction: -1 | 1 = matchesKey(data, Key.shift('f3')) ? -1 : 1
+      if (!transcriptViewport.findNext(lastSearchNeedle, direction)) {
+        appendNotice(`No transcript match for "${displayInlineText(lastSearchNeedle)}".`)
+      } else {
+        requestRender()
+      }
+    })
+  registerBuiltinHotkey('history.prompt', 'Ctrl+P', 'Browse prompt history',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('p')),
+    () => { openHistoryPanel('') })
+  registerBuiltinHotkey('scroll.top', 'Ctrl+Home', 'Jump to the transcript top',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('home')),
+    () => { scrollTranscriptTo('top') })
+  registerBuiltinHotkey('scroll.bottom', 'Ctrl+End', 'Jump to the transcript bottom',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('end')),
+    () => { scrollTranscriptTo('bottom') })
+  registerBuiltinHotkey('panel.side', 'Ctrl+B', 'Toggle the session panel',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('b')),
+    () => { sidePanelOpen = !sidePanelOpen; ui.requestRender(true) })
+  registerBuiltinHotkey('panel.tools', 'Ctrl+T', 'Open the tool panel',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t')),
+    () => { openToolPanel() })
+  registerBuiltinHotkey('tools.detail', 'Ctrl+O', 'Cycle tool detail', data => matchesKey(data, Key.ctrl('o')), () => { toggleTools() })
+  registerBuiltinHotkey('reasoning.toggle', 'Ctrl+R', 'Show or hide reasoning',
+    data => matchesKey(data, Key.ctrl('r')), () => { toggleReasoning() })
+  registerBuiltinHotkey('search.find', 'Ctrl+F', 'Find in the transcript',
+    data => matchesKey(data, Key.ctrl('f')), () => { openFindPrompt() })
+  registerBuiltinHotkey('screen.redraw', 'Ctrl+L', 'Repaint the screen',
+    data => matchesKey(data, Key.ctrl('l')), () => { ui.invalidate(); ui.requestRender(true) })
+  registerBuiltinHotkey('turn.cancel', 'Esc', 'Cancel a running turn',
+    data => matchesKey(data, Key.escape) && agent.status === 'running',
+    () => { if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' }) })
+  registerBuiltinHotkey('turn.interrupt', 'Ctrl+C', 'Cancel or exit',
+    data => (data.length > 1 && isInterruptBurst(data)) || matchesKey(data, Key.ctrl('c')),
+    data => { handleCtrlC(interruptEvent(data)) })
+  registerBuiltinHotkey('session.exit', 'Ctrl+D', 'Exit from an empty prompt',
+    data => matchesKey(data, Key.ctrl('d')),
+    () => {
+      if (agent.status === 'running') appendNotice(messages().notices.cancelBeforeExit, 'warning')
+      else if (editor.getText() === '') requestExit()
+    })
+
   const removeInputListener = ui.addInputListener((data) => {
     // Several interrupt bytes in one chunk are one keystroke — a repeat, or a
     // terminal that hands both halves over at once — and neither byte matches
@@ -6050,87 +6156,7 @@ export function createTuiChat(
       lastDialogKeyAt = now()
       return undefined
     }
-    if (questionContainer.children.length === 0
-      && !editor.isShowingAutocomplete()
-      && (editor.getLines().length === 1 || transcriptViewport.scrolled)) {
-      if (matchesKey(data, Key.pageUp)) {
-        scrollTranscript(-1)
-        return { consume: true }
-      }
-      if (matchesKey(data, Key.pageDown)) {
-        scrollTranscript(1)
-        return { consume: true }
-      }
-    }
-    if (questionContainer.children.length === 0 && !editor.isShowingAutocomplete()) {
-      if (matchesKey(data, Key.f3) || matchesKey(data, Key.shift('f3'))) {
-        if (lastSearchNeedle === undefined) {
-          appendNotice(messages().notices.noFindQuery, 'warning')
-          return { consume: true }
-        }
-        const direction: -1 | 1 = matchesKey(data, Key.shift('f3')) ? -1 : 1
-        if (!transcriptViewport.findNext(lastSearchNeedle, direction)) {
-          appendNotice(`No transcript match for "${displayInlineText(lastSearchNeedle)}".`)
-        } else {
-          requestRender()
-        }
-        return { consume: true }
-      }
-      if (matchesKey(data, Key.ctrl('p'))) {
-        openHistoryPanel('')
-        return { consume: true }
-      }
-      if (matchesKey(data, Key.ctrl('home'))) {
-        scrollTranscriptTo('top')
-        return { consume: true }
-      }
-      if (matchesKey(data, Key.ctrl('end'))) {
-        scrollTranscriptTo('bottom')
-        return { consume: true }
-      }
-    }
-    if (questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('b'))) {
-      sidePanelOpen = !sidePanelOpen
-      ui.requestRender(true)
-      return { consume: true }
-    }
-    if (questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t'))) {
-      openToolPanel()
-      return { consume: true }
-    }
-    if (matchesKey(data, Key.ctrl('o'))) {
-      toggleTools()
-      return { consume: true }
-    }
-    if (matchesKey(data, Key.ctrl('r'))) {
-      toggleReasoning()
-      return { consume: true }
-    }
-    if (matchesKey(data, Key.ctrl('f'))) {
-      openFindPrompt()
-      return { consume: true }
-    }
-    if (matchesKey(data, Key.ctrl('l'))) {
-      ui.invalidate()
-      ui.requestRender(true)
-      return { consume: true }
-    }
-    if (matchesKey(data, Key.escape) && agent.status === 'running') {
-      if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' })
-      return { consume: true }
-    }
-    if (ctrlC) {
-      handleCtrlC(interruptEvent(data))
-      return { consume: true }
-    }
-    // Ctrl+D ends the session from an empty prompt, the way a shell does: a
-    // draft is never discarded by an exit key, so the half-typed turn stays
-    // recoverable (Esc or Ctrl+C clear it).
-    if (matchesKey(data, Key.ctrl('d'))) {
-      if (agent.status === 'running') appendNotice(messages().notices.cancelBeforeExit, 'warning')
-      else if (editor.getText() === '') requestExit()
-      return { consume: true }
-    }
+    if (hotkeyRegistry.dispatch(data)) return { consume: true }
     return undefined
   })
 
@@ -6377,7 +6403,7 @@ export function createTuiChat(
     throw error
   }
   tuiServiceFiber = ctx.inject([], (serviceCtx) => {
-    new TuiExtensionServiceImpl(serviceCtx, agent, overlayManager)
+    new TuiExtensionServiceImpl(serviceCtx, agent, overlayManager, hotkeyRegistry, terminalSlashCommands)
   })
   startBannerReveal()
 

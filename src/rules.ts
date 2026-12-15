@@ -11,6 +11,7 @@ import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import type { ResolvedConfig } from './config.js'
 import { storePath, writeAtomic } from './data-paths.js'
+import { renderPrompt } from './prompts.js'
 
 /** Which rule file a rule belongs to. */
 export type RuleScope = 'project' | 'user'
@@ -438,10 +439,7 @@ export function formatRuleList(set: RuleSet): string {
  */
 export function formatRulesSection(set: RuleSet): string {
   if (set.all.every(rule => rule.when !== undefined)) return ''
-  const lines: string[] = [
-    `<${RULES_TAG}>`,
-    'These local rules are authoritative. Apply them before general guidance.',
-  ]
+  const sections: string[] = []
   let accepted = 0
   let bytes = 0
   let omitted = 0
@@ -454,25 +452,27 @@ export function formatRulesSection(set: RuleSet): string {
       omitted += 1
       return false
     }
-    lines.push(line)
+    sections.push(line)
     accepted += 1
     bytes += size
     return true
   }
 
+  const body: string[] = []
   if (set.project.some(rule => rule.when === undefined)) {
-    lines.push('', 'Project rules (this workspace):')
+    body.push('', 'Project rules (this workspace):')
     for (const rule of set.project) emit(rule)
+    body.push(...sections.splice(0))
   }
   if (set.user.some(rule => rule.when === undefined)) {
-    lines.push('', 'User rules (everywhere):')
+    body.push('', 'User rules (everywhere):')
     for (const rule of set.user) emit(rule)
+    body.push(...sections.splice(0))
   }
   if (omitted > 0) {
-    lines.push('', `- ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted from this prompt; show them with /pi rules.`)
+    body.push('', `- ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted from this prompt; show them with /pi rules.`)
   }
-  lines.push(`</${RULES_TAG}>`)
-  return lines.join('\n')
+  return renderPrompt('rules', { sections: body.join('\n') })
 }
 
 /**

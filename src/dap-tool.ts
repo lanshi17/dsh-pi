@@ -2,8 +2,8 @@
  * The model-callable `dap` tool: launch a debug adapter, set breakpoints, step,
  * inspect stack/scopes/variables and evaluate expressions.
  *
- * Expected failures (no adapter configured, no active session, an adapter that
- * rejects a request) come back as tool text so the model can react; only the
+ * Failures (no adapter configured, no active session, an adapter that rejects
+ * a request) throw so the agent marks the tool result `isError: true`; the
  * process itself is owned here, and the manager disposes every session when
  * the plugin unloads.
  *
@@ -99,7 +99,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
       const record = typeof args === 'object' && args !== null ? args as Record<string, unknown> : {}
       const action = typeof record['action'] === 'string' ? record['action'] : ''
       if (!(DAP_ACTIONS as readonly string[]).includes(action)) {
-        return `dap: unknown action "${action}". Use one of: ${DAP_ACTIONS.join(', ')}.`
+        throw new TypeError(`dap: unknown action "${action}". Use one of: ${DAP_ACTIONS.join(', ')}.`)
       }
       const workspace = cwd()
       const adapter = typeof record['adapter'] === 'string' && record['adapter'].trim() !== '' ? record['adapter'].trim() : undefined
@@ -131,11 +131,11 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
           }
           case 'breakpoints': {
             const file = typeof record['file'] === 'string' ? record['file'].trim() : ''
-            if (file === '') return 'dap: action=breakpoints needs "file".'
+            if (file === '') throw new TypeError('dap: action=breakpoints needs "file".')
             const lines = Array.isArray(record['lines'])
               ? record['lines'].filter((line): line is number => typeof line === 'number' && Number.isSafeInteger(line) && line > 0)
               : []
-            if (lines.length === 0) return 'dap: action=breakpoints needs a non-empty "lines" array of 1-based integers.'
+            if (lines.length === 0) throw new TypeError('dap: action=breakpoints needs a non-empty "lines" array of 1-based integers.')
             const path = isAbsolute(file) ? file : resolve(workspace, file)
             const body = await manager.session(workspace, adapter).client.request('setBreakpoints', {
               source: { path },
@@ -169,7 +169,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
           case 'variables': {
             const frameId = record['frameId']
             if (typeof frameId !== 'number' || !Number.isSafeInteger(frameId) || frameId < 1) {
-              return 'dap: action=variables needs a positive integer "frameId" from action=stack.'
+              throw new TypeError('dap: action=variables needs a positive integer "frameId" from action=stack.')
             }
             const client = manager.session(workspace, adapter).client
             const scopes = await client.request('scopes', { frameId })
@@ -187,7 +187,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
           }
           case 'evaluate': {
             const expression = typeof record['expression'] === 'string' ? record['expression'].trim() : ''
-            if (expression === '') return 'dap: action=evaluate needs "expression".'
+            if (expression === '') throw new TypeError('dap: action=evaluate needs "expression".')
             const frameId = record['frameId']
             const body = await manager.session(workspace, adapter).client.request('evaluate', {
               expression,
@@ -203,7 +203,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
         }
       } catch (error: unknown) {
         const message = error instanceof DapError ? error.message : error instanceof Error ? error.message : String(error)
-        return `dap ${action} failed: ${message}`
+        throw new DapError(`dap ${action} failed: ${message}`)
       }
     },
   }

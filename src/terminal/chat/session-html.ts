@@ -2,6 +2,8 @@
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { isReplacementSurfaceEvent, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { stripAnsi } from '../components/text.ts'
+import { withoutAttachmentContext } from '../components/content.ts'
+import { COMPACTION_MARKER, transcriptToolCallIdsFrom } from './helpers.ts'
 import type { SessionMarkdownMeta } from './session-markdown.ts'
 
 const STYLE = `
@@ -75,15 +77,19 @@ export function renderSessionHtml(events: readonly SessionEvent[], meta: Session
 </header>
 <main>`]
   const calls = new Map<string, string>()
+  const transcriptCalls = transcriptToolCallIdsFrom(events)
   for (const event of events) {
-    if (isReplacementSurfaceEvent(event)) continue
+    if (isReplacementSurfaceEvent(event)) {
+      if (event.type === 'user/message') html.push(`<p class="muted">${escape(COMPACTION_MARKER)}</p>`)
+      continue
+    }
     switch (event.type) {
       case 'turn/start':
         html.push(`<h2>第 ${escape(String(event.data.turn))} 轮 · ${time(event.time)}</h2>`)
         break
       case 'user/message': {
         if (event.data.source.kind !== 'user') break
-        const text = visibleText(event.data.content)
+        const text = visibleText(withoutAttachmentContext(event.data.content))
         if (text) html.push(`<article class="user"><strong>用户</strong><pre>${escape(text)}</pre></article>`)
         break
       }
@@ -101,6 +107,7 @@ export function renderSessionHtml(events: readonly SessionEvent[], meta: Session
       }
       case 'tool/call': {
         const { callId, name, arguments: args } = event.data
+        if (!transcriptCalls.has(callId)) break
         if (!calls.has(callId)) html.push(tool(`工具调用 · ${name} · ${callId}`, args))
         calls.set(callId, name)
         break

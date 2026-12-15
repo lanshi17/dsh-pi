@@ -146,14 +146,10 @@ function stepKey(position: StepPosition): string {
 }
 
 interface TrackedStep extends TimingState {
+  /** The logged `step/start` timestamp, or the first observed live frame. */
+  startedAt: number
   /** Set at the step's `step/end`; later same-coordinate events no longer advance the step. */
   closed: boolean
-  /**
-   * Set once a live `agent/assistant-stream` frame reached this step. The
-   * frame and the later committed `assistant/message.stream` carry the same
-   * chunks, so the committed stream is skipped to avoid double counting.
-   */
-  live: boolean
 }
 
 /**
@@ -182,10 +178,11 @@ export class StepTimingTracker {
         const key = stepKey(event.data)
         const existing = this.steps.get(key)
         if (existing === undefined) {
-          this.steps.set(key, { ...timingState(event.time), closed: false, live: false })
+          this.steps.set(key, { ...timingState(event.time), startedAt: event.time, closed: false })
         } else if (!existing.closed && existing.active?.bucket === 'ttft') {
           // A live frame may have created the state before the boundary was
           // scanned; restore the true start origin without clobbering its phase.
+          existing.startedAt = event.time
           existing.active = { bucket: 'ttft', since: event.time }
         }
       } else if (event.type === 'tool/call' || event.type === 'step/end'
@@ -193,7 +190,13 @@ export class StepTimingTracker {
         const state = this.steps.get(stepKey(event.data))
         if (state === undefined || state.closed) continue
         if (event.type === 'assistant/message' || event.type === 'assistant/attempt') {
-          if (!state.live) advanceCommittedStream(state, event.data.stream)
+          // The committed stream carries every chunk at its logged timestamp.
+          // Rebuild from step/start so missed live frames cannot undercount,
+          // and a completed transcript matches the replayed one exactly.
+          const committed: TimingState = timingState(state.startedAt)
+          advanceCommittedStream(committed, event.data.stream)
+          state.totals = committed.totals
+          state.active = committed.active
         } else {
           advanceStepTiming(state, event)
           if (event.type === 'step/end') state.closed = true
@@ -228,11 +231,10 @@ export class StepTimingTracker {
     const key = stepKey(position)
     let state = this.steps.get(key)
     if (state === undefined) {
-      state = { ...timingState(time), closed: false, live: false }
+      state = { ...timingState(time), startedAt: time, closed: false }
       this.steps.set(key, state)
     }
     if (state.closed) return
-    state.live = true
     advanceChunkTiming(state, time, chunk)
   }
 

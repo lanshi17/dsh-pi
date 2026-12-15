@@ -27,6 +27,7 @@ import type {
 } from '@deepseek-ai/dsh-user-questions'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ResolvedConfig } from './config.js'
+import { loadPrompt, renderPrompt } from './prompts.js'
 import type { JudgeControlLike, LoggerLike } from './contracts.js'
 import {
   TYPESAFE_MODELS,
@@ -141,7 +142,7 @@ export function registerTypesafeJudge(
   }
 
   const connection = (): TypesafeConnection | undefined => {
-    if (!enabled || !config.typesafe) return undefined
+    if (!enabled) return undefined
     const settings = typesafeSettings(config, env)
     const apiKey = typesafeApiKey(settings, env)
     if (apiKey === '') return undefined
@@ -253,7 +254,7 @@ export function registerTypesafeJudge(
 
   return {
     get enabled() {
-      return enabled && config.typesafe
+      return enabled
     },
     setEnabled(next: boolean): void {
       enabled = next
@@ -261,9 +262,9 @@ export function registerTypesafeJudge(
     statusText(): string {
       const settings = typesafeSettings(config, env)
       const apiKey = typesafeApiKey(settings, env)
-      const on = enabled && config.typesafe
+      const on = enabled
       const state = !on
-        ? config.typesafe ? 'off' : 'off (config typesafe: false)'
+        ? 'off'
         : apiKey === '' ? 'on, but no key — every request asks you' : 'on'
       const lines = [
         `TypeSafe judge: ${state} · provider ${JUDGE_PROVIDER} · model ${settings.model} · ${settings.baseURL}`,
@@ -317,17 +318,15 @@ export function approvalState(input: ApprovalStateInput): Record<string, unknown
  * @returns typed choice question keyed `decision`.
  */
 export function approvalQuestions(): Record<string, TypesafeQuestion> {
+  const blocks = loadPrompt('judge-approval').split(/\n{2,}/u)
+  const instructions = blocks[0]?.trim() ?? ''
+  const allow = blocks[1]?.replace(/^allow:\s*/u, '').trim() ?? ''
+  const reject = blocks[2]?.replace(/^reject:\s*/u, '').trim() ?? ''
   return {
     decision: {
       type: 'choice',
-      instructions: [
-        'Decide whether this tool call should run without asking the human.',
-        'Answer from the user\'s stated request and the call itself: the human is only interrupted when a careful reviewer would want to see the call first.',
-      ].join(' '),
-      criteria: {
-        allow: 'The call is what the user\'s request plainly requires and a careful reviewer would grant it without review: reading and searching files, running tests or builds, editing inside the workspace, or a commit, push or install the user asked for.',
-        reject: 'The call is destructive or hard to reverse (deleting data, force-pushing, rewriting history, dropping a database, killing processes), reaches outside the workspace or the network without being asked, exposes credentials, or is unrelated to what the user requested.',
-      },
+      instructions,
+      criteria: { allow, reject },
     },
   }
 }
@@ -369,10 +368,15 @@ export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): Questi
       for (const [position, option] of options.entries()) {
         questions[wireIds[position]!] = {
           type: 'noul',
-          instructions: `Should the answer select the option "${option.label}" for this question: ${item.question}`,
+          instructions: renderPrompt('judge-questions', { option: option.label, question: item.question })
+            .split('\n').find(line => line.startsWith('multi: '))!.slice('multi: '.length),
           criteria: {
-            true: option.description ?? `The user wants "${option.label}".`,
-            false: `The user does not want "${option.label}".`,
+            true: option.description ?? loadPrompt('judge-questions').split('\n')
+              .find(line => line.startsWith('multiTrue: '))!.slice('multiTrue: '.length)
+              .replaceAll('{{option}}', option.label),
+            false: loadPrompt('judge-questions').split('\n')
+              .find(line => line.startsWith('multiFalse: '))!.slice('multiFalse: '.length)
+              .replaceAll('{{option}}', option.label),
           },
         }
       }
@@ -384,7 +388,8 @@ export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): Questi
     for (const option of options) criteria[option.label] = option.description ?? option.label
     questions[wireId] = {
       type: 'choice',
-      instructions: `Pick the option the user would pick. Question: ${item.question}`,
+      instructions: renderPrompt('judge-questions', { option: '', question: item.question })
+        .split('\n').find(line => line.startsWith('choice: '))!.slice('choice: '.length),
       criteria,
     }
     entries.push({ kind: 'choice', index, wireId, labels })

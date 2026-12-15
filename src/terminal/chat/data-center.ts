@@ -5,6 +5,7 @@ import { assertRemovable, dataSummary, formatBytes, updateModels } from '../../d
 import { createBackup, deleteBackup, listBackups, verifyBackup, type BackupInfo } from '../../data-backups.js'
 import { archiveHistory, labelHistory, listHistory, previewHistory, type HistoryItem } from '../../data-history.js'
 import { readProviderProfiles } from '../../model-catalog.js'
+import { DEEPSEEK_API_KEY_REF, DEEPSEEK_PROVIDER_ID, PI_AI_NAMESPACE } from '../../provider-namespaces.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from '../../sqlite-credentials.js'
 import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
@@ -131,7 +132,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
     const profile = readProviderProfiles(ctx).get(provider)
     if (!profile) throw new Error(t('Provider no longer exists.', '供应商已不存在。'))
     const path = ['providers', provider]
-    await settings.mutate('llm-pi-ai', [model === undefined ? { op: 'unset', path }
+    await settings.mutate(PI_AI_NAMESPACE, [model === undefined ? { op: 'unset', path }
       : { op: 'set', path: [...path, 'models'], value: updateModels(profile, model) }])
   }
   const providers = () => {
@@ -220,7 +221,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
       const ref = profile.apiKeyEnv
       if (typeof ref === 'string' && isCredentialRefName(ref)) refs.set(ref, [...(refs.get(ref) ?? []), name])
     }
-    if (!refs.has('DEEPSEEK_API_KEY')) refs.set('DEEPSEEK_API_KEY', ['deepseek'])
+    if (!refs.has(DEEPSEEK_API_KEY_REF)) refs.set(DEEPSEEK_API_KEY_REF, [DEEPSEEK_PROVIDER_ID])
     const stored = new Map(listStoredCredentials().map(item => [item.name, item.kind]))
     for (const ref of stored.keys()) if (!refs.has(ref)) refs.set(ref, [])
     const rows = [action(t('Add API key', '添加密钥'), () => prompt(t('Reference name only · e.g. API_KEY', '仅输入引用名称，例如 API_KEY'), value => keyDetail(value), keys), 'accent')]

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+// OMP's runtime provides @oh-my-pi/pi-ai to trusted extensions (legacy pi-ai shim).
 import { AssistantMessageEventStream } from '@oh-my-pi/pi-ai';
 import { DshTransport, describeError } from './dsh-transport.mjs';
 import { createResumePicker } from './dsh-resume-picker.mjs';
@@ -25,6 +26,9 @@ const VERSION = (() => {
   }
 })();
 const LOCAL_DISABLED = 'Local execution is disabled in dsh-pi. DSH owns agent tools and commands.';
+/** Explicit opt-ins for the deprecated OMP frontend; defaults keep DSH as the only tool/session owner. */
+const ALLOW_LOCAL = process.env.DSH_PI_OMP_ALLOW_LOCAL === '1';
+const ALLOW_SESSION = process.env.DSH_PI_OMP_ALLOW_SESSION === '1';
 /** The picker's text styling; OMP draws extension rows as given, so it is raw ANSI. */
 const PICKER_STYLE = {
   dim: text => `\x1b[2m${text}\x1b[0m`,
@@ -238,6 +242,60 @@ function describeSession({ sessionId, model, history }) {
     `**${role === 'user' ? 'User' : 'Assistant'}:**\n\n${text}`).join('\n\n')}`;
 }
 
+/**
+ * OMP presentation port for one provider stream: tool/progress widgets and
+ * interactive dialogs stay outside the model-transport code, and the stream
+ * only hands typed packets to this object.
+ */
+function createStreamPresenter(ui, track) {
+  const tools = new Map();
+  let progress;
+  const clean = value => value.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
+  const renderTools = () => {
+    if (!ui) return;
+    if (tools.size === 0) {
+      ui.setWidget(TOOL_WIDGET, undefined);
+      return;
+    }
+    ui.setWidget(TOOL_WIDGET, [...tools.values()].map(tool => `DSH tool: ${clean(tool.name)} (${tool.status})`));
+  };
+  return {
+    tool(packet) {
+      const key = packet.callId ?? packet.name;
+      if (packet.status === 'start') tools.set(key, { name: packet.name, status: 'running' });
+      else tools.set(key, { name: packet.name, status: packet.status });
+      renderTools();
+      if (packet.status !== 'start') {
+        tools.delete(key);
+        renderTools();
+      }
+    },
+    progress(packet) {
+      if (!ui) return;
+      progress ??= new Map();
+      progress.set(packet.key, clean(packet.text));
+      ui.setWidget(FANOUT_WIDGET, ['Fan-out', ...progress.values()]);
+    },
+    async question({ title, options }, dialogSignal) {
+      if (!ui) return { error: new Error(`DSH requested an interactive answer in headless mode: ${title}`), answer: null };
+      try {
+        const work = options.length ? ui.select(title, options, { signal: dialogSignal }) :
+          ui.input(title, undefined, { signal: dialogSignal });
+        return { answer: (await track(work)) ?? null };
+      } catch (error) {
+        return { ...(dialogSignal.aborted ? {} : { error }), answer: null };
+      }
+    },
+    dispose() {
+      tools.clear();
+      progress = undefined;
+      if (!ui) return;
+      ui.setWidget(TOOL_WIDGET, undefined);
+      ui.setWidget(FANOUT_WIDGET, undefined);
+    },
+  };
+}
+
 async function streamDsh(stream, model, transport, transportError, admission, options) {
   const message = {
     role: 'assistant', api: model.api, provider: model.provider, model: model.id,
@@ -247,7 +305,7 @@ async function streamDsh(stream, model, transport, transportError, admission, op
   };
   const signal = options?.signal;
   const ui = admission?.ctx.hasUI ? admission.ctx.ui : undefined;
-  let progress;
+  const presenter = createStreamPresenter(ui, work => stream.trackLocalWork(work));
   let block;
   let hadText = false;
   let cancelled = false;
@@ -289,31 +347,17 @@ async function streamDsh(stream, model, transport, transportError, admission, op
         signal,
         onUpdate(packet) {
           if (packet.type === 'tool') {
-            const status = { start: 'running', done: 'done', error: 'failed' }[packet.status];
-            ui?.setWidget(TOOL_WIDGET, [`DSH tool: ${packet.name.replace(/[\x00-\x1f\x7f]/g, ' ')} (${status})`]);
+            presenter.tool(packet);
           } else if (packet.type === 'command-progress') {
-            if (!ui) return;
-            progress ??= new Map();
-            progress.set(packet.key, packet.text.replace(/[\x00-\x1f\x7f-\x9f]/g, ' '));
-            ui.setWidget(FANOUT_WIDGET, ['Fan-out', ...progress.values()]);
+            presenter.progress(packet);
           } else {
             delta(packet.type, packet.text);
           }
         },
-        async onQuestion({ title, options }, dialogSignal) {
-          if (!ui) {
-            dialogFailure = new Error(`DSH requested an interactive answer in headless mode: ${title}`);
-            return null;
-          }
-          try {
-            const work = options.length ? ui.select(title, options, { signal: dialogSignal }) :
-              ui.input(title, undefined, { signal: dialogSignal });
-            const answer = await stream.trackLocalWork(work);
-            return answer ?? null;
-          } catch (error) {
-            if (!dialogSignal.aborted) dialogFailure = error;
-            return null;
-          }
+        async onQuestion(question, dialogSignal) {
+          const result = await presenter.question(question, dialogSignal);
+          if (result.error !== undefined) dialogFailure = result.error;
+          return result.answer;
         },
       });
       // DSH bills the calls, so its usage replaces the zeroes OMP would show.
@@ -336,8 +380,7 @@ async function streamDsh(stream, model, transport, transportError, admission, op
     message.errorMessage = describeError(error);
     stream.push({ type: 'error', reason: message.stopReason, error: message });
   } finally {
-    ui?.setWidget(TOOL_WIDGET, undefined);
-    if (progress !== undefined) ui.setWidget(FANOUT_WIDGET, undefined);
+    presenter.dispose();
     stream.end();
   }
 }
@@ -805,25 +848,29 @@ export default function dshExtension(pi) {
   pi.on('before_provider_request', (_event, ctx) => {
     if (!keepDshModel(ctx)) return {};
   });
-  pi.on('tool_call', () => ({ block: true, reason: LOCAL_DISABLED }));
+  if (!ALLOW_LOCAL) {
+    pi.on('tool_call', () => ({ block: true, reason: LOCAL_DISABLED }));
 
-  const refusedExecution = () => ({ result: {
-    output: LOCAL_DISABLED, exitCode: 1, cancelled: false, truncated: false,
-    totalLines: 1, totalBytes: LOCAL_DISABLED.length, outputLines: 1, outputBytes: LOCAL_DISABLED.length,
-  } });
-  pi.on('user_bash', refusedExecution);
-  pi.on('user_python', () => {
-    const result = refusedExecution().result;
-    return { result: { ...result, displayOutputs: [], stdinRequested: false } };
-  });
+    const refusedExecution = () => ({ result: {
+      output: LOCAL_DISABLED, exitCode: 1, cancelled: false, truncated: false,
+      totalLines: 1, totalBytes: LOCAL_DISABLED.length, outputLines: 1, outputBytes: LOCAL_DISABLED.length,
+    } });
+    pi.on('user_bash', refusedExecution);
+    pi.on('user_python', () => {
+      const result = refusedExecution().result;
+      return { result: { ...result, displayOutputs: [], stdinRequested: false } };
+    });
+  }
   const refuseSessionChange = (_event, ctx) => {
     if (ctx.hasUI) ctx.ui.notify('OMP session switching is disabled in dsh-pi; DSH owns the conversation. Use /resume to reopen a persisted session or /new for a fresh one, or start dsh-pi --resume <session-id> from the shell.', 'warning');
     return { cancel: true };
   };
-  pi.on('session_before_switch', refuseSessionChange);
-  pi.on('session_before_branch', refuseSessionChange);
-  pi.on('session_before_tree', refuseSessionChange);
-  pi.on('session_before_compact', refuseSessionChange);
+  if (!ALLOW_SESSION) {
+    pi.on('session_before_switch', refuseSessionChange);
+    pi.on('session_before_branch', refuseSessionChange);
+    pi.on('session_before_tree', refuseSessionChange);
+    pi.on('session_before_compact', refuseSessionChange);
+  }
   pi.on('input', async (event, ctx) => {
     const text = event.text.trimStart();
     if (ctx.hasUI && /^\/(?:help)?\s*$/i.test(text)) {
@@ -916,20 +963,27 @@ export default function dshExtension(pi) {
       resumeCommand(ctx, resumeRequest[1] ?? '');
       return { handled: true };
     }
-    if (text.startsWith('!') || /^\$\$?\s/.test(text)) {
+    if (!ALLOW_LOCAL && (text.startsWith('!') || /^\$\$?\s/.test(text))) {
       ctx.ui.notify(LOCAL_DISABLED, 'warning');
       return { handled: true };
     }
     const invocation = /^\/([a-z][\w-]*)(?:[\s:]([\s\S]*))?$/i.exec(text);
     const command = invocation?.[1].toLowerCase();
-    if (command === 'copy' && invocation[2]?.trim().toLowerCase() === 'local') {
+    if (!ALLOW_SESSION && command === 'copy' && invocation[2]?.trim().toLowerCase() === 'local') {
       ctx.ui.notify('OMP session storage is disabled in dsh-pi.', 'warning');
       return { handled: true };
     }
     if (command && !frontendCommands.has(command)) {
       if (sessionCommands.has(command)) {
+        if (ALLOW_SESSION) return;
         refuseSessionChange(event, ctx);
         return { handled: true };
+      }
+      const dshCommandKnown = readyInfo?.commands?.some(entry => entry.name.toLowerCase() === command) === true;
+      if (dshCommandKnown) {
+        if (ctx.hasUI) setGuide(ctx.ui, undefined);
+        const rest = invocation[2] ? ` ${invocation[2]}` : '';
+        return { text: `/dsh /${command}${rest}` };
       }
       ctx.ui.notify(`Unknown dsh-pi command /${command}. Type / for terminal commands or /dsh followed by a space for DSH commands.`, 'warning');
       return { handled: true };

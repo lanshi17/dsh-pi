@@ -421,4 +421,7 @@ test('owned commands join the Terminal section', () => {
   assert.equal(commandGroupTitle('bg', owned), 'Terminal')
   assert.equal(commandGroupTitle('bg'), 'Host')
   assert.equal(commandGroupTitle('pin', owned), 'Terminal')
+  const external = groupCommands([command('theme', 'extension-owned theme')], { owned })
+  assert.equal(external.find(section => section.title === 'Host')?.entries[0]?.name, '/theme')
+  assert.equal(isAliasCommand('search', owned), false, 'unowned extension aliases stay visible')
 })

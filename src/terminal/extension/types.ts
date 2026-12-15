@@ -8,6 +8,36 @@
  * @module dsh-pi/terminal/extension/types
  */
 
+/** One keyboard binding a TUI extension registers in the shared hotkey table. */
+export interface TuiHotkey {
+  /** Stable id; registering the same id replaces the earlier binding. */
+  readonly id: string
+  /** Key id understood by pi-tui, for example `ctrl+p` or `f3`. */
+  readonly key: string
+  /** Human-readable key combination shown by `/hotkeys`. */
+  readonly keys: string
+  /** Human-readable action shown by `/hotkeys`. */
+  readonly action: string
+  /** `/hotkeys` group; defaults to `Extensions`. */
+  readonly group?: string
+  /** Higher priority dispatches before built-ins and other extensions. */
+  readonly priority?: number
+  /** Optional live gate; false leaves the key for the next binding. */
+  readonly enabled?: () => boolean
+  /** Handle the key; return false to let the next binding try. */
+  readonly handler: () => boolean | void
+}
+
+/** One terminal-local slash command registered by a TUI extension. */
+export interface TuiSlashCommand {
+  /** Command name without the leading slash; may contain colons and other registry-rejected characters. */
+  readonly name: string
+  /** Human-readable summary. */
+  readonly description: string
+  /** Handle the text after the command name. */
+  readonly handler: (args: string) => boolean | void | Promise<boolean | void>
+}
+
 /** Terminal component shape accepted from a trusted TUI extension. */
 export interface TuiComponent {
   /**

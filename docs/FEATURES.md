@@ -117,6 +117,11 @@ TypeSafe's System One answers small typed decisions over one JSON state, and
 dsh-pi spends its calls on the two places the terminal interrupts a turn:
 permissions and choice questions.
 
+The judge is opt-in: set `typesafe: true` (and `typesafeApprovals` /
+`typesafeQuestions` as needed) or run `/pi judge on`; without it no approval
+or question leaves the process. It also needs `TYPESAFE_API_KEY` (or the
+configured credential variable).
+
 - **Approvals.** When DSH asks whether a tool call may run, the judge sees the
   tool, its arguments, the asker's reason, the workspace and your last prompt,
   and answers `allow` or `reject` with a confidence. A verdict at or above
@@ -147,7 +152,10 @@ in the host row, not the terminal.
 ## Deprecated OMP frontend (`dsh-pi omp`)
 
 The compatibility frontend uses dsh-pi's bundled settings rather than standalone
-OMP settings or `PI_CONFIG_FILES` overlays. DSH still owns the conversation.
+OMP settings or inherited `PI_CONFIG_FILES` overlays unless
+`DSH_PI_OMP_CONFIG` / `DSH_PI_OMP_CONFIG_FILES` is set. DSH still owns the
+conversation by default; `DSH_PI_OMP_ALLOW_LOCAL=1` and
+`DSH_PI_OMP_ALLOW_SESSION=1` opt out explicitly.
 
 In OMP, type `/` for terminal commands or `/dsh ` (with a trailing space) for
 commands from the active DSH profile. Tab inserts the selected command so you

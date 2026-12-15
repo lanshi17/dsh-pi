@@ -55,7 +55,9 @@ and run as `/dsh /<command>`; they never fall through to an OMP command of the
 same name. Sessions, models, credentials, tools, compaction and memory stay in DSH.
 
 The launcher gives the OMP renderer its own config root (`~/.dsh-pi/omp`) and
-ignores inherited `PI_CONFIG_FILES`. The bundled overlay disables the native
+ignores inherited `PI_CONFIG_FILES` unless `DSH_PI_OMP_CONFIG_FILES` is set;
+`DSH_PI_OMP_CONFIG` or `~/.dsh-pi/omp/frontend.yml` overrides the bundled
+overlay. The bundled overlay disables the native
 OMP project settings provider. OMP still opens in the real workspace for file
 completion and attachments: this is configuration isolation, not a filesystem
 sandbox. DSH retains the original `DSH_HOME` and workspace and merges its own
@@ -81,8 +83,11 @@ no session store.
 
 Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate
 to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
-permissions, output format and exit status. The launcher does not start OMP,
-mount the bridge or install the interactive profile on this path.
+permissions, output format and exit status. The launcher mounts the same
+`dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
+skills, prompts, hooks, `pi_rule`/`pi_memory` and the judge) so non-interactive
+surfaces behave like the interactive one; only the terminal rows are absent.
+The launcher does not start OMP or mount the bridge on this path.
 
 ## Default interactive terminal (`dsh-pi`)
 
@@ -118,7 +123,7 @@ always come from the host.
 
 - No `@deepseek-harness-tui/*` dependency, script, environment variable or
   profile probe.
-- The bundle must stay importable on a headless profile; only the terminal row
-  requires a TTY.
+- The bundle must stay importable on a headless profile: the host row loads
+  there, and only the terminal row requires a TTY.
 - Host imports are limited to the `@deepseek-ai/dsh-*` packages declared in
   `peerDependencies`, resolved from the running DSH installation.

@@ -23,6 +23,7 @@ import type {} from '@deepseek-ai/dsh-llm/message'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolCatalogLike } from './contracts.js'
 import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from './events.js'
+import { loadPrompt } from './prompts.js'
 import { getService } from './services.js'
 
 /** Keywords implemented by dsh-pi. */
@@ -61,31 +62,11 @@ const SUMMARIES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
 })
 
 const NOTICES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
-  ultrathink: [
-    'The user wrote "ultrathink".',
-    '',
-    'Use extended reasoning before acting: restate the goal and its constraints, enumerate the failure modes, compare at least two plausible approaches, and only then choose one. Verify the result before claiming it. Do not narrate the reasoning step by step — the extra depth is for the work, not for ceremony.',
-  ].join('\n'),
-  chillax: [
-    'The user wrote "chillax".',
-    '',
-    'Keep the reasoning brief and the change minimal. Answer the actual question, do not widen the scope, do not add speculative abstractions, and do not narrate effort. If the request is genuinely one line, make it one line.',
-  ].join('\n'),
-  orchestrate: [
-    'The user wrote "orchestrate".',
-    '',
-    'Treat the request as an orchestration, not a single-agent pass. Scope the complete task first, split off substantial independent slices, and delegate those slices in parallel with the available subagent/workflow tools when they share no state. Verify each phase before moving on, keep context-critical work local, and continue until the whole request is complete.',
-  ].join('\n'),
-  workflowz: [
-    'The user wrote "workflowz".',
-    '',
-    'Plan this as a deterministic workflow instead of ad-hoc sequential calls. Use the workflow tool to script it: define the item list, the per-item stages, the phase boundaries, and the check each phase must pass. Prefer a pipeline for independent items and use a barrier only when a stage genuinely needs every prior result. Keep the workflow result structured so the final answer can cite the phases and their evidence.',
-  ].join('\n'),
-  jevify: [
-    'The user wrote "jevify".',
-    '',
-    'Treat this as a bulk classification, not a one-by-one review. Before touching the data, freeze the question, the yes/no (or bucket) rubric, the cheap pre-filter, and the escalation threshold. Then judge every item in one batch — with the available batch or delegation tooling — and read the full evidence only for the items the batch flags. Report the counts and the exact rule you applied; never silently redefine the rubric mid-run.',
-  ].join('\n'),
+  ultrathink: loadPrompt('magic-keywords/ultrathink'),
+  chillax: loadPrompt('magic-keywords/chillax'),
+  orchestrate: loadPrompt('magic-keywords/orchestrate'),
+  workflowz: loadPrompt('magic-keywords/workflowz'),
+  jevify: loadPrompt('magic-keywords/jevify'),
 })
 
 /** A message this listener can safely inject. */

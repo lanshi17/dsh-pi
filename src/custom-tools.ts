@@ -15,21 +15,26 @@
  * @module dsh-pi/custom-tools
  */
 
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
 import { whenService } from './services.js'
+import { expandHome } from './rules.js'
 
 /** Most tool files loaded from both roots. */
 export const MAX_TOOL_FILES = 20
 
 /** Largest tool module accepted, in bytes. */
 export const MAX_TOOL_FILE_BYTES = 128 * 1024
+
+let activeMaxFiles = MAX_TOOL_FILES
+let activeMaxBytes = MAX_TOOL_FILE_BYTES
+let activeToolsTrustPath: string | undefined
 
 /** Project tools directory. */
 export function toolsDir(cwd: string): string {
@@ -41,9 +46,113 @@ export function userToolsDir(home: string = homedir()): string {
   return join(home, '.dsh-pi', 'tools')
 }
 
+/** Legacy OMP/Pi extension roots, project first. */
+export function legacyPiExtensionDirs(cwd: string, home: string = homedir()): readonly string[] {
+  return [join(cwd, '.omp', 'extensions'), join(home, '.omp', 'agent', 'extensions')]
+}
+
+/**
+ * Discover legacy OMP/Pi extension modules under `.omp/extensions` and
+ * `~/.omp/agent/extensions`: direct `.js`/`.mjs` files, `<dir>/index.js`, and
+ * `package.json` with an `omp`/`pi` manifest declaring `extensions`.
+ */
+export function listLegacyPiExtensionFiles(
+  cwd: string,
+  home: string = homedir(),
+  limits: { readonly maxFiles?: number; readonly maxBytes?: number } = {},
+): ToolFile[] {
+  const maxFiles = limits.maxFiles ?? activeMaxFiles
+  const maxBytes = limits.maxBytes ?? activeMaxBytes
+  const files: ToolFile[] = []
+  const seen = new Set<string>()
+  const add = (path: string): void => {
+    if (files.length >= maxFiles || seen.has(path)) return
+    try {
+      const stat = statSync(path)
+      if (!stat.isFile() || stat.size > maxBytes) return
+      seen.add(path)
+      files.push({ path, size: stat.size })
+    } catch {
+      // Unreadable entries are skipped like any other tool candidate.
+    }
+  }
+  const resolveEntry = (base: string, entry: string): string | undefined => {
+    const target = resolve(base, entry)
+    try {
+      const stat = statSync(target)
+      if (stat.isFile()) return target
+      if (stat.isDirectory()) {
+        for (const index of ['index.js', 'index.mjs']) {
+          const candidate = join(target, index)
+          try { if (statSync(candidate).isFile()) return candidate } catch { /* keep trying */ }
+        }
+      }
+    } catch {
+      return undefined
+    }
+    return undefined
+  }
+  for (const root of legacyPiExtensionDirs(cwd, home)) {
+    let entries: string[]
+    try {
+      entries = readdirSync(root).sort()
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (files.length >= maxFiles) break
+      if (entry.startsWith('.')) continue
+      const path = join(root, entry)
+      let stat
+      try { stat = statSync(path) } catch { continue }
+      if (stat.isFile()) {
+        if (/\.(?:js|mjs)$/u.test(entry)) add(path)
+        continue
+      }
+      if (!stat.isDirectory()) continue
+      let manifestEntries: string[] | undefined
+      try {
+        const manifest = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as Record<string, unknown>
+        const declared = manifest['omp'] ?? manifest['pi']
+        if (typeof declared === 'object' && declared !== null) {
+          const list = (declared as Record<string, unknown>)['extensions']
+          if (Array.isArray(list)) manifestEntries = list.filter((item): item is string => typeof item === 'string')
+        }
+      } catch {
+        manifestEntries = undefined
+      }
+      if (manifestEntries !== undefined && manifestEntries.length > 0) {
+        for (const entryPath of manifestEntries) {
+          if (files.length >= maxFiles) break
+          if (extname(entryPath) === '.ts') continue
+          const resolved = resolveEntry(path, entryPath)
+          if (resolved !== undefined) add(resolved)
+        }
+        continue
+      }
+      for (const index of ['index.js', 'index.mjs']) {
+        const candidate = join(path, index)
+        try {
+          if (statSync(candidate).isFile()) add(candidate)
+        } catch { /* no index */ }
+      }
+    }
+  }
+  return files
+}
+
+/** Every tool module candidate: dsh-pi roots followed by legacy OMP/Pi roots. */
+function allToolModuleFiles(cwd: string, home: string): ToolFile[] {
+  return [
+    ...listToolFiles(toolsDir(cwd)),
+    ...listToolFiles(userToolsDir(home)),
+    ...listLegacyPiExtensionFiles(cwd, home),
+  ]
+}
+
 /** Trust record path for tool modules. */
 export function toolsTrustFilePath(home: string = homedir()): string {
-  return join(home, '.dsh-pi', 'tools-trust.json')
+  return activeToolsTrustPath ?? join(home, '.dsh-pi', 'tools-trust.json')
 }
 
 /** SHA-256 of one module's text. */
@@ -62,7 +171,12 @@ export interface ToolFile {
  * @param dir - tools directory.
  * @returns sorted `.js`/`.mjs` files within the size cap, capped by count.
  */
-export function listToolFiles(dir: string): ToolFile[] {
+export function listToolFiles(
+  dir: string,
+  limits: { readonly maxFiles?: number; readonly maxBytes?: number } = {},
+): ToolFile[] {
+  const maxFiles = limits.maxFiles ?? activeMaxFiles
+  const maxBytes = limits.maxBytes ?? activeMaxBytes
   let entries: string[]
   try {
     entries = readdirSync(dir).sort()
@@ -71,12 +185,12 @@ export function listToolFiles(dir: string): ToolFile[] {
   }
   const files: ToolFile[] = []
   for (const entry of entries) {
-    if (files.length >= MAX_TOOL_FILES) break
+    if (files.length >= maxFiles) break
     if (!/\.(?:js|mjs)$/u.test(entry)) continue
     const path = join(dir, entry)
     try {
       const stat = statSync(path)
-      if (!stat.isFile() || stat.size > MAX_TOOL_FILE_BYTES) continue
+      if (!stat.isFile() || stat.size > maxBytes) continue
       files.push({ path, size: stat.size })
     } catch {
       continue
@@ -186,6 +300,14 @@ export function trustCustomTools(cwd: string, home: string = homedir()): { reado
       }
     }
   }
+  for (const file of listLegacyPiExtensionFiles(cwd, home)) {
+    try {
+      trust[file.path] = toolFileHash(readFileSync(file.path, 'utf8'))
+      trusted.push(file.path)
+    } catch {
+      missing.push(file.path)
+    }
+  }
   const path = toolsTrustFilePath(home)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`, 'utf8')
@@ -238,6 +360,15 @@ export function customToolsStatus(cwd: string = currentCwd, home: string = curre
       }
       files.push({ path: file.path, trusted })
     }
+  }
+  for (const file of listLegacyPiExtensionFiles(cwd, home)) {
+    let trusted = false
+    try {
+      trusted = trust[file.path] === toolFileHash(readFileSync(file.path, 'utf8'))
+    } catch {
+      trusted = false
+    }
+    files.push({ path: file.path, trusted })
   }
   return {
     enabled: enabledOverride,
@@ -293,8 +424,8 @@ export async function reloadCustomTools(nextCwd?: string): Promise<CustomToolsSt
   if (!enabled || toolsService === undefined) return customToolsStatus(currentCwd, currentHome)
   const service = toolsService
   const trust = readToolsTrust(currentHome)
-  for (const dir of [toolsDir(currentCwd), userToolsDir(currentHome)]) {
-    for (const file of listToolFiles(dir)) {
+  for (const file of allToolModuleFiles(currentCwd, currentHome)) {
+    {
       const label = basename(file.path)
       let text: string
       try {
@@ -316,7 +447,15 @@ export async function reloadCustomTools(nextCwd?: string): Promise<CustomToolsSt
         errors.push(`${label}: import failed: ${messageOf(error)}`)
         continue
       }
-      const parsed = parseToolModule(exported)
+      if (isExtensionFactory(exported)) {
+        try {
+          exported = await collectLegacyPiTools(exported, logger)
+        } catch (error: unknown) {
+          errors.push(`${label}: extension factory failed: ${messageOf(error)}`)
+          continue
+        }
+      }
+      const parsed = parseToolModule(adaptLegacyTools(exported))
       for (const message of parsed.errors) errors.push(`${label}: ${message}`)
       for (const definition of parsed.tools) {
         try {
@@ -330,6 +469,68 @@ export async function reloadCustomTools(nextCwd?: string): Promise<CustomToolsSt
     }
   }
   return customToolsStatus(currentCwd, currentHome)
+}
+
+function isExtensionFactory(value: unknown): value is (pi: unknown) => unknown {
+  return typeof value === 'function'
+}
+
+/**
+ * Run one legacy Pi/OMP extension factory with the minimal registration API
+ * dsh-pi can honour: `registerTool` definitions become ordinary tool modules;
+ * lifecycle hooks and commands have no bridge here and stay inert.
+ */
+async function collectLegacyPiTools(
+  factory: (pi: unknown) => unknown,
+  logger: LoggerLike | undefined,
+): Promise<unknown[]> {
+  const tools: unknown[] = []
+  const pi = {
+    registerTool: (definition: unknown) => { tools.push(definition) },
+    on: () => () => {},
+    registerCommand: () => () => {},
+    registerFlag: () => {},
+    registerProvider: () => {},
+    logger: {
+      info: () => {},
+      debug: () => {},
+      warn: (...args: unknown[]) => { logger?.warn?.(args.map(String).join(' ')) },
+      error: (...args: unknown[]) => { logger?.warn?.(args.map(String).join(' ')) },
+    },
+  }
+  const returned = await Promise.resolve(factory(pi))
+  if (Array.isArray(returned)) tools.push(...returned)
+  else if (returned !== undefined) tools.push(returned)
+  return tools
+}
+
+/** Give legacy tool definitions the output contract DSH expects. */
+function adaptLegacyTools(value: unknown): unknown {
+  const items = Array.isArray(value) ? value : [value]
+  return items.map(item => {
+    if (typeof item !== 'object' || item === null) return item
+    const record = item as Record<string, unknown>
+    if (record['output'] !== undefined || typeof record['execute'] !== 'function') return item
+    const original = record['execute'] as (...args: unknown[]) => unknown
+    return {
+      ...record,
+      output: {
+        schema: { type: 'string' },
+        render: (_args: unknown, result: unknown) => [{
+          type: 'text' as const,
+          text: typeof result === 'string' ? result : JSON.stringify(result ?? ''),
+        }],
+      },
+      execute: async (args: unknown, exec?: unknown) => {
+        const signal = typeof exec === 'object' && exec !== null && 'signal' in exec && exec.signal instanceof AbortSignal
+          ? exec.signal
+          : undefined
+        return original.length >= 3
+          ? await original(randomUUID(), args, signal, undefined, exec)
+          : await original(args, exec)
+      },
+    }
+  })
 }
 
 /**
@@ -350,6 +551,9 @@ export function registerCustomTools(
   enabled = config.customTools
   logger = loggerLike
   currentHome = options.home ?? homedir()
+  activeMaxFiles = config.customToolMaxFiles
+  activeMaxBytes = config.customToolMaxBytes
+  activeToolsTrustPath = config.toolsTrustPath === '' ? undefined : expandHome(config.toolsTrustPath)
   if (!enabled) return () => {}
   whenService<ToolsLike>(ctx, 'tools', service => {
     toolsService = service

@@ -73,7 +73,7 @@ dsh-pi setup
 
 使用 `/provider add`，选择供应商后按 `Ctrl+K` 输入密钥。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-可选的 TypeSafe judge 从启动环境读取 `TYPESAFE_API_KEY`（或 `typesafeApiKeyEnv` 指定的变量）。有密钥时，它自动回答有把握的权限审批与选择题；没有密钥时不介入。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe judge 默认关闭；通过 `typesafe: true` 或 `/pi judge on` 显式开启，并从启动环境读取 `TYPESAFE_API_KEY`（或 `typesafeApiKeyEnv` 指定的变量）。开启且有密钥时，它自动回答有把握的权限审批与选择题；没有密钥时不介入。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ## 用法
 
@@ -91,7 +91,7 @@ dsh-pi omp                               # 已弃用的原版 OMP 前端
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
 
-`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。原生 headless 模式不使用交互终端的命令或 JSON 事件。
+`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`pi_rule`/`pi_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 
 ## 交互终端概览
 

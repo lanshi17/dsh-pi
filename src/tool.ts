@@ -92,9 +92,8 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
           const index = indexOf(input.index)
           const target: RuleScope = scope === 'user' ? 'user' : 'project'
           const result = removeRule(target, index, config, directory)
-          return result.removed
-            ? `Removed ${target} rule #${String(result.index)}: ${result.rule?.text ?? ''}`
-            : `No ${target} rule #${String(index)}.`
+          if (!result.removed) throw new Error(`No ${target} rule #${String(index)}.`)
+          return `Removed ${target} rule #${String(result.index)}: ${result.rule?.text ?? ''}`
         }
         case 'edit': {
           if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
@@ -104,9 +103,8 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
           const target: RuleScope = scope === 'user' ? 'user' : 'project'
           const result = editRule(target, index, text, config, directory)
           if (!result.updated) {
-            return result.previous === undefined
-              ? `No ${target} rule #${String(index)}.`
-              : `${target} rule #${String(result.index)} already says: ${result.previous.text}`
+            if (result.previous === undefined) throw new Error(`No ${target} rule #${String(index)}.`)
+            return `${target} rule #${String(result.index)} already says: ${result.previous.text}`
           }
           return `Updated ${target} rule #${String(result.index)}: ${result.previous?.text ?? ''} → ${result.rule?.text ?? ''}`
         }

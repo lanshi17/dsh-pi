@@ -15,6 +15,17 @@ test('encodeJsonRpcFrame writes a Content-Length header and JSON body', () => {
   assert.deepEqual(JSON.parse(body ?? ''), { jsonrpc: '2.0', id: 1, method: 'x' })
 })
 
+test('the reader handles non-ASCII bodies sized in UTF-8 bytes', () => {
+  const messages: unknown[] = []
+  const read = createJsonRpcFrameReader(message => messages.push(message))
+  const frame = encodeJsonRpcFrame({ path: '/tmp/中文路径.ts', text: 'héllo — 世界', id: 'é' })
+  // Split inside a multi-byte character to verify byte-based reassembly.
+  const bytes = Buffer.from(frame, 'utf8')
+  read(bytes.subarray(0, 52))
+  read(bytes.subarray(52))
+  assert.deepEqual(messages, [{ path: '/tmp/中文路径.ts', text: 'héllo — 世界', id: 'é' }])
+})
+
 test('the reader reassembles split frames and handles several per chunk', () => {
   const messages: unknown[] = []
   const read = createJsonRpcFrameReader(message => messages.push(message))

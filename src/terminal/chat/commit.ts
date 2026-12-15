@@ -10,6 +10,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-tools'
+import { loadPrompt } from '../../prompts.ts'
 import { CommitError, toolChanges, type FileChange } from './commit-edits.ts'
 import { previewChanges } from './commit-git.ts'
 
@@ -28,11 +29,7 @@ export type CommitParse = { readonly request: CommitRequest } | { readonly error
 export const COMMIT_USAGE = '/commit [message]'
 
 /** Instructions for the one-shot message draft. */
-export const COMMIT_SYSTEM = [
-  'You write git commit messages for a coding session.',
-  'Reply with exactly one line: a Conventional Commit subject (type(scope): summary).',
-  'No body, no quotes, no markdown, at most 72 characters.',
-].join('\n')
+export const COMMIT_SYSTEM = loadPrompt('commit')
 
 /** The streaming seam, injected so tests do not need the LLM service. */
 export interface CommitStreamer {

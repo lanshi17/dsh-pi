@@ -18,16 +18,18 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { PreToolDecision } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-tools'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike } from './contracts.js'
+import { HOOK_EVENT_NAMES } from './hook-events.js'
+import { expandHome } from './rules.js'
 
 /** Events a hook file may register. */
-export const HOOK_EVENTS = ['session-start', 'pre-tool', 'post-tool', 'turn-end'] as const
+export const HOOK_EVENTS = HOOK_EVENT_NAMES
 
 /** One hook event name. */
 export type HookEvent = (typeof HOOK_EVENTS)[number]
@@ -38,6 +40,15 @@ export const MAX_HOOK_TIMEOUT_MS = 60_000
 
 /** Longest stdout/stderr kept from one hook. */
 export const MAX_HOOK_OUTPUT_CHARS = 64_000
+
+let activeHookTimeoutMs = HOOK_TIMEOUT_MS
+let activeHookMaxTimeoutMs = MAX_HOOK_TIMEOUT_MS
+let activeHookMaxOutputChars = MAX_HOOK_OUTPUT_CHARS
+let activeHookDenyExitCode = 2
+let activeHookEvents: ReadonlySet<string> = new Set(HOOK_EVENTS)
+let activeHooksTrustPath: string | undefined
+let activeProjectHooksPath: string | undefined
+let activeUserHooksPath: string | undefined
 
 /** One hook command. */
 export interface HookEntry {
@@ -85,17 +96,18 @@ export interface HookPayloadFacts {
 
 /** Project hook file path for one workspace. */
 export function hooksFilePath(cwd: string): string {
-  return join(cwd, '.dsh-pi', 'hooks.json')
+  if (activeProjectHooksPath === undefined) return join(cwd, '.dsh-pi', 'hooks.json')
+  return isAbsolute(activeProjectHooksPath) ? activeProjectHooksPath : join(cwd, activeProjectHooksPath)
 }
 
 /** User hook file path. */
 export function userHooksFilePath(home: string = homedir()): string {
-  return join(home, '.dsh-pi', 'hooks.json')
+  return activeUserHooksPath ?? join(home, '.dsh-pi', 'hooks.json')
 }
 
 /** Trust record path. */
 export function trustFilePath(home: string = homedir()): string {
-  return join(home, '.dsh-pi', 'hooks-trust.json')
+  return activeHooksTrustPath ?? join(home, '.dsh-pi', 'hooks-trust.json')
 }
 
 /** SHA-256 of one text, used to bind trust to file contents. */
@@ -162,13 +174,13 @@ function parseEntry(value: unknown, label: string, errors: string[]): HookEntry 
   } else if (rawMatch !== undefined) {
     errors.push(`${label} "match" must be a tool name or an array of names`)
   }
-  let timeoutMs = HOOK_TIMEOUT_MS
+  let timeoutMs = activeHookTimeoutMs
   const rawTimeout = record['timeoutMs']
   if (rawTimeout !== undefined) {
     if (typeof rawTimeout !== 'number' || !Number.isFinite(rawTimeout) || rawTimeout <= 0) {
       errors.push(`${label} "timeoutMs" must be a positive number`)
     } else {
-      timeoutMs = Math.min(MAX_HOOK_TIMEOUT_MS, Math.max(100, Math.round(rawTimeout)))
+      timeoutMs = Math.min(activeHookMaxTimeoutMs, Math.max(100, Math.round(rawTimeout)))
     }
   }
   // A misconfigured entry is dropped rather than run with defaults: an empty
@@ -329,13 +341,13 @@ export function runHookCommand(
     let stderr = ''
     let timedOut = false
     const append = (current: string, chunk: Buffer): string =>
-      current.length >= MAX_HOOK_OUTPUT_CHARS ? current : (current + chunk.toString('utf8')).slice(0, MAX_HOOK_OUTPUT_CHARS)
+      current.length >= activeHookMaxOutputChars ? current : (current + chunk.toString('utf8')).slice(0, activeHookMaxOutputChars)
     child.stdout.on('data', (chunk: Buffer) => { stdout = append(stdout, chunk) })
     child.stderr.on('data', (chunk: Buffer) => { stderr = append(stderr, chunk) })
     const timer = setTimeout(() => {
       timedOut = true
       child.kill('SIGKILL')
-    }, Math.min(MAX_HOOK_TIMEOUT_MS, Math.max(100, timeoutMs)))
+    }, Math.min(activeHookMaxTimeoutMs, Math.max(100, timeoutMs)))
     child.on('error', (error: Error) => {
       clearTimeout(timer)
       resolve({ code: null, stdout, stderr: `${stderr}${error.message}`, timedOut })
@@ -390,10 +402,19 @@ export function registerHooks(
   options: { readonly home?: string } = {},
 ): HooksControl {
   const home = options.home ?? homedir()
+  activeHookTimeoutMs = config.hookTimeoutMs
+  activeHookMaxTimeoutMs = config.hookMaxTimeoutMs
+  activeHookMaxOutputChars = config.hookMaxOutputChars
+  activeHookDenyExitCode = config.hookDenyExitCode
+  activeHookEvents = new Set(config.hookEvents.filter(event => (HOOK_EVENTS as readonly string[]).includes(event)))
+  activeHooksTrustPath = config.hooksTrustPath === '' ? undefined : expandHome(config.hooksTrustPath)
+  activeProjectHooksPath = config.projectHooksPath === '' ? undefined : config.projectHooksPath
+  activeUserHooksPath = config.userHooksPath === '' ? undefined : resolve(expandHome(config.userHooksPath))
   setHooksEnabled(config.hooks)
   if (!config.hooks) return { statusText: cwd => hooksStatusText(hooksStatus(cwd, home, false)), dispose: () => {} }
 
   const hooksFor = (cwd: string, event: HookEvent, toolName?: string): readonly HookEntry[] => {
+    if (!activeHookEvents.has(event)) return []
     const trust = readTrust(home)
     const entries: HookEntry[] = []
     for (const state of [loadHooksFile(hooksFilePath(cwd)), loadHooksFile(userHooksFilePath(home))]) {
@@ -416,13 +437,13 @@ export function registerHooks(
     const results: HookRunResult[] = []
     for (const entry of entries) {
       try {
-        const result = await runHookCommand(entry.command, payload, cwd, entry.timeoutMs ?? HOOK_TIMEOUT_MS, {
+        const result = await runHookCommand(entry.command, payload, cwd, entry.timeoutMs ?? activeHookTimeoutMs, {
           DSH_HOOK_EVENT: event,
           DSH_HOOK_CWD: cwd,
           ...extraEnv,
         })
         results.push(result)
-        if (result.code !== 0 && result.code !== 2) {
+        if (result.code !== 0 && result.code !== activeHookDenyExitCode) {
           logger.warn?.(`dsh-pi: ${event} hook exited ${String(result.code ?? 'null')}${result.timedOut ? ' (timed out)' : ''}: ${result.stderr.trim().slice(0, 200)}`)
         }
       } catch (error: unknown) {
@@ -466,7 +487,7 @@ export function registerHooks(
       DSH_HOOK_SESSION: sessionIdOf(exec.agent),
       DSH_HOOK_TOOL: exec.name,
     })
-    const denial = results.find(result => result.code === 2)
+    const denial = results.find(result => result.code === activeHookDenyExitCode)
     if (denial === undefined) return decision
     return {
       kind: 'deny',

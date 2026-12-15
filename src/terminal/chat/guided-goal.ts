@@ -2,6 +2,7 @@
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { currentLocale } from '../i18n.ts'
+import { renderPrompt } from '../../prompts.ts'
 import { sanitizePastedText } from '../components/text.ts'
 
 interface InterviewDeps {
@@ -90,7 +91,7 @@ export class GoalInterview {
       let result = ''
       for await (const chunk of this.deps.stream({
         ...route,
-        system: `Interview the user about this project goal in ${zh ? 'Chinese' : 'English'}. Ask exactly two concise questions, one about scope and constraints and one about measurable acceptance criteria. Return only the questions, one per line. Do not execute the task.`,
+        system: renderPrompt('guided-goal', { language: zh ? 'Chinese' : 'English' }),
         messages: [{ role: 'user', content: [{ type: 'text', text }] }],
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)]), maxTokens: 400,
       })) {

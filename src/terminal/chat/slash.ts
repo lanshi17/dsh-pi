@@ -65,10 +65,12 @@ const ALIAS_COMMANDS: ReadonlySet<string> = new Set(['cls', 'hist', 'keys', 'qui
 /**
  * Whether a command is a hidden alias of a documented command.
  * @param name - command name without a slash.
+ * @param owned - terminal-owned command names; when given, only those aliases are hidden.
  * @returns true for aliases that stay invocable but are not advertised.
  */
-export function isAliasCommand(name: string): boolean {
-  return ALIAS_COMMANDS.has(name)
+export function isAliasCommand(name: string, owned?: ReadonlySet<string>): boolean {
+  if (!ALIAS_COMMANDS.has(name)) return false
+  return owned === undefined ? true : owned.has(name)
 }
 
 /** The invocation the terminal intercepts before command routing. */
@@ -90,7 +92,7 @@ export function commandGroupTitle(name: string, owned?: ReadonlySet<string>): st
   if (owned?.has(name) === true) return 'Terminal'
   if (name === 'pi' || name.startsWith('pi-')) return 'dsh-pi'
   if (name === 'skills' || name.startsWith('skill:')) return 'Skills'
-  if (TERMINAL_COMMANDS.has(name)) return 'Terminal'
+  if (owned === undefined && TERMINAL_COMMANDS.has(name)) return 'Terminal'
   return 'Host'
 }
 
@@ -415,11 +417,12 @@ export function skillArgumentCompletions(
 export function helpCommandCompletions(
   commands: readonly HelpCommand[],
   argumentPrefix: string,
+  owned?: ReadonlySet<string>,
 ): ArgumentSuggestion[] {
   if (/\s/u.test(argumentPrefix)) return []
   const needle = argumentPrefix.trim().replace(/^\/+/u, '').toLowerCase()
   return commands
-    .filter(command => !ALIAS_COMMANDS.has(command.name))
+    .filter(command => !isAliasCommand(command.name, owned))
     .filter(command => command.name.toLowerCase().startsWith(needle))
     .map(command => ({
       value: command.name,
@@ -459,7 +462,7 @@ export function groupCommands(
 ): HelpSection[] {
   const buckets = new Map<string, HelpEntry[]>()
   for (const command of commands) {
-    if (ALIAS_COMMANDS.has(command.name)) continue
+    if (isAliasCommand(command.name, options.owned)) continue
     const title = commandGroupTitle(command.name, options.owned)
     const entries = buckets.get(title) ?? []
     entries.push(helpEntry(command))
