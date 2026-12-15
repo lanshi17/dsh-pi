@@ -84,15 +84,6 @@ export interface TuiConfig {
    * conversation survives the process. Only applies in fullscreen mode.
    */
   fullscreenExitTranscript?: boolean
-  /**
-   * Report the wheel so it scrolls the transcript viewport. On by default; a
-   * terminal that reports the wheel keeps selecting natively through its
-   * reporting override (Shift+drag, Option in Terminal.app and iTerm2). `false`
-   * leaves the wheel to the terminal and disables alternate scroll for the
-   * session, so a notch cannot arrive as an arrow key and move through command
-   * history.
-   */
-  mouseWheel?: boolean
   /** Enable `/bg` background shell commands. */
   background?: boolean
   /**
@@ -132,7 +123,6 @@ const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 const fullscreenSchema = z.boolean().default(true)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
-const mouseWheelSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
 const pasteCharsSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.chars)
 const pasteLinesSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.lines)
@@ -177,7 +167,6 @@ const tuiConfigSchemaFields = {
   activity: activitySchema,
   fullscreen: fullscreenSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
-  mouseWheel: mouseWheelSchema,
   background: backgroundSchema,
   pasteChars: pasteCharsSchema,
   pasteLines: pasteLinesSchema,
@@ -225,7 +214,6 @@ export const Config: z<Config> = z.object({
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
-  mouseWheel: tuiConfigSchemaFields.mouseWheel,
   background: tuiConfigSchemaFields.background,
   pasteChars: tuiConfigSchemaFields.pasteChars,
   pasteLines: tuiConfigSchemaFields.pasteLines,
@@ -267,7 +255,6 @@ export interface ResolvedTuiConfig {
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   fullscreenExitTranscript: boolean
-  mouseWheel: boolean
   background: boolean
   pasteChars: number
   pasteLines: number
@@ -304,7 +291,6 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? true,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
-    mouseWheel: config?.mouseWheel ?? true,
     background: config?.background ?? false,
     pasteChars: config?.pasteChars ?? DEFAULT_PASTE_THRESHOLDS.chars,
     pasteLines: config?.pasteLines ?? DEFAULT_PASTE_THRESHOLDS.lines,

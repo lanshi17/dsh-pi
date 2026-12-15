@@ -13,6 +13,9 @@ import {
   PasteAttachmentStore,
   clipboardIsLocal,
   decodeAttachmentUri,
+  decodeMacClipboardHex,
+  decodePowerShellImage,
+  readClipboardImage,
   expandPasteSubmission,
   imagePasteMeta,
   pasteAttachmentContext,
@@ -103,6 +106,42 @@ test('paste context carries complete text payloads verbatim', () => {
   assert.ok(context.includes(body), 'the pasted body survives verbatim')
   assert.ok(context.startsWith('<attachment id="1" type="paste" size="4 lines">'))
   assert.ok(!context.includes('AAAA'), 'image bytes never ride the text context')
+})
+
+test('client readers fall back to built-in macOS AppleScript and Windows PowerShell PNG extraction', async () => {
+  const png = Buffer.from('89504e470d0a1a0a', 'hex')
+  const calls: string[] = []
+  const readMac = await readClipboardImage({}, 'darwin', async command => {
+    calls.push(command)
+    if (command === 'osascript') return Buffer.from(`«data PNGf${png.toString('hex').toUpperCase()}»`)
+    return undefined
+  })
+  assert.deepEqual(calls, ['pngpaste', 'osascript'])
+  assert.equal(readMac?.mimeType, 'image/png')
+  assert.equal(Buffer.from(readMac?.data ?? []).toString('hex'), png.toString('hex'))
+
+  const readWin = await readClipboardImage({}, 'win32', async command => {
+    assert.equal(command, 'powershell.exe')
+    return Buffer.from(`\r\n${png.toString('base64')}\r\n`)
+  })
+  assert.equal(Buffer.from(readWin?.data ?? []).toString('hex'), png.toString('hex'))
+
+  const readWsl = await readClipboardImage({ WSL_DISTRO_NAME: 'Ubuntu' }, 'linux', async command => {
+    assert.equal(command, 'powershell.exe')
+    return Buffer.from(png.toString('base64'))
+  })
+  assert.equal(Buffer.from(readWsl?.data ?? []).toString('hex'), png.toString('hex'))
+  assert.equal(decodeMacClipboardHex('garbage'), undefined)
+  assert.equal(decodePowerShellImage('not base64'), undefined)
+})
+
+test('pasted attachment URIs tolerate terminal line wrapping', () => {
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000004000000040802000000269309290000001049444154789c63f8cfc000470cc47100ae930ff1d05f239e0000000049454e44ae426082', 'hex')
+  const encoded = png.toString('base64')
+  const wrapped = `${encoded.slice(0, 12)}\r\n${encoded.slice(12, 36)}\n${encoded.slice(36)}`
+  const payload = decodeAttachmentUri(`data:image/png;base64,${wrapped}`)
+  assert.equal(payload?.kind, 'image')
+  assert.equal(payload?.kind === 'image' ? payload.data : '', encoded)
 })
 
 test('client attachment URIs preserve file and code payloads safely', () => {

@@ -77,7 +77,7 @@ import { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
 // service onto `Context` so `ctx.get('sessionPersistence')` is typed.
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type { SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
-import type { SkillRegistry } from '@deepseek-ai/dsh-skill'
+import { renderSkillContent, type SkillRegistry } from '@deepseek-ai/dsh-skill'
 import {
   TuiExtensionServiceImpl,
   TuiOverlayManager,
@@ -157,14 +157,8 @@ import type { ProviderDraft } from './components/provider-wizard.ts'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { PROVIDER_PRESETS, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
-import {
-  parseSkillCommand,
-  renderSkillInvocation,
-  SKILL_COMMAND_PREFIX,
-} from './chat/skill-invocation.ts'
+import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
-import { isMouseReport, mouseWheelDirection, splitMouseReports } from './chat/mouse.ts'
-import { paintSelection, shiftSelection, SelectionTracker, type SelectionFrame } from './chat/mouse-selection.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -253,7 +247,6 @@ import { ScrollbackSafeTerminal, createScreenController } from './screen.ts'
 import { WorkspaceFileSearch } from './chat/file-autocomplete.ts'
 
 export { TuiPromptService } from './prompt.ts'
-export { renderSkillInvocation } from './chat/skill-invocation.ts'
 export type { TuiResumeHost, TuiRuntime } from './runtime.ts'
 export {
   resolveTuiConfig,
@@ -503,36 +496,13 @@ export function createTuiChat(
   const resolved = resolveTuiConfig(config)
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
-  const selection = new SelectionTracker()
-  let selectionFrame: SelectionFrame | undefined
-  const ui = new class extends TUI {
-    override render(width: number): string[] {
-      const lines = super.render(width)
-      if (!resolved.fullscreen || resolved.mouseWheel === false) return lines
-      const height = runtime.terminal.rows
-      const offset = Math.max(0, lines.length - height)
-      // Endpoints are frame rows: they mean nothing once the window geometry
-      // they were taken in changes underneath them.
-      const previous = selectionFrame
-      if (selection.range !== undefined && previous !== undefined
-        && (previous.width !== width || previous.height !== height || previous.offset !== offset)) {
-        selection.clear()
-      }
-      selectionFrame = { lines, offset, width, height }
-      return selection.range === undefined ? lines
-        : paintSelection(lines, shiftSelection(selection.range, offset), palette.selected)
-    }
-  }(runtime.terminal, resolved.showHardwareCursor)
-  // Full-screen: the layout is already budgeted to the terminal's rows, so
-  // fullscreen mode only has to take the alternate buffer and report the mouse.
-  // Reporting swallows the terminal's native selection, so the app owns one
-  // instead: a left drag paints the range in reverse video and releasing it
-  // copies the text (copy-on-select); Shift+drag stays the terminal's own.
-  // Inline deployments (`fullscreen: false`) own nothing and draw in place.
+  const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
+  // Full-screen takes only the alternate buffer: mouse reporting, selection,
+  // copy/paste and wheel scrolling stay with the terminal and any multiplexer.
+  // Inline deployments (`fullscreen: false`) draw in the existing scrollback.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
     exitTranscript: resolved.fullscreenExitTranscript,
-    mouseWheel: resolved.mouseWheel,
   })
   const chat = new Container()
   let promptHistory: string[] = []
@@ -794,9 +764,6 @@ export function createTuiChat(
   let submittedViewRange: TurnViewRange | undefined
   let lastSearchNeedle: string | undefined
   let lastFindQuery = ''
-  /** Transcript lines one wheel notch moves; a page per notch overshoots. */
-  const WHEEL_LINES = 3
-
   /** Inspection commands that should not drop the turn in view. */
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'status', 'theme', 'title', 'tool', 'view',
@@ -1284,6 +1251,15 @@ export function createTuiChat(
         // boolean avoids narrowing `source`, so the label keeps its full union.
         const source = event.data.source
         if (source.kind !== 'user') {
+          // A `/skill:<name>` invocation injects the full skill body as durable
+          // context. Render a compact chip only: never expand the body in the
+          // transcript, even under Ctrl+O.
+          const invoked = source as { kind?: unknown; name?: unknown }
+          if (invoked.kind === 'skill-invocation' && typeof invoked.name === 'string') {
+            chat.addChild(new Spacer(1))
+            chat.addChild(new Text(palette.dim(`Skill · ${displayText(invoked.name)}`), 0, 0))
+            break
+          }
           const references = sessionReferenceCard(event.data.source)
           if (references !== undefined) {
             chat.addChild(new Spacer(1))
@@ -1462,8 +1438,6 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
-    // The rows a drag pointed at are about to disappear.
-    selection.clear()
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -5389,7 +5363,22 @@ export function createTuiChat(
               appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
               return
             }
-            deliver(renderSkillInvocation(skill, instructions))
+            // Keep the user message compact: the transcript shows only what the
+            // user typed, while the complete skill body rides an injected
+            // `skill-invocation` context message next to the turn. The model
+            // still receives both; `Ctrl+O` never expands this injection.
+            const prompt = instructions === '' ? `/skill:${skill.name}` : `/skill:${skill.name} ${instructions}`
+            // dsh-skill augments `MessageSourceMap` through the dsh-llm root,
+            // while the map is declared in its `./message` module, so the merged
+            // key is not visible to this project's typechecker.
+            const source = {
+              kind: 'skill-invocation', name: skill.name, form: 'instructions',
+            } as unknown as MessageSource
+            const context = createUserMessage({
+              content: [{ type: 'text', text: renderSkillContent(skill) }],
+              source,
+            })
+            dispatchMessage([{ type: 'text', text: prompt }], context)
           },
           reportFailure,
         )
@@ -5791,58 +5780,6 @@ export function createTuiChat(
     if (exitConfirm.isArmed && !ctrlC && !isTerminalReport(data)) {
       disarmExit()
     }
-    // A wheel notch moves the transcript viewport, never command history:
-    // scrolling up leaves the follow-the-bottom anchor for an absolute one, and
-    // scrolling back down to the bottom resumes following new output.
-    const wheel = mouseWheelDirection(data)
-    if (wheel !== undefined) {
-      // A notch under a resting highlight re-anchors the rows it points at.
-      if (selection.range !== undefined) selection.clear()
-      if (!overlayManager.hasActiveOverlay()
-        && questionContainer.children.length === 0
-        && transcriptViewport.scrollBy(wheel * WHEEL_LINES)) {
-        requestRender()
-      }
-      return { consume: true }
-    }
-    // Drag tracking: the reports a fast gesture batches into one chunk are
-    // decoded one by one, or the highlight would freeze on the press cell.
-    // Releasing a non-empty drag copies through copyToClipboard's two lanes,
-    // which is what makes the selection reach a VTE desktop that ignores
-    // OSC 52. The highlight stays painted afterwards — it is the only
-    // evidence of what the clipboard holds — until the next press, key or
-    // scroll clears it.
-    const reports = splitMouseReports(data)
-    if (reports.length > 0) {
-      const frame = selectionFrame
-      // A question panel is modal input like an overlay: drags over it never
-      // start a selection, though a finished highlight stays painted behind it.
-      const selectable = screen.isActive() && !overlayManager.hasActiveOverlay() && questionContainer.children.length === 0 && frame !== undefined
-      if (selectable && frame !== undefined) {
-        for (const report of reports) {
-          const effect = selection.handle(report, frame, now(), () => {
-            const edge = selection.edge
-            if (edge === undefined || !transcriptViewport.scrollBy(edge.direction)) return
-            if (selectionFrame !== undefined) selection.extendToEdge(selectionFrame)
-            requestRender()
-          })
-          if (effect.copy !== undefined) {
-            copyToClipboard(effect.copy)
-            const facts = clipboardFacts(effect.copy)
-            appendNotice(messages().notices.copiedSelection(facts.lines, facts.bytes))
-          }
-        }
-        if (selection.range !== undefined || selection.dragging) requestRender()
-      }
-      return { consume: true }
-    }
-    if (isMouseReport(data)) return { consume: true }
-    // Any other keystroke clears the resting highlight: the rows it points at
-    // are about to be repainted or scrolled by whatever the key does.
-    if (selection.range !== undefined) {
-      selection.clear()
-      requestRender()
-    }
     if (overlayManager.hasActiveOverlay()) {
       lastDialogKeyAt = now()
       return undefined
@@ -6053,9 +5990,6 @@ export function createTuiChat(
       terminal.onRemotePaste = undefined
       terminal.onRemoteFailure = undefined
     }
-    // The edge-scroll interval must not outlive the channel: its tick scrolls
-    // and repaints a UI whose terminal is already restored.
-    selection.clear()
     clearExitSettle()
     disposeCommandChanges()
     disposeSkillChanges()

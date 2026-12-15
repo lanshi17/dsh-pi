@@ -9,18 +9,11 @@
  * runs and is restored byte-for-byte on exit; the conversation itself is written
  * into that scrollback afterwards, so the session outlives the process.
  *
- * The wheel needs mouse reporting, and a terminal hands reporting out only as a
- * whole: button-event tracking (DEC 1002 — wheel, press/release and drags with
- * a button held) with SGR coordinates (DEC 1006). Hover motion (DEC 1003) is
- * deliberately *not* requested, so only gestures with a button down are ever
- * application events. Reporting swallows the terminal's native selection, so the
- * app paints and copies its own (see `chat/mouse-selection.ts`); the terminal's
- * own selection stays reachable through its reporting override — Shift+drag
- * (Option in Terminal.app and iTerm2 by default) — the convention every
- * full-screen terminal application relies on. `mouseWheel: false` reports nothing at all and the
- * terminal keeps the wheel; DEC 1007 (alternate scroll) is then turned off for
- * the session so a wheel notch cannot arrive as an arrow key and move through
- * command history instead.
+ * The app never requests mouse reporting (DEC 1000/1002/1003) and never changes
+ * alternate-scroll mode (DEC 1007): selection, copy/paste, wheel scrolling and
+ * the terminal's own mouse handling stay with the terminal, tmux, screen or
+ * shpool. That is what makes it behave like any ordinary terminal program across
+ * iTerm2, Ghostty, Kitty, Windows Terminal and Terminal.app.
  *
  * Inline mode (`fullscreen: false`) writes nothing here: frames land in the
  * scrollback the shell already owns.
@@ -43,41 +36,10 @@ export const ENTER_ALT_SCREEN = '\x1b[?1049h'
 export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 /** Clear the alternate buffer and home the cursor so the first frame starts at row 1. */
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
-/**
- * Report wheel, button and drag events, with SGR cell coordinates. Button-event
- * tracking (DEC 1002) captures the wheel and left-button drags the in-app
- * selection engine reads; hover motion (DEC 1003) is never requested. Any
- * reporting swallows the terminal's native selection, which Shift+drag (Option
- * in Terminal.app and iTerm2) still reaches through the reporting override.
- */
-export const ENTER_MOUSE_REPORTING = '\x1b[?1002h\x1b[?1006h'
-/** Stop mouse reporting so the restored shell gets its own selection and wheel back. */
-export const EXIT_MOUSE_REPORTING = '\x1b[?1006l\x1b[?1002l'
-/**
- * Alternate scroll: the terminal turns wheel notches into arrow keys while the
- * alternate buffer is active. Only written when the channel does not report the
- * wheel, where those arrows would otherwise walk command history.
- */
-export const DISABLE_ALTERNATE_SCROLL = '\x1b[?1007l'
-/** Hand the terminal's default wheel behaviour back (DEC 1007 is on by default). */
-export const RESTORE_ALTERNATE_SCROLL = '\x1b[?1007h'
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
 /** The renderer's "clear the scrollback" write; meaningless outside the alternate buffer. */
 const CLEAR_SCROLLBACK = '\x1b[3J'
-/**
- * How often the opt-in wheel channel re-asserts mouse reporting.
- *
- * The mode is written once, at entry, and nothing tells this process when the
- * client terminal loses it: a persistent session multiplexer (shpool, tmux,
- * `screen`) restores its terminal around the client, so a detach/reattach — or a
- * session started before anyone attached — leaves the pane reporting no mouse
- * events while the app still believes it owns the wheel. Re-asserting the mode is
- * idempotent for a terminal that already has it, and it is the only signal that
- * cannot be missed: the app gets no event when the client comes back.
- */
-export const MOUSE_REPORTING_REASSERT_MS = 2_000
-
 /**
  * Signals that end a session from outside. A handler may not survive a signal
  * longer than this controller: Node emits no `exit` event when the default
@@ -97,11 +59,6 @@ export interface ScreenOptions {
   readonly fullscreen: boolean
   /** Write the transcript into the scrollback when the UI exits. */
   readonly exitTranscript: boolean
-  /**
-   * Report the wheel so it scrolls the transcript viewport. Defaults to on; off
-   * leaves the wheel to the terminal (see {@link DISABLE_ALTERNATE_SCROLL}).
-   */
-  readonly mouseWheel?: boolean
 }
 
 /** Screen lifecycle owned by one mounted terminal channel. */
@@ -111,9 +68,8 @@ export interface ScreenController {
   /** Whether the channel owns the window right now. */
   isActive(): boolean
   /**
-   * Take the window: switch to the alternate buffer, clear it and — when the
-   * channel reports the wheel — enable mouse reporting. Idempotent, so a restart
-   * path can call it unconditionally.
+   * Take the window: switch to the alternate buffer and clear it. Idempotent,
+   * so a restart path can call it unconditionally.
    */
   enter(): void
   /**
@@ -194,27 +150,12 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
  * Build the screen controller for one terminal channel.
  *
  * @param terminal - terminal write boundary (production: `ProcessTerminal`).
- * @param options - resolved fullscreen, exit-transcript and wheel settings.
+ * @param options - resolved fullscreen and exit-transcript settings.
  * @returns the controller; all writes are no-ops in inline mode.
  */
 export function createScreenController(terminal: ScreenTerminal, options: ScreenOptions): ScreenController {
   let active = false
   let handlersInstalled = false
-  let reassertTimer: NodeJS.Timeout | undefined
-  const ownsWheel = options.mouseWheel !== false
-
-  const stopReasserting = (): void => {
-    if (reassertTimer === undefined) return
-    clearInterval(reassertTimer)
-    reassertTimer = undefined
-  }
-
-  const startReasserting = (): void => {
-    if (reassertTimer !== undefined) return
-    reassertTimer = setInterval(() => { terminal.write(ENTER_MOUSE_REPORTING) }, MOUSE_REPORTING_REASSERT_MS)
-    // A timer must never be the reason the process stays alive.
-    reassertTimer.unref?.()
-  }
 
   /**
    * Last-resort restore for a process that ends without unmounting the UI: a
@@ -257,9 +198,8 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
   const restore = (): boolean => {
     if (!active) return false
     active = false
-    stopReasserting()
     removeRestoreHandlers()
-    terminal.write(`${EXIT_MOUSE_REPORTING}${RESET_ATTRIBUTES}${ownsWheel ? '' : RESTORE_ALTERNATE_SCROLL}${EXIT_ALT_SCREEN}`)
+    terminal.write(`${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
     return true
   }
 
@@ -269,8 +209,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     enter(): void {
       if (!options.fullscreen || active) return
       active = true
-      terminal.write(`${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}${ownsWheel ? ENTER_MOUSE_REPORTING : DISABLE_ALTERNATE_SCROLL}`)
-      if (ownsWheel) startReasserting()
+      terminal.write(`${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}`)
       // Only the process terminal can outlive this channel; a fake or piped
       // terminal must not gain process listeners.
       if (process.stdout.isTTY === true) installRestoreHandlers()

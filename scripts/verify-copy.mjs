@@ -4,9 +4,9 @@
  *
  * Two questions decide whether copying out of a terminal works:
  *   startup  does the app take the alternate buffer for its full-screen layout
- *            and report button-drag tracking without hover motion? DEC 1002/1006
- *            feeds the in-app copy-on-select drag engine; DEC 1003 (hover) would
- *            bury the input path in motion events for nothing.
+ *            while leaving all mouse tracking to the terminal? Any mouse mode
+ *            (DEC 1000/1002/1003) would steal native selection from iTerm2,
+ *            Ghostty, Kitty, Windows Terminal or tmux/shpool.
  *   probe    does `/copy test` actually write an OSC 52 sequence? A terminal that
  *            accepts it then receives the marker; one that drops it does not.
  *
@@ -30,10 +30,8 @@ const PROBE_MARKER = 'dsh-pi-copy-test'
 const OSC52 = /\u001b\]52;c;([A-Za-z0-9+/=]*)(?:\u0007|\u001b\\)/u
 /** DEC mode 1049: the alternate buffer, restored byte-for-byte on exit. */
 const ALT_SCREEN = /\u001b\[\?1049h/u
-/** DEC mode 1002: button-drag tracking, the input the in-app selection reads. */
-const DRAG_REPORTING = /\u001b\[\?1002h/u
-/** DEC mode 1003: hover motion, which the app never requests. */
-const HOVER_REPORTING = /\u001b\[\?1003h/u
+/** Any mouse reporting mode; the app must never request one. */
+const MOUSE_REPORTING = /\u001b\[\?100[023]h/u
 /** Clear the visible screen and home the cursor — the first frame's window. */
 const CLEAR_SCREEN = /\u001b\[2J\u001b\[H/u
 /** The tmux DCS envelope that carries a clipboard write to the client. */
@@ -53,9 +51,8 @@ Usage:
 
 Options:
   --mode <startup|probe>  startup (default) checks that the app took the
-                          alternate buffer and reports button-drag tracking
-                          without hover motion; probe runs /copy test and
-                          requires the OSC 52 write
+                          alternate buffer without requesting mouse reporting;
+                          probe runs /copy test and requires the OSC 52 write
   --entry <command>       App to run (default: $DSH_PI_DSH or dsh)
   --args <text>           Arguments for the app (default: "--profile dsh-pi")
   --home <dir>            DSH_HOME for the launch (default: the app's own)
@@ -66,9 +63,9 @@ Options:
   -h, --help              This text
 
 Exit codes:
-  0  startup: full-screen with button-drag mouse reporting (no hover)
+  0  startup: full-screen with mouse ownership left to the terminal
      probe:   /copy test wrote its marker through OSC 52
-  1  startup: inline, hover-tracking, or no mouse reporting
+  1  startup: inline, or mouse reporting was requested by the app
      probe:   no OSC 52 write or the marker is missing
   2  usage or environment problem (no script(1), startup failure)`
 
@@ -223,8 +220,7 @@ async function probe(options) {
     mode: options.mode,
     emitted: match !== null,
     alternateScreen: ALT_SCREEN.test(capture),
-    dragReporting: DRAG_REPORTING.test(capture),
-    hoverReporting: HOVER_REPORTING.test(capture),
+    mouseReporting: MOUSE_REPORTING.test(capture),
     cleared: CLEAR_SCREEN.test(capture),
     passthrough: TMUX_ENVELOPE.test(capture) ? 'tmux' : SCREEN_ENVELOPE.test(capture) ? 'screen' : 'none',
     hostWriter: hostClipboardWriter(),
@@ -246,11 +242,9 @@ function report(options, result) {
   const screen = result.alternateScreen
     ? 'alternate buffer (the shell screen returns on exit)'
     : result.cleared ? 'inline, cleared once' : 'inline (no clear)'
-  const mouse = result.hoverReporting
-    ? 'hover-tracking (?1003h — the app never requests this)'
-    : result.dragReporting
-      ? 'drag-tracking (?1002h/?1006h — drags paint an in-app selection whose release copies; Shift+drag still selects natively)'
-      : 'terminal-owned (no reporting, so drag-selection and the terminal’s copy shortcut work, but the in-app drag copy is off)'
+  const mouse = result.mouseReporting
+    ? 'reported (the app requested mouse tracking, which steals native selection)'
+    : 'terminal-owned (no reporting, so drag-selection, copy/paste and wheel work as in any terminal or tmux/shpool)'
   const lines = [
     `mode:        ${result.mode}`,
     `screen:      ${screen}`,
@@ -286,7 +280,7 @@ async function main(argv) {
   report(options, result)
   if (!result.ready) return 2
   if (result.mode === 'probe') return result.emitted && result.marker ? 0 : 1
-  return result.alternateScreen && result.dragReporting && !result.hoverReporting ? 0 : 1
+  return result.alternateScreen && !result.mouseReporting ? 0 : 1
 }
 
 process.exitCode = await main(process.argv.slice(2))

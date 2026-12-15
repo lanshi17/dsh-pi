@@ -215,7 +215,9 @@ export function decodeAttachmentUri(uri: string): PastePayload | undefined {
   const comma = uri.indexOf(',')
   if (comma < 0) return undefined
   const header = uri.slice(0, comma)
-  const data = uri.slice(comma + 1)
+  // Terminals and tmux can wrap a long pasted line, inserting CR/LF between
+  // base64 groups. Whitespace is never part of the payload.
+  const data = uri.slice(comma + 1).replace(/\s+/gu, '')
   const bytes = decodeBase64(data, MAX_PASTED_IMAGE_BYTES)
   if (!bytes) return undefined
   const image = /^data:(image\/[a-z]+);base64$/iu.exec(header)
@@ -286,42 +288,86 @@ async function readClipboardCommand(
   return promise
 }
 
+/** Parse AppleScript's `«data PNGf<hex>»` clipboard result. */
+export function decodeMacClipboardHex(text: string): Uint8Array | undefined {
+  const match = /«data PNGf([0-9A-Fa-f\s]+)»/u.exec(text)
+  if (!match) return undefined
+  const hex = match[1]!.replace(/\s+/gu, '')
+  if (hex.length === 0 || hex.length % 2 !== 0) return undefined
+  return Buffer.from(hex, 'hex')
+}
+
+/** Parse the base64 PNG printed by the Windows PowerShell clipboard reader. */
+export function decodePowerShellImage(text: string): Uint8Array | undefined {
+  const encoded = text.trim().replace(/\s+/gu, '')
+  if (encoded === '' || encoded.length % 4 !== 0) return undefined
+  const bytes = Buffer.from(encoded, 'base64')
+  return bytes.length > 0 && bytes.toString('base64') === encoded ? bytes : undefined
+}
+
+const WINDOWS_CLIPBOARD_PNG = [
+  'Add-Type -AssemblyName System.Windows.Forms,System.Drawing;',
+  '$image = [System.Windows.Forms.Clipboard]::GetImage();',
+  'if ($image) {',
+  '$stream = New-Object System.IO.MemoryStream;',
+  '$image.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png);',
+  '[Console]::Out.Write([Convert]::ToBase64String($stream.ToArray()))',
+  '}',
+].join(' ')
+
 /**
  * Read image bytes from the system clipboard, or `undefined` when none is
  * present or reachable. Wayland negotiates a raster MIME through `wl-paste`;
- * X11 reads `xclip` TARGETS; macOS reads through `pngpaste` when installed.
+ * X11 reads `xclip` TARGETS; macOS uses `pngpaste` or the built-in
+ * AppleScript PNG reader; Windows and WSL use the built-in PowerShell reader.
  * SSH sessions use the client terminal protocol instead of host commands.
  * @param env - environment probed for display and session facts.
+ * @param platform - target OS (injectable for tests).
+ * @param run - clipboard command runner (injectable for tests).
  */
 export async function readClipboardImage(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
+  run: (command: string, args: readonly string[], timeoutMs?: number) => Promise<Uint8Array | undefined> = readClipboardCommand,
 ): Promise<ClipboardImage | undefined> {
   if (!clipboardIsLocal(env)) return undefined
   if ((env.TERMUX_VERSION ?? '') !== '') return undefined
-  if (process.platform === 'darwin') {
-    const png = await readClipboardCommand('pngpaste', ['-'])
+  if (platform === 'darwin') {
+    const pngpaste = await run('pngpaste', ['-'])
+    if (pngpaste !== undefined && pngpaste.length > 0) return withDimensions(pngpaste, 'image/png')
+    // `pngpaste` is a Homebrew extra; every Mac ships osascript, whose
+    // `«class PNGf»` read returns hex-encoded PNG bytes.
+    const scripted = await run('osascript', ['-e', 'get the clipboard as «class PNGf»'], 5000)
+    const png = scripted === undefined ? undefined : decodeMacClipboardHex(new TextDecoder().decode(scripted))
     if (png !== undefined && png.length > 0) return withDimensions(png, 'image/png')
     return undefined
   }
-  if (process.platform !== 'linux') return undefined
+  if (platform === 'win32' || (env.WSL_DISTRO_NAME ?? '') !== '') {
+    const output = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Sta', '-Command', WINDOWS_CLIPBOARD_PNG], 10000)
+    const png = output === undefined ? undefined : decodePowerShellImage(new TextDecoder().decode(output))
+    if (png !== undefined && png.length > 0) return withDimensions(png, 'image/png')
+    if (platform === 'win32') return undefined
+    // WSL without Windows interop may still have an X/Wayland clipboard.
+  }
+  if (platform !== 'linux') return undefined
   if ((env.WAYLAND_DISPLAY ?? '') !== '') {
-    const listing = await readClipboardCommand('wl-paste', ['--list-types'])
+    const listing = await run('wl-paste', ['--list-types'])
     if (listing !== undefined) {
       const offered = new Set(new TextDecoder().decode(listing).split(/\r?\n/u).map(line => line.trim()))
       for (const mimeType of CLIPBOARD_IMAGE_TYPES) {
         if (!offered.has(mimeType)) continue
-        const data = await readClipboardCommand('wl-paste', ['--type', mimeType])
+        const data = await run('wl-paste', ['--type', mimeType])
         if (data !== undefined && data.length > 0) return withDimensions(data, mimeType)
       }
     }
   }
   if ((env.DISPLAY ?? '') !== '') {
-    const targets = await readClipboardCommand('xclip', ['-selection', 'clipboard', '-t', 'TARGETS', '-o'])
+    const targets = await run('xclip', ['-selection', 'clipboard', '-t', 'TARGETS', '-o'])
     if (targets !== undefined) {
       const offered = new Set(new TextDecoder().decode(targets).split(/\r?\n/u).map(line => line.trim()))
       for (const mimeType of CLIPBOARD_IMAGE_TYPES) {
         if (!offered.has(mimeType)) continue
-        const data = await readClipboardCommand('xclip', ['-selection', 'clipboard', '-t', mimeType, '-o'])
+        const data = await run('xclip', ['-selection', 'clipboard', '-t', mimeType, '-o'])
         if (data !== undefined && data.length > 0) return withDimensions(data, mimeType)
       }
     }

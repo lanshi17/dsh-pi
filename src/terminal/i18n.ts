@@ -130,7 +130,6 @@ export interface Messages {
     readonly openNoLink: string
     readonly copiedCode: (label: string) => string
     readonly copiedReply: (position: number) => string
-    readonly copiedSelection: (lines: number, bytes: number) => string
     readonly clipboardProbe: (marker: string) => string
     readonly dumpCopied: (lines: number, bytes: number, truncatedAt: number | undefined) => string
     readonly themeSession: (flavor: string) => string
@@ -349,7 +348,7 @@ export interface Messages {
   readonly settings: {
     readonly title: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'mouseWheel' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'notify' | 'activity', string>>
   }
 }
 
@@ -468,7 +467,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: 'No web link in this session yet.',
       copiedCode: label => `Copied ${label} code block. Run /copy test if nothing arrives.`,
       copiedReply: position => `Copied assistant reply #${String(position)}. Run /copy test if nothing arrives.`,
-      copiedSelection: (lines, bytes) => `Copied the selection (${String(lines)} lines, ${String(bytes)} bytes). Run /copy test if nothing arrives.`,
       clipboardProbe: marker => `Clipboard request sent. Paste in another local window: expected ${marker}. If the paste is unchanged the write never landed: GNOME Terminal, Terminator and every other VTE terminal ignore OSC 52, so the machine running the TUI needs a host clipboard tool (wl-copy, xclip, xsel or gpaste-client); over SSH only the terminal sequence can reach your client.`,
       dumpCopied: (lines, bytes, truncatedAt) => `Copied the transcript (${String(lines)} lines, ${String(bytes)} bytes)${truncatedAt === undefined ? '' : `, truncated to the first ${String(truncatedAt)} characters`}. Run /copy test if nothing arrives.`,
       themeSession: flavor => `Theme: ${flavor}. Session only; set theme.palette in the profile to keep it across launches.`,
@@ -719,7 +717,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       labels: {
         fullscreen: 'Full screen (alternate buffer)',
         fullscreenExitTranscript: 'Replay transcript on exit',
-        mouseWheel: 'Wheel scrolls the transcript',
         showReasoning: 'Reasoning blocks',
         palette: 'Palette flavor',
         showHardwareCursor: 'Hardware cursor',
@@ -842,7 +839,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: '本会话还没有网页链接。',
       copiedCode: label => `已复制 ${label} 代码块。若粘贴不到，运行 /copy test 定位。`,
       copiedReply: position => `已复制第 ${String(position)} 条助手回复。若粘贴不到，运行 /copy test 定位。`,
-      copiedSelection: (lines, bytes) => `已复制选中内容（${String(lines)} 行，${String(bytes)} 字节）。若粘贴不到，运行 /copy test 定位。`,
       clipboardProbe: marker => `已发送剪贴板请求。请在另一个本地窗口粘贴，预期为 ${marker}。若粘贴结果没变，说明写入没有被接受：GNOME Terminal、Terminator 等 VTE 系终端不实现 OSC 52，运行 TUI 的这台机器上需要装宿主剪贴板工具（wl-copy、xclip、xsel 或 gpaste-client）；SSH 下只有终端序列能到达客户端。`,
       dumpCopied: (lines, bytes, truncatedAt) => `已复制整段会话（${String(lines)} 行，${String(bytes)} 字节）${truncatedAt === undefined ? '' : `，截断到前 ${String(truncatedAt)} 个字符`}。若粘贴不到，运行 /copy test 定位。`,
       themeSession: flavor => `主题：${flavor}。仅本会话生效；写入 profile 的 theme.palette 可跨启动保留。`,
@@ -1093,7 +1089,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       labels: {
         fullscreen: '全屏（备用屏幕）',
         fullscreenExitTranscript: '退出时回放会话',
-        mouseWheel: '滚轮滚动正文',
         showReasoning: '推理块',
         palette: '调色板',
         showHardwareCursor: '硬件光标',

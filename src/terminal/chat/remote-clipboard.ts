@@ -49,6 +49,9 @@ export class RemoteClipboard {
   }
 
   start(): void {
+    // tmux/screen/zellij drop or swallow unknown clipboard queries by default;
+    // pasting there falls back to `dsh-pi attach` instead of probing.
+    if (this.multiplexer !== null) return
     this.active = true
     this.write('\x1b[?5522$p')
   }

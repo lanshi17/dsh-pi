@@ -23,6 +23,15 @@ function createClient(timeout = 500): { client: RemoteClipboard; writes: string[
   return { client, writes, received, failures }
 }
 
+test('multiplexers never receive the clipboard query probe', () => {
+  const writes: string[] = []
+  const client = new RemoteClipboard(data => writes.push(data), () => {}, () => {}, () => {}, 500, 'tmux')
+  client.start()
+  client.readImage()
+  assert.deepEqual(writes, [])
+  client.stop()
+})
+
 test('remote clipboard requests a complete image and reassembles chunks', () => {
   const { client, writes, received, failures } = createClient()
   client.start()

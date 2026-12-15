@@ -97,13 +97,13 @@ persistence and the model-facing `ask_user_question` tool stay in the host.
 
 `src/terminal/screen.ts` owns the alternate screen: fullscreen is the default
 screen mode (the transcript viewport is budgeted to the terminal's rows
-already), it reports button-drag tracking with DEC 1002/1006 so the viewport
-scrolls and `src/terminal/chat/mouse-selection.ts` paints and copies drags
-(copy-on-select; Shift+drag stays the terminal's own), and exiting restores the
-normal screen and
-replays the transcript into its scrollback. `src/terminal/config.ts` exposes
-`fullscreen`, `fullscreenExitTranscript` and `mouseWheel` for deployments that
-want the inline mode or the terminal's own wheel back.
+already). It never requests mouse reporting and never changes alternate-scroll
+mode, so native selection, copy/paste and wheel handling stay with the terminal
+or multiplexer (iTerm2, Ghostty, Kitty, Windows Terminal, Terminal.app, tmux,
+screen, shpool). Exiting restores the normal screen and replays the transcript
+into its scrollback. `src/terminal/config.ts` exposes `fullscreen` and
+`fullscreenExitTranscript` for deployments that want inline mode or a different
+replay policy.
 
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar

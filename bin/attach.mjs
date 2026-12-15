@@ -37,11 +37,18 @@ export async function copyAttachment(args) {
     return
   }
   const writer = nativeClipboardCommands()[0]
-  if (!writer) throw new Error('no clipboard writer found, pipe --stdout to a local clipboard command')
-  const result = spawnSync(writer.command, writer.args, {
-    input: uri, stdio: ['pipe', 'ignore', 'inherit'], env: { ...process.env, ...writer.env }, timeout: 15000,
-  })
-  if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(`${writer.command} could not write the clipboard`)
+  if (writer) {
+    const result = spawnSync(writer.command, writer.args, {
+      input: uri, stdio: ['pipe', 'ignore', 'inherit'], env: { ...process.env, ...writer.env }, timeout: 15000,
+    })
+    if (result.error) throw result.error
+    if (result.status !== 0) throw new Error(`${writer.command} could not write the clipboard`)
+  } else if (process.stdout.isTTY) {
+    // Fallback for a client terminal without wl-copy/xclip: OSC 52 writes the
+    // terminal's own clipboard directly. Some terminals cap the payload.
+    await promisify(process.stdout.write.bind(process.stdout))(`\x1b]52;c;${Buffer.from(uri).toString('base64')}\x07`)
+  } else {
+    throw new Error('no clipboard writer found, pipe --stdout to a local clipboard command')
+  }
   process.stderr.write('Attachment copied. Paste in the remote dsh-pi prompt.\n')
 }

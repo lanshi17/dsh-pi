@@ -117,7 +117,6 @@ test('setup and settings labels follow the active language', () => {
   const snapshot: SettingsSnapshot = {
     fullscreen: true,
     fullscreenExitTranscript: true,
-    mouseWheel: true,
     showReasoning: true,
     showHardwareCursor: false,
     vim: false,

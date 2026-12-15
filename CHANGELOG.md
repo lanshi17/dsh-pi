@@ -2,6 +2,17 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Changed
+
+- Removed the custom in-app drag selection and copy-on-select. The full-screen UI no longer requests any mouse tracking (DEC 1000/1002/1003/1006) or changes alternate-scroll mode, so text selection, copy/paste and wheel handling stay native to iTerm2, Ghostty, Kitty, Windows Terminal, Terminal.app and persistent multiplexers such as tmux, screen and shpool. Keyboard scrolling (`PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End`, `/scroll`) remains; the `mouseWheel` setting is gone.
+- `/skill:<name>` and `/skills <name>` keep the typed prompt compact instead of inlining the skill body into the user message. The complete skill instructions travel as a `skill-invocation` context message for the model, while the transcript shows only `Skill · <name>` and never expands the body.
+
+### Fixed
+
+- Cross-device screenshot paste works without `pngpaste` on macOS and on Windows/WSL through the built-in PowerShell clipboard reader. Linux clients without `wl-copy`/`xclip` can use the terminal's OSC 52 write path. Pasted attachment URIs tolerate line wrapping inserted by terminals or tmux.
+
 ## [0.15.3] — 2026-12-15
 
 ### Changed

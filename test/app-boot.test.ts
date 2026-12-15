@@ -552,6 +552,33 @@ test('a suggested skill never replaces a typed command on Enter', { skip: !canBo
   assert.equal(requests, 0)
 })
 
+test('/skill:<name> keeps the transcript compact while the model receives the skill body', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-skill-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'usage-evidence')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: usage-evidence\ndescription: Isolated fixture skill.\n---\n\nSECRET SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/skill:usage-evidence do the thing\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('SECRET SKILL BODY LINE'), 'the model receives the full skill body')
+  assert.ok(request.includes('/skill:usage-evidence do the thing'), 'the user prompt stays compact')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('/skill:usage-evidence do the thing'), 'the typed prompt is shown')
+  assert.ok(transcript.includes('Skill · usage-evidence'), 'the injection is a compact chip')
+  assert.doesNotMatch(transcript, /SECRET SKILL BODY LINE/u, 'the skill body is never expanded in the transcript')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('a launcher-seeded initial prompt cannot run a shell line', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   let requests = 0
@@ -1360,8 +1387,8 @@ test('the real app toggles a setting and persists it', { skip: !canBoot() }, asy
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/settings\r')
       await app.waitFor(text => /⬢ Settings/u.test(stripAnsi(text)), 20_000)
-      // Row order: fullscreen, exit replay, wheel, reasoning, palette, cursor,
-      // vim. Two steps land on the wheel switch, which ships on.
+      // Row order: fullscreen, exit replay, reasoning, palette, cursor, vim.
+      // Two steps land on the reasoning switch, which ships on.
       for (let step = 0; step < 2; step += 1) {
         app.write('\u001B[B')
         await new Promise(resolve => setTimeout(resolve, 120))
@@ -1369,7 +1396,7 @@ test('the real app toggles a setting and persists it', { skip: !canBoot() }, asy
       app.write('\r')
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const file = join(home, '.dsh-pi', 'settings.json')
-      assert.match(readFileSync(file, 'utf8'), /"mouseWheel":\s*false/u)
+      assert.match(readFileSync(file, 'utf8'), /"showReasoning":\s*false/u)
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 300))
       const exit = app.waitExit()
@@ -1631,7 +1658,7 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
-test('the real app scrolls the transcript with the wheel and copies a drag selection', { skip: !canBoot() }, async () => {
+test('the real app leaves mouse selection, copy and wheel to the terminal', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
@@ -1640,55 +1667,22 @@ test('the real app scrolls the transcript with the wheel and copies a drag selec
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
-      // The screen is taken with button-drag tracking reported: DEC 1002/1006
-      // carry the notch and the drags the in-app selection reads, and the hover
-      // mode (1003) is never set.
+      // The alternate buffer is the only screen mode requested: no mouse
+      // tracking, no alternate-scroll override, no in-app selection.
       const startup = app.output()
       assert.ok(startup.includes('\u001B[?1049h'), 'fullscreen takes the alternate buffer')
-      assert.ok(startup.includes('\u001B[?1002h'), 'button-drag tracking is reported for the in-app selection')
-      assert.ok(!startup.includes('\u001B[?1003h'), 'pointer motion must never be reported')
-
-      // Enough rows to scroll: `/status print` appends the status block (summary,
-      // system prompt, tool inventory) to the transcript instead of an overlay,
-      // so the viewport itself is what has to move.
+      for (const mode of ['\u001B[?1000h', '\u001B[?1002h', '\u001B[?1003h', '\u001B[?1006h', '\u001B[?1007l']) {
+        assert.equal(startup.includes(mode), false, `${mode} must never be written`)
+      }
       app.write('/status print\r')
       await app.waitFor(text => text.includes('Registered tools'), 20_000)
-      await new Promise(resolve => setTimeout(resolve, 1_000))
-      for (let notch = 0; notch < 4; notch += 1) {
-        app.write('\u001B[<64;5;10M')
-        await new Promise(resolve => setTimeout(resolve, 150))
-      }
+      // Keyboard scrolling still works; terminals and tmux own the wheel.
+      app.write('\u001B[5~')
       await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)), 20_000)
-
-      // Up/Down stay with the prompt editor's history: they never move the
-      // viewport, and the viewport keeps its anchor while history changes.
-      app.write('\u001B[A')
-      await app.waitFor(text => /dsh\s+>\s+\/status print/u.test(stripAnsi(text).slice(-2_000)), 20_000)
-      assert.match(stripAnsi(app.output()).slice(-2_000), /scrolled back/u, 'history navigation must not move the window')
-
-      // Back down to the live bottom: the follow indicator clears.
-      for (let notch = 0; notch < 6; notch += 1) {
-        app.write('\u001B[<65;5;10M')
-        await new Promise(resolve => setTimeout(resolve, 150))
-      }
-      await app.waitFor(text => !/scrolled back/u.test(stripAnsi(text).slice(-1_500)), 20_000)
-
-      // A left drag across visible rows copies the covered text on release:
-      // the gesture rides in one coalesced chunk — press, two motions, release —
-      // the way a fast real drag arrives from the pty, and the copy notice is
-      // the in-transcript evidence of the clipboard write.
-      app.write('\u001B[<0;3;8M\u001B[<32;12;9M\u001B[<32;20;10M\u001B[<0;20;10m')
-      await app.waitFor(text => /Copied the selection \(\d+ lines, \d+ bytes\)/u.test(stripAnsi(text)), 20_000)
-
-      // Down from the newest history entry restores the empty draft, so `/q`
-      // is not appended to the recalled prompt.
-      app.write('\u001B[B')
-      await new Promise(resolve => setTimeout(resolve, 500))
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
       const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1002l'), 'mouse reporting is handed back on exit')
       assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released on exit')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
@@ -1740,7 +1734,6 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
       process.kill(target.pid, 'SIGTERM')
       await exit
       const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1002l'), 'mouse reporting stops')
       assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
