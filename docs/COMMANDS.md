@@ -1,0 +1,127 @@
+# Commands
+
+Complete reference for commands available in the interactive terminal and in the `/pi` control surface. Terminal surfaces are described in [FEATURES.md](FEATURES.md).
+
+## In-tree terminal commands
+
+To configure an authenticated gateway, open `/provider add`, choose a preset, then press `Ctrl+K` to enter the masked API key. You can leave Model blank; saving discovers an initial model. Run `/model` to fetch new model IDs using the saved credential and choose one. If discovery fails, saved models remain available. The profile stores only the credential reference.
+
+To change an existing pi-ai provider, open `/provider` and select its row, or run `/provider edit <name>`. Update the endpoint or protocol, or replace the key with `Ctrl+K`. Leaving the key untouched keeps the saved credential; a failed save leaves the form open. Existing model entries are kept. Use `/model` to switch the active session to the desired route.
+
+During execution, a single phase summary sits above the tool log. The default log shows the first two and latest two actions; if there are four or fewer, it shows them all. `Ctrl+O` cycles through action previews, full tool output, and the compact log. The final Markdown report stays expanded and shows the turn outcome, observed file changes, command exit statuses, and failed or unfinished tools. The transcript never shows raw model reasoning.
+
+| Command | Meaning |
+| --- | --- |
+| `/help [command\|text]` | List commands by source without dumping the skill catalog. `/help <command>` describes one command, and `/help <text>` searches commands and installed skills. |
+| `/model [model\|provider/model]` | Open the model picker, or select directly; Tab completes advertised routes. |
+| `/new` | Start a new conversation in this workspace without leaving the terminal: a fresh agent/session is created in-process, the current one is checkpointed and stays resumable, and the transcript swaps to the new conversation. |
+| `/fork [title]` | Copy this conversation into a new session (seeded from the turn-closed log, `parentSession` recorded) and switch to it in-process; the source stays resumable. |
+| `/rewind [turn]` | Fork the log up to just before a chosen turn and switch to it; with no argument, lists the rewindable turns. The current session is untouched. |
+| `/tree` | Show this session's lineage — ancestors, the current session, and its forks — in a scrollable panel. |
+| `/resume` | Pick a persisted session to resume; `Ctrl+P` previews its last messages. Enter reopens the chosen session in its own workspace: the launcher restarts the app there and the transcript comes back with its model route. |
+| `/pin [id]`, `/unpin [id]` | Keep a session at the top of `/resume` (the current session when no id is given); pinned rows carry a `★` marker, and `Alt+P` toggles the highlighted row inside the picker. Stored in `~/.dsh-pi/pins.json`. |
+| `/title [text]` | Show the session title, or pin a new one for this session. |
+| `/rename <text>` | Alias of `/title` for the dsh-TUI habit; empty prints the current title. |
+| `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` | Write the full session, one turn, the current `/view` turn as Markdown, JSONL or JSON, or a code block with `--code[:<n>|<lang>]` (default under `.dsh-pi/exports/`, code files include the language in the name; existing explicit paths prompt for confirmation; `--force` skips it); Tab completes paths. |
+| `/export [path]` | Save this session as Markdown (alias of `/save`). |
+| `/copy [n\|code [n\|lang]\|test]` | Copy a final reply or code block via OSC 52, or send a fixed clipboard test marker. |
+| `/dump` | Copy the whole transcript as Markdown via OSC 52 (reports lines, bytes and any size truncation). |
+| `/open [link\|url]` | Open the newest http(s) link this session mentioned in the browser; non-http schemes are refused. |
+| `/local [name]` | Edit a Markdown file under `.dsh-pi/` in `$VISUAL`/`$EDITOR` (a missing name opens a picker; naming a new file creates it). The TUI hands the terminal over and repaints on return; the command requires an idle agent. |
+| `/status [panel\|print]` | Open a scrollable diagnostics panel, or append the same fields/prompt/tools to the transcript with `print`. |
+| `/details [collapsed\|expanded\|hidden] [reasoning on\|off]` | Cycle global tool-card and reasoning visibility. |
+| `/tool [all\|running\|ok\|failed\|hidden] [query]` | Filter/query tool cards (`name:`, `title:`, `error:`, `turn:` prefixes) and pick one to expand/collapse (`Ctrl+T` opens all). |
+| `/history [--clear\|--delete <n>\|<query>]` | Search/insert a previous prompt (`Ctrl+P`); `--delete <n>` removes one record, `--clear` removes the persisted file after confirmation. |
+| `/find [--role <role>] [text]` | Search this session's transcript, optionally only one speaker bucket; no argument opens a search box prefilled with the last query. `Ctrl+F` does the same, and `Enter` on a match opens its turn. |
+| `/theme [omp\|ansi\|nord\|solarized\|gruvbox]` | Open a palette picker, or switch directly for this session. |
+| `/color [#rrggbb\|reset]` | Override the accent color for this session (read at paint time, so the repaint is instant), or reset it to the active flavor. |
+| `/tokens` | Show this session's token usage (input/output, cache read/write and hit rate) and context occupancy. |
+| `/context` | Open the context panel: window occupancy, the provider/estimate anchor, system-vs-conversation composition, cache and session totals, and the six heaviest surface messages with a one-line preview. |
+| `/git [status\|diff [--staged] [path]\|log [n]]` | Read-only repository panel: branch and divergence, staged/unstaged/untracked entries, a stat plus tone-colored patch, or the recent log. Never stages, discards or commits. |
+| `/commit [message]` | Stage everything and create one commit after confirmation; without a message the current route drafts a Conventional Commit subject from the diff (no push, no changelog edits). |
+| `/todo` | Show the agent's current todo list (the latest `todo/write` snapshot of this turn; the host resets it at each turn boundary): counts plus one line per entry. Read-only; the model owns the list. |
+| `/changelog [full\|last [N]]` | Show this package's release entries: the last release by default, the last N, or the whole changelog, rendered in a panel. |
+| `/wt` (alias `/worktree`) `[list\|add [branch]\|switch <target>\|remove <target>]` | Managed git worktrees: create one on a new branch under `~/.dsh-pi/worktrees/`, list them, move the session into one through the launcher handoff, or remove one after confirmation (git refuses a dirty worktree). Uncommitted changes stay in the source checkout. |
+| `/trace` | Open the tail of this session's event log — seq, local time, event type — in a scrollable panel. |
+| `/tips` | Print the rotating keyboard and workflow tips. |
+| `/recap` | Queue a bounded recap turn over the conversation so far (decisions, files, checks, next step). |
+| `/btw <question>` | Ask the current model a side question outside the transcript: one tool-free `ctx.llm.stream()` call carrying a bounded conversation tail, answered in a panel with its token usage. |
+| `/retry` | Re-queue the prompt that started the last failed turn (`error` or `interrupted`); completed, cancelled, blocked and token-limited turns are refused with the reason. |
+| `/init` | Queue a turn that reads the workspace and writes or merges `AGENTS.md`. |
+| `/agents` | Open the Pi Hub: live agent roster, background jobs, goal and plan. |
+| `/jobs` | List this session's background jobs with status, progress and failure detail. |
+| `/timeline [turn]` | Open the turn index (number, time, prompt); `Enter` opens that turn via `/view`, or pass a turn number to jump directly. |
+| `/panel [on\|off]` | Toggle the right-hand session panel (`Ctrl+B`): model, cwd, tokens, cache, context, goal and jobs beside the transcript. |
+| `/agentview` | Open the session picker across all workspaces (`Tab` narrows to this one). |
+| `/activity [ohm\|dots\|braille]` | Switch the working-indicator glyph preset; persisted in `~/.dsh-pi/settings.json`. |
+| `/home`, `/workspace` | List workspaces with session counts; resuming a session switches there. |
+| `/add-dir` | Show the resolved sandbox scope (mode, workspace root, extra writable roots). |
+| `/dirs` | List the session workspace and the sandbox's mode, root and extra writable roots. |
+| `/setup` | Readiness checklist: registered provider routes and the selected model, workspace/branch/sandbox, `$VISUAL`/`$EDITOR`, terminal color/hyperlink/image capabilities, command and skill counts, session store and plan mode — with the fix for every missing piece. |
+| `/lang [en\|zh]` | Switch the terminal interface language and save it to `~/.dsh-pi/settings.json`; `/help`, `/setup`, `/settings`, panel names, the `/resume` and model pickers, the find prompt, the question dialog, the command notices (`/collab`, `/security`, `/local`, `/open`, `/save`, `/copy`, `/theme`, `/dump`), `/setup`'s values and next-step hints and short values (on/off, shown/hidden) render in the chosen language, and a Chinese `LANG` selects it on first launch. |
+| `/move <directory>` | Reopen this conversation in another workspace: the target is validated (exists, is a directory, not the current one, `~` expands), the session is checkpointed, and the launcher restarts there. |
+| `/bg [list\|tail <id>\|restart <id>\|stop <id>\|<command>]` | Run a shell command detached with its output appended to `~/.dsh-pi/bg/<id>.log`, list tracked commands, show the last 20 log lines, restart one, or stop one by id; the terminal gets one notice when it exits. |
+| `/collab [view\|status\|stop]` | Loopback HTTP/SSE server with a tokenized read-only viewer link. |
+| `/join [<url>]` | Check a shared collab link (http(s) + viewer markup) and open it in the browser; bare shows the local link. |
+| `/security plan\|scan [scanner]\|list\|show [id]` | Plan, run, list or show local scanner runs (semgrep/trivy); config in `~/.dsh-pi/security.json`. |
+| `/cost` | Estimate this session's spend: sums the logged usage buckets, applies `~/.dsh-pi/pricing.json` (`provider/model` → USD per million tokens) and adds a per-turn breakdown; without an entry it names the missing key instead of guessing. |
+| `/team [on\|off]` | Show the root session's Team mode and durable task board (task id, status, subject, owner), or switch the mode; the agent-team service is mounted by `dsh-base`. |
+| `/supervisor [--workers N] [--plan] <task>` | Fan out to up to N concurrent local subagents in this workspace (default 3, max 5), then report each worker's status, elapsed time and answer. One tool-free planning call splits the task into independent slices. `--plan` prints the split without starting workers; a failed split (or `--workers 1`) runs one worker with the whole task. Cancelling disposes started workers. |
+| `/balance` | Show the DeepSeek account state and, when signed in, recharge/bonus wallet balances (5 s query bound; failures and timeouts are reported, never guessed). |
+| `/settings` | Toggle fullscreen, exit replay, wheel scrolling, reasoning, palette, cursor, Vim keybindings and completion notifications; saved to `~/.dsh-pi/settings.json` and re-applied on launch. |
+| `/vim [on\|off]` | Toggle Vim normal/insert handling in the editor (motions, inserts, `dd`/`x`/`D`, counts, `u`); persisted in `~/.dsh-pi/settings.json`. |
+| Markdown | Responses render Mermaid `flowchart`/`graph` blocks as Unicode text diagrams (boxed chains, node/edge lists for branches), `$…$` math as Unicode, and standalone `![alt](path)` images through Kitty/Sixel with a text fallback. |
+| `/provider [add\|remove <name>]` | List configured routes. `/provider add` opens a searchable catalog: TokenPlus, OpenAI, Anthropic, DeepSeek, OpenRouter, Moonshot, Zhipu and SiliconFlow. Type a name, alias or endpoint, and press Enter to prefill the editable form and jump to the model field. Choose **Custom route…** for a blank form. `Ctrl+T` fetches models using the selected protocol, or type the model ID directly. Existing flag-based add and remove commands still work. |
+| `/mcp`, `/plugin`, `/preset`, `/login` | Inspect MCP servers, Loader entries, agent presets and stored credential references (never the secret values). |
+| `/hooks [status\|trust\|untrust]` | `.dsh-pi/hooks.json` shell hooks: show the project/user files and trust state, record the current file hashes, or revoke them. Editing a file requires trusting it again. |
+| `/tools [list\|status\|trust\|untrust\|reload]` | `.dsh-pi/tools/*.js` custom tools: `list` shows every tool the agent can call (`✚` marks custom ones); each module default-exports one tool object (or an array) with `name`, `description`, `parameters`, `output.schema`/`output.render` and `execute`; hash-bound trust, config `customTools`, and `/tools reload` after an edit. |
+| `/marketplace [list\|indexes\|add <url>\|remove <url>\|search <text>\|install <package>\|remove <package>]` | The profile's npm packages: list declared dependencies and bundles, browse the plugin market indexes configured through the experimental market bundle (`search`, `indexes`, `add <url>`, `remove <url>`), or confirm-then-run `dsh plugin --profile dsh-pi add|remove <spec>`. Restart to load a change; install/remove without a catalog, upgrade is not ported. |
+| `/update`, `/migrate`, `/terminal-setup` | Guidance: how to update, import status, and the terminal capabilities this front door expects. |
+| `/effort [id]` | List the current model's reasoning levels, or set one; the choice persists as the default. |
+| `/palette` | Print every color and attribute role with its SGR pair. |
+| `/view [all\|<turn>]` | Show only one past turn; `all` restores the live transcript. |
+| `/scroll [top\|bottom\|up [n]\|down [n]]` | Scroll the transcript; no argument returns to the live bottom. `PgUp`/`PgDn` do the same on a single-line input. |
+| `/clear` | Clear the transcript view. Session history is unchanged, the clear survives later theme/reasoning rebuilds, and `/find` still searches everything. |
+| `/reload` | EXPERIMENTAL (dev): re-read the loader config files and apply the diff; requires an idle agent. |
+| `/exit` | Leave the terminal. |
+| `/q`, `/quit` | Aliases of `/exit`. |
+| `/pi …` | dsh-pi's own control surface (below). |
+| `/pi-<name>` | A Markdown prompt command (below). |
+| `/hotkeys` | Every keyboard shortcut this terminal binds, grouped by editing, transcript, panels and session; `/keys` is its hidden alias. |
+| `/queue <message>` | Queue a message as a follow-up turn instead of steering the running one; the driver runs it when the current turn ends. |
+| `/stats [view\|stop]` | Whole-session summary from the durable log: turns, steps, user/assistant messages, tool calls, elapsed wall time and the token buckets the footer tracks. `view` serves the same numbers as a loopback dashboard page (`stop` ends it). |
+| `/record [start\|stop\|status]` | Toggle an asciinema v2 cast of this screen under `~/.dsh-pi/recordings/`; replay with `asciinema play <file>`. |
+| `/search`, `/hist`, `/cls` | Hidden aliases for `/find`, `/history`, `/clear`. |
+
+### `/pi`
+
+`/pi` reports status and manages dsh-pi's durable state:
+
+| Subcommand | Meaning |
+| --- | --- |
+| `/pi` or `/pi status` | Working style, rules, memory, skills, keywords, tools and terminal status. |
+| `/pi config` | Effective configuration. |
+| `/pi context` | The prompt sections dsh-pi injects, with sizes. |
+| `/pi advisor [on\|off\|status]` | Second-model reviewer: reviews each finished turn and injects the review at the next step. |
+| `/pi judge [on\|off\|status]` | TypeSafe judge: provider, model, credential and counters for the automatic approval gate and question answerer. |
+| `/pi rules` | List project and user rules, and their budget. |
+| `/pi rule <text>` | Add a rule. |
+| `/pi rule --remove <id>` | Remove a rule. |
+| `/pi clear` | Clear the project rule file. |
+| `/pi memory` | List curated memory entries. |
+| `/pi skills` | Bundled skills plus the host's discovered catalog. |
+| `/pi hub` | Open the Pi Hub overlay. |
+| `/pi stats` | Open the Pi stats overlay. |
+| `/pi persona` | The working-style prompt actually in use. |
+| `/pi keywords` | Magic keyword state and tool-gated availability. |
+| `/pi doctor` | Diagnostics for the host row, profile and package. |
+| `/pi review`, `/pi commit`, `/pi handoff` | Queue one structured user turn for that workflow. |
+| `/pi help` | Full usage. |
+
+`/pi-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
+cannot: roster, steer and cancel subagents. `/supervisor` is the inverse: it
+starts the workers a fan-out needs and joins them instead of inspecting them.
+Tab completes `/pi` subcommands and
+their own arguments (memory verbs and scopes, rule flags, workflow targets,
+`skills <name>` from the invocable catalog), and completes live subagent names
+after `send`, `show` and `interrupt` (plus `--live` after `list`).

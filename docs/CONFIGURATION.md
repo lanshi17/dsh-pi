@@ -1,0 +1,74 @@
+# Configuration
+
+Configuration keys for the DSH profile and the in-tree terminal. Models, credentials, permissions and tools stay in DSH settings; the plugin and terminal read the rows described here.
+
+## Plugin and terminal settings
+
+The `dsh-pi` row in `cordis.patch.yml` accepts:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `persona` | `true` | Inject the working-style prompt section. |
+| `personaText` | packaged | Override the persona text; empty uses `prompts/persona.md`. |
+| `rules` | `true` | Inject project and user rules. |
+| `memory` | `true` | Inject curated memory and register `pi_memory`. |
+| `skills` | `true` | Register the bundled skills. |
+| `advisor` | `false` | Start with the second-model reviewer enabled; `/pi advisor on\|off` toggles it at runtime. |
+| `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
+| `customTools` | `false` | Load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
+| `lsp` | `false` | Register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
+| `dap` | `false` | Register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
+| `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
+| `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
+| `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
+| `typesafe` | `true` | Let the TypeSafe judge answer approvals and choice questions when its key resolves; `/pi judge on\|off` toggles it at runtime. |
+| `typesafeApprovals` | `true` | Let the judge grant or refuse an approval; below the threshold the human answers. |
+| `typesafeQuestions` | `true` | Let the judge answer an `ask_user_question` batch; any unanswerable question sends the whole batch to the human. |
+| `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |
+| `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
+| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | Credential variable read from the launch environment. |
+| `typesafeApprovalThreshold` | `0.9` | Minimum confidence before an approval is settled without you. |
+| `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
+| `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
+| `background` | `false` | Enable `/bg` background shell commands. |
+| `magicKeywords` | `true` | Install the `agent/pre-step` keyword listener. |
+| `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
+| `projectRulesPath` / `userRulesPath` | `.dsh-pi/rules.md` / `~/.dsh-pi/rules.md` | Rule files. |
+| `projectMemoryPath` / `userMemoryPath` | `.dsh-pi/memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Memory stores. |
+| `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
+| `commands` | `true` | Load prompt commands. |
+
+The legacy `tui` row accepts the terminal settings from
+[`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
+`showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
+`theme` prompt templates.
+
+`fullscreen` (default `true`) takes the alternate buffer at startup and draws the
+full-height layout in it: the session fills the window, the shell's screen and
+scrollback are restored untouched on exit, and only the renderer's own
+scrollback-clear write is dropped so nothing above it can be erased.
+`fullscreen: false` draws inline in the scrollback instead. The app requests no
+mouse reporting and changes no alternate-scroll mode, so the terminal or
+multiplexer keeps ownership of selection, copy/paste and wheel handling.
+`fullscreenExitTranscript` (default `true`) writes the conversation into the
+restored screen's scrollback when a fullscreen session exits, so it stays visible
+after the process ends.
+
+`theme.palette` selects `omp` (default) or `ansi`; `/theme` changes it for the
+running session only. Edit either row in the profile's `cordis.patch.yml`, or
+through the DSH settings surface where one is mounted.
+
+
+## Environment variables
+
+| Variable | Used for |
+| --- | --- |
+| `DSH_HOME` | DSH data directory; profiles live under `$DSH_HOME/profiles/` and shared patches in `$DSH_HOME/cordis.patch.yml`. Defaults to `~/.dsh`. |
+| `DEEPSEEK_API_KEY` | DeepSeek credential for the default route when not stored in the DSH profile. |
+| `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
+| `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |
+| `TYPESAFE_DEFAULT_MODEL` | Overrides the judge model id (`typesafeModel` also overrides it). |
+| `DSH_BROWSER_ENDPOINT` | CDP endpoint for the optional `browser` tool (`~/.dsh-pi/browser.json` is the other source). |
+| `DSH_PI_DSH` | Selects a specific DSH executable for the launcher. |
+| `DSH_PI_OMP` | Selects a specific OMP executable for the deprecated `dsh-pi omp` frontend. |
+| `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic check for a newer supported DSH. |
