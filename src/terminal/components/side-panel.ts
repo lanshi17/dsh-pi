@@ -7,24 +7,21 @@
  */
 
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component } from '@earendil-works/pi-tui'
-import type { Palette } from './theme.ts'
 import type { TranscriptViewport } from './transcript-viewport.ts'
 
 /** A live column of text lines, recomputed on every render. */
 export class SidePanel implements Component {
   constructor(
-    private readonly lines: () => readonly string[],
+    private readonly lines: (width: number, height: number) => readonly string[],
     private readonly rows: () => number,
-    private readonly palette: Palette,
   ) {}
 
   invalidate(): void {}
 
-  render(width: number): string[] {
-    const height = Math.max(1, this.rows())
-    const usable = Math.max(4, width)
+  render(width: number, height = Math.max(1, this.rows())): string[] {
+    const usable = Math.max(1, width)
     const output: string[] = []
-    for (const line of this.lines()) {
+    for (const line of this.lines(usable, height)) {
       if (line === '') {
         output.push('')
         continue
@@ -34,7 +31,8 @@ export class SidePanel implements Component {
       if (output.length >= height) break
     }
     while (output.length < height) output.push('')
-    return output.slice(0, height).map(row => this.palette.dim(row))
+    output.length = height
+    return output
   }
 }
 
@@ -66,16 +64,26 @@ export class SplitTranscript implements Component {
 
   render(width: number): string[] {
     if (!this.open()) return this.transcript.render(width)
+    const height = Math.max(1, this.height())
+    // A second column would leave fewer than 36 cells for the conversation.
+    // Stack a short summary below it, keeping the same follow/scroll anchor.
+    if (width < 62) {
+      const panelRows = Math.min(7, Math.max(1, Math.floor(height / 2)))
+      const budget = height - panelRows
+      const rows = budget === 0 ? [] : this.transcript.renderWindow(width, budget).slice(-budget)
+      while (rows.length < budget) rows.push('')
+      return rows.concat(this.panel.render(width, panelRows))
+    }
     const panelWidth = this.panelWidth(width)
     // left + '│' + ' ' + right must equal width exactly: pi-tui refuses a
     // rendered line wider than the terminal.
     const leftWidth = Math.max(1, width - panelWidth - 2)
-    const height = Math.max(1, this.height())
     const left = this.transcript.renderWindow(leftWidth, height)
-    const right = this.panel.render(panelWidth)
+    const start = Math.max(0, left.length - height)
+    const right = this.panel.render(panelWidth, height)
     const rows: string[] = []
     for (let index = 0; index < height; index += 1) {
-      const line = truncateToWidth(left[index] ?? '', leftWidth, '')
+      const line = truncateToWidth(left[start + index] ?? '', leftWidth, '')
       const padding = ' '.repeat(Math.max(0, leftWidth - visibleWidth(line)))
       rows.push(`${line}${padding}${this.divider('│')} ${right[index] ?? ''}`)
     }

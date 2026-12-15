@@ -12,6 +12,7 @@ import {
   Spacer,
   Text,
   truncateToWidth,
+  visibleWidth,
   wrapTextWithAnsi,
   type Component,
   type MarkdownTheme,
@@ -36,6 +37,7 @@ import { readLocalImage, splitImages } from '../chat/images.ts'
 import { displayInlineText, displayText } from './text.ts'
 import { gradientText, type Palette } from './theme.ts'
 import { pluginVersion } from '../../version.js'
+import { messages } from '../i18n.ts'
 import type { JsonValue, TodoItem } from '../compat.ts'
 import { contentText, type ParsedArguments } from './content.ts'
 import { formatCompletionTime } from '../chat/timing.ts'
@@ -142,22 +144,9 @@ const DSH_LOGO_WIDTH = 12
 /** Two-line wordmark beside the mark. */
 const DSH_WORDMARK = ['DeepSeek', 'Harness'] as const
 const DSH_LOCKUP_GAP = 4
-/** Narrower banners drop the words before the mark. */
-const DSH_TIP_MIN_COLUMNS = 44
 /** DeepSeek brand gradient stops (indigo → light blue, per BRAND_GRADIENT in theme.ts). */
 const DSH_STOPS = [[77, 107, 254], [57, 130, 255], [36, 152, 255]] as const
-/** One tip per day. */
-export const DSH_TIPS = [
-  'Press ctrl+o for the full startup help; / opens every command.',
-  '/pi manages rules, memory, workflows and the Pi Hub.',
-  'Drop ultrathink in a message for harder multi-step reasoning.',
-  'Start a prompt with ! to run it as bash without leaving the session.',
-  '/pi stats opens the live session dashboard.',
-  '/pi rule remembers a working preference for this project.',
-  'Press shift+tab to cycle the reasoning effort.',
-  'Paste a screenshot or long text and it collapses to a numbered [image #1]/[paste #2] reference; ctrl+v pastes a clipboard image.',
-] as const
-const DSH_TIP = DSH_TIPS[Math.max(0, new Date().getDate() - 1) % DSH_TIPS.length] ?? DSH_TIPS[0]
+const TIP_DAY = new Date().getDate() - 1
 
 /** Diagonal gradient across the mark; returns `r;g;b` for a truecolor SGR. */
 function markColorAt(x: number, y: number): string {
@@ -203,6 +192,7 @@ export class HeaderComponent implements Component {
     private readonly subtitle: () => string | undefined,
     private readonly palette: Palette,
     private readonly gradient: boolean,
+    private readonly compact: () => boolean,
   ) {}
 
   /**
@@ -217,35 +207,35 @@ export class HeaderComponent implements Component {
 
   render(width: number): string[] {
     const usable = Math.max(0, width - 2)
-    const lines = this.lockup(usable)
     const subtitle = this.subtitle()
+    if (this.compact()) {
+      const mark = this.palette.bold(this.palette.accent('>_'))
+      const name = this.palette.bold(usable < 24 ? 'dsh' : 'DeepSeek Harness')
+      const detail = subtitle === undefined ? `v${pluginVersion()}` : displayInlineText(subtitle)
+      const label = `${mark} ${name}`
+      const extra = `${this.palette.dim(' · ')}${detail}`
+      return [truncateToWidth(` ${label}${visibleWidth(label) + 5 <= usable ? extra : ''}`, width, '…')]
+    }
+    const lines = this.lockup(usable)
+    const { tips } = messages()
+    const tip = tips[TIP_DAY % tips.length] ?? ''
     if (subtitle !== undefined) {
       for (const line of wrapTextWithAnsi(displayText(subtitle), usable)) {
-        lines.push(centered(this.palette.dim(line), line.length, usable))
+        lines.push(centered(this.palette.dim(line), visibleWidth(line), usable))
       }
-    } else if (usable >= DSH_TIP_MIN_COLUMNS) {
-      const tip = `Tip: ${DSH_TIP}`
-      for (const line of wrapTextWithAnsi(tip, usable)) {
-        lines.push(centered(this.palette.italic(this.palette.dim(line)), line.length, usable))
-      }
+    } else if (visibleWidth(tip) <= usable) {
+      lines.push('', centered(this.palette.dim(tip), visibleWidth(tip), usable))
     }
-    const padded = lines.map(line => ` ${truncateToWidth(line, usable, '')}`)
+    const padded = lines.map(line => ` ${line}`)
     const clip = this.revealWidth
     return clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
   }
 
-  /** The mark and wordmark block, centered; empty below the mark's own width. */
+  /** The mark and wordmark block, centered. */
   private lockup(usable: number): string[] {
-    if (usable < DSH_LOGO_WIDTH) return []
     const version = `v${pluginVersion()}`
     const marks = DSH_LOGO.map((row, y) => paintMarkRow(row, y, this.gradient, this.palette))
     const wordmarkWidth = Math.max(...DSH_WORDMARK.map(line => line.length))
-    const hasLockup = usable >= DSH_LOGO_WIDTH + DSH_LOCKUP_GAP + Math.max(wordmarkWidth, version.length)
-    if (!hasLockup) {
-      const rows = marks.map(row => centered(row, DSH_LOGO_WIDTH, usable))
-      rows.push(centered(this.palette.dim(version), version.length, usable))
-      return rows
-    }
     const words = DSH_WORDMARK.map(line => this.palette.bold(this.palette.text(line)))
     const right = ['', '', words[0] ?? '', words[1] ?? '', this.palette.dim(version)]
     const gap = ' '.repeat(DSH_LOCKUP_GAP)

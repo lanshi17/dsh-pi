@@ -2079,7 +2079,7 @@ test('Escape in a model dialog never cancels the running turn', { skip: !canBoot
       // Escape still cancels once it is the turn's key again.
       const before = app.output().length
       app.write('hold it\r')
-      await app.waitFor(() => stripAnsi(app.output().slice(before)).includes('press enter to steer'), 20_000)
+      await app.waitFor(() => /Esc cancel.*Enter steer/u.test(stripAnsi(app.output().slice(before))), 20_000)
       await new Promise(resolve => setTimeout(resolve, 400))
       app.write('\u001B')
       await app.waitFor(() => stripAnsi(app.output().slice(before)).includes('Turn cancelled'), 20_000)

@@ -26,6 +26,24 @@ test('a narrow footer shortens the working path before clipping context or the q
   assert.match(footer.render(28).join(''), /^flash +42% context +1 queued$/u)
 })
 
+test('the default status row preserves a queue and context across narrow CJK layouts', () => {
+  const cwd = '/workspace/projects/终端界面'
+  const values: Record<string, string> = {
+    model: 'sample-model', 'git/worktree': ' (main)', 'token_meter/cache_hit_rate': '  ↑120 ↓32',
+    context: '  93% 上下文', queued: '2 queued',
+  }
+  const footer = new PromptContextComponent([], [], name => values[name],
+    width => width < 6 ? undefined : `  ${shortenCwd(cwd, width - 2)}`,
+    () => ({ usage: true, context: '93%' }))
+  for (let width = 24; width <= 110; width++) {
+    const line = footer.render(width).join('')
+    assert.equal(visibleWidth(line), width)
+    assert.match(line, /93%.*2 queued$/u)
+  }
+  assert.match(footer.render(38).join(''), /终端界面.*93%/u)
+  assert.match(footer.render(100).join(''), /终端界面 \(main\).*↑120 ↓32.*93% 上下文/u)
+})
+
 test('the model picker shows a complete long route and keeps it selectable after filtering', () => {
   const choice = { provider: 'opencode-go', model: 'gemini-4-argon-contributor', modelName: 'Gemini 4 Argon Contributor' }
   let selected: string | undefined

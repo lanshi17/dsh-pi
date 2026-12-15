@@ -166,11 +166,41 @@ export class PromptContextComponent implements Component {
     private readonly rightTemplate: readonly TuiPromptTemplateToken[],
     private readonly resolve: (name: string) => string | undefined,
     private readonly fitCwd?: (width: number) => string | undefined,
+    private readonly status?: () => { usage: boolean; context: string | undefined },
   ) {}
 
   invalidate(): void {}
 
   render(width: number): string[] {
+    // Keep custom template order literal. The default layout can shed optional
+    // fields as complete units, reserving the queue and workspace first.
+    if (this.status !== undefined && this.fitCwd !== undefined) {
+      const status = this.status()
+      let right = truncateToWidth(this.resolve('queued') ?? '', width, '…')
+      let available = width - visibleWidth(right) - (right === '' ? 0 : 2)
+      if (status.context !== undefined && visibleWidth(status.context) + 8 <= available) {
+        const full = this.resolve('context')?.trimStart() ?? status.context
+        const context = visibleWidth(full) + 32 <= available ? full : status.context
+        right = right === '' ? context : `${context}  ${right}`
+        available -= visibleWidth(context) + 2
+      }
+      const model = truncateToWidth(this.resolve('model') ?? '', Math.max(0, available - (available >= 16 ? 8 : 0)), '…')
+      const room = available - visibleWidth(model)
+      const branch = this.resolve('git/worktree') ?? ''
+      const usage = status.usage ? this.resolve('token_meter/cache_hit_rate') ?? '' : ''
+      // Shorten deep paths before sacrificing the branch and usage, but
+      // always leave a recognizable workspace name beside the model.
+      const git = visibleWidth(branch) + 16 <= room ? branch : ''
+      const pathRoom = room - visibleWidth(git)
+      const showUsage = usage !== '' && visibleWidth(usage) + 20 <= pathRoom
+      const path = this.fitCwd(pathRoom - (showUsage ? visibleWidth(usage) : 0)) ?? ''
+      if (showUsage) {
+        right = `${usage.trimStart()}${right === '' ? '' : `  ${right}`}`
+      }
+      const left = `${model}${path}${git}`
+      if (right === '') return [left]
+      return [`${left}${' '.repeat(Math.max(0, width - visibleWidth(left) - visibleWidth(right)))}${right}`]
+    }
     const right = truncateToWidth(renderTuiPromptTemplate(this.rightTemplate, this.resolve), width, '')
     const rightWidth = visibleWidth(right)
     const leftCapacity = Math.max(0, width - rightWidth - (rightWidth === 0 ? 0 : 2))

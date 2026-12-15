@@ -2,6 +2,19 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.15.3] — 2026-12-15
+
+### Changed
+
+- Type `/` to see common commands first. `Tab` completes the highlighted command and `Enter` submits what you typed. Prompt hints and session details follow the selected interface language.
+- The welcome banner collapses during conversation and in small terminals. The status line hides idle counters and keeps queued instructions and context usage visible when space is tight.
+- `Ctrl+B` shows session details below the conversation in narrow terminals. When reading older messages, `Ctrl+End` returns to the latest output.
+
+### Fixed
+
+- Opening the session panel in a long conversation now keeps the latest messages in view when following live output.
+- In Vim insert mode, pressing `Enter` on a typed slash command no longer substitutes a highlighted suggestion.
+
 ## [0.15.2] — 2026-12-14
 
 Adds SSH clipboard attachments and condenses finished turns so completed work

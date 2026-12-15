@@ -9,12 +9,9 @@ import { test } from 'node:test'
 import { visibleWidth } from '@earendil-works/pi-tui'
 import { SidePanel, SplitTranscript } from '../src/terminal/components/side-panel.ts'
 import type { TranscriptViewport } from '../src/terminal/components/transcript-viewport.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-
-const palette = createPalette(false)
 
 test('the panel pads to its row count and wraps long lines', () => {
-  const panel = new SidePanel(() => ['⬢ Session', 'x'.repeat(60)], () => 6, palette)
+  const panel = new SidePanel(() => ['⬢ Session', 'x'.repeat(60)], () => 6)
   const rows = panel.render(20)
   assert.equal(rows.length, 6)
   assert.match(rows[0] ?? '', /⬢ Session/u)
@@ -28,7 +25,7 @@ test('closed split renders the transcript at full width', () => {
     renderWindow: () => ['unused'],
     invalidate: () => {},
   } as unknown as TranscriptViewport
-  const panel = new SidePanel(() => ['p'], () => 1, palette)
+  const panel = new SidePanel(() => ['p'], () => 1)
   const split = new SplitTranscript(transcript, panel, () => 1, text => text, () => false)
   assert.deepEqual(split.render(80), ['w=80'])
 })
@@ -42,12 +39,22 @@ test('open split keeps the height, pads the left, and draws the divider', () => 
     },
     invalidate: () => {},
   } as unknown as TranscriptViewport
-  const panel = new SidePanel(() => ['P0', 'P1'], () => 3, palette)
+  const panel = new SidePanel(() => ['P0', 'P1'], () => 3)
   const split = new SplitTranscript(transcript, panel, () => 3, text => text, () => true)
   const rows = split.render(80)
   assert.equal(rows.length, 3)
   assert.match(rows[0] ?? '', /^L0\s+│ P0$/u)
   assert.match(rows[2] ?? '', /^L2\s+│\s*$/u)
+})
+
+test('the open panel keeps the latest message visible and stacks below narrow conversations', () => {
+  const transcript = {
+    renderWindow: (width: number) => ['old', 'middle', 'recent', `latest at ${width}`],
+  } as unknown as TranscriptViewport
+  const panel = new SidePanel(() => ['Session'], () => 3)
+  const split = new SplitTranscript(transcript, panel, () => 3, text => text, () => true)
+  assert.deepEqual(split.render(42), ['recent', 'latest at 42', 'Session'])
+  assert.match(split.render(80).at(-1) ?? '', /^latest at 54\s+│/u)
 })
 
 test('every split row fits the terminal width exactly', () => {
@@ -56,7 +63,7 @@ test('every split row fits the terminal width exactly', () => {
     renderWindow: (width: number, height: number) => Array.from({ length: height }, () => 'x'.repeat(width)),
     invalidate: () => {},
   } as unknown as TranscriptViewport
-  const panel = new SidePanel(() => ['y'.repeat(200)], () => 2, palette)
+  const panel = new SidePanel(() => ['y'.repeat(200)], () => 2)
   const split = new SplitTranscript(transcript, panel, () => 2, text => text, () => true)
   for (const width of [40, 60, 80, 100, 120]) {
     const rows = split.render(width)

@@ -18,6 +18,40 @@ export const LOCALES: readonly Locale[] = ['en', 'zh']
 
 /** One language's strings. */
 export interface Messages {
+  readonly composer: {
+    readonly task: string
+    readonly commands: string
+    readonly files: string
+    readonly shortcuts: string
+    readonly insert: string
+    readonly complete: string
+    readonly submit: string
+    readonly move: string
+    readonly steer: string
+    readonly cancel: string
+    readonly exit: string
+    readonly context: string
+    readonly cache: string
+    readonly unset: string
+    readonly queued: string
+    readonly scrolled: string
+    readonly below: (count: number) => string
+    readonly latest: string
+    readonly quick: Readonly<Record<'model' | 'resume' | 'history' | 'settings' | 'help', string>>
+  }
+  readonly tips: readonly string[]
+  readonly tipsTitle: string
+  readonly sessionPanel: {
+    readonly session: string
+    readonly hide: string
+    readonly model: string
+    readonly cwd: string
+    readonly tokens: string
+    readonly goal: string
+    readonly jobs: string
+    readonly none: string
+    readonly counts: (running: number, total: number) => string
+  }
   /** `/help` heading. */
   readonly commands: string
   /** `/help` usage hint under the heading. */
@@ -323,6 +357,28 @@ export interface Messages {
 export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   en: {
     commands: 'Commands',
+    composer: {
+      task: 'Describe a task', commands: 'commands', files: 'files', shortcuts: 'shortcuts',
+      insert: 'press i to insert', complete: 'complete', submit: 'submit typed text', move: 'move',
+      steer: 'steer', cancel: 'cancel', exit: 'exit', context: 'context', cache: 'cache', unset: 'model unset',
+      queued: 'queued', scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
+      quick: { model: 'Switch model', resume: 'Resume chat', history: 'Reuse prompt', settings: 'Preferences', help: 'All commands' },
+    },
+    tipsTitle: 'Tips',
+    tips: [
+      'Ctrl+O cycles tool details. /keys lists all shortcuts.',
+      '/pi manages rules, memory and workflows.',
+      'Add ultrathink to a prompt for deeper reasoning.',
+      'Start a line with ! to run a shell command.',
+      '/pi stats shows token usage and session activity.',
+      '/pi rule saves a preference for this project.',
+      'In /model, Shift+Tab changes reasoning effort.',
+      'Ctrl+V attaches an image from the clipboard.',
+    ],
+    sessionPanel: {
+      session: 'Session', hide: 'hide', model: 'model', cwd: 'cwd', tokens: 'tokens',
+      goal: 'Goal', jobs: 'Jobs', none: 'none', counts: (running, total) => `${running} running · ${total} total`,
+    },
     helpHint: 'Type / to filter. /help <text> searches. Tab completes names, arguments, @files and /skill: names.',
     sections: { Terminal: 'Terminal', 'dsh-pi': 'dsh-pi', Skills: 'Skills', Host: 'Host' },
     languageUsage: 'Language: en · /lang en|zh',
@@ -567,7 +623,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: 'Keyboard shortcuts',
       groups: [
         { title: 'Editing', items: [
-          { keys: 'Enter', action: 'Submit the prompt; select in menus' },
+          { keys: 'Enter', action: 'Submit typed text in the command menu, confirm in dialogs' },
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
           { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
@@ -585,7 +641,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: 'Panels and pickers', items: [
           { keys: 'Ctrl+B', action: 'Toggle the right-hand session panel' },
           { keys: 'Ctrl+T', action: 'Open the tool panel' },
-          { keys: 'Ctrl+P', action: 'Preview the highlighted session' },
+          { keys: 'Ctrl+P', action: 'Browse prompt history, or preview a session in /resume' },
           { keys: 'Alt+P', action: 'Pin or unpin the highlighted session' },
           { keys: 'Ctrl+R', action: 'Show or hide reasoning blocks' },
           { keys: 'Ctrl+E', action: 'Jump back to the latest preview lines' },
@@ -675,6 +731,28 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
   zh: {
     commands: '命令',
+    composer: {
+      task: '描述你的任务', commands: '命令', files: '引用文件', shortcuts: '快捷键',
+      insert: '按 i 输入', complete: '补全', submit: '提交原文', move: '选择',
+      steer: '追加指令', cancel: '取消', exit: '退出', context: '上下文', cache: '缓存', unset: '未选模型',
+      queued: '条排队中', scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
+      quick: { model: '切换模型', resume: '恢复会话', history: '复用历史输入', settings: '调整设置', help: '查看全部命令' },
+    },
+    tipsTitle: '使用提示',
+    tips: [
+      '按 Ctrl+O 切换工具详情，输入 /keys 查看全部快捷键。',
+      '输入 /pi 管理规则、记忆和工作流。',
+      '在消息中加入 ultrathink，启用更深入的推理。',
+      '以 ! 开头，直接运行终端命令。',
+      '输入 /pi stats 查看用量和会话动态。',
+      '用 /pi rule 保存当前项目的偏好。',
+      '在 /model 中按 Shift+Tab 切换推理强度。',
+      '按 Ctrl+V 粘贴剪贴板中的图片。',
+    ],
+    sessionPanel: {
+      session: '会话', hide: '收起', model: '模型', cwd: '目录', tokens: '用量',
+      goal: '目标', jobs: '任务', none: '无', counts: (running, total) => `${running} 个运行中 · 共 ${total} 个`,
+    },
     helpHint: '输入 / 过滤。`/help <文字>` 搜索。Tab 补全命令名、参数、@文件 与 /skill: 名称。',
     sections: { Terminal: '终端', 'dsh-pi': 'dsh-pi', Skills: '技能', Host: '宿主' },
     languageUsage: '语言：zh · /lang en|zh',
@@ -919,7 +997,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: '键盘快捷键',
       groups: [
         { title: '编辑', items: [
-          { keys: 'Enter', action: '提交输入；在菜单中选中' },
+          { keys: 'Enter', action: '命令补全时提交原文，弹窗中确认选择' },
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
           { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
@@ -937,7 +1015,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: '面板与选择器', items: [
           { keys: 'Ctrl+B', action: '切换右侧会话面板' },
           { keys: 'Ctrl+T', action: '打开工具面板' },
-          { keys: 'Ctrl+P', action: '预览高亮会话' },
+          { keys: 'Ctrl+P', action: '打开输入历史，在 /resume 中预览会话' },
           { keys: 'Alt+P', action: '置顶或取消置顶高亮会话' },
           { keys: 'Ctrl+R', action: '显示或隐藏推理块' },
           { keys: 'Ctrl+E', action: '回到最新预览内容' },

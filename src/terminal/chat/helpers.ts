@@ -9,7 +9,6 @@
 import { homedir } from 'node:os'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
-  CURSOR_MARKER,
   Editor,
   getKeybindings,
   truncateToWidth,
@@ -22,6 +21,8 @@ import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createVimState, vimKey } from './vim.ts'
+import { messages } from '../i18n.ts'
+import type { Palette } from '../components/theme.ts'
 
 /** Fixed-width input prefixes, mirroring the editor patch this port previously used. */
 export interface HintEditorPrompt {
@@ -42,6 +43,7 @@ export interface HintEditorOptions extends EditorOptions {
 }
 
 const ANSI_PATTERN = /\x1b\[[0-9;]*m/gu
+const LITERAL_SUBMISSION = /^\s*[!/]/u
 
 /** Whether one rendered row is the editor's top/bottom frame or scroll indicator. */
 function isFrameLine(line: string, width: number): boolean {
@@ -56,10 +58,9 @@ function isFrameLine(line: string, width: number): boolean {
  * patched surface is reconstructed here from the documented render shape.
  */
 export class HintEditor extends Editor {
-  /** Placeholder shown in the empty input row; `undefined` hides it. */
-  hint: string | undefined
-  /** Prompt text rendered before the placeholder, matching the live prompt width. */
-  hintPrefix = ''
+  /** Render hints at paint time so resize, focus, locale and theme changes stay in sync. */
+  hint?: (width: number) => string
+  completionHint?: (width: number, literal: boolean) => string
   private readonly frame: 'horizontal' | 'none'
   private prompt: HintEditorPrompt | undefined
   /** Whether normal/insert handling is active; toggled by `/vim`. */
@@ -105,13 +106,12 @@ export class HintEditor extends Editor {
   }
 
   override handleInput(data: string): void {
+    // A highlighted slash command is advisory until Tab, including in Vim insert mode.
+    if (this.isShowingAutocomplete() && LITERAL_SUBMISSION.test(this.getText())
+      && getKeybindings().matches(data, 'tui.input.submit')) {
+      super.handleInput('\x1b')
+    }
     if (!this.vimEnabled) {
-      // The slash menu is advisory until Tab. Dismiss it through the editor's
-      // public input path so Enter submits the actual draft, not the first match.
-      if (this.isShowingAutocomplete() && /^[!/]/u.test(this.getText().trimStart())
-        && getKeybindings().matches(data, 'tui.input.submit')) {
-        super.handleInput('\x1b')
-      }
       super.handleInput(data)
       return
     }
@@ -147,10 +147,7 @@ export class HintEditor extends Editor {
     if (this.frame === 'horizontal' && prompt === undefined) {
       // The TUI always mounts a borderless, prompt-prefixed editor; keep the
       // stock rendering for any other caller.
-      const lines = super.render(width)
-      const hintRow = this.hintRow(width, 0, '')
-      if (hintRow !== undefined) lines[0] = hintRow
-      return lines
+      return super.render(width)
     }
     const innerWidth = Math.max(1, width - promptWidth)
     const raw = super.render(innerWidth)
@@ -169,28 +166,41 @@ export class HintEditor extends Editor {
     const pickPrefix = (index: number): string => prompt === undefined ? ''
       : index === 0 ? prompt.first : prompt.continuation
     const prefixed = content.map((line, index) => insertAfterPadding(line, padding, pickPrefix(index)))
-    const hintRow = this.hintRow(width, padding, this.hintPrefix !== '' ? this.hintPrefix : prompt?.first ?? '')
-    if (hintRow !== undefined && prefixed.length > 0) prefixed[0] = hintRow
+    // Preserve pi-tui's cursor cell and IME marker. Only replace trailing blank cells.
+    const first = prefixed[0]
+    if (first !== undefined && this.focused && this.getText() === '' && autocomplete.length === 0) {
+      const available = Math.max(0, innerWidth - padding - 2)
+      const label = this.hint?.(available) ?? (this.vimMode === 'normal' ? `NORMAL · ${messages().composer.insert}` : '')
+      if (label !== '' && available > 0) {
+        const hint = truncateToWidth(label, available, '…')
+        prefixed[0] = `${first.trimEnd()} ${hint}${' '.repeat(available - visibleWidth(hint))}`
+      }
+    }
     for (const line of autocomplete) {
       prefixed.push(insertAfterPadding(line, padding, ' '.repeat(promptWidth)))
     }
+    if (autocomplete.length > 0 && this.focused && this.completionHint !== undefined) {
+      const indent = padding + promptWidth
+      const hint = this.completionHint(width - indent, LITERAL_SUBMISSION.test(this.getText()))
+      if (hint !== '') prefixed.push(' '.repeat(indent) + hint)
+    }
     return prefixed
   }
+}
 
-  /** The placeholder row for an empty editor, or `undefined` when it is not shown. */
-  private hintRow(width: number, padding: number, prefix: string): string | undefined {
-    const vimNormal = this.vimEnabled && this.vimState.mode === 'normal'
-    if (this.getText() !== '') return undefined
-    if (this.hint === undefined && !vimNormal) return undefined
-    /* v8 ignore next -- the mounted editor is focused whenever its empty-input hint is rendered. */
-    const marker = this.focused ? CURSOR_MARKER : ''
-    const prefixWidth = visibleWidth(prefix)
-    const available = Math.max(0, width - padding - prefixWidth)
-    const label = vimNormal ? `NORMAL · ${this.hint ?? 'press i to insert'}` : this.hint ?? ''
-    const placeholder = truncateToWidth(label, available, '')
-    const used = padding + prefixWidth + visibleWidth(placeholder)
-    return `${' '.repeat(padding)}${prefix}${marker}${placeholder}${' '.repeat(Math.max(0, width - used))}`
+/** Fit whole actions only. Never show a key without its meaning. */
+export function actionHints(width: number, palette: Palette, actions: readonly [string, string][]): string {
+  let line = ''
+  for (const [key, action] of actions) {
+    const gap = line === '' ? 0 : 3
+    const size = visibleWidth(key) + (key === '' ? 0 : 1) + visibleWidth(action) + gap
+    if (size > width) continue
+    if (gap > 0) line += palette.dim(' · ')
+    if (key !== '') line += `${palette.accent(key)} `
+    line += palette.dim(action)
+    width -= size
   }
+  return line
 }
 
 /** Insert one prefix after the editor's leading padding columns. */

@@ -20,6 +20,7 @@ import {
   TUI,
   getCapabilities,
   matchesKey,
+  truncateToWidth,
   visibleWidth,
   type Component,
   type EditorTheme,
@@ -117,6 +118,9 @@ import {
   type StepPosition,
 } from './chat/timing.ts'
 import {
+  DEFAULT_INPUT_PLACEHOLDER,
+  DEFAULT_LEFT_PROMPT,
+  DEFAULT_RIGHT_PROMPT,
   resolveTuiConfig,
   type Config,
 } from './config.ts'
@@ -124,7 +128,6 @@ import {
   ContextCardComponent,
   type ToolCardVisibility,
   HeaderComponent,
-  DSH_TIPS,
   AssistantReportComponent,
   ACTIVITY_INTENTS,
   ToolActivityComponent,
@@ -200,7 +203,7 @@ import {
   BANNER_REVEAL_STEPS,
   formatCwd,
   shortenCwd,
-  HintEditor,
+  actionHints,
   isCompactCheckpoint,
   sessionReferenceCard,
   transcriptToolCallIds,
@@ -551,7 +554,12 @@ export function createTuiChat(
     },
     vim: resolved.vim,
   })
-  editor.hintPrefix = initialInputPrompt
+  editor.completionHint = (width, literal) => {
+    const t = messages().composer
+    return actionHints(width, palette, literal
+      ? [['Tab', t.complete], ['Enter', t.submit], ['↑↓', t.move]]
+      : [['Tab', t.complete], ['↑↓', t.move]])
+  }
   editor.pasteThresholds = { chars: resolved.pasteChars, lines: resolved.pasteLines }
   const terminal = runtime.terminal
   if (terminal instanceof ScrollbackSafeTerminal && !clipboardIsLocal()) {
@@ -670,20 +678,23 @@ export function createTuiChat(
   const agentStatus = (): AgentStatus => agent.status
   const isDisposed = (): boolean => disposed
 
-  // A configured subtitle renders as a banner line; when absent, the banner has
-  // no subtitle. The banner itself sweeps in on start (see startBannerReveal).
+  // Keep the full mark for the welcome screen and reclaim its rows during work.
+  let sidePanelOpen = false
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   /** Desktop-notification transport; `/settings` owns it after mount. */
   let notificationMode: 'off' | 'osc9' | 'bell' = resolved.notify
   /** Working-indicator preset; `/activity` and `/settings` own it after mount. */
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
+  const compactHeader = (): boolean => runtime.terminal.rows < 18 || runtime.terminal.columns < 48
+    || sidePanelOpen || chat.children.length > 0 || sessionTitle !== undefined
   const header = new HeaderComponent(
     () => sessionTitle ?? config.welcome,
     palette,
     resolved.theme.color && resolved.theme.truecolor,
+    compactHeader,
   )
-  const formattedCwd = displayText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
+  const formattedCwd = displayInlineText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
   let branch = runtime.gitBranch?.(cwd)
   const promptValues: TuiPromptValueHandle[] = [
     ctx.tuiPrompt.register('cwd', `  ${palette.bold(palette.accent(formattedCwd))}`),
@@ -701,6 +712,8 @@ export function createTuiChat(
     || contextValue === undefined || queuedValue === undefined || symbolValue === undefined || indicatorValue === undefined) {
     throw new Error('TUI prompt built-ins failed to initialize')
   }
+  const defaultLayout = resolved.theme.leftPrompt === DEFAULT_LEFT_PROMPT && resolved.theme.rightPrompt === DEFAULT_RIGHT_PROMPT
+  let contextPercent: number | undefined
   const updatePromptValues = (): void => {
     const renderTime = now()
     cwdValue.set(`  ${palette.bold(palette.accent(formattedCwd))}`)
@@ -708,14 +721,16 @@ export function createTuiChat(
     const rate = cacheHitRate(tokens)
     const usage = `↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
     const selection = currentSelection()
-    modelValue.set(`${palette.accent('⬢')} ${palette.dim(displayText(selection === undefined ? 'model unset' : compactTargetLabel(selection)))}`)
-    tokenValue.set(`  ${palette.dim(rate === undefined ? usage : `${usage}  cache ${rate}%`)}`)
+    const t = messages().composer
+    modelValue.set(`${palette.accent('◆')} ${palette.dim(displayInlineText(selection === undefined ? t.unset : compactTargetLabel(selection)))}`)
+    tokenValue.set(`  ${palette.dim(rate === undefined ? usage : `${usage}  ${t.cache} ${rate}%`)}`)
     const contextWindow = modelController.contextWindow()
-    contextValue.set(contextWindow === undefined ? undefined : `  ${palette.dim(
-      `${Math.min(100, Math.round(ctx.tokenMeter.measure(agent.session).totalTokens / contextWindow * 100))}% context`,
-    )}`)
+    contextPercent = contextWindow === undefined ? undefined
+      : Math.min(100, Math.round(ctx.tokenMeter.measure(agent.session).totalTokens / contextWindow * 100))
+    contextValue.set(contextPercent === undefined ? undefined
+      : `  ${(contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}% ${t.context}`)}`)
     const queued = runningStatus === undefined ? undefined : formatQueuedStatus(pendingSteering.size)
-    queuedValue.set(queued === undefined ? undefined : palette.dim(queued))
+    queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
     symbolValue.set(palette.bold(palette.accent('dsh')))
     compactionStatusLine.setText(compacting === undefined
       ? ''
@@ -763,6 +778,11 @@ export function createTuiChat(
     parseTuiPromptTemplate(displayInlineText(resolved.theme.rightPrompt)),
     valueName => ctx.tuiPrompt.get(valueName),
     width => width < 6 ? undefined : `  ${palette.bold(palette.accent(shortenCwd(formattedCwd, width - 2)))}`,
+    defaultLayout ? () => ({
+      usage: tokens.input > 0 || tokens.output > 0,
+      context: contextPercent === undefined || contextPercent === 0 ? undefined
+        : (contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}%`),
+    }) : undefined,
   )
   // A fixed-height window over the transcript keeps the editor, todo strip and
   // prompt row pinned while older output scrolls inside the app.
@@ -799,40 +819,45 @@ export function createTuiChat(
       underlineTextInStyledLine(line, needle, text => palette.underline(text), occurrence),
   )
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
-  let sidePanelOpen = false
   /** Live facts for the side panel, recomputed on render. */
-  const sidePanelLines = (): string[] => {
+  const sidePanelLines = (width: number, height: number): string[] => {
     const selection = agent.model.current()
-    const totals = sessionTokens(agent.session)
-    const hit = cacheHitRate(totals)
+    const hit = cacheHitRate(tokens)
     const goal = foldGoal(agent.session.snapshotEvents()).goal
     const jobs = ctx.jobs.list(agent.session.id)
-    let used: number | undefined
-    try {
-      used = ctx.tokenMeter.measure(agent.session).totalTokens
-    } catch {
-      used = undefined
+    const { sessionPanel: t, composer } = messages()
+    const hide = `Ctrl+B ${t.hide}`
+    const title = `◆ ${t.session}`
+    const gap = width - visibleWidth(title) - visibleWidth(hide)
+    const model = selection === undefined ? composer.unset : `${t.model} ${displayInlineText(targetLabel(selection))}`
+    const stats = `${t.tokens} ↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
+    const usage = [
+      hit === undefined ? '' : `${composer.cache} ${hit}%`,
+      contextPercent === undefined ? '' : `${composer.context} ${contextPercent}%`,
+    ].filter(Boolean).join(' · ')
+    const counts = jobs.length === 0 ? t.none : t.counts(jobs.filter(job => job.status === 'running').length, jobs.length)
+    const heading = gap < 1 ? palette.accent(hide) : `${palette.bold(palette.accent(title))}${' '.repeat(gap)}${palette.dim(hide)}`
+    const jobLine = `${palette.accent(t.jobs)}  ${counts}`
+    const objective = goal === undefined ? t.none : displayInlineText(`${goal.phase}: ${goal.objective}`)
+    const goalLine = `${palette.accent(t.goal)}  ${objective}`
+    // The footer already identifies the workspace. Preserve live work first
+    // when the panel has only a few rows above it.
+    if (height < 7) {
+      const summary = [heading, jobLine, goalLine, model, stats, usage]
+      return summary.slice(0, height).map(line => truncateToWidth(line, width, '…'))
     }
-    const window = modelController.contextWindow()
-    const percent = used === undefined || window === undefined ? undefined : Math.round(used / window * 100)
     return [
-      '⬢ Session',
-      `model ${selection === undefined ? 'unset' : `${selection.provider}/${selection.model}`}`,
-      `cwd ${formatCwd(cwd)}`,
-      `tokens ↑${formatTokens(totals.input)} ↓${formatTokens(totals.output)}`,
-      `cache ${hit === undefined ? '—' : `${String(hit)}%`}${percent === undefined ? '' : ` · ctx ${String(percent)}%`}`,
-      '',
-      '⬢ Goal',
-      goal === undefined ? 'none' : `${goal.phase}: ${goal.objective}`,
-      '',
-      '⬢ Jobs',
-      jobs.length === 0 ? 'none' : `${String(jobs.filter(job => job.status === 'running').length)} running · ${String(jobs.length)} total`,
-      '',
-      palette.dim('Ctrl+B hide · /panel'),
+      heading,
+      model,
+      `${t.cwd} ${shortenCwd(formattedCwd, Math.max(1, width - visibleWidth(t.cwd) - 1))}`,
+      jobLine,
+      goalLine,
+      stats,
+      ...(usage === '' ? [] : [usage]),
     ]
   }
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
-  const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight, palette)
+  const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight)
   const splitTranscript = new SplitTranscript(transcriptViewport, sidePanel, sidePanelHeight, text => palette.dim(text), () => sidePanelOpen)
   ui.addChild(header)
   ui.addChild(viewStatus)
@@ -847,14 +872,6 @@ export function createTuiChat(
   ui.addChild(questionContainer)
   ui.addChild(editor)
   ui.setFocus(editor)
-  // Ctrl+B opens/closes the session panel before the editor sees it (the
-  // editor's own ctrl+b is a left-arrow binding).
-  const disposePanelKey = ui.addInputListener((data) => {
-    if (data !== '\x02') return undefined
-    sidePanelOpen = !sidePanelOpen
-    ui.requestRender(true)
-    return { consume: true }
-  })
   const updateTerminalTitle = (): void => {
     runtime.terminal.setTitle(displayText(
       sessionTitle === undefined ? resolved.title : `${sessionTitle} — ${resolved.title}`,
@@ -867,7 +884,6 @@ export function createTuiChat(
     updatePromptValues()
     const inputPrompt = renderInputPrompt()
     editor.setPrompt({ first: inputPrompt, continuation: ' '.repeat(visibleWidth(inputPrompt)) })
-    editor.hintPrefix = inputPrompt
     promptContext.invalidate()
     ui.requestRender()
   }
@@ -903,9 +919,22 @@ export function createTuiChat(
   // leaving. Presses that belong to one keystroke (a held key, or both bytes in
   // one chunk) never confirm their own arming.
   const exitConfirm = new ExitConfirm(now)
-  /** Placeholder row for an armed exit, or `undefined` when the editor shows nothing. */
-  const exitHint = (): string | undefined =>
-    exitConfirm.isArmed ? palette.warning(displayInlineText(messages().notices.confirmExit)) : undefined
+  editor.hint = width => {
+    const { composer: t, notices } = messages()
+    if (exitConfirm.isArmed) {
+      return palette.warning(visibleWidth(notices.confirmExit) <= width ? notices.confirmExit : `Ctrl+C ${t.exit}`)
+    }
+    if (runningStatus !== undefined) {
+      if (resolved.theme.inputPlaceholder !== DEFAULT_INPUT_PLACEHOLDER) {
+        return palette.dim(displayInlineText(resolved.theme.inputPlaceholder))
+      }
+      return actionHints(width, palette, [['Esc', t.cancel], ['Enter', t.steer]])
+    }
+    if (editor.vimMode === 'normal') return `${palette.accent('NORMAL')} · ${palette.dim(t.insert)}`
+    const shortcuts: [string, string][] = [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]
+    if (visibleWidth(t.task) + visibleWidth(t.commands) + 5 <= width) shortcuts.unshift(['', t.task])
+    return actionHints(width, palette, shortcuts)
+  }
   /** Pending settle of a confirming Ctrl+C, cancelled by the next press. */
   let exitSettleTimer: ReturnType<typeof setTimeout> | undefined
   const clearExitSettle = (): void => {
@@ -916,7 +945,6 @@ export function createTuiChat(
   const disarmExit = (): void => {
     clearExitSettle()
     if (!exitConfirm.disarm()) return
-    editor.hint = exitHint()
     requestRender()
   }
 
@@ -1157,7 +1185,6 @@ export function createTuiChat(
     else if (fadeOutGlyph !== undefined) beginFadeOut(fadeOutGlyph)
     else clearTurnStatus()
     editor.borderColor = status === 'running' ? text => palette.accent(text) : text => palette.dim(text)
-    editor.hint = status === 'running' ? palette.dim(displayInlineText(resolved.theme.inputPlaceholder)) : exitHint()
     if (status === 'running') {
       const events = agent.session.snapshotEvents()
       const turn = priorTurn ?? openTurn(events)
@@ -1633,7 +1660,6 @@ export function createTuiChat(
     exitSettleTimer = setTimeout(() => {
       exitSettleTimer = undefined
       if (!exitConfirm.settle()) return
-      editor.hint = undefined
       requestExit()
     }, EXIT_CONFIRM_SETTLE_MS)
   }
@@ -4867,7 +4893,7 @@ export function createTuiChat(
     register({
       name: 'tips',
       description: 'Show keyboard and workflow tips',
-      handler: () => ({ kind: 'success', text: ['Tips:', ...tipLines(DSH_TIPS)].join('\n') }),
+      handler: () => ({ kind: 'success', text: [`${messages().tipsTitle}:`, ...tipLines(messages().tips)].join('\n') }),
     })
     register({
       name: 'retry',
@@ -5733,7 +5759,6 @@ export function createTuiChat(
       case 'arm':
         // First press: arm instead of leaving, and say so in the placeholder
         // row the editor already reserves for an empty prompt.
-        editor.hint = exitHint()
         requestRender()
         return
       case 'confirm':
@@ -5860,6 +5885,11 @@ export function createTuiChat(
         scrollTranscriptTo('bottom')
         return { consume: true }
       }
+    }
+    if (questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('b'))) {
+      sidePanelOpen = !sidePanelOpen
+      ui.requestRender(true)
+      return { consume: true }
     }
     if (questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t'))) {
       openToolPanel()
@@ -6057,7 +6087,7 @@ export function createTuiChat(
     header.setRevealWidth(undefined)
   }
   const startBannerReveal = (): void => {
-    if (config.welcome !== undefined) return
+    if (config.welcome !== undefined || compactHeader() || process.env.REDUCE_MOTION === '1') return
     const total = Math.max(1, runtime.terminal.columns)
     const step = Math.max(1, Math.ceil(total / BANNER_REVEAL_STEPS))
     let shown = 0
@@ -6146,7 +6176,6 @@ export function createTuiChat(
       detachListeners()
       await runSessionCleanups()
       await shutdown(false)
-      disposePanelKey()
       await Promise.all([
         commandFiber.dispose(),
         fileReferencePromptFiber.dispose(),

@@ -10,6 +10,7 @@ import { expandAssistantStream } from '@deepseek-ai/dsh-llm'
 import type { AssistantStreamRecord, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { Palette } from '../components/theme.ts'
+import { messages } from '../i18n.ts'
 
 /**
  * Render cadence of the status prompt while active, and while the glyph fades
@@ -444,7 +445,7 @@ export function formatTimingTotals(totals: TimingTotals, includeModelWait = fals
  * @returns The badge text, or `undefined` when nothing is queued.
  */
 export function formatQueuedStatus(queued: number): string | undefined {
-  return queued > 0 ? `${queued} queued` : undefined
+  return queued > 0 ? `${queued} ${messages().composer.queued}` : undefined
 }
 
 /**

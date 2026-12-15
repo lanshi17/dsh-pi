@@ -15,6 +15,7 @@ import {
   formatSessionReferenceMention,
   type SessionReferenceResolver,
 } from '@deepseek-ai/dsh-session-reference'
+import { messages } from '../i18n.ts'
 import { displayInlineText } from '../components/text.ts'
 import { activeAtToken, formatFileMention, WorkspaceFileSearch } from './file-autocomplete.ts'
 
@@ -40,7 +41,23 @@ export class ReferenceAutocompleteProvider implements AutocompleteProvider {
     const token = activeAtToken(currentLine, cursorCol)
     if (token === undefined) {
       this.files.invalidate()
-      return basePromise
+      // Only the unfiltered menu has a quick section. Keep the provider's
+      // ranking, argument hints and exact insertion values for typed queries.
+      if (cursorCol !== 1 || currentLine[0] !== '/') return basePromise
+      const result = await basePromise
+      if (result === null) return null
+      const quick = messages().composer.quick
+      const items: AutocompleteItem[] = []
+      for (const [name, description] of Object.entries(quick)) {
+        const item = result.items.find(candidate => candidate.value === name)
+        // pi-tui omits the description column on narrow screens. Keep the
+        // quick actions readable in its single-column layout as well.
+        if (item !== undefined) items.push({ value: item.value, label: `${name.padEnd(10)}${description}` })
+      }
+      for (const item of result.items) {
+        if (!Object.hasOwn(quick, item.value)) items.push(item)
+      }
+      return { ...result, items }
     }
     const filePromise = this.files.list(token.query, options.signal).catch(() => [])
     const sessionPromise = this.sessions === undefined || token.quoted

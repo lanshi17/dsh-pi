@@ -5,7 +5,8 @@
  * @module dsh-pi/terminal/components/transcript-viewport
  */
 
-import { truncateToWidth, type Component } from '@earendil-works/pi-tui'
+import { truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
+import { messages } from '../i18n.ts'
 import { skipAnsiSequence, stripAnsi } from './text.ts'
 import type { Palette } from './theme.ts'
 
@@ -326,8 +327,14 @@ export class ScrollIndicator implements Component {
   render(width: number): string[] {
     if (!this.viewport.scrolled) return []
     const below = this.viewport.linesBelow()
-    return [truncateToWidth(this.palette.dim(
-      `↑ scrolled back${below > 0 ? ` · ${String(below)} more line${below === 1 ? '' : 's'}` : ''} · /scroll bottom to follow`,
-    ), Math.max(1, width), '…')]
+    const t = messages().composer
+    const key = 'Ctrl+End'
+    const follow = `${this.palette.accent(key)} ${t.latest}`
+    const count = below > 0 ? ` · ${t.below(below)}` : ''
+    const state = `↑ ${t.scrolled}`
+    for (const prefix of [`${state}${count} · `, `↑ ${below} · `, '']) {
+      if (visibleWidth(prefix) + visibleWidth(follow) <= width) return [this.palette.dim(prefix) + follow]
+    }
+    return [truncateToWidth(this.palette.accent(key), width, '')]
   }
 }

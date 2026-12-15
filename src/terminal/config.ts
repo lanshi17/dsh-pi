@@ -140,10 +140,10 @@ const colorSchema = z.boolean().default(true)
 const paletteSchema = z.union([...PALETTE_FLAVORS] as const).default('violet')
 // No default: an unset value auto-detects truecolor from COLORTERM in `apply`.
 const truecolorSchema = z.boolean()
-const DEFAULT_LEFT_PROMPT = '${model}${cwd}${git/worktree}${token_meter/cache_hit_rate}${context}'
-const DEFAULT_RIGHT_PROMPT = '${queued}'
+export const DEFAULT_LEFT_PROMPT = '${model}${cwd}${git/worktree}${token_meter/cache_hit_rate}${context}'
+export const DEFAULT_RIGHT_PROMPT = '${queued}'
 const DEFAULT_INPUT_PROMPT = '${symbol} ${indicator}'
-const DEFAULT_INPUT_PLACEHOLDER = 'press enter to steer and esc to cancel'
+export const DEFAULT_INPUT_PLACEHOLDER = 'press enter to steer and esc to cancel'
 const TuiThemeConfigSchema: z<TuiThemeConfig> = z.object({
   color: colorSchema,
   palette: paletteSchema,
