@@ -2,7 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.15.4] — 2026-12-15
+
+Restores ordinary terminal mouse/copy behavior and improves cross-device
+attachment compatibility.
 
 ### Changed
 
