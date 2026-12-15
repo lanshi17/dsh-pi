@@ -1,0 +1,168 @@
+/** DSH edits a YAML projection. Index each committed change and recover a missing projection from SQLite. */
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
+import type { Context } from '@deepseek-ai/cordis'
+import { parseDocument } from 'yaml'
+import { openDatabase } from './database.js'
+import { checkedDataPath, writeAtomic } from './data-paths.js'
+import { getService } from './services.js'
+
+export const name = 'dsh-pi-catalog'
+type Config = Record<string, unknown>
+type Patch = { id: string; config: Config }
+const sections = ['llm-pi-ai', 'agent-default-model', 'llm-deepseek']
+
+function documentAt(file: string) {
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '[]'
+  const parsed = parseDocument(text, { prettyErrors: false, customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => ({ __jsExpr: value }) }] })
+  if (parsed.errors.length) throw new Error(`Invalid DSH profile patch: ${file}`)
+  const doc = parsed.contents === null ? parseDocument('[]') : parsed
+  const entries: unknown = doc.toJS()
+  if (!Array.isArray(entries)) throw new Error(`Expected a list of DSH patches in ${file}`)
+  return { doc, entries: entries.filter((row): row is Patch => row && sections.includes(row.id) && row.config && !row.insert) }
+}
+
+function record(value: unknown): value is Config {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Secrets belong to credential references. Never copy inline auth or executable YAML into the catalog. */
+function validate(config: unknown): void {
+  if (Array.isArray(config)) return config.forEach(validate)
+  if (!record(config)) return
+  for (const [key, value] of Object.entries(config)) {
+    if (/^(?:__jsExpr|api[-_]?key|access[-_]?token|authorization|password|secret|token|cookie|x-api-key)$/iu.test(key)
+      || (key === 'headers' && record(value) && Object.keys(value).length > 0)) {
+      throw new Error('Use static provider settings and apiKeyEnv references. Inline secrets, custom headers and expressions cannot be imported.')
+    }
+    if (key === 'baseURL' && typeof value === 'string') {
+      const url = new URL(value)
+      if (url.username || url.password || url.search || url.hash) throw new Error('Provider URLs cannot include credentials, query parameters or fragments.')
+    }
+    validate(value)
+  }
+}
+
+function schema(db: DatabaseSync) {
+  db.exec(`CREATE TABLE IF NOT EXISTS catalog_projection (profile TEXT PRIMARY KEY, digest TEXT NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS model_settings (id TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS providers (name TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS models (provider TEXT REFERENCES providers(name) ON DELETE CASCADE,
+      id TEXT NOT NULL, config TEXT NOT NULL, PRIMARY KEY(provider, id)) STRICT`)
+}
+
+function load(db: DatabaseSync): Patch[] {
+  const entries = db.prepare('SELECT id, config FROM model_settings').all().map(({ id, config }) => ({
+    id: String(id), config: JSON.parse(String(config)) as Config,
+  }))
+  const pi = entries.find(row => row.id === 'llm-pi-ai')
+  if (pi) {
+    const providers = Object.create(null) as Record<string, Config>
+    for (const row of db.prepare('SELECT name, config FROM providers ORDER BY rowid').iterate()) {
+      providers[String(row.name)] = JSON.parse(String(row.config)) as Config
+    }
+    for (const row of db.prepare('SELECT provider, config FROM models ORDER BY rowid').iterate()) {
+      const profile = providers[String(row.provider)]!
+      const models = profile.models as unknown[]
+      models.push(JSON.parse(String(row.config)))
+    }
+    pi.config.providers = providers
+  }
+  for (const row of entries) validate(row.config)
+  return entries
+}
+
+function store(db: DatabaseSync, entries: Patch[]): void {
+  db.exec('DELETE FROM providers; DELETE FROM model_settings')
+  const settings = db.prepare('INSERT INTO model_settings VALUES (?, ?)')
+  const provider = db.prepare('INSERT INTO providers VALUES (?, ?)')
+  const model = db.prepare('INSERT INTO models VALUES (?, ?, ?)')
+  for (const [id, config] of new Map(entries.map(entry => [entry.id, entry.config]))) {
+    validate(config)
+    if (id !== 'llm-pi-ai') {
+      settings.run(id, JSON.stringify(config))
+      continue
+    }
+    const { providers, ...options } = config
+    settings.run(id, JSON.stringify(options))
+    for (const [name, route] of Object.entries(providers ?? {})) {
+      if (!record(route)) throw new Error('Invalid provider settings')
+      const { models, ...metadata } = route
+      provider.run(name, JSON.stringify(models === undefined ? metadata : { ...metadata, models: [] }))
+      if (models === undefined) continue
+      if (!Array.isArray(models)) throw new Error('Invalid provider model list')
+      for (const definition of models) {
+        if (!record(definition) || typeof definition.id !== 'string') throw new Error('Missing provider model id')
+        model.run(name, definition.id, JSON.stringify(definition))
+      }
+    }
+  }
+}
+
+function digest(entries: Patch[]): string {
+  return createHash('sha256').update(JSON.stringify(entries.map(({ id, config }) => ({ id, config })))).digest('hex')
+}
+
+/** Each host write is atomic. Always read under the writer lock so a slow client cannot resurrect removed routes. */
+export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[] {
+  const home = process.env.DSH_HOME
+  if (!home) throw new Error('DSH_HOME is not initialized')
+  const path = checkedDataPath(home, join('profiles', profile, 'cordis.patch.yml'))
+  const db = openDatabase()
+  try {
+    schema(db)
+    db.exec('BEGIN IMMEDIATE')
+    const exists = existsSync(path)
+    const { doc, entries } = documentAt(path)
+    const before = load(db)
+    const last = db.prepare('SELECT digest FROM catalog_projection WHERE profile = ?').get(profile)?.digest
+    const current = digest(entries)
+    // A changed host projection is an edit. Otherwise SQLite owns the data.
+    if (!exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
+    if (legacyHome) {
+      const legacy = [join(legacyHome, 'profiles', 'dsh-pi', 'cordis.patch.yml'), join(legacyHome, 'cordis.patch.yml')]
+      const imported = new Map(legacy.flatMap(file => documentAt(file).entries).map(row => [row.id, row.config]))
+      for (const [id, config] of imported) {
+        const current = entries.findLast(row => row.id === id)
+        if (!current) entries.push({ id, config })
+        else if (id === 'llm-pi-ai') current.config.providers = { ...(config.providers as Config), ...(current.config.providers as Config) }
+      }
+    }
+    const changed = digest(before) !== digest(entries)
+    if (changed) store(db, entries)
+    const result = changed ? load(db) : before
+    let saved = current
+    if ((!exists || current === last || legacyHome) && current !== digest(result)) {
+      const rows = doc.toJS() as Patch[]
+      for (let index = rows.length - 1; index >= 0; index--) {
+        const row = rows[index]
+        if (row && sections.includes(row.id) && row.config && !result.some(entry => entry.id === row.id)) doc.delete(index)
+      }
+      for (const row of result) {
+        const index = (doc.toJS() as Patch[]).findLastIndex(entry => entry?.id === row.id && entry.config)
+        if (index < 0) doc.add(row)
+        else doc.setIn([index, 'config'], doc.createNode(row.config))
+      }
+      writeAtomic(path, String(doc))
+      saved = digest(documentAt(path).entries)
+    }
+    if (saved !== last) db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, saved)
+    db.exec('COMMIT')
+    return result
+  } finally {
+    db.close()
+  }
+}
+
+export function apply(ctx: Context): void {
+  const profile = getService<{ name: string }>(ctx, 'profileContext')?.name
+  if (!profile) return
+  const sync = () => { prepareCatalog(profile) }
+  sync()
+  const events = ctx as unknown as { on(name: string, callback: (...args: string[]) => void): void }
+  events.on('app-boot/config-reload', sync)
+  events.on('settings/document-updated', id => { if (id && sections.includes(id)) sync() })
+  events.on('loader/volatile-update', sync)
+}

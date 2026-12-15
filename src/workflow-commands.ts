@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import type { CommandResultLike } from './contracts.js'
+import { workspaceDataPath } from './data-paths.js'
 
 /** Workflow commands accepted by `/pi`. */
 export const WORKFLOW_COMMANDS = ['review', 'commit', 'handoff'] as const
@@ -37,7 +38,7 @@ export function isWorkflowCommand(value: string): value is WorkflowCommand {
  * @param rawInput - the rest of the command line.
  * @returns the complete prompt text.
  */
-export function workflowPrompt(command: WorkflowCommand, rawInput: string): string {
+export function workflowPrompt(command: WorkflowCommand, rawInput: string, cwd = process.cwd()): string {
   const input = oneLine(rawInput)
   switch (command) {
     case 'review':
@@ -45,7 +46,7 @@ export function workflowPrompt(command: WorkflowCommand, rawInput: string): stri
     case 'commit':
       return commitPrompt(input)
     case 'handoff':
-      return handoffPrompt(input)
+      return handoffPrompt(input, workspaceDataPath(cwd, 'handoff.md'))
   }
 }
 
@@ -126,7 +127,7 @@ export function workflowPreflight(
  * @param agent - the invocation's agent; only `followup` is required.
  * @returns a command result describing what was queued, or why it could not be.
  */
-export function queueWorkflow(command: WorkflowCommand, rawInput: string, agent: unknown): CommandResultLike {
+export function queueWorkflow(command: WorkflowCommand, rawInput: string, agent: unknown, cwd = process.cwd()): CommandResultLike {
   const target = recordOf(agent)
   const followup = target?.followup
   if (typeof followup !== 'function') {
@@ -135,8 +136,8 @@ export function queueWorkflow(command: WorkflowCommand, rawInput: string, agent:
       text: `Cannot queue /pi ${command}: this host does not expose agent.followup (a headless or read-only client).`,
     }
   }
-  const prompt = workflowPrompt(command, rawInput)
   try {
+    const prompt = workflowPrompt(command, rawInput, cwd)
     followup.call(agent, createFollowup(prompt))
   } catch (error) {
     return { kind: 'error', text: `Could not queue /pi ${command}: ${messageOf(error)}` }
@@ -203,11 +204,11 @@ function commitPrompt(note: string): string {
   ].filter(line => line !== '').join('\n')
 }
 
-function handoffPrompt(note: string): string {
+function handoffPrompt(note: string, file: string): string {
   return [
     'Write a handoff document for the next agent.',
     '',
-    'Create `.dsh-pi/handoff.md` (create the directory if needed) with:',
+    `Write only to ${JSON.stringify(file)} (create the directory if needed; do not substitute a project path). Include:`,
     '- the objective and its current status;',
     '- decisions made and why;',
     '- files changed and the checks already run, with their results;',

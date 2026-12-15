@@ -256,7 +256,7 @@ test('registerDapTool defers to a host-provided dap tool', () => {
   const registered: unknown[] = []
   const logger = { info: () => {}, warn: () => {} }
   const tools = {
-    schemas: () => [{ name: 'dap' }],
+    getAll: () => [{ name: 'dap' }],
     register: (definition: unknown) => { registered.push(definition); return () => {} },
   }
   assert.equal(registerDapTool(tools, new DapManager(fakeConfig()), logger), undefined)

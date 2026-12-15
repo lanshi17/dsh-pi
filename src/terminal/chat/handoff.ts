@@ -7,9 +7,9 @@
  * @module dsh-pi/terminal/chat/handoff
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { SessionId } from '@deepseek-ai/dsh-session'
+import { checkedDataPath, writeAtomic } from '../../data-paths.js'
 
 /** Environment variable through which the launcher names this process's request file. */
 export const HANDOFF_FILE_ENV = 'DSH_PI_HANDOFF_FILE'
@@ -26,8 +26,7 @@ export function handoffFileFromEnv(env: NodeJS.ProcessEnv = process.env): string
 
 /** Durably record the request before this process exits. */
 function writeHandoff(file: string, request: object): void {
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(request)}\n`)
+  writeAtomic(checkedDataPath(dirname(file), file), `${JSON.stringify(request)}\n`)
 }
 
 /**

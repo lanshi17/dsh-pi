@@ -14,6 +14,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
+import { DatabaseSync } from 'node:sqlite'
+import { installedHome, installedLauncher } from './installed-launcher.ts'
+import { workspaceDataDir } from '../src/data-paths.ts'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 
@@ -37,7 +40,7 @@ function canBoot(): boolean {
 }
 
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly toolFile?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -65,6 +68,12 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
     request.on('end', async () => {
       if (options.listModels === true && JSON.parse(body).model !== 'fixture-new-model') {
         response.writeHead(400).end()
+        return
+      }
+      if (options.failFirst && calls++ === 0) {
+        options.capture?.bodies.push(body)
+        response.writeHead(400, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ error: { message: 'fixture first turn failed', type: 'invalid_request_error' } }))
         return
       }
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })
@@ -150,7 +159,9 @@ async function startFakeProvider(options: { readonly toolFile?: string, readonly
             index,
             id: `call_${index + 1}`,
             type: 'function',
-            function: { name: 'read', arguments: JSON.stringify({ file_path: options.toolFile }) },
+            function: options.writeContent === undefined
+              ? { name: 'read', arguments: JSON.stringify({ file_path: options.toolFile }) }
+              : { name: 'write', arguments: JSON.stringify({ file_path: options.toolFile, content: options.writeContent }) },
           })),
         }))
         response.write(chunk({}, 'tool_calls'))
@@ -227,8 +238,8 @@ interface AppRun {
 }
 
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
-function createProfile(home: string, port: number, name = 'dsh-pi-test'): void {
-  const profile = join(home, 'profiles', name)
+function createProfile(home: string, port: number, name = 'dsh-pi-test', contextWindow = 8192): void {
+  const profile = join(name === 'dsh-pi' ? installedHome(home) : home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
   mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
@@ -250,10 +261,10 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test'): void {
     `        baseURL: http://127.0.0.1:${String(port)}/v1`,
     '        models:',
     '          - id: fake-model',
-    '            contextWindow: 8192',
+    `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
     '          - id: fake-model-2',
-    '            contextWindow: 8192',
+    `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
     '- id: dsh-pi',
     '  config:',
@@ -278,6 +289,7 @@ function startApp(home: string, command = 'dsh --profile dsh-pi-test', extraEnv:
     env: {
       ...process.env,
       DSH_HOME: home,
+      DSH_PI_AUTO_UPDATE: '0',
       HOME: home,
       TMPDIR: join(home, 'tmp'),
       TERM: 'xterm-256color',
@@ -324,12 +336,169 @@ async function sendCommand(app: AppRun, command: string): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 400))
 }
 
+test('/restart flushes and resumes without replaying the launch prompt or losing pending schedules', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-restart-'))
+  createProfile(home, provider.port, 'dsh-pi')
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))} -- restart-marker`, { DSH_PI_AUTO_UPDATE: '0' })
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => text.includes('FAKE REPLY 42'))
+  app.write('/schedule 1h scheduled-later\r')
+  await app.waitFor(text => text.includes('Scheduled #1'), 4000)
+  app.write('/restart\r')
+  await app.waitFor(text => text.includes('cancel schedules'), 4000)
+  app.write('/schedule cancel all\r')
+  await app.waitFor(text => text.includes('Cancelled 1 scheduled'), 4000)
+  const start = app.output().length
+  app.write('/restart\r')
+  await app.waitFor(text => stripAnsi(text.slice(start)).includes('Saving this session for restart'), 4000)
+  await app.waitFor(text => text.lastIndexOf('\x1b[?2004h') > start && text.slice(text.lastIndexOf('\x1b[?2004h')).includes('FAKE REPLY 42'), 10000)
+  app.write('/save after-restart.md\r')
+  await app.waitFor(text => text.includes('Saved session'), 4000)
+  assert.match(readFileSync(join(workspaceDataDir(join(home, 'ws'), installedHome(home)), 'after-restart.md'), 'utf8'), /restart-marker/u)
+  assert.equal(capture.bodies.length, 1)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('paused scheduling, bounded loops, research stop and HTML export use the live chat', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture, sequence: ['SCHEDULED RESPONSE', 'FIRST LOOP', 'SECOND LOOP', 'AUTORESEARCH STOP'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-automate-'))
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/pause on\r')
+  await app.waitFor(text => text.includes('Agents paused'), 3000)
+  app.write('/schedule 1ms review changes\r')
+  await app.waitFor(text => text.includes('Scheduled #1'), 3000)
+  app.write('/schedule list\r')
+  await app.waitFor(text => stripAnsi(text).split('#1 · ').length > 2, 3000)
+  assert.equal(capture.bodies.length, 0)
+  app.write('/pause off\r')
+  await app.waitFor(text => text.includes('SCHEDULED RESPONSE'), 5000)
+  assert.match(capture.bodies[0]!, /review changes/u)
+  app.write('/loop 2 repeat twice\r')
+  await app.waitFor(text => text.includes('SECOND LOOP'), 6000)
+  assert.equal(capture.bodies.length, 3)
+  app.write('/autoresearch 3 benchmark faster\r')
+  await app.waitFor(text => text.includes('AUTORESEARCH STOP'), 5000)
+  assert.match(capture.bodies[3]!, /Autoresearch iteration 1\. Goal: benchmark faster/u)
+  app.write('/shake\r')
+  await app.waitFor(text => /上下文未变化|[Nn]othing to trim|[Cc]ontext unchanged/u.test(stripAnsi(text)), 4000)
+  app.write('/export report.html\r')
+  await app.waitFor(text => /已导出离线 HTML|Exported.*HTML/u.test(stripAnsi(text)), 4000)
+  const report = readFileSync(join(workspaceDataDir(join(home, 'ws'), home), 'report.html'), 'utf8')
+  assert.match(report, /SCHEDULED RESPONSE/u)
+  assert.match(report, /SECOND LOOP/u)
+  app.write('/export report.html\r')
+  await app.waitFor(text => /未覆盖|already exists/u.test(stripAnsi(text)), 4000)
+  assert.equal(readFileSync(join(workspaceDataDir(join(home, 'ws'), home), 'report.html'), 'utf8'), report)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+  assert.equal(capture.bodies.length, 4)
+})
+
+test('sampling presets reach the provider, prewalk lasts one turn, guided goals need confirmation', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture, sequence: ['HANDOFF ANSWER', 'BASE ANSWER', 'What should change?\nWhat proves success?', 'confirmed'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-routing-'))
+  // The DSH route-switch policy reserves 64K context headroom.
+  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  const submit = async (line: string, match: string) => {
+    const start = app.output().length
+    app.write(`${line}\r`)
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes(match), 5000)
+  }
+  await submit('/sampling temperature=0.3 maxTokens=512', 'temperature=0.3')
+  await submit('/modelpreset save careful', 'Saved model preset careful')
+  await submit('/sampling clear', 'Sampling overrides: defaults')
+  await submit('/modelpreset careful', 'Loaded model preset careful')
+  await submit('/prewalk fake/fake-model-2', 'Prewalk armed')
+  await submit('one-shot', 'HANDOFF ANSWER')
+  await submit('and back', 'BASE ANSWER')
+  const [first, second] = capture.bodies.map(body => JSON.parse(body))
+  assert.equal(first.model, 'fake-model-2')
+  assert.equal(second.model, 'fake-model')
+  assert.equal(first.temperature, 0.3)
+  assert.equal(second.max_tokens ?? second.max_completion_tokens, 512)
+  await submit('/guided-goal Improve performance', 'What should change?')
+  await submit('Only parser', 'What proves success?')
+  await submit('All cases pass', 'Confirm with /guided-goal start')
+  assert.equal(capture.bodies.length, 3)
+  assert.doesNotMatch(stripAnsi(app.output()), /Goal created:/u)
+  await submit('/guided-goal start', 'Goal created: Improve performance')
+  assert.match(stripAnsi(app.output()), /What proves success\? All cases pass/u)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('paused model turns resume into an attributed /commit without staging other files', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-scoped-'))
+  const cwd = join(home, 'ws')
+  const provider = await startFakeProvider({ capture, toolFile: join(cwd, 'agent.txt'), writeContent: 'from this chat\n' })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  git('init', '-q')
+  git('config', 'user.name', 'Test')
+  git('config', 'user.email', 'test@example.invalid')
+  writeFileSync(join(cwd, 'user.txt'), 'draft')
+  git('add', 'user.txt')
+  const app = startApp(home)
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/pause on\r')
+  await app.waitFor(text => text.includes('Agents paused'), 3000)
+  app.write('write the example\r')
+  await app.waitFor(text => stripAnsi(text).includes('Esc cancel · Enter steer'), 3000)
+  app.write('/pause status\r')
+  await app.waitFor(text => stripAnsi(text).split('Agents paused').length > 2, 3000)
+  assert.equal(capture.bodies.length, 0)
+  app.write('/pause off\r')
+  await app.waitFor(text => text.includes('TOOL DONE'), 6500)
+  assert.match(capture.bodies[0]!, /write the example/u)
+  app.write('/commit add example\r')
+  await app.waitFor(text => stripAnsi(text).includes('y/Enter commit'), 4000)
+  app.write('y')
+  await app.waitFor(text => /Committed [a-f0-9]+/u.test(stripAnsi(text)), 4500)
+  assert.equal(git('ls-tree', '--name-only', 'HEAD'), 'agent.txt')
+  assert.equal(git('diff', '--cached', '--name-only'), 'user.txt')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('the default launcher submits a literal prompt and resumes directly in its saved workspace', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port, 'dsh-pi')
-    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+    const launcher = `node ${JSON.stringify(installedLauncher(home))}`
     const env = { DSH_PI_OMP: join(home, 'missing-omp'), DSH_PI_AUTO_UPDATE: '0' }
     const app = startApp(home, `${launcher} -- --literal prompt`, env)
     try {
@@ -337,7 +506,7 @@ test('the default launcher submits a literal prompt and resumes directly in its 
       await app.waitFor(text => text.includes('FAKE REPLY 42'))
       await sendCommand(app, '/save out.md')
       await app.waitFor(text => text.includes('Saved session'))
-      const saved = readFileSync(join(home, 'ws', 'out.md'), 'utf8')
+      const saved = readFileSync(join(workspaceDataDir(join(home, 'ws'), installedHome(home)), 'out.md'), 'utf8')
       assert.match(saved, /FAKE REPLY 42/u)
       assert.match(saved, /--literal prompt/u)
       const exit = app.waitExit()
@@ -345,6 +514,10 @@ test('the default launcher submits a literal prompt and resumes directly in its 
       assert.equal(await exit, 0)
       const id = /dsh-pi --resume (main-session-[\da-f-]{36})/u.exec(stripAnsi(app.output()))?.[1]
       assert.ok(id, 'the launcher prints a resumable session id')
+      assert.equal(existsSync(join(home, 'ws', '.dsh-pi')), false)
+      assert.equal(existsSync(join(home, 'ws', 'out.md')), false)
+      assert.equal(existsSync(join(home, 'dsh-pi.sqlite')), false)
+      assert.equal(existsSync(join(installedHome(home), 'dsh-pi.sqlite')), true)
       const mismatched = startApp(home, `${launcher} --resume ${id} --cwd ${JSON.stringify(home)}`, env)
       assert.equal(await mismatched.waitExit(), 1)
       assert.match(stripAnsi(mismatched.output()), /--cwd does not match the resumed session workspace/u)
@@ -354,7 +527,7 @@ test('the default launcher submits a literal prompt and resumes directly in its 
         await resumed.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
         await sendCommand(resumed, '/save resumed.md')
         await resumed.waitFor(text => text.includes('Saved session'))
-        assert.match(readFileSync(join(home, 'ws', 'resumed.md'), 'utf8'), /--literal prompt/u)
+        assert.match(readFileSync(join(workspaceDataDir(join(home, 'ws'), installedHome(home)), 'resumed.md'), 'utf8'), /--literal prompt/u)
         const resumedExit = resumed.waitExit()
         resumed.write('/q\r')
         assert.equal(await resumedExit, 0)
@@ -552,6 +725,109 @@ test('a suggested skill never replaces a typed command on Enter', { skip: !canBo
   assert.equal(requests, 0)
 })
 
+test('/reload-plugins discovers edits, removes stale commands and refreshes skills in a live chat', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-reload-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const commands = join(home, 'ws', '.dsh-pi', 'commands')
+  const skill = join(home, 'ws', '.dsh', 'skills', 'reloaded-example')
+  mkdirSync(commands, { recursive: true })
+  writeFileSync(join(commands, 'obsolete.md'), 'Old command before reload')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/')
+  await app.waitFor(text => /reload-plugins\s+Reload plugins/u.test(stripAnsi(text)), 4000)
+  app.write('help pi-obsolete\r')
+  await app.waitFor(text => stripAnsi(text).includes('Old command before reload'), 5000)
+  rmSync(join(commands, 'obsolete.md'))
+  writeFileSync(join(commands, 'fresh.md'), 'Run refreshed prompt $1')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: reloaded-example\ndescription: Newly discovered example\n---\nReloaded skill body')
+  app.write('/reload-plugins\r')
+  await app.waitFor(text => stripAnsi(text).includes('Available skills:'), 8000)
+  assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 4 bundled skills/u)
+  app.write('/pi-obsolete\r')
+  await app.waitFor(text => stripAnsi(text).includes('Unknown command "/pi-obsolete"'), 4000)
+  app.write('/help skill:reloaded-example\r')
+  await app.waitFor(text => stripAnsi(text).includes('Newly discovered example'), 4000)
+  app.write('/pi-fresh now\r')
+  await app.waitFor(text => text.includes('FAKE REPLY 42'), 6000)
+  assert.ok(capture.bodies.some(body => body.includes('Run refreshed prompt now')))
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('/retry recovers a failed skill turn and refuses a completed turn', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture, failFirst: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-retry-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  // Title generation uses the same endpoint; isolate the simulated failure
+  // and the completion marker to this turn's two requests.
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const skill = join(home, 'ws', '.dsh', 'skills', 'retry-example')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: retry-example\ndescription: Retry example\n---\nExact retry body')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/skill:retry-example inspect\r')
+  await app.waitFor(text => stripAnsi(text).includes('Use /retry'), 6500)
+  app.write('/')
+  await app.waitFor(text => /retry\s+Retry turn 1/u.test(stripAnsi(text)), 4000)
+  app.write('retry\r')
+  await app.waitFor(text => text.includes('FAKE REPLY 42'), 6000)
+  const turns = capture.bodies.filter(body => body.includes('Exact retry body'))
+  assert.equal(turns.length, 2, 'both agent requests include the skill body')
+  const repeated = JSON.parse(turns[1]!).messages as { role: string; content: unknown }[]
+  const userText = repeated.filter(row => row.role === 'user').map(row => JSON.stringify(row.content)).join('\n')
+  assert.equal(userText.match(/Exact retry body/gu)?.length, 2, 'the original and retried skill contexts both reached the model')
+  assert.equal(userText.match(/\/skill:retry-example inspect/gu)?.length, 2)
+  app.write('/retry\r')
+  await app.waitFor(text => stripAnsi(text).includes('The last turn completed'), 4000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+  assert.equal(capture.bodies.filter(body => body.includes('Exact retry body')).length, 2)
+})
+
+test('/btw reopens the previous answer without sending a second question', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-btw-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/btw\r')
+  await app.waitFor(text => text.includes('No side questions yet'), 4000)
+  app.write('/btw side question example\r')
+  await app.waitFor(text => text.includes('FAKE REPLY 42'), 5000)
+  const before = app.output().length
+  app.write('\x1b')
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(before))), 3000)
+  app.write('/btw\r')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('side question example'), 4000)
+  const selected = app.output().length
+  app.write('\r')
+  await app.waitFor(text => text.slice(selected).includes('FAKE REPLY 42'), 4000)
+  assert.equal(capture.bodies.length, 1)
+  const closing = app.output().length
+  app.write('\x1b')
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(closing))), 3000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('/skill:<name> keeps the transcript compact while the model receives the skill body', { skip: !canBoot() }, async t => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ capture })
@@ -587,7 +863,7 @@ test('a launcher-seeded initial prompt cannot run a shell line', { skip: !canBoo
   const sentinel = join(home, 'ws', 'sentinel')
   try {
     createProfile(home, provider.port, 'dsh-pi')
-    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+    const launcher = `node ${JSON.stringify(installedLauncher(home))}`
     const app = startApp(home, `${launcher} '!touch sentinel'`, { DSH_PI_AUTO_UPDATE: '0' })
     try {
       await app.waitFor(text => stripAnsi(text).includes('An initial prompt cannot run a shell line'))
@@ -643,7 +919,7 @@ test('the launcher reopens the session in a new workspace after /move', { skip: 
     createProfile(home, provider.port, 'dsh-pi')
     const moved = join(home, 'moved')
     mkdirSync(moved, { recursive: true })
-    const app = startApp(home, `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`, { DSH_PI_OMP: join(home, 'missing-omp') })
+    const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))}`, { DSH_PI_OMP: join(home, 'missing-omp') })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
       await new Promise(resolve => setTimeout(resolve, 1_000))
@@ -671,7 +947,7 @@ test('the launcher resumes a persisted session from the picker', { skip: !canBoo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port, 'dsh-pi')
-    const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+    const launcher = `node ${JSON.stringify(installedLauncher(home))}`
     const first = startApp(home, launcher)
     try {
       await first.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
@@ -714,15 +990,16 @@ test('the real app opens a local file in the external editor and restores the UI
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
-    mkdirSync(join(home, 'ws', '.dsh-pi'), { recursive: true })
-    writeFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'seed\n', 'utf8')
+    const notes = workspaceDataDir(join(home, 'ws'), home)
+    mkdirSync(notes, { recursive: true })
+    writeFileSync(join(notes, 'second.md'), 'seed\n', 'utf8')
     const app = startApp(home, undefined, { EDITOR: `sh -c 'printf edited >> "$1"' sh`, VISUAL: undefined })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       await sendCommand(app, '/local notes')
       await app.waitFor(text => text.includes('Edited notes.md.'), 30_000)
-      const file = join(home, 'ws', '.dsh-pi', 'notes.md')
+      const file = join(notes, 'notes.md')
       assert.equal(readFileSync(file, 'utf8'), 'edited')
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await sendCommand(app, '/local')
@@ -731,7 +1008,7 @@ test('the real app opens a local file in the external editor and restores the UI
       await new Promise(resolve => setTimeout(resolve, 250))
       app.write('\r')
       await app.waitFor(text => text.includes('Edited second.md.'))
-      assert.equal(readFileSync(join(home, 'ws', '.dsh-pi', 'second.md'), 'utf8'), 'seed\nedited')
+      assert.equal(readFileSync(join(notes, 'second.md'), 'utf8'), 'seed\nedited')
       app.write('hello\r')
       await app.waitFor(text => text.includes('FAKE REPLY 42'))
       await new Promise(resolve => setTimeout(resolve, 1_500))
@@ -847,6 +1124,15 @@ test('provider search prefills an editable route and saves the selected discover
     assert.match(edited, /id: fixture-new-model/u)
     assert.match(edited.slice(edited.indexOf('tokensplus:')), /retryPolicy:/u)
     assert.doesNotMatch(edited + stripAnsi(app.output()), /rotated-key|wrong-key/u)
+    const dbFile = join(home, 'dsh-pi.sqlite')
+    const sql = new DatabaseSync(dbFile, { readOnly: true })
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM models WHERE provider = 'tokensplus'").get()?.n, 2)
+    sql.close()
+    assert.equal(existsSync(join(home, '.credentials.yaml')), false)
+    for (const file of [dbFile, `${dbFile}-wal`]) if (existsSync(file)) {
+      assert.doesNotMatch(readFileSync(file, 'latin1'), /wrong-key|rotated-key|test-key/u)
+    }
     app.write('hello after key rotation\r')
     await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
     const exit = app.waitExit()
@@ -1787,14 +2073,13 @@ test('pasted multi-line text collapses and the agent receives it whole', { skip:
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 300))
-      // Bracketed paste of 20 lines: the editor must show the compact
-      // placeholder, never the payload lines themselves.
+      // The draft previews just the first four lines beside a compact reference.
       const lines = Array.from({ length: 20 }, (_, index) => `payload-line-${index}`).join('\n')
       app.write(`\x1b[200~${lines}\x1b[201~`)
       await new Promise(resolve => setTimeout(resolve, 400))
       const rendered = stripAnsi(app.output())
       assert.ok(rendered.includes('[paste #1 · 20 lines]'), `compact placeholder renders, got:\n${rendered.slice(-1500)}`)
-      assert.ok(!rendered.includes('payload-line-5'), 'payload lines never expand in the editor')
+      assert.ok(rendered.includes('payload-line-0') && !rendered.includes('payload-line-5'))
       // Submit: the model receives the reference plus the complete text.
       app.write('\r')
       await app.waitFor(text => text.includes('FAKE REPLY 42'), 20_000)
@@ -1892,25 +2177,10 @@ test('a pasted image file attaches as an image with a durable log association', 
       // The durable session log preserves the attachment association: the
       // user message event carries the compact reference in its text and the
       // image as a durable content block — readable after the process exits.
-      const { readdirSync, statSync } = await import('node:fs')
-      const { execFileSync } = await import('node:child_process')
-      const sessionsDir = join(home, 'sessions')
-      const logPaths: string[] = []
-      const walk = (dir: string): void => {
-        for (const entry of readdirSync(dir)) {
-          const full = join(dir, entry)
-          if (statSync(full).isDirectory()) walk(full)
-          else if (/session\.v\d+\.jsonl/u.test(entry)) logPaths.push(full)
-        }
-      }
-      walk(sessionsDir)
-      assert.ok(logPaths.length > 0, 'a session log exists')
-      const compressed = readFileSync(logPaths[0] as string)
-      // zstd frames carry the payload verbatim once inflated; the CLI is
-      // already a test dependency through `dsh` itself.
-      const logText = compressed.toString('utf8').includes('[image #1')
-        ? compressed.toString('utf8')
-        : execFileSync('zstd', ['-dc', logPaths[0] as string]).toString('utf8')
+      const db = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
+      const logText = db.prepare('SELECT event FROM session_events').all().map(row => row.event).join('\n')
+      db.close()
+      assert.equal(existsSync(join(home, 'sessions')), false)
       assert.ok(logText.includes('[image #1'), 'the compact reference is durable')
       assert.ok(logText.includes('attachmentId') || logText.includes('"image"'), 'the image block is durable')
     } finally {
@@ -1932,10 +2202,10 @@ test('remote clipboard images stay collapsed and persist with their original mes
     rmSync(home, { recursive: true, force: true })
   })
   createProfile(home, provider.port, 'dsh-pi')
-  const profilePatch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+  const profilePatch = join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml')
   const yaml = readFileSync(profilePatch, 'utf8').replaceAll('            maxTokens: 1024', '            maxTokens: 1024\n            input: [text, image]')
   writeFileSync(profilePatch, yaml)
-  const launcher = `node ${JSON.stringify(join(repo, 'bin', 'dsh-pi'))}`
+  const launcher = `node ${JSON.stringify(installedLauncher(home))}`
   const env = { DSH_PI_AUTO_UPDATE: '0', SSH_TTY: '/dev/pts/1', TMUX: '', STY: '', ZELLIJ: '' }
   const app = startApp(home, launcher, env)
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })

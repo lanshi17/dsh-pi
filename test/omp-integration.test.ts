@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
-const launcher = fileURLToPath(new URL('../bin/dsh-pi', import.meta.url))
+import { installedHome, installedLauncher } from './installed-launcher.ts'
 const repo = fileURLToPath(new URL('..', import.meta.url))
 
 /** Drop SGR/OSC sequences so rendered text can be matched. */
@@ -39,6 +39,7 @@ async function startFakeProvider(options: {
   readonly toolFile?: string
   readonly askUser?: boolean
   readonly onRequest?: (body: ProviderRequest) => void
+  readonly expectedKey?: string
   readonly reject?: boolean
   readonly disconnectModel?: string
   readonly stallFirst?: { started(): void, closed(): void }
@@ -48,6 +49,10 @@ async function startFakeProvider(options: {
 } = {}): Promise<{ port: number, server: Server }> {
   let requests = 0
   const server = createServer((request, response) => {
+    if (options.expectedKey && request.headers.authorization !== `Bearer ${options.expectedKey}`) {
+      response.writeHead(401).end()
+      return
+    }
     if (request.method !== 'POST' || !(request.url ?? '').includes('chat/completions')) {
       response.writeHead(404, { 'content-type': 'application/json' })
       response.end('{}')
@@ -167,7 +172,7 @@ interface AppRun {
 
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
 function createProfile(home: string, port: number, name: string, extraProviders: readonly string[] = []): void {
-  const profile = join(home, 'profiles', name)
+  const profile = join(installedHome(home), 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
   mkdirSync(profile, { recursive: true })
@@ -259,7 +264,7 @@ function startApp(home: string, command: string, extraEnv: NodeJS.ProcessEnv = {
   }
 }
 function startOmp(home: string, extraEnv: NodeJS.ProcessEnv = {}, args: readonly string[] = []): AppRun {
-  const command = [process.execPath, launcher, 'omp', ...args].map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
+  const command = [process.execPath, installedLauncher(home), 'omp', ...args].map(arg => `'${arg.replaceAll("'", "'\\''")}'`).join(' ')
   return startApp(home, command, { PI_MOTION: 'none', ...extraEnv })
 }
 
@@ -267,7 +272,7 @@ async function headlessCli(home: string, args: readonly string[], stdin?: string
   code: number | null, stdout: string, stderr: string
 }> {
   const signal = AbortSignal.timeout(30_000)
-  const child = spawn(process.execPath, [launcher, ...args], {
+  const child = spawn(process.execPath, [installedLauncher(home), ...args], {
     cwd: join(home, 'ws'),
     env: testEnv(home, { DSH_PI_OMP: join(home, 'omp-not-installed') }),
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -288,7 +293,7 @@ test('first launch explains DSH login before a prompt and hides OMP login tips',
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-login-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   createProfile(home, 0, 'dsh-pi')
-  writeFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), '[]\n')
+  writeFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '[]\n')
   const app = startOmp(home, Object.fromEntries([['DEEPSEEK_API_KEY', undefined]]))
   try {
     const startup = await app.waitFor(text => stripAnsi(text).includes('save the key in the Models page'))
@@ -312,10 +317,12 @@ test('a configured DSH credential stays out of the UI and /login shows DSH instr
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-login-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   createProfile(home, 0, 'dsh-pi')
-  writeFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: llm-deepseek\n  config:\n    apiKeyEnv: UX_TEST_CREDENTIAL\n')
+  writeFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: llm-deepseek\n  config:\n    apiKeyEnv: UX_TEST_CREDENTIAL\n')
   const marker = 'credential-fixture-not-for-display'
   const reference = 'UX_TEST_CREDENTIAL'
   writeFileSync(join(home, '.credentials.yaml'), `version: 1\nrefs:\n  ${reference}: ${marker}\n`, { mode: 0o600 })
+  const migrated = spawnSync(process.execPath, [installedLauncher(home), 'import-data', home], { env: testEnv(home), encoding: 'utf8' })
+  assert.equal(migrated.status, 0, migrated.stderr)
   const app = startOmp(home, { [reference]: undefined })
   try {
     const startup = await app.waitFor(text => stripAnsi(text).includes('DSH: deepseek-official/'))
@@ -572,7 +579,7 @@ test('the OMP model picker sees a provider saved after startup', { skip: !canBoo
     }
 
     assert.doesNotMatch(await openPicker(), /fresh-gateway\/fresh-model/u)
-    const patch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+    const patch = join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml')
     const saved = readFileSync(patch, 'utf8').replace('- id: agent-default-model', [
       '      fresh-gateway:',
       '        apiKeyEnv: FAKE_KEY',
@@ -617,10 +624,10 @@ test('first OMP launch completes DSH models and can recover from a disconnected 
     '          - id: vendor/chat',
     '            name: Configured Chat',
   ])
-  const patch = join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml')
+  const patch = join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml')
   // Use machine-wide DSH settings with no per-profile provider configuration.
   const shared = readFileSync(patch, 'utf8').replace('      fake:\n', '      fake:\n        retryPolicy: { mode: normal, maxRetries: 0 }\n')
-  writeFileSync(join(home, 'cordis.patch.yml'), shared)
+  writeFileSync(join(installedHome(home), 'cordis.patch.yml'), shared)
   writeFileSync(patch, '[]\n')
   const app = startOmp(home)
   try {
@@ -878,6 +885,24 @@ test('the OMP TUI drives a DSH tool turn and resumes the DSH session', { skip: !
   }
 })
 
+test('native DSH headless restores the saved interactive route and uses the encrypted credential over an environment fallback', { skip: !canBoot() }, async t => {
+  const marker = 'fixture-credential-in-database'
+  const provider = await startFakeProvider({ expectedKey: marker })
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-shared-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(dir, { recursive: true, force: true }) })
+  createProfile(dir, provider.port, 'dsh-pi')
+  const source = join(dir, 'old')
+  mkdirSync(source)
+  writeFileSync(join(source, '.credentials.yaml'), `version: 1\nrefs:\n  FAKE_KEY: ${marker}\n`, { mode: 0o600 })
+  const migrated = spawnSync(process.execPath, [installedLauncher(dir), 'import-data', source], { env: testEnv(dir), encoding: 'utf8' })
+  assert.equal(migrated.status, 0, migrated.stderr)
+  rmSync(join(installedHome(dir), 'profiles', 'dsh-pi', 'cordis.patch.yml'))
+  const answer = await headlessCli(dir, ['-p', 'verify stored credentials'])
+  assert.equal(answer.code, 0, answer.stderr)
+  assert.equal(answer.stdout.trim(), 'FAKE REPLY 42')
+  assert.ok(![answer.stderr, answer.stdout, migrated.stderr, migrated.stdout].join('').includes(marker))
+  assert.equal(existsSync(join(installedHome(dir), '.credentials.yaml')), false)
+})
 test('native DSH headless handles stdin, literal arguments and JSON events without OMP', { skip: spawnSync('dsh', ['--version'], { stdio: 'ignore' }).status !== 0 }, async t => {
   const seen: ProviderRequest[] = []
   const provider = await startFakeProvider({ onRequest: body => seen.push(body) })
@@ -941,7 +966,7 @@ test('the original OMP TUI requires explicit DSH tool approval', { skip: !canBoo
       return exec.name === 'read' && decision.kind === 'allow' ? { kind: 'ask', reason: 'Read fixture approval' } : decision
     })
   }`)
-  appendFileSync(join(home, 'profiles', 'dsh-pi', 'cordis.patch.yml'), `- insert:\n    - id: read-approval\n      name: ${JSON.stringify(gate)}\n`)
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), `- insert:\n    - id: read-approval\n      name: ${JSON.stringify(gate)}\n`)
 
   const app = startOmp(home)
   try {

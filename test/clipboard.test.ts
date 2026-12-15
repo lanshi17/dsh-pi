@@ -179,6 +179,11 @@ test('nativeClipboardCommands keeps the platform writers in preference order', (
   assert.deepEqual(nativeClipboardCommands('freebsd', {}, all), [])
 })
 
+test('over SSH, copy only targets the client even if the server has a desktop', () => {
+  assert.deepEqual(nativeClipboardCommands('linux', { SSH_TTY: '/dev/pts/1', DISPLAY: ':0' }, () => true), [])
+  assert.deepEqual(nativeClipboardCommands('darwin', { SSH_CONNECTION: 'remote' }, () => true), [])
+})
+
 test('nativeClipboardCommands only returns writers that are installed', () => {
   // A stock GNOME desktop has no wl-copy/xclip; the write used to go to a
   // missing binary and the copy silently did nothing.

@@ -30,12 +30,12 @@ export type PastePayload =
 export interface PasteThresholds {
   /** Maximum single-line length that still inserts inline (default 1000). */
   readonly chars: number
-  /** Maximum line count that still inserts inline (default 1). */
+  /** Maximum line count that still inserts inline (default 10). */
   readonly lines: number
 }
 
-/** Ordinary single-line pastes remain inline. */
-export const DEFAULT_PASTE_THRESHOLDS: PasteThresholds = { chars: 1000, lines: 1 }
+/** Keep short snippets editable, including multi-line code. */
+export const DEFAULT_PASTE_THRESHOLDS: PasteThresholds = { chars: 1000, lines: 10 }
 
 /** Count terminal CR, LF and CRLF without allocating a string for every line. */
 export function pasteLineCount(text: string, stopAfter = Infinity): number {
@@ -279,13 +279,46 @@ async function readClipboardCommand(
     child.kill()
     finish(undefined)
   }, timeoutMs)
-  child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
+  let bytes = 0
+  child.stdout.on('data', (chunk: Buffer) => {
+    if (settled) return
+    bytes += chunk.length
+    if (bytes > 64 * 1024 * 1024) {
+      child.kill()
+      finish(undefined)
+    } else chunks.push(chunk)
+  })
   child.on('error', () => finish(undefined))
   child.on('close', (code) => {
-    if (code !== 0) return finish(undefined)
-    finish(chunks.length === 0 ? undefined : Buffer.concat(chunks))
+    if (settled || code !== 0) return finish(undefined)
+    finish(chunks.length === 0 ? undefined : Buffer.concat(chunks, bytes))
   })
   return promise
+}
+
+/** Read plain text only on the machine that owns the terminal's clipboard. */
+export async function readClipboardText(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  platform: NodeJS.Platform = process.platform,
+  run: typeof readClipboardCommand = readClipboardCommand,
+): Promise<string | undefined> {
+  if (!clipboardIsLocal(env)) return undefined
+  let bytes: Uint8Array | undefined
+  if (env.TERMUX_VERSION) bytes = await run('termux-clipboard-get', [])
+  else if (platform === 'darwin') bytes = await run('pbpaste', [])
+  else {
+    if (platform === 'win32' || env.WSL_DISTRO_NAME) {
+      bytes = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+        '[Console]::OutputEncoding = [Text.Encoding]::UTF8; [Console]::Out.Write([string](Get-Clipboard -Raw))'], 5000)
+    }
+    if (platform === 'linux' && !bytes && env.WAYLAND_DISPLAY) {
+      bytes = await run('wl-paste', ['--type', 'text', '--no-newline'])
+    }
+    if (platform === 'linux' && !bytes && env.DISPLAY) {
+      bytes = await run('xclip', ['-selection', 'clipboard', '-o']) ?? await run('xsel', ['--clipboard', '--output'])
+    }
+  }
+  return bytes?.length ? new TextDecoder().decode(bytes) : undefined
 }
 
 /** Parse AppleScript's `«data PNGf<hex>»` clipboard result. */

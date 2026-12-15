@@ -6,10 +6,11 @@
  * @module dsh-pi/rules
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import type { ResolvedConfig } from './config.js'
+import { storePath, writeAtomic } from './data-paths.js'
 
 /** Which rule file a rule belongs to. */
 export type RuleScope = 'project' | 'user'
@@ -107,8 +108,7 @@ const RULE_LINE = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/u
  */
 export function ruleFilePath(scope: RuleScope, config: ResolvedConfig, cwd: string): string {
   const configured = scope === 'project' ? config.projectRulesPath : config.userRulesPath
-  const expanded = expandHome(configured)
-  return isAbsolute(expanded) ? expanded : resolve(cwd, expanded)
+  return storePath(scope, cwd, expandHome(configured))
 }
 
 /**
@@ -523,13 +523,6 @@ function readSafely(file: string): string {
   } catch {
     return ''
   }
-}
-
-function writeAtomic(file: string, content: string): void {
-  mkdirSync(dirname(file), { recursive: true })
-  const temporary = `${file}.${String(process.pid)}.${String(Date.now())}.tmp`
-  writeFileSync(temporary, content, 'utf8')
-  renameSync(temporary, file)
 }
 
 /**

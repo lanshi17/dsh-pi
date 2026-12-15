@@ -10,7 +10,8 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
+import { workspaceDataDir, workspaceDataPath, writeAtomic } from '../data-paths.js'
 import {
   CombinedAutocompleteProvider,
   Container,
@@ -27,7 +28,7 @@ import {
   type SlashCommand,
   type TerminalColorScheme,
 } from '@earendil-works/pi-tui'
-import { Service, type Context, type Fiber, type FiberState } from '@deepseek-ai/cordis'
+import { Context, Service, type Fiber, type FiberState } from '@deepseek-ai/cordis'
 import { resetContributionState, setContributionState } from '../registry-state.js'
 import { pluginVersion } from '../version.js'
 import { closestMatches, joinChoices } from '../suggest.js'
@@ -51,7 +52,7 @@ import {
   isTerminalReport,
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
-import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage } from './chat/paste-attachments.ts'
+import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
@@ -162,14 +163,14 @@ import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
-import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock } from './chat/clipboard.ts'
+import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock, writeTmuxClipboard } from './chat/clipboard.ts'
 
 import { subagentTargetCompletions } from './chat/agent-completions.ts'
 import type { StatusField } from './chat/status.ts'
 import { turnViewRange, withinTurnView, type TurnViewRange } from './chat/turn-view.ts'
 
 import { pathArgumentCompletions } from './chat/path-completion.ts'
-import { appendPromptHistory, clearPromptHistory, deletePromptHistoryEntry, filterPromptHistory, loadPromptHistory, promptHistoryFilePath, promptHistoryPosition, rememberPrompt } from './chat/prompt-history.ts'
+import { filterPromptHistory, PromptHistory, promptHistoryPosition, rememberPrompt } from './chat/prompt-history.ts'
 import { eventsAfterSeq, lastSeq } from './chat/window.ts'
 import {
   argumentCompletions,
@@ -208,6 +209,12 @@ import {
 } from './chat/model-command.ts'
 import { createQuestionQueue } from './chat/questions.ts'
 import { checkpointSessionCache } from './chat/checkpoint.ts'
+import { handoffFileFromEnv, writeResumeHandoff } from './chat/handoff.ts'
+import { installPause } from './chat/pause.ts'
+import { ChatAutomation } from './chat/automation.ts'
+import { GoalInterview } from './chat/guided-goal.ts'
+import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
+import { bootAgent } from '../agent-start.js'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
@@ -217,6 +224,7 @@ import { createUrlOpener, lastSessionLink } from './chat/links.ts'
 import { withSuspendedUi } from './chat/suspend.ts'
 import { askSideQuestion, recentConversation, SIDE_QUESTION_TIMEOUT_MS } from './chat/side-question.ts'
 import { retryablePrompt } from './chat/retry.ts'
+import { reloadPlugins } from './chat/reload-plugins.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { setupRows } from './chat/setup.ts'
 import { BackgroundJobs } from './chat/background.ts'
@@ -298,7 +306,7 @@ const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
 const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
-const commitModule = lazyModule(() => import('./chat/commit.ts'))
+const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
 const changelogModule = lazyModule(() => import('./chat/changelog.ts'))
 const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
 const statsModule = lazyModule(() => import('./chat/stats.ts'))
@@ -532,8 +540,12 @@ export function createTuiChat(
   }
   editor.pasteThresholds = { chars: resolved.pasteChars, lines: resolved.pasteLines }
   const terminal = runtime.terminal
-  if (terminal instanceof ScrollbackSafeTerminal && !clipboardIsLocal()) {
-    editor.requestRemoteImage = () => terminal.readRemoteImage()
+  if (clipboardIsLocal()) {
+    editor.clipboardProbe = async () => await readClipboardImage() ?? await readClipboardText()
+  } else if (terminal instanceof ScrollbackSafeTerminal) {
+    editor.requestRemotePaste = () => terminal.readRemotePaste()
+  }
+  if (terminal instanceof ScrollbackSafeTerminal) {
     terminal.onRemotePaste = payload => {
       if (!editor.focused || disposed) return false
       editor.enterInsertModeAfterPaste()
@@ -545,7 +557,7 @@ export function createTuiChat(
     terminal.onRemoteFailure = () => {
       if (!disposed) appendNotice(messages().notices.remotePasteFailed, 'warning')
     }
-  } else editor.clipboardImageProbe = () => readClipboardImage()
+  }
   const todo = new TodoComponent(palette)
   const planModeStrip = new PlanModeComponent(palette)
   let planActive = false
@@ -607,19 +619,18 @@ export function createTuiChat(
   let shuttingDown: Promise<void> | undefined
   // Optional: skills mount conditionally, so read the global service store
   // rather than declaring an injection that would make the TUI require them.
-  const skills = ctx.get('skills')
+  let skills = ctx.get('skills')
   const cwd = agent.session.header.cwd ?? process.cwd()
   editor.workspaceCwd = cwd
   // Conversion outcomes surface as transcript notices; `appendNotice` is
   // defined below but only ever fires from a paste, never at mount time.
   editor.onPasteNotice = (notice) => {
-    if (notice.kind === 'no-image') appendNotice(messages().notices.pasteNoImage)
+    if (notice.kind === 'empty') appendNotice(messages().notices.pasteEmpty)
+    else if (notice.kind === 'remote-path') appendNotice(messages().notices.remotePasteFailed, 'warning')
     else if (notice.kind === 'image-error') appendNotice(messages().notices.pasteImageError(notice.detail), 'warning')
   }
-  // Persisted prompts seed both `/history` and the editor's up-arrow history;
-  // new submissions append redacted records asynchronously.
-  const promptHistoryFile = promptHistoryFilePath(cwd)
-  promptHistory = loadPromptHistory(promptHistoryFile)
+  const historyStore = new PromptHistory(cwd)
+  promptHistory = historyStore.load()
   for (const entry of [...promptHistory].reverse()) editor.addToHistory(entry)
   const fileSearch = new WorkspaceFileSearch(cwd, {
     maxResults: resolved.fileSearchMaxResults,
@@ -633,11 +644,40 @@ export function createTuiChat(
   const toolCardInfo = new Map<ToolCardComponent, { name: string; callId: string; turn: number }>()
   const contextCards = new Set<ContextCardComponent>()
   const liveErrors = new Set<number>()
+  let reloadInFlight: 'plugins' | 'config' | undefined
+  let committing = false
+  const automation = new ChatAutomation({
+    session: () => agent.session,
+    ready: () => !disposed && !restarting && !compacting && !committing && !pause.paused && !reloadInFlight
+      && !interview.active && agent.status === 'idle' && !agent.inbox.nextTurn.length && !agent.inbox.nextStep.length
+      && !editor.disableSubmit && !commandControllers.size && !overlayManager.hasActiveOverlay() && !editor.getText(),
+    send: text => {
+      if (!currentSelection()) throw new Error(messages().notices.noModel)
+      deliver(text)
+    },
+    notice: text => appendNotice(text, 'warning'),
+  })
+  let retryTurn: number | undefined
+  let menuTodos = latestTodos(agent.session.snapshotEvents())
   const commandControllers = new Set<AbortController>()
   const referenceControllers = new Set<AbortController>()
   let tuiServiceFiber: Fiber | undefined
   /** Current durable model selection (recorded choice, last request, or route options). */
   const currentSelection = (): ModelSelection | undefined => agent.model.current()
+  let restarting = false
+  const pause = installPause(ctx)
+  const commits = registerCommitRecorder(ctx, () => agent.session)
+  const interview = new GoalInterview({
+    route: currentSelection,
+    stream: options => ctx.llm.stream(options),
+    create: async objective => {
+      if (agent.status !== 'idle' || compacting || pause.paused || disposed) return { kind: 'error', text: messages().retryTurn.busy }
+      const goals = ctx.get('goals', false)
+      if (!goals) return { kind: 'error', text: 'The DSH goal service is not installed.' }
+      const created = goals.create(agent, { objective })
+      return { kind: 'success', text: `${currentLocale() === 'zh' ? '已创建目标' : 'Goal created'}: ${created.objective}` }
+    },
+  })
   // `updatePromptValues` (defined below) closes over the model controller, but
   // the controller needs `appendNotice`/`overlayManager`, defined after that
   // closure. Declare here, assign once after those exist, and defer the first
@@ -702,9 +742,9 @@ export function createTuiChat(
     const queued = runningStatus === undefined ? undefined : formatQueuedStatus(pendingSteering.size)
     queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
     symbolValue.set(palette.bold(palette.accent('dsh')))
-    compactionStatusLine.setText(compacting === undefined
-      ? ''
-      : palette.dim(`Context being compacted ${formatStatusDuration(renderTime - compacting.startedAt)}`))
+    compactionStatusLine.setText(pause.paused ? palette.warning(messages().controls.pauseBadge)
+      : interview.active ? palette.accent(messages().controls.guided)
+        : compacting ? palette.dim(`Context being compacted ${formatStatusDuration(renderTime - compacting.startedAt)}`) : '')
     // `${indicator}` owns the caret column and its trailing gap before the
     // cursor. The active status glyph replaces the `>` caret in place — same
     // width every frame — fading in when work starts, throbbing while it runs,
@@ -960,7 +1000,10 @@ export function createTuiChat(
         },
       }
     },
-    invalidate: requestRender,
+    invalidate: () => {
+      requestRender()
+      if (automation.pending && !overlayManager.hasActiveOverlay()) automation.wake()
+    },
     reportError: (error) => {
       const message = errorChain(error)
       ctx.logger.warn(`ui-tui: overlay failed: ${message}`)
@@ -1046,17 +1089,15 @@ export function createTuiChat(
    * Put text on the user's clipboard.
    *
    * The terminal sequence always goes out first, through the ordered write path
-   * so it cannot tear a frame. The host writer runs as well, whatever the
-   * environment claims: a persistent session (shpool, tmux, `screen`) keeps the
-   * SSH markers of whoever created it, so treating them as "the client is
-   * elsewhere" decides against the person actually typing, and the write itself
-   * is harmless when this host is not the one on screen. It is what makes a copy
-   * work in terminals that ignore OSC 52 — GNOME Terminal, Terminator and every
-   * other VTE build.
+   * so it cannot tear a frame. A local desktop writer covers terminals that
+   * ignore OSC 52. Over SSH only the terminal can reach the client.
    * @param text - clipboard payload.
    */
-  const copyToClipboard = (text: string): void => {
-    runtime.terminal.write(clipboardSequences(text, clipboardMultiplexer))
+  const copyToClipboard = async (text: string): Promise<void> => {
+    // TERM alone may describe a tmux on the far side of SSH, not a local server.
+    if (!process.env.TMUX || !await writeTmuxClipboard(text)) {
+      runtime.terminal.write(clipboardSequences(text, clipboardMultiplexer))
+    }
     const writer = clipboardWriters[0]
     if (writer === undefined) return
     try {
@@ -1614,6 +1655,9 @@ export function createTuiChat(
   }
 
   const requestExit = (): void => {
+    if (committing) return appendNotice(messages().retryTurn.busy, 'warning')
+    automation.dispose()
+    interview.cancel()
     if (agent.status === 'running') {
       agent.cancel({ kind: 'user' })
       appendNotice(messages().notices.cancellingExit, 'warning')
@@ -1820,10 +1864,10 @@ export function createTuiChat(
       }
       chat.addChild(new Spacer(1))
       chat.addChild(new CommandHelpComponent([
-        { title: commandGroupTitle(command.name), entries: [helpEntry(command)] },
+        { title: commandGroupTitle(command.name, ownedCommands), entries: [helpEntry(command)] },
       ], palette))
       const completable = command.name === 'help'
-        || command.name === 'model'
+        || command.name === 'model' || command.name === 'switch'
         || argumentCompletions(command.hint, '').length > 0
       chat.addChild(new Spacer(1))
       chat.addChild(new Text(palette.dim([
@@ -2131,8 +2175,8 @@ export function createTuiChat(
         remove: (controller) => {
           const text = entries[controller.index]
           if (text === undefined) return
+          historyStore.delete(text)
           promptHistory = promptHistory.filter(item => item !== text)
-          void deletePromptHistoryEntry(promptHistoryFile, text)
           entries = filterPromptHistory(promptHistory, query)
           if (entries.length === 0) {
             controller.close()
@@ -2178,8 +2222,8 @@ export function createTuiChat(
       }
       const entry = promptHistory[index - 1]
       if (entry === undefined) return { kind: 'error', text: `No prompt history #${String(index)}.` }
+      historyStore.delete(entry)
       promptHistory = promptHistory.filter(item => item !== entry)
-      void deletePromptHistoryEntry(promptHistoryFile, entry)
       appendNotice(`Deleted prompt history #${String(index)}: ${displayInlineText(entry.replace(/\s+/gu, ' ')).slice(0, 80)}`)
       return { kind: 'success' }
     }
@@ -2193,10 +2237,10 @@ export function createTuiChat(
     const count = promptHistory.length
     openConfirm(
       'Clear prompt history?',
-      `${String(count)} persisted entr${count === 1 ? 'y' : 'ies'} in ${displayText(promptHistoryFile)} will be removed. Session up-arrow history stays until exit.`,
+      `${String(count)} persisted entr${count === 1 ? 'y' : 'ies'} for ${displayText(cwd)} will be removed from SQLite. Session up-arrow history stays until exit.`,
       () => {
+        historyStore.clear()
         promptHistory = []
-        void clearPromptHistory(promptHistoryFile)
         appendNotice(`Cleared prompt history (${String(count)} persisted entries).`)
       },
       () => appendNotice(messages().notices.clearCancelled),
@@ -2211,7 +2255,7 @@ export function createTuiChat(
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.kind === 'test') {
       const marker = 'dsh-pi-copy-test'
-      copyToClipboard(marker)
+      await copyToClipboard(marker)
       return { kind: 'success', text: messages().notices.clipboardProbe(marker) }
     }
     if (request.kind === 'code') {
@@ -2224,7 +2268,7 @@ export function createTuiChat(
         }
       }
       try {
-        copyToClipboard(selected.block.body)
+        await copyToClipboard(selected.block.body)
         appendNotice(messages().notices.copiedCode(selected.label))
         return { kind: 'success' }
       } catch (error: unknown) {
@@ -2239,7 +2283,7 @@ export function createTuiChat(
       }
     }
     try {
-      copyToClipboard(text)
+      await copyToClipboard(text)
       appendNotice(messages().notices.copiedReply(request.position))
       return { kind: 'success' }
     } catch (error: unknown) {
@@ -2263,7 +2307,7 @@ export function createTuiChat(
     }
   }
 
-  /** `/local`: open one `.dsh-pi` markdown file in the user's editor. */
+  /** `/local`: open a workspace note in the user's editor. */
   const editLocalFile = async (name: string): Promise<void> => {
     const { createLocalFile, editorCommandFromEnv, localRoot, resolveLocalTarget, runEditor } = await localFilesModule()
     const resolved = resolveLocalTarget(localRoot(cwd), name)
@@ -2309,7 +2353,7 @@ export function createTuiChat(
     appendNotice(messages().notices.localEdited(resolved.target.name))
   }
 
-  /** `/local`: pick or name a `.dsh-pi` markdown file to edit. */
+  /** `/local`: pick or name a workspace note to edit. */
   const runLocal = async (rawInput: string): Promise<CommandResult> => {
     if (agent.status !== 'idle') {
       return { kind: 'error', text: `Wait for the current turn to finish before editing (status: ${agent.status}).` }
@@ -2322,7 +2366,7 @@ export function createTuiChat(
     const { listLocalFiles, localRoot } = await localFilesModule()
     const files = listLocalFiles(localRoot(cwd))
     if (files.length === 0) {
-      return { kind: 'error', text: 'No Markdown files under .dsh-pi yet; /local <name> creates one.' }
+      return { kind: 'error', text: 'No Markdown files in workspace data yet; /local <name> creates one.' }
     }
     openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), {
       anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
@@ -2351,7 +2395,7 @@ export function createTuiChat(
     })
     const facts = clipboardFacts(body)
     try {
-      copyToClipboard(body)
+      await copyToClipboard(body)
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not copy the transcript: ${errorChain(error)}` }
     }
@@ -2402,18 +2446,19 @@ export function createTuiChat(
     const codeLanguage = request.code === true && codeBlock !== undefined
       ? normalizeLanguage(codeBlock.language) || 'txt'
       : ''
-    const base = join(
-      cwd,
-      '.dsh-pi',
-      'exports',
-      `${sessionSlug}${request.code === true ? `-code-${codeLanguage}` : scope}-${stamp}`,
-    )
-    const expandedPath = request.path.startsWith('~/')
-      ? join(homedir(), request.path.slice(2))
-      : request.path
-    let target = request.path === ''
-      ? `${base}${extension}`
-      : resolve(cwd, expandedPath)
+    const label = request.code === true ? `-code-${codeLanguage.replace(/[^a-zA-Z0-9._-]/gu, '_')}` : scope
+    const base = join('exports', `${sessionSlug}${label}-${stamp}`)
+    let target: string
+    try {
+      target = workspaceDataPath(cwd, request.path || `${base}${extension}`)
+      if (!request.path) {
+        for (let suffix = 1; existsSync(target); suffix += 1) {
+          target = workspaceDataPath(cwd, `${base}-${String(suffix)}${extension}`)
+        }
+      }
+    } catch (error) {
+      return { kind: 'error', text: errorChain(error) }
+    }
     const existed = existsSync(target)
     if (request.path !== '' && existed) {
       if (statSync(target, { throwIfNoEntry: false })?.isDirectory() === true) {
@@ -2436,9 +2481,6 @@ export function createTuiChat(
         return { kind: 'success' }
       }
     }
-    if (request.path === '') {
-      for (let suffix = 1; existsSync(target); suffix += 1) target = `${base}-${String(suffix)}${extension}`
-    }
     try {
       const meta = {
         sessionId: String(agent.session.id),
@@ -2454,8 +2496,12 @@ export function createTuiChat(
           : format === 'json'
             ? (await sessionJsonModule()).renderSessionJson(events, meta)
             : (await sessionMarkdownModule()).renderSessionMarkdown(events, meta)
-      mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, body, 'utf8')
+      workspaceDataPath(cwd, target)
+      if (existed && request.force) writeAtomic(target, body)
+      else {
+        mkdirSync(dirname(target), { recursive: true, mode: 0o700 })
+        writeFileSync(target, body, { flag: 'wx', mode: 0o600 })
+      }
       const verb = request.path !== '' && existed && request.force === true ? messages().notices.saveVerbOverwrote : messages().notices.saveVerbSaved
       if (request.code === true && codeBlock !== undefined) {
         const language = normalizeLanguage(codeBlock.language) || 'txt'
@@ -2651,10 +2697,30 @@ export function createTuiChat(
     }
   }
 
-  /** `/btw`: one side question on the current route, outside the transcript. */
+  /** Side questions stay outside model history and live only in this mounted chat. */
+  const sideAnswers: { question: string; model: string; rows: PanelRow[] }[] = []
+  const showSideAnswer = (answer: typeof sideAnswers[number]): void => {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answer.model}`, answer.rows, {
+      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
+    })
+  }
   const runBtw = async (rawInput: string): Promise<CommandResult> => {
     const question = rawInput.trim()
-    if (question === '') return { kind: 'error', text: 'Usage: /btw <question>' }
+    if (question === '') {
+      if (!sideAnswers.length) return { kind: 'success', text: messages().notices.btwEmpty }
+      const answers = sideAnswers.slice()
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answers.length}`,
+        answers.map(entry => ({ text: entry.question })),
+        { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1 }, {
+          actionLabel: messages().notices.providerOpenAction,
+          activate: controller => {
+            const answer = answers[controller.index]
+            controller.close()
+            if (answer) showSideAnswer(answer)
+          },
+        })
+      return { kind: 'success' }
+    }
     const selection = currentSelection()
     if (selection === undefined) return { kind: 'error', text: 'No model route is selected for this session.' }
     const model = displayText(selection.model)
@@ -2681,9 +2747,10 @@ export function createTuiChat(
           },
         )
       }
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${model}`, rows, {
-        anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
-      })
+      const entry = { question: displayInlineText(question), model, rows }
+      sideAnswers.unshift(entry)
+      if (sideAnswers.length > 30) sideAnswers.pop()
+      showSideAnswer(entry)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Side question failed: ${errorChain(error)}` }
@@ -2691,14 +2758,25 @@ export function createTuiChat(
   }
 
   /** `/retry`: queue the prompt that started the last failed turn. */
-  const runRetry = (): CommandResult => {
-    if (agent.status !== 'idle') {
-      return { kind: 'error', text: `Wait for the current turn to finish before retrying (status: ${agent.status}).` }
+  const runRetry = (rawInput: string): CommandResult => {
+    if (rawInput.trim()) return { kind: 'error', text: 'Usage: /retry' }
+    const t = messages().retryTurn
+    if (agent.status !== 'idle' || compacting || reloadInFlight || agent.inbox.nextTurn.length) {
+      return { kind: 'error', text: t.busy }
     }
     const lookup = retryablePrompt(agent.session.snapshotEvents())
     if (lookup.kind === 'refused') return { kind: 'error', text: lookup.reason }
-    dispatchMessage([...lookup.content])
-    appendNotice(`Re-queued the prompt from turn ${String(lookup.turn)}.`)
+    const resend = (): void => {
+      if (disposed) return
+      if (agent.status !== 'idle' || compacting || reloadInFlight || agent.inbox.nextTurn.length || retryTurn !== lookup.turn) {
+        appendNotice(t.changed, 'warning')
+        return
+      }
+      dispatchMessage([...lookup.content], lookup.attachedContext)
+      appendNotice(t.queued(lookup.turn))
+    }
+    if (lookup.hadToolCalls) openConfirm(`/retry · #${lookup.turn}`, t.confirm, resend, requestRender, '/retry')
+    else resend()
     return { kind: 'success' }
   }
 
@@ -2898,11 +2976,11 @@ export function createTuiChat(
     const { customToolsStatus, customToolsStatusText, reloadCustomTools, trustCustomTools, untrustCustomTools } = await customToolsModule()
     if (verb === 'list') {
       const catalog = ctx.get('tools', false) as unknown as {
-        schemas(scope?: unknown): readonly { readonly name?: string, readonly description?: string }[]
+        getAll(scope?: unknown): readonly { readonly name?: string, readonly description?: string }[]
       } | undefined
       if (catalog === undefined) return { kind: 'error', text: 'The tools service is not mounted in this profile.' }
       const custom = new Set(customToolsStatus(cwd).registered)
-      const rows = catalog.schemas(agent).flatMap((schema) => {
+      const rows = catalog.getAll(agent).flatMap((schema) => {
         if (typeof schema.name !== 'string' || schema.name === '') return []
         const description = typeof schema.description === 'string' ? schema.description.split('\n')[0]!.trim() : ''
         const isCustom = custom.has(schema.name)
@@ -3422,43 +3500,35 @@ export function createTuiChat(
     return { kind: 'success', text: report.join('\n') }
   }
 
-  /** `/commit`: stage everything and commit after confirmation. */
+  /** The subject, confirmation and final commit must all see the same scoped diff. */
   const runCommit = async (rawInput: string): Promise<CommandResult> => {
-    const { commitChanges, draftCommitMessage, parseCommitRequest } = await commitModule()
     const parsed = parseCommitRequest(rawInput)
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
-    const runner = createGitRunner()
-    const status = await runner(['status', '--porcelain'], cwd).catch(() => undefined)
-    if (status === undefined || status.code !== 0) return { kind: 'error', text: messages().notices.commitNotRepo }
-    if (status.stdout.trim() === '') return { kind: 'success', text: messages().notices.commitNothing }
+    if (agent.status !== 'idle' || committing) return { kind: 'error', text: messages().retryTurn.busy }
+    const preview = await commits.preview(cwd)
     let message = parsed.request.message
     if (message === undefined) {
       const route = agent.model.current()
       if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
-      const stat = await runner(['diff', '--stat'], cwd)
-      const diff = await runner(['diff'], cwd)
       message = await draftCommitMessage(
         { stream: options => ctx.llm.stream(options) },
         { provider: route.provider, model: route.model, ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort } },
-        `${stat.stdout}\n${diff.stdout}`.slice(0, 8_000),
+        `${preview.stat}\n${preview.diff.slice(0, 8_000)}`.slice(0, 8_000),
       )
       if (message === '') return { kind: 'error', text: messages().notices.commitNoDraft }
     }
-    const stat = await runner(['diff', '--stat'], cwd)
-    const detail = stat.stdout.trim().split('\n').slice(-12).join('\n') || message
+    if (disposed) return { kind: 'success' }
+    appendNotice(preview.stat.trim())
     openConfirm(
-      messages().notices.commitConfirmTitle(message),
-      detail,
+      messages().notices.commitConfirmTitle(displayInlineText(message)),
+      displayInlineText(preview.stat.trim().split('\n').at(-1) ?? ''),
       () => {
-        void (async () => {
-          try {
-            const outcome = await commitChanges(runner, cwd, message)
-            appendNotice(messages().notices.commitDone(outcome.hash, outcome.subject))
-          } catch (error: unknown) {
-            appendNotice(messages().notices.commitFailed(errorChain(error)), 'error')
-          }
-          requestRender()
-        })()
+        if (committing || agent.status !== 'idle') return appendNotice(messages().retryTurn.busy, 'warning')
+        committing = true
+        void preview.commit(message).then(
+          outcome => { if (!disposed) appendNotice(messages().notices.commitDone(outcome.hash, outcome.subject)) },
+          error => { if (!disposed) appendNotice(messages().notices.commitFailed(errorChain(error)), 'error') },
+        ).finally(() => { committing = false; automation.wake() })
       },
       () => { appendNotice(messages().notices.commitCancelled) },
       'commit',
@@ -3860,7 +3930,8 @@ export function createTuiChat(
       const credentials = ctx.get('credentials', false)
       const reference = apiKey === undefined || !profile.apiKeyEnv ? undefined : credentialRef(profile.apiKeyEnv)
       if (apiKey !== undefined && (reference === undefined || credentials === undefined)) return messages().notices.providerCredentialUnavailable
-      const { providerSettingsValue } = await providerAddModule()
+      const { providerSettingsValue, validProviderUrl } = await providerAddModule()
+      if (!validProviderUrl(profile.baseURL)) return messages().notices.providerAddFailed('Use a base URL without credentials, query or fragment.')
       const value = providerSettingsValue(profile)
       const path = ['providers', profile.name]
       const existing = readProviderProfiles(ctx).get(profile.name)
@@ -4408,6 +4479,23 @@ export function createTuiChat(
   // registry invalidation.
   let skillCommands: SlashCommand[] = []
   let skillCommandScan = 0
+  const commandStatus = (): Record<string, string> => {
+    const t = messages().composer.status
+    const route = currentSelection()
+    const state: Record<string, string> = {
+      ...automation.status(),
+      pause: pause.paused ? messages().controls.pauseBadge : 'off',
+      queue: t.queue(agent.inbox.nextTurn.length),
+      jobs: t.jobs(ctx.jobs.list(agent.session.id).filter(job => job.status === 'running').length),
+      tools: t.tools(ctx.tools.getAll(agent).length),
+      todo: t.todo(menuTodos.filter(item => item.status === 'completed').length, menuTodos.length),
+    }
+    if (contextPercent !== undefined) state.context = state.compact = t.context(contextPercent)
+    if (route) state.model = state.switch = displayInlineText(targetLabel(route))
+    if (reloadInFlight) state['reload-plugins'] = t.reloadBusy
+    else if (retryTurn !== undefined && agent.status === 'idle' && !compacting) state.retry = t.retry(retryTurn)
+    return state
+  }
   const refreshCommandAutocomplete = (): void => {
     const listed = ctx.commands.list(agent)
     const helpCommands = [
@@ -4534,13 +4622,13 @@ export function createTuiChat(
                   .filter(entry => entry.flag.startsWith(pathPrefix))
                   .map(entry => ({ value: `${scope}${entry.value}`, label: entry.flag, description: entry.description }))
                 if (pathPrefix.startsWith('-')) return flags.length === 0 ? null : flags
-                const items = pathArgumentCompletions(pathPrefix, cwd)
+                const items = pathArgumentCompletions(pathPrefix, workspaceDataDir(cwd))
                 const combined = [...flags, ...items.map(item => ({ ...item, value: `${scope}${item.value}` }))]
                 return combined.length === 0 ? null : combined
               },
             }
           }
-          if (command.name === 'model') {
+          if (command.name === 'model' || command.name === 'switch') {
             // The catalog is async; the editor awaits this provider per keystroke.
             return {
               ...completion,
@@ -4579,6 +4667,7 @@ export function createTuiChat(
       fileSearch,
       sessionReferences,
       agent,
+      commandStatus,
     ))
   }
   const refreshVisibleSlashAutocomplete = (): void => {
@@ -4591,41 +4680,78 @@ export function createTuiChat(
       editor.handleInput('\t')
     }
   }
-  const disposeCommandChanges = ctx.on('commands/change', refreshCommandAutocomplete)
+  const disposeCommandChanges = ctx.on('commands/change', () => {
+    if (reloadInFlight !== 'plugins') refreshCommandAutocomplete()
+  })
   refreshCommandAutocomplete()
 
-  const refreshSkillCommands = (service: SkillRegistry): void => {
+  const refreshSkillCommands = async (service: SkillRegistry): Promise<boolean> => {
     const scan = ++skillCommandScan
-    service.snapshot({ cwd, signal: skillAbort.signal, scope: agent }).then(
-      (snapshot) => {
-        // A partial discovery still names usable skills; refusing the whole
-        // catalog made `/skill:<name>` vanish whenever one root was unreadable.
-        if (disposed || scan !== skillCommandScan) return
-        const invocable = snapshot.skills.filter(skill => skill.invocation.userInvocable)
-        // The argument-hint slot shows in the menu but is never inserted on
-        // selection, so it carries the skill's scope instead of an
-        // instructions placeholder. `SkillSource` is open-ended; every
-        // non-project source (user, custom, bundled, runtime, …) collapses
-        // to `(user)`.
-        skillCommands = invocable.map(skill => ({
-          name: `skill:${skill.name}`,
-          description: skill.description,
-          argumentHint: skill.source.startsWith('project-') ? '(project)' : '(user)',
-        }))
-        refreshCommandAutocomplete()
-        refreshVisibleSlashAutocomplete()
-        requestRender()
-      },
-      () => {
-        // Discovery failed or was aborted on dispose; keep the base slash
-        // commands so autocomplete still works without skill entries.
-      },
-    )
+    const snapshot = await service.snapshot({ cwd, signal: skillAbort.signal, scope: agent })
+    if (disposed || scan !== skillCommandScan) return false
+    skillCommands = snapshot.skills.filter(skill => skill.invocation.userInvocable).map(skill => ({
+      name: `skill:${skill.name}`,
+      description: skill.description,
+      argumentHint: skill.source.startsWith('project-') ? '(project)' : '(user)',
+    }))
+    if (reloadInFlight !== 'plugins') {
+      refreshCommandAutocomplete()
+      refreshVisibleSlashAutocomplete()
+      requestRender()
+    }
+    return snapshot.complete
   }
-  const disposeSkillChanges = skills === undefined
-    ? () => {}
-    : ctx.on('skills/change', () => { refreshSkillCommands(skills) })
-  if (skills !== undefined) refreshSkillCommands(skills)
+  const updateSkills = (): void => {
+    if (!skills || reloadInFlight === 'plugins') return
+    void refreshSkillCommands(skills).catch(error => {
+      if (!disposed) ctx.logger.warn(`Skill discovery failed: ${errorChain(error)}`)
+    })
+  }
+  const disposeSkillChanges = ctx.on('skills/change', updateSkills)
+  updateSkills()
+
+  const restart = async (raw: string): Promise<CommandResult> => {
+    if (raw.trim()) return { kind: 'error', text: 'Usage: /restart' }
+    const t = messages().controls
+    const handoff = handoffFileFromEnv()
+    if (!handoff && !runtime.handoffResume) return { kind: 'error', text: `${t.restartUnsupported} ${agent.session.id}` }
+    const busy = (): boolean => !!compacting || committing || !!reloadInFlight || commandControllers.size > 1
+      || ctx.agents.list().some(item => item.status !== 'idle' || item.inbox.nextStep.length || item.inbox.nextTurn.length
+        || ctx.jobs.list(item.session.id).some(job => job.status === 'running'))
+      || !!background?.list().some(job => job.status === 'running')
+    if (restarting || busy()) return { kind: 'error', text: t.restartBusy }
+    if (pause.paused || automation.pending || interview.active) return { kind: 'error', text: t.restartPending }
+    restarting = true
+    editor.disableSubmit = true
+    appendNotice(t.restartSave)
+    try {
+      if (!await ctx.sessions.flush(agent.session)) return { kind: 'error', text: t.restartVolatile }
+      await checkpointSessionCache(ctx, agent.session, ctx.logger)
+      await runtime.terminal.drainInput(100, 20)
+      if (disposed || busy()) return { kind: 'error', text: t.restartBusy }
+      if (handoff) {
+        writeResumeHandoff(handoff, { id: agent.session.id, cwd })
+        await shutdown(false)
+        runtime.exit(0)
+      } else if (runtime.handoffResume) {
+        ui.stop()
+        screen.leave()
+        try {
+          await runtime.handoffResume(agent.session.id, cwd)
+        } catch (error) {
+          screen.enter()
+          ui.start()
+          ui.requestRender(true)
+          ui.setFocus(editor)
+          throw error
+        }
+      }
+      return { kind: 'success' }
+    } finally {
+      restarting = false
+      if (!disposed) editor.disableSubmit = false
+    }
+  }
 
   // The agent scope is minted by agent-loop and intentionally inherits only
   // that core plugin's dependencies. A child command producer declares its own
@@ -4635,6 +4761,15 @@ export function createTuiChat(
       ownedCommands.add(definition.name)
       commandCtx.commands.register(definition)
     }
+    register({ name: 'restart', description: 'Restart the launcher and resume this session in its workspace',
+      handler: ({ rawInput }) => restart(rawInput) })
+    register({ name: 'pause', description: 'Pause or resume all agents at model and tool boundaries',
+      input: { hint: '[on|off|resume|status]' }, handler: ({ rawInput }) => pause.command(rawInput) })
+    for (const [name, description, hint] of [
+      ['schedule', 'Schedule a prompt in this chat or manage pending prompts', '[in <duration>|at <time>|reset] <prompt>|list|cancel <id|all>'],
+      ['loop', 'Continue successful turns until done, stopped or the round limit is reached', '[off|status|[count] [prompt]]'],
+      ['autoresearch', 'Iterate on a measurable research goal and compare experiment results', '[off|clear|status|[count] <goal>]'],
+    ] as const) register({ name, description, input: { hint }, handler: ({ rawInput }) => automation.command(name, rawInput) })
     register({
       name: 'record',
       description: 'Start, stop or query recording this screen to a cast file',
@@ -4669,6 +4804,11 @@ export function createTuiChat(
       input: { hint: '[command]' },
       handler: ({ rawInput }) => { showHelp(rawInput); return { kind: 'success' } },
     })
+    for (const [name, description, hint] of [
+      ['modelpreset', 'Save and load model, effort and sampling presets', '[list|save <name>|load <name>|delete <name>|<name>]'],
+      ['sampling', 'Show or change sampling for this chat', '[temperature <0..2>|maxTokens <n>|stop <text>|clear [key]]'],
+      ['prewalk', 'Hand the next turn to another model and restore the original route', '[[provider/]model|restart|cancel]'],
+    ] as const) register({ name, description, input: { hint }, handler: ({ rawInput }) => modelController.runModelOption(name, rawInput) })
     register({
       name: 'model',
       description: 'Show or switch this session\'s model',
@@ -4745,7 +4885,7 @@ export function createTuiChat(
     })
     register({
       name: 'local',
-      description: 'Edit a Markdown file under .dsh-pi in $VISUAL/$EDITOR',
+      description: 'Edit a workspace data file in $VISUAL/$EDITOR',
       input: { hint: '[name]' },
       handler: ({ rawInput }) => runLocal(rawInput),
     })
@@ -4762,7 +4902,7 @@ export function createTuiChat(
     })
     register({
       name: 'save',
-      description: 'Save this session, one turn, or the current view as Markdown, JSONL or JSON',
+      description: 'Save this session, one turn, or the current view to workspace data as Markdown, JSONL or JSON',
       input: { hint: '[--turn <n> | --view] [--json | --json-doc] [--force] [path]' },
       handler: ({ rawInput }) => runSave(rawInput),
     })
@@ -4780,9 +4920,33 @@ export function createTuiChat(
     })
     register({
       name: 'export',
-      description: 'Save this session as Markdown (alias of /save)',
+      description: 'Export a self-contained HTML transcript to workspace data without overwriting files',
       input: { hint: '[path]' },
-      handler: ({ rawInput }) => runSave(rawInput),
+      handler: async ({ rawInput }) => (await contextActions()).runExport(agent.session, rawInput, { cwd, title: sessionTitle ?? '', exportedAt: now() }),
+    })
+    register({
+      name: 'shake',
+      description: 'Trim old large tool results and pasted context without deleting history',
+      handler: async ({ rawInput }) => {
+        const { runShake } = await contextActions()
+        if (disposed || agent.status !== 'idle' || compacting) return { kind: 'error', text: messages().retryTurn.busy }
+        return runShake(ctx, agent.session, rawInput)
+      },
+    })
+    register({
+      name: 'guided-goal',
+      description: 'Interview about scope and success criteria, then confirm a goal',
+      input: { hint: '[objective|start|cancel|status]' },
+      handler: ({ rawInput }) => {
+        if (rawInput.trim() !== 'cancel') {
+          if (agent.status !== 'idle' || compacting || pause.paused) return { kind: 'error', text: messages().retryTurn.busy }
+          const goal = foldGoal(agent.session.snapshotEvents()).goal
+          if (goal && goal.phase !== 'complete') return { kind: 'error', text: 'Use /goal clear or finish the current goal first.' }
+        }
+        const result = interview.run(rawInput)
+        requestRender()
+        return result
+      },
     })
     register({
       name: 'view',
@@ -4871,13 +5035,13 @@ export function createTuiChat(
     })
     register({
       name: 'retry',
-      description: 'Re-queue the prompt of the last failed turn',
-      handler: () => runRetry(),
+      description: 'Retry the last failed or interrupted turn with its prompt and attachments',
+      handler: ({ rawInput }) => runRetry(rawInput),
     })
     register({
       name: 'btw',
-      description: 'Ask a side question with the current model, outside the transcript',
-      input: { hint: '<question>' },
+      description: 'Ask a side question or browse recent side answers for this chat',
+      input: { hint: '[question]' },
       handler: ({ rawInput }) => runBtw(rawInput),
     })
     register({
@@ -4986,7 +5150,7 @@ export function createTuiChat(
     })
     register({
       name: 'commit',
-      description: 'Stage all changes and create one commit after confirmation',
+      description: 'Confirm a commit of only verified edits by this chat and its subagents',
       input: { hint: '[message]' },
       handler: ({ rawInput }) => runCommit(rawInput),
     })
@@ -5100,6 +5264,11 @@ export function createTuiChat(
       },
     })
     register({
+      name: 'reload-plugins',
+      description: 'Reload skills, commands, agent presets and MCP. Restart for extension hooks and tools.',
+      handler: ({ rawInput, signal }) => runPluginReload(rawInput, signal),
+    })
+    register({
       name: 'reload',
       description: 'EXPERIMENTAL (dev): re-read loader config files and apply the diff (idle only)',
       handler: () => { runReload(); return { kind: 'success' } },
@@ -5185,6 +5354,30 @@ export function createTuiChat(
         return { kind: 'success' }
       },
     })
+    // Reuse the same handlers and argument contracts, respecting host-owned names.
+    for (const [name, target] of Object.entries({
+      switch: 'model', fresh: 'new', branch: 'rewind', hub: 'agents', plugins: 'plugin', extensions: 'plugin',
+    })) {
+      if (ctx.commands.find(agent, name)) continue
+      const command = ctx.commands.find(agent, target)
+      if (command) register({ ...command, name })
+    }
+    if (!ctx.commands.find(agent, 'leave')) register({
+      name: 'leave', description: 'Stop sharing the local collaboration viewer', handler: () => runCollab('stop'),
+    })
+    for (const [name, description, hint] of [
+      ['advisor', 'Show or toggle second-model review', '[on|off|status]'],
+      ['memory', 'Inspect and manage curated memory', '[status|list|search|add|edit|remove|clear|export|import]'],
+      ['review', 'Queue a review of the current changes', '[instructions]'],
+      ['handoff', 'Queue a continuation brief for this conversation', '[instructions]'],
+    ] as const) {
+      if (ctx.commands.find(agent, name)) continue
+      register({ name, description, input: { hint }, handler: invocation => {
+        const pi = ctx.commands.find(agent, 'pi')
+        if (!pi) return { kind: 'error', text: messages().plugins.noHost }
+        return pi.handler({ ...invocation, rawInput: ` ${name}${invocation.rawInput}` })
+      } })
+    }
     const exitHandler = (): CommandResult => {
       requestExit()
       return { kind: 'success' }
@@ -5233,7 +5426,11 @@ export function createTuiChat(
           appendNotice(`Command failed: ${errorChain(error)}`, 'error')
         }
       },
-    ).finally(() => { commandControllers.delete(controller) })
+    ).finally(() => {
+      commandControllers.delete(controller)
+      automation.wake()
+      requestRender()
+    })
   }
 
   /** Emit the configured completion notification without drawing anything. */
@@ -5328,7 +5525,8 @@ export function createTuiChat(
 
   /** Load a manually invoked skill and deliver its rendered body as a user turn, reporting lookup outcomes as notices. */
   const invokeSkill = (name: string, instructions: string): void => {
-    if (skills === undefined) {
+    const registry = skills
+    if (registry === undefined) {
       appendNotice(messages().notices.skillsUnavailable, 'warning')
       return
     }
@@ -5337,7 +5535,7 @@ export function createTuiChat(
       if (disposed) return
       appendNotice(`Skill "${name}" failed to load: ${errorChain(error)}`, 'error')
     }
-    skills.list(lookup).then(
+    registry.list(lookup).then(
       (summaries) => {
         if (disposed) return
         const summary = summaries.find(skill => skill.name === name)
@@ -5352,7 +5550,7 @@ export function createTuiChat(
           appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
           return
         }
-        skills.get(name, lookup).then(
+        registry.get(name, lookup).then(
           (skill) => {
             if (disposed) return
             if (skill === undefined) {
@@ -5437,12 +5635,45 @@ export function createTuiChat(
     )
   }
 
+  const runPluginReload = async (rawInput: string, signal: AbortSignal): Promise<CommandResult> => {
+    if (rawInput.trim()) return { kind: 'error', text: 'Usage: /reload-plugins' }
+    const t = messages().plugins
+    if (reloadInFlight) return { kind: 'error', text: messages().notices.reloadRunning }
+    if (compacting || agent.status !== 'idle') return { kind: 'error', text: t.busy }
+    reloadInFlight = 'plugins'
+    skillCommandScan++
+    appendNotice(messages().composer.status.reloadBusy)
+    try {
+      const result = await reloadPlugins(ctx, cwd, signal)
+      if (disposed) return result
+      const registry = ctx.get('skills', false)
+      skills = registry
+      if (!registry) {
+        skillCommands = []
+        return { kind: 'error', text: `${result.text}\n${messages().notices.skillsUnavailable}` }
+      }
+      const complete = await refreshSkillCommands(registry)
+      return {
+        kind: complete ? result.kind : 'error',
+        text: `${result.text}\n${t.skills(skillCommands.length)}${complete ? '' : ` ${t.incomplete}`}`,
+      }
+    } catch (error) {
+      return { kind: 'error', text: t.failed(errorChain(error)) }
+    } finally {
+      reloadInFlight = undefined
+      if (!disposed) {
+        refreshCommandAutocomplete()
+        refreshVisibleSlashAutocomplete()
+        requestRender()
+      }
+    }
+  }
+
   // EXPERIMENTAL, dev-only: manually re-read every file-backed loader config
   // tree and apply the diff to the running app — the same path the HMR
   // watcher's config-change branch drives, minus the watcher. Useful when the
   // watcher misses an edit (replace-by-rename saves) or HMR is not mounted.
   // Module-source hot reload stays watcher-owned; this refreshes configs only.
-  let reloadInFlight = false
   const runReload = (): void => {
     // Idle-only: a reload can dispose and re-mount entries mid-flight; doing
     // that under an active turn could tear tools or the adapter out from
@@ -5473,7 +5704,7 @@ export function createTuiChat(
     for (const entry of loader.entries()) {
       if (entry.subtree?.refresh !== undefined) refreshes.push(entry.subtree.refresh())
     }
-    reloadInFlight = true
+    reloadInFlight = 'config'
     appendNotice(`Reloading ${refreshes.length} config tree(s)… (experimental)`)
     // refresh() never rejects (it warns and keeps the running tree), so the
     // join can only fulfill; the catch arm guards a future contract change.
@@ -5482,10 +5713,18 @@ export function createTuiChat(
     }).catch((error: unknown) => {
       appendNotice(`Config reload failed: ${errorChain(error)}`, 'error')
     }).finally(() => {
-      reloadInFlight = false
+      reloadInFlight = undefined
+      automation.wake()
     })
   }
 
+  // A due prompt yields to a draft. Wake after input handling, not while the
+  // stock editor clears the buffer just before it calls onSubmit.
+  const changed = editor.onChange
+  editor.onChange = text => {
+    changed?.(text)
+    if (!text && automation.pending) queueMicrotask(() => automation.wake())
+  }
   editor.onSubmit = (value: string) => {
     const text = value.trim()
     if (text === '') return
@@ -5503,9 +5742,34 @@ export function createTuiChat(
       editor.restoreSubmissionAttachments()
       editor.setText(value)
     }
+    if (committing || restarting) {
+      restoreSubmittedInput()
+      appendNotice(messages().retryTurn.busy, 'warning')
+      return
+    }
+    if (reloadInFlight) {
+      restoreSubmittedInput()
+      appendNotice(messages().notices.reloadRunning, 'warning')
+      return
+    }
     if ((text.startsWith('/') || text.startsWith('!')) && editor.pasteStore.ids.length) {
       restoreSubmittedInput()
       appendNotice(messages().notices.attachmentCommand, 'warning')
+      return
+    }
+    if (interview.active && !text.startsWith('/')) {
+      if (editor.pasteStore.ids.length || !interview.accepting) {
+        restoreSubmittedInput()
+        appendNotice(messages().controls.guided, 'warning')
+        return
+      }
+      // Answers, including lines prefixed by !, are interview text, never shell input.
+      editor.setText('')
+      void interview.answer(text).then(result => {
+        if (!disposed && result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+      }, error => {
+        if (!disposed) appendNotice(errorChain(error), 'error')
+      }).finally(() => { requestRender(); automation.wake() })
       return
     }
     // `/skill:<name>` carries a colon, which the command registry's name
@@ -5625,7 +5889,9 @@ export function createTuiChat(
     }
 
     promptHistory = rememberPrompt(promptHistory, displayPrompt)
-    void appendPromptHistory(promptHistoryFile, displayPrompt)
+    try { historyStore.append(displayPrompt) } catch (error) {
+      appendNotice(`Could not save prompt history: ${errorChain(error)}`, 'warning')
+    }
     let parsed: ReturnType<typeof parseSessionReferenceText>
     try {
       parsed = parseSessionReferenceText(expansion.text)
@@ -5652,6 +5918,7 @@ export function createTuiChat(
         dispatchSubmission(built.content, built.context)
       }).finally(() => {
         editor.disableSubmit = false
+        automation.wake()
         requestRender()
       })
       return
@@ -5707,6 +5974,7 @@ export function createTuiChat(
     }).finally(() => {
       referenceControllers.delete(controller)
       editor.disableSubmit = false
+      automation.wake()
       requestRender()
     })
   }
@@ -5900,7 +6168,20 @@ export function createTuiChat(
     if (session !== agent.session) return
     if (event.type === 'tool/result') fileSearch.invalidate()
     recordEventUsage(tokens, event)
-    if (event.type === 'turn/start' && runningStatus !== undefined) runningStatus.turn = event.data.turn
+    automation.observe(event)
+    if (event.type === 'turn/start') {
+      if (runningStatus !== undefined) runningStatus.turn = event.data.turn
+      retryTurn = undefined
+      menuTodos = []
+    } else if (event.type === 'todo/write') {
+      menuTodos = latestTodos([event])
+    } else if (event.type === 'turn/end') {
+      const reason = event.data.reason.kind
+      if (reason === 'error' || reason === 'interrupted') {
+        const latest = retryablePrompt(agent.session.snapshotEvents())
+        retryTurn = latest.kind === 'ready' ? latest.turn : undefined
+      }
+    }
     // A past-turn view is a frozen snapshot; keep token/file bookkeeping above,
     // but do not append live events into it.
     if (viewRange !== undefined) return
@@ -5921,6 +6202,7 @@ export function createTuiChat(
       const fadeOutGlyph = runningPhaseGlyph(agent.session.snapshotEvents(), false, true, undefined, statusGlyphs())
       clearInterval(compacting.timer)
       compacting = undefined
+      automation.wake()
       if (event.data.error !== undefined) {
         appendNotice(`Compaction failed: ${event.data.error}`, 'warning')
       }
@@ -5938,6 +6220,7 @@ export function createTuiChat(
       return
     }
     renderEvent(event, { addHistory: false })
+    if (event.type === 'turn/end' && retryTurn === event.data.turn) appendNotice(messages().retryTurn.hint, 'warning')
     requestRender()
   })
   const settlePendingSteering = (id: MessageId): void => {
@@ -5950,6 +6233,7 @@ export function createTuiChat(
   })
   const disposeDiscarded = ctx.on('agent/inbox/discarded', ({ agent: subject, message }) => {
     if (subject !== agent) return
+    automation.discarded(message)
     removeSteering(message.id)
     settlePendingSteering(message.id)
   })
@@ -5960,6 +6244,7 @@ export function createTuiChat(
     // the queue without logging drains, cannot strand a stale count).
     if (status !== 'running') pendingSteering.clear()
     setStatus(status)
+    if (status === 'idle') automation.wake()
   })
   const disposeError = ctx.on('agent/error', ({ agent: subject, turn, error }) => {
     if (subject !== agent) return
@@ -5979,12 +6264,19 @@ export function createTuiChat(
     // terminal outcome, and no animation may survive agent detachment.
     clearStatus()
     appendNotice(`Agent "${agent.id}" was disposed.`, 'warning')
+    automation.dispose()
+    interview.cancel()
     disposed = true
   })
 
   const detachListeners = (): void => {
+    automation.dispose()
+    interview.cancel()
+    pause.dispose()
+    commits.dispose()
     skillAbort.abort()
     fileSearch.dispose()
+    historyStore.close()
     removeInputListener()
     if (terminal instanceof ScrollbackSafeTerminal) {
       terminal.onRemotePaste = undefined
@@ -6051,7 +6343,10 @@ export function createTuiChat(
       ctx.logger.warn(`ui-tui: git branch probe failed: ${errorChain(error)}`)
     })
   }
-  const restoredGoal = foldGoal(agent.session.snapshotEvents()).goal
+  const restoredEvents = agent.session.snapshotEvents()
+  const restoredGoal = foldGoal(restoredEvents).goal
+  const retry = retryablePrompt(restoredEvents)
+  if (retry.kind === 'ready') retryTurn = retry.turn
   /* v8 ignore next -- goal replay coverage lives with the goal seam; the TUI only formats its startup notice. */
   if (restoredGoal !== undefined && restoredGoal.phase !== 'complete') {
     appendNotice(
@@ -6140,10 +6435,6 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
   let pendingInitialSkill = config.initialSkill
   let pendingInitialPrompt = runtime.initialPrompt
 
-  const stopWaiting = (): void => {
-    disposeCreated()
-    disposeFailure()
-  }
   /**
    * Put one live agent on screen. The caller owns `handle`, if any: the
    * configured boot agent belongs to the loop, a `/new` agent to this mount.
@@ -6308,27 +6599,12 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
       switching = false
     }
   }
-  const start = (agent: Agent): void => {
-    if (settled || !matchesTuiIdentity(agent)) return
+  const fail = (error: unknown): void => {
+    if (settled) return
     settled = true
-    stopWaiting()
-    present(agent)
-  }
-  const fail = (failedSessionId: SessionId, error: unknown): void => {
-    if (settled || !isTarget(failedSessionId)) return
-    settled = true
-    stopWaiting()
     runtime.terminal.write(displayText(`ui-tui: session "${sessionId}" failed to start: ${errorChain(error)}\n`))
     runtime.exit(1)
   }
-
-  const disposeCreated = ctx.on('agent/created', ({ agent }) => {
-    start(agent)
-    return undefined
-  })
-  const disposeFailure = ctx.on('agent-loop/config-start-failed', ({ sessionId: failedSessionId, error }) => {
-    fail(failedSessionId, error)
-  })
   ctx.effect(() => () => {
     const controller = mounted
     const handle = mountedHandle
@@ -6340,8 +6616,23 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
     void handle?.dispose()
   }, 'ui-tui')
 
-  const existing = ctx.agents.get(sessionId)
-  if (existing !== undefined) start(existing)
+  const boot = async (): Promise<void> => {
+    const resume = process.env.DSH_RESUME_SESSION || undefined
+    const existing = resume === undefined
+      ? ctx.agents.list().find(agent => matchesTuiIdentity(agent))
+      : ctx.agents.get(SessionId(resume)) ?? ctx.agents.list().find(agent => matchesTuiIdentity(agent))
+    if (existing !== undefined) {
+      if (settled) return
+      settled = true
+      present(existing)
+      return
+    }
+    const handle = await bootAgent(ctx, label, resume)
+    if (settled) { await handle.dispose(); return }
+    settled = true
+    present(handle.agent, handle)
+  }
+  void boot().catch(fail)
 }
 
 /** Upper bound one chat resource gets to close before a swap moves on. */
@@ -6367,7 +6658,7 @@ export function disposeRootAndExit(
     exit(code)
   }
   const timeout = setTimeout(exitOnce, ROOT_DISPOSE_TIMEOUT_MS)
-  void ctx.root.fiber.dispose().then(
+  void ctx[Context.root].fiber.dispose().then(
     () => { clearTimeout(timeout); exitOnce() },
     () => { clearTimeout(timeout); exitOnce() },
   )

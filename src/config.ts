@@ -8,10 +8,10 @@
 import z from '@deepseek-ai/schemastery'
 
 /** Where dsh-pi stores the default rule files. */
-export const DEFAULT_PROJECT_RULES = '.dsh-pi/rules.md'
+export const DEFAULT_PROJECT_RULES = 'rules.md'
 export const DEFAULT_USER_RULES = '~/.dsh-pi/rules.md'
 /** Where dsh-pi stores the default memory files. */
-export const DEFAULT_PROJECT_MEMORY = '.dsh-pi/memory.jsonl'
+export const DEFAULT_PROJECT_MEMORY = 'memory.jsonl'
 export const DEFAULT_USER_MEMORY = '~/.dsh-pi/memory.jsonl'
 /** Where dsh-pi looks for prompt-command Markdown files. */
 export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
@@ -77,11 +77,11 @@ export interface Config {
   magicKeywordsWorkflowz?: boolean
   /** Recognize `jevify` when batch-classification tooling is available. */
   magicKeywordsJevify?: boolean
-  /** Project rules file, relative to the session directory. */
+  /** Rules file in this workspace's private data directory. */
   projectRulesPath?: string
   /** User rules file; a leading `~` expands to the home directory. */
   userRulesPath?: string
-  /** Project memory file, relative to the session directory. */
+  /** Memory file in this workspace's private data directory. */
   projectMemoryPath?: string
   /** User memory file; a leading `~` expands to the home directory. */
   userMemoryPath?: string

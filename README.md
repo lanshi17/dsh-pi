@@ -6,20 +6,22 @@ A terminal and plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deep
 
 The default terminal (`dsh-pi`) runs directly inside DSH. DSH owns the agent, models, credentials, permissions, tools and sessions; it also runs non-interactive commands natively. dsh-pi adds the terminal front door, plus durable rules, curated memory, bundled skills, magic keywords, prompt commands and the `/pi` control surface. The deprecated `dsh-pi omp` command keeps the upstream OMP frontend available during migration.
 
-Configure models, credentials, permissions and tools in DSH, not in OMP. Use `$DSH_HOME/cordis.patch.yml` for settings shared by DSH profiles, or `$DSH_HOME/profiles/dsh-pi/cordis.patch.yml` for the interactive profile.
+Run `dsh-pi data` to locate this installation’s private `data/` directory. The launcher sets its own `HOME`, `DSH_HOME`, cache and temporary paths. Sessions, providers, models, presets and credentials live in `data/dsh/dsh-pi.sqlite`. The DSH profile holds a live projection of model settings. Credentials use AES-256-GCM and HMAC-SHA-256. Protect `data/dsh/credentials.key` along with the database. Anyone holding both can recover the keys. Conversation text and attachments remain readable.
+
+To copy trusted legacy data, stop the old app and run `dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"`. The last two arguments are optional. This imports the shared host’s sessions and credentials and leaves the originals in place. See [configuration](docs/CONFIGURATION.md) for paths and scope.
 
 ## Install
 
-Requirements: Node `^22.19 || >=24` for dsh-pi (DSH may require a newer Node), and DSH stable or RC releases on the `0.2.x` line from `0.2.2-rc.5` onward. The interactive profile requires `pnpm` for installation. Only the deprecated `dsh-pi omp` command requires [OMP](https://omp.sh) on `PATH` (or via `DSH_PI_OMP`).
+Requirements: Node `^22.19 || >=24` for dsh-pi (DSH may require a newer Node), and DSH stable or RC releases on the `0.3.x` line from `0.3.0-rc.2` onward. The interactive profile requires `pnpm` for installation. Only the deprecated `dsh-pi omp` command requires [OMP](https://omp.sh) on `PATH` (or via `DSH_PI_OMP`).
 
 ```sh
 npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
-The first interactive launch creates `$DSH_HOME/profiles/dsh-pi` (`~/.dsh/profiles/dsh-pi` by default) from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` does this explicitly; `dsh-pi doctor` checks the DSH runtime and profile.
+The first interactive launch creates `data/dsh/profiles/dsh-pi` from `@deepseek-ai/dsh-base` and this bundle. `dsh-pi setup` creates it explicitly. `dsh-pi doctor` checks the DSH runtime and profile.
 
-Already installed? Upgrade the launcher and confirm the version:
+**Before upgrading or uninstalling, stop all processes and back up the entire directory shown by `dsh-pi data`.** npm can replace the package directory. Restore `data/` after upgrading and before running setup. A lost `credentials.key` cannot be recovered from the database.
 
 ```sh
 npm install -g @deepseek-harness-pi/dsh-pi@latest
@@ -31,7 +33,7 @@ Interactive startup checks `@deepseek-ai/dsh@latest` at most once every six hour
 
 ### Credentials
 
-If the selected DeepSeek API route has no key, the terminal shows setup instructions before you send a prompt. For the default route, set `DEEPSEEK_API_KEY` in the launch environment, or run `dsh web` and save the key on the **Models** page. If the route uses a different credential reference, use the variable named in the terminal. Restart `dsh-pi` after setup. Never paste credentials into the chat.
+Open `/provider add`, select a provider and press `Ctrl+K` to enter a masked key. The default route also accepts `DEEPSEEK_API_KEY` in the launch environment. Keep credentials out of chat, command arguments and endpoint URLs.
 
 The optional TypeSafe judge reads `TYPESAFE_API_KEY` (or the variable named by `typesafeApiKeyEnv`) from the launch environment. With a key present it answers approvals and choice questions it is confident about; without one it stays out of the way. See [TypeSafe judge](docs/FEATURES.md#typesafe-judge).
 

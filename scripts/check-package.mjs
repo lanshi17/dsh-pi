@@ -15,6 +15,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
   'lib/types/index.js',
+  'lib/types/database.js',
+  'lib/types/sqlite-sessions.js',
+  'lib/types/sqlite-credentials.js',
+  'lib/types/sqlite-catalog.js',
+  'bin/local-data.mjs',
+  'bin/import-data.mjs',
+  'bin/headless.patch.yml',
   'lib/types/omp-bridge.js',
   'lib/types/terminal/index.js',
   'lib/types/session-workspace.js',
@@ -54,6 +61,7 @@ const FORBIDDEN = [
   'src/',
   'test/',
   'node_modules/',
+  'data/',
   '.git/',
   '.github/',
   '.omp/',

@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  DEFAULT_PASTE_THRESHOLDS,
+  readClipboardText,
   PasteAttachmentStore,
   clipboardIsLocal,
   decodeAttachmentUri,
@@ -30,16 +30,14 @@ test('paste collapse thresholds: inline inside, collapsed past either bound', ()
   assert.equal(shouldCollapsePaste('x'.repeat(1001)), true)
   const ten = Array.from({ length: 10 }, () => 'x').join('\n')
   const eleven = Array.from({ length: 11 }, () => 'x').join('\n')
-  assert.equal(shouldCollapsePaste(ten, { chars: 1000, lines: 10 }), false)
-  assert.equal(shouldCollapsePaste(eleven, { chars: 1000, lines: 10 }), true)
-  assert.equal(shouldCollapsePaste('one\ntwo'), true)
-  assert.equal(shouldCollapsePaste('one\rtwo'), true)
+  assert.equal(shouldCollapsePaste(ten), false)
+  assert.equal(shouldCollapsePaste(eleven), true)
+  assert.equal(shouldCollapsePaste('one\ntwo'), false)
+  assert.equal(shouldCollapsePaste('one\rtwo'), false)
   assert.equal(shouldCollapsePaste('one\r\ntwo', { chars: 1000, lines: 2 }), false)
   // Custom thresholds apply.
   assert.equal(shouldCollapsePaste('one\ntwo', { chars: 1000, lines: 1 }), true)
   assert.equal(shouldCollapsePaste('x'.repeat(2000), { chars: 2000, lines: 10 }), false)
-  assert.equal(DEFAULT_PASTE_THRESHOLDS.chars, 1000)
-  assert.equal(DEFAULT_PASTE_THRESHOLDS.lines, 1)
   assert.equal(pasteLinesMeta('a\r\nb\rc'), '3 lines')
 })
 
@@ -156,6 +154,16 @@ test('client attachment URIs preserve file and code payloads safely', () => {
   )
   assert.equal(decodeAttachmentUri(`data:application/x-dsh-code;name=../secret.ts;base64,${Buffer.from(source).toString('base64')}`), undefined)
   assert.equal(decodeAttachmentUri('data:image/png;base64,not-base64'), undefined)
+})
+
+test('text clipboard keeps whitespace, falls back on X11 and never reads a remote desktop', async () => {
+  const text = '  你好\n\tcode\n'
+  const read = async (command: string) => ['pbpaste', 'powershell.exe', 'xsel', 'termux-clipboard-get'].includes(command) ? Buffer.from(text) : undefined
+  assert.equal(await readClipboardText({ DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' }, 'linux', read), text)
+  assert.equal(await readClipboardText({}, 'darwin', read), text)
+  assert.equal(await readClipboardText({}, 'win32', read), text)
+  assert.equal(await readClipboardText({ TERMUX_VERSION: '1' }, 'linux', read), text)
+  assert.equal(await readClipboardText({ SSH_CLIENT: 'remote', DISPLAY: ':0' }, 'linux', async () => assert.fail('server clipboard')), undefined)
 })
 
 test('clipboard locality refuses SSH sessions', () => {

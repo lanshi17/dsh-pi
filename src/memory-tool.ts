@@ -10,6 +10,7 @@
 
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
+import { cwdFromExec } from './data-paths.js'
 import {
   addMemory,
   clearMemory,
@@ -160,18 +161,6 @@ export function registerMemoryTool(
     logger.warn?.(`dsh-pi: pi_memory tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
     return undefined
   }
-}
-
-function cwdFromExec(exec: unknown): string | undefined {
-  const execution = recordOf(exec)
-  if (execution === undefined) return undefined
-  const agent = recordOf(execution.agent)
-  if (agent === undefined) return undefined
-  const session = recordOf(agent.session)
-  if (session === undefined) return undefined
-  const header = recordOf(session.header)
-  if (header === undefined) return undefined
-  return typeof header.cwd === 'string' && header.cwd.trim() !== '' ? header.cwd : undefined
 }
 
 function recordOf(value: unknown): Record<string, unknown> | undefined {

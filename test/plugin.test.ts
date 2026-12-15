@@ -444,7 +444,7 @@ test('/pi keywords reports tool-gated availability', t => {
       register() {
         return () => {}
       },
-      schemas() {
+      getAll() {
         return [{ name: 'subagent' }, { name: 'workflow' }, { name: 'read' }]
       },
     },

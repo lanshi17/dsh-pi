@@ -5,7 +5,7 @@
  * @module dsh-pi/terminal/chat/session-markdown
  */
 
-import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { isReplacementSurfaceEvent, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { contentText } from '../components/content.ts'
 import { displayText } from '../components/text.ts'
 
@@ -57,6 +57,7 @@ export function renderSessionMarkdown(
     '',
   ]
   for (const event of events) {
+    if (isReplacementSurfaceEvent(event)) continue
     switch (event.type) {
       case 'turn/start':
         lines.push(`## Turn ${String(event.data.turn)}`, '')

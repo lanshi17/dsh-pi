@@ -29,7 +29,7 @@ provider adapters; those are host capabilities, and DSH already owns them.
 | Terminal shell, transcript, editor, footer, panels | Shipped (`src/terminal/`) | — |
 | Slash control surface (`/pi`, ~60 commands) | Shipped | Keep closing individual gaps |
 | Context panel, git panel, pins, local files, dump, dirs, open, btw, retry | Shipped (this ledger) | — |
-| Commit flow (`/commit`) | **Shipped (subset)**: stage-all + confirmed commit with a drafted subject; no push/changelog | — |
+| Commit flow (`/commit`) | **Shipped** with verified per-chat edits, optional subject drafting and confirmation | — |
 | Todo list (`/todo`) | **Shipped**: read-only panel over the host's `todo/write` snapshot | — |
 | Changelog (`/changelog`) | **Shipped**: package `CHANGELOG.md` reader with last/full views | — |
 | Hotkeys (`/hotkeys`) | **Shipped**: grouped shortcut panel from the i18n catalog | — |

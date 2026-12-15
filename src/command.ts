@@ -186,7 +186,7 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
       case 'status':
         return success(statusText(options, cwd))
       case 'config':
-        return success(configText(options))
+        return success(configText(options, cwd))
       case 'context':
         return success(contextText(options, invocation, cwd))
       case 'reload': {
@@ -216,7 +216,7 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return refused === undefined ? queueWorkflow('commit', rest, invocation.agent) : { kind: 'error', text: refused }
       }
       case 'handoff':
-        return queueWorkflow('handoff', rest, invocation.agent)
+        return queueWorkflow('handoff', rest, invocation.agent, cwd)
       case 'clear':
         return clearCommand(rest, options, cwd)
       case 'hub':
@@ -345,7 +345,7 @@ export function helpText(): string {
     'Workflows',
     '  /pi review [target]     prioritized code review of the working tree or target',
     '  /pi commit [--execute]  draft atomic commits; --execute applies the plan',
-    '  /pi handoff [note]      write .dsh-pi/handoff.md for the next agent',
+    '  /pi handoff [note]      write handoff.md in workspace data for the next agent',
     '',
     'Skills and persona',
     '  /pi skills [name]       list bundled/discovered skills; name for detail',
@@ -440,7 +440,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1_000).toFixed(1)} KB`
 }
 
-function configText(options: PiCommandOptions): string {
+function configText(options: PiCommandOptions, cwd: string): string {
   const config = options.config
   const terminal = contributionState()
   return [
@@ -449,8 +449,8 @@ function configText(options: PiCommandOptions): string {
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /pi advisor on|off`,
     `judge           ${onOff(options.judge?.enabled ?? config.typesafe)} · TypeSafe · approvals ${onOff(config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /pi judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
-    `paths           project ${config.projectRulesPath} · user ${config.userRulesPath}`,
-    `memory paths    project ${config.projectMemoryPath} · user ${config.userMemoryPath}`,
+    `paths           project ${ruleFilePath('project', config, cwd)} · user ${ruleFilePath('user', config, cwd)}`,
+    `memory paths    project ${memoryFilePath('project', config, cwd)} · user ${memoryFilePath('user', config, cwd)}`,
     `command dirs    project ${config.projectCommandsDir} · user ${config.userCommandsDir} · custom ${onOff(config.commands)}`,
     terminal.active
       ? `terminal        themes ${String(terminal.themes)} · footer ${onOff(terminal.footer)} · hub ${onOff(terminal.hub)} · completion ${onOff(terminal.completion)} · settings ${String(terminal.settings)} · scene ${onOff(terminal.scene)}`

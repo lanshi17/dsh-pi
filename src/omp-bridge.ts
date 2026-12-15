@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline'
-import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
+import { Context } from '@deepseek-ai/cordis'
+import type { Agent, AgentHandle, ModelSelection } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type { PromptContentPart } from '@deepseek-ai/dsh-attachment'
@@ -13,6 +13,7 @@ import { isReplacementSurfaceEvent, SessionLogOffset, type SessionId, type TurnE
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError } from '@deepseek-ai/dsh-user-questions'
+import { bootAgent } from './agent-start.js'
 import { observeCommandProgress } from './command-progress.js'
 import { mergeDeclaredModels, readDeclaredProviderModels } from './model-catalog.js'
 import { closestMatches, joinChoices } from './suggest.js'
@@ -342,6 +343,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const reader = createInterface({ input: process.stdin, terminal: false, crlfDelay: Infinity })
   let active: Activity | undefined
   let candidate: Agent | undefined
+  let candidateHandle: AgentHandle | undefined
   let resumed = resume !== undefined
   let booted = false
   let starting = false
@@ -392,7 +394,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
     const timeout = setTimeout(() => { process.exit(code || 1) }, ROOT_DISPOSE_TIMEOUT_MS)
     timeout.unref()
-    void ctx.root.fiber.dispose().then(
+    void ctx[Context.root].fiber.dispose().then(
       () => { clearTimeout(timeout); process.exitCode = code },
       (error: unknown) => { clearTimeout(timeout); report(errorChain(error)); process.exitCode = 1 },
     )
@@ -452,9 +454,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     resumed ||= source === 'resume'
     maybeAnnounce()
     return undefined
-  })
-  ctx.on('agent-loop/config-start-failed', ({ sessionId, error }) => {
-    if (isTarget(sessionId)) startupFailed(new Error(`DSH session "${sessionId}" failed to start.`, { cause: error }))
   })
   ctx.on('agent/disposed', ({ agent }) => {
     if (candidate === agent) startupFailed(new Error(`DSH session "${agent.id}" was disposed.`))
@@ -663,6 +662,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.effect(() => () => {
     disconnect()
     process.stdout.off('error', transportFailed)
+    void candidateHandle?.dispose()
   }, 'omp-bridge stdio')
 
   function onBooted(): void {
@@ -671,8 +671,22 @@ export function apply(ctx: Context, config: Config = {}): void {
     try {
       candidate ??= ctx.agents.list().find(agent => isTarget(agent.id))
       startupTimer = setTimeout(() => {
-        startupFailed(new Error(`DSH session "${resume ?? configured}" did not become ready; check the profile's agent-loop configuration and resume id.`))
+        startupFailed(new Error(`DSH session "${resume ?? configured}" did not become ready; check the profile's agent configuration and resume id.`))
       }, AGENT_STARTUP_TIMEOUT_MS)
+      if (candidate === undefined) {
+        void bootAgent(ctx, configured, resume).then(handle => {
+          candidateHandle = handle
+          if (closing) { void handle.dispose(); return }
+          if (candidate === undefined) {
+            candidate = handle.agent
+            resumed ||= resume !== undefined
+          } else if (candidate !== handle.agent) {
+            void handle.dispose()
+          }
+          maybeAnnounce()
+        }, startupFailed)
+        return
+      }
       maybeAnnounce()
     } catch (error: unknown) {
       startupFailed(error)

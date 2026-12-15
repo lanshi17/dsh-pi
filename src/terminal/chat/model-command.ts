@@ -9,6 +9,7 @@
 
 import type { AutocompleteItem } from '@earendil-works/pi-tui'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
+import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { errorChain, LlmError, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { TuiOverlaySession } from '../extension/types.ts'
 import { displayText } from '../components/text.ts'
@@ -22,6 +23,7 @@ import {
   type ModelDialogSelection,
 } from '../components/dialogs.ts'
 import type { ChannelNotice, ChatChannelDeps } from './channel.ts'
+import { createModelOptions, matchModelChoice, type ModelOptionName } from './model-options.ts'
 
 /** Collaborators the model controller needs from the chat channel. */
 export interface ModelControllerDeps extends ChatChannelDeps, ChannelNotice {
@@ -37,13 +39,15 @@ export interface ModelController {
   queueModelCommand(raw: string): void
   /** Queue an `/effort` command; empty argument lists the advertised levels. */
   setEffort(raw: string): void
+  /** Serialize presets, session sampling and one-turn handoffs with model changes. */
+  runModelOption(name: ModelOptionName, raw: string): Promise<CommandResult>
   /** Complete a typed `/model` route from the cached provider catalog. */
   argumentCompletions(prefix: string): Promise<AutocompleteItem[]>
   /** Drop the pending context-window resolution (shutdown). */
   resetContextResolution(): void
   /** Forget the tracked selector overlay (shutdown). */
   clearOverlay(): void
-  /** Remove the adapter-registration listener (channel detach). */
+  /** Release model listeners and restore any temporary route (channel detach). */
   detach(): void
 }
 
@@ -190,6 +194,19 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     })
   }
 
+  const applySelection = (selection: ModelSelection, persist: boolean): void => {
+    agent.model.select(selection)
+    if (persist) persistSelection(selection)
+    choiceCache = undefined
+    if (deps.isDisposed()) return
+    resolveContextWindow(current())
+    deps.requestRender()
+  }
+
+  const options = createModelOptions({
+    ctx, agent, select: applySelection, appendNotice: deps.appendNotice, isDisposed: deps.isDisposed,
+  })
+
   const selectModel = (
     selected: ModelChoice,
     explicitReasoning?: { effort: ReasoningEffortId | undefined },
@@ -209,11 +226,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       model: selected.model,
       ...reasoningEffort === undefined ? {} : { reasoningEffort },
     }
-    agent.model.select(selection)
-    persistSelection(selection)
-    choiceCache = undefined
-    resolveContextWindow(current())
-    deps.requestRender()
+    applySelection(selection, true)
     const reasoning = targetReasoningLabel(selected, reasoningEffort)
     deps.appendNotice([
       `Model selected: ${targetLabel(selected)}.`,
@@ -273,32 +286,9 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       showModelSelector(choices)
       return
     }
-    const parts = argument.split(/\s+/u)
-    if (parts.length > 2) {
-      deps.appendNotice('Usage: /model [provider/]model', 'warning')
-      return
-    }
-
-    let matches: ModelChoice[]
-    if (parts.length === 2) {
-      matches = choices.filter(choice => choice.provider === parts[0] && choice.model === parts[1])
-    } else {
-      const value = argument
-      const qualified = choices.filter(choice => targetLabel(choice) === value)
-      matches = qualified.length > 0 ? qualified : choices.filter(choice => choice.model === value)
-    }
-    if (matches.length === 0) {
-      deps.appendNotice(`Unknown model: ${argument}. Run /model to list available models.`, 'warning')
-      return
-    }
-    if (matches.length > 1) {
-      deps.appendNotice(`Model "${argument}" is advertised by multiple providers; use /model <provider>/<model>.`, 'warning')
-      return
-    }
-    const selected = matches[0]
-    /* v8 ignore next -- a non-empty matches array always has index zero. */
-    if (selected === undefined) return
-    selectModel(selected)
+    const selected = matchModelChoice(choices, argument, 'model')
+    if (typeof selected === 'string') deps.appendNotice(selected, 'warning')
+    else selectModel(selected)
   }
 
   const handleEffortCommand = async (raw: string): Promise<void> => {
@@ -365,6 +355,13 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
         if (!deps.isDisposed()) deps.appendNotice(`Could not set the reasoning effort: ${errorChain(error)}`, 'error')
       })
     },
+    runModelOption(name, raw) {
+      const result = modelCommands.then(() => options.run(name, raw)).catch((error: unknown): CommandResult => ({
+        kind: 'error', text: `/${name} failed: ${errorChain(error)}`,
+      }))
+      modelCommands = result.then(() => undefined)
+      return result
+    },
     resetContextResolution(): void {
       contextResolution = undefined
     },
@@ -373,6 +370,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     },
     detach(): void {
       disposeAdapterListener()
+      options.detach()
     },
   }
 }

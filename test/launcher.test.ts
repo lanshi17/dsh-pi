@@ -5,19 +5,22 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, type TestContext } from 'node:test'
+import { installedHome, installedLauncher } from './installed-launcher.ts'
 
 const LAUNCHER = fileURLToPath(new URL('../bin/dsh-pi', import.meta.url))
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [LAUNCHER, ...args], { encoding: 'utf8', timeout: 120_000, env })
+  const launcher = env.TEST_INSTALL ? installedLauncher(env.TEST_INSTALL) : LAUNCHER
+  const result = spawnSync(process.execPath, [launcher, ...args], { encoding: 'utf8', timeout: 120_000, env })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
 function runTerminal(env: NodeJS.ProcessEnv, mode = '') {
+  const launcher = installedLauncher(env.TEST_INSTALL!)
   return spawnSync('script', process.platform === 'darwin'
-    ? ['-q', '/dev/null', process.execPath, LAUNCHER, ...(mode ? [mode] : [])]
-    : ['-q', '-e', '-c', `"${process.execPath}" "${LAUNCHER}" ${mode}`, '/dev/null'], {
+    ? ['-q', '/dev/null', process.execPath, launcher, ...(mode ? [mode] : [])]
+    : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}" ${mode}`, '/dev/null'], {
     encoding: 'utf8', input: '', timeout: 5000, env,
   })
 }
@@ -64,8 +67,8 @@ case "$1" in
 esac
 `, { mode: 0o755 })
   const env = {
-    ...process.env, DSH_PI_DSH: '', DSH_PI_AUTO_UPDATE: '', DSH_HOME: join(dir, 'home'),
-    PATH: `${dir}:${process.env.PATH ?? ''}`, INSTALLS: installs, LOOKUPS: lookups, LATEST: '0.2.2-rc.5',
+    ...process.env, DSH_PI_DSH: '', DSH_PI_AUTO_UPDATE: '', TEST_INSTALL: dir, DSH_HOME: installedHome(dir),
+    PATH: `${dir}:${process.env.PATH ?? ''}`, INSTALLS: installs, LOOKUPS: lookups, LATEST: '0.3.0-rc.2',
   }
   return { dir, old, installs, lookups, env }
 }
@@ -79,7 +82,7 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const rejected = run(['setup'], env)
   assert.equal(rejected.status, 1)
   assert.match(rejected.stderr, /DSH 0\.2\.1-rc\.3 is unsupported.*dsh-pi update-dsh/u)
-  for (const target of ['0.2.2-rc.4', '0.2.3-alpha.3', '0.3.0', 'not-a-version']) {
+  for (const target of ['0.2.2-rc.5', '0.3.0-alpha.1', '0.3.0-rc.1', '0.4.0', 'not-a-version']) {
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
     assert.match(unsupported.stderr, /outside the supported/u)
@@ -90,17 +93,17 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   assert.equal(first.status, 0, first.stderr)
   const unchanged = update()
   assert.equal(unchanged.status, 0, unchanged.stderr)
-  assert.equal(readFileSync(installs, 'utf8'), '0.2.2-rc.5\n')
-  assert.equal(version(), '0.2.2-rc.5')
+  assert.equal(readFileSync(installs, 'utf8'), '0.3.0-rc.2\n')
+  assert.equal(version(), '0.3.0-rc.2')
 
-  const broken = update({ LATEST: '0.2.3-rc.1', INSTALLED_VERSION: '0.2.0' })
+  const broken = update({ LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0' })
   assert.equal(broken.status, 1)
   assert.match(broken.stderr, /did not report the expected version/u)
-  assert.equal(version(), '0.2.2-rc.5')
+  assert.equal(version(), '0.3.0-rc.2')
 
-  const newer = update({ LATEST: '0.2.3-rc.1' })
+  const newer = update({ LATEST: '0.3.1' })
   assert.equal(newer.status, 0, newer.stderr)
-  assert.equal(version(), '0.2.3-rc.1')
+  assert.equal(version(), '0.3.1')
   assert.equal(version({ DSH_PI_DSH: old }), '0.2.1-rc.3')
 })
 
@@ -124,29 +127,29 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   const expire = () => utimesSync(join(env.DSH_HOME, 'state', 'dsh-pi-runtime', 'last-check'), 0, 0)
 
   assert.equal(run(['headless', '--version'], env).stdout.trim(), '0.2.1-rc.3')
-  start('0.2.2', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.2.2' })
-  start('0.2.2', { DSH_PI_DSH: old, PATH_VERSION: '0.2.2' })
+  start('0.3.0', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.3.0' })
+  start('0.3.0', { DSH_PI_DSH: old, PATH_VERSION: '0.3.0' })
   assert.equal(existsSync(lookups), false)
 
-  start('0.2.2-rc.5')
-  assert.deepEqual(history(), ['0.2.2-rc.5'])
-  start('0.2.2-rc.5', { LATEST: '0.2.3-rc.1' })
-  assert.deepEqual(history(), ['0.2.2-rc.5'])
+  start('0.3.0-rc.2')
+  assert.deepEqual(history(), ['0.3.0-rc.2'])
+  start('0.3.0-rc.2', { LATEST: '0.3.1' })
+  assert.deepEqual(history(), ['0.3.0-rc.2'])
 
   expire()
-  assert.match(start('0.2.2-rc.5', { OFFLINE: '1' }), /automatic DSH update skipped/u)
-  start('0.2.2-rc.5')
-  assert.deepEqual(history(), ['0.2.2-rc.5', '0.2.2-rc.5'])
+  assert.match(start('0.3.0-rc.2', { OFFLINE: '1' }), /automatic DSH update skipped/u)
+  start('0.3.0-rc.2')
+  assert.deepEqual(history(), ['0.3.0-rc.2', '0.3.0-rc.2'])
 
   expire()
-  assert.match(start('0.2.2-rc.5', { LATEST: '0.2.3-rc.1', INSTALLED_VERSION: '0.2.0' }), /automatic DSH update skipped/u)
+  assert.match(start('0.3.0-rc.2', { LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0-rc.1' }), /automatic DSH update skipped/u)
   expire()
-  start('0.2.3-rc.1', { LATEST: '0.2.3-rc.1' })
+  start('0.3.1', { LATEST: '0.3.1' })
   expire()
-  start('0.2.3', { LATEST: '0.2.3' })
+  start('0.3.2', { LATEST: '0.3.2' })
   expire()
-  start('0.2.3', { LATEST: '0.2.3-rc.2' })
-  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.2.2-rc.5', '0.2.3-rc.1', '0.2.3-rc.1', '0.2.3'])
+  start('0.3.2', { LATEST: '0.3.2-rc.2' })
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.1', '0.3.2'])
 })
 
 /**
@@ -157,7 +160,7 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
 function relaunch(request: object): { status: number | null; launches: string[]; stderr: string } {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-launcher-'))
   try {
-    const home = join(dir, 'home')
+    const home = installedHome(dir)
     const profile = join(home, 'profiles', 'dsh-pi')
     const workspace = join(dir, 'workspace')
     const bin = join(dir, 'bin')
@@ -175,7 +178,7 @@ function relaunch(request: object): { status: number | null; launches: string[];
     const done = join(dir, 'handoff-done')
     const fake = join(bin, 'dsh')
     writeFileSync(fake, `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'resume=%s cwd=%s\\n' "\${DSH_RESUME_SESSION:-none}" "$PWD" >> "$FAKE_LOG"
 if [ ! -f "$FAKE_DONE" ]; then
@@ -189,7 +192,7 @@ exit 0
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ''}`,
-      DSH_HOME: home,
+      TEST_INSTALL: dir, DSH_HOME: home,
       DSH_PI_AUTO_UPDATE: '0',
       FAKE_LOG: log,
       FAKE_DONE: done,
@@ -243,14 +246,14 @@ test('a stale checkout builds with the local compiler, never pnpm', { skip: proc
     chmodSync(join(bin, 'pnpm'), 0o755)
     const log = join(dir, 'launches.txt')
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.2.2-rc.5\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'boot\\n' >> "$FAKE_LOG"
 exit 0
 `)
     chmodSync(join(bin, 'dsh'), 0o755)
 
-    const home = join(dir, 'home')
+    const home = installedHome(checkout)
     const profile = join(home, 'profiles', 'dsh-pi')
     mkdirSync(profile, { recursive: true })
     writeFileSync(join(profile, 'package.json'), JSON.stringify({
@@ -264,7 +267,7 @@ exit 0
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ''}`,
-      DSH_HOME: home,
+      DSH_HOME: home, DSH_PI_AUTO_UPDATE: '0',
       FAKE_LOG: log,
     }
     const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'legacy'], { encoding: 'utf8', timeout: 120_000, env })
@@ -282,7 +285,9 @@ test('the launcher rejects malformed compatibility options', () => {
     [['--resume', '--print'], /--resume requires a value/u],
     [['--mode=rpc'], /--mode must be text or json/u],
   ] as const) {
-    const result = run([...args])
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-args-'))
+    const result = run([...args], { ...process.env, TEST_INSTALL: dir })
+    rmSync(dir, { recursive: true, force: true })
     assert.equal(result.status, 1)
     assert.equal(result.stdout, '')
     assert.match(result.stderr, message)
@@ -292,7 +297,7 @@ test('the launcher rejects malformed compatibility options', () => {
 test('non-interactive runs inherit native argv, streams and exit status without OMP', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-headless-'))
   try {
-    const dsh = join(dir, 'dsh')
+    const dsh = join(dir, 'dsh.cjs')
     writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin: require('node:fs').readFileSync(0, 'utf8') })); process.stderr.write('native diagnostic\\n'); process.exitCode = 7;\n`, { mode: 0o755 })
     const cases: [string[], string[], string?][] = [
       [[], []],
@@ -302,13 +307,13 @@ test('non-interactive runs inherit native argv, streams and exit status without 
       [['headless', '--permission-mode', 'workspace-write', '-'], ['--permission-mode', 'workspace-write', '-']],
     ]
     for (const [args, expected, cwd = process.cwd()] of cases) {
-      const result = spawnSync(process.execPath, [LAUNCHER, ...args], {
+      const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
         encoding: 'utf8', input: 'piped task\n', timeout: 5000,
         env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh, DSH_PI_OMP: join(dir, 'not-installed') },
       })
       assert.equal(result.status, 7, result.stderr)
       assert.equal(result.stderr, 'native diagnostic\n')
-      assert.deepEqual(JSON.parse(result.stdout), { args: ['--profile', 'headless', ...expected], cwd, stdin: 'piped task\n' })
+      assert.deepEqual(JSON.parse(result.stdout), { args: ['--profile', 'headless', '--patch', join(dir, 'bin', 'headless.patch.yml'), ...expected], cwd, stdin: 'piped task\n' })
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -318,10 +323,10 @@ test('non-interactive runs inherit native argv, streams and exit status without 
 test('a profile linked to another checkout keeps and drives that checkout', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-linked-'))
   try {
-    const home = join(dir, 'home')
+    const home = installedHome(dir)
     const profile = join(home, 'profiles', 'dsh-pi')
     const linked = join(dir, 'checkout')
-    const bin = join(dir, 'bin')
+    const bin = join(dir, 'fake-bin')
     const log = join(dir, 'log')
     for (const path of [
       join(profile, 'node_modules', '@deepseek-harness-pi'),
@@ -341,7 +346,7 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     // A plugin install would replace the checkout; failing it proves the
     // launcher never tried.
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.2.3-rc.1\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then echo plugin >> "$FAKE_LOG"; exit 1; fi
 exit 0
 `)
@@ -353,7 +358,7 @@ exit 0
     chmodSync(join(bin, 'omp'), 0o755)
     const result = runTerminal({
       ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home,
-      DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
+      TEST_INSTALL: dir, DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
     }, 'omp')
     assert.equal(result.status, 0, result.stderr)
     const lines = readFileSync(log, 'utf8').trim().split('\n')

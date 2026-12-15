@@ -4,7 +4,7 @@
  * oh-my-pi ships a native security engine with immutable plans and SARIF
  * import/export. dsh-pi's honest subset runs the scanners the user already has
  * (`semgrep`, `trivy` by default) over the workspace, normalizes their JSON
- * into one finding shape, and stores each run under `.dsh-pi/security/` so a
+ * into one finding shape, and stores each run in workspace data so a
  * later `/security show` works without the scanner. Scanner commands come from
  * the user's `~/.dsh-pi/security.json`, never from the repository.
  *
@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+import { checkedDataPath, workspaceDataPath } from './data-paths.js'
 import type { PanelRow } from './terminal/pi.ts'
 
 /** Longest one scanner run may take. */
@@ -310,7 +311,7 @@ export async function runScanner(
 
 /** Stored scans directory. */
 export function securityDir(cwd: string): string {
-  return join(cwd, '.dsh-pi', 'security')
+  return workspaceDataPath(cwd, 'security')
 }
 
 /** Persist one scan and return its record. */
@@ -324,10 +325,10 @@ export function saveScan(cwd: string, findings: readonly Finding[], errors: read
     errors,
   }
   const dir = securityDir(cwd)
-  mkdirSync(dir, { recursive: true })
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
   let path = join(dir, `${id}.json`)
   for (let suffix = 1; existsSync(path); suffix += 1) path = join(dir, `${id}-${String(suffix)}.json`)
-  writeFileSync(path, `${JSON.stringify(scan, null, 2)}\n`, 'utf8')
+  writeFileSync(path, `${JSON.stringify(scan, null, 2)}\n`, { flag: 'wx', mode: 0o600 })
   return scan
 }
 
@@ -347,7 +348,7 @@ export function listScans(cwd: string): string[] {
 /** Read one stored scan. */
 export function readScan(cwd: string, id: string): SecurityScan | undefined {
   try {
-    const parsed = JSON.parse(readFileSync(join(securityDir(cwd), `${id}.json`), 'utf8')) as SecurityScan
+    const parsed = JSON.parse(readFileSync(checkedDataPath(securityDir(cwd), `${id}.json`), 'utf8')) as SecurityScan
     return Array.isArray(parsed.findings) ? parsed : undefined
   } catch {
     return undefined

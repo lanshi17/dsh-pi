@@ -90,8 +90,9 @@ async function readSessionTitles(
     try {
       const live = ctx.sessions.get(record.header.id)
       const snapshot = live !== undefined
-        ? projections?.snapshot(live, ['title'])
-        : cache.cachedSnapshot(record.header, ['title']) ?? cache.cachedPredecessorTitle(record.header)
+        ? projections?.getProjections(live, ['title'])
+        : projections?.getProjectionsFromCache(record.header, ['title'])
+          ?? projections?.getProjectionsFromCache(record.header, ['title'], { acceptLowerFormatVersion: true })
       const title = snapshot !== undefined && 'title' in snapshot.values ? snapshot.values.title : undefined
       if (typeof title === 'string' && title !== '') titles[index] = title
       else missing.push({ index, id: record.header.id })

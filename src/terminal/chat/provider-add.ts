@@ -9,6 +9,11 @@
  * @module dsh-pi/terminal/chat/provider-add
  */
 
+export function validProviderUrl(value: string): boolean {
+  const url = URL.parse(value)
+  return !!url && /^https?:\/\/[^\s]+$/u.test(value) && !url.username && !url.password && !url.search && !url.hash
+}
+
 /** One validated route declaration. */
 export interface ProviderAddProfile {
   readonly name: string
@@ -94,7 +99,7 @@ export function parseProviderAdd(raw: string): ProviderAddResult {
   if (!/^[a-z0-9][a-z0-9-]*$/u.test(name)) return { error: `Route names are lower-case letters, digits and dashes: "${name}".` }
   const baseURL = flags.get('base-url')
   if (baseURL === undefined) return { error: `--base-url is required. ${USAGE}` }
-  if (!/^https?:\/\//u.test(baseURL)) return { error: `--base-url must be an http(s) URL: "${baseURL}".` }
+  if (!validProviderUrl(baseURL)) return { error: '--base-url must be an http(s) URL without credentials, query or fragment.' }
   const model = flags.get('model')
   if (model === undefined || model.trim() === '') return { error: `--model is required. ${USAGE}` }
   const api = flags.get('api') ?? 'openai-completions'

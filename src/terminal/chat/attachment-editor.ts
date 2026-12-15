@@ -19,7 +19,8 @@
 import { readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
-import { Key, matchesKey, type EditorTheme, type TUI } from '@earendil-works/pi-tui'
+import { Key, matchesKey, truncateToWidth, visibleWidth, type EditorTheme, type TUI } from '@earendil-works/pi-tui'
+import { sanitizePastedText } from '../components/text.ts'
 import {
   DEFAULT_PASTE_THRESHOLDS,
   PasteAttachmentStore,
@@ -30,6 +31,7 @@ import {
   rasterPayload,
   pastedImagePath,
   shouldCollapsePaste,
+  type ClipboardImage,
   type PastePayload,
   type PasteThresholds,
 } from './paste-attachments.ts'
@@ -98,14 +100,9 @@ export function readPastedImageFile(path: string, cwd: string): PastedImageResul
   return rasterPayload(bytes.toString('base64'), mediaType) ?? { kind: 'error', reason: 'unreadable' }
 }
 
-/** Probe clipboard image bytes; injectable so tests never touch a real clipboard. */
-export type ClipboardImageProbe = () => Promise<
-  { readonly data: Uint8Array; readonly mimeType: string; readonly width?: number; readonly height?: number } | undefined
->
-
 /** Notice kinds the channel surfaces after paste conversion. */
 export interface PasteNotice {
-  readonly kind: 'image-attached' | 'paste-collapsed' | 'no-image' | 'image-error'
+  readonly kind: 'image-attached' | 'paste-collapsed' | 'empty' | 'image-error' | 'remote-path'
   /** Detail for the notice: attachment label or failure reason. */
   readonly detail: string
 }
@@ -144,6 +141,35 @@ function markerPair(id: number, payload: PastePayload): { buffer: string; displa
   return { buffer: `[paste #${id} ${'0'.repeat(digits)} chars]`, display }
 }
 
+const CARD_INNER = 16
+const CARD_WIDTH = CARD_INNER + 2
+
+/** Four bounded rows, even for a many-megabyte single-line paste. */
+function previewCard(id: number, payload: PastePayload, label: string): string[] {
+  const fit = (text: string, fill: string): string => {
+    const clipped = truncateToWidth(text, CARD_INNER, '…')
+    const gap = CARD_INNER - visibleWidth(clipped)
+    return fill.repeat(Math.floor(gap / 2)) + clipped + fill.repeat(Math.ceil(gap / 2))
+  }
+  const kind = payload.kind === 'text' ? 'paste' : payload.kind
+  const meta = label.slice(label.indexOf(' · ') + 3, -1)
+  const rows = [`╭${fit(` ${kind} #${id} `, '─')}╮`]
+  if (payload.kind === 'text') {
+    const sample = payload.text.slice(0, 1024).replace(/\r\n?/gu, '\n').replaceAll('\t', '    ')
+    const lines = sanitizePastedText(sample).split('\n', 4)
+    for (let i = 0; i < 4; i++) {
+      const line = truncateToWidth(lines[i] ?? '', CARD_INNER, '…')
+      rows.push(`│${line}${' '.repeat(CARD_INNER - visibleWidth(line))}│`)
+    }
+  } else {
+    const name = payload.kind === 'image' ? payload.mediaType : sanitizePastedText(payload.name)
+    const blank = `│${' '.repeat(CARD_INNER)}│`
+    rows.push(blank, `│${fit(name, ' ')}│`, blank, blank)
+  }
+  rows.push(`╰${fit(` ${meta} `, '─')}╯`)
+  return rows
+}
+
 /** The stock editor's private seams this class depends on, typed once. */
 interface StockSeams {
   pastes: Map<number, string>
@@ -171,14 +197,11 @@ export class AttachmentEditor extends HintEditor {
   readonly pasteStore = new PasteAttachmentStore()
   /** Conversion thresholds; reassigned by config or `/settings`. */
   pasteThresholds: PasteThresholds = DEFAULT_PASTE_THRESHOLDS
-  /**
-   * Clipboard image probe for the paste-image key and empty-image pastes;
-   * the channel wires the real clipboard reader, tests wire a stub.
-   * `undefined` disables probing: the key inserts nothing.
-   */
-  clipboardImageProbe: ClipboardImageProbe | undefined
-  /** Remote reads are completed by the terminal's ordered input stream. */
-  requestRemoteImage?: () => void
+  /** Explicit paste and empty bracketed pastes share the image-first reader. */
+  clipboardProbe?: () => Promise<ClipboardImage | string | undefined>
+  requestRemotePaste?: () => void
+  private readonly previews = new WeakMap<PastePayload, string[]>()
+  private readonly previewColor: EditorTheme['borderColor']
   /** Paste conversion reports, for status notices. */
   onPasteNotice?: (notice: PasteNotice) => void
   /** Workspace path pasted image paths resolve against; wired by the channel. */
@@ -199,6 +222,7 @@ export class AttachmentEditor extends HintEditor {
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
     super(tui, theme, options)
+    this.previewColor = theme.borderColor
     // The stock submit path expands paste markers through its own registry,
     // which this class mirrors with bookkeeping values — without this
     // override the mirror content would leak into submissions. Expansion is
@@ -349,7 +373,7 @@ export class AttachmentEditor extends HintEditor {
       this.onPasteNotice?.({ kind: 'paste-collapsed', detail: `#${id}` })
       return
     }
-    const text = rawText.replace(/\r\n?/gu, '\n').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/gu, '')
+    const text = sanitizePastedText(rawText.replace(/\r\n?/gu, '\n').replaceAll('\t', '    '))
     const imagePath = pastedImagePath(text)
     if (imagePath !== undefined) {
       const loaded = readPastedImageFile(imagePath, this.workspaceCwd)
@@ -358,7 +382,11 @@ export class AttachmentEditor extends HintEditor {
         this.onPasteNotice?.({ kind: 'image-attached', detail: `#${id}` })
         return
       }
-      if (loaded.kind === 'error' && loaded.reason !== 'missing') {
+      if (this.requestRemotePaste && loaded.reason === 'missing') {
+        this.onPasteNotice?.({ kind: 'remote-path', detail: '' })
+        return
+      }
+      if (loaded.reason !== 'missing') {
         this.onPasteNotice?.({ kind: 'image-error', detail: loaded.reason })
       }
       // A missing path still lands as text: the user sees what they pasted
@@ -367,22 +395,19 @@ export class AttachmentEditor extends HintEditor {
     super.insertTextAtCursor(text)
   }
 
-  /**
-   * Attach image bytes from the clipboard probe, reporting the outcome
-   * through {@link onPasteNotice}. Input arriving while the probe runs is
-   * held and replayed in order, so an Enter pressed right after the paste
-   * key submits with the image attached.
-   * @returns whether the probe found an image.
-   */
-  async pasteClipboardImage(): Promise<boolean> {
-    if (this.clipboardImageProbe === undefined) return false
+  /** Keep typing and Enter in order until a local clipboard read finishes. */
+  async pasteClipboard(): Promise<void> {
+    if (this.requestRemotePaste) return this.requestRemotePaste()
+    if (!this.clipboardProbe) return
     this.pendingProbes += 1
     try {
-      const image = await this.clipboardImageProbe()
-      if (image === undefined) {
-        this.onPasteNotice?.({ kind: 'no-image', detail: '' })
-        return false
+      const image = await this.clipboardProbe()
+      if (!image) {
+        this.onPasteNotice?.({ kind: 'empty', detail: '' })
+        return
       }
+      this.enterInsertModeAfterPaste()
+      if (typeof image === 'string') return this.pasteText(image)
       const id = this.attachPayload({
         kind: 'image',
         data: Buffer.from(image.data).toString('base64'),
@@ -391,9 +416,9 @@ export class AttachmentEditor extends HintEditor {
         ...(image.height === undefined ? {} : { height: image.height }),
       })
       this.onPasteNotice?.({ kind: 'image-attached', detail: `#${id}` })
-      return true
     } finally {
       this.pendingProbes -= 1
+      if (this.focused) this.tui.requestRender()
       if (this.pendingProbes === 0 && this.heldInput.length > 0) {
         const held = this.heldInput.splice(0)
         for (const data of held) this.handleInput(data)
@@ -416,11 +441,7 @@ export class AttachmentEditor extends HintEditor {
       return
     }
     if (data === '\x16' || matchesKey(data, Key.ctrl('v'))) {
-      // Ctrl+V: paste the clipboard image when one is present. Text travels
-      // through the terminal's own paste (bracketed) instead, so the key is
-      // a pure image probe.
-      if (this.requestRemoteImage) this.requestRemoteImage()
-      else void this.pasteClipboardImage()
+      void this.pasteClipboard()
       return
     }
     // The submit key is tracked before the fact: the stock submit clears
@@ -466,8 +487,7 @@ export class AttachmentEditor extends HintEditor {
       rest = this.pasteCapture.slice(end + '\u001B[201~'.length)
       this.pasteCapture = undefined
       if (pasted !== '') this.pasteText(pasted)
-      else if (this.requestRemoteImage) this.requestRemoteImage()
-      else void this.pasteClipboardImage()
+      else void this.pasteClipboard()
       if (rest !== '') this.handleInput(rest)
       return
     }
@@ -510,11 +530,24 @@ export class AttachmentEditor extends HintEditor {
 
   override render(width: number): string[] {
     const rendered = super.render(width)
-    if (this.pasteStore.ids.length === 0) return rendered
-    // Rewrite each stock-form marker with its display label: kind and
-    // metadata come from the payload store, so the user reads
-    // `[image #2 · 1920×1080]` while the editing grammar stays stock.
-    return rendered.map(line => this.displayRewrite(line, true))
+    const ids = this.pasteStore.ids
+    if (!ids.length) return rendered
+    const lines = rendered.map(line => this.displayRewrite(line, true))
+    if (!this.focused || width < CARD_WIDTH || this.tui.terminal.rows - lines.length < 14) return lines
+    // Only the newest cards that fit in a single strip; never wrap the prompt
+    // off screen. Previews belong to the draft, not the submitted transcript.
+    const count = Math.floor((width + 2) / (CARD_WIDTH + 2))
+    const cards = ids.slice(-count).map(id => {
+      const payload = this.pasteStore.get(id)!
+      let card = this.previews.get(payload)
+      if (!card) {
+        card = previewCard(id, payload, this.displayForms.get(id)!)
+        this.previews.set(payload, card)
+      }
+      return card
+    })
+    const strip = cards[0]!.map((_, row) => this.previewColor(cards.map(card => card[row]).join('  ')))
+    return strip.concat(lines)
   }
 
   /**

@@ -1,7 +1,4 @@
 # Read the saved workspace without mounting a TUI or creating an agent.
-- id: agent-loop
-  config:
-    agents: []
 - id: tui
   disabled: true
 - id: tui-prompt

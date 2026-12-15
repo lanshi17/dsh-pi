@@ -1,7 +1,7 @@
 /** In-band client clipboard reads over SSH. https://sw.kovidgoyal.net/kitty/clipboard/ */
 import { randomUUID } from 'node:crypto'
 import { Key, matchesKey } from '@earendil-works/pi-tui'
-import { classifyMultiplexer, wrapScreenPassthrough, wrapTmuxPassthrough, type ClipboardMultiplexer } from './clipboard.ts'
+import { classifyMultiplexer, type ClipboardMultiplexer } from './clipboard.ts'
 import { CLIPBOARD_IMAGE_TYPES, decodeBase64, MAX_PASTED_IMAGE_BYTES, rasterPayload, type PastePayload } from './paste-attachments.ts'
 
 const OSC = '\x1b]5522;'
@@ -13,7 +13,7 @@ const MAX_TEXT_BYTES = 64 * 1024 * 1024
 interface Transfer {
   id?: string
   mime: string
-  selected?: string
+  offers?: Set<string>
   primary: boolean
   password?: string
   chunks: Buffer[]
@@ -23,7 +23,7 @@ interface Transfer {
 
 /** pi-tui emits one sequence at a time, but may flush incomplete OSCs after 10 ms. */
 export class RemoteClipboard {
-  private enabled = false
+  private supported = false
   private active = false
   private fragment = ''
   private pending?: Transfer
@@ -31,7 +31,7 @@ export class RemoteClipboard {
   private queue: string[] = []
 
   constructor(
-    private readonly writeRaw: (sequence: string) => void,
+    private readonly write: (sequence: string) => void,
     private readonly input: (sequence: string) => void,
     private readonly receive: (payload: PastePayload) => void,
     private readonly failed: () => void,
@@ -39,45 +39,44 @@ export class RemoteClipboard {
     private readonly multiplexer: ClipboardMultiplexer = classifyMultiplexer(),
   ) {}
 
-  private write(sequence: string): void {
-    // Never replace bracketed paste in an outer terminal when a multiplexer
-    // may drop its replies. Explicit reads can still try passthrough.
-    if (this.multiplexer && sequence.startsWith('\x1b[')) return this.writeRaw(sequence)
-    if (this.multiplexer === 'tmux') return this.writeRaw(wrapTmuxPassthrough(sequence))
-    if (this.multiplexer === 'screen') return this.writeRaw(wrapScreenPassthrough(sequence))
-    this.writeRaw(sequence)
-  }
-
   start(): void {
     // tmux/screen/zellij drop or swallow unknown clipboard queries by default;
     // pasting there falls back to `dsh-pi attach` instead of probing.
     if (this.multiplexer !== null) return
     this.active = true
+    // Some clients deliver paste events but never answer the mode query.
+    // Unknown DECSETs are ignored; bracketed paste stays enabled underneath.
     this.write('\x1b[?5522$p')
+    this.write('\x1b[?5522h')
   }
 
   stop(): void {
+    if (this.active) this.write('\x1b[?5522l')
     this.active = false
-    if (this.enabled) this.write('\x1b[?5522l')
-    this.enabled = false
+    this.supported = false
     this.fragment = ''
     this.queue = []
     this.finish()
   }
 
-  /** Explicit Ctrl+V also works on terminals with reads but without paste events. */
-  readImage(): void {
-    if (!this.active || this.pending) return
-    this.request(CLIPBOARD_IMAGE_TYPES.join(' '), false)
+  /** Don't hold subsequent keystrokes waiting for an unsupported SSH read. */
+  readClipboard(): void {
+    if (!this.supported) return this.failed()
+    if (!this.pending) this.request(LIST, false)
   }
 
-  private request(mime: string, primary: boolean, password?: string): void {
-    const id = randomUUID()
+  private request(mime: string, primary: boolean, password?: string, legacy = false): void {
+    const id = legacy ? undefined : randomUUID()
     this.pending = { id, mime, primary, password, chunks: [], bytes: 0, started: false }
     this.armTimeout()
     const location = primary ? ':loc=primary' : ''
     const token = password ? `:pw=${password}:name=UGFzdGUgZXZlbnQ=` : ''
-    this.write(`${OSC}type=read:id=${id}${location}${token};${Buffer.from(mime).toString('base64')}${ST}`)
+    const encoded = Buffer.from(mime).toString('base64')
+    // Older paste clients deliver one MIME per DATA header and expect the
+    // same shape back. They do not echo request ids.
+    this.write(legacy
+      ? `${OSC}type=read${location}${token}:mime=${encoded}\x07`
+      : `${OSC}type=read:id=${id}${location}${token};${encoded}${ST}`)
   }
 
   private armTimeout(): void {
@@ -102,10 +101,7 @@ export class RemoteClipboard {
   handleInput(data: string): void {
     const mode = /^\x1b\[\?5522;([0-4])\$y$/u.exec(data)
     if (mode) {
-      if (this.active && !this.enabled && /[123]/u.test(mode[1]!)) {
-        this.enabled = true
-        this.write('\x1b[?5522h')
-      }
+      this.supported = this.active && /[123]/u.test(mode[1]!)
       return
     }
     if (this.fragment || data.startsWith(OSC) || (data.startsWith('\x1b]') && OSC.startsWith(data))) {
@@ -149,12 +145,12 @@ export class RemoteClipboard {
       if (this.pending === undefined || id === undefined || id === this.pending.id) this.finish()
       return
     }
-    if (!id && this.enabled && this.pending?.id) {
+    if (!id && this.active && this.pending?.id) {
       // A second paste event can arrive before the first read completes.
       this.queue.push(`${OSC}${body}${ST}`)
       return
     }
-    if (!this.pending && !id && this.enabled && status === 'OK') {
+    if (!this.pending && !id && this.active && status === 'OK') {
       this.pending = { mime: LIST, primary: fields.get('loc') === 'primary', password, chunks: [], bytes: 0, started: false }
     }
     const transfer = this.pending
@@ -165,15 +161,21 @@ export class RemoteClipboard {
       transfer.started = true
       return
     }
+    // A legacy client can omit OK before sending the requested data.
+    if (!transfer.started && !transfer.id && transfer.mime !== LIST && status === 'DATA') transfer.started = true
     if (!transfer.started) return this.finish()
     if (status === 'DATA') {
       const mime = decodeBase64(fields.get('mime') ?? '', 128)?.toString()
-      if (!mime || !transfer.mime.split(' ').includes(mime)) return this.finish()
-      // Ctrl+V can request several formats. Keep the first available raster only.
-      if (transfer.mime.includes(' ')) {
-        transfer.selected ??= mime
-        if (transfer.selected !== mime) return
+      if (!mime) return this.finish()
+      if (transfer.mime === LIST && !encoded) {
+        if (mime === LIST) return
+        if (transfer.bytes || /\s/u.test(mime)) return this.finish()
+        transfer.offers ??= new Set()
+        if (transfer.offers.size >= 512) return this.finish()
+        transfer.offers.add(mime)
+        return
       }
+      if (transfer.offers || mime !== transfer.mime) return this.finish()
       const chunk = decodeBase64(encoded ?? '', 4096)
       if (!chunk) return this.finish()
       const limit = mime === LIST ? 65536 : TEXT.includes(mime) ? MAX_TEXT_BYTES : MAX_PASTED_IMAGE_BYTES
@@ -182,14 +184,14 @@ export class RemoteClipboard {
       transfer.chunks.push(chunk)
       return
     }
-    if (status !== 'DONE' || !transfer.bytes) return this.finish()
-    const bytes = Buffer.concat(transfer.chunks, transfer.bytes)
+    if (status !== 'DONE' || (!transfer.bytes && !transfer.offers)) return this.finish()
     if (transfer.mime === LIST) {
-      const offers = new Set(bytes.toString().trim().split(/\s+/u))
-      const mime = [...CLIPBOARD_IMAGE_TYPES, ...TEXT].find(type => offers.has(type))
+      const offers = transfer.offers ?? new Set(Buffer.concat(transfer.chunks, transfer.bytes).toString().trim().split(/\s+/u))
+      const mime = CLIPBOARD_IMAGE_TYPES.find(type => offers.has(type)) ?? TEXT.find(type => offers.has(type))
       if (!mime) return this.finish()
-      return this.request(mime, transfer.primary, transfer.password)
+      return this.request(mime, transfer.primary, transfer.password, transfer.offers !== undefined)
     }
+    const bytes = Buffer.concat(transfer.chunks, transfer.bytes)
     if (TEXT.includes(transfer.mime)) {
       let text: string
       try {
@@ -199,6 +201,6 @@ export class RemoteClipboard {
       }
       return this.finish({ kind: 'text', text })
     }
-    this.finish(rasterPayload(bytes.toString('base64'), transfer.selected ?? transfer.mime))
+    this.finish(rasterPayload(bytes.toString('base64'), transfer.mime))
   }
 }

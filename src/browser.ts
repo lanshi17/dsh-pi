@@ -15,10 +15,11 @@
  * @module dsh-pi/browser
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import type { LoggerLike } from './contracts.js'
+import { workspaceDataPath, writeAtomic } from './data-paths.js'
 
 /** Bound on one CDP request. */
 export const CDP_REQUEST_TIMEOUT_MS = 15_000
@@ -351,11 +352,11 @@ export class BrowserSession {
   }
 
   /** Capture a PNG screenshot and return its path. */
-  async screenshot(path: string): Promise<string> {
+  async screenshot(name: string, cwd: string): Promise<string> {
     const result = await this.connection.send('Page.captureScreenshot', { format: 'png' }, this.sessionId) as { data?: unknown }
     if (typeof result?.data !== 'string') throw new BrowserError('the browser did not return a screenshot')
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, Buffer.from(result.data, 'base64'))
+    const path = workspaceDataPath(cwd, name)
+    writeAtomic(path, Buffer.from(result.data, 'base64'))
     return path
   }
 

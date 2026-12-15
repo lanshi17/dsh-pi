@@ -3,6 +3,7 @@ lib/
 *.tgz
 .DS_Store
 .dsh-pi/
+/data/
 
 # Reference checkouts used while building this plugin.
 /dsh-TUI/

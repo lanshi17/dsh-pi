@@ -40,6 +40,9 @@ test('rejects missing, malformed and unknown arguments', () => {
   assert.match(error('Bad --base-url https://x --model m'), /lower-case/u)
   assert.match(error('ok --model m'), /--base-url is required/u)
   assert.match(error('ok --base-url ftp://x --model m'), /http\(s\)/u)
+  for (const url of ['https://user:secret@example.org/v1', 'https://example.org/?key=secret']) {
+    assert.doesNotMatch(error(`ok --base-url ${url} --model m`), /secret/u)
+  }
   assert.match(error('ok --base-url https://x'), /--model is required/u)
   assert.match(error('ok --base-url https://x --model m --api-key-env lower'), /upper-case/u)
   assert.match(error('ok --base-url https://x --model m --context nope'), /positive integer/u)

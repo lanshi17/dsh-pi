@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test, type TestContext } from 'node:test'
+import { Context } from '@deepseek-ai/cordis'
+import { credentialKey, credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
+import { openDatabase } from '../src/database.js'
+import SqliteCredentialProvider, { importCredentials } from '../src/sqlite-credentials.js'
+
+function home(t: TestContext): string {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-credentials-'))
+  const previous = process.env.DSH_HOME
+  process.env.DSH_HOME = dir
+  t.after(() => {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+    rmSync(dir, { recursive: true, force: true })
+  })
+  return dir
+}
+
+async function mount(t: TestContext, ctx = new Context()) {
+  await ctx.plugin(SqliteCredentialProvider)
+  t.after(() => ctx.fiber.dispose())
+  return ctx.credentials
+}
+
+const ref = credentialRef('DSH_PI_PRIVATE_TEST_TOKEN')
+const key = credentialKey('llm-pi-ai', 'private-test-model')
+
+test('stored refs override the launch environment; unset restores fallback and only commits notify', async t => {
+  const dir = home(t)
+  const ctx = new Context()
+  const changes: string[] = []
+  ctx.on('credentials/reference-updated', name => { changes.push(name) })
+  const inherited = credentialRef('DSH_PI_INHERITED')
+  ctx.provide('launchEnvironment', {
+    getFrom(name: string, sources: readonly string[]) {
+      if (sources.includes('process')) return { value: name === inherited ? 'inherited' : '', source: 'process' }
+      if (sources.includes('project-env')) return { value: 'project-value', source: 'project-env', path: 'private' }
+    },
+  })
+  const provider = await mount(t, ctx)
+  assert.deepEqual(await provider.resolve(inherited), { value: 'inherited', source: 'env' })
+  assert.deepEqual(await provider.resolve(ref), { value: 'project-value', source: 'project-env' })
+  await provider.unset(ref)
+  await assert.rejects(provider.set(ref, ''), /empty/)
+  const file = join(dir, 'credentials.key')
+  assert.equal(existsSync(file), false)
+  const secret = 'sk-private-token-test-1234'
+  await provider.set(ref, secret)
+  assert.equal(statSync(file).size, 32)
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.deepEqual(await provider.resolve(ref), { value: secret, source: 'file' })
+  const info = await provider.describe(ref)
+  assert.equal(info.writable, true)
+  assert.match(info.masked!, /^sk-priva•+1234$/u)
+  await provider.unset(ref)
+  await provider.unset(ref)
+  assert.deepEqual(await provider.describe(ref), { configured: true, source: 'project-env', writable: true })
+  assert.deepEqual(changes, [ref, ref])
+})
+
+test('imports legacy refs, API credentials and OAuth grants atomically without plaintext, even in WAL', async t => {
+  const dir = home(t)
+  const oauth = credentialKey('oauth', 'provider-test')
+  const grant = { kind: 'grant', payload: { refresh: 'refresh-token-secret', expiresAt: 173421, scopes: ['chat'] } } as const
+  const api = { kind: 'api-key', key: 'api-token-secret', env: { CLIENT_ID: 'client-id-secret' } } as const
+  const document = {
+    refs: new Map([[ref, 'stored-test-token']]),
+    records: new Map<string, CredentialRecord>([[key, api], [oauth, grant]]),
+  }
+  const provider = await mount(t)
+  assert.equal(importCredentials(document), 3)
+  assert.deepEqual(await provider.readRecord(oauth), grant)
+  assert.deepEqual(await provider.readRecord(key), api)
+  assert.deepEqual(await provider.describeRecord(key), { configured: true, kind: 'api-key', writable: true })
+  assert.deepEqual(await provider.listRecords(), [{ key, kind: 'api-key' }, { key: oauth, kind: 'grant' }])
+  await provider.set(ref, 'rotated-test-token')
+  assert.equal(importCredentials(document), 0)
+  assert.equal((await provider.resolve(ref))?.value, 'rotated-test-token')
+  for (const file of readdirSync(dir)) {
+    const bytes = readFileSync(join(dir, file))
+    for (const text of [ref, key, oauth, api.key, api.env.CLIENT_ID, grant.payload.refresh, 'stored-test-token', 'rotated-test-token']) {
+      assert.equal(bytes.includes(text), false, `unexpected plaintext in ${file}`)
+    }
+  }
+  const fresh = await mount(t)
+  assert.deepEqual(await fresh.readRecord(oauth), grant)
+  const badRef = credentialRef('FAILED_IMPORT')
+  const invalid: CredentialRecord = { kind: 'grant', payload: { 'bad-property-secret': BigInt(0) } }
+  assert.throws(() => importCredentials({ refs: new Map([[badRef, 'secret']]), records: new Map([['oauth/bad', invalid]]) }),
+    error => error instanceof TypeError && !String(error).includes('bad-property-secret'))
+  assert.equal(await fresh.resolve(badRef), undefined)
+})
+
+test('serialized token refresh across connections keeps sessions writable; declines and failures leave no change', async t => {
+  home(t)
+  const ctx = new Context()
+  const changes: string[] = []
+  ctx.on('credentials/record-updated', name => { changes.push(name) })
+  const first = await mount(t, ctx)
+  const second = await mount(t)
+  const start = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  const grant = { kind: 'grant', payload: { token: 'new-token' } } as const
+  const update = first.modifyRecord(key, async current => {
+    assert.equal(current, undefined)
+    start.resolve()
+    await release.promise
+    return grant
+  })
+  await start.promise
+  const rotate = second.modifyRecord(key, async current => {
+    assert.deepEqual(current, grant)
+    return { kind: 'api-key' }
+  })
+  try {
+    await second.set(ref, 'not-blocked')
+    assert.throws(() => importCredentials({ refs: new Map(), records: new Map([[key, grant]]) }), /in progress/)
+  } finally {
+    release.resolve()
+  }
+  await Promise.all([update, rotate])
+  assert.deepEqual(await first.readRecord(key), { kind: 'api-key' })
+  assert.deepEqual(changes, [key, key])
+  assert.deepEqual(await first.modifyRecord(key, async () => undefined), { kind: 'api-key' })
+  await assert.rejects(first.modifyRecord(key, async () => ({ kind: 'grant', payload: [Number.NaN] })), /Invalid credential/)
+  await assert.rejects(first.modifyRecord(key, async () => ({ kind: 'api-key', env: { INVALID: '' } })), /Invalid credential/)
+  assert.deepEqual(await first.readRecord(key), { kind: 'api-key' })
+  await first.deleteRecord(key)
+  await first.deleteRecord(key)
+  assert.deepEqual(await second.describeRecord(key), { configured: false, writable: true })
+  assert.deepEqual(changes, [key, key, key])
+})
+
+test('missing, replaced or public keys cannot erase or shadow credentials; modified encrypted rows fail closed', async t => {
+  const dir = home(t)
+  const provider = await mount(t)
+  await provider.set(ref, 'existing-secret')
+  const file = join(dir, 'credentials.key')
+  const original = readFileSync(file)
+  rmSync(file)
+  await assert.rejects(provider.resolve(ref), /Missing credentials.key/)
+  await assert.rejects(provider.set(ref, 'another-secret'), /Missing credentials.key/)
+  assert.equal(existsSync(file), false)
+  writeFileSync(file, randomBytes(32), { mode: 0o600 })
+  await assert.rejects(provider.unset(ref), /credentials.key/)
+  writeFileSync(file, original)
+  if (process.platform !== 'win32') {
+    chmodSync(file, 0o644)
+    await assert.rejects(provider.resolve(ref), /chmod 600/)
+    chmodSync(file, 0o600)
+  }
+  assert.equal((await provider.resolve(ref))?.value, 'existing-secret')
+  const db = openDatabase()
+  try {
+    db.exec('UPDATE credentials SET encrypted = zeroblob(length(encrypted))')
+  } finally {
+    db.close()
+  }
+  await assert.rejects(provider.resolve(ref), /Cannot authenticate/)
+  await assert.rejects(provider.set(ref, 'new-secret'), /Cannot authenticate/)
+})

@@ -1,6 +1,6 @@
 # Configuration
 
-Configuration keys for the DSH profile and the in-tree terminal. Models, credentials, permissions and tools stay in DSH settings; the plugin and terminal read the rows described here.
+The `dsh-pi` launcher requires a writable installation. Run `dsh-pi data` to locate its private `data/` directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
 
 ## Plugin and terminal settings
 
@@ -33,8 +33,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `background` | `false` | Enable `/bg` background shell commands. |
 | `magicKeywords` | `true` | Install the `agent/pre-step` keyword listener. |
 | `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
-| `projectRulesPath` / `userRulesPath` | `.dsh-pi/rules.md` / `~/.dsh-pi/rules.md` | Rule files. |
-| `projectMemoryPath` / `userMemoryPath` | `.dsh-pi/memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Memory stores. |
+| `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
+| `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
 | `commands` | `true` | Load prompt commands. |
 
@@ -63,7 +63,7 @@ through the DSH settings surface where one is mounted.
 
 | Variable | Used for |
 | --- | --- |
-| `DSH_HOME` | DSH data directory; profiles live under `$DSH_HOME/profiles/` and shared patches in `$DSH_HOME/cordis.patch.yml`. Defaults to `~/.dsh`. |
+| `DSH_HOME` | Set by the launcher to `<install>/data/dsh`. External overrides are ignored. |
 | `DEEPSEEK_API_KEY` | DeepSeek credential for the default route when not stored in the DSH profile. |
 | `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
 | `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |

@@ -15,7 +15,7 @@ import { expandPasteSubmission } from '../src/terminal/chat/paste-attachments.ts
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { TUI } from '@earendil-works/pi-tui'
+import { TUI, visibleWidth } from '@earendil-works/pi-tui'
 import { AttachmentEditor, readPastedImageFile } from '../src/terminal/chat/attachment-editor.ts'
 
 /** Minimal terminal double: the editor only needs dimensions and a write sink. */
@@ -64,16 +64,17 @@ test('short pastes insert inline without creating attachments', () => {
   paste(editor, 'hello world')
   assert.equal(editor.getText(), 'hello world')
   assert.equal(editor.pasteStore.ids.length, 0)
-  paste(editor, 'one\ntwo')
-  assert.equal(editor.getDisplayText(), 'hello world[paste #1 · 2 lines]')
-  assert.deepEqual(editor.pasteStore.get(1), { kind: 'text', text: 'one\ntwo' })
-  assert.equal(editor.getText().includes('one\ntwo'), false, 'collapsed source does not enter the editor')
+  paste(editor, 'one\r\n\ttwo')
+  assert.equal(editor.getText(), 'hello worldone\n    two')
+  assert.deepEqual(editor.pasteStore.ids, [])
+  editor.handleInput('\x1f')
+  assert.equal(editor.getText(), 'hello world')
 })
 
 test('short pastes strip terminal control bytes before rendering', () => {
   const { editor } = createEditor()
-  paste(editor, 'safe\u001b]52;c;c2VjcmV0\apwned')
-  assert.equal(editor.getText(), 'safe]52;c;c2VjcmV0apwned')
+  paste(editor, 'safe\u001b]52;c;c2VjcmV0\x07pwned')
+  assert.equal(editor.getText(), 'safepwned')
   assert.ok(!editor.render(80).some(row => row.includes('\u001b]52')), 'no OSC reaches the terminal frame')
 })
 
@@ -161,8 +162,8 @@ test('numbering never reuses ids within a message', () => {
 test('mixed paste and image kinds share one stable numbering', async () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)
-  editor.clipboardImageProbe = async () => ({ data: new Uint8Array(3000), mimeType: 'image/png', width: 100, height: 100 })
-  await editor.pasteClipboardImage()
+  editor.clipboardProbe = async () => ({ data: new Uint8Array(3000), mimeType: 'image/png', width: 100, height: 100 })
+  await editor.pasteClipboard()
   paste(editor, TWENTY_LINES)
   assert.ok(editor.getDisplayText().includes('[paste #1 · 20 lines]'))
   assert.ok(editor.getDisplayText().includes('[image #2 · 100×100'))
@@ -246,9 +247,8 @@ test('kill-line deletion drops payloads through the same sweep', () => {
 
 test('clipboard image probe attaches image payloads with dimensions', async () => {
   const { editor } = createEditor()
-  editor.clipboardImageProbe = async () => ({ data: new Uint8Array(3000), mimeType: 'image/png', width: 1920, height: 1080 })
-  const attached = await editor.pasteClipboardImage()
-  assert.equal(attached, true)
+  editor.clipboardProbe = async () => ({ data: new Uint8Array(3000), mimeType: 'image/png', width: 1920, height: 1080 })
+  await editor.pasteClipboard()
   const payload = editor.pasteStore.get(1)
   assert.equal(payload?.kind, 'image')
   assert.equal(editor.getDisplayText(), '[image #1 · 1920×1080]')
@@ -258,19 +258,19 @@ test('Ctrl+V probes the clipboard and reports empty probes', async () => {
   const { editor } = createEditor()
   const notices: string[] = []
   editor.onPasteNotice = notice => notices.push(notice.kind)
-  editor.clipboardImageProbe = async () => undefined
+  editor.clipboardProbe = async () => undefined
   editor.handleInput('\x16')
   // The key fires the probe without exposing it; microtask-drain twice so
   // the probe promise and its `finally` continuation both settle.
   await Promise.resolve()
   await Promise.resolve()
-  assert.deepEqual(notices, ['no-image'])
+  assert.deepEqual(notices, ['empty'])
   assert.equal(editor.getText(), '', 'nothing inserts for an empty clipboard')
 })
 
 test('an empty bracketed paste probes the clipboard image', async () => {
   const { editor } = createEditor()
-  editor.clipboardImageProbe = async () => ({ data: new Uint8Array(100), mimeType: 'image/png' })
+  editor.clipboardProbe = async () => ({ data: new Uint8Array(100), mimeType: 'image/png' })
   paste(editor, '')
   await Promise.resolve()
   await Promise.resolve()
@@ -279,19 +279,57 @@ test('an empty bracketed paste probes the clipboard image', async () => {
 
 test('input typed during a probe is held and replayed in order', async () => {
   const { editor } = createEditor()
-  let release!: () => void
-  editor.clipboardImageProbe = () => new Promise(resolve => {
-    release = () => resolve({ data: new Uint8Array(100), mimeType: 'image/png' })
-  })
+  const { promise, resolve } = Promise.withResolvers<{ data: Uint8Array; mimeType: string }>()
+  editor.clipboardProbe = () => promise
   let submitted: string | undefined
   editor.onSubmit = value => { submitted = value }
-  const probe = editor.pasteClipboardImage()
+  const probe = editor.pasteClipboard()
   editor.handleInput('\r')
   assert.equal(submitted, undefined, 'Enter waits for the image to land')
-  release()
+  resolve({ data: new Uint8Array(100), mimeType: 'image/png' })
   await probe
   await Promise.resolve()
   assert.match(submitted ?? '', /paste #1/, 'the submission carries the attached image marker')
+})
+
+test('Ctrl+V falls back to editable text and Enter waits for it', async () => {
+  const { editor } = createEditor({ vim: true })
+  editor.clipboardProbe = async () => '第一行\r\nsecond'
+  let submitted: string | undefined
+  editor.onSubmit = text => { submitted = text }
+  editor.handleInput('\x16')
+  editor.handleInput('!')
+  editor.handleInput('\r')
+  assert.equal(submitted, undefined)
+  await Promise.resolve()
+  assert.equal(submitted, '第一行\nsecond!')
+})
+
+test('draft previews are bounded, sanitized and removed with their markers', () => {
+  const { editor } = createEditor()
+  editor.focused = true
+  paste(editor, `\x1b]52;c;bad\x07第一行很长很长很长很长\r\n${TWENTY_LINES}`)
+  paste(editor, TWENTY_LINES)
+  const rows = editor.render(40)
+  assert.ok(rows[0]?.includes('paste #1') && rows[0].includes('paste #2'))
+  assert.ok(rows[1]?.includes('第一行'))
+  assert.ok(rows.slice(0, 6).every(row => visibleWidth(row) <= 40))
+  assert.doesNotMatch(rows.join(''), /\x1b\]52|line 5/u)
+  assert.doesNotMatch(editor.render(30)[0]!, /#1/u)
+  editor.handleInput('\x7f')
+  assert.match(editor.render(30)[0]!, /#1/u)
+  editor.handleInput('\x7f')
+  assert.doesNotMatch(editor.render(40).join(''), /第一行|╭/u)
+})
+
+test('a client-only screenshot path over SSH explains how to transfer the image', () => {
+  const { editor } = createEditor()
+  editor.requestRemotePaste = () => assert.fail('a path is not an explicit read')
+  const notices: string[] = []
+  editor.onPasteNotice = notice => notices.push(notice.kind)
+  paste(editor, '/definitely/not/here.png')
+  assert.deepEqual(notices, ['remote-path'])
+  assert.equal(editor.getText(), '')
 })
 
 test('split bracketed frames across input chunks reassemble', () => {

@@ -4,20 +4,33 @@
 
 `dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/pi` 控制面。原版 OMP 前端保留为已弃用的 `dsh-pi omp`。
 
-模型、凭据、权限和工具在 DSH 中配置，不在 OMP 中配置。共享设置写入 `$DSH_HOME/cordis.patch.yml`，交互 profile 的设置写入 `$DSH_HOME/profiles/dsh-pi/cordis.patch.yml`。
+## 数据存储
+
+运行 `dsh-pi data` 查看当前安装的 `data/` 绝对路径。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。安装目录需要可写。此约定适用于 `dsh-pi` 启动器，单独运行 `dsh` 使用宿主自己的目录。
+
+- `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置供热加载。会话文本和附件本身没有加密。
+- `data/dsh/credentials.key` 是本机自动解密用的主密钥。凭据使用 AES-256-GCM 加密和 HMAC-SHA-256 校验。能同时读取数据库和主密钥的人可以解密凭据，请保护整个目录。
+- `data/dsh/attachments/` 保存附件。`data/dsh/workspaces/<工作区路径摘要>/` 保存各项目的规则、记忆、导出文件和笔记。`/save`、`/export` 的文件名相对于该目录，不能指向目录外。
+- `data/.dsh-pi/` 保存界面设置、置顶列表、录屏和后台日志。工作区中的命令、技能等仍可作为输入。用户要求的项目编辑、Git 操作、外部程序及向模型发送请求不受存储目录约束。
+
+旧版用户可在停止旧进程后按需导入。三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
+
+```sh
+dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
+```
 
 ## 安装
 
-要求：dsh-pi 需要 Node `^22.19 || >=24`（DSH 可能需要更新的 Node），以及 `0.2.x` 系列、从 `0.2.2-rc.5` 起的 DSH stable 或 RC 版本。交互 profile 安装需要 `pnpm`。只有已弃用的 `dsh-pi omp` 需要 [OMP](https://omp.sh) 位于 `PATH`（或通过 `DSH_PI_OMP` 指定）。
+要求：dsh-pi 需要 Node `^22.19 || >=24`（DSH 可能需要更新的 Node），以及 `0.3.x` 系列、从 `0.3.0-rc.2` 起的 DSH stable 或 RC 版本。交互 profile 安装需要 `pnpm`。只有已弃用的 `dsh-pi omp` 需要 [OMP](https://omp.sh) 位于 `PATH`（或通过 `DSH_PI_OMP` 指定）。
 
 ```sh
 npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
-首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `$DSH_HOME/profiles/dsh-pi`（默认 `~/.dsh/profiles/dsh-pi`）。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
+首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `data/dsh/profiles/dsh-pi`。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
 
-已安装时升级：
+**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** npm 重装可能删除安装目录。升级后先恢复 `data/` 再运行 `dsh-pi setup`。丢失 `credentials.key` 会导致已保存的密钥无法恢复。
 
 ```sh
 npm install -g @deepseek-harness-pi/dsh-pi@latest
@@ -29,7 +42,7 @@ dsh-pi setup
 
 ### 凭据
 
-选中的 DeepSeek API 路由缺少密钥时，终端会在发送提示前显示配置指引。默认路由可在启动环境设置 `DEEPSEEK_API_KEY`，或运行 `dsh web` 在 **Models** 页面保存密钥；路由配置了其他凭据引用时，使用终端提示的变量名。配置后重启 `dsh-pi`。不要把凭据粘贴到聊天中。
+使用 `/provider add`，选择供应商后按 `Ctrl+K` 输入密钥。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 可选的 TypeSafe judge 从启动环境读取 `TYPESAFE_API_KEY`（或 `typesafeApiKeyEnv` 指定的变量）。有密钥时，它自动回答有把握的权限审批与选择题；没有密钥时不介入。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
@@ -59,6 +72,20 @@ dsh-pi omp                               # 已弃用的原版 OMP 前端
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 扩展 | `/pi` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
 | 全屏 | 使用备用屏幕，不接管鼠标上报，退出时还原 shell。详见 [终端功能](FEATURES.md#default-interactive-terminal-dsh-pi)。 |
+
+本机和 SSH 都可以用终端原生快捷键复制、粘贴（通常是 `Ctrl+Shift+C/V` 或 `Cmd+C/V`）。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。SSH 下用 `/copy test` 后在本机粘贴，若得到 `dsh-pi-copy-test`，说明终端允许写入剪贴板。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
+
+在输入框键入 `/` 可查看当前模型、上下文用量、任务数和队列。失败后 `/retry` 会置顶，按原请求和附件开启新一轮，若之前调用过工具会先请求确认。`/reload-plugins` 在智能体空闲时重载提示命令、技能和宿主配置，刷新智能体预设并重启已启用的托管 MCP 服务。已有智能体沿用原预设，扩展钩子和工具代码变更请重启。`/btw` 可浏览本次打开聊天期间的旁支问答。
+
+### 会话控制与自动任务
+
+- `/restart` 保存会话并在原目录重启。先完成或取消正在运行的回合、任务和定时消息。`/pause` 暂停模型输出及后续工具调用，再次输入可继续。已启动的外部程序仍可能运行。
+- `/schedule 10m 检查进度` 或 `/schedule at 14:30 检查进度` 在本次聊天内定时发送。`/schedule list` 查看，`/schedule cancel 1` 取消。SSH 下按远端机器的时区计算。
+- `/loop 3 检查未通过的测试` 最多执行三轮。省略次数则持续运行，`/loop off` 停止后续轮次。`/autoresearch 3 降低解析耗时` 使用基线和验证结果比较实验。自动轮次会消耗模型额度，关闭或切换聊天会清除任务。
+- `/guided-goal 改进解析器` 让模型询问范围与验收标准。回答后用 `/guided-goal start` 创建目标，或用 `/guided-goal cancel` 取消。
+- `/sampling temperature 0.3 maxTokens 512` 设置采样参数。`/modelpreset save careful` 保存当前模型、推理强度和采样参数，`/modelpreset careful` 恢复。`/prewalk 提供商/模型` 只切换下一轮的模型。
+- `/shake` 精简旧工具输出和粘贴上下文，保留最近一轮和原始会话日志。`/export` 导出离线 HTML，`/save` 导出 Markdown。
+- `/commit` 只提交当前打开的聊天及子智能体通过编辑、写入或补丁工具完成且能确认归属的改动。终端脚本修改、恢复会话前的修改需要手动处理。
 
 SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、Prompt 命令、TypeSafe judge 以及已弃用的 OMP 前端见 [功能文档](FEATURES.md)。
 

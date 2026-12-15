@@ -188,7 +188,7 @@ test('registerLspTool defers to a host-provided lsp tool', () => {
   const warnings: unknown[][] = []
   const logger = { info: () => {}, warn: (...args: unknown[]) => { warnings.push(args) } }
   const tools = {
-    schemas: () => [{ name: 'lsp' }],
+    getAll: () => [{ name: 'lsp' }],
     register: (definition: unknown) => { registered.push(definition); return () => {} },
   }
   assert.equal(registerLspTool(tools, new LspManager(fakeConfig()), logger), undefined)

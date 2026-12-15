@@ -143,8 +143,8 @@ test('the session navigates, reads, clicks, types, evaluates and screenshots', a
     assert.equal(await session.type('#q', 'hi'), 'typed into #q')
     assert.equal(await session.evaluate('1+1'), '2')
     await assert.rejects(session.evaluate('boom'), /boom/u)
-    const path = join(dir, 'shot.png')
-    assert.equal(await session.screenshot(path), path)
+    const path = join(dir, '.dsh-pi', 'shot.png')
+    assert.equal(await session.screenshot('shot.png', dir), path)
     assert.equal(readFileSync(path, 'utf8'), 'png')
   } finally {
     await browser.close()
@@ -162,8 +162,13 @@ test('the tool drives every action and explains bad arguments', async t => {
     assert.match(String(await tool.execute({ action: 'click', selector: '#go' }, {})), /clicked #go/u)
     assert.match(String(await tool.execute({ action: 'type', selector: '#q', text: 'hi' }, {})), /typed into #q/u)
     assert.match(String(await tool.execute({ action: 'eval', expression: '1+1' }, {})), /^2$/u)
-    const shot = String(await tool.execute({ action: 'screenshot', path: 'shot.png' }, {}))
-    assert.match(shot, /shot\.png$/u)
+    const cwd = join(dir, 'session')
+    const exec = { agent: { session: { header: { cwd } } } }
+    const shot = String(await tool.execute({ action: 'screenshot', path: 'shot.png' }, exec))
+    assert.equal(shot, join(cwd, '.dsh-pi', 'shot.png'))
+    assert.equal(readFileSync(shot, 'utf8'), 'png')
+    const escaped = await tool.execute({ action: 'screenshot', path: join(dir, 'outside.png') }, exec)
+    assert.match(String(escaped), /browser screenshot failed: Path must stay inside/u)
     assert.match(String(await tool.execute({ action: 'eval', expression: 'boom' }, {})), /browser eval failed: boom/u)
     assert.match(String(await tool.execute({ action: 'nope' }, {})), /unknown action "nope"/u)
     assert.match(String(await tool.execute({ action: 'open' }, {})), /needs "url"/u)
@@ -179,7 +184,7 @@ test('registerBrowserTool defers to a host-provided browser tool', () => {
   const registered: unknown[] = []
   const logger = { info: () => {}, warn: () => {} }
   const tools = {
-    schemas: () => [{ name: 'browser' }],
+    getAll: () => [{ name: 'browser' }],
     register: (definition: unknown) => { registered.push(definition); return () => {} },
   }
   const fake = fakeCdp()

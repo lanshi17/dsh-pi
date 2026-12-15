@@ -27,9 +27,7 @@ Status keys:
 - **Not applicable** — the feature *is* the host product; bundling it would
   fork the runtime.
 
-At a glance: **67 shipped surfaces** (15 host row, 52 terminal-owned),
-**12 host-bound** items with a recorded reason, and **0 scheduled** items —
-every surface that can be built plugin-side has been.
+The tables below separate shipped commands from features that depend on host capabilities.
 
 ## Shipped (host row)
 
@@ -61,13 +59,13 @@ every surface that can be built plugin-side has been.
 | Model picker | `/model` | advisory `ctx.llm` catalog with filter box and advertised reasoning efforts; the host default seeds a new session and a selection is written back to it |
 | Sessions | `/resume`, `/new` | session scan with workspace scope, projection-cache titles, a timestamped, paged, 15 s-cached `Ctrl+P` tail preview (`Ctrl+R` refreshes, an 8 s wait bound reports when the store does not answer) (with `Ctrl+E` back to latest) and `/title` pinning; Enter returns the identity to the launcher, which restarts the app in that workspace. `/new` creates a fresh DSH agent/session in-process, checkpoints the session it leaves and swaps the mounted channel to the new one, keeping the old conversation resumable |
 | Questions | `ask_user_question` | inline question panel with options, descriptions and paging |
-| History | prompt history | `/history [query]` / `Ctrl+P` lists submitted prompts from the log and redacted `.dsh-pi/history.jsonl`, then inserts one into the editor or runs it with `r`; `d`/Delete removes the selected row in the panel; `--delete <n>` removes one record and `--clear` confirms before deleting the file | `/find [text]` and `Ctrl+F` over prompts, replies, tool calls and results, rendered in a wrapped selectable panel with occurrence counts; `Enter` opens the turn via `/view`, scrolls to the hit and underlines the matched text |
+| History | prompt history | `/history [query]` / `Ctrl+P` lists submitted prompts from the log and redacted SQLite history, then inserts one into the editor or runs it with `r`; `d`/Delete removes the selected row in the panel; `--delete <n>` removes one record and `--clear` confirms before deleting workspace prompts | `/find [text]` and `Ctrl+F` over prompts, replies, tool calls and results, rendered in a wrapped selectable panel with occurrence counts; `Enter` opens the turn via `/view`, scrolls to the hit and underlines the matched text |
 | Diagnostics | status card | `/status` uses the same scrollable panel (aligned fields, system prompt, registered tools); `print` appends the text instead |
 | Visibility | tool/reasoning toggles | `/details`, `Ctrl+R`, `Ctrl+O` for global modes; `/tool [all|running|ok|failed|hidden] [query]`/`Ctrl+T` lists turn-grouped titles/status/failure causes and hidden counts, searches titles/names/causes/turns (with field prefixes) and toggles/hides cards in place while the panel stays open; rebuilds reuse a durable `/clear` marker and replay the log |
 | Screen | `tui.screen`, `tui.exitTranscript` | Fullscreen by default takes the alternate buffer (DEC 1049), restores the shell's screen and scrollback on exit and writes the conversation into that scrollback. `fullscreen: false` draws inline |
 | Scrolling | transcript pager | the app requests no mouse reporting (no DEC 1000/1002/1003/1007 writes), so native selection, copy/paste and wheel behavior stay with the terminal, tmux, screen or shpool; `PgUp`/`PgDn` on a single-line input or once the view is scrolled, `Ctrl+Home`/`Ctrl+End`, `/scroll`, a pinned editor/footer and a remaining-rows indicator move the viewport |
 | Turn view | transcript filter | `/view <turn>` isolates one past turn (banner + `/view all`), freezing live events; inspection commands keep it, prompts/workflows return live |
-| Clipboard | terminal clipboard | `/copy [n\|code [n\|lang]\|test]` sends an assistant answer, a code block or a fixed probe marker via OSC 52, and every copy also feeds the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`) because VTE terminals ignore OSC 52 |
+| Clipboard | terminal clipboard | `/copy [n\|code [n\|lang]\|test]` uses OSC 52 and, only for local sessions, a desktop clipboard writer. Short pastes stay editable, longer pastes show draft previews, and OSC 5522 paste events carry screenshots over SSH. |
 | Export | transcript Markdown | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` renders the durable log (or one turn/current view) as Markdown, JSONL or one JSON document, or writes a code block with `--code[:<n>|<lang>]`, independent of clear state; the path argument completes from disk and expands `~/`; explicit overwrites confirm unless `--force` |
 | Palette | omp dark/light | `omp` flavor pins oh-my-pi's accent/status hues (dark and light); `ansi` follows the terminal's 16 colors; `/theme` opens a picker (direct `omp`/`ansi` also works) for the session, `/palette` prints every role |
 | Welcome card | gradient mark + wordmark | 12×5 gradient block mark, two-line wordmark, version, one rotating tip |
@@ -77,7 +75,11 @@ every surface that can be built plugin-side has been.
 | Git panel | `omp git` app (diff viewer, staging, commit composer) | read-only `/git status \| diff \| log`: branch/divergence, grouped porcelain entries, stat + tone-colored patch, recent log. `/commit` stages everything and creates one commit after confirmation; interactive staging/discarding stay with the shell or the agent's tools |
 | Session pins | `/pin`, `/unpin` | `~/.dsh-pi/pins.json`; `/pin`/`/unpin` default to the current session, the resume scan marks pinned rows `★` and orders them first in both scopes, newest pin first, capped at 200, `Alt+P` toggles the highlighted picker row |
 | Worktrees | `/wt` | `/wt list\|add\|switch\|remove` over `git worktree`; new worktrees live under `~/.dsh-pi/worktrees/`, switching uses the launcher handoff, removal confirms and refuses a dirty tree; uncommitted changes are not carried over |
-| Commit | `/commit` | stage-all + one confirmed commit; the route drafts a Conventional Commit subject when none is typed; refuses a clean tree, non-repos and conflicts; no push/changelog edits |
+| Commit | `/commit` | Confirm a scoped commit from this chat's recorded edit, write and patch results, preserving unrelated staged and working-tree edits. |
+| Run controls | `/pause`, `/restart`, `/schedule`, `/loop` | Cooperative pause across the runtime, idle restart through the launcher, and chat-local scheduled and repeating prompts. |
+| Model controls | `/modelpreset`, `/sampling`, `/prewalk` | Saved models and sampling controls, with a one-turn model handoff. |
+| Goal workflows | `/guided-goal`, `/autoresearch` | Interview with explicit goal creation and bounded experiment rounds with a measurement ledger. |
+| Conversation | `/shake`, `/export` | Trim old large model inputs and save a standalone HTML transcript. |
 | Todo list | `/todo` | read-only panel over the latest `todo/write` snapshot: counts and pending/in-progress/completed glyphs |
 | Changelog | `/changelog` | reads this package's `CHANGELOG.md` (walk-up search), shows the last release, the last N, or everything in a panel |
 | Hotkeys | `/hotkeys` | grouped, localized list of every bound shortcut; `/keys` alias |
@@ -104,7 +106,8 @@ every surface that can be built plugin-side has been.
 | Open link | `/open` | `/open [link\|url]` scans the durable log newest-first for the last `http(s)` URL (text parts only) and hands it to `open`/`cmd start`/`xdg-open`; other schemes are refused |
 | Local files | `/local` (`local://` router) | `/local [name]` opens Markdown under `.dsh-pi/` in `$VISUAL`/`$EDITOR` through a suspend/restore of the alternate screen; the `local://` internal URL router and plan artifacts are not ported, and names stay inside the `.dsh-pi` root |
 | Transcript dump | `/dump` (clipboard + request JSON) | `/dump` renders the durable log as Markdown and writes it through OSC 52 with a size report; omp's `all`/`anon` zip bundles and LLM request JSON are not ported |
-| Side question | `/btw` | `/btw <question>` runs one tool-free `ctx.llm.stream()` call on the current route with a bounded conversation tail, a 120 s timeout, and a panel answer with usage; it is not a second routed model and never enters the transcript |
+| Side question | `/btw` | `/btw <question>` runs a tool-free call on the current route with a bounded conversation tail and a 120 s timeout. Bare `/btw` browses the last 30 answers in the open chat. |
+| Plugin reload | `/reload-plugins` | Reconciles the DSH profile via HMR when mounted, reloads prompt commands and skills, refreshes preset inventory and restarts enabled managed MCP servers. Existing agents keep their preset revision. |
 | Retry failed turn | `/retry` | `/retry` re-queues the opening prompt of the last `error`/`interrupted` turn as a fresh turn; omp's `session.retry()` continues the failed turn in place, a seam DSH does not expose, so the log-based retry refuses every other turn end with its reason |
 | Directory listing | `/dirs` | `/dirs` prints the session workspace and the mounted sandbox's mode, root and extra writable roots; grants remain host-owned |
 
@@ -126,7 +129,6 @@ owned by `src/terminal/`.
 | Compaction, checkpoint/rewind, durable session log | DSH core/session packages own the log |
 | ACP/RPC transports | Host app protocols |
 | TTSR (time-traveling stream rules) | The loop's `llm/stream` request is deep-frozen and rebuilt from the log, so a listener cannot append a correction; abort-and-retry needs loop ownership |
-| Pausing all agents (`/pause`) | The agent runtime exposes no freeze/pause control; only goals pause, and faking it with a cancel would change turn semantics |
 | Compaction handoff (`/handoff`) | The host `/compact` takes no focus instruction; the compaction backend owns the summary shape |
 | SSH host manager (`/ssh`) | oh-my-pi's remote-host registry; DSH has no SSH transport in this composition |
 | Memory backend (`/memory stats\|sync\|mm`) | DSH memory is the rules/memory files (`/pi memory`); there is no mental-model bank to manage |

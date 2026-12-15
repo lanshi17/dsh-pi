@@ -12,7 +12,7 @@
 
 import { spawn } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { checkedDataPath } from '../../data-paths.js'
 
 /** One tracked command. */
 export interface BackgroundTask {
@@ -60,10 +60,10 @@ export class BackgroundJobs {
     if (running >= (this.options.maxTasks ?? 8)) {
       throw new Error(`Too many background commands (limit ${String(this.options.maxTasks ?? 8)}); stop one first.`)
     }
-    mkdirSync(this.options.dir, { recursive: true })
     const id = `bg-${String(this.next)}`
     this.next += 1
-    const logPath = join(this.options.dir, `${id}.log`)
+    const logPath = checkedDataPath(this.options.dir, `${id}.log`, this.options.dir)
+    mkdirSync(this.options.dir, { recursive: true, mode: 0o700 })
     const task: BackgroundTask = {
       id,
       command,
@@ -73,7 +73,7 @@ export class BackgroundJobs {
       status: 'running',
     }
     this.tasks.push(task)
-    const fd = openSync(logPath, 'a')
+    const fd = openSync(logPath, 'a', 0o600)
     const child = spawn('sh', ['-c', command], {
       cwd: this.options.cwd,
       detached: true,

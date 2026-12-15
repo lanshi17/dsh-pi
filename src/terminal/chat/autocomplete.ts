@@ -19,6 +19,12 @@ import { messages } from '../i18n.ts'
 import { displayInlineText } from '../components/text.ts'
 import { activeAtToken, formatFileMention, WorkspaceFileSearch } from './file-autocomplete.ts'
 
+// pi-tui hides descriptions in narrow terminals. Keep the action or live
+// status in the primary column, with a gap even for long command names.
+function commandLabel(name: string, text: string): string {
+  return `${name.padEnd(9)} ${displayInlineText(text)}`
+}
+
 /** Merge path-only file candidates and optional session snapshots with commands. */
 export class ReferenceAutocompleteProvider implements AutocompleteProvider {
   constructor(
@@ -26,6 +32,7 @@ export class ReferenceAutocompleteProvider implements AutocompleteProvider {
     private readonly files: WorkspaceFileSearch,
     private readonly sessions: SessionReferenceResolver | undefined,
     private readonly agent: Agent,
+    private readonly commandStatus?: () => Readonly<Record<string, string>>,
   ) {}
 
   async getSuggestions(
@@ -41,23 +48,36 @@ export class ReferenceAutocompleteProvider implements AutocompleteProvider {
     const token = activeAtToken(currentLine, cursorCol)
     if (token === undefined) {
       this.files.invalidate()
-      // Only the unfiltered menu has a quick section. Keep the provider's
-      // ranking, argument hints and exact insertion values for typed queries.
-      if (cursorCol !== 1 || currentLine[0] !== '/') return basePromise
+      if (options.force || currentLine[0] !== '/' || cursorCol === 0) return basePromise
       const result = await basePromise
-      if (result === null) return null
-      const quick = messages().composer.quick
-      const items: AutocompleteItem[] = []
-      for (const [name, description] of Object.entries(quick)) {
-        const item = result.items.find(candidate => candidate.value === name)
-        // pi-tui omits the description column on narrow screens. Keep the
-        // quick actions readable in its single-column layout as well.
-        if (item !== undefined) items.push({ value: item.value, label: `${name.padEnd(10)}${description}` })
+      // Only command names consume the full prefix. An argument such as
+      // `/help /retry` can itself start with a slash.
+      if (result === null || result.prefix.length !== cursorCol || options.signal.aborted) return result
+      const status = this.commandStatus?.()
+      if (result.prefix === '/') {
+        const quick = messages().composer.quick
+        const items: AutocompleteItem[] = []
+        for (const [name, description] of Object.entries(quick)) {
+          const item = result.items.find(candidate => candidate.value === name)
+          if (item === undefined) continue
+          const row = { value: item.value, label: commandLabel(name, description) }
+          if (name === 'retry' && status !== undefined && Object.hasOwn(status, name)) items.unshift(row)
+          else items.push(row)
+        }
+        for (const item of result.items) {
+          if (!Object.hasOwn(quick, item.value)) items.push(item)
+        }
+        result.items = items
       }
-      for (const item of result.items) {
-        if (!Object.hasOwn(quick, item.value)) items.push(item)
+      // pi-tui creates fresh command items per query. Only change their labels
+      // so fuzzy ranking, argument hints and insertion values stay intact.
+      if (status !== undefined) {
+        for (const item of result.items) {
+          const text = Object.hasOwn(status, item.value) ? status[item.value] : undefined
+          if (text) item.label = commandLabel(item.value, text)
+        }
       }
-      return { ...result, items }
+      return result
     }
     const filePromise = this.files.list(token.query, options.signal).catch(() => [])
     const sessionPromise = this.sessions === undefined || token.quoted

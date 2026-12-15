@@ -2,6 +2,25 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- `dsh-pi data` locates installation-local storage. `dsh-pi import-data` copies legacy history, model settings, encrypted credentials and preferences. Back up the full `data/` directory before reinstalling.
+
+- `/reload-plugins` refreshes prompts, skills, profile declarations and managed MCP servers. `/retry` appears first after a failed turn, keeps attached skill and session context, and asks before repeating work involving tools.
+- `/restart`, `/pause`, `/schedule` and `/loop` control active chats. `/guided-goal` interviews you before starting a goal. `/autoresearch` tracks measured experiments.
+- `/modelpreset` saves routes and sampling controls. `/sampling` changes per-session generation parameters and `/prewalk` switches models for one turn.
+- `/shake` trims old, large context blocks while preserving original history.
+- The slash menu shows live session counts and model information. `/btw` opens recent side answers. OMP shortcuts include `/switch`, `/fresh`, `/branch`, `/plugins`, `/hub`, `/memory`, `/advisor`, `/handoff` and `/review`.
+
+### Changed
+
+- `/commit` now includes only verified edits by this chat and its subagents. Other staged and unstaged changes stay intact.
+- `/export` now writes offline HTML. Continue using `/save` for Markdown.
+- Short pastes stay editable through 10 lines and 1000 characters. Longer pastes show a four-line draft preview; `pasteLines: 1` restores the previous behavior. Local `Ctrl+V` now pastes text when there is no image.
+- SSH copies no longer touch the server's desktop clipboard. `/copy` now works with tmux's default `set-clipboard external` when the client accepts OSC 52. Paste supports both OSC 5522 listing formats and immediately suggests the terminal paste shortcut when a forwarded `Ctrl+V` cannot read the client clipboard.
+
 ## [0.15.4] — 2026-12-15
 
 Restores ordinary terminal mouse/copy behavior and improves cross-device

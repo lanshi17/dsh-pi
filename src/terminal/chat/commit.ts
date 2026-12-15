@@ -1,17 +1,19 @@
 /**
- * `/commit`: stage the working tree and create one commit.
- *
- * oh-my-pi's commit flow is agentic: it reads the diff, writes a message,
- * updates the changelog and can push. dsh-pi keeps the part that belongs to a
- * terminal command: it drafts a one-line message from the diff with the
- * current route (the user can also pass one), shows the stat, and commits
- * after confirmation. Pushing and changelog edits stay manual.
+ * `/commit`: collect successful DSH file mutations while a chat is open.
+ * History and presentation metadata lack the full, authoritative before-image;
+ * never infer ownership from a tool name, argument path or repository status.
  *
  * @module dsh-pi/terminal/chat/commit
  */
 
+import type { Context } from '@deepseek-ai/cordis'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import type { GitRunner } from './git.ts'
+import type { Session } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-tools'
+import { CommitError, toolChanges, type FileChange } from './commit-edits.ts'
+import { previewChanges } from './commit-git.ts'
+
+export { CommitError }
 
 /** One parsed `/commit` invocation. */
 export interface CommitRequest {
@@ -43,9 +45,6 @@ export interface CommitRoute {
   readonly model: string
   readonly reasoningEffort?: GenerateOptions['reasoningEffort']
 }
-
-/** A repository problem `/commit` refuses to paper over. */
-export class CommitError extends Error {}
 
 /**
  * Parse `/commit` arguments.
@@ -105,28 +104,85 @@ export interface CommitOutcome {
   readonly subject: string
 }
 
-/**
- * Stage everything and create one commit.
- * @param runner - git runner (real git in the terminal, a fake in tests).
- * @param cwd - repository working directory.
- * @param message - non-empty commit message.
- * @returns the new commit's hash and subject.
- * @throws CommitError for a non-repository, a clean tree, unresolved conflicts,
- *   or any git refusal (the stderr is carried through).
- */
-export async function commitChanges(runner: GitRunner, cwd: string, message: string): Promise<CommitOutcome> {
-  const status = await runner(['status', '--porcelain'], cwd)
-  if (status.code !== 0) throw new CommitError(status.stderr.trim() || 'git status failed')
-  if (status.stdout.trim() === '') throw new CommitError('Nothing to commit.')
-  const unmerged = await runner(['diff', '--name-only', '--diff-filter=U'], cwd)
-  if (unmerged.code === 0 && unmerged.stdout.trim() !== '') {
-    throw new CommitError('Resolve the merge conflicts before committing.')
+/** Both displays and the eventual commit refer to the same immutable tree. */
+export interface CommitPreview {
+  readonly stat: string
+  readonly diff: string
+  commit(message: string): Promise<CommitOutcome>
+}
+
+export interface CommitRecorder {
+  preview(cwd: string): Promise<CommitPreview>
+  dispose(): void
+}
+
+/** A fork also has a parentSession; only actual delegations inherit ownership. */
+function belongsTo(ctx: Context, actor: Session, root: Session): boolean {
+  const visited = new Set<string>()
+  while (actor.id !== root.id) {
+    const { origin, parentSession } = actor.header
+    if (origin !== 'subagent' || parentSession === undefined || visited.has(parentSession)) return false
+    if (parentSession === root.id) return true
+    visited.add(parentSession)
+    const parent = ctx.get('agents', false)?.get(parentSession)
+    if (parent === undefined) return false
+    actor = parent.session
   }
-  const added = await runner(['add', '-A'], cwd)
-  if (added.code !== 0) throw new CommitError(added.stderr.trim() || 'git add failed')
-  const commit = await runner(['commit', '-m', message], cwd)
-  if (commit.code !== 0) throw new CommitError(commit.stderr.trim() || commit.stdout.trim() || 'git commit failed')
-  const log = await runner(['log', '-1', '--format=%h%x00%s'], cwd)
-  const [hash = '', subject = message] = log.stdout.trim().split('\u0000')
-  return { hash, subject }
+  return true
+}
+
+interface Journal {
+  readonly changes: FileChange[]
+  /** Only entries after the latest preview may still be coalesced in place. */
+  readonly pending: Map<string, number>
+}
+
+/** Observe the final live execution, including native calls inside a PTC dispatch. */
+export function registerCommitRecorder(ctx: Context, current: () => Session): CommitRecorder {
+  const journals = new Map<string, Journal>()
+  const off = ctx.on('tools/result', (exec, result): undefined => {
+    if (result.isError !== false || exec.agent === undefined) return
+    const changes = toolChanges(exec.name, result.value)
+    if (changes.length === 0) return
+    const root = current()
+    if (!belongsTo(ctx, exec.agent.session, root)) return
+    let journal = journals.get(root.id)
+    if (journal === undefined) {
+      journal = { changes: [], pending: new Map() }
+      journals.set(root.id, journal)
+    }
+    for (const change of changes) {
+      const index = journal.pending.get(change.path)
+      const prior = index === undefined ? undefined : journal.changes[index]
+      if (index !== undefined && prior && prior.after === change.before) {
+        journal.changes[index] = { path: change.path, before: prior.before, after: change.after }
+      } else {
+        journal.pending.set(change.path, journal.changes.length)
+        journal.changes.push(change)
+      }
+    }
+  })
+  return {
+    async preview(cwd) {
+      const { id } = current()
+      const journal = journals.get(id)
+      if (!journal?.changes.length) {
+        throw new CommitError('Nothing to commit: no verified edit, write or apply_patch changes from this chat or its subagents. Shell changes and replayed history are not attributed.')
+      }
+      const count = journal.changes.length
+      journal.pending.clear()
+      return previewChanges(cwd, journal.changes, () => {
+        if (current().id !== id || journals.get(id) !== journal || journal.changes.length !== count) {
+          throw new CommitError('Chat or edits changed since preview. Run /commit again.')
+        }
+      }, () => {
+        journal.changes.splice(0, count)
+        journal.pending.clear()
+      })
+    },
+    dispose() {
+      off()
+      journals.clear()
+    },
+  }
 }

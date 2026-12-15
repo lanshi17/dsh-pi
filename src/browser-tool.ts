@@ -10,7 +10,7 @@
  * @module dsh-pi/browser-tool
  */
 
-import { join } from 'node:path'
+import { cwdFromExec } from './data-paths.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
 import { BrowserError, type BrowserManager } from './browser.js'
 
@@ -35,7 +35,7 @@ export function createBrowserTool(manager: BrowserManager, cwd: () => string = (
     description:
       'Drive the local Chrome over CDP. action=open navigates to an http(s) URL; snapshot returns the title, URL and visible text '
       + '(optionally scoped by selector); click and type act on a CSS selector; eval runs a JavaScript expression in the page; '
-      + 'screenshot writes a PNG (default .dsh-pi/browser/<time>.png); close ends the session. '
+      + 'screenshot writes a PNG to workspace data (default browser/<time>.png); close ends the session. '
       + 'Configure the DevTools endpoint in ~/.dsh-pi/browser.json.',
     parameters: {
       type: 'object',
@@ -49,7 +49,7 @@ export function createBrowserTool(manager: BrowserManager, cwd: () => string = (
         selector: { type: 'string', description: 'snapshot/click/type: CSS selector.' },
         text: { type: 'string', description: 'type: text to enter.' },
         expression: { type: 'string', description: 'eval: JavaScript expression (awaited).' },
-        path: { type: 'string', description: 'screenshot: PNG path, relative to the workspace or absolute.' },
+        path: { type: 'string', description: 'screenshot: PNG path inside this workspace’s private data directory.' },
       },
       required: ['action'],
     },
@@ -57,7 +57,7 @@ export function createBrowserTool(manager: BrowserManager, cwd: () => string = (
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: String(value) }],
     },
-    async execute(args) {
+    async execute(args, exec) {
       const record = typeof args === 'object' && args !== null ? args as Record<string, unknown> : {}
       const action = typeof record['action'] === 'string' ? record['action'] : ''
       if (!(BROWSER_ACTIONS as readonly string[]).includes(action)) {
@@ -93,10 +93,8 @@ export function createBrowserTool(manager: BrowserManager, cwd: () => string = (
           }
           case 'screenshot': {
             const raw = typeof record['path'] === 'string' ? record['path'].trim() : ''
-            const path = raw === ''
-              ? join(cwd(), '.dsh-pi', 'browser', `${new Date().toISOString().replace(/[-:]/gu, '').replace(/\..+$/u, '')}.png`)
-              : (raw.startsWith('/') ? raw : join(cwd(), raw))
-            return await session.screenshot(path)
+            const path = raw || `browser/${new Date().toISOString().replace(/[-:]/gu, '').replace(/\..+$/u, '')}.png`
+            return await session.screenshot(path, cwdFromExec(exec) ?? cwd())
           }
         }
       } catch (error: unknown) {
@@ -121,9 +119,9 @@ export function registerBrowserTool(
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
 ): (() => void) | undefined {
-  const catalog = tools as unknown as { schemas?: (scope?: unknown) => readonly { name?: string }[] }
+  const catalog = tools as unknown as { getAll?: (scope?: unknown) => readonly { name?: string }[] }
   try {
-    if (catalog.schemas?.().some(schema => schema.name === BROWSER_TOOL_NAME) === true) {
+    if (catalog.getAll?.().some(schema => schema.name === BROWSER_TOOL_NAME) === true) {
       logger.info?.('dsh-pi: the host already provides a "browser" tool; not registering a duplicate')
       return undefined
     }

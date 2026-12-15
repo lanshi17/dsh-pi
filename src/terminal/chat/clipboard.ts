@@ -6,9 +6,11 @@
  * @module dsh-pi/terminal/chat/clipboard
  */
 
+import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { clipboardIsLocal } from './paste-attachments.ts'
 
 /** Largest reply body sent through one OSC 52 sequence. */
 export const MAX_CLIPBOARD_CHARS = 100_000
@@ -88,6 +90,21 @@ export function clipboardSequences(text: string, multiplexer: ClipboardMultiplex
   if (multiplexer === 'tmux') return plain + wrapTmuxPassthrough(plain)
   if (multiplexer === 'screen') return wrapScreenPassthrough(plain)
   return plain
+}
+
+/** tmux's default `set-clipboard external` accepts its own writes, not a
+ * pane's OSC 52. Ask the server to forward the paste buffer to its client.
+ * Older tmux versions without `-w` fall back to the terminal envelopes. */
+export async function writeTmuxClipboard(text: string): Promise<boolean> {
+  const child = spawn('tmux', ['load-buffer', '-w', '-'], {
+    stdio: ['pipe', 'ignore', 'ignore'], timeout: 2000,
+  })
+  const { promise, resolve } = Promise.withResolvers<boolean>()
+  child.once('error', () => resolve(false))
+  child.once('close', code => resolve(code === 0))
+  child.stdin.once('error', () => resolve(false))
+  child.stdin.end(text.slice(0, MAX_CLIPBOARD_CHARS), 'utf8')
+  return promise
 }
 
 /** A host clipboard writer: reads the payload from stdin. */
@@ -189,6 +206,7 @@ export function nativeClipboardCommands(
   env: Readonly<Record<string, string | undefined>> = process.env,
   hasCommand: (command: string, env: Readonly<Record<string, string | undefined>>) => boolean = commandOnPath,
 ): NativeClipboardCommand[] {
+  if (!clipboardIsLocal(env)) return []
   return candidateClipboardCommands(platform, env).filter(candidate => hasCommand(candidate.command, env))
 }
 

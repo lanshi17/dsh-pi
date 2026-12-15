@@ -1,19 +1,14 @@
 /**
- * `/local`: open a Markdown file under the workspace's `.dsh-pi/` directory in
- * the user's external editor.
- *
- * oh-my-pi opens `local://` session artifacts through its internal URL router;
- * dsh-pi has no such router, so the analogue is the workspace's own `.dsh-pi/`
- * tree — handoff notes, durable rules and scratch files. Names resolve inside
- * that root only, so a name taken from the transcript can never escape the
- * workspace.
+ * `/local`: edit Markdown notes, rules and handoffs in this workspace's private
+ * data directory, never in the source tree.
  *
  * @module dsh-pi/terminal/chat/local-file
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, writeFileSync, type Dirent } from 'node:fs'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
+import { checkedDataPath, workspaceDataDir } from '../../data-paths.js'
 
 /** Longest file name accepted, in characters. */
 export const MAX_LOCAL_NAME_CHARS = 200
@@ -44,10 +39,10 @@ export type LocalResolve = { readonly target: LocalTarget } | { readonly error: 
 /**
  * The local root for one workspace.
  * @param cwd - session workspace.
- * @returns the absolute `.dsh-pi` directory.
+ * @returns the absolute data directory.
  */
 export function localRoot(cwd: string): string {
-  return join(cwd, '.dsh-pi')
+  return workspaceDataDir(cwd)
 }
 
 /**
@@ -63,14 +58,14 @@ export function resolveLocalTarget(root: string, rawName: string): LocalResolve 
     return { error: `File name is longer than ${String(MAX_LOCAL_NAME_CHARS)} characters.` }
   }
   if (/[\u0000-\u001f\u007f]/u.test(name)) return { error: 'File name contains control characters.' }
-  if (isAbsolute(name)) return { error: 'Name a file inside .dsh-pi, not an absolute path.' }
+  if (isAbsolute(name)) return { error: 'Name a workspace data file, not an absolute path.' }
   const withExtension = /\.[A-Za-z0-9]+$/u.test(name) ? name : `${name}.md`
-  const path = resolve(root, withExtension)
-  const rel = relative(root, path)
-  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
-    return { error: 'Name a file inside .dsh-pi.' }
+  try {
+    const path = checkedDataPath(root, withExtension)
+    return { target: { path, name: relative(root, path).split(sep).join('/') } }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
   }
-  return { target: { path, name: rel.split(sep).join('/') } }
 }
 
 /**
@@ -81,32 +76,26 @@ export function resolveLocalTarget(root: string, rawName: string): LocalResolve 
 export function listLocalFiles(root: string): string[] {
   const files: string[] = []
   const walk = (directory: string): void => {
-    let entries: string[]
+    let entries: Dirent[]
     try {
-      entries = readdirSync(directory).sort()
+      entries = readdirSync(checkedDataPath(dirname(root), directory), { withFileTypes: true })
     } catch {
       return
     }
     for (const entry of entries) {
       if (files.length >= MAX_LOCAL_FILES) return
-      if (SKIPPED_DIRECTORIES.has(entry)) continue
-      const path = join(directory, entry)
-      let isDirectory = false
-      try {
-        isDirectory = statSync(path).isDirectory()
-      } catch {
-        continue
-      }
-      if (isDirectory) {
+      if (SKIPPED_DIRECTORIES.has(entry.name)) continue
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) {
         walk(path)
         continue
       }
-      if (!entry.toLowerCase().endsWith('.md')) continue
+      if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.md')) continue
       files.push(relative(root, path).split(sep).join('/'))
     }
   }
   walk(root)
-  return files
+  return files.sort()
 }
 
 /**
@@ -114,8 +103,9 @@ export function listLocalFiles(root: string): string[] {
  * @param path - absolute target inside the local root.
  */
 export function createLocalFile(path: string): void {
-  mkdirSync(dirname(path), { recursive: true })
-  if (!existsSync(path)) writeFileSync(path, '', 'utf8')
+  checkedDataPath(dirname(path), path)
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+  if (!existsSync(path)) writeFileSync(path, '', { flag: 'wx', mode: 0o600 })
 }
 
 /**

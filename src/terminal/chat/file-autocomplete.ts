@@ -100,6 +100,7 @@ export function formatFileMention(
  */
 export class WorkspaceFileSearch {
   private readonly excludedDirectories: ReadonlySet<string>
+  private readonly data = process.env.DSH_PI_DATA
   private generation: IndexGeneration | undefined
   private disposed = false
 
@@ -127,7 +128,7 @@ export class WorkspaceFileSearch {
    */
   async list(rawQuery: string, signal: AbortSignal): Promise<FileSearchCandidate[]> {
     signal.throwIfAborted()
-    if (this.disposed) return []
+    if (this.disposed || this.privatePath(resolve(this.root))) return []
     const query = rawQuery.replaceAll('\\', '/')
     const slash = query.lastIndexOf('/')
     if (query === '' || slash >= 0) {
@@ -154,6 +155,10 @@ export class WorkspaceFileSearch {
     if (this.disposed) return
     this.disposed = true
     this.invalidate()
+  }
+
+  private privatePath(path: string): boolean {
+    return !!this.data && (path === this.data || path.startsWith(`${this.data}${sep}`))
   }
 
   private ensureIndex(): Promise<IndexedPath[]> {
@@ -187,9 +192,10 @@ export class WorkspaceFileSearch {
         signal.throwIfAborted()
         const path = directory.relative === '' ? entry.name : `${directory.relative}/${entry.name}`
         if (entry.isDirectory()) {
-          if (this.excludedDirectories.has(entry.name)) continue
+          const absolute = resolve(directory.absolute, entry.name)
+          if (this.excludedDirectories.has(entry.name) || this.privatePath(absolute)) continue
           indexed.push({ path, kind: 'directory' })
-          directories.push({ absolute: join(directory.absolute, entry.name), relative: path })
+          directories.push({ absolute, relative: path })
         } else if (entry.isFile()) {
           indexed.push({ path, kind: 'file' })
         }
@@ -206,13 +212,13 @@ export class WorkspaceFileSearch {
   ): Promise<FileSearchCandidate[]> {
     if (displayDirectory.split('/').some(segment => this.excludedDirectories.has(segment))) return []
     const absolute = await resolveDisplayDirectory(this.root, displayDirectory, signal)
-    if (absolute === undefined) return []
+    if (absolute === undefined || this.privatePath(absolute)) return []
     const entries = await readDirectory(absolute, signal)
     const candidates: FileSearchCandidate[] = []
     for (const entry of entries) {
       if (entry.name.startsWith('.') && !fragment.startsWith('.')) continue
       if (entry.isDirectory()) {
-        if (this.excludedDirectories.has(entry.name)) continue
+        if (this.excludedDirectories.has(entry.name) || this.privatePath(join(absolute, entry.name))) continue
         candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'directory' })
       } else if (entry.isFile()) {
         candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'file' })

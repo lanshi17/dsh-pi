@@ -120,9 +120,9 @@ export function registerLspTool(
 ): (() => void) | undefined {
   // A deployment that mounts the host's own `lsp` tool wins; a duplicate name
   // would throw and take the registration path down with it.
-  const catalog = tools as unknown as { schemas?: (scope?: unknown) => readonly { name?: string }[] }
+  const catalog = tools as unknown as { getAll?: (scope?: unknown) => readonly { name?: string }[] }
   try {
-    if (catalog.schemas?.().some(schema => schema.name === LSP_TOOL_NAME) === true) {
+    if (catalog.getAll?.().some(schema => schema.name === LSP_TOOL_NAME) === true) {
       logger.info?.('dsh-pi: the host already provides an "lsp" tool; not registering a duplicate')
       return undefined
     }

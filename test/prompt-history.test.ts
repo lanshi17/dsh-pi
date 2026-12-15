@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
-  appendPromptHistory,
-  clearPromptHistory,
-  deletePromptHistoryEntry,
   filterPromptHistory,
-  loadPromptHistory,
-  promptHistoryFilePath,
+  MAX_PROMPT_HISTORY,
+  PromptHistory,
   promptHistoryPosition,
-  prunePromptHistory,
   rememberPrompt,
 } from '../src/terminal/chat/prompt-history.ts'
 
@@ -31,89 +27,52 @@ test('rememberPrompt caps the retained entries', () => {
   assert.deepEqual(rememberPrompt(history, 'new', 3), ['new', 'p0', 'p1'])
 })
 
-test('promptHistoryFilePath points at the project history file', () => {
-  assert.equal(promptHistoryFilePath('/workspace'), '/workspace/.dsh-pi/history.jsonl')
+test('SQL prompt history deduplicates, persists redacted text and scopes deletion by workspace', t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const history = new PromptHistory('workspace', home)
+  const other = new PromptHistory('other', home)
+  const sensitive = 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa deploy'
+  history.append('first')
+  history.append(sensitive)
+  history.append('first')
+  history.append('    ')
+  other.append('other')
+  history.close()
+  const reopened = new PromptHistory('workspace', home)
+  assert.deepEqual(reopened.load(), ['first', '[redacted token] deploy'])
+  reopened.delete(sensitive)
+  assert.deepEqual(reopened.load(), ['first'])
+  reopened.clear()
+  assert.deepEqual(reopened.load(), [])
+  assert.deepEqual(other.load(), ['other'])
+  reopened.close()
+  other.close()
 })
 
-test('loadPromptHistory reads objects and strings newest-first', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, 'history.jsonl')
-  writeFileSync(file, [
-    JSON.stringify({ at: 1, text: 'first' }),
-    'not json',
-    JSON.stringify({ at: 2, text: 'second' }),
-    JSON.stringify('third'),
-    JSON.stringify({ at: 3, text: 'second' }),
-  ].join('\n'), 'utf8')
-  assert.deepEqual(loadPromptHistory(file), ['second', 'third', 'first'])
-  assert.deepEqual(loadPromptHistory(file, 2), ['second', 'third'])
-  assert.deepEqual(loadPromptHistory(join(root, 'missing.jsonl')), [])
+test('legacy imports accept mixed lines, preserve newest duplicates and do not resurrect deleted entries on startup', t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const store = new PromptHistory('project', home)
+  const input = ['"first"', 'malformed', '{"text":"second"}', '"first"'].join('\n')
+  assert.equal(store.importLegacy(input), 2)
+  assert.deepEqual(store.load(), ['first', 'second'])
+  store.delete('first')
+  assert.equal(store.importLegacy(input), 0)
+  assert.deepEqual(store.load(), ['second'])
+  store.close()
 })
 
-test('appendPromptHistory redacts secrets and creates the directory', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, '.dsh-pi', 'history.jsonl')
-  await appendPromptHistory(file, 'deploy with ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
-  await appendPromptHistory(file, '   ')
-  const lines = readFileSync(file, 'utf8').trim().split('\n')
-  assert.equal(lines.length, 1)
-  const record = JSON.parse(lines[0] ?? '{}')
-  assert.match(record.text, /\[redacted token\]/u)
-  assert.doesNotMatch(record.text, /ghp_/u)
-  assert.equal(typeof record.at, 'number')
-})
-
-test('history writes serialize in call order', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, 'history.jsonl')
-  await Promise.all([
-    appendPromptHistory(file, 'one'),
-    appendPromptHistory(file, 'two'),
-    appendPromptHistory(file, 'three'),
-  ])
-  const texts = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line).text)
-  assert.deepEqual(texts, ['one', 'two', 'three'])
-
-  await Promise.all([appendPromptHistory(file, 'four'), clearPromptHistory(file)])
-  assert.equal(loadPromptHistory(file).length, 0)
-})
-
-test('prunePromptHistory keeps the newest records', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, 'history.jsonl')
-  writeFileSync(file, Array.from({ length: 10 }, (_, index) => JSON.stringify({ text: `p${String(index)}` })).join('\n'), 'utf8')
-  await prunePromptHistory(file, 3)
-  assert.deepEqual(loadPromptHistory(file).slice(0, 3), ['p9', 'p8', 'p7'])
-  assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 3)
-})
-
-test('clearPromptHistory removes the persisted file', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, 'history.jsonl')
-  writeFileSync(file, JSON.stringify({ text: 'one' }), 'utf8')
-  await clearPromptHistory(file)
-  assert.equal(loadPromptHistory(file).length, 0)
-  await clearPromptHistory(file)
-})
-
-test('deletePromptHistoryEntry removes only the matching redacted record', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const file = join(root, 'history.jsonl')
-  writeFileSync(file, [
-    JSON.stringify({ text: 'keep me' }),
-    JSON.stringify({ text: '[redacted token] deploy' }),
-    JSON.stringify({ text: 'keep me too' }),
-  ].join('\n'), 'utf8')
-  await deletePromptHistoryEntry(file, 'ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa deploy')
-  assert.deepEqual(loadPromptHistory(file), ['keep me too', 'keep me'])
-  await deletePromptHistoryEntry(file, 'nothing matches')
-  assert.equal(loadPromptHistory(file).length, 2)
+test('prunes old rows without affecting more recent prompts', t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const store = new PromptHistory('project', home)
+  store.importLegacy(Array.from({ length: MAX_PROMPT_HISTORY }, (_, index) => JSON.stringify(`p${index}`)).join('\n'))
+  store.append('new')
+  assert.equal(store.load(200).length, MAX_PROMPT_HISTORY)
+  assert.deepEqual(store.load(2), ['new', `p${MAX_PROMPT_HISTORY - 1}`])
+  assert.equal(store.load().at(-1), 'p1')
+  store.close()
 })
 
 test('promptHistoryPosition is stable under a filtered view', () => {

@@ -63,6 +63,8 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
   let registeredSkills: number | undefined
+  let reloadBundledSkills: (() => void) | undefined
+  let reloadingSkills = false
   let promptSections: number | undefined
   let toolRegistered = false
   let memoryToolRegistered = false
@@ -87,8 +89,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     }
   }
   registerCore(ctx, config, logger, {
-    onSkills: count => {
+    onSkills: (count, reload) => {
       registeredSkills = count
+      reloadBundledSkills = reload
     },
     onSections: count => {
       promptSections = count
@@ -114,7 +117,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
   }
   whenService<SkillsLike>(ctx, 'skills', () => refreshSkillCatalog())
-  ctx.on('skills/change', () => refreshSkillCatalog())
+  ctx.on('skills/change', () => {
+    if (!reloadingSkills) refreshSkillCatalog()
+  })
   ctx.on('dsh-pi/cwd', (cwd: unknown) => {
     if (typeof cwd === 'string' && cwd.trim() !== '') refreshSkillCatalog(cwd)
   })
@@ -132,13 +137,27 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       }
       if (commandsLoaded && !force) return customCommands
       commandsLoaded = true
-      for (const dispose of promptDisposers.splice(0)) dispose()
       const files = loadPromptCommands(config, logger, cwd)
+      for (const dispose of promptDisposers.splice(0)) dispose()
       const custom = registerPromptCommands(service, files, logger)
       promptDisposers.push(...custom)
       customCommands = custom.length
       return customCommands
     }
+    ctx.on('dsh-pi/reload-plugins', cwd => {
+      const commands = loadCommands(cwd, true)
+      // Re-registering our own skills invalidates the host catalog, including
+      // filesystem providers. Avoid starting a discovery for every disposer.
+      reloadingSkills = true
+      try {
+        reloadBundledSkills?.()
+      } finally {
+        reloadingSkills = false
+      }
+      refreshSkillCatalog(cwd)
+      ctx.emit('dsh-pi/rules-changed')
+      return { commands, bundled: registeredSkills ?? 0 }
+    })
     const dispose = registerPiCommand(ctx, {
       config,
       logger,
@@ -190,7 +209,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         const tools = getService<ToolCatalogLike>(ctx, 'tools')
         if (tools === undefined) return []
         try {
-          return tools.schemas(agent).flatMap(schema => (schema.name === undefined ? [] : [schema.name]))
+          return tools.getAll(agent).flatMap(schema => (schema.name === undefined ? [] : [schema.name]))
         } catch {
           return []
         }
@@ -329,7 +348,7 @@ function loadOptionalFeature(
 }
 
 interface CoreCallbacks {
-  readonly onSkills: (count: number) => void
+  readonly onSkills: (count: number, reload?: () => void) => void
   readonly onSections: (count: number) => void
 }
 
@@ -355,17 +374,19 @@ function registerCore(
       logger.warn?.(`dsh-pi: prompt sections were refused: ${error instanceof Error ? error.message : String(error)}`)
     }
   })
-  if (config.skills) {
-    whenService<SkillsLike>(ctx, 'skills', skills => {
-      const disposers = registerBundledSkills(skills, logger)
-      callbacks.onSkills(disposers.length)
-      if (disposers.length === 0) return
-      ctx.effect(() => () => {
-        for (const dispose of disposers) dispose()
-        callbacks.onSkills(0)
-      }, 'dsh-pi skills')
-    })
-  }
+  whenService<SkillsLike>(ctx, 'skills', skills => {
+    let disposers: (() => void)[] = []
+    const reload = (): void => {
+      for (const dispose of disposers) dispose()
+      disposers = config.skills ? registerBundledSkills(skills, logger) : []
+      callbacks.onSkills(disposers.length, reload)
+    }
+    reload()
+    ctx.effect(() => () => {
+      for (const dispose of disposers) dispose()
+      callbacks.onSkills(0)
+    }, 'dsh-pi skills')
+  })
 }
 
 function sessionCwdOf(agent: unknown): string {

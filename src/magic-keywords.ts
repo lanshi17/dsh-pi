@@ -574,7 +574,7 @@ function visibleToolNames(ctx: Context, agent: unknown): string[] {
   const tools = getService<ToolCatalogLike>(ctx, 'tools')
   if (tools === undefined) return []
   try {
-    return tools.schemas(agent).flatMap(schema => (schema.name === undefined ? [] : [schema.name]))
+    return tools.getAll(agent).flatMap(schema => (schema.name === undefined ? [] : [schema.name]))
   } catch {
     return []
   }

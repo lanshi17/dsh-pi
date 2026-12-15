@@ -53,10 +53,10 @@ test('a listing is newest first, drops subagent children, and titles from the ca
       ],
     },
     sessionPersistence: { stat },
-    sessionProjectionCache: {
-      cachedSnapshot: (header: { id: string }) =>
+    sessionProjectionCache: {},
+    sessionProjections: {
+      getProjectionsFromCache: (header: { id: string }) =>
         header.id === 'newer' ? { values: { title: 'Fix the parser' } } : undefined,
-      cachedPredecessorTitle: () => undefined,
     },
   })
   const listing = await readSessionList(ctx)

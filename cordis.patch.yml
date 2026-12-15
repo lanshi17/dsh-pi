@@ -6,19 +6,21 @@
 # memory, skills, magic keywords, /pi, pi_rule, pi_memory).
 #
 # No external terminal renderer is involved. A patch replaces the targeted
-# row's whole `config`, so each row below restates every key it owns. `base`
-# ships `agent-loop.agents: []`; this bundle creates the one agent the
-# terminal drives and lets `agent-default-model` / the saved settings section
-# pick the route.
+# row's whole `config`, so each row below restates every key it owns. The
+# terminal plugin creates or resumes the one agent it drives from
+# `agent-default-model` / the saved settings section.
 
-- id: agent-loop
-  config:
-    agents:
-      - id: main
-        cwd: !!js process.cwd()
-        # A launcher that can resume passes the target session here; the agent
-        # then rehydrates that log instead of minting a fresh session.
-        resumeSessionId: !!js process.env.DSH_RESUME_SESSION
+- id: session-persistence-jsonl
+  disabled: true
+- id: credentials
+  disabled: true
+- insert:
+    - id: dsh-pi-sessions
+      name: '@deepseek-harness-pi/dsh-pi/sqlite-sessions'
+    - id: dsh-pi-credentials
+      name: '@deepseek-harness-pi/dsh-pi/sqlite-credentials'
+    - id: dsh-pi-catalog
+      name: '@deepseek-harness-pi/dsh-pi/sqlite-catalog'
 
 - insert:
     # `/resume` reads the durable session index.

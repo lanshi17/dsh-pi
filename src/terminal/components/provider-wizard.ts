@@ -26,6 +26,7 @@ import { renderDialog } from './dialogs.ts'
 import { displayText } from './text.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
 import { searchProviderPresets, type ProviderPreset } from '../chat/provider-presets.ts'
+import { validProviderUrl } from '../chat/provider-add.ts'
 
 /** One route as the form collected it. */
 export interface ProviderDraft {
@@ -145,7 +146,7 @@ function validate(
   modelRequired: boolean,
 ): ProblemRow | undefined {
   if (!/^[a-z0-9][a-z0-9-]*$/u.test(draft.name.trim())) return 'name'
-  if (!/^https?:\/\/[^\s]+$/u.test(draft.baseUrl.trim())) return 'baseUrl'
+  if (!validProviderUrl(draft.baseUrl.trim())) return 'baseUrl'
   if (draft.apiKeyEnv.trim() !== '' && !/^[A-Z_][A-Z0-9_]*$/u.test(draft.apiKeyEnv.trim())) return 'apiKeyEnv'
   if (draft.context.trim() !== '' && !/^\d+$/u.test(draft.context.trim())) return 'context'
   if (modelRequired && draft.model.trim() === '') return 'model'
@@ -300,7 +301,7 @@ export class ProviderWizard implements Component, Focusable {
     if (this.probing) return
     const baseUrl = normalizeBaseUrl(this.texts.baseUrl.getValue())
     const apiKeyEnv = this.texts.apiKeyEnv.getValue().trim()
-    if (!/^https?:\/\/[^\s]+$/u.test(baseUrl)) {
+    if (!validProviderUrl(baseUrl)) {
       this.problem = { row: 'baseUrl', text: this.deps.strings.errors.baseUrl }
       this.row = this.rows.indexOf('baseUrl')
       return

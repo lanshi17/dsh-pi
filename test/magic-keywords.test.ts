@@ -169,7 +169,7 @@ test('disabling magic keywords and rules registers no listener', () => {
 
 test('orchestrate only fires when a delegation tool is visible', async () => {
   const tools = {
-    schemas: () => [{ name: 'subagent' }, { name: 'read' }],
+    getAll: () => [{ name: 'subagent' }, { name: 'read' }],
     register: () => () => {},
   }
   const withTools = createFakeContext({ tools })
@@ -192,7 +192,7 @@ test('orchestrate only fires when a delegation tool is visible', async () => {
 
 test('workflowz only fires when the workflow tool is visible', async () => {
   const tools = {
-    schemas: () => [{ name: 'workflow' }, { name: 'read' }],
+    getAll: () => [{ name: 'workflow' }, { name: 'read' }],
     register: () => () => {},
   }
   const fake = createFakeContext({ tools })
@@ -209,7 +209,7 @@ test('workflowz only fires when the workflow tool is visible', async () => {
 
 test('jevify only fires when a batch tool is visible', async () => {
   const tools = {
-    schemas: () => [{ name: 'run_code' }, { name: 'read' }],
+    getAll: () => [{ name: 'run_code' }, { name: 'read' }],
     register: () => () => {},
   }
   const fake = createFakeContext({ tools })

@@ -13,9 +13,9 @@
  * @module dsh-pi/memory
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import type { ResolvedConfig } from './config.js'
+import { checkedDataPath, storePath, workspaceDataPath, writeAtomic } from './data-paths.js'
 import { expandHome, sanitizeRuleText } from './rules.js'
 
 /** Which memory file an entry belongs to. */
@@ -126,8 +126,7 @@ interface MemoryRecord {
  */
 export function memoryFilePath(scope: MemoryScope, config: ResolvedConfig, cwd: string): string {
   const configured = scope === 'project' ? config.projectMemoryPath : config.userMemoryPath
-  const expanded = expandHome(configured)
-  return isAbsolute(expanded) ? expanded : resolve(cwd, expanded)
+  return storePath(scope, cwd, expandHome(configured))
 }
 
 /**
@@ -599,15 +598,15 @@ export function importMemory(
 }
 
 /**
- * Resolve an export/import path against the session directory.
+ * Resolve an export/import path inside this workspace's data directory.
  * @param cwd - session directory.
- * @param path - absolute, `~`-prefixed, or relative path; omitted uses the default.
+ * @param path - destination or source; omitted uses the default.
  * @returns an absolute path.
  */
 export function memoryTransferPath(cwd: string, path?: string): string {
-  const candidate = path === undefined || path.trim() === '' ? '.dsh-pi/memory-export.md' : path.trim()
-  const expanded = expandHome(candidate)
-  return isAbsolute(expanded) ? expanded : resolve(cwd, expanded)
+  const name = path?.trim()
+  if (name && !process.env['DSH_HOME']) return checkedDataPath(cwd, name)
+  return workspaceDataPath(cwd, name || 'memory-export.md')
 }
 
 /**
@@ -615,7 +614,7 @@ export function memoryTransferPath(cwd: string, path?: string): string {
  * @param config - resolved plugin config.
  * @param cwd - session directory.
  * @param scope - one scope, or both.
- * @param path - destination; defaults to `<cwd>/.dsh-pi/memory-export.md`.
+ * @param path - destination; defaults to `memory-export.md` in workspace data.
  * @returns the written path and entry count.
  * @throws TypeError when the document exceeds {@link MAX_TRANSFER_BYTES}.
  */
@@ -731,13 +730,6 @@ function writeMemoryFile(file: string, entries: readonly MemoryEntry[]): void {
   }
   const content = entries.map(entry => JSON.stringify({ at: entry.at, text: entry.text } satisfies MemoryRecord)).join('\n')
   writeAtomic(file, `${content}\n`)
-}
-
-function writeAtomic(file: string, content: string): void {
-  mkdirSync(dirname(file), { recursive: true })
-  const temporary = `${file}.${String(process.pid)}.${String(Date.now())}.tmp`
-  writeFileSync(temporary, content, 'utf8')
-  renameSync(temporary, file)
 }
 
 function removeFile(file: string): void {

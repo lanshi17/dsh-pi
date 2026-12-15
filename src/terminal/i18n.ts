@@ -37,7 +37,49 @@ export interface Messages {
     readonly scrolled: string
     readonly below: (count: number) => string
     readonly latest: string
-    readonly quick: Readonly<Record<'model' | 'resume' | 'history' | 'settings' | 'help', string>>
+    readonly quick: Readonly<Record<'model' | 'resume' | 'history' | 'settings' | 'help' | 'reload-plugins' | 'retry', string>>
+    readonly status: {
+      readonly retry: (turn: number) => string
+      readonly reloadBusy: string
+      readonly context: (percent: number) => string
+      readonly queue: (count: number) => string
+      readonly todo: (done: number, total: number) => string
+      readonly jobs: (running: number) => string
+      readonly tools: (count: number) => string
+    }
+  }
+  readonly plugins: {
+    readonly busy: string
+    readonly noProfile: string
+    readonly noHost: string
+    readonly commands: (count: number, bundled: number) => string
+    readonly presets: (count: number) => string
+    readonly noPresets: string
+    readonly mcp: (count: number) => string
+    readonly noMcp: string
+    readonly restart: (count: number, reason?: string) => string
+    readonly hooks: string
+    readonly skills: (count: number) => string
+    readonly incomplete: string
+    readonly failed: (error: string) => string
+  }
+  readonly controls: {
+    readonly paused: string
+    readonly running: string
+    readonly pauseBadge: string
+    readonly restartBusy: string
+    readonly restartUnsupported: string
+    readonly restartVolatile: string
+    readonly restartSave: string
+    readonly restartPending: string
+    readonly guided: string
+  }
+  readonly retryTurn: {
+    readonly hint: string
+    readonly busy: string
+    readonly queued: (turn: number) => string
+    readonly confirm: string
+    readonly changed: string
   }
   readonly tips: readonly string[]
   readonly tipsTitle: string
@@ -162,6 +204,7 @@ export interface Messages {
     readonly noTurns: string
     readonly viewingLive: string
     readonly skillsUnavailable: string
+    readonly btwEmpty: string
     readonly reloadRunning: string
     readonly reloadNoLoader: string
     readonly reloadComplete: string
@@ -188,8 +231,6 @@ export interface Messages {
     readonly commitDone: (hash: string, subject: string) => string
     readonly commitFailed: (message: string) => string
     readonly commitCancelled: string
-    readonly commitNothing: string
-    readonly commitNotRepo: string
     readonly commitNoDraft: string
     readonly changelogNotFound: string
     readonly changelogUsage: string
@@ -202,7 +243,7 @@ export interface Messages {
     readonly confirmExit: string
     readonly recordStatus: (path: string) => string
     readonly recordIdle: string
-    readonly pasteNoImage: string
+    readonly pasteEmpty: string
     readonly remotePasteFailed: string
     readonly attachmentCommand: string
     readonly pasteNoStore: string
@@ -361,7 +402,50 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       insert: 'press i to insert', complete: 'complete', submit: 'submit typed text', move: 'move',
       steer: 'steer', cancel: 'cancel', exit: 'exit', context: 'context', cache: 'cache', unset: 'model unset',
       queued: 'queued', scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
-      quick: { model: 'Switch model', resume: 'Resume chat', history: 'Reuse prompt', settings: 'Preferences', help: 'All commands' },
+      quick: {
+        model: 'Switch model', resume: 'Resume chat', 'reload-plugins': 'Reload plugins',
+        history: 'Reuse prompt', settings: 'Preferences', help: 'All commands', retry: 'Retry failed turn',
+      },
+      status: {
+        retry: turn => `Retry turn ${turn}`,
+        reloadBusy: 'Reloading…',
+        context: percent => `${percent}% used`,
+        queue: count => `${count} queued`,
+        todo: (done, total) => `${done}/${total} done`,
+        jobs: running => `${running} running`,
+        tools: count => `${count} tool${count === 1 ? '' : 's'}`,
+      },
+    },
+    plugins: {
+      busy: 'Wait for all agents to finish before reloading plugins.',
+      noProfile: 'Profile reload unavailable. Restart to pick up profile changes.',
+      noHost: 'The dsh-pi plugin is unavailable.',
+      commands: (count, bundled) => `Reloaded ${count} prompt commands and ${bundled} bundled skills.`,
+      presets: count => `Agent presets: ${count}. Existing agents keep their current revision.`,
+      noPresets: 'Agent presets: not mounted.',
+      mcp: count => `MCP servers restarted: ${count}.`, noMcp: 'MCP manager: not mounted.',
+      restart: (count, reason) => `Restart needed for ${reason ?? `${count} pending modules`}.`,
+      hooks: 'Restart for changes to extension hooks and tools.',
+      skills: count => `Available skills: ${count}.`, incomplete: 'Skill discovery was incomplete.',
+      failed: error => `Plugin reload failed: ${error}`,
+    },
+    controls: {
+      paused: 'Agents paused. /pause off to resume. Already dispatched tools may finish.',
+      running: 'Agents running. Pause is off.',
+      pauseBadge: 'Paused · /pause off',
+      restartBusy: 'Finish or cancel active turns, queued messages and background jobs before /restart.',
+      restartUnsupported: 'Restart requires the dsh-pi launcher. Reopen this session with dsh-pi --resume',
+      restartVolatile: 'No session persistence is available. This chat was not closed.',
+      restartSave: 'Saving this session for restart…',
+      restartPending: 'Resume first and finish or cancel schedules, loops and interviews before restarting.',
+      guided: 'Goal interview · /guided-goal cancel',
+    },
+    retryTurn: {
+      hint: 'Use /retry to resend the original prompt as a new turn.',
+      busy: 'Wait for the current operation to finish before retrying.',
+      queued: turn => `Re-queued the prompt from turn ${turn}.`,
+      confirm: 'The failed turn called tools. Retrying may repeat changes. Resend the original prompt?',
+      changed: 'The session has moved on. Run /retry again to check the latest turn.',
     },
     tipsTitle: 'Tips',
     tips: [
@@ -372,7 +456,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       '/pi stats shows token usage and session activity.',
       '/pi rule saves a preference for this project.',
       'In /model, Shift+Tab changes reasoning effort.',
-      'Ctrl+V attaches an image from the clipboard.',
+      'Ctrl+V pastes an image or text. Over SSH, use your terminal’s paste shortcut.',
     ],
     sessionPanel: {
       session: 'Session', hide: 'hide', model: 'model', cwd: 'cwd', tokens: 'tokens',
@@ -467,7 +551,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: 'No web link in this session yet.',
       copiedCode: label => `Copied ${label} code block. Run /copy test if nothing arrives.`,
       copiedReply: position => `Copied assistant reply #${String(position)}. Run /copy test if nothing arrives.`,
-      clipboardProbe: marker => `Clipboard request sent. Paste in another local window: expected ${marker}. If the paste is unchanged the write never landed: GNOME Terminal, Terminator and every other VTE terminal ignore OSC 52, so the machine running the TUI needs a host clipboard tool (wl-copy, xclip, xsel or gpaste-client); over SSH only the terminal sequence can reach your client.`,
+      clipboardProbe: marker => `Paste in a local window. Expected: ${marker}. If it didn’t arrive, check that your terminal allows OSC 52 clipboard writes and your multiplexer forwards them.`,
       dumpCopied: (lines, bytes, truncatedAt) => `Copied the transcript (${String(lines)} lines, ${String(bytes)} bytes)${truncatedAt === undefined ? '' : `, truncated to the first ${String(truncatedAt)} characters`}. Run /copy test if nothing arrives.`,
       themeSession: flavor => `Theme: ${flavor}. Session only; set theme.palette in the profile to keep it across launches.`,
       themeInvisible: 'Color is off in this profile, so the switch is not visible.',
@@ -496,7 +580,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noTurns: 'No turns in this session yet.',
       viewingLive: 'Viewing the live transcript.',
       skillsUnavailable: 'Skills are not available in this session.',
-      reloadRunning: 'A config reload is already running.',
+      btwEmpty: 'No side questions yet. Ask one with /btw <question>.',
+      reloadRunning: 'A reload is already running. Your input is still in the editor.',
       reloadNoLoader: '/reload needs the cordis Loader; this runtime has none.',
       reloadComplete: 'Config reload complete. Unchanged files were skipped; invalid files keep the running tree (see logs).',
       skillUsage: 'Usage: /skill:<name> [instructions]',
@@ -522,8 +607,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitDone: (hash, subject) => `Committed ${hash} ${subject}.`,
       commitFailed: message => `Commit failed: ${message}`,
       commitCancelled: 'Commit cancelled.',
-      commitNothing: 'Nothing to commit.',
-      commitNotRepo: 'Not a git repository.',
       commitNoDraft: 'Could not draft a message; pass one: /commit <message>',
       changelogNotFound: 'No CHANGELOG.md found from this workspace.',
       changelogUsage: 'Usage: /changelog [full|last [N]]',
@@ -536,8 +619,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       confirmExit: 'Press Ctrl+C again to exit.',
       recordStatus: path => `Recording to ${path}.`,
       recordIdle: 'Not recording.',
-      pasteNoImage: 'No image on the clipboard.',
-      remotePasteFailed: 'Clipboard transfer failed. Run dsh-pi attach on the client and paste again.',
+      pasteEmpty: 'No readable image or text on the clipboard. Try your terminal’s paste shortcut.',
+      remotePasteFailed: 'Use your terminal’s paste shortcut (Ctrl+Shift+V or Cmd+V). For images over SSH, run dsh-pi attach on your computer first.',
       attachmentCommand: 'Send attachments in a chat message. Commands cannot carry attachments.',
       pasteNoStore: 'This deployment cannot store attachments.',
       pasteImageError: reason => `Could not read attachment: ${reason}.`,
@@ -733,7 +816,50 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       insert: '按 i 输入', complete: '补全', submit: '提交原文', move: '选择',
       steer: '追加指令', cancel: '取消', exit: '退出', context: '上下文', cache: '缓存', unset: '未选模型',
       queued: '条排队中', scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
-      quick: { model: '切换模型', resume: '恢复会话', history: '复用历史输入', settings: '调整设置', help: '查看全部命令' },
+      quick: {
+        model: '切换模型', resume: '恢复会话', 'reload-plugins': '重载插件',
+        history: '复用历史输入', settings: '调整设置', help: '查看全部命令', retry: '重试失败轮次',
+      },
+      status: {
+        retry: turn => `重试第 ${turn} 轮`,
+        reloadBusy: '正在重载…',
+        context: percent => `上下文 ${percent}%`,
+        queue: count => `${count} 条排队中`,
+        todo: (done, total) => `已完成 ${done}/${total}`,
+        jobs: running => `${running} 个运行中`,
+        tools: count => `${count} 个工具`,
+      },
+    },
+    plugins: {
+      busy: '请等所有智能体空闲后再重载插件。',
+      noProfile: '当前环境不支持重载配置。配置变更需重启后生效。',
+      noHost: '未挂载 dsh-pi 插件。',
+      commands: (count, bundled) => `已重载 ${count} 个提示命令和 ${bundled} 个内置技能。`,
+      presets: count => `智能体预设 ${count} 个，现有智能体保留原版本。`,
+      noPresets: '未挂载智能体预设服务。',
+      mcp: count => `已重启 ${count} 个 MCP 服务。`, noMcp: '未挂载 MCP 管理器。',
+      restart: (count, reason) => `需重启才能应用变更（${reason ?? `${count} 个待更新模块`}）。`,
+      hooks: '扩展钩子和工具的代码变更请重启后使用。',
+      skills: count => `可用技能 ${count} 个。`, incomplete: '部分技能未能加载。',
+      failed: error => `插件重载失败：${error}`,
+    },
+    controls: {
+      paused: '已暂停智能体，输入 /pause off 继续。已经启动的工具仍可能执行完毕。',
+      running: '智能体未暂停。',
+      pauseBadge: '已暂停 · /pause off',
+      restartBusy: '重启前，请先完成或取消正在执行的回合、排队消息和后台任务。',
+      restartUnsupported: '重启需要使用 dsh-pi 启动器。手动恢复本会话：dsh-pi --resume',
+      restartVolatile: '没有可用的会话持久化服务，已保留当前窗口。',
+      restartSave: '正在保存会话，准备重启…',
+      restartPending: '重启前请先解除暂停，完成或取消定时任务、循环和目标访谈。',
+      guided: '目标访谈 · /guided-goal cancel',
+    },
+    retryTurn: {
+      hint: '输入 /retry 可在新一轮中重发原始请求。',
+      busy: '请等当前操作结束后再重试。',
+      queued: turn => `已重新提交第 ${turn} 轮的原始请求。`,
+      confirm: '失败的轮次已调用工具，重试可能重复修改。是否重新发送原始请求？',
+      changed: '会话已变化，请重新运行 /retry 检查最近一轮。',
     },
     tipsTitle: '使用提示',
     tips: [
@@ -744,7 +870,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       '输入 /pi stats 查看用量和会话动态。',
       '用 /pi rule 保存当前项目的偏好。',
       '在 /model 中按 Shift+Tab 切换推理强度。',
-      '按 Ctrl+V 粘贴剪贴板中的图片。',
+      'Ctrl+V 粘贴图片或文本。通过 SSH 连接时，请使用本机终端的粘贴快捷键。',
     ],
     sessionPanel: {
       session: '会话', hide: '收起', model: '模型', cwd: '目录', tokens: '用量',
@@ -839,7 +965,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       openNoLink: '本会话还没有网页链接。',
       copiedCode: label => `已复制 ${label} 代码块。若粘贴不到，运行 /copy test 定位。`,
       copiedReply: position => `已复制第 ${String(position)} 条助手回复。若粘贴不到，运行 /copy test 定位。`,
-      clipboardProbe: marker => `已发送剪贴板请求。请在另一个本地窗口粘贴，预期为 ${marker}。若粘贴结果没变，说明写入没有被接受：GNOME Terminal、Terminator 等 VTE 系终端不实现 OSC 52，运行 TUI 的这台机器上需要装宿主剪贴板工具（wl-copy、xclip、xsel 或 gpaste-client）；SSH 下只有终端序列能到达客户端。`,
+      clipboardProbe: marker => `请在本机窗口粘贴，预期为 ${marker}。若内容没变，请检查终端是否允许 OSC 52 写入，以及 tmux 等是否转发。`,
       dumpCopied: (lines, bytes, truncatedAt) => `已复制整段会话（${String(lines)} 行，${String(bytes)} 字节）${truncatedAt === undefined ? '' : `，截断到前 ${String(truncatedAt)} 个字符`}。若粘贴不到，运行 /copy test 定位。`,
       themeSession: flavor => `主题：${flavor}。仅本会话生效；写入 profile 的 theme.palette 可跨启动保留。`,
       themeInvisible: '本 profile 关闭了颜色，切换主题不可见。',
@@ -868,7 +994,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noTurns: '本会话还没有轮次。',
       viewingLive: '正在查看实时会话。',
       skillsUnavailable: '本会话不可用技能。',
-      reloadRunning: '配置重载已在进行中。',
+      btwEmpty: '暂无旁支问答。使用 /btw <问题> 提问。',
+      reloadRunning: '正在重载，输入内容已保留在编辑器中。',
       reloadNoLoader: '/reload 需要 cordis Loader；当前运行时没有。',
       reloadComplete: '配置重载完成。未变化的文件已跳过；无效文件保留运行中的树（见日志）。',
       skillUsage: '用法：/skill:<名称> [指令]',
@@ -894,8 +1021,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitDone: (hash, subject) => `已提交 ${hash} ${subject}。`,
       commitFailed: message => `提交失败：${message}`,
       commitCancelled: '已取消提交。',
-      commitNothing: '没有可提交的改动。',
-      commitNotRepo: '不是 git 仓库。',
       commitNoDraft: '无法生成提交信息；请手动传入：/commit <信息>',
       changelogNotFound: '从当前工作区未找到 CHANGELOG.md。',
       changelogUsage: '用法：/changelog [full|last [N]]',
@@ -908,8 +1033,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       confirmExit: '再按一次 Ctrl+C 退出。',
       recordStatus: path => `正在录制到 ${path}。`,
       recordIdle: '当前未录制。',
-      pasteNoImage: '剪贴板中没有图片。',
-      remotePasteFailed: '剪贴板传输失败。请在本机运行 dsh-pi attach 后重新粘贴。',
+      pasteEmpty: '剪贴板中没有可读取的图片或文本。请尝试终端的粘贴快捷键。',
+      remotePasteFailed: '请用本机终端的粘贴快捷键（Ctrl+Shift+V 或 Cmd+V）。通过 SSH 传图片时，可先在本机运行 dsh-pi attach。',
       attachmentCommand: '请在聊天消息中发送附件，命令不支持附件。',
       pasteNoStore: '当前部署不支持存储附件。',
       pasteImageError: reason => `无法读取附件：${reason}。`,

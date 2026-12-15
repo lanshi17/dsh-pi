@@ -61,12 +61,12 @@ export class ScreenRecorder {
    * @returns the open recorder.
    */
   static start(options: RecorderOptions): ScreenRecorder {
-    mkdirSync(options.dir, { recursive: true })
+    mkdirSync(options.dir, { recursive: true, mode: 0o700 })
     const stamp = new Date().toISOString().replaceAll(/[:.]/gu, '-')
     const path = join(options.dir, `${stamp}.cast`)
     const clock = options.now ?? Date.now
     const recorder = new ScreenRecorder(path, clock)
-    recorder.fd = openSync(path, 'w')
+    recorder.fd = openSync(path, 'wx', 0o600)
     writeSync(recorder.fd, castHeader(options.columns, options.rows, options.shell, options.term, clock()))
     return recorder
   }

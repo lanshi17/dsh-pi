@@ -22,7 +22,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { localEnvironment } from './local-data.mjs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
@@ -60,6 +60,9 @@ Usage:
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
+  dsh-pi data                     show this installation's private data directory
+  dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]
+                                 copy legacy data into this installation
   dsh-pi doctor                   diagnose the installation
   dsh-pi --version                print the dsh-pi version
   dsh-pi --help                   show this help
@@ -161,17 +164,29 @@ function launchOmp(env, forward) {
     ...forward,
   ], {
     // Renderer state is private to dsh-pi; ignore standalone OMP configuration and overlays.
-    env: { ...env, PI_CONFIG_DIR: join('.dsh-pi', 'omp'), PI_CONFIG_FILES: '' },
+    env: { ...env, PI_CONFIG_DIR: join(env.HOME, '.dsh-pi', 'omp'), PI_CONFIG_FILES: '' },
   }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
 }
 
 async function runHeadless(argv) {
-  const { command, args, ...options } = dshInvocation(['--profile', 'headless', ...argv])
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  const patches = ['--patch', join(ROOT, 'bin', 'headless.patch.yml')]
+  let catalog
+  if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    const entries = await prepareModels()
+    if (entries.length) {
+      catalog = join(process.env.TMPDIR, `models-${process.pid}.yml`)
+      writeFileSync(catalog, JSON.stringify(entries), { mode: 0o600, flag: 'wx' })
+      patches.push('--patch', catalog)
+    }
+  }
+  const { command, args, ...options } = dshInvocation(['--profile', 'headless', ...patches, ...argv])
   const launch = launchChild(command, args, options, 'could not start DSH headless')
   try {
     return await launch.done
   } finally {
     launch.release()
+    if (catalog) rmSync(catalog, { force: true })
   }
 }
 
@@ -253,11 +268,14 @@ function packageName() {
   }
 }
 
-/** `$DSH_HOME`, matching dsh's own default. */
 function dshHome() {
-  return process.env.DSH_HOME !== undefined && process.env.DSH_HOME !== ''
-    ? resolve(process.env.DSH_HOME)
-    : join(homedir(), '.dsh')
+  return process.env.DSH_HOME
+}
+
+async function prepareModels() {
+  // The launcher also runs on an unbuilt checkout. Load compiled modules only after ensureBuild.
+  const { prepareCatalog } = await import('../lib/types/sqlite-catalog.js')
+  return prepareCatalog()
 }
 
 function managedDshDir() {
@@ -312,7 +330,7 @@ function updateDsh({ automatic = false, current } = {}) {
   if (result.status !== 0) throw new Error('could not look up the latest DSH release')
   const target = JSON.parse(result.stdout)
   if (typeof target !== 'string' || !compatibleDshVersion(target)) {
-    throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.2 line (minimum 0.2.2-rc.5)`)
+    throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
@@ -361,7 +379,8 @@ function profileDir() {
  * its parent, so the request outlives one process as a file.
  */
 function handoffPath() {
-  return join(dshHome(), 'state', 'dsh-pi-handoff.json')
+  // A second terminal must never clear or consume this launcher's request.
+  return join(dshHome(), 'state', `dsh-pi-handoff-${process.pid}.json`)
 }
 
 /** Split `--resume <id>` / `--resume=<id>` out of the arguments for the app. */
@@ -776,17 +795,30 @@ try {
     await copyAttachment(args.slice(1))
     process.exit(0)
   }
+  localEnvironment(LAUNCHER_ROOT)
+  if (command === 'data') {
+    process.stdout.write(`${process.env.HOME}\n`)
+    process.exit(0)
+  }
   if (command === 'update-dsh') {
     if (args.length !== 1) throw new Error('usage: dsh-pi update-dsh')
     const { version } = updateDsh()
     process.stdout.write(`dsh-pi: managed DSH ${version} is ready${process.env.DSH_PI_DSH ? ' (DSH_PI_DSH still takes precedence)' : ''}.\n`)
     process.exit(0)
   }
-  if (process.env.DSH_HOME) process.env.DSH_HOME = dshHome()
   const autoUpdate = !process.env.DSH_PI_DSH && process.env.DSH_PI_AUTO_UPDATE !== '0'
   if (!process.env.DSH_PI_DSH) {
     const executable = managedDsh()
     if (executable !== undefined) process.env.DSH_PI_DSH = executable
+  }
+  if (command === 'import-data') {
+    if (args.length < 2 || args.length > 4) throw new Error('usage: dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]')
+    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+    const { importData } = await import('./import-data.mjs')
+    const host = dshInvocation([])
+    const summary = await importData(args.slice(1), WINDOWS && host.args.length ? host.args[0] : host.command)
+    process.stdout.write(`${JSON.stringify(summary)}\n`)
+    process.exit(0)
   }
   if (command === 'doctor') {
     adoptProfilePackage()
@@ -800,6 +832,7 @@ try {
     process.stderr.write(LEGACY_DEPRECATION)
     adoptProfilePackage()
     ensureProfile(process.stderr, autoUpdate)
+    await prepareModels()
     const { resume, rest } = splitResume(args.slice(1))
     process.exit(await runApp({ resume, forward: rest }))
   }
@@ -810,6 +843,7 @@ try {
     if (invocation.headless) throw new Error('dsh-pi omp is interactive-only; use dsh-pi -p or dsh-pi headless')
     adoptProfilePackage()
     ensureProfile(process.stderr, autoUpdate)
+    await prepareModels()
     if (invocation.resume !== undefined) {
       const workspace = sessionWorkspace(invocation.resume)
       if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {
@@ -839,6 +873,7 @@ try {
   if (invocation.headless) process.exit(await runHeadless(invocation.forward))
   adoptProfilePackage()
   ensureProfile(process.stderr, autoUpdate)
+  await prepareModels()
   if (invocation.resume !== undefined) {
     const workspace = sessionWorkspace(invocation.resume)
     if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {

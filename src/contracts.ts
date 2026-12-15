@@ -186,11 +186,12 @@ export interface ToolsLike {
 /** One visible tool schema, as far as the orchestration probe needs. */
 export interface ToolSchemaLike {
   readonly name?: string
+  readonly description?: string
 }
 
 /** Read-only view of the tools one agent can call. */
 export interface ToolCatalogLike {
-  schemas(scope?: unknown): readonly ToolSchemaLike[]
+  getAll(scope?: unknown): readonly ToolSchemaLike[]
 }
 
 /** Logger surface used for soft-degradation warnings. */

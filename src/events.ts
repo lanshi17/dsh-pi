@@ -47,6 +47,8 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/open-stats'(): void
     /** The session directory a command ran in; the counter reads that rule set. */
     'dsh-pi/cwd'(cwd: string): void
+    /** Refresh the host row's file-backed contributions for the active workspace. */
+    'dsh-pi/reload-plugins'(cwd: string): { commands: number; bundled: number } | undefined
     /** The merged skill catalog changed; `/pi skills` should re-read it. */
     'skills/change'(): void
   }
