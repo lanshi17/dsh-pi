@@ -2,7 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.15.5] — 2026-12-15
+
+Moves persistent data into the installation directory, adds chat automation
+controls, and adapts the plugin to DSH 0.3.
 
 ### Added
 
@@ -16,6 +19,7 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
+- Requires DSH 0.3.x (`>=0.3.0-rc.2 <0.4.0`); agents are created and resumed through the 0.3 session APIs and the launcher rejects 0.2 hosts.
 - `/commit` now includes only verified edits by this chat and its subagents. Other staged and unstaged changes stay intact.
 - `/export` now writes offline HTML. Continue using `/save` for Markdown.
 - Short pastes stay editable through 10 lines and 1000 characters. Longer pastes show a four-line draft preview; `pasteLines: 1` restores the previous behavior. Local `Ctrl+V` now pastes text when there is no image.
