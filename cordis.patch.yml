@@ -14,6 +14,19 @@
   disabled: true
 - id: credentials
   disabled: true
+
+# Union the current directory's .agents/skills with the host user's shared
+# general skill library (~/.agents/skills), which sits outside the launcher's
+# redirected HOME. Current-directory entries come first so they win duplicate
+# names. The launcher supplies the resolved shared path.
+- id: skill-filesystem
+  config:
+    customSkillDirs: !!js >-
+      [
+        process.getBuiltinModule('node:path').join(process.cwd(), '.agents', 'skills'),
+        ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
+      ]
+
 - insert:
     - id: dsh-pi-sessions
       name: '@deepseek-harness-pi/dsh-pi/sqlite-sessions'

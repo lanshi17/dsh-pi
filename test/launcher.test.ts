@@ -323,6 +323,40 @@ test('non-interactive runs inherit native argv, streams and exit status without 
   }
 })
 
+test('launcher passes the host general skill library to DSH while isolating data', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-skills-env-'))
+  try {
+    const host = join(dir, 'host')
+    const override = join(dir, 'shared-skills')
+    mkdirSync(host)
+    mkdirSync(override)
+    const dsh = join(dir, 'dsh.cjs')
+    writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ general: process.env.DSH_PI_GENERAL_SKILLS_DIR, home: process.env.HOME, agents: process.env.DSH_AGENTS_HOME }));\n`, { mode: 0o755 })
+    const launch = (overrides: NodeJS.ProcessEnv = {}) => JSON.parse(spawnSync(process.execPath, [installedLauncher(dir), 'headless'], {
+      encoding: 'utf8', input: '', timeout: 5000,
+      env: {
+        ...process.env,
+        HOME: host,
+        DSH_HOME: join(dir, 'ignored'),
+        DSH_PI_GENERAL_SKILLS_DIR: '',
+        DSH_PI_DSH: dsh,
+        DSH_PI_AUTO_UPDATE: '0',
+        ...overrides,
+      },
+    }).stdout) as { general: string; home: string; agents: string }
+
+    const local = launch()
+    assert.equal(local.general, join(host, '.agents', 'skills'))
+    assert.equal(local.home, join(dir, 'data'))
+    assert.equal(local.agents, join(dir, 'data', '.agents'))
+
+    const shared = launch({ DSH_PI_GENERAL_SKILLS_DIR: override })
+    assert.equal(shared.general, override)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('a profile linked to another checkout keeps and drives that checkout', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-linked-'))
   try {

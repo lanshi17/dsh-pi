@@ -94,8 +94,12 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
 ## Skills and magic keywords
 
 Bundled skills: `pi-workflow`, `system-prompts`, `semantic-compression` and
-`tool-prompt-optimization`. They merge with the host's discovered catalog, and
-`/pi skills <name>` prints details.
+`tool-prompt-optimization`. By default the launcher also mounts the current
+directory's `.agents/skills` and the invoking user's shared skill library
+(`~/.agents/skills` on the host home, configurable with
+`DSH_PI_GENERAL_SKILLS_DIR`), taking the union with the workspace roots. They
+merge with the host's discovered catalog, and `/pi skills <name>` prints
+details.
 
 Magic keywords inject a hidden per-turn notice on `agent/pre-step`:
 `ultrathink`, `chillax`, `orchestrate`, `workflowz`, `jevify`. The ones that

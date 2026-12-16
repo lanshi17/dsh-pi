@@ -51,6 +51,17 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `hooksTrustPath` / `toolsTrustPath` | `''` (`~/.dsh-pi/hooks-trust.json` / `~/.dsh-pi/tools-trust.json`) | Optional hash-trust record overrides. |
 | `hookEvents` | all four | Enabled host hook seams (`session-start`, `pre-tool`, `post-tool`, `turn-end`). |
 
+The launcher also mounts the current directory's `.agents/skills` and the
+invoking user's shared skill library at `<host-home>/.agents/skills` as extra
+`skill-filesystem` roots (`customSkillDirs`), both in the interactive profile
+and in headless runs. Discovery is a union of these roots with DSH's workspace
+roots; the current directory precedes the shared library, so its entry wins a
+duplicate name. Even though launched processes redirect `~` into the private
+data directory, the shared root keeps the absolute host path. Set
+`DSH_PI_GENERAL_SKILLS_DIR` to load a different shared directory, or override
+the `skill-filesystem` row's `customSkillDirs` in the profile's
+`cordis.patch.yml` to replace or disable these roots.
+
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
@@ -77,6 +88,7 @@ through the DSH settings surface where one is mounted.
 | Variable | Used for |
 | --- | --- |
 | `DSH_HOME` | Set by the launcher to `<install>/data/dsh`. External overrides are ignored. |
+| `DSH_PI_GENERAL_SKILLS_DIR` | Shared skill library loaded by default; defaults to the invoking user's `~/.agents/skills` before `HOME` is redirected. |
 | `DEEPSEEK_API_KEY` | DeepSeek credential for the default route when not stored in the DSH profile. |
 | `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
 | `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |

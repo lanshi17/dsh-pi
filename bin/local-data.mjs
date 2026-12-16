@@ -1,5 +1,6 @@
 import { chmodSync, lstatSync, mkdirSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 /** Never follow a redirected data directory, including a dangling link. */
 export function privateDirectory(parent, name) {
@@ -22,6 +23,13 @@ function checkLinks(dir) {
   }
 }
 
+function generalSkillsDir() {
+  const configured = process.env.DSH_PI_GENERAL_SKILLS_DIR?.trim()
+  if (configured !== undefined && configured !== '') return resolve(configured)
+  const hostHome = process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir()
+  return resolve(hostHome, '.agents', 'skills')
+}
+
 export function localEnvironment(root) {
   const home = privateDirectory(root, 'data')
   const dsh = privateDirectory(home, 'dsh')
@@ -38,8 +46,10 @@ export function localEnvironment(root) {
   for (const file of readdirSync(user, { withFileTypes: true })) {
     if (file.isSymbolicLink()) throw new Error(`Refusing redirected preference: ${file.name}`)
   }
+  const generalSkills = generalSkillsDir()
   Object.assign(process.env, {
     HOME: home, USERPROFILE: home, DSH_HOME: dsh, DSH_AGENTS_HOME: privateDirectory(home, '.agents'),
+    DSH_PI_GENERAL_SKILLS_DIR: generalSkills,
     DSH_TELEMETRY_DISABLED: '1', DSH_PI_DATA: home,
     XDG_CONFIG_HOME: config, XDG_DATA_HOME: home, XDG_STATE_HOME: state, XDG_CACHE_HOME: cache,
     APPDATA: config, LOCALAPPDATA: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, SQLITE_TMPDIR: tmp,

@@ -865,6 +865,43 @@ test('a suggested skill never replaces a typed command on Enter', { skip: !canBo
   assert.equal(requests, 0)
 })
 
+test('launcher unions the current directory and shared skill libraries alongside bundled skills', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-general-skills-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  // Keep the git root above the launch directory so the cwd skill only comes
+  // from the launcher's own current-directory root, not DSH's project root.
+  mkdirSync(join(home, '.git'))
+  const shared = join(home, 'shared-skills')
+  const general = join(shared, 'general-example')
+  const project = join(home, 'ws', '.agents', 'skills', 'project-example')
+  mkdirSync(general, { recursive: true })
+  mkdirSync(project, { recursive: true })
+  writeFileSync(join(general, 'SKILL.md'), '---\nname: general-example\ndescription: Shared library fixture.\n---\n\nGENERAL LIBRARY BODY\n')
+  writeFileSync(join(project, 'SKILL.md'), '---\nname: project-example\ndescription: Current directory fixture.\n---\n\nPROJECT LIBRARY BODY\n')
+  const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))}`, { DSH_PI_GENERAL_SKILLS_DIR: shared })
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10_000)
+  await sendCommand(app, '/skills')
+  await app.waitFor(text => {
+    const plain = stripAnsi(text)
+    return plain.includes('general-example') && plain.includes('Shared library fixture.')
+      && plain.includes('project-example') && plain.includes('Current directory fixture.')
+      && plain.includes('pi-workflow')
+  }, 8000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+  assert.equal(capture.bodies.length, 0)
+})
+
 test('/reload-plugins discovers edits, removes stale commands and refreshes skills in a live chat', { skip: !canBoot() }, async t => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ capture })
