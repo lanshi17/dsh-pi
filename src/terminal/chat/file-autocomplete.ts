@@ -297,13 +297,15 @@ function scoreCandidate(candidate: FileSearchCandidate, query: string): number |
   const path = candidate.path.toLowerCase()
   const name = path.slice(path.lastIndexOf('/') + 1)
   const needle = query.toLowerCase()
-  const directoryBonus = candidate.kind === 'directory' ? 25 : 0
-  if (name === needle) return 1_000 + directoryBonus
-  if (name.startsWith(needle)) return 900 + directoryBonus
-  if (name.includes(needle)) return 700 + directoryBonus
-  if (path.includes(needle)) return 500 + directoryBonus
+  const depth = path.split('/').length - 1
+  const depthPenalty = Math.min(80, depth * 15)
+  const directoryBonus = candidate.kind === 'directory' ? 10 : 0
+  if (name === needle) return 1_000 + directoryBonus - depthPenalty
+  if (name.startsWith(needle)) return 900 + directoryBonus - depthPenalty
+  if (name.includes(needle)) return 700 + directoryBonus - depthPenalty
+  if (path.includes(needle)) return 500 + directoryBonus - depthPenalty
   const subsequence = subsequenceScore(path, needle)
-  return subsequence === undefined ? undefined : 300 + subsequence + directoryBonus
+  return subsequence === undefined ? undefined : 300 + subsequence + directoryBonus - depthPenalty
 }
 
 function subsequenceScore(target: string, query: string): number | undefined {

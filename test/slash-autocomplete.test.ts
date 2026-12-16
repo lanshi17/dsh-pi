@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { CombinedAutocompleteProvider } from '@earendil-works/pi-tui'
@@ -90,4 +93,14 @@ test('arguments, file mentions and empty searches never request a command status
   assert.equal(await suggest('plain text'), null)
   const files = await suggest('/queue @./package.jso')
   assert.ok(files?.items.some(item => item.label === 'File · package.json'))
+})
+
+test('@file global search ranks root files ahead of deeply nested directories with the same prefix', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-files-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(join(dir, 'package.json'), '{}')
+  mkdirSync(join(dir, 'sub', 'packages', 'nested', 'package-manifest'), { recursive: true })
+  const search = new WorkspaceFileSearch(dir, { maxEntries: 100, maxResults: 10, excludedDirectories: ['.git'] })
+  const results = await search.list('PACK', new AbortController().signal)
+  assert.equal(results[0]?.path, 'package.json')
 })
