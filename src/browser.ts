@@ -192,14 +192,19 @@ export class CdpConnection {
     return () => { this.eventHandlers.delete(handler) }
   }
 
-  /** Wait for one CDP event. */
-  waitForEvent(method: string, sessionId: string | undefined, timeoutMs = CDP_REQUEST_TIMEOUT_MS): Promise<unknown> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
+  /** Arm one CDP event waiter with an explicit cancel handle. */
+  armEvent(method: string, sessionId: string | undefined, timeoutMs = CDP_REQUEST_TIMEOUT_MS): {
+    readonly promise: Promise<unknown>
+    readonly cancel: () => void
+  } {
+    let timer: NodeJS.Timeout | undefined
+    let unsubscribe = (): void => {}
+    const promise = new Promise<unknown>((resolve, reject) => {
+      timer = setTimeout(() => {
         unsubscribe()
         reject(new BrowserError(`the browser did not emit ${method} within ${String(timeoutMs)} ms`))
       }, timeoutMs)
-      const unsubscribe = this.onEvent((eventMethod, params, eventSession) => {
+      unsubscribe = this.onEvent((eventMethod, params, eventSession) => {
         if (eventMethod !== method) return
         if (sessionId !== undefined && eventSession !== sessionId) return
         clearTimeout(timer)
@@ -207,6 +212,16 @@ export class CdpConnection {
         resolve(params)
       })
     })
+    const cancel = (): void => {
+      clearTimeout(timer)
+      unsubscribe()
+    }
+    return { promise, cancel }
+  }
+
+  /** Wait for one CDP event. */
+  waitForEvent(method: string, sessionId: string | undefined, timeoutMs = CDP_REQUEST_TIMEOUT_MS): Promise<unknown> {
+    return this.armEvent(method, sessionId, timeoutMs).promise
   }
 
   /** Close the socket. */
@@ -287,9 +302,13 @@ export class BrowserSession {
   /** Navigate and wait for the load event. */
   async navigate(url: string): Promise<string> {
     if (!/^https?:\/\//u.test(url)) throw new BrowserError(`Refusing to open a non-http(s) URL: ${url}`)
-    const loaded = this.connection.waitForEvent('Page.loadEventFired', this.sessionId, CDP_LOAD_TIMEOUT_MS)
-    await this.connection.send('Page.navigate', { url }, this.sessionId)
-    await loaded
+    const loaded = this.connection.armEvent('Page.loadEventFired', this.sessionId, CDP_LOAD_TIMEOUT_MS)
+    try {
+      await this.connection.send('Page.navigate', { url }, this.sessionId)
+      await loaded.promise
+    } finally {
+      loaded.cancel()
+    }
     const state = await this.state()
     return `opened ${state.url}${state.title === '' ? '' : ` — ${state.title}`}`
   }

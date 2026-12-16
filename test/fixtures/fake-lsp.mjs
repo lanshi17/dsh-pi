@@ -3,6 +3,7 @@
  * diagnostics on didOpen, shutdown/exit.
  */
 let buffer = ''
+const versions = new Map()
 
 function send(message) {
   const body = JSON.stringify(message)
@@ -18,16 +19,25 @@ function dispatch(message) {
   if (method === 'initialized') return
   if (method === 'textDocument/didOpen' || method === 'textDocument/didChange') {
     const uri = params.textDocument.uri
+    const version = params.textDocument.version
+    const previous = versions.get(uri)
+    versions.set(uri, version)
+    const diagnostics = [
+      { range: { start: { line: 1, character: 2 }, end: { line: 1, character: 5 } }, severity: 1, message: 'fake error', source: 'fake' },
+      { range: { start: { line: 3, character: 0 }, end: { line: 3, character: 1 } }, severity: 2, message: 'fake warning' },
+    ]
+    if (previous !== undefined && !(typeof version === 'number' && version > previous)) {
+      diagnostics.push({
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+        severity: 1,
+        message: `version regression: ${String(version)} <= ${String(previous)}`,
+        source: 'fake',
+      })
+    }
     send({
       jsonrpc: '2.0',
       method: 'textDocument/publishDiagnostics',
-      params: {
-        uri,
-        diagnostics: [
-          { range: { start: { line: 1, character: 2 }, end: { line: 1, character: 5 } }, severity: 1, message: 'fake error', source: 'fake' },
-          { range: { start: { line: 3, character: 0 }, end: { line: 3, character: 1 } }, severity: 2, message: 'fake warning' },
-        ],
-      },
+      params: { uri, diagnostics },
     })
     return
   }

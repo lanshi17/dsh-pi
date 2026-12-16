@@ -165,6 +165,7 @@ test('the dap tool drives a full session', async t => {
   try {
     const launched = String(await tool.execute({ action: 'launch', program: 'main.js' }, {}))
     assert.match(launched, /stopped \(entry\)/u)
+    assert.equal(launched.match(/stopped \(entry\)/gu)?.length, 1, `launch must not duplicate the stop header:\n${launched}`)
     assert.match(launched, /#1 main at .*main\.js:3:1/u)
 
     const breakpoints = String(await tool.execute({ action: 'breakpoints', file: 'main.js', lines: [3, 5] }, {}))

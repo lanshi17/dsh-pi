@@ -5,9 +5,11 @@
  */
 
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import {
   BrowserError,
@@ -200,4 +202,62 @@ test('a closed connection rejects pending work', async () => {
     assert.ok(error instanceof BrowserError)
     return true
   })
+})
+
+test('a failed Page.navigate leaves no load waiter or unhandled rejection behind', async t => {
+  const dir = tempDir(t)
+  const repo = fileURLToPath(new URL('..', import.meta.url))
+  const browserModule = new URL('../src/browser.ts', import.meta.url).href
+  const program = join(dir, 'navigate-fail.mts')
+  writeFileSync(program, [
+    `import { BrowserManager, type CdpTransport } from ${JSON.stringify(browserModule)}`,
+    'const messageHandlers = new Set<(data: string) => void>()',
+    'const closeHandlers = new Set<() => void>()',
+    'const emit = (message: unknown): void => { const data = JSON.stringify(message); for (const h of messageHandlers) h(data) }',
+    'const transport: CdpTransport = {',
+    '  connect: async () => ({',
+    '    send: (data: string) => {',
+    '      const m = JSON.parse(data) as { id: number, method: string }',
+    "      if (m.method === 'Target.createTarget') queueMicrotask(() => emit({ id: m.id, result: { targetId: 't1' } }))",
+    "      else if (m.method === 'Target.attachToTarget') queueMicrotask(() => emit({ id: m.id, result: { sessionId: 's1' } }))",
+    "      else if (m.method === 'Page.navigate') queueMicrotask(() => emit({ id: m.id, error: { message: 'net::ERR_NAME_NOT_RESOLVED' } }))",
+    '      else queueMicrotask(() => emit({ id: m.id, result: {} }))',
+    '    },',
+    '    close: () => { for (const h of closeHandlers) h() },',
+    '    onMessage: h => { messageHandlers.add(h); return () => { messageHandlers.delete(h) } },',
+    '    onClose: h => { closeHandlers.add(h); return () => { closeHandlers.delete(h) } },',
+    '  }),',
+    '}',
+    "const manager = new BrowserManager({ endpoint: 'http://127.0.0.1:9222' }, transport, undefined, { webSocketUrl: 'ws://fake' })",
+    'const session = await manager.sessionFor()',
+    'try {',
+    "  await session.navigate('https://broken.test')",
+    "  console.log('unexpected-success')",
+    '} catch (error) {',
+    '  console.log(`failed: ${(error as Error).message}`)',
+    '}',
+    'await manager.close()',
+    "console.log('done')",
+  ].join('\n'), 'utf8')
+  const started = Date.now()
+  const result = await new Promise<{ readonly code: number | null, readonly signal: NodeJS.Signals | null, readonly stdout: string, readonly stderr: string }>((resolve) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', program], { cwd: repo, env: process.env })
+    let stdout = ''
+    let stderr = ''
+    child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
+    child.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      resolve({ code: null, signal: 'SIGKILL', stdout, stderr })
+    }, 3_000)
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      resolve({ code, signal, stdout, stderr })
+    })
+  })
+  const elapsed = Date.now() - started
+  assert.match(result.stdout, /failed: net::ERR_NAME_NOT_RESOLVED/u)
+  assert.equal(result.signal, null, result.stderr)
+  assert.equal(result.code, 0, result.stderr)
+  assert.ok(elapsed < 3_000, `the failed navigate kept the process alive for ${String(elapsed)} ms`)
 })

@@ -35,9 +35,6 @@ export const DAP_ACTIONS = [
 /** One supported action. */
 export type DapAction = (typeof DAP_ACTIONS)[number]
 
-/** Actions that resume execution and wait for the next stop. */
-const RESUME_ACTIONS = new Set<DapAction>(['continue', 'next', 'stepIn', 'stepOut'])
-
 /** How long a resume waits for a stop before reporting the target is running. */
 const STOP_WAIT_MS = 30_000
 
@@ -124,7 +121,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
             await session.client.configurationDone()
             try {
               const stopped = await session.client.waitForEvent('stopped', LAUNCH_STOP_WAIT_MS)
-              return `${formatStop(stopped)}\n${await stopWithFrame(manager, workspace, adapter, stopped)}`
+              return await stopWithFrame(manager, workspace, adapter, stopped)
             } catch {
               return `Launched ${session.adapterName}${program === undefined ? '' : ` (${program})`}; the target is running.`
             }

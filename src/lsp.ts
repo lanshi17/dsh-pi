@@ -193,7 +193,7 @@ export class LspClient {
     readonly reject: (error: Error) => void
     readonly timer: NodeJS.Timeout
   }>()
-  private readonly opened = new Set<string>()
+  private readonly documentVersions = new Map<string, number>()
   private readonly notificationHandlers = new Set<(method: string, params: unknown) => void>()
   private closed = false
 
@@ -284,12 +284,12 @@ export class LspClient {
   async openDocument(path: string, languageId: string): Promise<string> {
     const absolute = resolve(path)
     const uri = pathToFileURL(absolute).href
-    if (this.opened.has(uri)) return uri
+    if (this.documentVersions.has(uri)) return uri
     const text = readFileSync(absolute, 'utf8')
     this.notify('textDocument/didOpen', {
       textDocument: { uri, languageId, version: 1, text },
     })
-    this.opened.add(uri)
+    this.documentVersions.set(uri, 1)
     return uri
   }
 
@@ -343,15 +343,18 @@ export class LspClient {
         finish(formatDiagnostics(params))
       })
       const timer = setTimeout(() => finish('No diagnostics published within the timeout.'), timeoutMs)
-      if (this.opened.has(uri)) {
+      const currentVersion = this.documentVersions.get(uri)
+      if (currentVersion !== undefined) {
+        const nextVersion = currentVersion + 1
+        this.documentVersions.set(uri, nextVersion)
         this.notify('textDocument/didChange', {
-          textDocument: { uri, version: 2 },
+          textDocument: { uri, version: nextVersion },
           contentChanges: [{ text }],
         })
         return
       }
       this.notify('textDocument/didOpen', { textDocument: { uri, languageId, version: 1, text } })
-      this.opened.add(uri)
+      this.documentVersions.set(uri, 1)
     })
   }
 

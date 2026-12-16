@@ -137,6 +137,9 @@ test('the client speaks LSP against the fake server', async t => {
     const diagnostics = await client.diagnostics(file, 'plaintext')
     assert.match(diagnostics, /2:3 error \(fake\): fake error/u)
     assert.match(diagnostics, /4:1 warning: fake warning/u)
+    assert.doesNotMatch(diagnostics, /version regression/u)
+    const secondDiagnostics = await client.diagnostics(file, 'plaintext')
+    assert.doesNotMatch(secondDiagnostics, /version regression/u, 'repeated diagnostics must monotonically increase didChange version')
     await assert.rejects(client.request('textDocument/unknown', {}), /unknown method/u)
   } finally {
     await client.stop()

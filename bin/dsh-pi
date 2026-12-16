@@ -708,7 +708,8 @@ function ensureBuild(output, options) {
     try {
       writeFileSync(lock, String(process.pid), { flag: 'wx' })
       break
-    } catch {
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error
       awaitOtherBuild(lock)
     }
   }

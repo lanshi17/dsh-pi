@@ -279,6 +279,36 @@ exit 0
   }
 })
 
+test('ensureBuild fails fast when the build lock cannot be created for a non-EEXIST error', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-lock-eacces-'))
+  const nodeModules = join(dir, 'checkout', 'node_modules')
+  try {
+    const checkout = join(dir, 'checkout')
+    cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
+    cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
+    for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
+    mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
+    const staleEntry = join(checkout, 'lib', 'types', 'index.js')
+    writeFileSync(staleEntry, 'stale build')
+    const past = new Date(Date.now() - 60_000)
+    utimesSync(staleEntry, past, past)
+    mkdirSync(nodeModules, { recursive: true })
+    chmodSync(nodeModules, 0o555)
+
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'import-data', dir], {
+      encoding: 'utf8',
+      timeout: 3_000,
+      env: { ...process.env, DSH_HOME: installedHome(checkout), DSH_PI_AUTO_UPDATE: '0' },
+    })
+    assert.equal(result.signal, null, `launcher hung instead of failing fast: ${result.stderr}`)
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /EACCES|permission denied/iu)
+  } finally {
+    chmodSync(nodeModules, 0o755)
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('the launcher rejects malformed compatibility options', () => {
   for (const [args, message] of [
     [['--resume', '--print'], /--resume requires a value/u],
