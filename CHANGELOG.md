@@ -2,7 +2,7 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [0.16.0] — 2026-12-16
+## [0.16.0-rc.1] — 2026-12-16
 
 Brings fullscreen back with a pinned prompt, app-managed transcript scrolling
 and cross-screen drag selection, alongside DSH-native naming, configurable
@@ -28,6 +28,7 @@ TypeSafe decisions, encrypted secret handling and a built-in provider catalog.
 
 ### Fixed
 
+- `dsh-pi setup` clears profile dependencies recorded against an old pnpm store before reinstalling, avoiding `ERR_PNPM_UNEXPECTED_STORE` after moving the installed package.
 - Orchestration assessment errors now name the exact missing acceptance criteria, blockers, conflicts and invalid or stale evidence; successful background bash jobs count as evidence by call ID or job ID, read-only `skill` delegation is allowed, and worker scope errors list the permitted tools and files.
 - Disabled config sub-switches retain consistent defaults between schema validation and direct config resolution.
 - TypeSafe sub-switches follow live configuration, runtime opt-in respects explicit per-surface opt-outs, failed judgments fall back to the user with a visible last error, and `/dsh judge status` cannot report an enabled judge while the configured DSH credential is missing.
