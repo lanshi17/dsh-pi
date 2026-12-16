@@ -42,6 +42,8 @@ import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
+import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
+import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
@@ -3545,14 +3547,22 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
-  /** Presentation preferences and the host's persistent TypeSafe settings. */
+  /** Presentation preferences and host settings (TypeSafe, OCR, Web Search). */
   const runSettings = (rawInput = ''): CommandResult => {
     const argument = rawInput.trim().toLowerCase()
-    if (argument && argument !== 'typesafe') return { kind: 'error', text: 'Usage: /settings [typesafe]' }
-    if (argument) {
+    if (argument === 'typesafe') {
       void openJudgeSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
+    if (argument === 'ocr') {
+      void openOcrSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    if (argument === 'search' || argument === 'web-search') {
+      void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search]' }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -3564,12 +3574,37 @@ export function createTuiChat(
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
     })
+    const zh = currentLocale() === 'zh'
+    const buildExtras = (): readonly { readonly row: PanelRow, readonly open: () => void }[] => {
+      const extras: { readonly row: PanelRow, readonly open: () => void }[] = []
+      const judge = ctx.bail('dsh-pi/judge-settings')
+      if (judge) {
+        extras.push({
+          row: { text: `TypeSafe  ${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' },
+          open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
+        })
+      }
+      const ocr = ctx.bail('dsh-pi/ocr-settings')
+      if (ocr) {
+        extras.push({
+          row: { text: `${zh ? 'OCR 供应商' : 'OCR providers'}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+          open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+        })
+      }
+      const search = ctx.bail('dsh-pi/web-search-settings')
+      if (search) {
+        extras.push({
+          row: { text: `${zh ? 'Web Search 供应商' : 'Web Search providers'}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+          open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+        })
+      }
+      return extras
+    }
     const renderRows = (): PanelRow[] => {
       const rows: PanelRow[] = settingsRows(state).map(row => ({
         text: `${row.label}  ${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
       }))
-      const judge = ctx.bail('dsh-pi/judge-settings')
-      if (judge) rows.push({ text: `TypeSafe  ${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' })
+      for (const extra of buildExtras()) rows.push(extra.row)
       return rows
     }
     openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
@@ -3581,10 +3616,14 @@ export function createTuiChat(
     }, {
       actionLabel: 'toggle',
       activate: (controller) => {
-        const row = settingsRows(state)[controller.index]
+        const base = settingsRows(state)
+        const row = base[controller.index]
         if (row === undefined) {
-          controller.close()
-          void openJudgeSettings(piPanelDeps, openConfirm, appendNotice)
+          const extra = buildExtras()[controller.index - base.length]
+          if (extra) {
+            controller.close()
+            extra.open()
+          }
           return
         }
         const patch = toggleSetting(state, row.key)
@@ -3677,6 +3716,14 @@ export function createTuiChat(
     const [firstWord = ''] = argument.split(/\s+/u)
     const subcommand = firstWord.toLowerCase()
     const rest = argument.slice(firstWord.length).trim()
+    if (subcommand === 'ocr') {
+      void openOcrSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    if (subcommand === 'search' || subcommand === 'web-search') {
+      void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
     if (subcommand === 'edit') {
       const profile = readProviderProfiles(ctx).get(rest)
       if (rest === '') return showProviders()
@@ -4064,28 +4111,54 @@ export function createTuiChat(
     const current = agent.model.current()
     const profiles = readProviderProfiles(ctx)
     const names = providers.map(provider => provider.id)
-    const rows: PanelRow[] = [{ text: messages().notices.providerPicker.title, tone: 'accent' }]
+    const zh = currentLocale() === 'zh'
+    const entries: { readonly row: PanelRow, readonly activate?: () => void }[] = [
+      { row: { text: messages().notices.providerPicker.title, tone: 'accent' }, activate: () => openProviderPicker() },
+    ]
     for (const [index, row] of providerRows(providers, current?.provider).entries()) {
-      rows.push({ ...row, selectable: profiles.has(names[index]!) })
+      const name = names[index]!
+      const profile = profiles.get(name)
+      entries.push({
+        row: { ...row, selectable: profile !== undefined },
+        activate: profile === undefined ? undefined : () => editProvider(name, profile),
+      })
     }
-    for (const name of profiles.keys()) {
+    for (const [name, profile] of profiles) {
       if (names.includes(name)) continue
       names.push(name)
-      rows.push({ text: name })
+      entries.push({
+        row: { text: name },
+        activate: () => editProvider(name, profile),
+      })
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(names.length)}`, rows,
+    const ocr = ctx.bail('dsh-pi/ocr-settings')
+    if (ocr) {
+      entries.push({
+        row: {
+          text: `${zh ? 'OCR 供应商' : 'OCR providers'}  ${formatOcrSummary(ocr.values, zh)}  ›`,
+          tone: 'accent',
+        },
+        activate: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const search = ctx.bail('dsh-pi/web-search-settings')
+    if (search) {
+      entries.push({
+        row: {
+          text: `${zh ? 'Web Search 供应商' : 'Web Search providers'}  ${formatWebSearchSummary(search.values, zh)}  ›`,
+          tone: 'accent',
+        },
+        activate: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(names.length)}`, entries.map(entry => entry.row),
       { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 }, {
         actionLabel: messages().notices.providerOpenAction,
         initialIndex: current !== undefined && profiles.has(current.provider) ? names.indexOf(current.provider) + 1 : 0,
         activate: controller => {
+          const entry = entries[controller.index]
           controller.close()
-          if (controller.index === 0) {
-            openProviderPicker()
-            return
-          }
-          const name = names[controller.index - 1]
-          const profile = name === undefined ? undefined : profiles.get(name)
-          if (name !== undefined && profile !== undefined) editProvider(name, profile)
+          entry?.activate?.()
         },
       })
     return { kind: 'success' }
@@ -5021,8 +5094,8 @@ export function createTuiChat(
     })
     register({
       name: 'settings',
-      description: 'Configure the terminal and TypeSafe judge',
-      input: { hint: '[typesafe]' },
+      description: 'Configure the terminal, TypeSafe judge, OCR, and Web Search',
+      input: { hint: '[typesafe|ocr|search]' },
       handler: ({ rawInput }) => runSettings(rawInput),
     })
     register({
@@ -5033,8 +5106,8 @@ export function createTuiChat(
     })
     register({
       name: 'provider',
-      description: 'Manage model providers in the graphical list',
-      input: { hint: '[add|remove]' },
+      description: 'Manage model, OCR, and Web Search providers',
+      input: { hint: '[add|remove|ocr|search]' },
       handler: ({ rawInput }) => runProvider(rawInput),
     })
     register({

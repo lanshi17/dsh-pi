@@ -5,7 +5,9 @@ import { assertRemovable, dataSummary, formatBytes, updateModels } from '../../d
 import { createBackup, deleteBackup, listBackups, verifyBackup, type BackupInfo } from '../../data-backups.js'
 import { archiveHistory, labelHistory, listHistory, previewHistory, type HistoryItem } from '../../data-history.js'
 import { readProviderProfiles } from '../../model-catalog.js'
+import { OCR_SERVICE_SPECS } from '../../ocr.js'
 import { DEEPSEEK_API_KEY_REF, DEEPSEEK_PROVIDER_ID, PI_AI_NAMESPACE } from '../../provider-namespaces.js'
+import { WEB_SEARCH_ENGINE_SPECS } from '../../web-search.js'
 import { getService } from '../../services.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from '../../sqlite-credentials.js'
 import { CredentialInput } from '../components/credential-input.js'
@@ -218,11 +220,23 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
   }
   const keys = async () => {
     const refs = new Map<string, string[]>()
-    for (const [name, profile] of readProviderProfiles(ctx)) {
-      const ref = profile.apiKeyEnv
-      if (typeof ref === 'string' && isCredentialRefName(ref)) refs.set(ref, [...(refs.get(ref) ?? []), name])
+    const addRef = (ref: unknown, label: string) => {
+      if (typeof ref === 'string' && isCredentialRefName(ref)) {
+        const list = refs.get(ref) ?? []
+        if (!list.includes(label)) list.push(label)
+        refs.set(ref, list)
+      }
     }
-    if (!refs.has(DEEPSEEK_API_KEY_REF)) refs.set(DEEPSEEK_API_KEY_REF, [DEEPSEEK_PROVIDER_ID])
+    for (const [name, profile] of readProviderProfiles(ctx)) addRef(profile.apiKeyEnv, name)
+    if (!refs.has(DEEPSEEK_API_KEY_REF)) addRef(DEEPSEEK_API_KEY_REF, DEEPSEEK_PROVIDER_ID)
+    const ocr = ctx.bail('dsh-pi/ocr-settings')?.values
+    for (const spec of OCR_SERVICE_SPECS) {
+      const configuredRef = spec.id === 'mineru' ? ocr?.ocrMineruApiKeyEnv : ocr?.ocrPaddleApiKeyEnv
+      addRef(configuredRef || spec.defaultApiKeyEnv, `ocr:${spec.id}`)
+    }
+    for (const spec of WEB_SEARCH_ENGINE_SPECS) {
+      if (spec.apiKeyEnv) addRef(spec.apiKeyEnv, `search:${spec.id}`)
+    }
     const stored = new Map(listStoredCredentials().map(item => [item.name, item.kind]))
     for (const ref of stored.keys()) if (!refs.has(ref)) refs.set(ref, [])
     const rows = [action(t('Add API key', '添加密钥'), () => prompt(t('Reference name only · e.g. API_KEY', '仅输入引用名称，例如 API_KEY'), value => keyDetail(value), keys), 'accent')]
