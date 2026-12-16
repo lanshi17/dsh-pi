@@ -4,7 +4,7 @@ import { visibleWidth } from '@earendil-works/pi-tui'
 import { shortenCwd, HintEditor } from '../src/terminal/chat/helpers.ts'
 import { formatCompletionTime } from '../src/terminal/chat/timing.ts'
 import { ContextCardComponent } from '../src/terminal/components/transcript.ts'
-import { ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
+import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { CommandHelpComponent } from '../src/terminal/components/help.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
@@ -88,6 +88,11 @@ test('same-day completion renders clock only', () => {
 test('older completion keeps the full date', () => {
   const old = new Date('2020-01-15T10:20:30').getTime()
   assert.equal(formatCompletionTime(old), '2020-01-15 10:20:30')
+})
+
+test('resume timestamps render local YYYY-MM-DD HH:MM without UTC milliseconds', () => {
+  const sample = new Date(2026, 11, 16, 9, 5, 42, 789).getTime()
+  assert.equal(formatResumeTimestamp(sample), '2026-12-16 09:05')
 })
 
 /* ---------- context card collapse ---------- */

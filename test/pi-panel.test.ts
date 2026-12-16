@@ -236,7 +236,12 @@ test('PiPanel reports the visible line range and localizes Chinese footers', () 
       run: () => {},
     })
     const footer = zhPanel.render(90).at(-2) ?? ''
-    assert.match(footer, /↑\/↓ 选择 · Enter 打开 · d 删除 · h 隐藏\/显示 · r 运行 · Home\/End · Esc 关闭/u)
+    assert.match(footer, /↑\/↓ 移动 · Enter 打开 · d 删除 · h 隐藏\/显示 · r 运行 · Home\/End · Esc 关闭/u)
+    const zhApply = new PiPanel([{ text: 'violet' }], createPalette(false), host, '主题', {
+      actionLabel: 'apply',
+      activate: () => {},
+    })
+    assert.match(zhApply.render(90).at(-2) ?? '', /↑\/↓ 移动 · Enter 应用 · Home\/End · Esc 关闭/u)
   } finally {
     setLocale('en')
   }

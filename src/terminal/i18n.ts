@@ -1016,7 +1016,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
     panelHints: {
-      select: '选择',
+      select: '移动',
       view: '查看',
       close: '关闭',
       remove: 'd 删除',

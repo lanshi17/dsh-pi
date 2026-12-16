@@ -21,7 +21,7 @@ import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-wo
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
-import { messages, panelName } from './i18n.ts'
+import { currentLocale, messages, panelName } from './i18n.ts'
 import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
@@ -332,7 +332,7 @@ export class PiPanel implements TuiComponent {
       ? ''
       : ` ${String(this.offset + 1)}–${String(Math.min(total, this.offset + viewport))}/${String(total)}`
     const hints = messages().panelHints
-    const actionLabel = this.actions?.actionLabel ?? hints.view
+    const actionLabel = localizeActionLabel(this.actions?.actionLabel ?? hints.view)
     // Narrow panels drop the paging keys before the essential close hint.
     const hint = interactive
       ? innerWidth < 26
@@ -474,6 +474,23 @@ export class PiPanel implements TuiComponent {
       : row.tone === 'dim' ? this.palette.dim(marked) : this.palette[row.tone](marked)
     return row.bold === true ? this.palette.bold(colored) : colored
   }
+}
+
+/** Map common English panel action verbs to Chinese when the ZH locale is active. */
+const ZH_ACTION_LABELS: Readonly<Record<string, string>> = {
+  open: '打开',
+  view: '查看',
+  show: '查看',
+  edit: '编辑',
+  toggle: '切换',
+  insert: '插入',
+  apply: '应用',
+  select: '选择',
+}
+
+function localizeActionLabel(label: string): string {
+  if (currentLocale() !== 'zh') return label
+  return ZH_ACTION_LABELS[label] ?? label
 }
 
 /** Underline every case-insensitive occurrence of `needle` in one plain line. */

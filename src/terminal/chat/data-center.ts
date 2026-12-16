@@ -55,7 +55,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
     openRowsPanel(deps, displayInlineText(name), choices.map(({ text, run, ...format }) => ({
       ...format, text: displayInlineText(text), selectable: !!run,
     })), { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '92%', margin: 1 }, {
-      actionLabel: t('open', '选择'),
+      actionLabel: t('open', '打开'),
       activate: controller => {
         const run = choices[controller.index]?.run
         if (!run) return

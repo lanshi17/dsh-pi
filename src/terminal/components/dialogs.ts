@@ -142,6 +142,14 @@ export function formatDiagnosticNumber(value: number): string {
   return value.toLocaleString('en-US')
 }
 
+/** Format a resume-list timestamp in local `YYYY-MM-DD HH:MM` form. */
+export function formatResumeTimestamp(value: number): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 /**
  * Format a diagnostic timestamp as an ISO date-time in UTC.
  * @param value - Epoch milliseconds.
@@ -1011,7 +1019,7 @@ export class ResumePicker implements Component, Focusable {
       ].filter((value): value is string => value !== undefined).join(' · ')
       const lead = `${active ? '❯' : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
       push(active ? this.palette.bold(this.palette.accent(lead)) : lead)
-      push(this.palette.dim(`  ${new Date(candidate.lastActivityAt).toISOString()} · ${status} · ${displayText(candidate.record.header.id)}`))
+      push(this.palette.dim(`  ${formatResumeTimestamp(candidate.lastActivityAt)} · ${status} · ${displayText(candidate.record.header.id)}`))
       // Only the all-workspaces scope mixes directories, so the per-row
       // workspace is redundant in the scope that already names one.
       if (this.scope === 'all') {
