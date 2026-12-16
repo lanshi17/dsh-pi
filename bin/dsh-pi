@@ -467,13 +467,37 @@ function findExecutable(name) {
   return undefined
 }
 
+/** Resolve an installed package root even when its exports hide package.json. */
+function installedPackageRoot(manifestPath, packageName) {
+  try {
+    return realpathSync(dirname(createRequire(manifestPath).resolve(`${packageName}/package.json`)))
+  } catch {
+    // Older bundles may omit the package.json export; fall through to walking node_modules.
+  }
+  const segments = packageName.split('/')
+  let current = dirname(manifestPath)
+  while (true) {
+    const candidate = join(current, 'node_modules', ...segments, 'package.json')
+    if (existsSync(candidate)) {
+      try {
+        if (JSON.parse(readFileSync(candidate, 'utf8')).name === packageName) return realpathSync(dirname(candidate))
+      } catch {
+        // A malformed package manifest cannot name the installed bundle.
+      }
+    }
+    const parent = dirname(current)
+    if (parent === current) return undefined
+    current = parent
+  }
+}
+
 /** The dsh-pi bundle copy in the running DSH installation, when it has one. */
 function installedBundleRoot() {
   let binary
   if (WINDOWS) {
     const invocation = dshInvocation([])
     const script = invocation.args.find(argument => argument.endsWith('.js') || argument.endsWith('.mjs'))
-    binary = script === undefined ? undefined : findExecutable(script)
+    binary = findExecutable(script ?? invocation.command)
   } else {
     binary = findExecutable(dshInvocation([]).command)
   }
@@ -485,12 +509,7 @@ function installedBundleRoot() {
       try {
         const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
         if (manifest.name === '@deepseek-ai/dsh') {
-          try {
-            const resolved = createRequire(manifestPath).resolve('@deepseek-harness-pi/dsh-pi/package.json')
-            return realpathSync(dirname(resolved))
-          } catch {
-            return undefined
-          }
+          return installedPackageRoot(manifestPath, '@deepseek-harness-pi/dsh-pi')
         }
       } catch {
         // A malformed unrelated manifest cannot describe the DSH installation.
@@ -513,6 +532,15 @@ function bundleShadowedByInstallation() {
   }
 }
 
+/** The skill-roots overlay shipped with this launcher, when the checkout predates it. */
+function skillRootsPatch() {
+  for (const root of [ROOT, LAUNCHER_ROOT]) {
+    const patch = join(root, 'bin', 'skill-roots.patch.yml')
+    if (existsSync(patch)) return patch
+  }
+  return undefined
+}
+
 /** Run the app, then either exit or restart into the session it asked for. */
 async function runApp({ forward, resume, prompt, hideThinking }) {
   const handoff = handoffPath()
@@ -526,7 +554,8 @@ async function runApp({ forward, resume, prompt, hideThinking }) {
     if (hideThinking) env.DSH_PI_HIDE_THINKING = '1'
     else delete env.DSH_PI_HIDE_THINKING
     prompt = undefined
-    const skillRoots = bundleShadowedByInstallation() ? ['--patch', join(ROOT, 'bin', 'skill-roots.patch.yml')] : []
+    const patch = bundleShadowedByInstallation() ? skillRootsPatch() : undefined
+    const skillRoots = patch === undefined ? [] : ['--patch', patch]
     const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...skillRoots, ...forward], env)
     const code = await new Promise((resolveExit) => {
       const child = spawn(command, args, { ...options, stdio: 'inherit' })
