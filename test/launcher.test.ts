@@ -356,6 +356,64 @@ test('launcher passes the host general skill library to DSH while isolating data
   }
 })
 
+function setupStoreFixture(oldStore: boolean): { dir: string; run: () => { status: number | null; stdout: string; stderr: string } } {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-setup-store-'))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  const oldRoot = join(dir, 'old-install')
+  const storeDir = join(oldStore ? oldRoot : dir, 'data', 'pnpm', 'store', 'v11')
+  mkdirSync(join(profile, 'node_modules'), { recursive: true })
+  writeFileSync(join(profile, 'node_modules', '.modules.yaml'), JSON.stringify({ storeDir }))
+  writeFileSync(join(profile, 'node_modules', 'market-marker'), 'preserved until plugin add')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${oldRoot}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const bin = join(dir, 'fake-bin')
+  const log = join(dir, 'calls.log')
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then
+  printf '%s\\n' "$*" >> "$FAKE_LOG"
+  if [ "$4" = "add" ]; then
+    [ -e "$PROFILE/node_modules/market-marker" ] && echo marker-present > "$MARKER_LOG" || echo marker-removed > "$MARKER_LOG"
+  fi
+  exit 0
+fi
+exit 0
+`, { mode: 0o755 })
+  return {
+    dir,
+    run: () => run(['setup'], {
+      ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, TEST_INSTALL: dir,
+      DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log, PROFILE: profile, MARKER_LOG: join(dir, 'marker'),
+    }),
+  }
+}
+
+test('setup clears profile dependencies that belong to an old pnpm store', { skip: process.platform === 'win32' }, t => {
+  const fixture = setupStoreFixture(true)
+  t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
+  const result = fixture.run()
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout + result.stderr, /clearing profile dependencies left on an old pnpm store/u)
+  assert.equal(readFileSync(join(fixture.dir, 'marker'), 'utf8').trim(), 'marker-removed')
+  assert.deepEqual(readFileSync(join(fixture.dir, 'calls.log'), 'utf8').trim().split('\n'), [
+    'plugin --profile dsh-pi add ' + fixture.dir,
+    'plugin --profile dsh-pi install',
+  ])
+})
+
+test('setup keeps profile dependencies already linked to the current pnpm store', { skip: process.platform === 'win32' }, t => {
+  const fixture = setupStoreFixture(false)
+  t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
+  const result = fixture.run()
+  assert.equal(result.status, 0, result.stderr)
+  assert.doesNotMatch(result.stdout + result.stderr, /clearing profile dependencies/u)
+  assert.equal(readFileSync(join(fixture.dir, 'marker'), 'utf8').trim(), 'marker-present')
+})
+
 test('a profile linked to another checkout keeps and drives that checkout', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-linked-'))
   try {

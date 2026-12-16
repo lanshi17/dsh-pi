@@ -21,6 +21,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { localEnvironment } from './local-data.mjs'
+import { removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -780,6 +781,9 @@ function ensureProfile(output = process.stdout, autoUpdate = false) {
   if (existsSync(join(dir, 'package.json'))) {
     const migrated = migrateLegacyProfile(dir, output)
     if (!migrated && name !== undefined && profileLinksThisCheckout(dir, name)) return
+  }
+  if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
+    output.write('dsh-pi setup: clearing profile dependencies left on an old pnpm store\n')
   }
   output.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT], options)
