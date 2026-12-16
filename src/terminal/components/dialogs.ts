@@ -460,7 +460,7 @@ export class DetailsDialog implements Component {
     private readonly close: () => void,
   ) {
     this.toolsItem = { value: 'tools', label: 'Tool cards', description: visibility }
-    this.reasoningItem = { value: 'reasoning', label: 'Reasoning', description: this.reasoningLabel() }
+    this.reasoningItem = { value: 'reasoning', label: 'Reasoning phase indicator', description: this.reasoningLabel() }
     this.list = new SelectList([this.toolsItem, this.reasoningItem], 2, dialogSelectTheme(palette))
     this.list.onSelect = close
   }

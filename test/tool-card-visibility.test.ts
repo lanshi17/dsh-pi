@@ -123,6 +123,9 @@ test('activity shows all four entries, folds the moving middle, and reopens hist
   add(6)
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
   assert.match(feed.render(100).join('\n'), /3 more actions \(1 read, 1 edit, 1 command\)/u)
+  feed.phase = 'settled'
+  assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
+  assert.match(feed.render(100).join('\n'), /Agent · 7 actions.*\n[^]*3 more actions/u)
   compact = false
   assert.deepEqual(entries(), names.map((_, index) => `entry-${index}`))
   compact = true
@@ -188,11 +191,10 @@ test('a mid-turn user message seals the group before it', () => {
   assert.deepEqual(earlier.render(100).map(line => line.trimEnd()), ['× Failed · bash'])
   assert.doesNotMatch(earlier.render(100).join('\n'), /Agent ·/u)
 
-  // After the turn the compact report view condenses the sealed group to one
-  // summary line — the rows are a Ctrl+O away, and the failure fact reaches
-  // the report instead of repeating every row.
+  // After the turn the sealed rows remain beside the count and failure status.
   earlier.phase = 'settled'
   assert.match(earlier.render(100).join('\n'), /1 action \(1 command\) · 1 failed · Ctrl\+O to expand/u)
+  assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
   compact = false
   assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
 })

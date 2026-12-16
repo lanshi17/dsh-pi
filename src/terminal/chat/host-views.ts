@@ -152,7 +152,7 @@ export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',
     '- The alternate buffer is taken for full screen and restored untouched on exit; `fullscreen: false` keeps inline mode.',
-    '- Mouse reporting is never requested: drag selection, copy/paste, wheel scrolling and alternate-scroll behavior stay with the terminal, tmux or shpool, so the TUI behaves like any ordinary terminal program.',
+    '- Mouse reporting is never requested. Selection and copy/paste stay native. Distinct wheel reports scroll the transcript. Use PageUp/PageDown if your terminal sends arrow keys instead.',
     '- Clipboard writes for /copy: OSC 52 through the terminal, plus the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`). VTE terminals (GNOME Terminal, Terminator) ignore OSC 52 and rely on that writer.',
     '- A terminal with a hardware cursor; enable it with /settings → Hardware cursor (next launch).',
   ]

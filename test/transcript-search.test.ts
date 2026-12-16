@@ -20,7 +20,7 @@ const events: SessionEvent[] = [
   event('assistant/message', {
     turn: 3,
     step: 1,
-    message: { content: [{ type: 'text', text: 'The TOKEN meter keeps a cache' }] },
+    message: { content: [{ type: 'reasoning', text: 'PRIVATE TRACE' }, { type: 'text', text: 'The TOKEN meter keeps a cache' }] },
     stream: [],
   }),
   event('tool/call', { callId: 'c1', name: 'grep', arguments: '{"pattern":"token"}' }),
@@ -37,6 +37,8 @@ test('searchTranscript finds prompts, replies, tool calls and results', () => {
   assert.deepEqual(matches.map(match => match.role), ['you', 'assistant', 'tool', 'result'])
   assert.deepEqual(matches.map(match => match.turn), [3, 3, 3, 3])
   for (const match of matches) assert.match(match.snippet.toLowerCase(), /token/u)
+  assert.equal(searchTranscript(events, 'PRIVATE TRACE').total, 0)
+  assert.doesNotMatch(matches[1]!.snippet, /PRIVATE TRACE/u)
 })
 
 test('searchTranscript is case-insensitive and keeps one row per event', () => {

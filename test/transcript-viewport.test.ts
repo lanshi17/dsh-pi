@@ -8,6 +8,7 @@ import {
 } from '../src/terminal/components/transcript-viewport.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import type { Component } from '@earendil-works/pi-tui'
+import { wheelDirection } from '../src/terminal/chat/exit-confirm.ts'
 
 class Source implements Component {
   lines: string[] = []
@@ -29,6 +30,19 @@ test('TranscriptViewport leaves following output untouched for native scrollback
   ])
   const short = viewport(2)
   assert.deepEqual(short.component.render(80), ['line 0', 'line 1'])
+})
+
+test('only distinct vertical wheel reports scroll, preserving history keys and selection', () => {
+  const { component } = viewport(20)
+  component.render(80)
+  for (const data of ['\x1b[A', '\x1b[B', '\x1b[<0;1;2M', '\x1b[<32;1;2M', '\x1b[<64;1;2m', '\x1b[<66;1;2M']) {
+    assert.equal(wheelDirection(data), 0)
+  }
+  component.scrollBy(wheelDirection('\x1b[<64;10;5M') * 3)
+  assert.equal(component.render(80)[0], 'line 13')
+  component.scrollBy(wheelDirection('\x1b[Ma!!') * 3)
+  assert.equal(component.scrolled, false)
+  assert.equal(wheelDirection('\x1b[<69;10;5M'), 1, 'shift + wheel down')
 })
 
 test('TranscriptViewport scrolls by page, top and bottom', () => {

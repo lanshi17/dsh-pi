@@ -358,15 +358,14 @@ export class ToolActivityComponent implements Component {
     const failed = this.cards.filter(card => card.isError).length
     const suffix = failed === 0 ? '' : ` · ${failed} failed`
     const total = this.cards.length
-    return this.palette.dim(truncateToWidth(`${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`, width, '…'))
+    return this.palette.dim(truncateToWidth(`Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`, width, '…'))
   }
 
   render(width: number): string[] {
-    // A finished group is history: compact mode keeps one countable summary
-    // line per group instead of replaying every row — the rows themselves are
-    // a keystroke away (Ctrl+O) and the report no longer repeats their facts.
+    // Keep the same head and tail after settlement, including replay.
     if (this.phase === 'settled' && this.compact()) {
-      return this.cards.length === 0 ? [] : [this.summaryLine(width)]
+      if (!this.cards.length) return this.sealed ? [] : [this.palette.dim(truncateToWidth('Agent · No tool actions', width, '…'))]
+      return [this.summaryLine(width), ...this.rowLines(width)]
     }
     if (this.sealed) {
       if (this.cards.length === 0) return []

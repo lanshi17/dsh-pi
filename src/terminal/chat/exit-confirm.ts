@@ -26,9 +26,18 @@
 
 import { isKeyRelease, isKeyRepeat } from '@earendil-works/pi-tui'
 
-/** SGR and legacy X10 pointer reports, ignored when a multiplexer sends them. */
-const SGR_MOUSE_REPORT = /^\x1b\[<\d+;\d+;\d+[Mm]$/u
+/** SGR and legacy X10 pointer reports forwarded by some multiplexers. */
+const SGR_MOUSE_REPORT = /^\x1b\[<(\d+);\d+;\d+([Mm])$/u
 const X10_MOUSE_REPORT = /^\x1b\[M[\s\S]{3}$/u
+
+/** Only vertical wheel presses are distinguishable. Arrow keys belong to the editor. */
+export function wheelDirection(chunk: string): -1 | 0 | 1 {
+  const sgr = SGR_MOUSE_REPORT.exec(chunk)
+  const button = sgr?.[2] === 'M' ? Number(sgr[1]) : X10_MOUSE_REPORT.test(chunk) ? chunk.charCodeAt(3) - 32 : 0
+  // Ignore Shift, Meta and Ctrl modifier bits, but preserve motion and horizontal wheels.
+  const action = button & ~28
+  return action === 64 ? -1 : action === 65 ? 1 : 0
+}
 
 /**
  * Presses closer together than this are one keystroke, not a confirmation.

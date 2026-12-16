@@ -16,8 +16,9 @@ export function contentText(content: readonly ContentBlock[]): string {
   const parts: string[] = []
   for (const block of content) {
     switch (block.type) {
-      case 'text':
       case 'reasoning':
+        break
+      case 'text':
         parts.push(block.text)
         break
       case 'tool-call':

@@ -62,7 +62,7 @@ scrollback are restored untouched on exit, and only the renderer's own
 scrollback-clear write is dropped so nothing above it can be erased.
 `fullscreen: false` draws inline in the scrollback instead. The app requests no
 mouse reporting and changes no alternate-scroll mode, so the terminal or
-multiplexer keeps ownership of selection, copy/paste and wheel handling.
+multiplexer keeps ownership of selection and copy/paste. Distinct wheel reports scroll the conversation. On terminals that send arrow keys for wheel movements, those keys navigate history; use PageUp/PageDown to scroll.
 `fullscreenExitTranscript` (default `true`) writes the conversation into the
 restored screen's scrollback when a fullscreen session exits, so it stays visible
 after the process ends.

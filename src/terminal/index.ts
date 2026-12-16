@@ -54,6 +54,7 @@ import {
   interruptEvent,
   isInterruptBurst,
   isTerminalReport,
+  wheelDirection,
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
@@ -100,7 +101,8 @@ import type {
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
 import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
-import { contentText, parseArguments, transcriptUserText } from './components/content.ts'
+import { contentText, transcriptUserText } from './components/content.ts'
+import { ChildActivity } from './components/child-activity.ts'
 import {
   cacheHitRate,
   formatTokens,
@@ -533,14 +535,15 @@ export function createTuiChat(
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
   const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
-  // Full-screen takes only the alternate buffer: mouse reporting, selection,
-  // copy/paste and wheel scrolling stay with the terminal and any multiplexer.
+  // Full-screen takes only the alternate buffer. Selection and copy/paste
+  // stay native, even when a multiplexer forwards distinct wheel reports.
   // Inline deployments (`fullscreen: false`) draw in the existing scrollback.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
     exitTranscript: resolved.fullscreenExitTranscript,
   })
   const chat = new Container()
+  let children = new ChildActivity(palette, row => chat.addChild(row))
   let promptHistory: string[] = []
   let assistantAnswers: string[] = []
   const todoContainer = new Container()
@@ -599,7 +602,7 @@ export function createTuiChat(
   let activityPhase: keyof typeof ACTIVITY_INTENTS = 'ttft'
   const setActivityPhase = (phase: keyof typeof ACTIVITY_INTENTS): void => {
     activityPhase = phase
-    if (activity !== undefined) activity.phase = phase
+    if (activity !== undefined) activity.phase = phase === 'thinking' && !showReasoning ? 'ttft' : phase
   }
   // Every group the current turn opened, in transcript order: a user message
   // that lands mid-turn seals one group and the rest of the turn opens another
@@ -1247,7 +1250,7 @@ export function createTuiChat(
   }
 
   const parsedTool = (event: Extract<SessionEvent, { type: 'tool/call' }>): ToolCardComponent => {
-    const parsed = parseArguments(event.data.arguments)
+    const parsed = children.toolCall(event.data)
     const card = new ToolCardComponent(
       event.data.name,
       parsed,
@@ -1314,14 +1317,15 @@ export function createTuiChat(
       planModeStrip.update(planActive)
       return
     }
+    if (children.observe(event)) return
     switch (event.type) {
       case 'user/message': {
-        sealActivity()
         // Injected context (plugin/goal source) renders as a dim context card,
         // not a human bubble; only a direct human prompt is a user message. The
         // boolean avoids narrowing `source`, so the label keeps its full union.
         const source = event.data.source
         if (source.kind !== 'user') {
+          if (source.kind === 'dsh-pi-orchestration') break
           // A `/skill:<name>` invocation injects the full skill body as durable
           // context. Render a compact chip only: never expand the body in the
           // transcript, even under Ctrl+O.
@@ -1367,6 +1371,7 @@ export function createTuiChat(
         if (text) {
           chat.addChild(new Spacer(1))
           chat.addChild(new UserMessageComponent(text, palette, mdTheme, 'You', cwd))
+          ensureActivity()
           if (options.addHistory) {
             editor.addToHistory(text)
             promptHistory = rememberPrompt(promptHistory, text)
@@ -1438,12 +1443,12 @@ export function createTuiChat(
         setActivityPhase('settled')
         const content = report?.message.content ?? []
         const activities = turnActivities
-        // Every group of the turn settles together: the compact report view then
-        // hides their rows, and the facts of all of them reach the report.
+        // Every group settles together, including groups sealed by steering.
         for (const group of activities) group.phase = 'settled'
-        chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activities))
         activity = undefined
         turnActivities = []
+        if (reason.kind === 'completed' && children.awaitingDelivery) break
+        chat.addChild(new AssistantReportComponent(content, reason.kind, event.time, palette, mdTheme, cwd, activities))
         switch (reason.kind) {
           case 'completed': {
             const answer = assistantAnswerText(content)
@@ -1509,6 +1514,7 @@ export function createTuiChat(
 
   const rebuildTranscript = (populateHistory: boolean): void => {
     chat.clear()
+    children = new ChildActivity(palette, row => chat.addChild(row))
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
@@ -1523,6 +1529,12 @@ export function createTuiChat(
     const snapshot = agent.session.snapshotEvents()
     // A turn view supersedes the `/clear` marker: looking at a past turn is an
     // explicit request to bring that part of the history back.
+    if (viewRange !== undefined || clearedThroughSeq !== undefined) {
+      for (const event of snapshot) {
+        if (viewRange ? event.seq >= viewRange.from : event.seq > clearedThroughSeq!) break
+        if (!isReplacementSurfaceEvent(event)) children.seed(event)
+      }
+    }
     const events = viewRange === undefined ? eventsAfterSeq(snapshot, clearedThroughSeq) : snapshot
     for (const event of events) {
       if (viewRange !== undefined && !withinTurnView(event, viewRange)) continue
@@ -1775,8 +1787,8 @@ export function createTuiChat(
 
   const setReasoning = (show: boolean): void => {
     showReasoning = show
-    redrawTranscript()
-    appendNotice('Model reasoning is never shown in this terminal.')
+    setActivityPhase(activityPhase)
+    appendNotice(`Reasoning phase indicator ${show ? 'shown' : 'hidden'}. Model reasoning is never shown in this terminal.`)
   }
 
   const toggleReasoning = (): void => { setReasoning(!showReasoning) }
@@ -1916,7 +1928,7 @@ export function createTuiChat(
     chat.addChild(new Text([
       'Enter send • Shift/Alt+Enter newline • ↑/↓ from an empty prompt: history',
       'PgUp/PgDn scroll • Ctrl+Home/End top/bottom • Esc cancel turn • Ctrl+O cards',
-      'Ctrl+R reasoning • Ctrl+F transcript search • F3/Shift+F3 next/prev hit',
+      'Ctrl+R reasoning phase indicator • Ctrl+F transcript search • F3/Shift+F3 next/prev hit',
       'Ctrl+T tool cards • Ctrl+P prompt history • Ctrl+L redraw • /hotkeys full list',
       'Aliases: /search /hist /cls /keys',
       'Ctrl+C cancel while running; clear input; press twice while idle to exit • Ctrl+D exit',
@@ -4450,7 +4462,7 @@ export function createTuiChat(
       { label: 'Session', value: displayText(agent.session.id) },
       { label: 'Title', value: displayText(sessionTitle ?? 'untitled') },
       { label: 'Directory', value: displayText(cwd) },
-      { label: 'Model', value: `${model} (effort ${effort}; reasoning blocks ${showReasoning ? 'shown' : 'hidden'})` },
+      { label: 'Model', value: `${model} (effort ${effort}; reasoning phase indicator ${showReasoning ? 'shown' : 'hidden'})` },
       { label: 'Mode', value: planActive ? 'plan (exit_plan_mode presents the plan for approval)' : 'execute' },
       {
         label: 'Agent',
@@ -6119,7 +6131,7 @@ export function createTuiChat(
     data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t')),
     () => { openToolPanel() })
   registerBuiltinHotkey('tools.detail', 'Ctrl+O', 'Cycle tool detail', data => matchesKey(data, Key.ctrl('o')), () => { toggleTools() })
-  registerBuiltinHotkey('reasoning.toggle', 'Ctrl+R', 'Show or hide reasoning',
+  registerBuiltinHotkey('reasoning.toggle', 'Ctrl+R', 'Toggle the reasoning phase indicator',
     data => matchesKey(data, Key.ctrl('r')), () => { toggleReasoning() })
   registerBuiltinHotkey('search.find', 'Ctrl+F', 'Find in the transcript',
     data => matchesKey(data, Key.ctrl('f')), () => { openFindPrompt() })
@@ -6155,6 +6167,11 @@ export function createTuiChat(
     if (overlayManager.hasActiveOverlay()) {
       lastDialogKeyAt = now()
       return undefined
+    }
+    const wheel = wheelDirection(data)
+    if (wheel && questionContainer.children.length === 0) {
+      if (transcriptViewport.scrollBy(wheel * 3)) requestRender()
+      return { consume: true }
     }
     if (hotkeyRegistry.dispatch(data)) return { consume: true }
     return undefined

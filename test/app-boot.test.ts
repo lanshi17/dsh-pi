@@ -17,6 +17,8 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
+import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
+import { recognize } from '../src/orchestration/contracts.ts'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 
@@ -39,8 +41,9 @@ function canBoot(): boolean {
   return existsSync(join(repo, 'lib', 'types', 'index.js'))
 }
 
+type ModelScript = (body: string) => Promise<string | { id: string, name: string, args: unknown }[]>
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly script?: ModelScript, readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -91,6 +94,15 @@ async function startFakeProvider(options: { readonly failFirst?: boolean, readon
         // An unparsable request still gets a plain answer.
       }
       options.capture?.bodies.push(body)
+      if (options.script) {
+        const result = await options.script(body)
+        response.write(chunk({ role: 'assistant', content: '' }))
+        if (typeof result === 'string') response.write(chunk({ content: result }))
+        else response.write(chunk({ tool_calls: result.map(({ id, name, args }, index) => ({ index, id, type: 'function', function: { name, arguments: JSON.stringify(args) } })) }))
+        response.write(chunk({}, typeof result === 'string' ? 'stop' : 'tool_calls'))
+        response.end('data: [DONE]\n\n')
+        return
+      }
       const toolResults = Array.isArray(parsed.messages) ? parsed.messages.filter(message => message?.role === 'tool').length : 0
       const sawToolResult = Array.isArray(parsed.messages) && parsed.messages.some(message => message?.role === 'tool')
       if (options.askUser === true && !sawToolResult) {
@@ -2090,8 +2102,8 @@ test('the real app leaves mouse selection, copy and wheel to the terminal', { sk
       }
       app.write('/status print\r')
       await app.waitFor(text => text.includes('Registered tools'), 20_000)
-      // Keyboard scrolling still works; terminals and tmux own the wheel.
-      app.write('\u001B[5~')
+      // Distinct wheel input forwarded by a multiplexer must not recall history.
+      app.write('\u001B[<64;3;5M')
       await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)), 20_000)
       const exit = app.waitExit()
       app.write('/q\r')

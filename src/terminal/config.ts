@@ -34,7 +34,7 @@ export interface TuiThemeConfig {
 
 /** Interaction and presentation settings for the pi-tui terminal mode. */
 export interface TuiConfig {
-  /** Render model reasoning blocks. */
+  /** Identify the reasoning phase without showing model reasoning text. */
   showReasoning?: boolean
   /** Maximum tool-card body lines retained in its collapsed head/tail preview. */
   maxToolOutputLines?: number
