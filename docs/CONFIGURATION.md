@@ -22,9 +22,11 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `dap` | `false` | Register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
 | `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
-| `webSearch` | `true` | Register the `dsh-pi-public` fallback search provider: Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex when configured, then pi's keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then Bing RSS). Set `false` to disable the fallback. |
+| `webSearch` | `true` | Register the `dsh-pi-public` fallback search provider: Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex when configured (keys resolve from the DSH encrypted credential store first, then environment variables), then pi's keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then Bing RSS). Set `false` to disable the fallback. |
 | `webSearchGuidance` | `true` | Inject prompt guidance: use the model provider's built-in search first, otherwise `web_search` when available. |
 | `webSearchEndpoint` | `https://www.bing.com/search` | Bing RSS endpoint used by the fallback provider (`format=rss` is added). |
+| `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
+| `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
 | `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/dsh judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
@@ -44,9 +46,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `commands` | `true` | Load prompt commands. |
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
 | `ruleTool` | `true` | Register the `dsh_rule` tool. |
-| `ocrProvider` | `auto` | Prefer the selected model route. Choose `native`, `mineru` or `paddle` to use one service exclusively, or `off` to remove `dsh_ocr`. Restart after changing this setting. |
+| `ocrProvider` | `auto` | Prefer the selected model route. Choose `native`, `mineru` or `paddle` to use one service exclusively, or `off` to remove `dsh_ocr`. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
-| `ocrMineruApiKeyEnv` / `ocrPaddleApiKeyEnv` | unset | Optional credential reference, for example `MINERU_API_KEY` or `PADDLEOCR_API_KEY`. Set it using the existing credential management flow or the launching environment. Leave empty for keyless/local endpoints. |
+| `ocrMineruApiKeyEnv` / `ocrPaddleApiKeyEnv` | unset | Optional credential reference, for example `MINERU_API_KEY` or `PADDLEOCR_API_KEY`. Store or rotate encrypted keys directly in `/provider ocr` or `/data keys`, or export them before launch. Leave empty for keyless/local endpoints. |
 | `customToolMaxFiles` / `customToolMaxBytes` | `20` / `131072` | Custom-tool module count and size caps. |
 | `customCommandMaxFiles` / `customCommandMaxBytes` | `32` / `64000` | Prompt-command file count and size caps. |
 | `customCommandMaxBodyChars` / `customCommandMaxArgChars` | `32000` / `2000` | Expanded prompt-command body and argument length caps. |
@@ -158,7 +160,7 @@ ocrPaddleEndpoint: https://ocr.example.org/layout-parsing
 ocrPaddleApiKeyEnv: PADDLEOCR_API_KEY
 ```
 
-Use `/dsh config` to check the selected mode and configured services. Keep keys out of chat and configuration files. Only configure endpoints you trust.
+Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to configure OCR providers, external endpoints, and encrypted API keys live without restarting. Use `/provider search`, `/settings search`, or `/dsh search` to configure DSH's `web.searchProvider`, the `dsh-pi-public` fallback engine order, and encrypted search API keys (`EXA_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `OPENALEX_API_KEY`). Use `/dsh config` to inspect the active state. Keep keys out of chat and configuration files. Only configure endpoints you trust.
 
 ## Environment variables
 
