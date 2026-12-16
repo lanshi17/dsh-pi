@@ -110,6 +110,16 @@ test('expired IDs are not reused, upload errors do not re-bill through an OCR fa
   assert.equal((await media.forRequest(options)(document, 'user')).file_id, 'file-api-recovered')
 })
 
+test('expired millisecond expires_at timestamps are not mistakenly multiplied into the future', async t => {
+  const { options, ctx, requests, file, reply } = await fixture(t)
+  const media = new ResponsesMedia(ctx, resolveConfig({}))
+  const document = file('report.pdf', pdf)
+  reply.expires = Date.now() - 1_000
+  assert.equal((await media.forRequest(options)(document, 'user')).file_id, 'file-api-1')
+  assert.equal((await media.forRequest(options)(document, 'user')).file_id, 'file-api-2')
+  assert.equal(requests.length, 2)
+})
+
 test('images use file IDs across supported roles; offload and disabled media do not transmit attachment bytes', async t => {
   const { options, ctx, image, file, requests, reads } = await fixture(t)
   const media = new ResponsesMedia(ctx, resolveConfig({}))
