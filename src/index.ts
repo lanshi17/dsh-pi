@@ -9,7 +9,7 @@
  *   - magic-keyword notices (`ultrathink`, `chillax`, `orchestrate`,
  *     `workflowz`, `jevify`) on `agent/pre-step`;
  *   - `/dsh` for status, diagnostics and rule management;
- *   - the model-callable `dsh_rule` and `dsh_memory` tools.
+ *   - the model-callable `dsh_rule`, `dsh_memory` and `dsh_ocr` tools.
  *
  * No default export; every seam is soft-probed and degrades to a no-op.
  *
@@ -43,6 +43,9 @@ import { setCollabEnabled } from './collab.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
+import { createOcrTool } from './ocr.js'
+import { registerAnthropic } from './anthropic.js'
+import { registerResponses } from './responses.js'
 import { registerPromptSections } from './persona.js'
 import { probeProfile } from './profile.js'
 import { contributionState } from './registry-state.js'
@@ -65,12 +68,15 @@ export const name = 'dsh-pi'
 export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
+  registerResponses(ctx, config)
+  registerAnthropic(ctx, config)
   let registeredSkills: number | undefined
   let reloadBundledSkills: (() => void) | undefined
   let reloadingSkills = false
   let promptSections: number | undefined
   let toolRegistered = false
   let memoryToolRegistered = false
+  let ocrToolRegistered = false
   let customCommands = 0
   let skillCatalog: readonly SkillSummaryLike[] | undefined
   let skillCatalogCwd = process.cwd()
@@ -229,6 +235,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         skills: registeredSkills,
         tool: toolRegistered,
         memoryTool: memoryToolRegistered,
+        ocrTool: ocrToolRegistered,
         commands: customCommands,
         skillsCatalog: skillCatalog?.length,
       }),
@@ -327,6 +334,18 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
           disposeMemory()
           memoryToolRegistered = false
         }, 'dsh-pi dsh_memory tool')
+      }
+    }
+    if (config.ocrProvider !== 'off') {
+      try {
+        const dispose = tools.register(createOcrTool(ctx, config))
+        ocrToolRegistered = true
+        ctx.effect(() => () => {
+          dispose()
+          ocrToolRegistered = false
+        }, 'dsh-pi dsh_ocr tool')
+      } catch (error) {
+        logger.warn?.(`dsh-pi: dsh_ocr tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
   })

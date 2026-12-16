@@ -10,7 +10,8 @@ import type { JobView } from '@deepseek-ai/dsh-jobs'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { PanelRow } from '../pi.ts'
 import { loadPrompt } from '../../prompts.ts'
-import { cacheHitRate, formatTokens, type SessionTokenTotals } from './tokens.ts'
+import { messages } from '../i18n.ts'
+import { formatTokens, usageLines, type SessionTokenTotals } from './tokens.ts'
 
 /** One event-shaped row of the trace panel. */
 export interface TraceEntry {
@@ -103,16 +104,13 @@ export function jobRows(jobs: readonly JobView[], clock: (at: number) => string)
  * @returns the summary lines joined with newlines.
  */
 export function tokenSummary(totals: SessionTokenTotals, context: TokenContext = {}): string {
-  const hit = cacheHitRate(totals)
-  const used = context.used === undefined ? 'unknown' : formatTokens(context.used)
-  const occupancy = context.window === undefined || context.used === undefined
-    ? `${used} (window unknown)`
-    : `${used} / ${formatTokens(context.window)} (${Math.round(context.used / context.window * 100)}%)`
-  return [
-    `Tokens   input ${formatTokens(totals.input)} · output ${formatTokens(totals.output)}`,
-    `Cache    read ${formatTokens(totals.cacheRead)} · write ${formatTokens(totals.cacheWrite)}${hit === undefined ? '' : ` · hit ${hit}%`}`,
-    `Context  ${occupancy}`,
-  ].join('\n')
+  const t = messages().usage
+  const used = context.used === undefined ? t.unknown : formatTokens(context.used)
+  const lines = usageLines(totals)
+  lines.push(context.window === undefined || context.used === undefined
+    ? t.context(used)
+    : t.context(used, formatTokens(context.window), Math.round(context.used / context.window * 100)))
+  return lines.join('\n')
 }
 
 /** Prompt for `/recap`: a summary turn over the conversation so far. */

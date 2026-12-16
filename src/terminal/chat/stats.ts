@@ -11,20 +11,17 @@
 
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { PanelRow } from '../pi.ts'
-import { formatTokens, type SessionTokenTotals } from './tokens.ts'
+import { cacheHitRate, usageLines, type SessionTokenTotals, type UsageCounts } from './tokens.ts'
 
 /** Aggregated session facts. */
-export interface SessionStats {
+export interface SessionStats extends Readonly<UsageCounts> {
   readonly turns: number
   readonly steps: number
   readonly userMessages: number
   readonly assistantMessages: number
   readonly toolCalls: number
   readonly durationMs: number
-  readonly input: number
-  readonly output: number
-  readonly cacheRead: number
-  readonly cacheWrite: number
+  readonly cacheHitRate?: number
 }
 
 /**
@@ -73,8 +70,13 @@ export function computeStats(events: readonly SessionEvent[], tokens: SessionTok
     durationMs: Number.isFinite(first) && last > first ? last - first : 0,
     input: tokens.input,
     output: tokens.output,
+    reasoning: tokens.reasoning,
     cacheRead: tokens.cacheRead,
     cacheWrite: tokens.cacheWrite,
+    cacheHitRate: cacheHitRate(tokens),
+    webSearch: tokens.webSearch,
+    webFetch: tokens.webFetch,
+    imageSearch: tokens.imageSearch,
   }
 }
 
@@ -98,6 +100,6 @@ export function statsRows(stats: SessionStats): PanelRow[] {
     { text: `messages    ${String(stats.userMessages)} user · ${String(stats.assistantMessages)} assistant`, selectable: false },
     { text: `tools       ${String(stats.toolCalls)} calls`, selectable: false },
     { text: `elapsed     ${formatDuration(stats.durationMs)}`, selectable: false },
-    { text: `tokens      ↑${formatTokens(stats.input)} ↓${formatTokens(stats.output)} · cache read ${formatTokens(stats.cacheRead)} write ${formatTokens(stats.cacheWrite)}`, selectable: false },
+    ...usageLines(stats).map(text => ({ text, selectable: false })),
   ]
 }

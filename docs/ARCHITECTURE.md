@@ -2,7 +2,7 @@
 
 dsh-pi is a DSH bundle with an in-tree terminal. The host row
 (`lib/types/index.js`) contributes the persona, rules, memory, skills,
-keywords, `/dsh` commands and `dsh_rule` / `dsh_memory` tools. The same profile
+keywords, `/dsh` commands and `dsh_rule`, `dsh_memory` and `dsh_ocr` tools. The same profile
 serves the interactive terminal and native headless runs.
 
 ## Profile
@@ -44,7 +44,7 @@ Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate
 to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
 permissions, output format and exit status. The launcher mounts the same
 `dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
-skills, prompts, hooks, `dsh_rule`/`dsh_memory` and the judge) so non-interactive
+skills, prompts, hooks, `dsh_rule`/`dsh_memory`/`dsh_ocr` and the judge) so non-interactive
 surfaces behave like the interactive one; only the terminal rows are absent.
 
 ## Default interactive terminal (`dsh-pi`)

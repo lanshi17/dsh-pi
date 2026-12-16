@@ -165,6 +165,7 @@ import { ProviderKeyPrompt, ProviderPresetPicker, ProviderWizard } from './compo
 import { readProviderProfiles, resolveRouteKey } from '../model-catalog.js'
 import type { ProviderDraft, ProviderKeyPreset } from './components/provider-wizard.ts'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import { providerDefaults } from '../provider-catalog.js'
 import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
@@ -4096,9 +4097,11 @@ export function createTuiChat(
         },
         submit: async (apiKey) => {
           const catalog = isCatalogRoute(preset.id)
+          const configured = readProviderProfiles(ctx).get(preset.id)
+          const defaults = configured === undefined ? providerDefaults(preset.api, preset.baseUrl) : undefined
           let model = preset.defaultModel ?? ''
           try {
-            const discovered = await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
+            const discovered = defaults?.models ?? await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
               provider: preset.id,
               ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
               ...preset.api === '' ? {} : { api: preset.api },
@@ -4119,7 +4122,8 @@ export function createTuiChat(
             baseURL: preset.baseUrl,
             ...preset.apiKeyEnv === '' ? {} : { apiKeyEnv: preset.apiKeyEnv },
             model,
-            ...catalog ? { catalog: true } : {},
+            ...catalog && !defaults ? { catalog: true } : {},
+            ...defaults ? { presetModels: true } : {},
             asDefault: !editing,
           }, apiKey)
           if (error === undefined) void overlay.close()

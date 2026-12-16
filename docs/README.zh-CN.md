@@ -1,23 +1,47 @@
-# dsh-pi 中文速览
+# dsh-pi
 
-[English](../README.md) · 中文
+[English](../README.md) · **中文** · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
 
-![dsh-pi 终端演示](assets/demo-welcome.png)
+**在同一个终端里看差异、跑测试，直接引用源码提问。**
 
-`dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/dsh` 控制面。
+dsh-pi 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的交互终端与插件。回看工具输出时，输入框始终留在底部。你可以随时切换模型，也可以从上次的对话继续工作。
 
-## 亮点
+![dsh-pi 中文实机演示，查看包邮条件的 Git 差异，验证三种订单金额，再引用源码起草问题](assets/demo-review.zh-CN.gif)
 
-- **原生 DSH 内核**：交互终端、print/JSON、RPC、SDK、ACP 共用同一代理循环、会话、工具、权限与模型目录。
-- **终端体验**：固定输入框、转录搜索与历史、Vim 键位、主题、SSH 剪贴板/图片附件、导出与滚动回看。
-- **零门槛供应商**：可搜索的内置目录、掩码密钥单字段接入、自动选择模型并继承宿主模型目录；自定义路由自动生成密钥引用名。
-- **持久控制面**：项目/用户规则与记忆、可复用技能、Prompt 命令、魔法关键词、hooks、自定义工具和 `/dsh`。
-- **委派与审阅**：`dsh_decide` / `dsh_dispatch` / `dsh_assess`、`/supervisor`、`/team`、TypeSafe judge 与本地加密凭据。
-- **本地优先数据**：SQLite 会话与目录、加密凭据、离线数据/备份命令及整目录备份说明。
+**刚好 50 美元的订单包邮吗？** 演示中的商城改了一个字符。用 `/git diff` 查看包邮条件如何从 `>` 变成 `>=`，再运行 `!node shipping.test.mjs` 验证 49、50、51 美元三种订单。最后在输入框里用 `@shipping.mjs` 引用源码，写下想追问的细节。
 
-![内置供应商接入：搜索、掩码密钥、自动选择模型](assets/demo-provider.gif)
+## 快速上手
 
-搜索并选择内置供应商后只需输入掩码 API 密钥，dsh-pi 会自动解析模型、切换并设为新会话默认；在密钥输入页按 `Tab` 可打开完整表单修改地址、协议或模型。
+需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。DSH 可能要求更高的 Node 版本，首次创建交互配置需要 `pnpm`。在项目目录中运行以下命令。
+
+```sh
+npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+dsh-pi
+```
+
+1. **浏览项目。** 输入 `/lang zh` 切换中文界面。键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Esc` 回到输入框。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
+3. **试着提问。** 在有 README 的仓库中输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O`，可在操作预览、完整工具输出和紧凑日志之间切换。
+
+<details>
+<summary>查看供应商接入演示 · 搜索、掩码输入与自动选模</summary>
+
+![搜索 DeepSeek，在掩码框中输入 API 密钥并自动选择模型](assets/demo-provider.gif)
+
+</details>
+
+## 常见工作流
+
+| 想做什么 | 在终端里怎么做 |
+| --- | --- |
+| 尝试另一种实现 | 用 `/fork` 分出一条新对话，保留原会话。用 `/tree` 查看分支关系。 |
+| 找回之前的决定 | 用 `/find` 搜索会话内容，用 `/history` 找回并复用提问。 |
+| 拆分审阅任务 | 输入 `/supervisor --plan 审阅接口和测试` 预览分工。去掉 `--plan` 后执行，用 `/team` 查看团队任务板。 |
+| 复用项目约定 | 在 `/dsh` 管理规则、记忆、技能和提示命令，让新会话沿用项目习惯。 |
+| 在 SSH 中传图 | 本机执行 `dsh-pi attach`，再到远端粘贴。用 `/copy code` 把回答里的代码块复制回来。 |
+| 分享排查过程 | 用 `/export` 导出可离线阅读的 HTML，或用 `/save` 保存 Markdown。 |
+
+DSH 负责智能体、模型、工具、权限与会话。交互终端、print/JSON、RPC、SDK 和 ACP 共用同一智能体循环。继续阅读 [命令行用法](#用法)、[交互终端概览](#交互终端概览) 或 [升级与维护](#升级与维护)。
 
 ## 数据中心
 
@@ -63,14 +87,7 @@ dsh-pi data restore <备份ID> --yes
 dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
 ```
 
-## 安装
-
-要求：dsh-pi 需要 Node `^22.19 || >=24`（DSH 可能需要更新的 Node），以及 `0.3.x` 系列、从 `0.3.0-rc.2` 起的 DSH stable 或 RC 版本。交互 profile 安装需要 `pnpm`。
-
-```sh
-npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
-dsh-pi
-```
+## 升级与维护
 
 首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `data/dsh/profiles/dsh-pi`。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
 
@@ -86,9 +103,23 @@ dsh-pi setup
 
 ### 凭据
 
-使用 `/provider add`，选择内置供应商后只需输入 API 密钥：Enter 保存路由、自动选择默认模型或接口返回的首个模型并设为默认；按 `Tab` 可打开完整表单修改地址、协议或模型。内置 pi-ai 目录路由只保存密钥引用，端点、协议与完整模型目录由宿主继承。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
+通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 TypeSafe 默认关闭。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+
+### DeepSeek 文档问答与联网
+
+已有路由可用 `/provider edit deepseek` 修改，若进入密钥框，按 `Tab` 展开完整表单。将地址设为 `https://api.deepseek.com`，协议选 `openai-responses`。已有配置不会自动迁移。
+
+- `/model deepseek/deepseek-flash` 支持原生图片、文档问答和按需加载工具。执行 `dsh-pi attach 报告.pdf` 后将附件粘贴到对话，输入问题。Files API 保存文件 24 小时，同进程、相同凭据和解析用途下复用上传结果。重启后可能重新上传并计费。
+- `/model deepseek/deepseek-v4-pro` 使用服务端网页搜索，附件通过 OCR 提取文字。Flash 使用延迟工具或自定义补丁时沿用 DSH 搜索。可在[配置](CONFIGURATION.md#deepseek-with-openai-responses)中切换。
+- `/tokens` 和 `/stats` 分别展示缓存、推理用量和服务端网页搜索、抓取、图片搜索次数。推理 Token 已包含在输出中。
+
+### 文档 OCR
+
+在对话中输入“用 `dsh_ocr` 识别 `合同.pdf`，逐页列出付款条件”。默认优先使用当前 DeepSeek 路由的 API Key。需要保留版面坐标时，可指定 `rich_layout_recognition`。工具会上传工作区内的整份文件，识别结果会进入对话。DeepSeek 按页计费，断开连接后仍可能计费。
+
+可在 `dsh-pi` 配置中设置 `ocrMineruEndpoint` 或 `ocrPaddleEndpoint` 接入外部服务。免密服务只需填写地址。需要密钥时，在 `/data` 的密钥管理中添加凭据，把引用名称填入对应的 `ocrMineruApiKeyEnv` 或 `ocrPaddleApiKeyEnv`。用 `/dsh config` 查看当前策略。详见[配置示例](CONFIGURATION.md#document-ocr)。
 
 ## 用法
 

@@ -40,13 +40,13 @@ test('trace rows carry seq, clock time and type', () => {
 
 test('the token summary reports usage, cache and context', () => {
   const text = tokenSummary(
-    { input: 36_386, output: 4_153, cacheRead: 373_248, cacheWrite: 0, byStep: new Map() },
+    { input: 36_386, output: 4_153, cacheRead: 373_248, cacheWrite: 0, reasoning: 180, webSearch: 4, webFetch: 3, imageSearch: 1, byStep: new Map() },
     { used: 32_090, window: 1_000_000 },
   )
   assert.match(text, /input 36k · output 4\.2k/u)
   assert.match(text, /read 373k · write 0 · hit 91%/u)
   assert.match(text, /Context  32k \/ 1.0m \(3%\)/u)
-  assert.match(tokenSummary({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, byStep: new Map() }), /window unknown/u)
+  assert.match(tokenSummary({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, webSearch: 0, webFetch: 0, imageSearch: 0, byStep: new Map() }), /window unknown/u)
 })
 
 test('recap and init prompts state their boundaries', () => {

@@ -54,11 +54,55 @@
     "id": "deepseek",
     "label": "DeepSeek",
     "category": "major-api",
-    "baseUrl": "https://api.deepseek.com/v1",
-    "api": "openai-completions",
+    "baseUrl": "https://api.deepseek.com",
+    "api": "openai-responses",
     "apiKeyEnv": "DEEPSEEK_API_KEY",
+    "responses": {
+      "contextWindow": 1000000,
+      "reasoningEfforts": { "off": "none", "low": "low", "high": "high", "max": "max" },
+      "models": [
+        { "id": "deepseek-v4-pro", "vision": false, "documents": false, "toolSearch": false, "webSearch": "web_search" },
+        { "id": "deepseek-flash", "vision": true, "documents": true, "toolSearch": true, "webSearch": "deepseek_web_search" }
+      ]
+    },
     "keywords": [
       "深度求索"
+    ],
+    "defaultModel": "deepseek-v4-pro"
+  },
+  {
+    "id": "deepseek-anthropic",
+    "label": "DeepSeek (Anthropic API)",
+    "category": "major-api",
+    "baseUrl": "https://api.deepseek.com/anthropic",
+    "api": "anthropic-messages",
+    "apiKeyEnv": "DEEPSEEK_API_KEY",
+    "anthropic": {
+      "contextWindow": 1000000,
+      "reasoningEfforts": { "off": "none", "low": "low", "high": "high", "max": "max" },
+      "models": [
+        {
+          "id": "deepseek-v4-pro",
+          "vision": false,
+          "documents": false,
+          "toolSearch": false,
+          "webSearch": "web_search_20250305"
+        },
+        {
+          "id": "deepseek-flash",
+          "vision": true,
+          "documents": true,
+          "toolSearch": true,
+          "webSearch": "deepseek_web_search",
+          "systemPromptUpdate": "in-history",
+          "toolUpdate": "addition-only"
+        }
+      ]
+    },
+    "keywords": [
+      "deepseek",
+      "深度求索",
+      "anthropic"
     ],
     "defaultModel": "deepseek-v4-pro"
   },

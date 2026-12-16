@@ -102,8 +102,7 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   assert.equal(skills.skills.length, 4)
   assert.equal(commands.commands.length, 3)
   assert.deepEqual(commands.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
-  assert.equal(tools.tools.length, 2)
-  assert.deepEqual(tools.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
+  assert.deepEqual(tools.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
 
   const command = commands.commands[0]
   assert.ok(command)

@@ -18,6 +18,13 @@ export const LOCALES: readonly Locale[] = ['en', 'zh']
 
 /** One language's strings. */
 export interface Messages {
+  readonly usage: {
+    readonly tokens: (input: string, output: string, reasoning: string) => string
+    readonly cache: (read: string, write: string, hit?: number) => string
+    readonly server: (search: number, fetch: number, images: number) => string
+    readonly context: (used: string, window?: string, percent?: number) => string
+    readonly unknown: string
+  }
   readonly composer: {
     readonly task: string
     readonly commands: string
@@ -405,6 +412,13 @@ export interface Messages {
 export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   en: {
     commands: 'Commands',
+    usage: {
+      tokens: (input, output, reasoning) => `Tokens   input ${input} · output ${output} (reasoning ${reasoning})`,
+      cache: (read, write, hit) => `Cache    read ${read} · write ${write}${hit === undefined ? '' : ` · hit ${hit}%`}`,
+      server: (search, fetch, images) => `Server   web search ${search} · fetch ${fetch} · image search ${images}`,
+      context: (used, window, percent) => `Context  ${used}${window === undefined ? ' (window unknown)' : ` / ${window} (${percent}%)`}`,
+      unknown: 'unknown',
+    },
     composer: {
       task: 'Describe a task', commands: 'commands', files: 'files', shortcuts: 'shortcuts',
       insert: 'press i to insert', complete: 'complete', submit: 'submit typed text', move: 'move',
@@ -827,6 +841,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
   zh: {
     commands: '命令',
+    usage: {
+      tokens: (input, output, reasoning) => `用量     输入 ${input} · 输出 ${output}（含推理 ${reasoning}）`,
+      cache: (read, write, hit) => `缓存     读取 ${read} · 写入 ${write}${hit === undefined ? '' : ` · 命中率 ${hit}%`}`,
+      server: (search, fetch, images) => `服务端   网页搜索 ${search} · 网页抓取 ${fetch} · 图片搜索 ${images}`,
+      context: (used, window, percent) => `上下文   ${used}${window === undefined ? '（窗口未知）' : ` / ${window} (${percent}%)`}`,
+      unknown: '未知',
+    },
     composer: {
       task: '描述你的任务', commands: '命令', files: '引用文件', shortcuts: '快捷键',
       insert: '按 i 输入', complete: '补全', submit: '提交原文', move: '选择',

@@ -48,14 +48,16 @@ const PAGE = `<!doctype html>
     ['messages', s => s.userMessages + ' user · ' + s.assistantMessages + ' assistant'],
     ['tools', s => s.toolCalls + ' calls'],
     ['elapsed', s => s.durationMs + ' ms'],
-    ['tokens', s => '↑' + s.input + ' ↓' + s.output],
-    ['cache', s => 'read ' + s.cacheRead + ' · write ' + s.cacheWrite],
+    ['tokens', s => '↑' + s.input + ' ↓' + s.output + ' (reasoning ' + s.reasoning + ')'],
+    ['cache', s => 'read ' + s.cacheRead + ' · write ' + s.cacheWrite + (s.cacheHitRate === undefined ? '' : ' · hit ' + s.cacheHitRate + '%')],
+    ['server', s => 'web search ' + s.webSearch + ' · fetch ' + s.webFetch + ' · image search ' + s.imageSearch],
   ];
   async function refresh() {
     try {
       const response = await fetch('/stats.json?t=' + encodeURIComponent(token));
       if (!response.ok) return;
       const stats = await response.json();
+      if (!stats) return;
       document.getElementById('stats').innerHTML = rows
         .map(([label, value]) => '<tr><td>' + label + '</td><td>' + value(stats) + '</td></tr>')
         .join('');

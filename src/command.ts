@@ -130,6 +130,8 @@ export interface HostProbe {
   readonly tool: boolean
   /** Whether `dsh_memory` is registered. */
   readonly memoryTool?: boolean
+  /** Whether `dsh_ocr` is registered. */
+  readonly ocrTool?: boolean
   /** Registered Markdown prompt commands, or undefined when the commands service is absent. */
   readonly commands?: number
   /** Discovered host skill rows, or undefined while the catalog is unread. */
@@ -367,6 +369,7 @@ export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): s
     'Magic keywords in a prompt: ultrathink, chillax (cancels ultrathink), orchestrate, workflowz, jevify.',
     'Conditional rule: - [when: deploy|release] <text> (injected only when the prompt contains a term).',
     'The model can manage the same rules and memory with the dsh_rule and dsh_memory tools.',
+    'Ask the model to use dsh_ocr to upload a workspace document for text recognition. See /dsh config for OCR settings.',
   ].join('\n')
 }
 
@@ -379,6 +382,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `dsh-pi ${pluginVersion()}`,
     `persona: ${onOff(options.config.persona)} · rules: ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})`,
     `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: dsh_rule, dsh_memory`,
+    `OCR: ${options.config.ocrProvider}`,
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /${options.config.promptCommandPrefix}<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
@@ -451,6 +455,7 @@ function configText(options: PiCommandOptions, cwd: string): string {
   return [
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
+    `OCR             ${config.ocrProvider} · MinerU ${onOff(!!config.ocrMineruEndpoint)} · PaddleOCR ${onOff(!!config.ocrPaddleEndpoint)}`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /dsh advisor on|off`,
     `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /dsh judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
@@ -1007,7 +1012,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
     `magic keywords  ${onOff(config.magicKeywords)} — ultrathink ${onOff(config.magicKeywordsUltrathink)}, chillax ${onOff(config.magicKeywordsChillax)}, orchestrate ${onOff(config.magicKeywordsOrchestrate)}, workflowz ${onOff(config.magicKeywordsWorkflowz)}, jevify ${onOff(config.magicKeywordsJevify)}`,
     `prompt sections ${sectionStatus}`,
     `skills          ${onOff(config.skills)} — ${skillNote} · ${skillStatus} · catalog ${host?.skillsCatalog === undefined ? 'not read' : `${String(host.skillsCatalog)} discovered`}`,
-    `tools           ${host?.tool === true ? 'dsh_rule' : 'dsh_rule missing'}${host?.memoryTool === true ? ' + dsh_memory' : config.memory ? ' (dsh_memory missing)' : ' (dsh_memory off)'}`,
+    `tools           ${host?.tool === true ? 'dsh_rule' : 'dsh_rule missing'}${host?.memoryTool === true ? ' + dsh_memory' : config.memory ? ' (dsh_memory missing)' : ' (dsh_memory off)'}${host?.ocrTool ? ' + dsh_ocr' : config.ocrProvider === 'off' ? ' (dsh_ocr off)' : ' (dsh_ocr missing)'}`,
     `prompt commands ${host?.commands === undefined ? 'not mounted' : `${String(host.commands)} registered from .dsh-pi/commands`}`,
     `terminal        ${probe}`,
     `contributions   ${contributionsText()}`,

@@ -37,7 +37,7 @@ function loadFile(path: string): string {
   }
 }
 
-test('apply registers persona, rules, memory, skills, /dsh and both tools', t => {
+test('apply registers persona, rules, memory, skills, /dsh and the shared tools', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const host = createFakeHost()
@@ -61,7 +61,7 @@ test('apply registers persona, rules, memory, skills, /dsh and both tools', t =>
     'tool-prompt-optimization',
   ])
   assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
-  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
   assert.deepEqual(host.tools[0]?.parameters.required, ['action'])
   assert.deepEqual(host.tools[1]?.parameters.required, ['action'])
 
@@ -309,7 +309,7 @@ test('memory: false skips dsh_memory but keeps the memory section inert', t => {
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
   })
-  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_ocr'])
   const memory = host.sections.find(section => section.name === 'dsh-pi:memory')
   assert.ok(memory)
   const text = memory.text as (context: unknown) => string
@@ -346,7 +346,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(toolOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
+  assert.deepEqual(tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
 })
 
 test('registration failures degrade with one warning each', t => {

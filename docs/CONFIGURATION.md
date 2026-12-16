@@ -44,6 +44,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `commands` | `true` | Load prompt commands. |
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
 | `ruleTool` | `true` | Register the `dsh_rule` tool. |
+| `ocrProvider` | `auto` | Prefer the selected model route. Choose `native`, `mineru` or `paddle` to use one service exclusively, or `off` to remove `dsh_ocr`. Restart after changing this setting. |
+| `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
+| `ocrMineruApiKeyEnv` / `ocrPaddleApiKeyEnv` | unset | Optional credential reference, for example `MINERU_API_KEY` or `PADDLEOCR_API_KEY`. Set it using the existing credential management flow or the launching environment. Leave empty for keyless/local endpoints. |
 | `customToolMaxFiles` / `customToolMaxBytes` | `20` / `131072` | Custom-tool module count and size caps. |
 | `customCommandMaxFiles` / `customCommandMaxBytes` | `32` / `64000` | Prompt-command file count and size caps. |
 | `customCommandMaxBodyChars` / `customCommandMaxArgChars` | `32000` / `2000` | Expanded prompt-command body and argument length caps. |
@@ -94,6 +97,68 @@ after the process ends.
 the profile's `cordis.patch.yml`, or through the DSH settings surface where one
 is mounted.
 
+
+### DeepSeek with openai-responses
+
+Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Existing profiles keep their protocol. To switch an existing one, open `/provider edit deepseek`, press `Tab` if shown the key-only prompt and set the endpoint and protocol. Select `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` with `/model`.
+
+The following `dsh-pi` settings apply only to supported models on the official Responses endpoint. The model, protocol and key reference come from the active provider profile.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `responsesMedia` | `auto` | Flash uses Files API for attached documents and images. Pro extracts text via OCR. `ocr` requests extraction on both models. `off` keeps local attachment handles. |
+| `responsesFilePurpose` | `text_recognition` | Use `rich_layout_recognition` for figures in parsed documents. Plain text, spreadsheets, ebooks and vision images use `user_data`. |
+| `responsesWebSearch` | `auto` | Prefer native search when compatible with active tools. `external` keeps DSH web tools, `native` prefers server web tools, `off` omits search. An explicit `DSH_WEB_SEARCH_PROVIDER` wins in auto mode. |
+| `responsesToolSearch` | `true` | Flash can load additional tools from the current scope by keyword. |
+| `responsesCustomPatch` | `true` | Expose the existing `apply_patch` as a custom tool where supported. DSH still executes it. |
+
+Flash's native web tools exclude custom tools and discovery. In auto mode this combination keeps the DSH web tools. Selecting native web explicitly sends ordinary function declarations instead. Pro supports server `web_search` alongside custom patches.
+
+### DeepSeek with anthropic-messages
+
+Choose `DeepSeek (Anthropic API)` under `/provider add` to use `https://api.deepseek.com/anthropic` with `anthropic-messages`. Both packaged models are written to the route. Claude aliases map to the same DeepSeek capabilities as the Messages API: `claude-opus*` uses Pro, other `claude*` names use Flash. The following `dsh-pi` settings apply only to supported models on this endpoint.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `anthropicMedia` | `auto` | Flash uploads vision images and documents through the Anthropic Files API. Pro replaces images with text and keeps attachment handles. `ocr` extracts text instead; `off` keeps local handles. |
+| `anthropicFilePurpose` | `text_recognition` | Document parsing purpose for PDFs, Word, PowerPoint and document images. Use `rich_layout_recognition` to retain figures. |
+| `anthropicWebSearch` | `auto` | Prefer server web tools when no deferred tools are active. `external` keeps DSH web tools, `native` prefers server tools, `off` omits search. An explicit `DSH_WEB_SEARCH_PROVIDER` wins in auto mode. |
+| `anthropicDeferLoading` | `true` | Pass DSH deferred tool declarations as `defer_loading` on Flash; server web tools disable deferred loading. |
+| `anthropicSafetyCheck` | `off` | Set `high` to enable DeepSeek content safety review; `low` is the API default check. |
+| `anthropicTitle` | `false` | Request the response conversation title extension. |
+
+A Messages request that references uploaded images or documents sends `anthropic-beta: files-api-2025-04-14`; the Files API always requires it. Thinking effort maps to `thinking.type` plus `output_config.effort`, and Messages requests preserve recorded thinking signatures and server-tool blocks for multi-turn replay.
+
+`dsh-pi attach report.pdf` prepares a transfer for pasting into the terminal. For a one-shot prompt, pipe the transfer on the first line followed by your question.
+
+```sh
+{ dsh-pi attach --stdout report.pdf && printf '\nSummarize the report.\n'; } | dsh-pi -p
+```
+
+The existing paste transfer limit is 8 MiB. Native attachments go to [Files API](https://api-docs.deepseek.com/zh-cn/guides/files_api.md) with 24-hour expiry. The running process reuses successful uploads across turns with the same credential and purpose. Reopening a session after restart can upload and bill the document again. File parsing can be billed on upload and the text contributes to input tokens on each request. A pasted path alone never authorizes an automatic upload.
+
+### Document OCR
+
+Ask the model to use `dsh_ocr` with a file in the current workspace. The entire file goes to the selected service and the recognized text enters the conversation. DeepSeek accepts PDFs, Word, PowerPoint and common images up to 100 MiB and 1,000 pages. `purpose` defaults to `text_recognition`. Use `rich_layout_recognition` to request page layout for all documents. Both modes preserve raw text and coordinates when present. Page labels start at 1 and show when the service cut a page short.
+
+`auto` prefers native OCR when the active route is a DeepSeek API connection. A missing native credential or non-DeepSeek route falls through to MinerU, then PaddleOCR, when the corresponding external endpoint is configured. Provider selection happens before upload and an OCR request is never retried at another provider: a timeout or disconnect may still leave a completed, billable recognition running remotely.
+
+For example, add these settings to the `dsh-pi` row's `config` for a keyless local [MinerU FastAPI](https://github.com/opendatalab/MinerU/blob/release-2.5.4/mineru/cli/fast_api.py) fallback. MinerU returns a single Markdown document. A gateway can require a Bearer key via `ocrMineruApiKeyEnv`.
+
+```yaml
+ocrProvider: auto
+ocrMineruEndpoint: http://127.0.0.1:8000/file_parse
+```
+
+To select [PaddleOCR](https://paddlepaddle.github.io/PaddleOCR/v3.3.1/en/version3.x/pipeline_usage/PP-StructureV3.html) directly, use your deployment's `/layout-parsing` URL for Markdown or `/ocr` for plain text. Both accept PDFs and images. For token authentication, add `PADDLEOCR_API_KEY` in `/data` under Credentials or export it before launch. Omit the key reference for a keyless service.
+
+```yaml
+ocrProvider: paddle
+ocrPaddleEndpoint: https://ocr.example.org/layout-parsing
+ocrPaddleApiKeyEnv: PADDLEOCR_API_KEY
+```
+
+Use `/dsh config` to check the selected mode and configured services. Keep keys out of chat and configuration files. Only configure endpoints you trust.
 
 ## Environment variables
 

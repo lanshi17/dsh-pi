@@ -19,7 +19,7 @@ import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
 import type { SessionTokenTotals } from './chat/tokens.ts'
-import { cacheHitRate, formatTokens } from './chat/tokens.ts'
+import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { panelName } from './i18n.ts'
 import { compactTargetLabel } from './components/dialogs.ts'
@@ -207,7 +207,6 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
   const counts = eventCounts(events)
   const totals = deps.tokens()
   const billed = totals.input + totals.cacheRead + totals.cacheWrite
-  const rate = cacheHitRate(totals)
   const contextWindow = deps.contextWindow()
   const contextUsed = ctx.tokenMeter.measure(agent.session).totalTokens
   const context = contextWindow === undefined
@@ -222,11 +221,7 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
     { text: `Session   ${shortSession(String(agent.session.id))}`, tone: 'dim' },
     { text: `Agent     ${agent.status} · ${modelLabel(agent)}` },
     { text: `Workspace ${displayText(deps.cwd)}${deps.branch === undefined ? '' : ` (${displayText(deps.branch)})`}` },
-    {
-      text: `Tokens    ↑${formatTokens(totals.input)} ↓${formatTokens(totals.output)}`
-        + ` · cache read ${formatTokens(totals.cacheRead)} · write ${formatTokens(totals.cacheWrite)}`
-        + `${rate === undefined ? '' : ` · hit ${String(rate)}%`}`,
-    },
+    ...usageLines(totals).map(text => ({ text })),
     { text: `Billed    ${formatTokens(billed)} prompt tokens` },
     { text: `Context   ${context}` },
     { text: `Events    ${String(events.length)} · turns ${String(counts.turns)} · steps ${String(counts.steps)} · tool calls ${String(counts.toolCalls)} · messages ${String(counts.assistant)}` },

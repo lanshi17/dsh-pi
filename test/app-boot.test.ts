@@ -1601,7 +1601,10 @@ test('built-in provider onboarding only asks for the API key', { skip: !canBoot(
     const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
     const route = patch.slice(patch.indexOf('deepseek:'))
     assert.match(route, /apiKeyEnv: DEEPSEEK_API_KEY/u)
-    assert.doesNotMatch(route, /baseURL:|models:/u, 'the catalog route inherits endpoint and models from pi-ai')
+    assert.match(route, /api: openai-responses/u)
+    assert.match(route, /baseURL: https:\/\/api\.deepseek\.com\s/u)
+    await sendCommand(app, '/model deepseek/deepseek-flash')
+    await app.waitFor(text => stripAnsi(text).includes('Model selected: deepseek/deepseek-flash.'))
     assert.doesNotMatch(patch + stripAnsi(app.output()), new RegExp(quickKey, 'u'))
     const sql = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
     assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
@@ -1716,7 +1719,7 @@ test('the real app reports an estimated cost from logged usage', { skip: !canBoo
       await app.waitFor(text => text.includes('estimated · fake/fake-model'), 30_000)
       await app.waitFor(text => text.includes('$0.0020'))
       app.write('/tokens\r')
-      await app.waitFor(text => text.includes('↑1.0k ↓500'))
+      await app.waitFor(text => stripAnsi(text).includes('input 1.0k · output 500 (reasoning 0)'))
       app.write('/context\r')
       await app.waitFor(text => /⬢ Context ·/u.test(stripAnsi(text)))
       app.write('\u001B')
@@ -3068,6 +3071,60 @@ test('the real app only exits on a repeated Ctrl+C from an empty prompt and neve
   } finally {
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Responses headless accepts a piped attachment and the terminal shows settled server usage', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-files-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  createProfile(home, 1, 'headless')
+  createProfile(home, 1)
+  for (const base of [join(installedHome(home), 'profiles', 'headless'), join(home, 'profiles', 'dsh-pi-test')]) {
+    const path = join(base, 'cordis.patch.yml')
+    writeFileSync(path, readFileSync(path, 'utf8').replace('openai-completions', 'openai-responses')
+      .replace('http://127.0.0.1:1/v1', 'https://api.deepseek.com').replaceAll('fake-model', 'deepseek-flash') + '- id: session-title-llm\n  disabled: true\n')
+  }
+  const preload = join(home, 'responses.mjs')
+  writeFileSync(preload, `
+    const original = globalThis.fetch
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://api.deepseek.com')) return original(url, init)
+      const request = new Request(url, init)
+      if (request.headers.get('authorization') !== 'Bearer test-key') throw new Error('Missing profile credential')
+      if (request.url.endsWith('/files')) {
+        const form = await request.formData()
+        if (form.get('file').name !== 'report.pdf') throw new Error('Unexpected upload')
+        return Response.json({ id: 'file-api-report' })
+      }
+      const body = await request.json()
+      const parts = body.input.flatMap(item => item.content ?? [])
+      const text = parts.some(part => part.file_id === 'file-api-report') ? 'DOCUMENT ACCEPTED' : 'RESPONSE ACCEPTED'
+      const response = { status: 'completed', output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }],
+        usage: { input_tokens: 200, input_tokens_details: {cached_tokens: 50}, output_tokens: 60,
+          output_tokens_details: {reasoning_tokens: 24}, server_tool_use: {tool_search: 3, tool_fetch: 2, tool_image_search: 1} } }
+      return Response.json(response)
+    }
+  `)
+  const env = { NODE_OPTIONS: `--import=${pathToFileURL(preload).href}` }
+  const headless = spawnSync(process.execPath, [installedLauncher(home), '-p'], {
+    cwd: join(home, 'ws'), env: testEnv(home, env), encoding: 'utf8', timeout: 15000,
+    input: `data:application/x-dsh-file;name=report.pdf;base64,${Buffer.from('%PDF-1.4').toString('base64')}\nSummarize\n`,
+  })
+  assert.equal(headless.status, 0, headless.stderr)
+  assert.equal(headless.stdout.trim(), 'DOCUMENT ACCEPTED')
+  const app = startApp(home, undefined, env)
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
+    app.write('test usage\r')
+    await app.waitFor(text => text.includes('RESPONSE ACCEPTED'), 8000)
+    await sendCommand(app, '/tokens')
+    await app.waitFor(text => stripAnsi(text).includes('web search 3 · fetch 2 · image search 1'), 5000)
+    assert.match(stripAnsi(app.output()), /output 60 \(reasoning 24\)/u)
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
 

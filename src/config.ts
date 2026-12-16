@@ -21,6 +21,9 @@ export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 
+const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
+type OcrProvider = typeof OCR_PROVIDERS[number]
+
 /** Raw plugin config as accepted from a Cordis row. */
 export interface Config {
   /** Inject the dsh-pi working style into the system prompt. */
@@ -39,6 +42,28 @@ export interface Config {
   promptCommandPrefix?: string
   /** Register the model-callable `dsh_rule` tool. */
   ruleTool?: boolean
+  /** Automatic selection prefers the model deployment, then configured external services. */
+  ocrProvider?: OcrProvider
+  /** Full service URLs. An empty credential reference selects keyless access. */
+  ocrMineruEndpoint?: string
+  ocrMineruApiKeyEnv?: string
+  ocrPaddleEndpoint?: string
+  ocrPaddleApiKeyEnv?: string
+  /** Media and tool settings for DeepSeek over openai-responses. */
+  responsesMedia?: 'auto' | 'ocr' | 'off'
+  responsesFilePurpose?: 'text_recognition' | 'rich_layout_recognition'
+  responsesWebSearch?: 'auto' | 'native' | 'external' | 'off'
+  responsesToolSearch?: boolean
+  responsesCustomPatch?: boolean
+  /** Media and tool settings for DeepSeek over Anthropic Messages. */
+  anthropicMedia?: 'auto' | 'ocr' | 'off'
+  anthropicFilePurpose?: 'text_recognition' | 'rich_layout_recognition'
+  anthropicWebSearch?: 'auto' | 'native' | 'external' | 'off'
+  anthropicDeferLoading?: boolean
+  /** DeepSeek content-safety extension level: `off` omits the field, `low` is the API default. */
+  anthropicSafetyCheck?: 'off' | 'low' | 'high'
+  /** Request the DeepSeek conversation title extension on Anthropic Messages calls. */
+  anthropicTitle?: boolean
   /** Start with the advisor enabled (`/dsh advisor` toggles it). */
   advisor?: boolean
   /** Structured decisions and native, parent-delivered delegation. */
@@ -149,6 +174,22 @@ export interface ResolvedConfig {
   readonly commands: boolean
   readonly promptCommandPrefix: string
   readonly ruleTool: boolean
+  readonly ocrProvider: OcrProvider
+  readonly ocrMineruEndpoint: string
+  readonly ocrMineruApiKeyEnv: string
+  readonly ocrPaddleEndpoint: string
+  readonly ocrPaddleApiKeyEnv: string
+  readonly responsesMedia: NonNullable<Config['responsesMedia']>
+  readonly responsesFilePurpose: NonNullable<Config['responsesFilePurpose']>
+  readonly responsesWebSearch: NonNullable<Config['responsesWebSearch']>
+  readonly responsesToolSearch: boolean
+  readonly responsesCustomPatch: boolean
+  readonly anthropicMedia: NonNullable<Config['anthropicMedia']>
+  readonly anthropicFilePurpose: NonNullable<Config['anthropicFilePurpose']>
+  readonly anthropicWebSearch: NonNullable<Config['anthropicWebSearch']>
+  readonly anthropicDeferLoading: boolean
+  readonly anthropicSafetyCheck: NonNullable<Config['anthropicSafetyCheck']>
+  readonly anthropicTitle: boolean
   readonly advisor: boolean
   readonly orchestration: boolean
   readonly delegationBudget: number
@@ -223,6 +264,22 @@ export const Config: Schemastery<Config> = z.object({
   commands: z.boolean().default(true).volatile(),
   promptCommandPrefix: z.string().default(DEFAULT_PROMPT_COMMAND_PREFIX).volatile(),
   ruleTool: z.boolean().default(true).volatile(),
+  ocrProvider: z.union([...OCR_PROVIDERS] as const).default('auto'),
+  ocrMineruEndpoint: z.string().default('').volatile(),
+  ocrMineruApiKeyEnv: z.string().default('').volatile(),
+  ocrPaddleEndpoint: z.string().default('').volatile(),
+  ocrPaddleApiKeyEnv: z.string().default('').volatile(),
+  responsesMedia: z.union(['auto', 'ocr', 'off'] as const).default('auto'),
+  responsesFilePurpose: z.union(['text_recognition', 'rich_layout_recognition'] as const).default('text_recognition'),
+  responsesWebSearch: z.union(['auto', 'native', 'external', 'off'] as const).default('auto'),
+  responsesToolSearch: z.boolean().default(true).volatile(),
+  responsesCustomPatch: z.boolean().default(true).volatile(),
+  anthropicMedia: z.union(['auto', 'ocr', 'off'] as const).default('auto'),
+  anthropicFilePurpose: z.union(['text_recognition', 'rich_layout_recognition'] as const).default('text_recognition'),
+  anthropicWebSearch: z.union(['auto', 'native', 'external', 'off'] as const).default('auto'),
+  anthropicDeferLoading: z.boolean().default(true).volatile(),
+  anthropicSafetyCheck: z.union(['off', 'low', 'high'] as const).default('off'),
+  anthropicTitle: z.boolean().default(false),
   advisor: z.boolean().default(false),
   orchestration: z.boolean().default(true),
   delegationBudget: z.number().min(1).max(64).step(1).default(12),
@@ -330,6 +387,22 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     get ruleTool() {
       return bool('ruleTool', true)
     },
+    ocrProvider: input.ocrProvider ?? 'auto',
+    get ocrMineruEndpoint() { return path('ocrMineruEndpoint', '') },
+    get ocrMineruApiKeyEnv() { return path('ocrMineruApiKeyEnv', '') },
+    get ocrPaddleEndpoint() { return path('ocrPaddleEndpoint', '') },
+    get ocrPaddleApiKeyEnv() { return path('ocrPaddleApiKeyEnv', '') },
+    responsesMedia: input.responsesMedia ?? 'auto',
+    responsesFilePurpose: input.responsesFilePurpose ?? 'text_recognition',
+    responsesWebSearch: input.responsesWebSearch ?? 'auto',
+    get responsesToolSearch() { return bool('responsesToolSearch', true) },
+    get responsesCustomPatch() { return bool('responsesCustomPatch', true) },
+    anthropicMedia: input.anthropicMedia ?? 'auto',
+    anthropicFilePurpose: input.anthropicFilePurpose ?? 'text_recognition',
+    anthropicWebSearch: input.anthropicWebSearch ?? 'auto',
+    get anthropicDeferLoading() { return bool('anthropicDeferLoading', true) },
+    anthropicSafetyCheck: input.anthropicSafetyCheck ?? 'off',
+    get anthropicTitle() { return bool('anthropicTitle', false) },
     get advisor() {
       return bool('advisor', false)
     },

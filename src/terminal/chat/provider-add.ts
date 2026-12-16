@@ -10,6 +10,7 @@
  */
 
 import { DEFAULT_PROVIDER_PROTOCOL } from '../../provider-namespaces.js'
+import { providerDefaults } from '../../provider-catalog.js'
 
 export function validProviderUrl(value: string): boolean {
   const url = URL.parse(value)
@@ -30,6 +31,8 @@ export interface ProviderAddProfile {
    * endpoint, protocol and full model catalog instead of narrowing them.
    */
   readonly catalog?: boolean
+  /** Key-only onboarding can select the full packaged Responses model list. */
+  readonly presetModels?: boolean
   readonly contextWindow?: number
   readonly maxTokens?: number
   /** Also make this route the default model for new sessions. */
@@ -158,16 +161,21 @@ export function providerSettingsValue(profile: ProviderAddProfile): Record<strin
       ...profile.apiKeyEnv === undefined ? {} : { apiKeyEnv: profile.apiKeyEnv },
     }
   }
+  const defaults = providerDefaults(profile.api, profile.baseURL)
+  const entries = defaults && profile.presetModels ? defaults.models : [{ id: profile.model }]
   return {
     ...profile.displayName === undefined ? {} : { displayName: profile.displayName },
     ...profile.apiKeyEnv === undefined ? {} : { apiKeyEnv: profile.apiKeyEnv },
     api: profile.api,
     baseURL: profile.baseURL,
-    models: [{
-      id: profile.model,
+    models: entries.map(({ id }) => ({
+      id,
+      ...defaults?.models.some(model => model.id === id) ? {
+        contextWindow: defaults.contextWindow, reasoningEfforts: { ...defaults.reasoningEfforts }, input: ['text', 'image'],
+      } : {},
       ...profile.contextWindow === undefined ? {} : { contextWindow: profile.contextWindow },
       ...profile.maxTokens === undefined ? {} : { maxTokens: profile.maxTokens },
-    }],
+    })),
   }
 }
 

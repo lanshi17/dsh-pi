@@ -10,8 +10,7 @@
  * @module dsh-pi/terminal/chat/provider-presets
  */
 
-import { readFileSync } from 'node:fs'
-import { findPackageFile } from '../../package-files.js'
+import { providerCatalog, providerDefaults } from '../../provider-catalog.js'
 
 /** Grouping of a built-in provider, matching the catalog's onboarding sections. */
 export type ProviderCategory =
@@ -60,12 +59,8 @@ const CATEGORIES: readonly string[] = [
 ]
 
 function loadPresets(): readonly ProviderPreset[] {
-  const path = findPackageFile('providers.json')
-  if (path === undefined) throw new Error('dsh-pi: packaged providers.json is missing')
-  const raw: unknown = JSON.parse(readFileSync(path, 'utf8'))
-  if (!Array.isArray(raw)) throw new Error('dsh-pi: providers.json must be an array')
   const presets: ProviderPreset[] = []
-  for (const entry of raw) {
+  for (const entry of providerCatalog) {
     if (typeof entry !== 'object' || entry === null) continue
     const record = entry as Record<string, unknown>
     const { id, label, category, baseUrl, api, apiKeyEnv, defaultModel, keywords } = record
@@ -117,7 +112,7 @@ export function mergeProviderDirectory(
       merged.push(preset)
       continue
     }
-    const baseUrl = entry.defaultBaseURL ?? preset.baseUrl
+    const baseUrl = providerDefaults(preset.api, preset.baseUrl) ? preset.baseUrl : entry.defaultBaseURL ?? preset.baseUrl
     const apiKeyEnv = entry.nativeAuth?.env?.[0] ?? preset.apiKeyEnv
     merged.push({
       ...preset,

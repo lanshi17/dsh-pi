@@ -10,6 +10,7 @@ import { startStatsDashboard } from '../src/terminal/chat/stats-server.ts'
 const stats = {
   turns: 2, steps: 3, userMessages: 1, assistantMessages: 3, toolCalls: 4,
   durationMs: 62_000, input: 1200, output: 400, cacheRead: 300, cacheWrite: 100,
+  reasoning: 80, webSearch: 4, webFetch: 1, imageSearch: 2, cacheHitRate: 19,
 }
 
 test('the dashboard requires the token and serves the snapshot', async () => {

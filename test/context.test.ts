@@ -48,7 +48,7 @@ function report(overrides: Partial<ContextReport> = {}): ContextReport {
       event(3, 'assistant/message', { turn: 2, message: { content: [{ type: 'text', text: 'The footer now shows tokens' }] } }),
     ],
     window: 100_000,
-    tokens: { input: 20_000, output: 5_000, cacheRead: 30_000, cacheWrite: 0, byStep: new Map() },
+    tokens: { input: 20_000, output: 5_000, reasoning: 0, cacheRead: 30_000, cacheWrite: 0, webSearch: 0, webFetch: 0, imageSearch: 0, byStep: new Map() },
     model: 'deepseek/deepseek-chat',
     effort: 'high',
     ...overrides,
