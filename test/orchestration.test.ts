@@ -185,3 +185,24 @@ test('Timeline availability follows the scoped registry and active projection', 
   assert.equal(timeline(agent(true))?.tasks[0]?.priority, 'P2')
   assert.equal(timeline(agent(true))?.tasks[0]?.note, 'needs input')
 })
+
+test('DecisionView.apply is idempotent when committed events are replayed by seq', () => {
+  const state = new DecisionView()
+  const make = (type: string, seq: number, data: unknown) => ({ type, seq, data } as SessionEvent)
+  const plan = { tasks: [task('reviewer')] }
+  const callEvent = make('tool/call', 1, { name: 'dsh_decide', arguments: JSON.stringify({ intent, decision: { kind: 'delegate', plan } }), callId: 'decide' })
+  const resultEvent = make('tool/result', 2, { message: { toolCallId: 'decide', isError: false, content: [{ type: 'text', text: 'ok' }] }, meta: {} })
+  const catalogEvent = make('subagent/catalog', 3, { name: 'reviewer', version: 3, childId: 'child' })
+  const settledEvent = make('user/message', 4, { source: { kind: 'subagent-settled', senderSessionId: 'child', stopReason: 'completed' }, content: [] })
+  const assessCall = make('tool/call', 5, { name: 'dsh_assess', arguments: JSON.stringify({ ...valid, id: 'reviewer', acceptance: ['checked'], evidence: [] }), callId: 'assess' })
+  const assessResult = make('tool/result', 6, { message: { toolCallId: 'assess', isError: false, content: [{ type: 'text', text: 'ok' }] }, meta: {} })
+
+  for (const event of [callEvent, resultEvent, catalogEvent, settledEvent, assessCall, assessResult]) state.apply(event)
+  assert.equal(state.spent, 1)
+  assert.equal(state.work.get('reviewer')?.assessment?.status, 'verified')
+
+  // Replaying earlier events must be a no-op (no double-spent, no cleared assessment).
+  for (const event of [callEvent, resultEvent, settledEvent]) state.apply(event)
+  assert.equal(state.spent, 1)
+  assert.equal(state.work.get('reviewer')?.assessment?.status, 'verified')
+})

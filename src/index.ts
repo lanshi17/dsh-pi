@@ -109,9 +109,11 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
 
   // rc.2 persists inbox splices before agent/pre-step. Decorate the public
   // ingress on each root so non-terminal clients get the same protection.
+  const wrappedInboxes = new WeakSet<object>()
   ctx.on('agent/created', ({ agent }): undefined => {
-    if (agent.session.header.origin === 'subagent' || !agent.inbox) return
+    if (agent.session.header.origin === 'subagent' || !agent.inbox || wrappedInboxes.has(agent.inbox)) return
     const { inbox } = agent
+    wrappedInboxes.add(inbox)
     const insert = inbox.splice
     inbox.splice = function (target, start, count, incoming) {
       let safe = incoming

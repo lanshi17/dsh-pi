@@ -5,6 +5,7 @@ import type { SessionLogSnapshot } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { renderPrompt } from '../prompts.js'
 import { recordedCall } from './recorded-call.js'
+import { INSPECTION_TOOLS } from './policy.js'
 import { timeline as activeTimeline } from './timeline.js'
 
 type Child = { status: 'running' | 'completed' | 'interrupted' | 'failed' | 'unknown', result?: string }
@@ -88,10 +89,10 @@ function observeTimeline(timeline: Map<string, Fields>, call: Call, result: Resu
   }
 }
 
-const readOnly: Record<string, true> = {
-  read: true, read_image: true, grep: true, glob: true, web_search: true, web_fetch: true, skill: true,
-  timeline_read: true, list_agents: true, dsh_decide: true, dsh_assess: true,
-}
+const readOnly: ReadonlySet<string> = new Set([
+  ...INSPECTION_TOOLS,
+  'timeline_read', 'list_agents', 'dsh_decide', 'dsh_assess',
+])
 
 /** One read-only snapshot. Neither resumes children nor republishes their messages. */
 export async function inspectRecovery(agent: Agent, signal?: AbortSignal): Promise<Recovery> {
@@ -183,7 +184,7 @@ export async function inspectRecovery(agent: Agent, signal?: AbortSignal): Promi
   const snapshot = { main, plan, timeline: Array.from(timeline.values()), unresolved }
   const notice = plan.length || unresolved.length || timeline.size || (main && main !== 'completed' && main !== 'forked')
     ? renderPrompt('recovery', { snapshot: JSON.stringify(snapshot).replaceAll('$', '$$$$') }) : ''
-  const uncertain = unknown.filter(call => !Object.hasOwn(readOnly, call.name)).map(call => ({ tool: call.name, args: decode(call.arguments) }))
+  const uncertain = unknown.filter(call => !readOnly.has(call.name)).map(call => ({ tool: call.name, args: decode(call.arguments) }))
   return { notice, children, deny(tool, args) {
     for (const call of uncertain) {
       if (call.tool !== tool) continue
