@@ -219,7 +219,5 @@ history, so the model is not asked twice. Without
 the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again for a fresh terminal
 session, or pass `dsh-pi --resume <id>`. `/dsh-session` shows the attached ID
 and recent history.
-Tool status, approval prompts and questions come from DSH. Text and reasoning are
-shown when DSH commits a model step, so discarded attempts never appear as
-part of the answer.
+Tool status, approval prompts and questions come from DSH. The bridge publishes the final answer after native tree work settles, without reasoning blocks or intermediate model preambles.
 

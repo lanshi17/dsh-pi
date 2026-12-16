@@ -42,6 +42,7 @@ interface Activity {
   turn?: number
   end?: TurnEndReason
   failure?: unknown
+  answer?: string
   /** Provider usage of the steps this turn billed; absent until one reports. */
   usage?: TurnUsage
 }
@@ -483,8 +484,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     if (closing || candidate?.session !== session || active === undefined) return
     const activity = active
     if (activity.controller.signal.aborted) return
-    if (event.type === 'turn/start' && activity.request.type === 'command' && activity.submitted && activity.turn === undefined) {
+    if (event.type === 'turn/start' && activity.submitted && (activity.request.type === 'command' || activity.end !== undefined)) {
       activity.turn = event.data.turn
+      activity.end = undefined
+      activity.answer = undefined
     }
     if (event.type !== 'assistant/message' && event.type !== 'tool/call' && event.type !== 'tool/result' && event.type !== 'turn/end') return
     if (event.data.turn !== activity.turn) return
@@ -500,13 +503,8 @@ export function apply(ctx: Context, config: Config = {}): void {
           activity.usage ??= createTurnUsage()
           recordStepUsage(activity.usage, event.data.usage)
         }
-        for (const block of event.data.message.content) {
-          if (block.type === 'text' && block.text !== '') {
-            send({ type: 'text', id, text: block.text })
-          } else if (block.type === 'reasoning' && block.text !== '') {
-            send({ type: 'thinking', id, text: block.text })
-          }
-        }
+        activity.answer = event.data.message.content.some(block => block.type === 'tool-call') ? undefined
+          : event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
         break
       case 'tool/call':
         activity.tools.set(event.data.callId, event.data)
@@ -576,7 +574,14 @@ export function apply(ctx: Context, config: Config = {}): void {
         stopProgress()
       }
     }
-    await agent.whenIdle()
+    // Match DSH headless: a child delivery can wake an already idle root.
+    const subagents = ctx.get('subagents')
+    while (true) {
+      await agent.whenIdle()
+      if (signal.aborted) break
+      const idleSeq = agent.session.seq
+      if (!await subagents?.waitForTreeWork(agent) && agent.status === 'idle' && agent.session.seq === idleSeq) break
+    }
     if (closing) return done(activity, 'cancelled')
     // A tool or model request checkpoints its *preceding* events. Flush the
     // final batch too so observing done implies a resumable turn or abort.
@@ -594,7 +599,9 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
     switch (end.kind) {
       case 'aborted': return done(activity, 'cancelled')
-      case 'completed': return done(activity, 'completed', commandText)
+      case 'completed':
+        if (activity.answer) send({ type: 'text', id: request.id, text: activity.answer })
+        return done(activity, 'completed', commandText)
       case 'max-tokens': throw new Error('The DSH model reached its output-token limit before completing the turn.')
       case 'error': {
         const route = agent.model.current()
