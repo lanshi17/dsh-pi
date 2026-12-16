@@ -104,7 +104,7 @@ dsh-pi omp                               # 已弃用的原版 OMP 前端
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 扩展 | `/pi` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
-| 全屏 | 使用备用屏幕，不接管鼠标上报，退出时还原 shell。详见 [终端功能](FEATURES.md#default-interactive-terminal-dsh-pi)。 |
+| 滚动与复制 | 默认把会话写进终端回滚区。按住左键拖选，滚轮翻屏后继续拖选，再用终端的复制快捷键。若滚轮翻出历史输入，请在 `/settings` 关闭「全屏（备用屏幕）」并重启。拖到边缘自动滚动取决于终端。 |
 
 本机和 SSH 都可以用终端原生快捷键复制、粘贴（通常是 `Ctrl+Shift+C/V` 或 `Cmd+C/V`）。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。SSH 下用 `/copy test` 后在本机粘贴，若得到 `dsh-pi-copy-test`，说明终端允许写入剪贴板。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
 

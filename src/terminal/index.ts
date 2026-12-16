@@ -537,9 +537,6 @@ export function createTuiChat(
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
   const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
-  // Full-screen takes only the alternate buffer. Selection and copy/paste
-  // stay native, even when a multiplexer forwards distinct wheel reports.
-  // Inline deployments (`fullscreen: false`) draw in the existing scrollback.
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
     exitTranscript: resolved.fullscreenExitTranscript,
@@ -6780,9 +6777,7 @@ export function apply(ctx: Context, config: Config): void {
     initialSkill === undefined ? {} : { initialSkill },
     process.env.DSH_PI_HIDE_THINKING === '1' ? { showReasoning: false } : {},
   ), {
-    // The renderer clears the scrollback on full redraws (a resize does one);
-    // the alternate buffer this UI owns restores the shell's own on exit, so the
-    // write is dropped instead of erasing it.
+    // Keep saved transcript and shell lines across full redraws and resizes.
     terminal: new ScrollbackSafeTerminal(),
     exit: (code) => { disposeRootAndExit(ctx, code) },
     initialPrompt,

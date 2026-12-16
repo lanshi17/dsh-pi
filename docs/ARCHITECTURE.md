@@ -107,15 +107,13 @@ The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 when `agent-loop` publishes the configured agent. Agent lifecycle, session
 persistence and the model-facing `ask_user_question` tool stay in the host.
 
-`src/terminal/screen.ts` owns the alternate screen: fullscreen is the default
-screen mode (the transcript viewport is budgeted to the terminal's rows
-already). It never requests mouse reporting and never changes alternate-scroll
-mode, so native selection, copy/paste and wheel handling stay with the terminal
-or multiplexer (iTerm2, Ghostty, Kitty, Windows Terminal, Terminal.app, tmux,
-screen, shpool). Exiting restores the normal screen and replays the transcript
-into its scrollback. `src/terminal/config.ts` exposes `fullscreen` and
-`fullscreenExitTranscript` for deployments that want inline mode or a different
-replay policy.
+`src/terminal/screen.ts` leaves the primary buffer active by default and strips
+scrollback erasure on redraw. The terminal handles wheel scrolling and selection
+across the live transcript. Neither mode requests mouse reporting or changes
+alternate-scroll mode. `fullscreen: true` opts into the alternate buffer, where
+some terminals send arrow keys for wheel events. On exit, fullscreen restores
+the primary buffer and replays the conversation unless `fullscreenExitTranscript`
+is disabled.
 
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar

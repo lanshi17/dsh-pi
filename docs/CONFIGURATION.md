@@ -67,13 +67,15 @@ The legacy `tui` row accepts the terminal settings from
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
 
-`fullscreen` (default `true`) takes the alternate buffer at startup and draws the
-full-height layout in it: the session fills the window, the shell's screen and
-scrollback are restored untouched on exit, and only the renderer's own
-scrollback-clear write is dropped so nothing above it can be erased.
-`fullscreen: false` draws inline in the scrollback instead. The app requests no
-mouse reporting and changes no alternate-scroll mode, so the terminal or
-multiplexer keeps ownership of selection and copy/paste. Distinct wheel reports scroll the conversation. On terminals that send arrow keys for wheel movements, those keys navigate history; use PageUp/PageDown to scroll.
+`fullscreen` defaults to `false`. The live conversation flows into the terminal's
+scrollback. Use the wheel to scroll, hold the left button and drag across saved
+rows, then copy with the terminal's shortcut. The terminal or multiplexer controls
+selection and scrolling at the window edge.
+
+`fullscreen: true` uses the alternate buffer. Some terminals send arrow keys for
+wheel movements there, which can recall prompt history. Turn off Full screen in
+`/settings` and restart to restore native scrollback. `PageUp` and `PageDown`
+scroll the transcript inside the app.
 `fullscreenExitTranscript` (default `true`) writes the conversation into the
 restored screen's scrollback when a fullscreen session exits, so it stays visible
 after the process ends.

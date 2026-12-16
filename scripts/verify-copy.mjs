@@ -3,10 +3,8 @@
  * Prove where a dsh-pi session puts its clipboard writes, and who owns the screen.
  *
  * Two questions decide whether copying out of a terminal works:
- *   startup  does the app take the alternate buffer for its full-screen layout
- *            while leaving all mouse tracking to the terminal? Any mouse mode
- *            (DEC 1000/1002/1003) would steal native selection from iTerm2,
- *            Ghostty, Kitty, Windows Terminal or tmux/shpool.
+ *   startup  does the app leave the primary buffer and native selection
+ *            available for scrolling and copying across screens?
  *   probe    does `/copy test` actually write an OSC 52 sequence? A terminal that
  *            accepts it then receives the marker; one that drops it does not.
  *
@@ -29,9 +27,9 @@ const PROBE_MARKER = 'dsh-pi-copy-test'
 /** OSC 52 set sequence; the match group is the base64 payload. */
 const OSC52 = /\u001b\]52;c;([A-Za-z0-9+/=]*)(?:\u0007|\u001b\\)/u
 /** DEC mode 1049: the alternate buffer, restored byte-for-byte on exit. */
-const ALT_SCREEN = /\u001b\[\?1049h/u
+const ALT_SCREEN = /\u001b\[\?(?:47|1047|1049)h/u
 /** Any mouse reporting mode; the app must never request one. */
-const MOUSE_REPORTING = /\u001b\[\?100[023]h/u
+const MOUSE_REPORTING = /\u001b\[\?100[0236]h/u
 /** Clear the visible screen and home the cursor — the first frame's window. */
 const CLEAR_SCREEN = /\u001b\[2J\u001b\[H/u
 /** The tmux DCS envelope that carries a clipboard write to the client. */
@@ -50,8 +48,8 @@ Usage:
   node scripts/verify-copy.mjs [options]
 
 Options:
-  --mode <startup|probe>  startup (default) checks that the app took the
-                          alternate buffer without requesting mouse reporting;
+  --mode <startup|probe>  startup (default) checks for inline output with
+                          terminal-owned scrolling and selection
                           probe runs /copy test and requires the OSC 52 write
   --entry <command>       App to run (default: $DSH_PI_DSH or dsh)
   --args <text>           Arguments for the app (default: "--profile dsh-pi")
@@ -63,9 +61,9 @@ Options:
   -h, --help              This text
 
 Exit codes:
-  0  startup: full-screen with mouse ownership left to the terminal
+  0  startup: inline with mouse ownership left to the terminal
      probe:   /copy test wrote its marker through OSC 52
-  1  startup: inline, or mouse reporting was requested by the app
+  1  startup: alternate buffer or mouse reporting requested by the app
      probe:   no OSC 52 write or the marker is missing
   2  usage or environment problem (no script(1), startup failure)`
 
@@ -240,11 +238,11 @@ function report(options, result) {
     return
   }
   const screen = result.alternateScreen
-    ? 'alternate buffer (the shell screen returns on exit)'
+    ? 'alternate buffer (turn off Full screen in /settings and restart for native scrollback)'
     : result.cleared ? 'inline, cleared once' : 'inline (no clear)'
   const mouse = result.mouseReporting
     ? 'reported (the app requested mouse tracking, which steals native selection)'
-    : 'terminal-owned (no reporting, so drag-selection, copy/paste and wheel work as in any terminal or tmux/shpool)'
+    : 'terminal-owned (no mouse reporting)'
   const lines = [
     `mode:        ${result.mode}`,
     `screen:      ${screen}`,
@@ -280,7 +278,7 @@ async function main(argv) {
   report(options, result)
   if (!result.ready) return 2
   if (result.mode === 'probe') return result.emitted && result.marker ? 0 : 1
-  return result.alternateScreen && !result.mouseReporting ? 0 : 1
+  return !result.alternateScreen && !result.mouseReporting ? 0 : 1
 }
 
 process.exitCode = await main(process.argv.slice(2))

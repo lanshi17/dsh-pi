@@ -17,6 +17,7 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
+import { settingsFilePath, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
 
@@ -1133,6 +1134,57 @@ test('launcher unions the current directory and shared skill libraries alongside
     const plain = stripAnsi(text)
     return plain.includes('general-example') && plain.includes('Shared library fixture.')
       && plain.includes('project-example') && plain.includes('Current directory fixture.')
+      && plain.includes('pi-workflow')
+  }, 8000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+  assert.equal(capture.bodies.length, 0)
+})
+
+test('linked checkout skill roots still load when the DSH installation shadows an older dsh-pi bundle', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-shadowed-skills-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  // The shadow's bundle patch predates the skill-roots row, like a globally
+  // installed @deepseek-harness-pi/dsh-pi shadowing the linked checkout.
+  const shadow = join(home, 'shadow-dsh-pi')
+  mkdirSync(shadow, { recursive: true })
+  const manifest = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { name: string, version: string }
+  writeFileSync(join(shadow, 'package.json'), JSON.stringify({
+    name: manifest.name,
+    version: manifest.version,
+    type: 'module',
+    dsh: { bundle: { patch: './cordis.patch.yml' } },
+  }))
+  const localPatch = readFileSync(join(repo, 'cordis.patch.yml'), 'utf8')
+  const stalePatch = localPatch.replace(/customSkillDirs: !!js >-[\s\S]*?(?=\n\n- insert:)/, 'customSkillDirs: []')
+  assert.notEqual(stalePatch, localPatch)
+  writeFileSync(join(shadow, 'cordis.patch.yml'), stalePatch)
+  mkdirSync(join(home, '.git'))
+  const shared = join(home, 'shared-skills')
+  const general = join(shared, 'general-example')
+  const project = join(home, 'ws', '.agents', 'skills', 'project-example')
+  mkdirSync(general, { recursive: true })
+  mkdirSync(project, { recursive: true })
+  writeFileSync(join(general, 'SKILL.md'), '---\nname: general-example\ndescription: Shadowed shared fixture.\n---\n\nGENERAL BODY\n')
+  writeFileSync(join(project, 'SKILL.md'), '---\nname: project-example\ndescription: Shadowed cwd fixture.\n---\n\nPROJECT BODY\n')
+  const shadowEnv = { ...isolatedDshEnv(home, { shadowBundle: shadow }), DSH_PI_GENERAL_SKILLS_DIR: shared }
+  const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))}`, shadowEnv)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10_000)
+  await sendCommand(app, '/skills')
+  await app.waitFor(text => {
+    const plain = stripAnsi(text)
+    return plain.includes('general-example') && plain.includes('Shadowed shared fixture.')
+      && plain.includes('project-example') && plain.includes('Shadowed cwd fixture.')
       && plain.includes('pi-workflow')
   }, 8000)
   const exit = app.waitExit()
@@ -2369,13 +2421,6 @@ test('the real app leaves mouse selection, copy and wheel to the terminal', { sk
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
-      // The alternate buffer is the only screen mode requested: no mouse
-      // tracking, no alternate-scroll override, no in-app selection.
-      const startup = app.output()
-      assert.ok(startup.includes('\u001B[?1049h'), 'fullscreen takes the alternate buffer')
-      for (const mode of ['\u001B[?1000h', '\u001B[?1002h', '\u001B[?1003h', '\u001B[?1006h', '\u001B[?1007l']) {
-        assert.equal(startup.includes(mode), false, `${mode} must never be written`)
-      }
       app.write('/status print\r')
       await app.waitFor(text => text.includes('Registered tools'), 20_000)
       // Distinct wheel input forwarded by a multiplexer must not recall history.
@@ -2384,8 +2429,10 @@ test('the real app leaves mouse selection, copy and wheel to the terminal', { sk
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
-      const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released on exit')
+      // Check the whole session, including viewport changes and shutdown.
+      const output = app.output()
+      assert.doesNotMatch(output, /\u001B\[\?(?:47|1047|1049|100[02367])[hl]/u, 'leave the primary buffer and mouse modes alone')
+      assert.doesNotMatch(output, /\u001B\[3J/u, 'preserve saved lines for cross-screen selection')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
@@ -2423,6 +2470,7 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     const app = startApp(home)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -2689,6 +2737,7 @@ test('a steering message keeps the rest of the turn below it', { skip: !canBoot(
   const probe = join(home, 'ws', 'probe.txt')
   const provider = await startFakeProvider({ slowCommand: 'sleep 3', afterSlowCommandFile: probe })
   try {
+    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     createProfile(home, provider.port)
     writeFileSync(probe, 'STEER PROBE FILE\n', 'utf8')
     const app = startApp(home)

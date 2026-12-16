@@ -50,7 +50,7 @@ function installedDshPackage(): string {
  * before the profile, so a globally installed copy of dsh-pi would otherwise
  * shadow the checkout these tests are meant to exercise.
  */
-export function isolatedDshEnv(dir: string): { DSH_PI_DSH: string, PATH: string } {
+export function isolatedDshEnv(dir: string, options: { shadowBundle?: string } = {}): { DSH_PI_DSH: string, PATH: string } {
   const runtime = join(dir, 'isolated-dsh')
   const pkg = join(runtime, 'node_modules', '@deepseek-ai', 'dsh')
   const script = join(pkg, 'lib', 'bin.js')
@@ -74,6 +74,12 @@ export function isolatedDshEnv(dir: string): { DSH_PI_DSH: string, PATH: string 
     chmodSync(script, 0o755)
     mkdirSync(join(runtime, 'bin'), { recursive: true })
     symlinkSync(script, join(runtime, 'bin', 'dsh'))
+  }
+  if (options.shadowBundle !== undefined) {
+    const scope = join(runtime, 'node_modules', '@deepseek-harness-pi')
+    mkdirSync(scope, { recursive: true })
+    const shadow = join(scope, 'dsh-pi')
+    if (!existsSync(shadow)) symlinkSync(options.shadowBundle, shadow, process.platform === 'win32' ? 'junction' : 'dir')
   }
   return { DSH_PI_DSH: script, PATH: `${join(runtime, 'bin')}:${process.env.PATH ?? ''}` }
 }

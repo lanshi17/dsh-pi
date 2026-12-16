@@ -25,7 +25,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { localEnvironment } from './local-data.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
 
@@ -455,6 +456,63 @@ function readHandoff(file) {
   }
 }
 
+/** Resolve a PATH command to its real file path, or undefined when absent. */
+function findExecutable(name) {
+  if (name.includes('/') || name.includes('\\')) return existsSync(name) ? realpathSync(name) : undefined
+  for (const directory of (process.env.PATH ?? '').split(delimiter)) {
+    if (directory === '') continue
+    const candidate = join(directory, name)
+    if (existsSync(candidate)) return realpathSync(candidate)
+  }
+  return undefined
+}
+
+/** The dsh-pi bundle copy in the running DSH installation, when it has one. */
+function installedBundleRoot() {
+  let binary
+  if (WINDOWS) {
+    const invocation = dshInvocation([])
+    const script = invocation.args.find(argument => argument.endsWith('.js') || argument.endsWith('.mjs'))
+    binary = script === undefined ? undefined : findExecutable(script)
+  } else {
+    binary = findExecutable(dshInvocation([]).command)
+  }
+  if (binary === undefined) return undefined
+  let current = dirname(binary)
+  while (true) {
+    const manifestPath = join(current, 'package.json')
+    if (existsSync(manifestPath)) {
+      try {
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+        if (manifest.name === '@deepseek-ai/dsh') {
+          try {
+            const resolved = createRequire(manifestPath).resolve('@deepseek-harness-pi/dsh-pi/package.json')
+            return realpathSync(dirname(resolved))
+          } catch {
+            return undefined
+          }
+        }
+      } catch {
+        // A malformed unrelated manifest cannot describe the DSH installation.
+      }
+    }
+    const parent = dirname(current)
+    if (parent === current) return undefined
+    current = parent
+  }
+}
+
+/** Whether the DSH installation's own dsh-pi bundle shadows the linked checkout. */
+function bundleShadowedByInstallation() {
+  const installed = installedBundleRoot()
+  if (installed === undefined) return false
+  try {
+    return installed !== realpathSync(ROOT)
+  } catch {
+    return false
+  }
+}
+
 /** Run the app, then either exit or restart into the session it asked for. */
 async function runApp({ forward, resume, prompt, hideThinking }) {
   const handoff = handoffPath()
@@ -468,7 +526,8 @@ async function runApp({ forward, resume, prompt, hideThinking }) {
     if (hideThinking) env.DSH_PI_HIDE_THINKING = '1'
     else delete env.DSH_PI_HIDE_THINKING
     prompt = undefined
-    const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...forward], env)
+    const skillRoots = bundleShadowedByInstallation() ? ['--patch', join(ROOT, 'bin', 'skill-roots.patch.yml')] : []
+    const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...skillRoots, ...forward], env)
     const code = await new Promise((resolveExit) => {
       const child = spawn(command, args, { ...options, stdio: 'inherit' })
       child.on('error', (error) => {

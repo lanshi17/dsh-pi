@@ -1,27 +1,13 @@
 /**
- * Screen ownership for the interactive terminal: a full-screen window.
+ * Inline sessions use the primary buffer. The terminal can scroll and select
+ * across saved rows while the process is running. Neither mode requests mouse
+ * reporting or changes alternate-scroll mode.
  *
- * The renderer already draws a full-height layout — transcript viewport, editor,
- * todo strip and footer are budgeted to the terminal's rows — so fullscreen mode
- * completes that layout at the terminal's own level: the process takes DEC mode
- * 1049 (the alternate buffer) for its lifetime, the way every full-screen
- * terminal program does. The shell's scrollback is untouched while the session
- * runs and is restored byte-for-byte on exit; the conversation itself is written
- * into that scrollback afterwards, so the session outlives the process.
+ * Fullscreen opts into DEC 1049. Some terminals translate the wheel into
+ * arrow keys there. On exit the controller restores the primary buffer and
+ * optionally replays the transcript into its scrollback.
  *
- * The app never requests mouse reporting (DEC 1000/1002/1003) and never changes
- * alternate-scroll mode (DEC 1007): selection, copy/paste, wheel scrolling and
- * the terminal's own mouse handling stay with the terminal, tmux, screen or
- * shpool. That is what makes it behave like any ordinary terminal program across
- * iTerm2, Ghostty, Kitty, Windows Terminal and Terminal.app.
- *
- * Inline mode (`fullscreen: false`) writes nothing here: frames land in the
- * scrollback the shell already owns.
- *
- * The renderer emits `\x1b[3J` (clear scrollback) on some full redraws. Inside
- * the alternate buffer that sequence is at best meaningless and at worst erases
- * the shell history this channel is about to restore, so
- * {@link stripScrollbackClear} drops it.
+ * In both modes {@link stripScrollbackClear} protects saved rows on redraw.
  *
  * @module dsh-pi/terminal/screen
  */
@@ -38,7 +24,7 @@ export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
-/** The renderer's "clear the scrollback" write; meaningless outside the alternate buffer. */
+/** The renderer's erase-saved-lines sequence. */
 const CLEAR_SCROLLBACK = '\x1b[3J'
 /**
  * Signals that end a session from outside. A handler may not survive a signal

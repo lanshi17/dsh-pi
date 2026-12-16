@@ -33,11 +33,11 @@ function fakeTerminal(): { writes: string[], write(data: string): void } {
   }
 }
 
-test('fullscreen and exit replay are the defaults', () => {
-  const resolved = resolveTuiConfig(undefined)
+test('inline sessions leave scrollback live and fullscreen can opt into exit replay', () => {
+  assert.equal(resolveTuiConfig(undefined).fullscreen, false)
+  const resolved = resolveTuiConfig({ fullscreen: true })
   assert.equal(resolved.fullscreen, true)
   assert.equal(resolved.fullscreenExitTranscript, true)
-  assert.equal(resolveTuiConfig({ fullscreen: false }).fullscreen, false)
   assert.equal(resolveTuiConfig({ fullscreenExitTranscript: false }).fullscreenExitTranscript, false)
 })
 

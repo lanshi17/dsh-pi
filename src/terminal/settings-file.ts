@@ -11,7 +11,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { Config, TuiThemeConfig } from './config.ts'
+import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
 import { messages } from './i18n.ts'
 
@@ -140,7 +140,7 @@ function readFileRaw(file: string): Record<string, unknown> {
  */
 export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
-    fullscreen: config.fullscreen ?? true,
+    fullscreen: config.fullscreen ?? DEFAULT_FULLSCREEN,
     fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
     showReasoning: config.showReasoning ?? true,
     showHardwareCursor: config.showHardwareCursor ?? false,

@@ -41,7 +41,7 @@ Scope is the checkout's `data/dsh/profiles/dsh-pi` package, empty override patch
 |Validation|tools, schemastery|yes|yes|defineTool, InferArgs, validateArgs, validateJsonSchemaValue|native schemas|TypeSafe judge is optional external approval assistance|
 |Persistence|session-data-persisted, session-query, dsh-pi SQLite|yes|yes|session/event, snapshotEvents, inbox, projections, compaction checkpoints|bundle disables JSONL|unknown tool outcomes must be reconciled|
 |Policy|permission-presets, user-approval, tools|yes|yes|tools/pre-execute, guard, tools/execute, tools/result|read-only and workspace-write ask, full access never|agent-scoped masks, user overrides and approval answerers apply|
-|Terminal|dsh-pi terminal and pi-tui|yes|yes in TTY|agent/assistant-stream, session/event, replay|alternate screen, attachment editor, no mouse capture|terminal-dependent wheel encoding|
+|Terminal|dsh-pi terminal and pi-tui|yes|yes in TTY|agent/assistant-stream, session/event, replay|inline scrollback, optional alternate screen, attachment editor, no mouse capture|terminal-dependent wheel encoding|
 
 Both native delegation tools require string `description` and `prompt`, optional `name` (lowercase letter then lowercase letters, digits or hyphens, ≤32, excluding lead). Optional `provider`, `model`, `reasoning_effort` and preset fields depend on the actual schema. The tool uses `startActivation` with parent delivery. `/supervisor` separately awaits caller-delivered results. It cannot provide the asynchronous autonomous path.
 

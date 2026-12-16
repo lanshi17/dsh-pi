@@ -73,10 +73,8 @@ export interface TuiConfig {
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
-   * Full-screen mode: take the alternate buffer for the lifetime of the session
-   * and draw the full-height layout in it. The shell's scrollback and cursor come
-   * back untouched on exit. On by default; `false` draws inline in the
-   * scrollback instead.
+   * Opt into the alternate buffer. Inline output keeps the live transcript
+   * in the terminal's scrollback for wheel scrolling and cross-screen selection.
    */
   fullscreen?: boolean
   /**
@@ -121,7 +119,8 @@ const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
 const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
-const fullscreenSchema = z.boolean().default(true)
+export const DEFAULT_FULLSCREEN = false
+const fullscreenSchema = z.boolean().default(DEFAULT_FULLSCREEN)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
 const pasteCharsSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.chars)
@@ -289,7 +288,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     vim: config?.vim ?? false,
     notify: config?.notify ?? 'off',
     activity: config?.activity ?? 'ohm',
-    fullscreen: config?.fullscreen ?? true,
+    fullscreen: config?.fullscreen ?? DEFAULT_FULLSCREEN,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     background: config?.background ?? false,
     pasteChars: config?.pasteChars ?? DEFAULT_PASTE_THRESHOLDS.chars,

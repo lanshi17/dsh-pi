@@ -1,0 +1,10 @@
+# Launcher overlay for DSH installations whose `@deepseek-harness-pi/dsh-pi`
+# bundle layer is an older copy than the linked checkout. Applied after the
+# profile so the linked checkout still mounts the shared and cwd skill roots.
+- id: skill-filesystem
+  config:
+    customSkillDirs: !!js >-
+      [
+        process.getBuiltinModule('node:path').join(process.cwd(), '.agents', 'skills'),
+        ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
+      ]

@@ -151,8 +151,8 @@ export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
 export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',
-    '- The alternate buffer is taken for full screen and restored untouched on exit; `fullscreen: false` keeps inline mode.',
-    '- Mouse reporting is never requested. Selection and copy/paste stay native. Distinct wheel reports scroll the transcript. Use PageUp/PageDown if your terminal sends arrow keys instead.',
+    '- Inline mode (default) keeps the conversation in terminal scrollback. Scroll with the wheel, drag to select across screens and use your terminal’s copy shortcut.',
+    '- If scrolling recalls history, turn off Full screen in /settings and restart. Some terminals send arrow keys in the alternate buffer. PageUp/PageDown scroll the transcript.',
     '- Clipboard writes for /copy: OSC 52 through the terminal, plus the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`). VTE terminals (GNOME Terminal, Terminator) ignore OSC 52 and rely on that writer.',
     '- A terminal with a hardware cursor; enable it with /settings → Hardware cursor (next launch).',
   ]
