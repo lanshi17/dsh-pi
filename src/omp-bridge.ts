@@ -20,6 +20,7 @@ import { closestMatches, joinChoices } from './suggest.js'
 import { Questions } from './omp-bridge/questions.js'
 import { readSessionList, readSessionPreview } from './omp-bridge/sessions.js'
 import { readRequest, type BridgeModel, type BridgeSelection, type BridgeSkill, type HistoryMessage, type ModelAuthSetup, type Request, type Response } from './omp-bridge/protocol.js'
+import { settleTreeWork } from './omp-bridge/tree-work.js'
 import { createTurnUsage, recordStepUsage, type TurnUsage } from './omp-bridge/usage.js'
 import { matchesConfiguredIdentity } from './terminal/identity.js'
 
@@ -576,23 +577,15 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
     // Match DSH headless: a child delivery can wake an already idle root.
     const subagents = ctx.get('subagents')
-    while (true) {
-      await agent.whenIdle()
-      if (signal.aborted) break
-      const idleSeq = agent.session.seq
-      if (!await subagents?.waitForTreeWork(agent) && agent.status === 'idle' && agent.session.seq === idleSeq) break
-    }
+    await settleTreeWork(agent, subagents, signal)
     if (closing) return done(activity, 'cancelled')
     // A tool or model request checkpoints its *preceding* events. Flush the
     // final batch too so observing done implies a resumable turn or abort.
     if (!await ctx.sessions.flush(agent.session)) throw new Error('The DSH profile did not checkpoint this session.')
-    if (commandError !== undefined) {
-      if (signal.aborted) return done(activity, 'cancelled')
-      throw commandError.reason
-    }
+    if (signal.aborted) return done(activity, 'cancelled')
+    if (commandError !== undefined) throw commandError.reason
     const end = activity.end
     if (end === undefined) {
-      if (signal.aborted) return done(activity, 'cancelled')
       if (activity.failure !== undefined) throw activity.failure
       if (request.type === 'command' && activity.turn === undefined) return done(activity, 'completed', commandText)
       throw new Error('The DSH request did not commit a turn result.')
