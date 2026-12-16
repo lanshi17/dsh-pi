@@ -264,7 +264,8 @@ export class ModelDialog implements Component {
   private readonly items: Map<string, SelectItem>
   private readonly choices: Map<string, ModelChoice>
   private readonly efforts: Map<string, ReasoningEffortId | undefined>
-  private readonly currentValue: string | undefined
+  private currentValue: string | undefined
+  private refreshing: boolean
 
   constructor(
     choices: readonly ModelChoice[],
@@ -274,20 +275,39 @@ export class ModelDialog implements Component {
     private readonly done: (selection: ModelDialogSelection) => void,
     private readonly cancel: () => void,
     private readonly availableRows: () => number = () => Infinity,
+    refreshing = false,
   ) {
     this.items = new Map()
     this.choices = new Map()
     this.efforts = new Map()
+    this.refreshing = refreshing
+    this.populate(choices, current, false)
+    this.listMaxVisible = maxVisible
+    this.list = this.buildList(this.currentValue, 56)
+  }
+
+  private populate(
+    choices: readonly ModelChoice[],
+    current: ModelSelection | undefined,
+    preserveEfforts: boolean,
+  ): void {
+    const previousEfforts = preserveEfforts ? new Map(this.efforts) : undefined
+    this.items.clear()
+    this.choices.clear()
+    this.efforts.clear()
     this.currentValue = current === undefined ? undefined : targetLabel(current)
     for (const choice of choices) {
       const value = targetLabel(choice)
       const isCurrent = current?.provider === choice.provider && current.model === choice.model
       this.choices.set(value, choice)
+      const preserved = previousEfforts?.has(value) ? previousEfforts.get(value) : undefined
       this.efforts.set(
         value,
-        isCurrent
-          ? current.reasoningEffort ?? choice.reasoning?.defaultEffort
-          : choice.reasoning?.defaultEffort,
+        previousEfforts?.has(value)
+          ? preserved
+          : isCurrent
+            ? current.reasoningEffort ?? choice.reasoning?.defaultEffort
+            : choice.reasoning?.defaultEffort,
       )
       this.items.set(value, {
         value,
@@ -295,8 +315,26 @@ export class ModelDialog implements Component {
         description: this.describeChoice(choice, isCurrent),
       })
     }
-    this.listMaxVisible = maxVisible
-    this.list = this.buildList(this.currentValue, 56)
+  }
+
+  /** Replace the advertised model list in place while keeping filter text and selection. */
+  updateChoices(
+    choices: readonly ModelChoice[],
+    current: ModelSelection | undefined,
+    refreshing = false,
+  ): void {
+    const selected = this.list.getSelectedItem()?.value
+    this.refreshing = refreshing
+    this.populate(choices, current, true)
+    this.list = this.buildList(selected ?? this.currentValue, this.listWidth ?? 56)
+    this.invalidate()
+  }
+
+  /** Toggle the background catalog-refresh indicator in the dialog title. */
+  setRefreshing(refreshing: boolean): void {
+    if (this.refreshing === refreshing) return
+    this.refreshing = refreshing
+    this.invalidate()
   }
 
   /** Build a SelectList over the currently filtered items, selecting `selectValue` when present. */
@@ -423,11 +461,13 @@ export class ModelDialog implements Component {
     }
     const selected = this.list.getSelectedItem()
     const filterContent = truncateToWidth(this.filter.render(innerWidth).join(''), innerWidth, '')
-    return renderDialog(messages().pickers.model.title, [
+    const pickerStrings = messages().pickers.model
+    const title = this.refreshing ? `${pickerStrings.title} · ${pickerStrings.refreshing}` : pickerStrings.title
+    return renderDialog(title, [
       filterContent,
       ...spacious ? [''] : [],
       ...selected === null
-        ? [this.palette.dim(messages().pickers.model.noMatch)]
+        ? [this.palette.dim(pickerStrings.noMatch)]
         : this.list.render(innerWidth).slice(0, choiceRows),
       ...spacious ? [''] : [],
       ...hints,

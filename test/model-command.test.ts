@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ModelChoice } from '../src/terminal/components/dialogs.ts'
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import { ModelDialog, type ModelChoice } from '../src/terminal/components/dialogs.ts'
+import { createPalette } from '../src/terminal/components/theme.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 import { matchEffort, modelArgumentCompletions } from '../src/terminal/chat/model-command.ts'
 
 const choices: ModelChoice[] = [
@@ -65,4 +68,51 @@ test('/effort matches an advertised level by id and by name', () => {
   assert.equal(matchEffort(efforts, 'high')?.id, 'high')
   assert.equal(matchEffort(efforts, 'EXTRA HIGH')?.id, 'xhigh')
   assert.equal(matchEffort(efforts, 'nope'), undefined)
+})
+
+test('ModelDialog opens immediately with refreshing title and updates choices in place preserving filter and effort', () => {
+  setLocale('en')
+  const palette = createPalette(false)
+  let picked: { provider: string; model: string; effort?: string } | undefined
+  const low = 'low' as ReasoningEffortId
+  const high = 'high' as ReasoningEffortId
+  const initial: ModelChoice[] = [
+    {
+      provider: 'p',
+      model: 'alpha-1',
+      modelName: 'Alpha 1',
+      reasoning: { defaultEffort: low, efforts: [{ id: low, name: 'Low' }, { id: high, name: 'High' }] },
+    },
+    { provider: 'p', model: 'beta-1', modelName: 'Beta 1' },
+  ]
+  const dialog = new ModelDialog(
+    initial,
+    { provider: 'p', model: 'alpha-1' },
+    6,
+    palette,
+    selection => { picked = { provider: selection.choice.provider, model: selection.choice.model, effort: selection.reasoningEffort } },
+    () => {},
+    () => 20,
+    true,
+  )
+  assert.match(dialog.render(80)[0] ?? '', /Select model · Refreshing…/u)
+  // User types a filter and cycles reasoning effort while refresh is still in flight.
+  for (const ch of 'alpha') dialog.handleInput(ch)
+  dialog.handleInput('\x1b[Z') // Shift+Tab cycles low -> high
+  assert.match(dialog.render(80).join('\n'), /High/u)
+
+  // Background refresh arrives with an additional model.
+  dialog.updateChoices([
+    ...initial,
+    { provider: 'p', model: 'alpha-2', modelName: 'Alpha 2' },
+  ], { provider: 'p', model: 'alpha-1' }, false)
+
+  const rendered = dialog.render(80).join('\n')
+  assert.doesNotMatch(rendered, /Refreshing…/u)
+  assert.match(rendered, /alpha-2/u, 'newly discovered matching model appears in place')
+  assert.doesNotMatch(rendered, /beta-1/u, 'typed filter query is preserved')
+  assert.match(rendered, /High/u, 'cycled reasoning effort is preserved')
+
+  dialog.handleInput('\r')
+  assert.deepEqual(picked, { provider: 'p', model: 'alpha-1', effort: 'high' })
 })

@@ -232,27 +232,42 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     ].join(' '))
   }
 
-  const showModelSelector = (choices: readonly ModelChoice[]): void => {
+  const showModelSelector = (
+    choices: readonly ModelChoice[],
+    refreshing = false,
+  ): {
+    readonly session: TuiOverlaySession
+    update(nextChoices: readonly ModelChoice[], nextCurrent: ModelSelection | undefined, nextRefreshing: boolean): void
+    finishRefreshing(): void
+  } | undefined => {
     const selected = current()
     const label = selected === undefined ? 'unset' : targetLabel(selected)
     if (choices.length === 0) {
       deps.appendNotice(`Current model: ${label}\nNo models are advertised by registered providers.`, 'warning')
-      return
+      return undefined
     }
     void modelOverlay?.close()
+    let dialog: ModelDialog | undefined
+    let latestChoices: readonly ModelChoice[] = choices
+    let latestCurrent: ModelSelection | undefined = selected
+    let latestRefreshing = refreshing
     const session = overlayManager.open({
-      create: host => new ModelDialog(
-        choices,
-        current(),
-        resolved.maxModelOptions,
-        palette,
-        (selection: ModelDialogSelection) => {
-          void session.close()
-          selectModel(selection.choice, { effort: selection.reasoningEffort })
-        },
-        () => { void session.close() },
-        () => Math.min(resolved.modelDialogMaxHeight, host.viewport.rows - 2),
-      ),
+      create: host => {
+        dialog = new ModelDialog(
+          latestChoices,
+          latestCurrent,
+          resolved.maxModelOptions,
+          palette,
+          (selection: ModelDialogSelection) => {
+            void session.close()
+            selectModel(selection.choice, { effort: selection.reasoningEffort })
+          },
+          () => { void session.close() },
+          () => Math.min(resolved.modelDialogMaxHeight, host.viewport.rows - 2),
+          latestRefreshing,
+        )
+        return dialog
+      },
       options: {
         width: resolved.modelDialogWidth,
         maxHeight: resolved.modelDialogMaxHeight,
@@ -265,9 +280,22 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       if (modelOverlay === session) modelOverlay = undefined
     })
     deps.requestRender()
+    return {
+      session,
+      update(nextChoices, nextCurrent, nextRefreshing) {
+        latestChoices = nextChoices
+        latestCurrent = nextCurrent
+        latestRefreshing = nextRefreshing
+        dialog?.updateChoices(nextChoices, nextCurrent, nextRefreshing)
+      },
+      finishRefreshing() {
+        latestRefreshing = false
+        dialog?.setRefreshing(false)
+      },
+    }
   }
 
-  const handleModelCommand = async (raw: string): Promise<void> => {
+  const refreshCatalog = async (): Promise<void> => {
     try {
       const failed = await refreshProviderModels(ctx)
       if (failed.length > 0 && !deps.isDisposed()) deps.appendNotice(`Could not refresh: ${failed.join(', ')}. Showing saved models.`, 'warning')
@@ -275,14 +303,45 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       // A gateway that cannot answer must not block the picker: the stored
       // catalog is still worth showing, with the reason kept in the notice.
       if (!deps.isDisposed()) deps.appendNotice(`Could not refresh the model catalog: ${errorChain(error)}. Showing saved models.`, 'warning')
+    } finally {
+      choiceCache = undefined
     }
-    const choices = await readModelChoices(ctx, current())
-    if (deps.isDisposed()) return
+  }
+
+  const handleModelCommand = async (raw: string): Promise<void> => {
     const argument = raw.trim()
+    const localChoices = await readModelChoices(ctx, current())
+    if (deps.isDisposed()) return
     if (argument === '') {
-      showModelSelector(choices)
+      if (localChoices.length > 0) {
+        const opened = showModelSelector(localChoices, true)
+        void refreshCatalog().then(async () => {
+          if (deps.isDisposed()) return
+          const freshChoices = await readModelChoices(ctx, current())
+          if (deps.isDisposed() || opened === undefined || modelOverlay !== opened.session) return
+          opened.update(freshChoices, current(), false)
+          deps.requestRender()
+        }, () => {
+          if (deps.isDisposed() || opened === undefined || modelOverlay !== opened.session) return
+          opened.finishRefreshing()
+          deps.requestRender()
+        })
+        return
+      }
+      await refreshCatalog()
+      const choices = await readModelChoices(ctx, current())
+      if (deps.isDisposed()) return
+      showModelSelector(choices, false)
       return
     }
+    const localMatch = matchModelChoice(localChoices, argument, 'model')
+    if (typeof localMatch !== 'string') {
+      selectModel(localMatch)
+      return
+    }
+    await refreshCatalog()
+    const choices = await readModelChoices(ctx, current())
+    if (deps.isDisposed()) return
     const selected = matchModelChoice(choices, argument, 'model')
     if (typeof selected === 'string') deps.appendNotice(selected, 'warning')
     else selectModel(selected)
