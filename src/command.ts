@@ -122,7 +122,7 @@ export interface PiCommandOptions {
 
 /** Host-row contributions actually registered in this activation. */
 export interface HostProbe {
-  /** Registered system-prompt sections (0–2), or undefined when the service is absent. */
+  /** Registered system-prompt sections (0–4), or undefined when the service is absent. */
   readonly promptSections?: number
   /** Registered bundled skills, or undefined when the skills service is absent. */
   readonly skills?: number
@@ -1001,7 +1001,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
       : `${String(registeredSkills)} registered`
   const sectionStatus = host?.promptSections === undefined
     ? 'not mounted'
-    : `${String(host.promptSections)} registered (persona + rules + memory)`
+    : `${String(host.promptSections)} registered (persona + rules + memory + web-search)`
   return [
     `dsh-pi ${pluginVersion()} doctor`,
     `node            v${node}${nodeSupported(node) ? '' : ' (UNSUPPORTED: need ^22.19 or >=24)'}`,

@@ -44,9 +44,9 @@ export function whenService<T>(ctx: Context, name: string, callback: (service: T
     return
   }
   let fired = false
-  let disposed = false
-  if (typeof ctx.effect === 'function') ctx.effect(() => () => { disposed = true })
-  ctx.inject([name], () => {
+  ctx.inject([name], inner => {
+    let disposed = false
+    if (typeof inner.effect === 'function') inner.effect(() => () => { disposed = true })
     queueMicrotask(() => {
       if (fired || disposed) return
       const ready = getService<T>(ctx, name)
