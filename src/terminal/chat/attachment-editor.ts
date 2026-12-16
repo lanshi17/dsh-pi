@@ -21,6 +21,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { Key, matchesKey, truncateToWidth, visibleWidth, type EditorTheme, type TUI } from '@earendil-works/pi-tui'
 import { sanitizePastedText } from '../components/text.ts'
+import { maskSecretDraft } from '../../secrets.ts'
 import {
   DEFAULT_PASTE_THRESHOLDS,
   PasteAttachmentStore,
@@ -155,14 +156,14 @@ function previewCard(id: number, payload: PastePayload, label: string): string[]
   const meta = label.slice(label.indexOf(' · ') + 3, -1)
   const rows = [`╭${fit(` ${kind} #${id} `, '─')}╮`]
   if (payload.kind === 'text') {
-    const sample = payload.text.slice(0, 1024).replace(/\r\n?/gu, '\n').replaceAll('\t', '    ')
+    const sample = maskSecretDraft(payload.text).slice(0, 1024).replace(/\r\n?/gu, '\n').replaceAll('\t', '    ')
     const lines = sanitizePastedText(sample).split('\n', 4)
     for (let i = 0; i < 4; i++) {
       const line = truncateToWidth(lines[i] ?? '', CARD_INNER, '…')
       rows.push(`│${line}${' '.repeat(CARD_INNER - visibleWidth(line))}│`)
     }
   } else {
-    const name = payload.kind === 'image' ? payload.mediaType : sanitizePastedText(payload.name)
+    const name = payload.kind === 'image' ? payload.mediaType : maskSecretDraft(sanitizePastedText(payload.name))
     const blank = `│${' '.repeat(CARD_INNER)}│`
     rows.push(blank, `│${fit(name, ' ')}│`, blank, blank)
   }
@@ -529,7 +530,18 @@ export class AttachmentEditor extends HintEditor {
   }
 
   override render(width: number): string[] {
-    const rendered = super.render(width)
+    // Mask logical lines before pi-tui wraps or decorates the cursor. Keep the editable draft intact.
+    const state = this.stock().state
+    const original = state.lines
+    const draft = this.getText()
+    const masked = maskSecretDraft(draft)
+    let rendered: string[]
+    try {
+      if (masked !== draft) state.lines = masked.split('\n')
+      rendered = super.render(width)
+    } finally {
+      state.lines = original
+    }
     const ids = this.pasteStore.ids
     if (!ids.length) return rendered
     const lines = rendered.map(line => this.displayRewrite(line, true))

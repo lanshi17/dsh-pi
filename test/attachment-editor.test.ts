@@ -50,6 +50,26 @@ function paste(editor: AttachmentEditor, text: string): void {
   editor.handleInput(`${PASTE_MARK}${text}${PASTE_END}`)
 }
 
+test('draft masking happens before wrapping, cursor highlighting and attachment preview', () => {
+  const { editor } = createEditor()
+  editor.focused = true
+  const secret = 'sk-proj-' + 'testvalue'.repeat(5)
+  paste(editor, `check ${secret}`)
+  editor.handleInput('\x1b[D')
+  const position = editor.getCursor()
+  const rendered = editor.render(18).join('')
+  assert.match(rendered, /•{6}/u)
+  assert.doesNotMatch(rendered, /testval|sk-proj/u)
+  assert.equal(editor.getText(), `check ${secret}`)
+  assert.deepEqual(editor.getCursor(), position)
+  editor.setText('password="still typing')
+  assert.doesNotMatch(editor.render(64).join(''), /still typing/u)
+  editor.setText('')
+  paste(editor, `token=unusual-password\n${TWENTY_LINES}`)
+  assert.doesNotMatch(editor.render(110).join(''), /unusual-password/u)
+  assert.deepEqual(editor.pasteStore.ids, [1])
+})
+
 function walkTo(editor: AttachmentEditor, col: number): void {
   editor.handleInput('\x01')
   let guard = 0

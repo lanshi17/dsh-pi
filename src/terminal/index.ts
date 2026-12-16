@@ -48,6 +48,8 @@ import {
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import { AttachmentEditor } from './chat/attachment-editor.ts'
+import { protectChatText } from '../sqlite-credentials.js'
+import { redactSecrets } from '../memory.js'
 import {
   EXIT_CONFIRM_SETTLE_MS,
   ExitConfirm,
@@ -837,7 +839,7 @@ export function createTuiChat(
   let lastFindQuery = ''
   /** Inspection commands that should not drop the turn in view. */
   const VIEW_PRESERVING_COMMANDS = new Set([
-    'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'status', 'theme', 'title', 'tool', 'view',
+    'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
   const fixedTranscriptRows = (width: number): number =>
     header.render(width).length
@@ -1366,7 +1368,7 @@ export function createTuiChat(
         // references and drops the payload block: collapse visually, never
         // expand — the payload itself stays durably in the session log for
         // the agent.
-        const text = displayText(transcriptUserText(event.data.content).trim())
+        const text = displayText(redactSecrets(transcriptUserText(event.data.content).trim()))
         sealActivity()
         if (text) {
           chat.addChild(new Spacer(1))
@@ -5256,6 +5258,13 @@ export function createTuiChat(
       handler: () => showSandbox(),
     })
     register({
+      name: 'secrets',
+      description: currentLocale() === 'zh' ? '管理对话中自动加密的密钥及其他凭据' : 'Manage encrypted chat secrets and credentials',
+      handler: ({ rawInput }) => rawInput.trim()
+        ? { kind: 'error', text: currentLocale() === 'zh' ? '请单独运行 /secrets，在面板中输入密钥。' : 'Run /secrets alone and enter credentials in the masked field.' }
+        : dataCenter('keys'),
+    })
+    register({
       name: 'login',
       description: 'Manage stored credentials in the data center',
       handler: () => dataCenter('keys'),
@@ -5765,7 +5774,7 @@ export function createTuiChat(
     if (!text && automation.pending) queueMicrotask(() => automation.wake())
   }
   editor.onSubmit = (value: string) => {
-    const text = value.trim()
+    let text = value.trim()
     if (text === '') return
     // A submitted prompt is a jump to the live transcript. The inspection
     // commands below keep operating on the turn in view; every other command
@@ -5776,10 +5785,11 @@ export function createTuiChat(
     const keepsView = commandName !== undefined && VIEW_PRESERVING_COMMANDS.has(commandName)
     if (!keepsView) resetTurnView()
     scrollTranscriptTo('bottom')
+    const draft = value
     const restoreSubmittedInput = (): void => {
       if (editor.getText() !== '') return
       editor.restoreSubmissionAttachments()
-      editor.setText(value)
+      editor.setText(draft)
     }
     if (committing || restarting) {
       restoreSubmittedInput()
@@ -5794,6 +5804,23 @@ export function createTuiChat(
     if ((text.startsWith('/') || text.startsWith('!')) && editor.pasteStore.ids.length) {
       restoreSubmittedInput()
       appendNotice(messages().notices.attachmentCommand, 'warning')
+      return
+    }
+    if (/^\/secrets\s/iu.test(text)) {
+      appendNotice(currentLocale() === 'zh' ? '请单独运行 /secrets，在面板中输入密钥。' : 'Run /secrets alone and enter credentials in the masked field.', 'warning')
+      return
+    }
+    if (!interview.active && text.startsWith('!') && redactSecrets(text) !== text) {
+      restoreSubmittedInput()
+      appendNotice(currentLocale() === 'zh' ? '检测到密钥，未执行命令。请移除明文密钥。' : 'Secret detected. Remove the plaintext credential before running this command.', 'warning')
+      return
+    }
+    try {
+      value = protectChatText(value)
+      text = value.trim()
+    } catch {
+      restoreSubmittedInput()
+      appendNotice(currentLocale() === 'zh' ? '密钥加密失败，消息未发送。请检查 /secrets 和 credentials.key。' : 'Could not encrypt chat secrets. Message not sent. Check /secrets and credentials.key.', 'error')
       return
     }
     if (interview.active && !text.startsWith('/')) {
@@ -5876,6 +5903,14 @@ export function createTuiChat(
     const displayPrompt = editor.displayRewrite(value).trim()
     const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore)
     const hasAttachments = expansion.parts.length > 0
+    let attachmentContext: string
+    try {
+      attachmentContext = protectChatText(pasteAttachmentContext(expansion.parts))
+    } catch {
+      restoreSubmittedInput()
+      appendNotice(currentLocale() === 'zh' ? '密钥加密失败，消息未发送。请检查 /secrets 和 credentials.key。' : 'Could not encrypt chat secrets. Message not sent. Check /secrets and credentials.key.', 'error')
+      return
+    }
     const beginHandoff = (): void => {
       editor.disableSubmit = true
       editor.parkDraft()
@@ -5909,7 +5944,7 @@ export function createTuiChat(
           return { error: messages().notices.pasteImageSave(errorChain(error)) }
         }
       }
-      return { content, context: pasteAttachmentContext(expansion.parts) }
+      return { content, context: attachmentContext }
     }
 
     /**

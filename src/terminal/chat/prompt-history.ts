@@ -50,7 +50,7 @@ export class PromptHistory {
 
   load(limit = MAX_PROMPT_HISTORY): string[] {
     return this.db.prepare('SELECT prompt FROM prompt_history WHERE workspace=? ORDER BY seq DESC LIMIT ?')
-      .all(this.workspace, limit).map(row => String(row.prompt))
+      .all(this.workspace, limit).map(row => redactSecrets(String(row.prompt)))
   }
 
   append(text: string): void {

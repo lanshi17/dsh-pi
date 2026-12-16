@@ -25,6 +25,8 @@ import {
 } from '@deepseek-ai/dsh-agent'
 import type { LlmModelInfo, LlmModelReasoningInfo, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import { mergeDeclaredModels, readDeclaredProviderModels } from '../../model-catalog.ts'
+import { maskSecretDraft } from '../../secrets.ts'
+import { protectChatText } from '../../sqlite-credentials.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
 import type { AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions'
@@ -1237,7 +1239,7 @@ export class QuestionDialog implements Component, Focusable {
         this.error = messages().pickers.question.selectOne
         return
       }
-      this.done({ selected, ...(custom === '' ? {} : { custom }) })
+      this.complete(selected, custom)
     } else if (matchesKey(data, Key.tab) || data.toLowerCase() === 'c') {
       this.mode = 'custom'
       this.selectedBlockPage = { offset: 0, size: 1, maxOffset: 0 }
@@ -1253,10 +1255,30 @@ export class QuestionDialog implements Component, Focusable {
       this.error = messages().pickers.question.enterAnswer
       return
     }
-    this.done({
-      selected: this.question.multiSelect ? this.selectedOptionLabels() : [],
-      custom,
-    })
+    this.complete(this.question.multiSelect ? this.selectedOptionLabels() : [], custom)
+  }
+
+  private complete(selected: string[], value: string): void {
+    let custom: string
+    try {
+      custom = protectChatText(value)
+    } catch (error) {
+      this.error = (error as Error).message
+      return
+    }
+    this.done({ selected, ...(custom ? { custom } : {}) })
+  }
+
+  private renderAnswer(width: number): string[] {
+    const draft = this.input.getValue()
+    const masked = maskSecretDraft(draft)
+    if (draft === masked) return this.input.render(width)
+    this.input.setValue(masked)
+    try {
+      return this.input.render(width)
+    } finally {
+      this.input.setValue(draft)
+    }
   }
 
   private selectedOptionLabels(): string[] {
@@ -1337,7 +1359,7 @@ export class QuestionDialog implements Component, Focusable {
     const customHint = this.palette.dim(customControls.join(' • '))
     const footerLines: string[] = []
     if (this.mode === 'custom') {
-      for (const line of this.input.render(innerWidth)) footerLines.push(line)
+      for (const line of this.renderAnswer(innerWidth)) footerLines.push(line)
       for (const line of wrapTextWithAnsi(customHint, innerWidth)) footerLines.push(line)
     } else {
       const controls = [
@@ -1404,7 +1426,7 @@ export class QuestionDialog implements Component, Focusable {
       visibleRows = [...compactHeader, ...optionLines, ...compactFooter]
     } else if (rows.length > maxHeight && this.mode === 'custom' && maxHeight >= 2) {
       const compactFooterSource = [
-        ...this.input.render(innerWidth),
+        ...this.renderAnswer(innerWidth),
         this.compactCustomControls(innerWidth),
         ...this.error === ''
           ? []

@@ -7,8 +7,10 @@ import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { credentialKey, credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from '../src/database.js'
+import { QuestionDialog } from '../src/terminal/components/dialogs.ts'
+import { createPalette } from '../src/terminal/components/theme.ts'
 import SqliteCredentialProvider, {
-  importCredentials, listStoredCredentials, removeStoredCredential, setStoredKey, verifyCredentialKey,
+  importCredentials, listStoredCredentials, protectChatText, removeStoredCredential, setStoredKey, verifyCredentialKey,
 } from '../src/sqlite-credentials.js'
 
 function home(t: TestContext): string {
@@ -28,6 +30,42 @@ async function mount(t: TestContext, ctx = new Context()) {
   t.after(() => ctx.fiber.dispose())
   return ctx.credentials
 }
+
+test('chat credentials use encrypted references, including multilingual labels, JSON and PEM', async t => {
+  const dir = home(t)
+  const ordinary = 'use sk-learn or API_KEY=$MY_KEY and token=${MY_TOKEN}'
+  assert.equal(protectChatText(ordinary), ordinary)
+  assert.equal(existsSync(join(dir, 'credentials.key')), false)
+  const provider = await mount(t)
+  const values = ['sk-proj-' + 'a'.repeat(32), 'synth-unknown-value', 'phrase with space', 'github_pat_' + 'w'.repeat(24), '-----BEGIN PRIVATE KEY-----\nunit-test-material\n-----END PRIVATE KEY-----']
+  const input = `OPENAI_API_KEY=${values[0]}\n密钥：${values[1]}，继续\n{"password":"${values[2]}"}\n${values[3]}\n${values[4]}\nAuthorization: Bearer ${values[0]}`
+  const safe = protectChatText(input)
+  assert.equal(protectChatText(safe), safe)
+  assert.equal(protectChatText(input), safe)
+  const names = [...safe.matchAll(/\[secret (DSH_CHAT_[A-F0-9]{16})\]/gu)].map(m => m[1]!)
+  assert.equal(names.length, 6)
+  assert.equal(names[0], names.at(-1))
+  assert.equal(listStoredCredentials().length, 5)
+  for (const [index, value] of values.entries()) {
+    assert.ok(!safe.includes(value))
+    assert.equal((await provider.resolve(credentialRef(names[index]!)))?.value, value)
+    for (const file of readdirSync(dir).filter(file => file.startsWith('dsh-pi.sqlite'))) assert.ok(!readFileSync(join(dir, file)).includes(value))
+  }
+  removeStoredCredential(names[0]!)
+  assert.equal(await provider.resolve(credentialRef(names[0]!)), undefined)
+  writeFileSync(join(dir, 'credentials.key'), randomBytes(32))
+  assert.throws(() => protectChatText(input), /Message not sent/)
+})
+
+test('custom answers are masked while editing and only return encrypted references', t => {
+  home(t)
+  let answer: string | undefined
+  const dialog = new QuestionDialog({ id: 'q', question: 'Enter text' }, 1, 1, 1, 4, () => 20, createPalette(false), result => { answer = result.custom }, () => {})
+  dialog.handleInput('\x1b[200~password="private example"\x1b[201~')
+  assert.doesNotMatch(dialog.render(64).join(''), /private example/u)
+  dialog.handleInput('\r')
+  assert.match(answer ?? '', /^password="\[secret DSH_CHAT_[A-F0-9]{16}\]"$/u)
+})
 
 const ref = credentialRef('DSH_PI_PRIVATE_TEST_TOKEN')
 const key = credentialKey('llm-pi-ai', 'private-test-model')

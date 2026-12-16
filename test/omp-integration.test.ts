@@ -910,12 +910,15 @@ test('native DSH headless handles stdin, literal arguments and JSON events witho
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port, 'headless')
-  const printed = await headlessCli(home, [], 'prompt from a pipe\n')
+  const synthetic = `sk-proj-${'pipe'.repeat(8)}`
+  const printed = await headlessCli(home, [], `prompt from a pipe ${synthetic}\n`)
   assert.equal(printed.code, 0, printed.stderr)
   assert.equal(printed.stdout.trim(), 'FAKE REPLY 42')
   assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
     && JSON.stringify(message.content)?.includes('prompt from a pipe'))))
 
+  assert.ok(!JSON.stringify(seen).includes(synthetic))
+  assert.match(JSON.stringify(seen), /\[secret DSH_CHAT_[A-F0-9]{16}\]/u)
   const json = await headlessCli(home, ['--mode=json', '--', '--model literal'])
   assert.equal(json.code, 0, json.stderr)
   const events = json.stdout.trim().split('\n').map(line => JSON.parse(line) as { type: string, sessionId?: string, text?: string })

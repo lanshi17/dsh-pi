@@ -17,6 +17,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import type { ResolvedConfig } from './config.js'
 import { checkedDataPath, storePath, workspaceDataPath, writeAtomic } from './data-paths.js'
 import { expandHome, sanitizeRuleText } from './rules.js'
+import { replaceSecrets } from './secrets.js'
 
 /** Which memory file an entry belongs to. */
 export type MemoryScope = 'project' | 'user'
@@ -683,26 +684,7 @@ export function importMemoryFromFile(
  * @returns text with recognized secrets replaced by a stable marker.
  */
 export function redactSecrets(text: string): string {
-  return text
-    .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/gu, '[redacted private key]')
-    .replace(/\b(?:sk|rk)-[A-Za-z0-9_-]{16,}\b/gu, '[redacted key]')
-    .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/gu, '[redacted key]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/gu, '[redacted token]')
-    .replace(/\bglpat-[A-Za-z0-9_-]{20,}\b/gu, '[redacted token]')
-    .replace(/\bnpm_[A-Za-z0-9]{36}\b/gu, '[redacted token]')
-    .replace(/\bhf_[A-Za-z0-9]{30,}\b/gu, '[redacted token]')
-    .replace(/\bpypi-[A-Za-z0-9_-]{50,}\b/gu, '[redacted token]')
-    .replace(/\bAIza[0-9A-Za-z_-]{35}\b/gu, '[redacted key]')
-    .replace(/\bya29\.[0-9A-Za-z_-]{20,}\b/gu, '[redacted token]')
-    .replace(/\bSG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/gu, '[redacted token]')
-    .replace(/\bxox[abposr]-[A-Za-z0-9-]{10,}\b/gu, '[redacted token]')
-    .replace(/\bxapp-[0-9]-[A-Za-z0-9-]{10,}\b/gu, '[redacted token]')
-    .replace(/\bwhsec_[A-Za-z0-9]{20,}\b/gu, '[redacted token]')
-    .replace(/\bSK[0-9a-fA-F]{32}\b/gu, '[redacted token]')
-    .replace(/\bdop_v1_[a-f0-9]{64}\b/gu, '[redacted token]')
-    .replace(/\bAKIA[0-9A-Z]{16}\b/gu, '[redacted key]')
-    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/gu, '[redacted token]')
-    .replace(/\b(Bearer\s+)[A-Za-z0-9\-._~+/]{16,}=*/gu, '$1[redacted]')
+  return replaceSecrets(text, (_, kind) => kind === 'credential' ? '[redacted]' : `[redacted ${kind}]`)
 }
 
 /**

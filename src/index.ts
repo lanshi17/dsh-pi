@@ -49,6 +49,7 @@ import { contributionState } from './registry-state.js'
 import { getService, whenService } from './services.js'
 import { registerBundledSkills } from './skills.js'
 import { registerRuleTool } from './tool.js'
+import { protectChatText } from './sqlite-credentials.js'
 
 export { Config } from './config.js'
 
@@ -99,8 +100,28 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     },
   })
 
-  // The listener is bound to this activation: Cordis disposes it with the
-  // fiber, so no separate effect is needed.
+  // rc.2 persists inbox splices before agent/pre-step. Decorate the public
+  // ingress on each root so non-terminal clients get the same protection.
+  ctx.on('agent/created', ({ agent }): undefined => {
+    if (agent.session.header.origin === 'subagent' || !agent.inbox) return
+    const { inbox } = agent
+    const insert = inbox.splice
+    inbox.splice = function (target, start, count, incoming) {
+      let safe = incoming
+      for (const [index, message] of incoming.entries()) {
+        if (message.source.kind !== 'user') continue
+        let content = message.content
+        for (const [position, block] of message.content.entries()) {
+          if (block.type !== 'text') continue
+          const text = protectChatText(block.text)
+          if (text === block.text) continue
+          content = content.with(position, { ...block, text })
+        }
+        if (content !== message.content) safe = safe.with(index, { ...message, content })
+      }
+      return insert.call(this, target, start, count, safe)
+    }
+  })
   registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)
   // The advisor listens even while disabled, so `/pi advisor on` works without

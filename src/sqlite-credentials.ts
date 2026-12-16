@@ -11,6 +11,7 @@ import {
   type CredentialRecordInfo, type CredentialRef, type ResolvedCredential,
 } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from './database.js'
+import { replaceSecrets } from './secrets.js'
 
 type Value = string | CredentialRecord
 type Entry = { value: Value; hash: string }
@@ -244,6 +245,36 @@ function withStore<T>(operation: (store: Store) => T): T {
     return operation(store)
   } finally {
     store.db.close()
+  }
+}
+
+/** Replace chat secrets before durable inbox admission. Never bind pasted values to a provider's configured reference. */
+export function protectChatText(text: string): string {
+  let store: Store | undefined
+  const refs = new Map<string, string>()
+  const additions = new Map<string, string>()
+  try {
+    const safe = replaceSecrets(text, value => {
+      if (!store) {
+        store = new Store()
+        for (const [name, entry] of store.read()) {
+          if (/^DSH_CHAT_[A-F0-9]{16}$/u.test(name) && typeof entry.value === 'string') refs.set(entry.value, name)
+        }
+      }
+      let ref = refs.get(value)
+      if (!ref) {
+        ref = `DSH_CHAT_${randomBytes(8).toString('hex').toUpperCase()}`
+        refs.set(value, ref)
+        additions.set(ref, value)
+      }
+      return `[secret ${ref}]`
+    })
+    if (additions.size) store!.write(additions, 'manage')
+    return safe
+  } catch {
+    throw new Error('Could not encrypt chat secrets. Message not sent. Check /secrets and credentials.key.')
+  } finally {
+    store?.db.close()
   }
 }
 

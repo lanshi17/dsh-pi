@@ -762,6 +762,245 @@ test('the real app runs language, help and collab commands', { skip: !canBoot() 
   }
 })
 
+test('native Auto Resume reconciles a crash after a write before allowing further work', { skip: !canBoot(), timeout: 30000 }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-restart-'))
+  const file = join(home, 'ws', 'receipt.txt')
+  const operation = { name: 'write', args: { file_path: file, content: 'first receipt' } }
+  const requests: string[] = []
+  const resumed = Promise.withResolvers<void>()
+  const provider = await startFakeProvider({ script: async body => {
+    requests.push(body)
+    if (requests.length === 1) return [{ ...operation, id: 'first' }]
+    if (requests.length === 2) return [{ ...operation, id: 'repeat' }]
+    resumed.resolve()
+    return 'Recovery inspected'
+  } })
+  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  const cut = join(home, 'cut.mjs')
+  writeFileSync(cut, `export function apply(ctx) {
+    ctx.on('tools/execute', async (exec, next) => {
+      const result = await next()
+      if (exec.callId === 'first' && !result.isError) process.exit(71)
+      return result
+    })
+  }`)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), `- id: session-title-llm
+  disabled: true
+- insert:
+    - id: workspace
+      name: '@deepseek-ai/dsh-workspace'
+    - id: connection
+      name: '@deepseek-ai/dsh-client-connection'
+    - id: file-upload
+      name: '@deepseek-ai/dsh-client-file-upload'
+    - id: session-controller
+      name: '@deepseek-ai/dsh-api-session-controller'
+    - id: session-auto-resume
+      name: '@deepseek-ai/dsh-session-auto-resume'
+      config:
+        unsettledPolicy: resume
+    - id: crash-after-write
+      name: ${JSON.stringify(pathToFileURL(cut).href)}
+`)
+  const first = startApp(home)
+  t.after(() => {
+    if (first.child.exitCode === null) first.child.kill('SIGKILL')
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await first.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
+  const stopped = first.waitExit(6500)
+  first.write('Write the receipt once\r')
+  assert.equal(await stopped, 71, stripAnsi(first.output()).slice(-700))
+  assert.equal(readFileSync(file, 'utf8'), 'first receipt')
+  writeFileSync(file, 'external update')
+  const second = startApp(home)
+  try {
+    t.signal.addEventListener('abort', () => resumed.reject(new Error(stripAnsi(second.output()).slice(-1500))), { once: true })
+    await resumed.promise
+    assert.match(requests[1]!, /The Harness was restarted/)
+    assert.match(requests[1]!, /DSH session recovery/)
+    assert.match(requests[2]!, /Unknown prior outcome for write/)
+    assert.equal(readFileSync(file, 'utf8'), 'external update')
+    const exit = second.waitExit()
+    second.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally { if (second.child.exitCode === null) second.child.kill('SIGKILL') }
+})
+
+test('native orchestration PTY: parallel children, verified dependency and Timeline versus direct reads', { skip: !canBoot(), timeout: 45000 }, async t => {
+  const files = ['alpha', 'beta', 'sum']
+  const values = ['red-31', 'blue-72', 'total-103']
+  const goal = 'Research alpha and beta in parallel then check sum'
+  for (const mode of ['direct', 'delegated', 'negative-controls', 'context-plan']) {
+    const useTimeline = mode !== 'context-plan'
+    const delegated = mode !== 'direct'
+    const controls = mode === 'negative-controls'
+    const home = mkdtempSync(join(tmpdir(), 'dsh-pi-orchestration-'))
+    const target = (id: string) => join(home, 'ws', `${id}.txt`)
+    const gate = Promise.withResolvers<void>()
+    const seen = new Set<string>()
+    const completed = new Set<string>()
+    const assessed = new Set<string>()
+    const proof = new Set<string>()
+    const issued = new Set<string>()
+    const trace: string[] = []
+    let tokens = 0, started = 0, dispatched = 0, firstWave = 0, lastWave = 0
+    const read = (id: string) => ({ id: `read_${id}`, name: 'read', args: { file_path: target(id) } })
+    const provider = await startFakeProvider({ script: async body => {
+      started ||= performance.now()
+      tokens += estimateContent([{ type: 'text', text: body }])
+      const request = JSON.parse(body) as { messages: { role: string, content: unknown, tool_call_id?: string }[] }
+      const messages = request.messages
+      const users = messages.filter(m => m.role === 'user').map(m => JSON.stringify(m.content)).join('\n')
+      const results = messages.filter(m => m.role === 'tool')
+      const result = (id: string) => results.find(m => m.tool_call_id === id)
+      const worker = files.find(id => users.includes(`Inspect fixture ${id}`) && users.includes('bounded worker'))
+      const failure = results.find(m => JSON.stringify(m.content).includes('Error:') && !['early', 'unknown', 'denied'].includes(m.tool_call_id ?? ''))
+      trace.push(`${worker ?? 'lead'}:${results.map(m => m.tool_call_id).join(',')}`)
+      if (failure || trace.length > 40) {
+        trace.push(JSON.stringify(failure?.content ?? 'too many requests').slice(0, 500))
+        return 'ORCH ERROR'
+      }
+      if (worker) {
+        if (worker === 'sum' && assessed.size !== 2) return 'ORCH ERROR'
+        if (controls && worker === 'alpha' && !result('denied')) return [{ id: 'denied', name: 'write', args: { file_path: target('alpha'), content: 'unauthorized' } }]
+        if (controls && worker === 'alpha' && !JSON.stringify(result('denied')?.content).includes('tool scope')) return 'ORCH ERROR'
+        seen.add(worker)
+        if (seen.size === 2 && !firstWave) { firstWave = performance.now(); gate.resolve() }
+        await gate.promise
+        if (!result(`read_${worker}`)) return [read(worker)]
+        completed.add(worker)
+        if (completed.size === 2) lastWave = performance.now()
+        return `worker evidence ${worker}: ${JSON.stringify(result(`read_${worker}`)?.content)}`
+      }
+      if (!delegated) {
+        if (!results.length) return files.slice(0, 2).map(read)
+        if (!result('read_sum')) return [read('sum')]
+      } else {
+        if (useTimeline && !result('tree')) return [{ id: 'tree', name: 'timeline_tree', args: { action: 'start', title: 'Fixture comparison' } }]
+        if (useTimeline && !result('leaves')) return [{ id: 'leaves', name: 'timeline_tasks', args: { tasks: [
+          { id: 'group', title: 'Compare fixtures' }, ...files.map(id => ({ id, title: `Check ${id}`, parent: 'group' })),
+        ] } }]
+        if (!result('plan')) return [{ id: 'plan', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: files.map(id => ({
+          id, objective: `Inspect fixture ${id}`, scope: target(id), artifacts: [target(id)], agent: 'subagent', requiredCapabilities: ['read'], allowedTools: ['read'], context: [], files: [], priority: 'P1',
+          restrictions: 'read only', acceptance: ['value matches'], deliverables: ['report exact value'], dependencies: id === 'sum' ? ['alpha', 'beta'] : [],
+        })) } } } }]
+        if (controls && !result('unknown')) return [{ id: 'unknown', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'tool', tool: 'unavailable_tool', arguments: {} } } }]
+        if (controls && !JSON.stringify(result('unknown')?.content).includes('Unknown tool')) return 'ORCH ERROR'
+        if (controls && !result('early')) return [{ id: 'early', name: 'timeline_tasks', args: { tasks: [{ id: 'alpha', status: 'done', note: 'premature completion' }] } }]
+        if (controls && !JSON.stringify(result('early')?.content).includes('Verify alpha')) return 'ORCH ERROR'
+        if (!result('wave')) { dispatched = performance.now(); return [{ id: 'wave', name: 'pi_dispatch', args: { yield: true } }] }
+        for (const id of files) {
+          if (result(`assess_${id}`)) assessed.add(id)
+          if (!users.includes(`worker evidence ${id}:`) || assessed.has(id)) continue
+          if (!result(`read_${id}`)) return [read(id)]
+          if (!JSON.stringify(result(`read_${id}`)?.content).includes(values[files.indexOf(id)]!)) return 'ORCH ERROR'
+          proof.add(id)
+          return [{ id: `assess_${id}`, name: 'pi_assess', args: { id, complete: true, correct: true, evidenceQuality: 'strong', acceptance: ['value matches'], evidence: [`read_${id}`], conflicts: [], missing: [], blockers: [], status: 'verified', conclusion: `Confirmed ${id}` } }]
+        }
+        if (assessed.size === 2 && !result('dependent')) return [{ id: 'dependent', name: 'pi_dispatch', args: { yield: true } }]
+        if (assessed.size < 3) return 'Waiting for native delivery'
+        if (useTimeline && !result('done')) return [{ id: 'done', name: 'timeline_tasks', args: { tasks: files.map(id => ({ id, status: 'done', note: 'Independently verified' })) } }]
+        if (useTimeline && !result('remaining')) return [{ id: 'remaining', name: 'timeline_pull', args: {} }]
+      }
+      const confirmed = files.flatMap((id, index) => JSON.stringify(result(`read_${id}`)?.content ?? '').includes(values[index]!) ? [values[index]!] : [])
+      for (const value of confirmed) issued.add(value)
+      return `ORCH FINAL ${confirmed.join(' ')}`
+    } })
+    createProfile(home, provider.port, 'dsh-pi-test', 131072)
+    const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+    appendFileSync(patch, '- id: session-title-llm\n  disabled: true\n')
+    if (useTimeline) appendFileSync(patch, '- insert:\n    - id: timeline-experimental\n      name: "@deepseek-ai/dsh-timeline"\n      config:\n        reportsEnabled: false\n')
+    files.forEach((id, i) => writeFileSync(target(id), values[i]!))
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+      app.write(`${goal}\r`)
+      const output = stripAnsi(await app.waitFor(text => /ORCH (?:FINAL|ERROR)/.test(stripAnsi(text)), 10000))
+      const elapsed = performance.now() - started
+      assert.match(output, /ORCH FINAL red-31 blue-72 total-103/, JSON.stringify(trace))
+      assert.equal(issued.size, 3)
+      assert.equal(seen.size, delegated ? 3 : 0)
+      assert.equal(readFileSync(target('alpha'), 'utf8'), values[0])
+      if (delegated) {
+        assert.equal(assessed.size, 3)
+        assert.equal(proof.size, 3)
+        assert.match(output, /Subagent alpha/)
+        assert.match(output, /Verified/)
+        assert.doesNotMatch(output, /Waiting for native delivery/)
+        const db = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
+        try {
+          const events = db.prepare('SELECT event FROM session_events WHERE session_id LIKE ? ORDER BY seq').all('main-session-%').map(row => JSON.parse(String(row.event)))
+          const trees = events.filter(e => e.type === 'plugin:timeline/tree')
+          const tasks = trees.at(-1)?.data.tree.tasks
+          if (useTimeline) {
+            assert.deepEqual(tasks.filter((task: { parent: string }) => task.parent === 'group').map((task: { status: string }) => task.status), ['done', 'done', 'done'])
+            assert.ok(trees.some(e => e.data.tree.tasks.some((task: { note: string }) => task.note.includes('verified: Confirmed alpha'))))
+          } else assert.equal(trees.length, 0)
+          assert.equal(events.filter(e => e.type === 'user/message' && e.data.source.kind === 'subagent-settled').length, 3)
+        } finally { db.close() }
+      }
+      t.diagnostic(JSON.stringify({ mode, modelRequests: trace.length, estimatedRequestTokens: tokens, elapsedMs: Math.round(elapsed), dispatchToBothMs: Math.round(firstWave - dispatched), parallelWaveMs: Math.round(lastWave - dispatched), complete: issued.size, children: completed.size, verified: assessed.size }))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      gate.resolve()
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+      provider.server.closeAllConnections()
+      provider.server.close()
+      rmSync(home, { recursive: true, force: true })
+      if (issued.size !== 3) t.diagnostic(trace.join(' | '))
+    }
+  }
+})
+test('chat secrets are masked before render, history, persisted inbox and provider requests', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-chat-secrets-'))
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const apiKey = `sk-proj-${'synthetic'.repeat(4)}`
+  const other = 'private-fixture-65729'
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  app.write(`\x1b[200~please check ${apiKey}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('••••••'))
+  app.write(`\x1b[200~password=${other}\n${'sample line\n'.repeat(25)}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('paste #1'))
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
+  const request = capture.bodies.find(body => body.includes('please check'))!
+  assert.equal(new Set(request.match(/DSH_CHAT_[A-F0-9]{16}/gu)).size, 2)
+  const beforeHistory = app.output().length
+  app.write('\x1b[A')
+  await app.waitFor(text => stripAnsi(text.slice(beforeHistory)).includes('DSH_CHAT_'))
+  app.write('\x1b[B')
+  const beforePanel = app.output().length
+  app.write('/secrets\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforePanel)).includes('Add API key'), 5000)
+  assert.match(stripAnsi(app.output().slice(beforePanel)), /DSH_CHAT_[A-F0-9]{16}/u)
+  const path = join(home, 'dsh-pi.sqlite')
+  const db = new DatabaseSync(path, { readOnly: true })
+  try {
+    assert.equal(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 2)
+    assert.match(JSON.stringify(db.prepare('SELECT prompt FROM prompt_history').all()), /DSH_CHAT_/u)
+    assert.match(JSON.stringify(db.prepare('SELECT event FROM session_events').all()), /DSH_CHAT_/u)
+    for (const value of [apiKey, other]) {
+      assert.ok(!stripAnsi(app.output()).includes(value))
+      assert.ok(!capture.bodies.join('').includes(value))
+      for (const file of [path, `${path}-wal`]) if (existsSync(file)) assert.ok(!readFileSync(file).includes(value))
+    }
+  } finally { db.close() }
+})
+
 test('the real app shows tool progress before publishing only the completed report', { skip: !canBoot() }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   const probe = join(home, 'ws', 'probe.txt')
