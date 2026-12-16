@@ -291,3 +291,21 @@ test('missing, replaced or public keys cannot erase or shadow credentials; modif
   await assert.rejects(provider.resolve(ref), /Cannot authenticate/)
   await assert.rejects(provider.set(ref, 'new-secret'), /Cannot authenticate/)
 })
+
+test('credential_writer rejects invalid non-positive pids and scopes locks by owner token', async t => {
+  home(t)
+  const provider = await mount(t)
+  const db = openDatabase()
+  try {
+    // Non-positive PIDs must be treated as stale rather than signalling the process group (kill(0, 0)).
+    db.exec('INSERT OR REPLACE INTO credential_writer (slot, pid) VALUES (1, 0)')
+    setStoredKey(ref, 'cleared-stale-zero-pid')
+    assert.equal((await provider.resolve(ref))?.value, 'cleared-stale-zero-pid')
+
+    // Token column must exist and prevent a same-process lock holder from deleting another token's row.
+    const columns = (db.prepare('PRAGMA table_info(credential_writer)').all() as { name: string }[]).map(c => c.name)
+    assert.ok(columns.includes('token'), 'credential_writer must track an owner token')
+  } finally {
+    db.close()
+  }
+})

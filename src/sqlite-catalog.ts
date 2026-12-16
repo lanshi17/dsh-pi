@@ -117,81 +117,103 @@ export function stageCatalogRestore(db: DatabaseSync): void {
     INSERT OR REPLACE INTO catalog_projection VALUES ('dsh-pi', 'restore')`)
 }
 
-/** Offline maintenance runs under the launcher's exclusive installation lock. */
-export function editCatalog(change: (providers: Record<string, Config>, selection: Config) => void): void {
-  const entries = prepareCatalog()
-  const section = (id: string): Config => {
-    const found = entries.find(row => row.id === id)
-    if (found) return found.config
-    const config = {}
-    entries.push({ id, config })
-    return config
+function writeProjection(db: DatabaseSync, profile: string, path: string, result: Patch[]): void {
+  const { doc } = documentAt(path)
+  const rows = doc.toJS() as Patch[]
+  for (let index = rows.length - 1; index >= 0; index--) {
+    const row = rows[index]
+    if (row && sections.includes(row.id) && row.config && !result.some(entry => entry.id === row.id)) doc.delete(index)
   }
-  const pi = section(PI_AI_NAMESPACE)
-  const providers = (pi.providers ??= Object.create(null)) as Record<string, Config>
-  const selection = section(DEFAULT_MODEL_NAMESPACE)
-  change(providers, selection)
+  for (const row of result) {
+    const index = (doc.toJS() as Patch[]).findLastIndex(entry => entry?.id === row.id && entry.config)
+    if (index < 0) doc.add(row)
+    else doc.setIn([index, 'config'], doc.createNode(row.config))
+  }
+  writeAtomic(path, String(doc))
+  const saved = digest(documentAt(path).entries)
+  db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, saved)
+}
+
+function syncCatalog(db: DatabaseSync, home: string, profile: string, legacyHome?: string): { readonly path: string, readonly result: Patch[] } {
+  const path = checkedDataPath(home, join('profiles', profile, 'cordis.patch.yml'))
+  const exists = existsSync(path)
+  const { entries } = documentAt(path)
+  const before = load(db)
+  const last = db.prepare('SELECT digest FROM catalog_projection WHERE profile = ?').get(profile)?.digest
+  const current = digest(entries)
+  // A changed host projection is an edit. Otherwise SQLite owns the data.
+  const restore = last === 'restore'
+  if (restore) {
+    for (const name of ['session_projcache', 'session_projcache.json']) {
+      rmSync(checkedDataPath(home, join('storages', name)), { recursive: true, force: true })
+    }
+  }
+  if (restore || !exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
+  if (legacyHome) {
+    const legacy = [join(legacyHome, 'profiles', 'dsh-pi', 'cordis.patch.yml'), join(legacyHome, 'cordis.patch.yml')]
+    const imported = new Map(legacy.flatMap(file => documentAt(file).entries).map(row => [row.id, row.config]))
+    for (const [id, config] of imported) {
+      const existing = entries.findLast(row => row.id === id)
+      if (!existing) entries.push({ id, config })
+      else if (id === PI_AI_NAMESPACE) existing.config.providers = { ...(config.providers as Config), ...(existing.config.providers as Config) }
+    }
+  }
+  const changed = digest(before) !== digest(entries)
+  if (changed) store(db, entries)
+  const result = changed ? load(db) : before
+  if ((restore || !exists || current === last || legacyHome) && current !== digest(result)) {
+    writeProjection(db, profile, path, result)
+  } else if (current !== last) {
+    db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, current)
+  }
+  return { path, result }
+}
+
+/** Offline maintenance runs under the launcher's exclusive installation lock. */
+export function editCatalog(change: (providers: Record<string, Config>, selection: Config) => void, profile = 'dsh-pi'): void {
+  const home = process.env.DSH_HOME
+  if (!home) throw new Error('DSH_HOME is not initialized')
   const db = openDatabase()
   try {
+    schema(db)
     db.exec('BEGIN IMMEDIATE')
+    const { path, result: entries } = syncCatalog(db, home, profile)
+    const section = (id: string): Config => {
+      const found = entries.find(row => row.id === id)
+      if (found) return found.config
+      const config = {}
+      entries.push({ id, config })
+      return config
+    }
+    const pi = section(PI_AI_NAMESPACE)
+    const providers = (pi.providers ??= Object.create(null)) as Record<string, Config>
+    const selection = section(DEFAULT_MODEL_NAMESPACE)
+    change(providers, selection)
     store(db, entries.filter(entry => Object.keys(entry.config).length > 0))
+    writeProjection(db, profile, path, load(db))
     db.exec('COMMIT')
-  } finally { db.close() }
-  prepareCatalog()
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    throw error
+  } finally {
+    db.close()
+  }
 }
 
 /** Each host write is atomic. Always read under the writer lock so a slow client cannot resurrect removed routes. */
 export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[] {
   const home = process.env.DSH_HOME
   if (!home) throw new Error('DSH_HOME is not initialized')
-  const path = checkedDataPath(home, join('profiles', profile, 'cordis.patch.yml'))
   const db = openDatabase()
   try {
     schema(db)
     db.exec('BEGIN IMMEDIATE')
-    const exists = existsSync(path)
-    const { doc, entries } = documentAt(path)
-    const before = load(db)
-    const last = db.prepare('SELECT digest FROM catalog_projection WHERE profile = ?').get(profile)?.digest
-    const current = digest(entries)
-    // A changed host projection is an edit. Otherwise SQLite owns the data.
-    const restore = last === 'restore'
-    if (restore) {
-      for (const name of ['session_projcache', 'session_projcache.json']) {
-        rmSync(checkedDataPath(home, join('storages', name)), { recursive: true, force: true })
-      }
-    }
-    if (restore || !exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
-    if (legacyHome) {
-      const legacy = [join(legacyHome, 'profiles', 'dsh-pi', 'cordis.patch.yml'), join(legacyHome, 'cordis.patch.yml')]
-      const imported = new Map(legacy.flatMap(file => documentAt(file).entries).map(row => [row.id, row.config]))
-      for (const [id, config] of imported) {
-        const current = entries.findLast(row => row.id === id)
-        if (!current) entries.push({ id, config })
-        else if (id === PI_AI_NAMESPACE) current.config.providers = { ...(config.providers as Config), ...(current.config.providers as Config) }
-      }
-    }
-    const changed = digest(before) !== digest(entries)
-    if (changed) store(db, entries)
-    const result = changed ? load(db) : before
-    let saved = current
-    if ((restore || !exists || current === last || legacyHome) && current !== digest(result)) {
-      const rows = doc.toJS() as Patch[]
-      for (let index = rows.length - 1; index >= 0; index--) {
-        const row = rows[index]
-        if (row && sections.includes(row.id) && row.config && !result.some(entry => entry.id === row.id)) doc.delete(index)
-      }
-      for (const row of result) {
-        const index = (doc.toJS() as Patch[]).findLastIndex(entry => entry?.id === row.id && entry.config)
-        if (index < 0) doc.add(row)
-        else doc.setIn([index, 'config'], doc.createNode(row.config))
-      }
-      writeAtomic(path, String(doc))
-      saved = digest(documentAt(path).entries)
-    }
-    if (saved !== last) db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, saved)
+    const { result } = syncCatalog(db, home, profile, legacyHome)
     db.exec('COMMIT')
     return result
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    throw error
   } finally {
     db.close()
   }

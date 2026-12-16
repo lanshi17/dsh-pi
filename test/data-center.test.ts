@@ -91,3 +91,27 @@ test('credential CLI rejects inline keys and malformed stdin without leaking inp
   run([...args, '--stdin'], '', false)
   assert.deepEqual(run(['keys']), [])
 })
+
+test('update-dsh, setup and import-data require an exclusive installation lock', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'pi-exclusive-cli-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const launcher = installedLauncher(dir)
+  const home = installedHome(dir)
+  mkdirSync(join(home, 'state'), { recursive: true })
+  const lock = new DatabaseSync(join(home, 'state', 'instance.sqlite'))
+  try {
+    lock.exec('BEGIN; SELECT * FROM sqlite_schema')
+    for (const args of [['setup'], ['update-dsh'], ['import-data', dir]]) {
+      const result = spawnSync(process.execPath, [launcher, ...args], {
+        cwd: dir,
+        encoding: 'utf8',
+        timeout: 5_000,
+        env: { ...process.env, DSH_PI_AUTO_UPDATE: '0' },
+      })
+      assert.equal(result.status, 1, `${args.join(' ')} must fail while installation is in use`)
+      assert.match(result.stderr, /Installation in use/u, `${args.join(' ')} stderr: ${result.stderr}`)
+    }
+  } finally {
+    lock.close()
+  }
+})

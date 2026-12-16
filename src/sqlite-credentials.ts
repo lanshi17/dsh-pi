@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
@@ -138,6 +138,7 @@ class Store {
   readonly db = openDatabase()
   private readonly path = resolve(process.env.DSH_HOME!, 'credentials.key')
   private readonly dataVersion = this.db.prepare('PRAGMA data_version')
+  private readonly token = randomUUID()
   private cipher?: Cipher
   private version?: number
   private entries = new Map<string, Entry>()
@@ -147,7 +148,13 @@ class Store {
       this.db.exec(`CREATE TABLE IF NOT EXISTS credentials (
         id TEXT PRIMARY KEY, hash TEXT NOT NULL, encrypted BLOB NOT NULL
       ) STRICT;
-      CREATE TABLE IF NOT EXISTS credential_writer (slot INTEGER PRIMARY KEY, pid INTEGER NOT NULL) STRICT`)
+      CREATE TABLE IF NOT EXISTS credential_writer (
+        slot INTEGER PRIMARY KEY, pid INTEGER NOT NULL, token TEXT NOT NULL DEFAULT ''
+      ) STRICT`)
+      const columns = this.db.prepare('PRAGMA table_info(credential_writer)').all() as { name?: unknown }[]
+      if (!columns.some(column => column.name === 'token')) {
+        this.db.exec("ALTER TABLE credential_writer ADD COLUMN token TEXT NOT NULL DEFAULT ''")
+      }
     } catch (error) {
       this.db.close()
       throw error
@@ -206,7 +213,7 @@ class Store {
       if (count) this.version = undefined
       return count
     } catch (error) {
-      this.db.exec('ROLLBACK')
+      if (this.db.isTransaction) this.db.exec('ROLLBACK')
       throw error
     }
   }
@@ -215,6 +222,10 @@ class Store {
     const owner = this.db.prepare('SELECT pid FROM credential_writer WHERE slot = 1').get()
     if (!owner) return false
     const pid = Number(owner.pid)
+    if (!Number.isInteger(pid) || pid <= 0) {
+      this.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid <= 0').run()
+      return false
+    }
     try {
       process.kill(pid, 0)
     } catch (error) {
@@ -231,11 +242,15 @@ class Store {
   // across that await without blocking SQLite writers for sessions/settings.
   async lockRecords(): Promise<void> {
     const deadline = Date.now() + 30_000
-    const acquire = this.db.prepare('INSERT OR IGNORE INTO credential_writer VALUES (1, ?)')
-    while (!acquire.run(process.pid).changes) {
+    const acquire = this.db.prepare('INSERT OR IGNORE INTO credential_writer (slot, pid, token) VALUES (1, ?, ?)')
+    while (!acquire.run(process.pid, this.token).changes) {
       if (Date.now() >= deadline) throw new Error('Timed out waiting for a credential update')
       if (this.writerActive()) await delay(25)
     }
+  }
+
+  unlockRecords(): void {
+    this.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid = ? AND token = ?').run(process.pid, this.token)
   }
 }
 
@@ -414,7 +429,7 @@ export default class SqliteCredentialProvider extends CredentialProvider {
       try {
         return await operation()
       } finally {
-        this.store.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid = ?').run(process.pid)
+        this.store.unlockRecords()
       }
     })
     this.pending = task.then(() => {}, () => {})
