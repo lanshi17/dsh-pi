@@ -49,6 +49,7 @@ import { contributionState } from './registry-state.js'
 import { getService, whenService } from './services.js'
 import { registerBundledSkills } from './skills.js'
 import { registerRuleTool } from './tool.js'
+import { registerWebSearch } from './web-search.js'
 import { protectChatText } from './sqlite-credentials.js'
 
 export { Config } from './config.js'
@@ -130,6 +131,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // The judge listens even while off or keyless: `/dsh judge on` and a key
   // exported mid-session both take effect at the next request.
   const judge = registerTypesafeJudge(ctx, config, logger)
+  // The fallback search provider is always registered and reads the live
+  // toggle, so enabling it in settings takes effect without a reload.
+  registerWebSearch(ctx, config, logger)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)

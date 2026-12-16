@@ -185,6 +185,43 @@ export interface ToolsLike {
   register(definition: ToolDefinitionLike): () => void
 }
 
+/** One normalized search source returned by the web seam. */
+export interface WebSearchSourceLike {
+  readonly url: string
+  readonly title?: string
+  readonly snippet?: string
+  readonly summary?: string
+  readonly publishedAt?: string
+}
+
+/** One search request passed to a web search provider. */
+export interface WebSearchRequestLike {
+  readonly query: string
+  readonly maxResults?: number
+  readonly llmProvider?: string
+}
+
+/** Normalized result of one search through the web seam. */
+export interface WebSearchResultLike {
+  readonly content?: string
+  readonly sources: readonly WebSearchSourceLike[]
+  readonly truncated: boolean
+}
+
+/** Search-capable backend registered with `ctx.web.registerSearchProvider`. */
+export interface WebSearchProviderLike {
+  readonly id: string
+  readonly title?: string
+  available(): boolean
+  ready?(llmProvider: string | undefined): Promise<boolean>
+  search(request: WebSearchRequestLike, signal?: AbortSignal): Promise<WebSearchResultLike>
+}
+
+/** `ctx.web` surface used by dsh-pi. */
+export interface WebLike {
+  registerSearchProvider(provider: WebSearchProviderLike): () => void
+}
+
 /** One visible tool schema, as far as the orchestration probe needs. */
 export interface ToolSchemaLike {
   readonly name?: string
@@ -203,4 +240,3 @@ export interface LoggerLike {
   warn?(...args: unknown[]): void
   error?(...args: unknown[]): void
 }
-

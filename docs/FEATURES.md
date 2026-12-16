@@ -27,6 +27,7 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | DAP | The model-callable `dap` tool: launch a configured adapter, set breakpoints, continue/step, inspect threads/stack/scopes/variables and evaluate; one session per workspace and adapter, disposed on unload. |
 | Security | `/security plan\|scan [scanner]\|list\|show [id]` runs local scanners, normalizes their JSON into one finding shape, stores each run under `.dsh-pi/security/` and renders severity-ordered findings; scanner commands come from `~/.dsh-pi/security.json`. |
 | Browser | The model-callable `browser` tool: open an http(s) URL in a local Chrome over CDP, snapshot the title/URL/visible text, click, type, evaluate JavaScript and capture a PNG; one session per process, closed on unload. |
+| Web search | DSH's model-facing `web_search` tool with the `dsh-pi-public` fallback provider: Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex when their keys/data exist, then pi's keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek), then Bing RSS as a last resort. DSH still picks the model provider's native search first; the fallback applies only when no native provider is usable. Prompt guidance asks the model to prefer native search, then `web_search`, and to cite sources. |
 | Collab | `/collab view\|status\|stop` starts a loopback-only HTTP server and prints a tokenized link; viewers watch the rendered transcript over Server-Sent Events. Read-only by construction: no inbound prompt, steer or approval path. `/join [<url>]` checks that a shared link is reachable and is a dsh-pi viewer, then opens it in the browser (bare shows the local link). |
 | DSH Hub | `/dsh hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
 | DSH stats | `/dsh stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
@@ -141,4 +142,3 @@ Open `/settings` → **TypeSafe** or run `/settings typesafe`. The judge is off 
 credential variable and per-process counters (allowed, rejected, escalated,
 failed, answered). The judge lives in the host row, so it runs in both the
 interactive terminal and headless profiles.
-

@@ -21,11 +21,14 @@ export const PERSONA_SECTION = 'dsh-pi:persona'
 export const RULES_SECTION = 'dsh-pi:rules'
 /** Stable section name for curated memory. */
 export const MEMORY_SECTION = 'dsh-pi:memory'
+/** Stable section name for web-search guidance. */
+export const WEB_SEARCH_SECTION = 'dsh-pi:web-search'
 
 /** Section order: after identity/persona, before plan and tool guidance. */
 const PERSONA_ORDER = 60
 const RULES_ORDER = 61
 const MEMORY_ORDER = 62
+const WEB_SEARCH_ORDER = 63
 
 /**
  * Read the packaged persona prompt. The prompt loader caches the file, so
@@ -78,11 +81,17 @@ export function registerPromptSections(
     text: (context: AssembleContextLike) => (config.memory ? formatMemorySection(loadMemory(config, sessionCwd(context))) : ''),
     interpolate: false,
   }
+  const webSearch: PromptSectionLike = {
+    name: WEB_SEARCH_SECTION,
+    order: WEB_SEARCH_ORDER,
+    text: () => (config.webSearchGuidance ? loadPrompt('web-search') : ''),
+    interpolate: false,
+  }
   const disposers: (() => void)[] = []
   try {
     // Register all or none: a registry that refuses a later section must not
     // leave the earlier ones active for the rest of the session.
-    for (const section of [persona, rules, memory]) disposers.push(prompt.section(section))
+    for (const section of [persona, rules, memory, webSearch]) disposers.push(prompt.section(section))
   } catch (error) {
     for (const dispose of disposers) {
       try {

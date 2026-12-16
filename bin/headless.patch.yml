@@ -3,6 +3,15 @@
   disabled: true
 - id: credentials
   disabled: true
+
+# Match the interactive profile: prefer the model provider's native search,
+# then dsh-pi's pi-style Public Web fallback.
+- id: web
+  config:
+    fetchProvider: http
+    searchProvider: !!js >-
+      process.env.DSH_WEB_SEARCH_PROVIDER
+        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
 - insert:
     - id: dsh-pi-sessions
       name: ../lib/types/sqlite-sessions.js

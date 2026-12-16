@@ -14,6 +14,8 @@ export const DEFAULT_USER_RULES = '~/.dsh-pi/rules.md'
 /** Where dsh-pi stores the default memory files. */
 export const DEFAULT_PROJECT_MEMORY = 'memory.jsonl'
 export const DEFAULT_USER_MEMORY = '~/.dsh-pi/memory.jsonl'
+/** Default endpoint for the keyless Bing RSS search provider. */
+export const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://www.bing.com/search'
 /** Where dsh-pi looks for prompt-command Markdown files. */
 export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
@@ -55,6 +57,12 @@ export interface Config {
   security?: boolean
   /** Register the `browser` tool (CDP endpoint from ~/.dsh-pi/browser.json). */
   browser?: boolean
+  /** Register the keyless Bing RSS web search provider as the fallback for DSH `web_search`. */
+  webSearch?: boolean
+  /** Inject prompt guidance encouraging web search for current information. */
+  webSearchGuidance?: boolean
+  /** Bing RSS endpoint used by the fallback web search provider. */
+  webSearchEndpoint?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
   /** Use the TypeSafe judge to answer approvals and choice questions. */
@@ -150,6 +158,9 @@ export interface ResolvedConfig {
   readonly dap: boolean
   readonly security: boolean
   readonly browser: boolean
+  readonly webSearch: boolean
+  readonly webSearchGuidance: boolean
+  readonly webSearchEndpoint: string
   readonly collab: boolean
   readonly typesafe: boolean
   readonly typesafeApprovals: boolean
@@ -221,6 +232,9 @@ export const Config: Schemastery<Config> = z.object({
   dap: z.boolean().default(false),
   security: z.boolean().default(false),
   browser: z.boolean().default(false),
+  webSearch: z.boolean().default(true).volatile(),
+  webSearchGuidance: z.boolean().default(true).volatile(),
+  webSearchEndpoint: z.string().default(DEFAULT_WEB_SEARCH_ENDPOINT).volatile(),
   collab: z.boolean().default(false),
   typesafe: z.boolean().default(false).volatile(),
   typesafeApprovals: z.boolean().default(true).volatile(),
@@ -342,6 +356,15 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get browser() {
       return bool('browser', false)
+    },
+    get webSearch() {
+      return bool('webSearch', true)
+    },
+    get webSearchGuidance() {
+      return bool('webSearchGuidance', true)
+    },
+    get webSearchEndpoint() {
+      return path('webSearchEndpoint', DEFAULT_WEB_SEARCH_ENDPOINT)
     },
     get collab() {
       return bool('collab', false)

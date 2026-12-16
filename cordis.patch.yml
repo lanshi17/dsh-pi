@@ -15,6 +15,19 @@
 - id: credentials
   disabled: true
 
+# Prefer the model provider's own search (native DeepSeek server-side search
+# when DEEPSEEK_API_KEY is configured); otherwise select dsh-pi's pi-style
+# Public Web provider (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then
+# Bing RSS) so `web_search` is usable without a DeepSeek credential. An
+# explicit DSH_WEB_SEARCH_PROVIDER, user settings, or a later profile patch
+# still overrides this default.
+- id: web
+  config:
+    fetchProvider: http
+    searchProvider: !!js >-
+      process.env.DSH_WEB_SEARCH_PROVIDER
+        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
+
 # Union the current directory's .agents/skills with the host user's shared
 # general skill library (~/.agents/skills), which sits outside the launcher's
 # redirected HOME. Current-directory entries come first so they win duplicate

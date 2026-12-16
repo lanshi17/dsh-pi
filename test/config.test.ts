@@ -8,6 +8,7 @@ import {
   DEFAULT_USER_COMMANDS,
   DEFAULT_USER_MEMORY,
   DEFAULT_USER_RULES,
+  DEFAULT_WEB_SEARCH_ENDPOINT,
   resolveConfig,
 } from '../src/config.js'
 
@@ -30,6 +31,9 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.personaText, '')
   assert.equal(resolved.typesafe, false, 'judge requires explicit opt-in')
   assert.equal(resolved.ruleTool, true)
+  assert.equal(resolved.webSearch, true)
+  assert.equal(resolved.webSearchGuidance, true)
+  assert.equal(resolved.webSearchEndpoint, DEFAULT_WEB_SEARCH_ENDPOINT)
   assert.equal(resolved.promptCommandPrefix, 'dsh-')
 })
 
