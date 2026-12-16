@@ -20,7 +20,7 @@
       ]
 
 # The non-interactive profiles still need the dsh-pi host row: persona, rules,
-# memory, skills, prompts, hooks, the pi_rule/pi_memory tools and the judge
+# memory, skills, prompts, hooks, the dsh_rule/dsh_memory tools and the judge
 # all live there. Only the terminal rows are absent from this profile.
 - insert:
     - id: dsh-pi

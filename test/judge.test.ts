@@ -36,7 +36,7 @@ import {
 } from '../src/typesafe.ts'
 import { resolveConfig } from '../src/config.ts'
 import type { LoggerLike } from '../src/contracts.ts'
-import { runPiCommand } from '../src/command.ts'
+import { createPiCommand, runPiCommand } from '../src/command.ts'
 import { apply } from '../src/index.ts'
 import { createFakeContext, createFakeHost } from './helpers.ts'
 
@@ -465,6 +465,26 @@ test('/dsh judge reports the provider and flips the judge', () => {
   const missing = runPiCommand({ ...invocation, rawInput: 'judge' }, { config: judgeConfig(), logger: quietLogger })
   assert.equal(missing.kind, 'error')
   ctx.disposeAll()
+})
+
+test('the command handler refreshes credentials before judge status regardless of verb case', async () => {
+  let refreshed = 0
+  const command = createPiCommand({
+    config: judgeConfig(),
+    logger: quietLogger,
+    judge: {
+      enabled: true,
+      setEnabled() {},
+      statusText: () => 'status',
+      async refreshCredential() { refreshed += 1 },
+    },
+  })
+  const result = await command.handler({ rawInput: ' JUDGE status', signal: new AbortController().signal })
+  assert.equal(refreshed, 1)
+  assert.equal(result.kind, 'success')
+  const status = await command.handler({ rawInput: ' status', signal: new AbortController().signal })
+  assert.equal(status.kind, 'success')
+  assert.equal(refreshed, 1)
 })
 
 test('the bundle activation mounts the judge answerers', () => {

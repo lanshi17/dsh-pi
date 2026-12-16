@@ -148,7 +148,7 @@ export function createPiCommand(options: PiCommandOptions): CommandDefinitionLik
     input: { hint: `[${PI_SUBCOMMAND_HINT}]` },
     recordInput: true,
     handler: invocation => {
-      if (options.judge?.refreshCredential && invocation.rawInput.trim().split(/\s+/u, 1)[0] === 'judge') {
+      if (options.judge?.refreshCredential && invocation.rawInput.trim().split(/\s+/u, 1)[0]?.toLowerCase() === 'judge') {
         return options.judge.refreshCredential().then(() => runPiCommand(invocation, options))
       }
       return runPiCommand(invocation, options)

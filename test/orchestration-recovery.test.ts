@@ -79,6 +79,19 @@ test('historical plans and assessments survive resume and uncertain dispatches b
   assert.equal(recovery.deny('dsh_assess', {}), undefined)
 })
 
+test('historical rule and memory calls block repeated mutations after resume', async () => {
+  const rule = { text: 'Keep the release note accurate' }
+  const memory = { content: 'Remember the local test profile' }
+  const recovery = await inspectRecovery(session([
+    ...invocation('pi_rule', rule, 'old-rule', 'TOOL_OUTCOME_UNKNOWN'),
+    ...invocation('pi_memory', memory, 'old-memory', 'TOOL_OUTCOME_UNKNOWN'),
+  ]))
+  assert.match(recovery.deny('dsh_rule', rule)!, /Unknown prior outcome/u)
+  assert.equal(recovery.deny('dsh_rule', { text: 'different' }), undefined)
+  assert.match(recovery.deny('dsh_memory', memory)!, /Unknown prior outcome/u)
+  assert.equal(recovery.deny('dsh_memory', { content: 'different' }), undefined)
+})
+
 test('recover only undelivered final text; preserve verified conclusions and pending native settlements', async () => {
   const source = (name: string) => ({ kind: 'subagent-settled', senderSessionId: `child-${name}` })
   const recovery = await inspectRecovery(session([

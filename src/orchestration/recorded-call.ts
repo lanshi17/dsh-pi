@@ -8,6 +8,8 @@ export function recordedCall(call: Call): Call {
     case 'pi_decide': return { ...call, name: 'dsh_decide' }
     case 'pi_dispatch': return { ...call, name: 'dsh_dispatch' }
     case 'pi_assess': return { ...call, name: 'dsh_assess' }
+    case 'pi_rule': return { ...call, name: 'dsh_rule' }
+    case 'pi_memory': return { ...call, name: 'dsh_memory' }
     default: return call
   }
 }
