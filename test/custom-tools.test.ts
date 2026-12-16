@@ -228,3 +228,30 @@ test('a module with a bad shape reports an error instead of registering', async 
   assert.equal(path.endsWith('bad.mjs'), true)
   dispose()
 })
+
+test('concurrent reloads serialize without duplicating live registrations', async t => {
+  const { cwd, home } = tempRoot(t)
+  writeModule(cwd, 'hello.mjs', moduleText('hello'))
+  trustCustomTools(cwd, home)
+  const live = new Set<number>()
+  let nextId = 0
+  const fake = createFakeContext({
+    tools: {
+      register() {
+        const id = ++nextId
+        live.add(id)
+        return () => { live.delete(id) }
+      },
+    },
+  })
+  const dispose = registerCustomTools(fake.ctx, resolveConfig({ customTools: true }), fake.ctx.logger as unknown as LoggerLike, { home })
+  try {
+    const [first, second] = await Promise.all([reloadCustomTools(cwd), reloadCustomTools(cwd)])
+    assert.deepEqual(first.registered, ['hello'])
+    assert.deepEqual(second.registered, ['hello'])
+    assert.equal(live.size, 1, `expected 1 live registration after concurrent reloads, got ${String(live.size)}`)
+  } finally {
+    dispose()
+  }
+  assert.equal(live.size, 0, 'dispose must clean up every live registration')
+})

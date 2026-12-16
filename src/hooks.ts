@@ -16,15 +16,16 @@
 
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { PreToolDecision } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-tools'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike } from './contracts.js'
+import { writeAtomic } from './data-paths.js'
 import { HOOK_EVENT_NAMES } from './hook-events.js'
 import { expandHome } from './rules.js'
 
@@ -242,8 +243,7 @@ export function trustHooks(cwd: string, home: string = homedir()): { readonly tr
     trusted.push(path)
   }
   const file = trustFilePath(home)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`, 'utf8')
+  writeAtomic(file, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`)
   return { trusted, missing }
 }
 
@@ -251,7 +251,7 @@ export function trustHooks(cwd: string, home: string = homedir()): { readonly tr
 export function untrustHooks(home: string = homedir()): void {
   const file = trustFilePath(home)
   if (!existsSync(file)) return
-  writeFileSync(file, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`, 'utf8')
+  writeAtomic(file, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`)
 }
 
 /** Readiness facts for `/hooks`. */

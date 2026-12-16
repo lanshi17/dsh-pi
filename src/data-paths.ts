@@ -65,7 +65,7 @@ export function writeAtomic(file: string, content: string | Buffer): void {
   const dir = dirname(file)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const temporary = join(dir, `${randomUUID()}.tmp`)
-  writeFileSync(temporary, content, { flag: 'wx', mode: 0o600 })
+  writeFileSync(temporary, content, { flag: 'wx', mode: 0o600, flush: true })
   try {
     renameSync(temporary, file)
   } catch (error) {

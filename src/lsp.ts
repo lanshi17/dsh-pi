@@ -183,11 +183,9 @@ export function languageIdFor(extension: string): string {
   }
 }
 
-/** JSON-RPC id counter per client. */
-let nextRequestId = 1
-
 /** One language-server process. */
 export class LspClient {
+  private nextRequestId = 1
   private readonly pending = new Map<number, {
     readonly resolve: (value: unknown) => void
     readonly reject: (error: Error) => void
@@ -257,7 +255,7 @@ export class LspClient {
   /** Send one request and await its response. */
   request(method: string, params: unknown, timeoutMs = this.timeoutMs): Promise<unknown> {
     if (this.closed) return Promise.reject(new LspError('language server is not running'))
-    const id = nextRequestId++
+    const id = this.nextRequestId++
     return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)

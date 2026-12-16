@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkedDataPath, workspaceDataDir } from '../lib/types/data-paths.js'
@@ -31,12 +32,20 @@ function copyMissing(source, dest, root) {
     return count
   }
   if (!info.isFile()) throw new Error(`Cannot import linked or special file: ${source}`)
-  mkdirSync(dirname(dest), { recursive: true, mode: 0o700 })
-  try { copyFileSync(source, dest, constants.COPYFILE_EXCL) } catch (error) {
+  const dir = dirname(dest)
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  if (existsSync(dest)) return 0
+  const temporary = join(dir, `.import-${randomUUID()}.tmp`)
+  try {
+    copyFileSync(source, temporary)
+    linkSync(temporary, dest)
+    return 1
+  } catch (error) {
     if (error.code === 'EEXIST') return 0
     throw error
+  } finally {
+    rmSync(temporary, { force: true })
   }
-  return 1
 }
 
 async function migrateSessions(load, root) {

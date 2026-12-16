@@ -14,13 +14,14 @@
  */
 
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
+import { writeAtomic } from './data-paths.js'
 import { whenService } from './services.js'
 import { expandHome } from './rules.js'
 
@@ -203,16 +204,14 @@ export function trustCustomTools(cwd: string, home: string = homedir()): { reado
     }
   }
   const path = toolsTrustFilePath(home)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`, 'utf8')
+  writeAtomic(path, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`)
   return { trusted, missing }
 }
 
 /** Clear every recorded tool trust hash. */
 export function untrustCustomTools(home: string = homedir()): void {
   const path = toolsTrustFilePath(home)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`, 'utf8')
+  writeAtomic(path, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`)
 }
 
 /** Loaded/registration state for `/tools`. */
@@ -234,6 +233,8 @@ let currentHome = homedir()
 let disposers: { readonly file: string, readonly dispose: () => void }[] = []
 let registeredNames: string[] = []
 let errors: string[] = []
+let reloadQueue: Promise<void> = Promise.resolve()
+let lifecycleGeneration = 0
 
 /** Whether custom tools are enabled in this process. */
 export function customToolsEnabled(): boolean {
@@ -299,14 +300,22 @@ function disposeAll(): void {
 
 /**
  * Load and register every trusted tool module for the workspace.
+ * Serializes concurrent calls so dynamic imports cannot interleave disposal and registration.
  * @param nextCwd - session workspace; defaults to the previous one.
  * @returns the resulting status.
  */
-export async function reloadCustomTools(nextCwd?: string): Promise<CustomToolsStatus> {
+export function reloadCustomTools(nextCwd?: string): Promise<CustomToolsStatus> {
+  const task = reloadQueue.then(() => runReloadCustomTools(nextCwd))
+  reloadQueue = task.then(() => {}, () => {})
+  return task
+}
+
+async function runReloadCustomTools(nextCwd?: string): Promise<CustomToolsStatus> {
   if (nextCwd !== undefined && nextCwd.trim() !== '') currentCwd = nextCwd
   disposeAll()
   errors = []
   if (!enabled || toolsService === undefined) return customToolsStatus(currentCwd, currentHome)
+  const generation = lifecycleGeneration
   const service = toolsService
   const trust = readToolsTrust(currentHome)
   for (const file of allToolModuleFiles(currentCwd, currentHome)) {
@@ -329,9 +338,11 @@ export async function reloadCustomTools(nextCwd?: string): Promise<CustomToolsSt
         const module = await import(`${pathToFileURL(file.path).href}?v=${hash}`) as { default?: unknown, tools?: unknown }
         exported = module.default ?? module.tools
       } catch (error: unknown) {
+        if (generation !== lifecycleGeneration) return customToolsStatus(currentCwd, currentHome)
         errors.push(`${label}: import failed: ${messageOf(error)}`)
         continue
       }
+      if (generation !== lifecycleGeneration) return customToolsStatus(currentCwd, currentHome)
       const parsed = parseToolModule(exported)
       for (const message of parsed.errors) errors.push(`${label}: ${message}`)
       for (const definition of parsed.tools) {
@@ -382,6 +393,7 @@ export function registerCustomTools(
     return undefined
   })
   return () => {
+    lifecycleGeneration++
     disposeAll()
     toolsService = undefined
   }

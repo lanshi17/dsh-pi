@@ -19,6 +19,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { localEnvironment } from './local-data.mjs'
 import { removeStaleProfileDependencies } from './profile-store.mjs'
@@ -747,7 +748,14 @@ function migrateLegacyProfile(dir, output) {
   if (!nextBundles.includes('@deepseek-ai/dsh-base')) nextBundles.unshift('@deepseek-ai/dsh-base')
   manifest.dependencies = dependencies
   manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: nextBundles } }
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  const temporary = join(dir, `.package-${randomUUID()}.tmp`)
+  writeFileSync(temporary, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx', flush: true })
+  try {
+    renameSync(temporary, manifestPath)
+  } catch (error) {
+    rmSync(temporary, { force: true })
+    throw error
+  }
   output.write(`dsh-pi setup: removed the legacy dsh-TUI profile layer from ${dir}\n`)
   return true
 }
