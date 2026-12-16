@@ -18,7 +18,7 @@ function output(text: string) {
 }
 function plan(...names: string[]) {
   return [
-    ...invocation('pi_decide', { intent: {}, decision: { kind: 'delegate', plan: {
+    ...invocation('dsh_decide', { intent: {}, decision: { kind: 'delegate', plan: {
       tasks: names.map(id => ({ id, objective: `inspect ${id}` })),
     } } }),
     ...names.map(name => ({ type: 'subagent/catalog', data: { name, childId: `child-${name}`, version: 3 } })),
@@ -47,7 +47,7 @@ test('interrupted main: skip inherited dispatch and failed decisions, distinguis
   const args = { command: 'deploy', env: { a: 1, b: 2 } }
   const recovery = await inspectRecovery(session([
     invocation('bash', { command: 'inherited' })[0],
-    ...invocation('pi_decide', { decision: { kind: 'delegate', plan: { tasks: [{ id: 'invalid' }] } } }, 'd', 'DENIED'),
+    ...invocation('dsh_decide', { decision: { kind: 'delegate', plan: { tasks: [{ id: 'invalid' }] } } }, 'd', 'DENIED'),
     ...invocation('bash', args, 'dispatch', 'TOOL_OUTCOME_UNKNOWN'),
     ...invocation('bash', { command: 'safe' }, 'never', 'TOOL_NOT_STARTED'),
     invocation('submit', { idempotency_key: 'abc' })[0],
@@ -62,12 +62,29 @@ test('interrupted main: skip inherited dispatch and failed decisions, distinguis
   assert.equal(recovery.deny('read', { path: 'artifact' }), undefined)
 })
 
+test('historical plans and assessments survive resume and uncertain dispatches block duplicate launches', async () => {
+  const args = { ids: ['next'] }
+  const recovery = await inspectRecovery(session([
+    ...invocation('pi_decide', { decision: { kind: 'delegate', plan: { tasks: [{ id: 'a', objective: 'Review API' }] } } }),
+    ...invocation('pi_assess', { id: 'a', status: 'verified', conclusion: 'API checked' }),
+    ...invocation('pi_dispatch', args, 'wave', 'TOOL_OUTCOME_UNKNOWN'),
+    invocation('pi_decide', {}, 'proposal')[0], invocation('pi_assess', {}, 'review')[0],
+  ]))
+  assert.match(recovery.notice, /Review API/u)
+  assert.match(recovery.notice, /API checked/u)
+  assert.match(recovery.notice, /"tool":"dsh_dispatch","callId":"wave"/u)
+  assert.match(recovery.deny('dsh_dispatch', args)!, /Unknown prior outcome/u)
+  assert.equal(recovery.deny('dsh_dispatch', { ids: ['other'] }), undefined)
+  assert.equal(recovery.deny('dsh_decide', {}), undefined)
+  assert.equal(recovery.deny('dsh_assess', {}), undefined)
+})
+
 test('recover only undelivered final text; preserve verified conclusions and pending native settlements', async () => {
   const source = (name: string) => ({ kind: 'subagent-settled', senderSessionId: `child-${name}` })
   const recovery = await inspectRecovery(session([
     ...plan('lost', 'seen', 'pending'),
     { type: 'user/message', time: 11, data: { source: source('seen') } },
-    ...invocation('pi_assess', { id: 'seen', status: 'verified', conclusion: 'checked evidence' }),
+    ...invocation('dsh_assess', { id: 'seen', status: 'verified', conclusion: 'checked evidence' }),
   ], {
     'child-lost': [output('earlier'), output('final $& output'), end('completed')],
     'child-seen': [output('already delivered'), end('completed')],
@@ -106,7 +123,7 @@ test('Timeline done is not execution evidence; keep blocked assessments and patc
       { id: 'build', status: 'done' }, { id: 'review', status: 'active' },
     ] } })),
     ...invocation('timeline_tasks', { tasks: [{ id: 'review', status: 'blocked' }] }, 'write', undefined, '{"tree":"project"}'),
-    ...invocation('pi_assess', { id: 'review', status: 'blocked', conclusion: 'missing artifact' }),
+    ...invocation('dsh_assess', { id: 'review', status: 'blocked', conclusion: 'missing artifact' }),
   ], { 'child-build': [end('aborted')] }))
   assert.match(recovery.notice, /"task":"build","status":"done"/)
   assert.match(recovery.notice, /"execution":"interrupted"/)

@@ -114,7 +114,7 @@ export interface CapabilityResult<T> {
  * Merge one capability across its providers.
  *
  * Providers run in descending priority. An item whose key was already claimed
- * is shadowed, not dropped: it stays visible in `all` so `/pi doctor` can
+ * is shadowed, not dropped: it stays visible in `all` so `/dsh doctor` can
  * report "the user-level `foo` command is shadowed by the project one"
  * instead of the item vanishing silently. Items dropped by validation are
  * not listed even there — they never existed as far as consumers care.

@@ -23,7 +23,7 @@ function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cl
   }
 }
 
-test('pi_memory rejects malformed arguments with actionable errors', async t => {
+test('dsh_memory rejects malformed arguments with actionable errors', async t => {
   const { root, config, cleanup } = fixture()
   t.after(cleanup)
   const tool = createMemoryTool(config, () => root)
@@ -47,7 +47,7 @@ test('pi_memory rejects malformed arguments with actionable errors', async t => 
   await assert.rejects(() => tool.execute({ action: 'remove', index: 99 }, {}), /No project memory #99/u)
 })
 
-test('pi_rule rejects malformed arguments and out-of-range indices', async t => {
+test('dsh_rule rejects malformed arguments and out-of-range indices', async t => {
   const { root, config, cleanup } = fixture()
   t.after(cleanup)
   const tool = createRuleTool(config, () => root)

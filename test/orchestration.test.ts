@@ -66,9 +66,9 @@ test('native receipts, parallel capacity, verification and dependency order are 
   const plan = { tasks: [task('a', { restrictions: ['Read only', 'Stay within package A'] }), task('b', { priority: 'P0' }), task('c', { dependencies: ['a'] })] }
   validatePlan(plan, state.work, limits)
   const proposal = { intent, decision: { kind: 'delegate', plan } }
-  call('pi_decide', proposal, 'deny', true)
+  call('dsh_decide', proposal, 'deny', true)
   assert.equal(state.work.size, 0)
-  call('pi_decide', proposal)
+  call('dsh_decide', proposal)
   assert.deepEqual(ready(state.work, 1).map(t => t.id), ['b'])
   assert.deepEqual(ready(state.work, 3).map(t => t.id), ['b', 'a'])
   for (const name of ['a', 'b']) emit('subagent/catalog', { name, version: 3, childId: `${name}-id` })
@@ -78,7 +78,7 @@ test('native receipts, parallel capacity, verification and dependency order are 
   const settled = (name: string, stopReason: string) => emit('user/message', { source: { kind: 'subagent-settled', senderSessionId: `${name}-id`, stopReason } })
   settled('b', 'error')
   settled('a', 'completed')
-  assert.ok(completionDenial(state.work, { tasks: [{ id: 'a', done: [1, 1] }] }))
+  assert.match(completionDenial(state.work, { tasks: [{ id: 'a', done: [1, 1] }] })!, /dsh_assess/u)
   assert.throws(() => verify(a, valid, state.evidence, limits.cwd), /independent/)
   call('read', { file_path: 'result' }, 'check')
   assert.throws(() => verify(state.work.get('b'), valid, state.evidence, limits.cwd), /Unresolved/)
@@ -87,22 +87,40 @@ test('native receipts, parallel capacity, verification and dependency order are 
   assert.throws(() => verify(a, { ...valid, evidence: [] }, state.evidence, limits.cwd), /Unresolved criteria, evidence or blockers/u)
   assert.throws(() => verify(a, { ...valid, evidence: ['not-a-call'] }, state.evidence, limits.cwd), /Missing independent evidence: not-a-call/u)
   verify(a, parseAssessment(valid), state.evidence, limits.cwd)
-  call('pi_assess', valid)
+  call('dsh_assess', valid)
   assert.equal(completionDenial(state.work, { tasks: [{ id: 'a', status: 'done' }] }), undefined)
   assert.deepEqual(ready(state.work, 1).map(t => t.id), ['c'])
   assert.throws(() => validatePlan({ tasks: [task('d', { replaces: 'b' })] }, state.work, limits), /Retry/)
   validatePlan({ tasks: [task('d', { replaces: 'b', retryReason: 'temporary outage resolved' })] }, state.work, limits)
   const replacement = task('d', { replaces: 'b', retryReason: 'temporary outage resolved' })
-  call('pi_decide', { intent, decision: { kind: 'delegate', plan: { tasks: [replacement, task('e', { dependencies: ['b'] })] } } }, 'retry')
+  call('dsh_decide', { intent, decision: { kind: 'delegate', plan: { tasks: [replacement, task('e', { dependencies: ['b'] })] } } }, 'retry')
   assert.deepEqual(ready(state.work, 3).map(t => t.id), ['c', 'd'])
   emit('subagent/catalog', { name: 'd', version: 3, childId: 'd-id' })
   settled('d', 'completed')
   call('read', { file_path: 'result' }, 'recheck')
   const verified = { ...valid, id: 'd', evidence: ['recheck'] }
   verify(state.work.get('d'), verified, state.evidence, limits.cwd)
-  call('pi_assess', verified, 'verified-retry')
+  call('dsh_assess', verified, 'verified-retry')
   assert.deepEqual(ready(state.work, 3).map(t => t.id), ['c', 'e'])
   assert.throws(() => validatePlan({ tasks: [task('again', { replaces: 'b', retryReason: 'repeat' })] }, state.work, limits), /Retry/)
+})
+
+test('historical decisions, dispatch failures and assessments restore dependency readiness', () => {
+  const state = new DecisionView()
+  let seq = 0
+  const emit = (type: string, data: unknown) => state.apply({ type, data, seq: seq++ } as SessionEvent)
+  const replay = (name: string, args: unknown, meta?: unknown) => {
+    emit('tool/call', { name, arguments: JSON.stringify(args), callId: name })
+    emit('tool/result', { message: { toolCallId: name, isError: false, content: [] }, meta })
+  }
+  const plan = { tasks: [task('a'), task('b'), task('c', { dependencies: ['a'] })] }
+  replay('pi_decide', { intent, decision: { kind: 'delegate', plan } })
+  replay('pi_dispatch', {}, { failed: ['b'] })
+  emit('subagent/catalog', { name: 'a', version: 3, childId: 'child' })
+  emit('user/message', { source: { kind: 'subagent-settled', senderSessionId: 'child', stopReason: 'completed' } })
+  replay('pi_assess', valid)
+  assert.equal(state.work.get('b')?.outcome, 'activation failed')
+  assert.deepEqual(ready(state.work, 3).map(t => t.id), ['c'])
 })
 
 test('workers cannot share write paths, escape ownership, use shell or certify missing artifacts', () => {
@@ -133,7 +151,7 @@ test('background bash settlement records call and job evidence and errors name m
   let seq = 0
   const emit = (type: string, data: unknown) => state.apply({ type, data, seq: seq++ } as SessionEvent)
   const plan = { tasks: [task('reviewer')] }
-  emit('tool/call', { name: 'pi_decide', arguments: JSON.stringify({ intent, decision: { kind: 'delegate', plan } }), callId: 'decide' })
+  emit('tool/call', { name: 'dsh_decide', arguments: JSON.stringify({ intent, decision: { kind: 'delegate', plan } }), callId: 'decide' })
   emit('tool/result', { message: { toolCallId: 'decide', isError: false, content: [{ type: 'text', text: 'ok' }] }, meta: {} })
   emit('subagent/catalog', { name: 'reviewer', version: 3, childId: 'child' })
   emit('user/message', { source: { kind: 'subagent-settled', senderSessionId: 'child', stopReason: 'completed' } })

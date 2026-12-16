@@ -3,7 +3,7 @@
  *
  * The `dsh-pi/*` events connect the host row (`dsh-pi`) and the built-in
  * terminal row. They are separate Cordis activations in one process: the
- * host row loads first, the terminal row publishes the surfaces the `/pi`
+ * host row loads first, the terminal row publishes the surfaces the `/dsh`
  * commands open.
  *
  * The `agent/pre-step` shapes are the narrow subset dsh-pi consumes. They are
@@ -50,15 +50,15 @@ declare module '@deepseek-ai/cordis' {
   interface Events {
     /** A rule file changed; the footer counter should re-read it. */
     'dsh-pi/rules-changed'(): void
-    /** A `/pi` command wants the Pi Hub panel opened. */
+    /** A `/dsh` command wants the DSH Hub panel opened. */
     'dsh-pi/open-hub'(): void
-    /** A `/pi stats` command wants the Pi session scene opened. */
+    /** A `/dsh stats` command wants the DSH Stats scene opened. */
     'dsh-pi/open-stats'(): void
     /** The session directory a command ran in; the counter reads that rule set. */
     'dsh-pi/cwd'(cwd: string): void
     /** Refresh the host row's file-backed contributions for the active workspace. */
     'dsh-pi/reload-plugins'(cwd: string): { commands: number; bundled: number } | undefined
-    /** The merged skill catalog changed; `/pi skills` should re-read it. */
+    /** The merged skill catalog changed; `/dsh skills` should re-read it. */
     'skills/change'(): void
   }
 }

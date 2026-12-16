@@ -4,7 +4,7 @@
  * DSH's `dsh-plan-mode` plugin owns the mode: it logs `plan/mode` events, adds
  * its guidance section to every request and exposes `exit_plan_mode` for
  * approval. The terminal only surfaces that state, so the strip, `/status`,
- * Pi Hub and Pi stats agree with what the agent is actually told.
+ * DSH Hub and DSH stats agree with what the agent is actually told.
  *
  * The event is read structurally instead of importing the plugin's type
  * augmentation: a deployment without `dsh-plan-mode` simply has no events.

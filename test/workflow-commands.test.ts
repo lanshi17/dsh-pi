@@ -56,7 +56,7 @@ test('queueWorkflow calls followup with a user message and reports the target', 
   }
   const result = queueWorkflow('review', 'HEAD~1..HEAD', agent)
   assert.equal(result.kind, 'success')
-  assert.match(result.kind === 'success' ? result.text ?? '' : '', /Queued \/pi review/u)
+  assert.match(result.kind === 'success' ? result.text ?? '' : '', /Queued \/dsh review/u)
   assert.match(result.kind === 'success' ? result.text ?? '' : '', /HEAD~1\.\.HEAD/u)
   assert.equal(seen.length, 1)
   assert.equal(seen[0]?.self, agent)

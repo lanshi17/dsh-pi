@@ -5,7 +5,7 @@ import { loadBundledPersona, resolvePersona } from '../src/persona.js'
 
 test('the packaged persona loads and carries the house style', () => {
   const persona = loadBundledPersona()
-  assert.match(persona, /coding agent tuned in oh-my-pi style/u)
+  assert.match(persona, /coding agent for DeepSeek Harness/u)
   assert.match(persona, /No sycophancy/u)
   assert.match(persona, /NEVER narrate token budgets/u)
   assert.doesNotMatch(persona, /^---/u)

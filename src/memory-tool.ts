@@ -1,8 +1,8 @@
 /**
- * Model-callable `pi_memory`: the agent can persist durable facts and lessons
+ * Model-callable `dsh_memory`: the agent can persist durable facts and lessons
  * across sessions and recall them without waiting for a human command.
  *
- * The definition is a plain DSH tool object, like `pi_rule`; it does not
+ * The definition is a plain DSH tool object, like `dsh_rule`; it does not
  * import the host's tool runtime. Secrets are redacted before a write.
  *
  * @module dsh-pi/memory-tool
@@ -23,7 +23,7 @@ import {
 } from './memory.js'
 
 /** Tool name shown to the model. */
-export const MEMORY_TOOL_NAME = 'pi_memory'
+export const MEMORY_TOOL_NAME = 'dsh_memory'
 
 const ACTIONS = ['add', 'list', 'search', 'remove', 'edit', 'clear'] as const
 const SCOPES = ['project', 'user', 'all'] as const
@@ -32,7 +32,7 @@ type MemoryToolAction = (typeof ACTIONS)[number]
 type MemoryToolScope = (typeof SCOPES)[number]
 
 /**
- * Build the `pi_memory` definition.
+ * Build the `dsh_memory` definition.
  * @param config - resolved plugin config.
  * @param cwd - session directory provider; defaults to the process directory.
  * @returns a registry-ready tool definition.
@@ -83,15 +83,15 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
     },
     async execute(args, exec) {
       const input = recordOf(args)
-      if (input === undefined) throw new TypeError('pi_memory: arguments must be an object')
+      if (input === undefined) throw new TypeError('dsh_memory: arguments must be an object')
       const action = actionOf(input.action)
       const scope = scopeOf(input.scope)
       const directory = cwdFromExec(exec) ?? cwd()
       switch (action) {
         case 'add': {
-          if (scope === 'all') throw new TypeError('pi_memory: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_memory: scope=all is only valid for clear')
           const text = textOf(input.text)
-          if (text === undefined) throw new TypeError('pi_memory: action=add requires text')
+          if (text === undefined) throw new TypeError('dsh_memory: action=add requires text')
           const target: MemoryScope = scope === 'user' ? 'user' : 'project'
           const result = addMemory(target, text, config, directory)
           return result.added
@@ -104,12 +104,12 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
         }
         case 'search': {
           const query = textOf(input.query)
-          if (query === undefined || query.trim() === '') throw new TypeError('pi_memory: action=search requires query')
+          if (query === undefined || query.trim() === '') throw new TypeError('dsh_memory: action=search requires query')
           const filter = { query, ...(scope === 'all' ? {} : { scope }) }
           return formatMemoryList(loadMemory(config, directory), filter)
         }
         case 'remove': {
-          if (scope === 'all') throw new TypeError('pi_memory: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_memory: scope=all is only valid for clear')
           const index = indexOf(input.index)
           const target: MemoryScope = scope === 'user' ? 'user' : 'project'
           const result = removeMemory(target, index, config, directory)
@@ -117,10 +117,10 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
           return `Removed ${target} memory #${String(result.index)}: ${result.entry?.text ?? ''}`
         }
         case 'edit': {
-          if (scope === 'all') throw new TypeError('pi_memory: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_memory: scope=all is only valid for clear')
           const index = indexOf(input.index)
           const text = textOf(input.text)
-          if (text === undefined || text.trim() === '') throw new TypeError('pi_memory: action=edit requires text')
+          if (text === undefined || text.trim() === '') throw new TypeError('dsh_memory: action=edit requires text')
           const target: MemoryScope = scope === 'user' ? 'user' : 'project'
           const result = editMemory(target, index, text, config, directory)
           if (!result.updated) {
@@ -140,7 +140,7 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
 }
 
 /**
- * Register `pi_memory` with the host tool registry.
+ * Register `dsh_memory` with the host tool registry.
  * @param tools - `ctx.tools` surface.
  * @param config - resolved plugin config.
  * @param logger - host logger.
@@ -156,7 +156,7 @@ export function registerMemoryTool(
   try {
     return tools.register(createMemoryTool(config, cwd))
   } catch (error) {
-    logger.warn?.(`dsh-pi: pi_memory tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
+    logger.warn?.(`dsh-pi: dsh_memory tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
     return undefined
   }
 }
@@ -169,24 +169,24 @@ function recordOf(value: unknown): Record<string, unknown> | undefined {
 
 function actionOf(value: unknown): MemoryToolAction {
   if (typeof value === 'string' && (ACTIONS as readonly string[]).includes(value)) return value as MemoryToolAction
-  throw new TypeError('pi_memory: action must be add, list, search, remove, edit, or clear')
+  throw new TypeError('dsh_memory: action must be add, list, search, remove, edit, or clear')
 }
 
 function scopeOf(value: unknown): MemoryToolScope {
   if (value === undefined) return 'project'
   if (typeof value === 'string' && (SCOPES as readonly string[]).includes(value)) return value as MemoryToolScope
-  throw new TypeError('pi_memory: scope must be project, user, or all')
+  throw new TypeError('dsh_memory: scope must be project, user, or all')
 }
 
 function textOf(value: unknown): string | undefined {
   if (value === undefined) return undefined
-  if (typeof value !== 'string') throw new TypeError('pi_memory: text must be a string')
+  if (typeof value !== 'string') throw new TypeError('dsh_memory: text must be a string')
   return value
 }
 
 function indexOf(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
-    throw new TypeError('pi_memory: remove and edit require a positive integer index')
+    throw new TypeError('dsh_memory: remove and edit require a positive integer index')
   }
   return value
 }

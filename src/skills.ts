@@ -20,9 +20,9 @@ export interface BundledSkill {
 /** Skills shipped with dsh-pi. */
 export const BUNDLED_SKILLS: readonly BundledSkill[] = Object.freeze([
   {
-    name: 'pi-workflow',
-    description: 'Use dsh-pi\'s working loop: scope, plan, edit, verify, report. Includes the oh-my-pi style magic keywords (ultrathink, chillax, orchestrate) and the rule-forging habit.',
-    file: 'pi-workflow/SKILL.md',
+    name: 'dsh-workflow',
+    description: 'Use the DSH coding workflow: scope, plan, edit, verify, report. Manage rules and memory, run prompt commands, and choose magic keywords for the task.',
+    file: 'dsh-workflow/SKILL.md',
   },
   {
     name: 'system-prompts',

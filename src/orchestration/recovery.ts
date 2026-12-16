@@ -4,6 +4,7 @@ import { TOOL_OUTCOME_UNKNOWN, type SessionEvent, type SessionId } from '@deepse
 import type { SessionLogSnapshot } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { renderPrompt } from '../prompts.js'
+import { recordedCall } from './recorded-call.js'
 import { timeline as activeTimeline } from './timeline.js'
 
 type Child = { status: 'running' | 'completed' | 'interrupted' | 'failed' | 'unknown', result?: string }
@@ -33,7 +34,7 @@ function calls(events: readonly SessionEvent[], start: number, unknown: Call[], 
   for (let i = start; i < events.length; i++) {
     const event = events[i]
     if (!event) continue
-    if (event.type === 'tool/call') pending.set(event.data.callId, event.data)
+    if (event.type === 'tool/call') pending.set(event.data.callId, recordedCall(event.data))
     if (event.type !== 'tool/result') continue
     const { message, error } = event.data
     const call = pending.get(message.toolCallId)
@@ -89,7 +90,7 @@ function observeTimeline(timeline: Map<string, Fields>, call: Call, result: Resu
 
 const readOnly: Record<string, true> = {
   read: true, read_image: true, grep: true, glob: true, web_search: true, web_fetch: true, skill: true,
-  timeline_read: true, list_agents: true, pi_decide: true, pi_assess: true,
+  timeline_read: true, list_agents: true, dsh_decide: true, dsh_assess: true,
 }
 
 /** One read-only snapshot. Neither resumes children nor republishes their messages. */
@@ -103,7 +104,7 @@ export async function inspectRecovery(agent: Agent, signal?: AbortSignal): Promi
   const assessments = new Map<string, Fields>()
   const timeline = new Map<string, Fields>()
   calls(events, 0, unknown, (call, result) => {
-    if (call.name === 'pi_decide') {
+    if (call.name === 'dsh_decide') {
       const decision = fields(fields(decode(call.arguments)).decision)
       const plan = fields(decision.plan)
       if (decision.kind !== 'delegate' || !Array.isArray(plan.tasks)) return
@@ -111,7 +112,7 @@ export async function inspectRecovery(agent: Agent, signal?: AbortSignal): Promi
         const { id, objective, dependencies, replaces } = fields(item)
         if (typeof id === 'string') tasks.set(id, { objective, dependencies, replaces })
       }
-    } else if (call.name === 'pi_assess') {
+    } else if (call.name === 'dsh_assess') {
       const { id, status, conclusion } = fields(decode(call.arguments))
       if (typeof id === 'string') assessments.set(id, { status, conclusion })
     } else if (call.name === 'timeline_read' || call.name === 'timeline_tasks') observeTimeline(timeline, call, result)

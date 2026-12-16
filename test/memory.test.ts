@@ -214,7 +214,7 @@ test('the prompt section orders newest first, escapes its tag and caps size', t 
   assert.match(memoryBudget(loadMemory(config, root)).over ? 'over' : 'ok', /over/u)
 })
 
-test('pi_memory manages entries and reports the newest-first index', async t => {
+test('dsh_memory manages entries and reports the newest-first index', async t => {
   const { root, config, cleanup } = fixture()
   t.after(cleanup)
   const tool = createMemoryTool(config, () => root)

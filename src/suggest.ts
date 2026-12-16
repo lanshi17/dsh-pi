@@ -1,5 +1,5 @@
 /**
- * Nearest-name lookup shared by the `/pi` command surface and the terminal's
+ * Nearest-name lookup shared by the `/dsh` command surface and the terminal's
  * unknown-command notices. Keeping it here means one distance rule and one
  * ranking order for every "did you mean" message in the package.
  * @module dsh-pi/suggest

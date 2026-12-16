@@ -20,7 +20,7 @@ const DESCRIPTION_INDENT = '      '
  * Render the grouped command list appended by `/help`.
  *
  * Descriptions share the usage row while the usage text fits the column budget;
- * a long argument hint (for example `/pi` or `/goal`) drops the description to
+ * a long argument hint (for example `/dsh` or `/goal`) drops the description to
  * its own indented block so neither wraps in the middle of a command name.
  */
 export class CommandHelpComponent implements Component {

@@ -30,7 +30,7 @@ export function completionDenial(work: ReadonlyMap<string, Work>, args: unknown)
     if (!isPlainJsonRecord(patch) || typeof patch.id !== 'string') continue
     const assigned = work.get(patch.id)
     if (!assigned || assigned.assessment?.status === 'verified') continue
-    if (patch.status === 'done' || Array.isArray(patch.done) && patch.done[0] === patch.done[1]) return `Verify ${patch.id} with pi_assess before completing it`
+    if (patch.status === 'done' || Array.isArray(patch.done) && patch.done[0] === patch.done[1]) return `Verify ${patch.id} with dsh_assess before completing it`
   }
 }
 

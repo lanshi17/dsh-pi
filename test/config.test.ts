@@ -30,7 +30,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.personaText, '')
   assert.equal(resolved.typesafe, false, 'judge requires explicit opt-in')
   assert.equal(resolved.ruleTool, true)
-  assert.equal(resolved.promptCommandPrefix, 'pi-')
+  assert.equal(resolved.promptCommandPrefix, 'dsh-')
 })
 
 test('resolveConfig reads DSH volatile references live', () => {

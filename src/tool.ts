@@ -1,5 +1,5 @@
 /**
- * Model-callable `pi_rule`: the agent can persist a durable preference or
+ * Model-callable `dsh_rule`: the agent can persist a durable preference or
  * inspect the current rule set without waiting for a human slash command.
  *
  * The definition is a plain DSH tool object (name/description/parameters/
@@ -16,7 +16,7 @@ import { cwdFromExec } from './data-paths.js'
 import { addRule, clearRules, editRule, formatRuleList, loadRules, removeRule, type RuleScope } from './rules.js'
 
 /** Tool name shown to the model. */
-export const RULE_TOOL_NAME = 'pi_rule'
+export const RULE_TOOL_NAME = 'dsh_rule'
 
 const ACTIONS = ['add', 'list', 'remove', 'edit', 'clear'] as const
 const SCOPES = ['project', 'user', 'all'] as const
@@ -25,7 +25,7 @@ type RuleToolAction = (typeof ACTIONS)[number]
 type RuleToolScope = (typeof SCOPES)[number]
 
 /**
- * Build the `pi_rule` definition.
+ * Build the `dsh_rule` definition.
  * @param config - resolved plugin config.
  * @param cwd - session directory provider; defaults to the process directory.
  * @returns a registry-ready tool definition.
@@ -70,15 +70,15 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
     },
     async execute(args, exec) {
       const input = recordOf(args)
-      if (input === undefined) throw new TypeError('pi_rule: arguments must be an object')
+      if (input === undefined) throw new TypeError('dsh_rule: arguments must be an object')
       const action = actionOf(input.action)
       const scope = scopeOf(input.scope)
       const directory = cwdFromExec(exec) ?? cwd()
       switch (action) {
         case 'add': {
-          if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
           const text = textOf(input.text)
-          if (text === undefined) throw new TypeError('pi_rule: action=add requires text')
+          if (text === undefined) throw new TypeError('dsh_rule: action=add requires text')
           const target: RuleScope = scope === 'user' ? 'user' : 'project'
           const result = addRule(target, text, config, directory)
           return result.added
@@ -88,7 +88,7 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
         case 'list':
           return formatRuleList(loadRules(config, directory))
         case 'remove': {
-          if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
           const index = indexOf(input.index)
           const target: RuleScope = scope === 'user' ? 'user' : 'project'
           const result = removeRule(target, index, config, directory)
@@ -96,10 +96,10 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
           return `Removed ${target} rule #${String(result.index)}: ${result.rule?.text ?? ''}`
         }
         case 'edit': {
-          if (scope === 'all') throw new TypeError('pi_rule: scope=all is only valid for clear')
+          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
           const index = indexOf(input.index)
           const text = textOf(input.text)
-          if (text === undefined || text.trim() === '') throw new TypeError('pi_rule: action=edit requires text')
+          if (text === undefined || text.trim() === '') throw new TypeError('dsh_rule: action=edit requires text')
           const target: RuleScope = scope === 'user' ? 'user' : 'project'
           const result = editRule(target, index, text, config, directory)
           if (!result.updated) {
@@ -119,7 +119,7 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
 }
 
 /**
- * Register `pi_rule` with the host tool registry.
+ * Register `dsh_rule` with the host tool registry.
  * @param tools - `ctx.tools` surface.
  * @param config - resolved plugin config.
  * @param logger - host logger.
@@ -135,7 +135,7 @@ export function registerRuleTool(
   try {
     return tools.register(createRuleTool(config, cwd))
   } catch (error) {
-    logger.warn?.(`dsh-pi: pi_rule tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
+    logger.warn?.(`dsh-pi: dsh_rule tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
     return undefined
   }
 }
@@ -148,24 +148,24 @@ function recordOf(value: unknown): Record<string, unknown> | undefined {
 
 function actionOf(value: unknown): RuleToolAction {
   if (typeof value === 'string' && (ACTIONS as readonly string[]).includes(value)) return value as RuleToolAction
-  throw new TypeError('pi_rule: action must be add, list, remove, edit, or clear')
+  throw new TypeError('dsh_rule: action must be add, list, remove, edit, or clear')
 }
 
 function scopeOf(value: unknown): RuleToolScope {
   if (value === undefined) return 'project'
   if (typeof value === 'string' && (SCOPES as readonly string[]).includes(value)) return value as RuleToolScope
-  throw new TypeError('pi_rule: scope must be project, user, or all')
+  throw new TypeError('dsh_rule: scope must be project, user, or all')
 }
 
 function textOf(value: unknown): string | undefined {
   if (value === undefined) return undefined
-  if (typeof value !== 'string') throw new TypeError('pi_rule: text must be a string')
+  if (typeof value !== 'string') throw new TypeError('dsh_rule: text must be a string')
   return value
 }
 
 function indexOf(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
-    throw new TypeError('pi_rule: action=remove requires a positive integer index')
+    throw new TypeError('dsh_rule: action=remove requires a positive integer index')
   }
   return value
 }

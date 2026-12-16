@@ -1,5 +1,5 @@
 /**
- * The `/pi` argument grammar shared by the host command (its advertised hint
+ * The `/dsh` argument grammar shared by the host command (its advertised hint
  * and unknown-verb suggestions) and the terminal (its richer Tab completion).
  *
  * The advertised hint stays short enough to read in a command menu; the
@@ -10,14 +10,14 @@
  * @module dsh-pi/pi-grammar
  */
 
-/** Every top-level `/pi` verb, in hint and help order. */
+/** Every top-level `/dsh` verb, in hint and help order. */
 export const PI_SUBCOMMANDS = [
   'status', 'config', 'context', 'reload', 'rules', 'rule', 'memory', 'advisor', 'judge',
   'review', 'commit', 'handoff', 'clear', 'hub', 'stats', 'skills', 'persona',
   'keywords', 'doctor', 'help',
 ] as const
 
-/** Every `/pi memory` verb. */
+/** Every `/dsh memory` verb. */
 export const PI_MEMORY_SUBCOMMANDS = [
   'status', 'list', 'search', 'add', 'edit', 'remove', 'clear', 'export', 'import',
 ] as const
@@ -29,8 +29,8 @@ export const PI_SUBCOMMAND_HINT = PI_SUBCOMMANDS
 
 /**
  * Full grammar used by the terminal's completion provider. Nested brackets
- * expand into concrete templates, so `/pi memory ` completes its verbs and
- * `/pi memory list ` completes `project`, `user` and `all`.
+ * expand into concrete templates, so `/dsh memory ` completes its verbs and
+ * `/dsh memory list ` completes `project`, `user` and `all`.
  */
 export const PI_COMPLETION_HINT = [
   '[',

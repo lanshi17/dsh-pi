@@ -278,7 +278,7 @@ export function clearRules(
  * Delete one rule by its 1-based index, preserving every non-rule line and
  * the relative order of the remaining rules.
  * @param scope - project or user file.
- * @param index - 1-based rule index as shown by `/pi rules`.
+ * @param index - 1-based rule index as shown by `/dsh rules`.
  * @param config - resolved plugin config.
  * @param cwd - session directory for a relative project path.
  * @returns whether the index matched, the deleted rule, and the index tried.
@@ -320,7 +320,7 @@ export function removeRule(
  * Replace one rule by its 1-based index, preserving every non-rule line, the
  * order of the other rules, and the file's prose.
  * @param scope - project or user file.
- * @param index - 1-based rule index as shown by `/pi rules`.
+ * @param index - 1-based rule index as shown by `/dsh rules`.
  * @param rawText - replacement text; normalized like an added rule.
  * @param config - resolved plugin config.
  * @param cwd - session directory for a relative project path.
@@ -424,7 +424,7 @@ export function formatRuleList(set: RuleSet): string {
     lines.push(line)
     bytes += size
   }
-  if (omitted > 0) lines.push(`… ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted (show with /pi rules)`)
+  if (omitted > 0) lines.push(`… ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted (show with /dsh rules)`)
   return lines.join('\n')
 }
 
@@ -470,7 +470,7 @@ export function formatRulesSection(set: RuleSet): string {
     body.push(...sections.splice(0))
   }
   if (omitted > 0) {
-    body.push('', `- ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted from this prompt; show them with /pi rules.`)
+    body.push('', `- ${String(omitted)} more rule${omitted === 1 ? '' : 's'} omitted from this prompt; show them with /dsh rules.`)
   }
   return renderPrompt('rules', { sections: body.join('\n') })
 }

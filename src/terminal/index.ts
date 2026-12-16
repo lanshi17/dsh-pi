@@ -37,6 +37,7 @@ import type { TuiHotkey, TuiSlashCommand } from './extension/types.ts'
 import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
+import { openJudgeSettings } from './chat/judge-settings.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
@@ -1062,7 +1063,7 @@ export function createTuiChat(
   })
   updatePromptValues()
 
-  // `/pi hub` and `/pi stats` are host-row commands; the row emits and the
+  // `/dsh hub` and `/dsh stats` are host-row commands; the row emits and the
   // terminal renders, so the panels stay in the terminal's modal queue.
   /** Command names this terminal owns; `/help` groups them under Terminal. */
   const ownedCommands = new Set<string>()
@@ -1173,7 +1174,7 @@ export function createTuiChat(
   const disposePiPanels = [
     ctx.on('dsh-pi/open-hub', () => {
       void openPiHub(piPanelDeps).catch((error: unknown) => {
-        ctx.logger.warn(`ui-tui: Pi Hub failed: ${errorChain(error)}`)
+        ctx.logger.warn(`ui-tui: DSH Hub failed: ${errorChain(error)}`)
       })
     }),
     ctx.on('dsh-pi/open-stats', () => {
@@ -3782,8 +3783,14 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
-  /** `/settings`: layer the user's presentation choices over the profile row. */
-  const runSettings = (): CommandResult => {
+  /** Presentation preferences and the host's persistent TypeSafe settings. */
+  const runSettings = (rawInput = ''): CommandResult => {
+    const argument = rawInput.trim().toLowerCase()
+    if (argument && argument !== 'typesafe') return { kind: 'error', text: 'Usage: /settings [typesafe]' }
+    if (argument) {
+      void openJudgeSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -3795,10 +3802,14 @@ export function createTuiChat(
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
     })
-    const renderRows = (): PanelRow[] => settingsRows(state).map(row => ({
-      text: `${row.label}  ${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
-      selectable: true,
-    }))
+    const renderRows = (): PanelRow[] => {
+      const rows: PanelRow[] = settingsRows(state).map(row => ({
+        text: `${row.label}  ${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
+      }))
+      const judge = ctx.bail('dsh-pi/judge-settings')
+      if (judge) rows.push({ text: `TypeSafe  ${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' })
+      return rows
+    }
     openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
       anchor: 'center',
       width: '76%',
@@ -3809,7 +3820,11 @@ export function createTuiChat(
       actionLabel: 'toggle',
       activate: (controller) => {
         const row = settingsRows(state)[controller.index]
-        if (row === undefined) return
+        if (row === undefined) {
+          controller.close()
+          void openJudgeSettings(piPanelDeps, openConfirm, appendNotice)
+          return
+        }
         const patch = toggleSetting(state, row.key)
         try {
           writeTuiSettings(file, patch)
@@ -4548,9 +4563,9 @@ export function createTuiChat(
         // also feeds `/help <name>` completion, so drop its copies here.
         ...helpCommands.filter(command => !command.name.startsWith('skill:')).map((command) => {
           const completion = toSlashCompletion(command)
-          if (command.name === 'pi') {
+          if (command.name === 'dsh') {
             // The advertised hint stays short; completion uses the full nested
-            // grammar so `/pi memory ` and `/pi rule ` reach their own arguments.
+            // grammar so `/dsh memory ` and `/dsh rule ` reach their own arguments.
             return {
               ...completion,
               getArgumentCompletions: (argumentPrefix: string) => {
@@ -4564,7 +4579,7 @@ export function createTuiChat(
               },
             }
           }
-          if (command.name === 'pi-agents') {
+          if (command.name === 'dsh-agents') {
             return {
               ...completion,
               getArgumentCompletions: async (argumentPrefix: string) => {
@@ -5142,8 +5157,9 @@ export function createTuiChat(
     })
     register({
       name: 'settings',
-      description: 'View and toggle terminal presentation settings (saved for later launches)',
-      handler: () => runSettings(),
+      description: 'Configure the terminal and TypeSafe judge',
+      input: { hint: '[typesafe]' },
+      handler: ({ rawInput }) => runSettings(rawInput),
     })
     register({
       name: 'timeline',
@@ -5312,7 +5328,7 @@ export function createTuiChat(
       description: 'Open the agent hub: live roster, background jobs, goal and plan',
       handler: () => {
         void openPiHub(piPanelDeps).catch((error: unknown) => {
-          ctx.logger.warn(`ui-tui: Pi Hub failed: ${errorChain(error)}`)
+          ctx.logger.warn(`ui-tui: DSH Hub failed: ${errorChain(error)}`)
         })
         return { kind: 'success' }
       },
@@ -5427,7 +5443,7 @@ export function createTuiChat(
     ] as const) {
       if (ctx.commands.find(agent, name)) continue
       register({ name, description, input: { hint }, handler: invocation => {
-        const pi = ctx.commands.find(agent, 'pi')
+        const pi = ctx.commands.find(agent, 'dsh')
         if (!pi) return { kind: 'error', text: messages().plugins.noHost }
         return pi.handler({ ...invocation, rawInput: ` ${name}${invocation.rawInput}` })
       } })
@@ -6543,7 +6559,7 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
       forkSession: options => forkSession(options),
     }, agent.id)
     pendingInitialPrompt = undefined
-    // The host row's `/pi` probes read one in-process record of what the
+    // The host row's `/dsh` probes read one in-process record of what the
     // terminal actually mounted. Hub, settings sections and the stats scene
     // live in the terminal extension surface and are not mounted yet.
     setContributionState({ active: true, themes: 1, hub: true, footer: true, settings: 0, completion: true, scene: true })

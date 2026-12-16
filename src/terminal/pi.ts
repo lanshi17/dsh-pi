@@ -1,7 +1,7 @@
 /**
- * Pi Hub and Pi stats: read-only terminal panels over the live session.
+ * DSH Hub and DSH stats: read-only terminal panels over the live session.
  *
- * The host row exposes `/pi hub` and `/pi stats` as commands; this module is
+ * The host row exposes `/dsh hub` and `/dsh stats` as commands; this module is
  * the terminal half. Both panels are ordinary `ctx.tui` overlays, so they share
  * the modal queue with questions and `/model`, and they close with the terminal.
  *
@@ -171,14 +171,14 @@ function jobRows(ctx: Context, agent: Agent): { rows: PanelRow[], count: number 
   }
 }
 
-/** Assemble the Pi Hub rows. */
+/** Assemble the DSH Hub rows. */
 async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
   const { ctx, agent, palette } = deps
   const events = agent.session.snapshotEvents()
   const agents = await agentRows(deps)
   const jobs = jobRows(ctx, agent)
   const rows: PanelRow[] = [
-    { text: '⬢ Pi Hub', tone: 'accent', bold: true },
+    { text: '⬢ DSH Hub', tone: 'accent', bold: true },
     {
       text: `${agent.status === 'running' ? 'working' : 'idle'} · ${String(agents.count)} agent(s)`
         + `${agents.live === 0 ? '' : ` (${String(agents.live)} live)`} · ${String(jobs.count)} job(s)`,
@@ -200,7 +200,7 @@ async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
   return rows
 }
 
-/** Assemble the Pi stats rows. */
+/** Assemble the DSH stats rows. */
 function statsRows(deps: PiPanelDeps): PanelRow[] {
   const { ctx, agent, palette } = deps
   const events = agent.session.snapshotEvents()
@@ -218,7 +218,7 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
   const todos = latestTodos(events)
   const done = todos.filter(todo => todo.status === 'completed').length
   return [
-    { text: '⬢ Pi stats', tone: 'accent', bold: true },
+    { text: '⬢ DSH stats', tone: 'accent', bold: true },
     { text: `Session   ${shortSession(String(agent.session.id))}`, tone: 'dim' },
     { text: `Agent     ${agent.status} · ${modelLabel(agent)}` },
     { text: `Workspace ${displayText(deps.cwd)}${deps.branch === undefined ? '' : ` (${displayText(deps.branch)})`}` },
@@ -530,7 +530,7 @@ function openPanel(
 }
 
 /**
- * Open the Pi Hub panel: live agents, background jobs, goal and plan.
+ * Open the DSH Hub panel: live agents, background jobs, goal and plan.
  * @param deps - live session collaborators.
  */
 export async function openPiHub(deps: PiPanelDeps): Promise<void> {
@@ -540,7 +540,7 @@ export async function openPiHub(deps: PiPanelDeps): Promise<void> {
 }
 
 /**
- * Open the Pi stats panel: model, workspace, tokens, context and counters.
+ * Open the DSH stats panel: model, workspace, tokens, context and counters.
  * @param deps - live session collaborators.
  */
 export function openPiStats(deps: PiPanelDeps): void {

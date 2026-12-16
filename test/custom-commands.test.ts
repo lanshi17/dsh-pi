@@ -58,7 +58,7 @@ test('discovers prompt commands with frontmatter and project precedence', t => {
   writeFileSync(join(project, '.hidden.md'), 'hidden', 'utf8')
 
   const commands = loadPromptCommands(config, {})
-  assert.deepEqual(commands.map(command => command.command), ['pi-plain', 'pi-review-pr', 'pi-user-only'])
+  assert.deepEqual(commands.map(command => command.command), ['dsh-plain', 'dsh-review-pr', 'dsh-user-only'])
   const plain = commands[0]
   assert.equal(plain?.scope, 'project')
   assert.equal(plain?.description, 'Plain prompt')
@@ -79,7 +79,7 @@ test('rejects oversized files and invalid names', t => {
   assert.equal(readCommandFile(huge, 'project', {}), undefined)
   const bad = join(root, 'UPPER.md')
   writeFileSync(bad, 'body', 'utf8')
-  assert.equal(readCommandFile(bad, 'project', {})?.command, 'pi-upper')
+  assert.equal(readCommandFile(bad, 'project', {})?.command, 'dsh-upper')
   const body = join(root, 'too-long.md')
   writeFileSync(body, 'y'.repeat(MAX_COMMAND_BODY_CHARS + 1), 'utf8')
   assert.equal(readCommandFile(body, 'project', {}), undefined)
@@ -109,7 +109,7 @@ test('expands arguments, positional parameters, and appends unplaced arguments',
   assert.equal(expandCommandBody('x'.repeat(MAX_COMMAND_BODY_CHARS + 10), ''), 'x'.repeat(MAX_COMMAND_BODY_CHARS))
 })
 
-test('registers /pi-<name> commands and queues the expanded prompt', t => {
+test('registers /dsh-<name> commands and queues the expanded prompt', t => {
   const { project, config, cleanup } = fixture()
   t.after(cleanup)
   writeFileSync(join(project, 'review-pr.md'), 'Review $1 please.', 'utf8')
@@ -124,7 +124,7 @@ test('registers /pi-<name> commands and queues the expanded prompt', t => {
       }
     },
   }, files, {})
-  assert.deepEqual(registered.map(command => command.name), ['pi-review-pr'])
+  assert.deepEqual(registered.map(command => command.name), ['dsh-review-pr'])
   assert.equal(registered[0]?.recordInput, true)
 
   const seen: unknown[] = []
@@ -134,7 +134,7 @@ test('registers /pi-<name> commands and queues the expanded prompt', t => {
     text?: string
   }
   assert.equal(result.kind, 'success')
-  assert.match(result.text ?? '', /Queued \/pi-review-pr/u)
+  assert.match(result.text ?? '', /Queued \/dsh-review-pr/u)
   const message = seen[0] as { content: { text: string }[]; source: { kind: string } }
   assert.equal(message.source.kind, 'user')
   assert.equal(message.content[0]?.text, 'Review 42 please.')

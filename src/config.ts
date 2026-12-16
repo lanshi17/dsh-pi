@@ -17,6 +17,7 @@ export const DEFAULT_USER_MEMORY = '~/.dsh-pi/memory.jsonl'
 /** Where dsh-pi looks for prompt-command Markdown files. */
 export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
+export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 
 /** Raw plugin config as accepted from a Cordis row. */
 export interface Config {
@@ -26,7 +27,7 @@ export interface Config {
   personaText?: string
   /** Inject project and user rules into the system prompt. */
   rules?: boolean
-  /** Register the bundled oh-my-pi skills. */
+  /** Register the bundled skills. */
   skills?: boolean
   /** Inject agent-curated project and user memory into the system prompt. */
   memory?: boolean
@@ -34,9 +35,9 @@ export interface Config {
   commands?: boolean
   /** Prefix applied to prompt-command names; empty registers the bare file name. */
   promptCommandPrefix?: string
-  /** Register the model-callable `pi_rule` tool. */
+  /** Register the model-callable `dsh_rule` tool. */
   ruleTool?: boolean
-  /** Start with the oh-my-pi advisor reviewer enabled (`/pi advisor` toggles it). */
+  /** Start with the advisor enabled (`/dsh advisor` toggles it). */
   advisor?: boolean
   /** Structured decisions and native, parent-delivered delegation. */
   orchestration?: boolean
@@ -104,7 +105,7 @@ export interface Config {
   hookEvents?: string[]
   /** Custom-tool trust record override; empty keeps `~/.dsh-pi/tools-trust.json`. */
   toolsTrustPath?: string
-  /** Inject hidden per-turn notices for the oh-my-pi magic keywords. */
+  /** Inject hidden per-turn notices for the magic keywords. */
   magicKeywords?: boolean
   /** Recognize `ultrathink` in a user prompt. */
   magicKeywordsUltrathink?: boolean
@@ -199,7 +200,7 @@ export interface ResolvedConfig {
  *
  * A volatile field is a stable reference at runtime (`{ get() }`), not a
  * plain value; `resolveConfig` unwraps it on every read so a live edit is
- * picked up by the next prompt assembly, keyword match, or `/pi` call. The
+ * picked up by the next prompt assembly, keyword match, or `/dsh` call. The
  * public `Config` type keeps the snapshot type a row author writes.
  */
 export const Config: Schemastery<Config> = z.object({
@@ -209,7 +210,7 @@ export const Config: Schemastery<Config> = z.object({
   skills: z.boolean().default(true).volatile(),
   memory: z.boolean().default(true).volatile(),
   commands: z.boolean().default(true).volatile(),
-  promptCommandPrefix: z.string().default('pi-').volatile(),
+  promptCommandPrefix: z.string().default(DEFAULT_PROMPT_COMMAND_PREFIX).volatile(),
   ruleTool: z.boolean().default(true).volatile(),
   advisor: z.boolean().default(false),
   orchestration: z.boolean().default(true),
@@ -310,7 +311,7 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get promptCommandPrefix() {
       const value = unwrap(raw.promptCommandPrefix)
-      return typeof value === 'string' ? value : 'pi-'
+      return typeof value === 'string' ? value : DEFAULT_PROMPT_COMMAND_PREFIX
     },
     get ruleTool() {
       return bool('ruleTool', true)

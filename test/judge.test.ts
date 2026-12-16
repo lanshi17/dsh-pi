@@ -354,6 +354,28 @@ test('an unsure, unreachable or keyless judge falls through to the human', async
   assert.equal(await listener<ApprovalListener>(disabled.ctx, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
 })
 
+test('the DSH store supplies rotated judge credentials and a failed lookup asks the user', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY), () => json(ALLOW_BODY)])
+  let value = 'first'
+  const ctx = createFakeContext({ credentials: {
+    resolve: async (ref: string) => {
+      assert.equal(ref, 'JUDGE_REF')
+      if (!value) throw new Error('unavailable')
+      return { value, source: 'file' }
+    },
+  } })
+  const judge = registerTypesafeJudge(ctx.ctx, judgeConfig({ typesafeApiKeyEnv: 'JUDGE_REF' }), quietLogger, { env: { JUDGE_REF: 'fallback' }, fetch })
+  const approval = listener<ApprovalListener>(ctx, 'approval/request')
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'allowed-once')
+  value = 'second'
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'allowed-once')
+  value = ''
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'rejected')
+  assert.deepEqual(calls.map(call => new Headers(call.init.headers).get('Authorization')), ['Bearer first', 'Bearer second'])
+  assert.doesNotMatch(judge.statusText(), /first|second|fallback/u)
+  judge.dispose()
+})
+
 test('a choice question is answered for the user, with its option labels', async () => {
   const body = { answers: { q0: { type: 'choice', choice: 'SQLite', confidence: 0.93, probabilities: {} } } }
   const { fetch } = fetchQueue([() => json(body)])
@@ -419,7 +441,7 @@ test('live master changes take effect until a process override is selected', asy
   handle.dispose()
 })
 
-test('/pi judge reports the provider and flips the judge', () => {
+test('/dsh judge reports the provider and flips the judge', () => {
   const { ctx, handle } = registerJudge({}, { TYPESAFE_API_KEY: 'k' }, fetchQueue([]).fetch)
   const invocation = { rawInput: 'judge status', signal: new AbortController().signal }
   const status = runPiCommand(invocation, { config: judgeConfig(), logger: quietLogger, judge: handle })
@@ -437,7 +459,7 @@ test('/pi judge reports the provider and flips the judge', () => {
 
   const unknown = runPiCommand({ ...invocation, rawInput: 'judge wat' }, { config: judgeConfig(), logger: quietLogger, judge: handle })
   assert.equal(unknown.kind, 'error')
-  assert.match(unknown.text, /Usage: \/pi judge/u)
+  assert.match(unknown.text, /Usage: \/dsh judge/u)
   handle.dispose()
 
   const missing = runPiCommand({ ...invocation, rawInput: 'judge' }, { config: judgeConfig(), logger: quietLogger })

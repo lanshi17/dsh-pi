@@ -8,7 +8,7 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | --- | --- |
 | Transcript | During a turn, the default view shows compact action logs such as `Explored`, `Edited`, and `Ran`, not intermediate model prose, reasoning, or raw tool output. A successful turn publishes its final Markdown report once, and the action log above it keeps a one-line summary plus the first two and last two actions (`Ctrl+O` expands the middle) — failures still surface inside the report in warning tone. Failures and cancellations keep their notices. A steering message closes the action log above it, so the rest of the turn renders below the message instead of updating a block that sits above it. Use `/details` or the tool panel to inspect tool output. A compaction checkpoint leaves a dim marker without erasing the history. |
 | Screen | Fullscreen keeps the prompt at the bottom by default and replays the conversation on exit. Set `fullscreen: false` for inline output with the terminal’s own scrollback and selection. |
-| Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, hint-driven argument completion (`/pi ` including nested `/pi memory`/`/pi rule` arguments, `/details `, `/goal `, `/plan `, `/permission` presets, `/find --role` values, `/save` flags), and bracketed paste. Submitting while the agent runs steers the turn; `Ctrl+C` or `Esc` cancels it; `Ctrl+C` on an idle prompt clears the buffer together with any open completion list, and on an empty idle prompt it only arms the exit — the placeholder row says `Press Ctrl+C again to exit.` and a second press leaves, while any other key disarms it (`Ctrl+D` still exits from an empty prompt). Holding `Ctrl+C` never leaves: the terminal's autorepeat and the key-up of the arming press are not presses, and a confirming press only counts once it stops repeating. |
+| Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, hint-driven argument completion (`/dsh ` including nested `/dsh memory`/`/dsh rule` arguments, `/details `, `/goal `, `/plan `, `/permission` presets, `/find --role` values, `/save` flags), and bracketed paste. Submitting while the agent runs steers the turn; `Ctrl+C` or `Esc` cancels it; `Ctrl+C` on an idle prompt clears the buffer together with any open completion list, and on an empty idle prompt it only arms the exit — the placeholder row says `Press Ctrl+C again to exit.` and a second press leaves, while any other key disarms it (`Ctrl+D` still exits from an empty prompt). Holding `Ctrl+C` never leaves: the terminal's autorepeat and the key-up of the arming press are not presses, and a confirming press only counts once it stops repeating. |
 | Shell lines | `!<command>` runs the line with `sh -c` in the session workspace and streams stdout/stderr into a transcript card (bounded tail buffer, tail-skewed folding for long output, exit status on completion); the editor stays live while it runs, and the output never reaches the model unless you quote it. Only a typed line runs: a launcher-seeded initial prompt that starts with `!` is placed in the editor instead, and closing the session stops a line still running. `/bg` runs commands detached instead. |
 | Scrolling and selection | In fullscreen, the wheel scrolls the transcript. Hold the left button and scroll or drag to either edge. Release to copy across screens. Arrows navigate history. `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` and `/scroll` move the viewport. |
 | Status line | The default layout keeps the model and workspace together, with usage and context on the right once available. Narrow terminals prioritize queued instructions and context over token counts. `Ctrl+B` shows session details beside the conversation or below it in a narrow window. |
@@ -22,14 +22,14 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Tool cards | `/tool [all\|running\|ok\|failed\|hidden] [query]` (or `Ctrl+T` for all) opens a selectable card list grouped under `— turn N —` headers, showing each card's title, running/ok/failed status and (for failures) a one-line cause; the panel title summarizes total/running/failed/hidden counts; a query filters titles, tool names and failure causes (prefix `title:`, `name:`, `error:` or `turn:` narrows the field; `turn:` matches exactly and rejects non-numeric values), and a bare word searches all three. `Enter` expands/collapses the selected card in place (a hidden card reopens expanded), `h` hides/restores it, and the panel stays open for more actions; a title that differs from the tool name is shown as `title [name]`; `Esc` closes. It does not change the global `/details` mode. |
 | Clipboard | Fullscreen copies on release. Inline mode uses the terminal's copy shortcut. Use `/copy` for a full reply and `/copy code` for a code block. Over SSH, the client terminal must allow OSC 52 clipboard writes and any multiplexer must forward them. Local sessions also use an installed clipboard writer. `/copy test` replaces the clipboard with `dsh-pi-copy-test` if allowed. Paste in another window to check. `node scripts/verify-copy.mjs --mode probe` checks what the TUI emitted. |
 | Save | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` writes the complete session, one turn, or the turn currently open through `/view` as Markdown, raw JSONL (`--json`) or one JSON document (`--json-doc`), independent of `/clear`; the default goes to a new `.dsh-pi/exports/<session>-<time>.*` file; explicit paths support `~/`, directories are rejected and an existing file asks for confirmation (`--force` skips the prompt). Tab completes the path argument. |
-| Plan mode | DSH's `dsh-plan-mode` owns the mode: `/plan [message]` enters it, `/plan off` leaves, and `exit_plan_mode` presents the plan for approval through the question panel. The terminal shows a strip above the prompt, and `/status`, Pi Hub and Pi stats report the mode. |
+| Plan mode | DSH's `dsh-plan-mode` owns the mode: `/plan [message]` enters it, `/plan off` leaves, and `exit_plan_mode` presents the plan for approval through the question panel. The terminal shows a strip above the prompt, and `/status`, DSH Hub and DSH stats report the mode. |
 | LSP | The model-callable `lsp` tool: hover, definition, references and published diagnostics from a language server started per workspace/language and reused; servers come from `~/.dsh-pi/lsp.json` over built-in defaults, never from the repository. |
 | DAP | The model-callable `dap` tool: launch a configured adapter, set breakpoints, continue/step, inspect threads/stack/scopes/variables and evaluate; one session per workspace and adapter, disposed on unload. |
 | Security | `/security plan\|scan [scanner]\|list\|show [id]` runs local scanners, normalizes their JSON into one finding shape, stores each run under `.dsh-pi/security/` and renders severity-ordered findings; scanner commands come from `~/.dsh-pi/security.json`. |
 | Browser | The model-callable `browser` tool: open an http(s) URL in a local Chrome over CDP, snapshot the title/URL/visible text, click, type, evaluate JavaScript and capture a PNG; one session per process, closed on unload. |
 | Collab | `/collab view\|status\|stop` starts a loopback-only HTTP server and prints a tokenized link; viewers watch the rendered transcript over Server-Sent Events. Read-only by construction: no inbound prompt, steer or approval path. `/join [<url>]` checks that a shared link is reachable and is a dsh-pi viewer, then opens it in the browser (bare shows the local link). |
-| Pi Hub | `/pi hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
-| Pi stats | `/pi stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
+| DSH Hub | `/dsh hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
+| DSH stats | `/dsh stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
 | Welcome | The DeepSeek Harness mark, version and daily tip collapse to one line during conversation and in small terminals. The empty prompt shows shortcuts. Type `/` for common commands, keep typing to filter, press `Tab` to complete the highlighted command or `Enter` to submit exactly what you typed. `/keys` lists shortcuts. |
 | Colors | The default `violet` palette pins dsh-pi's accent and status hues (dark and light); `ansi` follows the terminal's own 16 colors; `nord`, `solarized` and `gruvbox` are named palettes with dark/light variants. Body text stays the terminal's foreground. `/theme` opens a picker with the current flavor preselected (`/theme <flavor>` selects directly), `/color #rrggbb` overrides the accent for the session, and the profile's `theme.palette` keeps a choice across launches. |
 
@@ -74,24 +74,23 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
 
 ## Working style, rules, memory
 
-- **Working style** — a terse, evidence-first persona section derived from
-  oh-my-pi's house style (`prompts/persona.md`, or `personaText`).
+- **Working style** — a concise, evidence-first persona section (`prompts/persona.md`, or `personaText`).
 - **Durable rules** — project `.dsh-pi/rules.md` and user `~/.dsh-pi/rules.md`
-  injected as a dynamic system-prompt section, edited by `/pi rule` or the
-  model's `pi_rule` tool. A bullet starting with `[when: a|b]` is injected as a
+  injected as a dynamic system-prompt section, edited by `/dsh rule` or the
+  model's `dsh_rule` tool. A bullet starting with `[when: a|b]` is injected as a
   per-step hidden notice only when the prompt contains one of the terms.
 - **Curated memory** — project and user `memory.jsonl` stores injected as a
-  `<dsh-pi-memory>` section, edited by `/pi memory` and the `pi_memory` tool.
+  `<dsh-pi-memory>` section, edited by `/dsh memory` and the `dsh_memory` tool.
   Newest-first caps, 500-entry pruning, and secret redaction on write.
 
 ## Skills and magic keywords
 
-Bundled skills: `pi-workflow`, `system-prompts`, `semantic-compression` and
+Bundled skills: `dsh-workflow`, `system-prompts`, `semantic-compression` and
 `tool-prompt-optimization`. By default the launcher also mounts the current
 directory's `.agents/skills` and the invoking user's shared skill library
 (`~/.agents/skills` on the host home, configurable with
 `DSH_PI_GENERAL_SKILLS_DIR`), taking the union with the workspace roots. They
-merge with the host's discovered catalog, and `/pi skills <name>` prints
+merge with the host's discovered catalog, and `/dsh skills <name>` prints
 details.
 
 Magic keywords inject a hidden per-turn notice on `agent/pre-step`:
@@ -104,7 +103,7 @@ code never triggers a notice.
 ## Prompt commands
 
 Markdown files in `.dsh-pi/commands/*.md` and `~/.dsh-pi/commands/*.md` become
-`/pi-<name>` commands. `$ARGUMENTS` and `$1`…`$9` expand from the typed
+`/dsh-<name>` commands. `$ARGUMENTS` and `$1`…`$9` expand from the typed
 arguments; project commands shadow user commands with the same name. The
 command queues its expanded template as the next user turn.
 
@@ -114,10 +113,7 @@ TypeSafe's System One answers small typed decisions over one JSON state, and
 dsh-pi spends its calls on the two places the terminal interrupts a turn:
 permissions and choice questions.
 
-The judge is opt-in: set `typesafe: true` (and `typesafeApprovals` /
-`typesafeQuestions` as needed) or run `/pi judge on`; without it no approval
-or question leaves the process. It also needs `TYPESAFE_API_KEY` (or the
-configured credential variable).
+Open `/settings` → **TypeSafe** or run `/settings typesafe`. The judge is off by default. Save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment. The DSH credential store takes precedence. The panel saves switches, endpoint, model, credential reference, confidence thresholds and timeout in the active DSH profile. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
 
 - **Approvals.** When DSH asks whether a tool call may run, the judge sees the
   tool, its arguments, the asker's reason, the workspace and your last prompt,
@@ -141,7 +137,7 @@ configured credential variable).
   while keeping question answering. The state — the last user prompt, the
   pending tool call and its arguments — is sent to the configured endpoint.
 
-`/pi judge status` reports the provider (`typesafe`), endpoint, model,
+`/dsh judge status` reports the provider (`typesafe`), endpoint, model,
 credential variable and per-process counters (allowed, rejected, escalated,
 failed, answered). The judge lives in the host row, so it runs in both the
 interactive terminal and headless profiles.

@@ -78,12 +78,12 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
           if (session?.header.origin === 'subagent') return ''
           const definitions = toolStep && toolStep.agent === scope ? toolStep.declarations : tools.getAll(scope)
           const names = new Set(definitions.map(tool => tool.name))
-          if (!names.has('pi_decide')) return ''
-          const agents = names.has('pi_dispatch') && names.has('pi_assess')
+          if (!names.has('dsh_decide')) return ''
+          const agents = names.has('dsh_dispatch') && names.has('dsh_assess')
             ? definitions.filter(tool => capability(tool)).map(tool => tool.name).join(', ') : ''
           return renderPrompt('orchestration', { agents: agents || 'none', ...workerTools(names) })
         } })
-      // Keep native definitions in the captured step for pi_dispatch, but withdraw conflicting direct-call instructions.
+      // Keep native definitions in the captured step for dsh_dispatch, but withdraw conflicting direct-call instructions.
       ctx.on('system-prompt/assemble', async (_, _context, next) => {
         const assembly = await next()
         if (assembly.sections.some(section => section.name === 'dsh-pi:orchestration' && section.text)) {
@@ -144,6 +144,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       if (!agent) return
       const { session } = agent
       const parent = session.header.parentSession
+      if (session.header.origin === 'subagent' && (name === 'dsh_decide' || name === 'dsh_dispatch' || name === 'dsh_assess')) return 'Main Agent only'
       if (session.header.origin === 'subagent' && parent) {
         const owner = ctx.get('agents')?.get(parent)
         const work = owner && views.get(owner.session)?.children.get(agent.id)
@@ -152,17 +153,16 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
           if (work.task.requiredCapabilities.some(tool => !tools.get(tool, agent))) return 'Required worker capability unavailable'
           return workerDenial(work.task, workspace(agent), name, args) ?? views.get(owner.session)?.recovery?.deny(name, args)
         }
-        if (name.startsWith('pi_') && ['pi_decide', 'pi_dispatch', 'pi_assess'].includes(name)) return 'Main Agent only'
         return
       }
       const state = views.get(session)
       const denied = state?.recovery?.deny(name, args)
       if (denied) return denied
       if ((state?.decision?.kind === 'clarify' || state?.decision?.kind === 'approval') && name !== 'ask_user_question') return 'Await a new user instruction before proceeding'
-      if (exec.definition && capability(exec.definition) && dispatches.get(exec.callId) !== agent) return `Use pi_decide then pi_dispatch for bounded delegation. Set decision.kind="delegate" and decision.plan.tasks[].agent="${name}". Do not retry ${name} directly.`
+      if (exec.definition && capability(exec.definition) && dispatches.get(exec.callId) !== agent) return `Use dsh_decide then dsh_dispatch for bounded delegation. Set decision.kind="delegate" and decision.plan.tasks[].agent="${name}". Do not retry ${name} directly.`
       if (!state?.work.size) return
       if (name === 'timeline_tasks') return completionDenial(state.work, args)
-      if (name === 'send_message' && isPlainJsonRecord(args) && typeof args.agent === 'string' && state.work.get(args.agent)?.outcome) return `Cannot message settled ${args.agent}; replan it with pi_decide as a fresh task id and dispatch it`
+      if (name === 'send_message' && isPlainJsonRecord(args) && typeof args.agent === 'string' && state.work.get(args.agent)?.outcome) return `Cannot message settled ${args.agent}; replan it with dsh_decide as a fresh task id and dispatch it`
       for (const { task, child, outcome } of state.work.values()) {
         if (!child || outcome || !task.files.length) continue
         if (name === 'apply_patch' || name === 'bash') return `Wait for ${task.id} before unscoped workspace changes`
@@ -173,7 +173,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       }
     })
     tools.register({
-      name: 'pi_decide', host: 'independent', description: 'Classify a request and validate a strategy. For delegation submit decision.kind="delegate" and decision.plan.tasks, then call pi_dispatch. Never invoke delegation backends directly. Never grants permission.',
+      name: 'dsh_decide', host: 'independent', description: 'Classify a request and validate a strategy. For delegation submit decision.kind="delegate" and decision.plan.tasks, then call dsh_dispatch. Never invoke delegation backends directly. Never grants permission.',
       parameters: { ...proposalSchema },
       output: { ...output, presentationMeta: (_, text) => JSON.parse(String(text)) },
       async execute(args, exec) {
@@ -203,11 +203,11 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
           })
           await patchTimeline(agent, exec, tree.id, patches)
         }
-        return JSON.stringify({ tree: tree?.id, accepted: decision.plan.tasks.map(task => task.id), next: 'pi_dispatch' })
+        return JSON.stringify({ tree: tree?.id, accepted: decision.plan.tasks.map(task => task.id), next: 'dsh_dispatch' })
       },
     })
     tools.register(defineTool({
-      name: 'pi_dispatch', host: 'independent', description: 'Start a ready wave from a validated plan. Returns activation receipts only. Wait for native notices before assessment.',
+      name: 'dsh_dispatch', host: 'independent', description: 'Start a ready wave from a validated plan. Returns activation receipts only. Wait for native notices before assessment.',
       parameters: {
         yield: { type: 'boolean', description: 'End this turn after launch when no other useful work remains. DSH wakes you on delivery.' },
         ids: { type: 'array', items: { type: 'string' }, description: 'Optional ready task subset. Required to continue assignments from a previous user request.' },
@@ -257,7 +257,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       },
     }))
     tools.register(defineTool({
-      name: 'pi_assess', host: 'independent', description: 'Assess settled work. Cite successful Main Agent call IDs or background bash job IDs from after settlement; copy every acceptance criterion verbatim. Verified needs complete/correct/strong with clear conflicts, blockers and missing; edited work also needs a read per file plus distinct successful bash diff and test IDs. Then update Timeline.',
+      name: 'dsh_assess', host: 'independent', description: 'Assess settled work. Cite successful Main Agent call IDs or background bash job IDs from after settlement; copy every acceptance criterion verbatim. Verified needs complete/correct/strong with clear conflicts, blockers and missing; edited work also needs a read per file plus distinct successful bash diff and test IDs. Then update Timeline.',
       parameters: assessment.properties, output,
       async execute(args, exec) {
         const agent = main(exec)

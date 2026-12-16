@@ -16,7 +16,7 @@ function invocation(cwd: string, rawInput: string): CommandInvocationLike {
   }
 }
 
-test('every documented /pi subcommand answers without throwing', t => {
+test('every documented /dsh subcommand answers without throwing', t => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-surface-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const host = createFakeHost()
@@ -57,7 +57,7 @@ test('every documented /pi subcommand answers without throwing', t => {
     ...(gitAvailable ? [[' review', 'success'], [' review HEAD~1..HEAD', 'success'], [' commit', 'success']] as [string, 'success'][] : []),
     [' handoff', 'success'],
     [' skills', 'success'],
-    [' skills pi-workflow', 'success'],
+    [' skills dsh-workflow', 'success'],
     [' skills no-such-skill', 'error'],
     [' persona', 'success'],
     [' keywords', 'success'],
@@ -69,7 +69,7 @@ test('every documented /pi subcommand answers without throwing', t => {
   ]
   for (const [input, kind] of cases) {
     const result = run(input)
-    assert.equal(result.kind, kind, `/pi${input} returned ${result.kind}`)
+    assert.equal(result.kind, kind, `/dsh${input} returned ${result.kind}`)
   }
 
   const keywords = run(' keywords') as { kind: string; text?: string }
@@ -92,7 +92,7 @@ test('every documented /pi subcommand answers without throwing', t => {
   assert.match(memoryTypo.text ?? '', /Did you mean "list"\?/u)
 })
 
-test('/pi memory manages entries without a UI', t => {
+test('/dsh memory manages entries without a UI', t => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-memory-surface-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const host = createFakeHost()
@@ -108,7 +108,7 @@ test('/pi memory manages entries without a UI', t => {
   const run = (input: string): CommandResultLike => command.handler(invocation(root, input)) as CommandResultLike
   const text = (input: string): string => {
     const result = run(input)
-    assert.equal(result.kind, 'success', `/pi${input} returned ${result.kind}`)
+    assert.equal(result.kind, 'success', `/dsh${input} returned ${result.kind}`)
     return result.kind === 'success' ? result.text ?? '' : ''
   }
 
@@ -123,11 +123,11 @@ test('/pi memory manages entries without a UI', t => {
   assert.match(text(' memory clear all'), /Cleared 0 memories/u)
 
   for (const input of [' memory add', ' memory remove 0', ' memory clear bogus', ' memory nope']) {
-    assert.equal(run(input).kind, 'error', `/pi${input} should be an error`)
+    assert.equal(run(input).kind, 'error', `/dsh${input} should be an error`)
   }
 })
 
-test('/pi review and /pi commit refuse a clean git tree before spending a turn', t => {
+test('/dsh review and /dsh commit refuse a clean git tree before spending a turn', t => {
   const git = spawnSync('git', ['--version'], { encoding: 'utf8', timeout: 5_000 })
   if (git.status !== 0) {
     t.skip('git is not available')
@@ -162,7 +162,7 @@ test('/pi review and /pi commit refuse a clean git tree before spending a turn',
   assert.equal(run(' commit').kind, 'success')
 })
 
-test('/pi review and /pi commit explain a directory outside any repository', t => {
+test('/dsh review and /dsh commit explain a directory outside any repository', t => {
   const git = spawnSync('git', ['--version'], { encoding: 'utf8', timeout: 5_000 })
   if (git.status !== 0) {
     t.skip('git is not available')

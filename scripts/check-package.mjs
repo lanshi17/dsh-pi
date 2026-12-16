@@ -41,7 +41,7 @@ const REQUIRED = [
   'cordis.patch.yml',
   'dsh-plugin.json',
   'prompts/persona.md',
-  'skills/pi-workflow/SKILL.md',
+  'skills/dsh-workflow/SKILL.md',
   'skills/system-prompts/SKILL.md',
   'skills/semantic-compression/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',

@@ -1,5 +1,5 @@
 /**
- * Package version for `/pi status`, read from the shipped manifest once.
+ * Package version for `/dsh status`, read from the shipped manifest once.
  *
  * @module dsh-pi/version
  */

@@ -1,28 +1,28 @@
 /**
- * `/pi` — the dsh-pi control surface.
+ * `/dsh` — the dsh-pi control surface.
  *
  * Subcommands:
- *   /pi                     status
- *   /pi config              effective host and TUI config
- *   /pi rules               list project and user rules
- *   /pi rule <text>         append a project rule
- *   /pi rule --user <text>  append a user rule
- *   /pi rule --remove <n>   delete rule n (add --user for the user file)
- *   /pi rule --edit <n> <text>  replace rule n
- *   /pi clear [project|user|all]
- *   /pi skills              list bundled skills
- *   /pi persona             print the effective working style
- *   /pi keywords            list magic keywords and their tool gating
- *   /pi doctor              diagnose the installed profile
- *   /pi hub                 open the Pi Hub panel
- *   /pi help                usage
+ *   /dsh                     status
+ *   /dsh config              effective host and TUI config
+ *   /dsh rules               list project and user rules
+ *   /dsh rule <text>         append a project rule
+ *   /dsh rule --user <text>  append a user rule
+ *   /dsh rule --remove <n>   delete rule n (add --user for the user file)
+ *   /dsh rule --edit <n> <text>  replace rule n
+ *   /dsh clear [project|user|all]
+ *   /dsh skills              list bundled skills
+ *   /dsh persona             print the effective working style
+ *   /dsh keywords            list magic keywords and their tool gating
+ *   /dsh doctor              diagnose the installed profile
+ *   /dsh hub                 open the DSH Hub panel
+ *   /dsh help                usage
  *
  * @module dsh-pi/command
  */
 
 import { readFileSync, statSync } from 'node:fs'
 import type { Context } from '@deepseek-ai/cordis'
-import type { ResolvedConfig } from './config.js'
+import { DEFAULT_PROMPT_COMMAND_PREFIX, type ResolvedConfig } from './config.js'
 import type {
   AdvisorControlLike,
   JudgeControlLike,
@@ -78,7 +78,7 @@ import { pluginVersion } from './version.js'
 import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
 
 /** Slash-command name. */
-export const COMMAND_NAME = 'pi'
+export const COMMAND_NAME = 'dsh'
 
 /** Which built-in terminal surfaces are live at call time. */
 export interface TuiProbe {
@@ -96,21 +96,21 @@ export interface PiCommandOptions {
   readonly logger: LoggerLike
   /** Re-read the footer rule counter after a mutation. */
   readonly refreshStatus?: () => void
-  /** Open the Pi Hub panel when the host provides one. */
+  /** Open the DSH Hub panel when the host provides one. */
   readonly openHub?: () => boolean
-  /** Open the Pi session stats scene when the host provides one. */
+  /** Open the DSH Stats scene when the host provides one. */
   readonly openStats?: () => boolean
   /** Track the session directory for the footer counter. */
   readonly setCwd?: (cwd: string) => void
-  /** Read the live TUI services for `/pi doctor`. */
+  /** Read the live TUI services for `/dsh doctor`. */
   readonly probeTui?: () => TuiProbe
-  /** Read the tools one agent can call, for `/pi keywords`. */
+  /** Read the tools one agent can call, for `/dsh keywords`. */
   readonly probeTools?: (agent: unknown) => readonly string[]
-  /** Read the running profile for `/pi doctor`. */
+  /** Read the running profile for `/dsh doctor`. */
   readonly probeProfile?: () => ProfileProbe | undefined
-  /** Read the host-row contributions for `/pi doctor` and `/pi skills`. */
+  /** Read the host-row contributions for `/dsh doctor` and `/dsh skills`. */
   readonly probeHost?: () => HostProbe
-  /** Read the cached host skill catalog for `/pi skills`. */
+  /** Read the cached host skill catalog for `/dsh skills`. */
   readonly probeSkillsCatalog?: () => readonly SkillSummaryLike[] | undefined
   /** Re-read Markdown prompt commands for one directory; returns the count. */
   readonly reloadPromptCommands?: (cwd: string) => number
@@ -126,9 +126,9 @@ export interface HostProbe {
   readonly promptSections?: number
   /** Registered bundled skills, or undefined when the skills service is absent. */
   readonly skills?: number
-  /** Whether `pi_rule` is registered. */
+  /** Whether `dsh_rule` is registered. */
   readonly tool: boolean
-  /** Whether `pi_memory` is registered. */
+  /** Whether `dsh_memory` is registered. */
   readonly memoryTool?: boolean
   /** Registered Markdown prompt commands, or undefined when the commands service is absent. */
   readonly commands?: number
@@ -137,7 +137,7 @@ export interface HostProbe {
 }
 
 /**
- * Build the `/pi` definition without registering it.
+ * Build the `/dsh` definition without registering it.
  * @param options - config and logger.
  * @returns a canonical command definition.
  */
@@ -147,12 +147,17 @@ export function createPiCommand(options: PiCommandOptions): CommandDefinitionLik
     description: 'dsh-pi status and diagnostics; manage project and user rules; list skills.',
     input: { hint: `[${PI_SUBCOMMAND_HINT}]` },
     recordInput: true,
-    handler: invocation => runPiCommand(invocation, options),
+    handler: invocation => {
+      if (options.judge?.refreshCredential && invocation.rawInput.trim().split(/\s+/u, 1)[0] === 'judge') {
+        return options.judge.refreshCredential().then(() => runPiCommand(invocation, options))
+      }
+      return runPiCommand(invocation, options)
+    },
   }
 }
 
 /**
- * Register `/pi` with the host command registry.
+ * Register `/dsh` with the host command registry.
  * @param ctx - the plugin activation context.
  * @param options - config and logger.
  * @returns the registration disposer, or undefined when no command service exists.
@@ -163,13 +168,13 @@ export function registerPiCommand(ctx: Context, options: PiCommandOptions): (() 
   try {
     return commands.register(createPiCommand(options))
   } catch (error) {
-    options.logger.warn?.(`dsh-pi: /pi command could not be registered: ${messageOf(error)}`)
+    options.logger.warn?.(`dsh-pi: /dsh command could not be registered: ${messageOf(error)}`)
     return undefined
   }
 }
 
 /**
- * Execute one `/pi` invocation.
+ * Execute one `/dsh` invocation.
  * @param invocation - command invocation from DSH.
  * @param options - config and logger.
  * @returns a command result with transcript-visible text.
@@ -221,12 +226,12 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return clearCommand(rest, options, cwd)
       case 'hub':
         return options.openHub?.() === true
-          ? success('Opening Pi Hub.')
-          : { kind: 'error', text: 'Pi Hub is unavailable: this terminal build does not mount the Pi Hub surface.' }
+          ? success('Opening DSH Hub.')
+          : { kind: 'error', text: 'DSH Hub is unavailable: this terminal build does not mount the DSH Hub surface.' }
       case 'stats':
         return options.openStats?.() === true
-          ? success('Opening Pi session stats.')
-          : { kind: 'error', text: 'Pi stats is unavailable: this terminal build does not mount the stats scene.' }
+          ? success('Opening DSH Stats.')
+          : { kind: 'error', text: 'DSH Stats is unavailable: this terminal build does not mount the stats scene.' }
       case 'skills':
         return skillsCommand(rest, options)
       case 'persona':
@@ -240,17 +245,17 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
       default: {
         const suggestions = closestMatches(verb, PI_SUBCOMMANDS)
         const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-        return { kind: 'error', text: `Unknown /pi subcommand "${verb}".${hint}\n\n${helpText()}` }
+        return { kind: 'error', text: `Unknown /dsh subcommand "${verb}".${hint}\n\n${helpText(options.config.promptCommandPrefix)}` }
       }
     }
   } catch (error) {
-    options.logger.warn?.(`dsh-pi: /pi failed: ${messageOf(error)}`)
+    options.logger.warn?.(`dsh-pi: /dsh failed: ${messageOf(error)}`)
     return { kind: 'error', text: `dsh-pi: ${messageOf(error)}` }
   }
 }
 
 /**
- * `/pi advisor`: the second-model reviewer's runtime control.
+ * `/dsh advisor`: the second-model reviewer's runtime control.
  * @param rest - text after `advisor`.
  * @param options - command options carrying the controller.
  * @param invocation - the calling agent, for per-session status.
@@ -276,11 +281,11 @@ function advisorCommand(rest: string, options: PiCommandOptions, invocation: Com
   }
   const suggestions = closestMatches(verb, ['on', 'off', 'status'])
   const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-  return { kind: 'error', text: `Unknown /pi advisor subcommand "${rest.trim()}".${hint} Usage: /pi advisor [on|off|status]` }
+  return { kind: 'error', text: `Unknown /dsh advisor subcommand "${rest.trim()}".${hint} Usage: /dsh advisor [on|off|status]` }
 }
 
 /**
- * `/pi judge`: the TypeSafe approval gate and question answerer.
+ * `/dsh judge`: the TypeSafe approval gate and question answerer.
  * @param rest - text after `judge`.
  * @param options - command options carrying the controller.
  * @returns a status block, or a usage error.
@@ -298,60 +303,61 @@ function judgeCommand(rest: string, options: PiCommandOptions): CommandResultLik
   }
   const suggestions = closestMatches(verb, ['on', 'off', 'status'])
   const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-  return { kind: 'error', text: `Unknown /pi judge subcommand "${rest.trim()}".${hint} Usage: /pi judge [on|off|status]` }
+  return { kind: 'error', text: `Unknown /dsh judge subcommand "${rest.trim()}".${hint} Usage: /dsh judge [on|off|status]` }
 }
 
 /**
  * Usage text.
+ * @param promptCommandPrefix - configured prefix for Markdown commands.
  * @returns the help block.
  */
-export function helpText(): string {
+export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): string {
   return [
     'dsh-pi commands:',
     '',
     'Status and diagnostics',
-    '  /pi                     status (files, counts, enabled surfaces)',
-    '  /pi config              effective host and TUI config',
-    '  /pi context             injected prompt budget and gated keywords',
-    '  /pi advisor [on|off|status]  second-model reviewer for finished turns',
-    '  /pi judge [on|off|status]  TypeSafe answerer for approvals and choice questions',
-    '  /pi reload              re-read /pi-<name> commands and the skill catalog',
-    '  /pi doctor              diagnose the installed profile',
-    '  /pi hub                 open the Pi Hub panel',
-    '  /pi stats               open the Pi session stats scene',
-    '  /pi help                this text',
+    '  /dsh                     status (files, counts, enabled surfaces)',
+    '  /dsh config              effective host and TUI config',
+    '  /dsh context             injected prompt budget and gated keywords',
+    '  /dsh advisor [on|off|status]  second-model reviewer for finished turns',
+    '  /dsh judge [on|off|status]  TypeSafe answerer for approvals and choice questions',
+    `  /dsh reload              re-read /${promptCommandPrefix}<name> commands and the skill catalog`,
+    '  /dsh doctor              diagnose the installed profile',
+    '  /dsh hub                 open the DSH Hub panel',
+    '  /dsh stats               open the DSH Stats scene',
+    '  /dsh help                this text',
     '',
     'Rules',
-    '  /pi rules               list project and user rules',
-    '  /pi rule <text>         append a project rule',
-    '  /pi rule --user <text>  append a user rule',
-    '  /pi rule --remove <n>   delete rule n (add --user for the user file)',
-    '  /pi rule --edit <n> <text>  replace rule n (add --user for the user file)',
-    '  /pi clear [project|user|all]',
+    '  /dsh rules               list project and user rules',
+    '  /dsh rule <text>         append a project rule',
+    '  /dsh rule --user <text>  append a user rule',
+    '  /dsh rule --remove <n>   delete rule n (add --user for the user file)',
+    '  /dsh rule --edit <n> <text>  replace rule n (add --user for the user file)',
+    '  /dsh clear [project|user|all]',
     '',
     'Memory',
-    '  /pi memory              status, counts, paths and prompt budget',
-    '  /pi memory list [project|user]',
-    '  /pi memory add [--user] <text>',
-    '  /pi memory search <query>   all whitespace-separated terms must match',
-    '  /pi memory remove <n> [--user]',
-    '  /pi memory edit <n> [--user] <text>',
-    '  /pi memory clear [project|user|all]',
-    '  /pi memory export [project|user|all] [path]',
-    '  /pi memory import <path> [--user]',
+    '  /dsh memory              status, counts, paths and prompt budget',
+    '  /dsh memory list [project|user]',
+    '  /dsh memory add [--user] <text>',
+    '  /dsh memory search <query>   all whitespace-separated terms must match',
+    '  /dsh memory remove <n> [--user]',
+    '  /dsh memory edit <n> [--user] <text>',
+    '  /dsh memory clear [project|user|all]',
+    '  /dsh memory export [project|user|all] [path]',
+    '  /dsh memory import <path> [--user]',
     '',
     'Workflows',
-    '  /pi review [target]     prioritized code review of the working tree or target',
-    '  /pi commit [--execute]  draft atomic commits; --execute applies the plan',
-    '  /pi handoff [note]      write handoff.md in workspace data for the next agent',
+    '  /dsh review [target]     prioritized code review of the working tree or target',
+    '  /dsh commit [--execute]  draft atomic commits; --execute applies the plan',
+    '  /dsh handoff [note]      write handoff.md in workspace data for the next agent',
     '',
     'Skills and persona',
-    '  /pi skills [name]       list bundled/discovered skills; name for detail',
-    '  /pi persona             print the effective working style',
-    '  /pi keywords            list magic keywords and their tool gating',
+    '  /dsh skills [name]       list bundled/discovered skills; name for detail',
+    '  /dsh persona             print the effective working style',
+    '  /dsh keywords            list magic keywords and their tool gating',
     '',
     'Subagents',
-    '  /pi-agents list|show|send|interrupt   human controls for the subagent tree',
+    '  /dsh-agents list|show|send|interrupt   human controls for the subagent tree',
     '',
     'In the terminal, Tab completes these subcommands and their arguments; /help <command> describes one command.',
     '',
@@ -360,7 +366,7 @@ export function helpText(): string {
     'Flags come before the text; use -- before text that starts with a dash.',
     'Magic keywords in a prompt: ultrathink, chillax (cancels ultrathink), orchestrate, workflowz, jevify.',
     'Conditional rule: - [when: deploy|release] <text> (injected only when the prompt contains a term).',
-    'The model can manage the same rules and memory with the pi_rule and pi_memory tools.',
+    'The model can manage the same rules and memory with the dsh_rule and dsh_memory tools.',
   ].join('\n')
 }
 
@@ -372,18 +378,18 @@ function statusText(options: PiCommandOptions, cwd: string): string {
   return [
     `dsh-pi ${pluginVersion()}`,
     `persona: ${onOff(options.config.persona)} · rules: ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})`,
-    `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: pi_rule, pi_memory`,
-    `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /pi-<name> prompt files`,
+    `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: dsh_rule, dsh_memory`,
+    `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /${options.config.promptCommandPrefix}<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
-    `judge: ${onOff(options.judge?.enabled ?? options.config.typesafe)} · TypeSafe · /pi judge for provider, model and counters`,
+    `judge: ${onOff(options.judge?.enabled ?? options.config.typesafe)} · TypeSafe · /dsh judge for provider, model and counters`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
     '',
-    'Workflows: /pi review (prioritized review), /pi commit (atomic commit plan), /pi handoff (next-agent notes).',
-    'Add a durable rule with /pi rule <text> or /pi rule --user <text>.',
-    'Run /pi doctor to check the installed profile.',
+    'Workflows: /dsh review (prioritized review), /dsh commit (atomic commit plan), /dsh handoff (next-agent notes).',
+    'Add a durable rule with /dsh rule <text> or /dsh rule --user <text>.',
+    'Run /dsh doctor to check the installed profile.',
   ].join('\n')
 }
 
@@ -418,7 +424,7 @@ function contextText(options: PiCommandOptions, invocation: CommandInvocationLik
     `memory    ${onOff(config.memory)} · ${String(memory.all.length)} entries · ${formatBytes(memoryB.bytes)} / ${formatBytes(MEMORY_PROMPT_BYTES)} · project ${String(memory.project.length)}, user ${String(memory.user.length)}${memoryB.over ? ` · over budget (${String(MEMORY_PROMPT_ENTRIES)} entries / ${formatBytes(MEMORY_PROMPT_BYTES)})` : ''}`,
     `skills    ${onOff(config.skills)} · ${String(BUNDLED_SKILLS.length)} bundled · ${host?.skills === undefined ? 'not registered' : `${String(host.skills)} registered`} · ${catalog === undefined ? 'catalog not read' : `${String(catalog.length)} discovered`}`,
     `keywords  ${onOff(config.magicKeywords)} · ${String(enabled)}/${String(keywordRows.length)} enabled · ${gated}`,
-    `prompt    ${host?.promptSections === undefined ? 'sections not mounted' : `${String(host.promptSections)} sections registered`} · ${String(host?.commands ?? 0)} /pi-<name> commands`,
+    `prompt    ${host?.promptSections === undefined ? 'sections not mounted' : `${String(host.promptSections)} sections registered`} · ${String(host?.commands ?? 0)} /${config.promptCommandPrefix}<name> commands`,
     '',
     `Limits: persona full text; rules ${String(MAX_PROMPT_RULES)} / ${formatBytes(MAX_PROMPT_BYTES)}; memory ${String(MEMORY_PROMPT_ENTRIES)} / ${formatBytes(MEMORY_PROMPT_BYTES)}; skills all registered bodies.`,
   ].join('\n')
@@ -445,8 +451,8 @@ function configText(options: PiCommandOptions, cwd: string): string {
   return [
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
-    `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /pi advisor on|off`,
-    `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /pi judge on|off`,
+    `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /dsh advisor on|off`,
+    `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /dsh judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${ruleFilePath('project', config, cwd)} · user ${ruleFilePath('user', config, cwd)}`,
     `memory paths    project ${memoryFilePath('project', config, cwd)} · user ${memoryFilePath('user', config, cwd)}`,
@@ -467,13 +473,13 @@ function rulesText(options: PiCommandOptions, cwd: string): string {
     .filter(file => ruleFileUnreadable(file))
     .map(file => `Note: ${file} exists but could not be read.`)
   if (rules.all.length === 0) {
-    return [`No rules yet.`, `Project: ${projectFile}`, `User:    ${userFile}`, '', 'Add one with /pi rule <text>.', ...unreadable].join('\n')
+    return [`No rules yet.`, `Project: ${projectFile}`, `User:    ${userFile}`, '', 'Add one with /dsh rule <text>.', ...unreadable].join('\n')
   }
   const lines: string[] = []
   const budget = ruleBudget(rules)
   appendGroup(lines, 'Project', rules.project)
   appendGroup(lines, 'User', rules.user)
-  lines.push('', 'Update one with /pi rule --edit <n> <text>; delete one with /pi rule --remove <n> [--user].')
+  lines.push('', 'Update one with /dsh rule --edit <n> <text>; delete one with /dsh rule --remove <n> [--user].')
   if (unreadable.length > 0) lines.push('', ...unreadable)
   if (budget.over) {
     lines.push('', `Note: ${String(budget.rules)} rules / ${String(budget.bytes)} B exceeds the prompt budget (${String(MAX_PROMPT_RULES)} rules / ${String(MAX_PROMPT_BYTES)} B); later rules are omitted from the prompt.`)
@@ -492,7 +498,7 @@ function appendGroup(lines: string[], label: string, rules: readonly { readonly 
     lines.push(`  ${String(index + 1)}. ${rule.text}`)
   })
   if (rules.length > MAX_RULE_DISPLAY) {
-    lines.push(`  … ${String(rules.length - MAX_RULE_DISPLAY)} more (edit the file, or use /pi rule --remove)`)
+    lines.push(`  … ${String(rules.length - MAX_RULE_DISPLAY)} more (edit the file, or use /dsh rule --remove)`)
   }
 }
 
@@ -553,7 +559,7 @@ function parseRuleArgs(rest: string): ParsedRuleArgs | { readonly error: string 
     }
     if (!literal && (part === '--remove' || part === '-r')) {
       const next = parts[index + 1]
-      if (next === undefined) return { error: 'Usage: /pi rule --remove <n>' }
+      if (next === undefined) return { error: 'Usage: /dsh rule --remove <n>' }
       const parsed = Number(next)
       if (!Number.isInteger(parsed) || parsed < 1) return { error: 'Rule index must be a positive integer.' }
       remove = parsed
@@ -568,7 +574,7 @@ function parseRuleArgs(rest: string): ParsedRuleArgs | { readonly error: string 
     }
     if (!literal && (part === '--edit' || part === '-e')) {
       const next = parts[index + 1]
-      if (next === undefined) return { error: 'Usage: /pi rule --edit <n> <text>' }
+      if (next === undefined) return { error: 'Usage: /dsh rule --edit <n> <text>' }
       const parsed = Number(next)
       if (!Number.isInteger(parsed) || parsed < 1) return { error: 'Rule index must be a positive integer.' }
       edit = parsed
@@ -590,22 +596,22 @@ function parseRuleArgs(rest: string): ParsedRuleArgs | { readonly error: string 
     return { error: 'Use either --remove or --edit, not both.' }
   }
   if (remove !== undefined) {
-    if (words.length > 0) return { error: 'Usage: /pi rule --remove <n> [--user]' }
+    if (words.length > 0) return { error: 'Usage: /dsh rule --remove <n> [--user]' }
     return { scope, remove, text: '' }
   }
   const text = words.join(' ').trim()
   if (edit !== undefined) {
-    if (text === '') return { error: 'Usage: /pi rule --edit <n> <text>' }
+    if (text === '') return { error: 'Usage: /dsh rule --edit <n> <text>' }
     return { scope, edit, text }
   }
-  if (text === '') return { error: 'Usage: /pi rule [--user] <text>' }
+  if (text === '') return { error: 'Usage: /dsh rule [--user] <text>' }
   return { scope, text }
 }
 
 function clearCommand(rest: string, options: PiCommandOptions, cwd: string): CommandResultLike {
   const target = rest.trim().toLowerCase()
   if (target !== '' && target !== 'project' && target !== 'user' && target !== 'all') {
-    return { kind: 'error', text: 'Usage: /pi clear [project|user|all]' }
+    return { kind: 'error', text: 'Usage: /dsh clear [project|user|all]' }
   }
   const scopes: RuleScope[] = target === '' || target === 'all'
     ? ['project', 'user']
@@ -632,7 +638,7 @@ function memoryText(options: PiCommandOptions, cwd: string): string {
     config.memory
       ? 'Entries are injected into the system prompt newest first and capped at 100 entries / 12 KB; current repo state wins over memory.'
       : 'Memory is off (config memory: false); entries can still be managed but are not injected.',
-    'Add: /pi memory add [--user] <text> · search: /pi memory search <query> (all terms must match) · list: /pi memory list.',
+    'Add: /dsh memory add [--user] <text> · search: /dsh memory search <query> (all terms must match) · list: /dsh memory list.',
     ...unreadable,
   ].join('\n')
 }
@@ -659,7 +665,7 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
       }))
     }
     case 'add': {
-      const parsed = parseMemoryTextArgs(tail, 'Usage: /pi memory add [--user] <text>')
+      const parsed = parseMemoryTextArgs(tail, 'Usage: /dsh memory add [--user] <text>')
       if ('error' in parsed) return { kind: 'error', text: parsed.error }
       const result = addMemory(parsed.scope, parsed.text, options.config, cwd)
       options.refreshStatus?.()
@@ -668,9 +674,9 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
         : `${parsed.scope} memory #${String(result.index)} already says: ${result.entry.text}`)
     }
     case 'remove': {
-      const parsed = parseMemoryIndexArgs(tail, 'Usage: /pi memory remove [--user] <n>')
+      const parsed = parseMemoryIndexArgs(tail, 'Usage: /dsh memory remove [--user] <n>')
       if ('error' in parsed) return { kind: 'error', text: parsed.error }
-      if (parsed.text !== '') return { kind: 'error', text: 'Usage: /pi memory remove [--user] <n>' }
+      if (parsed.text !== '') return { kind: 'error', text: 'Usage: /dsh memory remove [--user] <n>' }
       const result = removeMemory(parsed.scope, parsed.index, options.config, cwd)
       options.refreshStatus?.()
       return success(result.removed
@@ -678,9 +684,9 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
         : `No ${parsed.scope} memory #${String(parsed.index)}.`)
     }
     case 'edit': {
-      const parsed = parseMemoryIndexArgs(tail, 'Usage: /pi memory edit [--user] <n> <text>')
+      const parsed = parseMemoryIndexArgs(tail, 'Usage: /dsh memory edit [--user] <n> <text>')
       if ('error' in parsed) return { kind: 'error', text: parsed.error }
-      if (parsed.text === '') return { kind: 'error', text: 'Usage: /pi memory edit [--user] <n> <text>' }
+      if (parsed.text === '') return { kind: 'error', text: 'Usage: /dsh memory edit [--user] <n> <text>' }
       const result = editMemory(parsed.scope, parsed.index, parsed.text, options.config, cwd)
       options.refreshStatus?.()
       if (!result.updated) {
@@ -693,7 +699,7 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
     case 'clear': {
       const target = tail.toLowerCase()
       if (target !== '' && target !== 'project' && target !== 'user' && target !== 'all') {
-        return { kind: 'error', text: 'Usage: /pi memory clear [project|user|all]' }
+        return { kind: 'error', text: 'Usage: /dsh memory clear [project|user|all]' }
       }
       const scopes: MemoryScope[] = target === '' || target === 'all' ? ['project', 'user'] : [target]
       const removed = scopes.reduce((total, scope) => total + clearMemory(scope, options.config, cwd), 0)
@@ -716,7 +722,7 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
     default: {
       const suggestions = closestMatches(verb, PI_MEMORY_SUBCOMMANDS)
       const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-      return { kind: 'error', text: `Unknown /pi memory subcommand "${verb}".${hint}\n\n${memoryText(options, cwd)}` }
+      return { kind: 'error', text: `Unknown /dsh memory subcommand "${verb}".${hint}\n\n${memoryText(options, cwd)}` }
     }
   }
 }
@@ -744,14 +750,14 @@ function parseMemoryImportArgs(value: string): { scope?: MemoryScope; path?: str
     scope = 'user'
     trimmed = trimmed.slice(0, -' --user'.length).trim()
   }
-  return trimmed === '' ? { error: 'Usage: /pi memory import <path> [--user]' } : { scope, path: trimmed }
+  return trimmed === '' ? { error: 'Usage: /dsh memory import <path> [--user]' } : { scope, path: trimmed }
 }
 
 function parseMemoryScope(value: string): { scope?: MemoryScope } | { error: string } {
   const target = value.trim().toLowerCase()
   if (target === '') return {}
   if (target === 'project' || target === 'user') return { scope: target }
-  return { error: 'Usage: /pi memory list [project|user]' }
+  return { error: 'Usage: /dsh memory list [project|user]' }
 }
 
 function parseMemoryTextArgs(value: string, usage: string): { scope: MemoryScope; text: string } | { error: string } {
@@ -834,7 +840,7 @@ function parseMemorySearchArgs(value: string): { scope?: MemoryScope; query: str
     literal = true
   }
   const query = words.join(' ').trim()
-  if (query === '') return { error: 'Usage: /pi memory search [--user] <query>' }
+  if (query === '') return { error: 'Usage: /dsh memory search [--user] <query>' }
   return { query, ...(scope === undefined ? {} : { scope }) }
 }
 
@@ -860,7 +866,7 @@ function skillDetail(name: string, options: PiCommandOptions): CommandResultLike
         `No skill named "${name}".`,
         suggestions.length === 0 ? '' : `Close matches: ${suggestions.join(', ')}`,
         '',
-        'Use /pi skills for the full inventory.',
+        'Use /dsh skills for the full inventory.',
       ].filter(line => line !== '').join('\n'),
     }
   }
@@ -922,7 +928,7 @@ function skillsText(options: PiCommandOptions): string {
   return lines.join('\n')
 }
 
-/** Skills shown by `/pi skills` before folding. */
+/** Skills shown by `/dsh skills` before folding. */
 const MAX_SKILL_DISPLAY = 50
 
 function safeSkillCatalog(options: PiCommandOptions): readonly SkillSummaryLike[] | undefined {
@@ -1001,7 +1007,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
     `magic keywords  ${onOff(config.magicKeywords)} — ultrathink ${onOff(config.magicKeywordsUltrathink)}, chillax ${onOff(config.magicKeywordsChillax)}, orchestrate ${onOff(config.magicKeywordsOrchestrate)}, workflowz ${onOff(config.magicKeywordsWorkflowz)}, jevify ${onOff(config.magicKeywordsJevify)}`,
     `prompt sections ${sectionStatus}`,
     `skills          ${onOff(config.skills)} — ${skillNote} · ${skillStatus} · catalog ${host?.skillsCatalog === undefined ? 'not read' : `${String(host.skillsCatalog)} discovered`}`,
-    `tools           ${host?.tool === true ? 'pi_rule' : 'pi_rule missing'}${host?.memoryTool === true ? ' + pi_memory' : config.memory ? ' (pi_memory missing)' : ' (pi_memory off)'}`,
+    `tools           ${host?.tool === true ? 'dsh_rule' : 'dsh_rule missing'}${host?.memoryTool === true ? ' + dsh_memory' : config.memory ? ' (dsh_memory missing)' : ' (dsh_memory off)'}`,
     `prompt commands ${host?.commands === undefined ? 'not mounted' : `${String(host.commands)} registered from .dsh-pi/commands`}`,
     `terminal        ${probe}`,
     `contributions   ${contributionsText()}`,

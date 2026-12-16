@@ -11,9 +11,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `persona` | `true` | Inject the working-style prompt section. |
 | `personaText` | packaged | Override the persona text; empty uses `prompts/persona.md`. |
 | `rules` | `true` | Inject project and user rules. |
-| `memory` | `true` | Inject curated memory and register `pi_memory`. |
+| `memory` | `true` | Inject curated memory and register `dsh_memory`. |
 | `skills` | `true` | Register the bundled skills. |
-| `advisor` | `false` | Start with the second-model reviewer enabled; `/pi advisor on\|off` toggles it at runtime. |
+| `advisor` | `false` | Start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
 | `orchestration` | `true` | Give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. Set `false` to use the original DSH tool surface without the extra policy. |
 | `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–64). DSH depth and simultaneous capacity still apply. |
 | `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
@@ -23,12 +23,12 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/pi judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/pi judge status` shows credential availability, judgment counts and the last error. |
+| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/dsh judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
 | `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |
 | `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
-| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | Credential variable read from the launch environment. |
+| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | DSH credential reference. Store or rotate the key in `/settings typesafe`. A saved key takes precedence over the launch environment. Use `/data` to delete a stored key. |
 | `typesafeApprovalThreshold` | `0.9` | Minimum confidence before an approval is settled without you. |
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
@@ -39,8 +39,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
 | `commands` | `true` | Load prompt commands. |
-| `promptCommandPrefix` | `pi-` | Prefix for prompt-command names; empty registers bare file names. |
-| `ruleTool` | `true` | Register the `pi_rule` tool. |
+| `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
+| `ruleTool` | `true` | Register the `dsh_rule` tool. |
 | `customToolMaxFiles` / `customToolMaxBytes` | `20` / `131072` | Custom-tool module count and size caps. |
 | `customCommandMaxFiles` / `customCommandMaxBytes` | `32` / `64000` | Prompt-command file count and size caps. |
 | `customCommandMaxBodyChars` / `customCommandMaxArgChars` | `32000` / `2000` | Expanded prompt-command body and argument length caps. |

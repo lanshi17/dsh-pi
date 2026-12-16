@@ -3,7 +3,7 @@
 # One bundle is the whole product over `dsh-base`: the DSH agent plane (the
 # patched rows below), the built-in pi terminal front door, its prompt
 # provider, the ask-user tool, and the dsh-pi host extension (persona, rules,
-# memory, skills, magic keywords, /pi, pi_rule, pi_memory).
+# memory, skills, magic keywords, /dsh, dsh_rule, dsh_memory).
 #
 # No external terminal renderer is involved. A patch replaces the targeted
 # row's whole `config`, so each row below restates every key it owns. The

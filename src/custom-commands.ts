@@ -1,9 +1,8 @@
 /**
- * Markdown prompt commands: `/pi-<name>` from the project and user command
+ * Markdown prompt commands: `/dsh-<name>` from the project and user command
  * directories.
  *
- * oh-my-pi discovers slash commands from `commands/*.md`; dsh-pi ports the
- * safe half of that idea. A command file is prompt text, never code: running
+ * A command file is prompt text, never code: running
  * one expands its template and queues the result as the next user turn on the
  * calling agent. The prefix keeps the dsh-pi surface disjoint from host
  * commands, and a plain Markdown file cannot bypass tool approval.
@@ -15,7 +14,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import { loadCapability, type CapabilityResult, type Provider, type Sourced } from './capability/index.js'
-import type { ResolvedConfig } from './config.js'
+import { DEFAULT_PROMPT_COMMAND_PREFIX, type ResolvedConfig } from './config.js'
 import type { CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { expandHome } from './rules.js'
 import { createFollowup } from './workflow-commands.js'
@@ -31,9 +30,9 @@ export const MAX_COMMAND_FILES = 32
 
 /** One discovered prompt command. */
 export interface PromptCommand {
-  /** Bare name used after the `pi-` prefix. */
+  /** Bare name used after the `dsh-` prefix. */
   readonly name: string
-  /** Full DSH command name, e.g. `pi-review-pr`. */
+  /** Full DSH command name, e.g. `dsh-review-pr`. */
   readonly command: string
   readonly description: string
   readonly body: string
@@ -60,7 +59,7 @@ export function commandRoots(
 }
 
 /**
- * The prompt-commands capability: `/pi-<name>` files keyed by command name,
+ * The prompt-commands capability: `/dsh-<name>` files keyed by command name,
  * so a project file shadows a same-named user file.
  */
 const PROMPT_COMMAND_CAPABILITY = Object.freeze({
@@ -199,7 +198,7 @@ export function readCommandFile(
     : described).slice(0, 160)
   return Object.freeze({
     name: rawName,
-    command: `${options.prefix ?? 'pi-'}${rawName}`,
+    command: `${options.prefix ?? DEFAULT_PROMPT_COMMAND_PREFIX}${rawName}`,
     description: description === '' ? `Run the ${rawName} prompt.` : description,
     body: trimmed,
     path: file,

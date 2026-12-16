@@ -105,7 +105,7 @@ if (!existsSync(PROFILE)) {
 const packageFiles = [
   'bin/workspace.patch.yml',
   'prompts/persona.md',
-  'skills/pi-workflow/SKILL.md',
+  'skills/dsh-workflow/SKILL.md',
   'skills/semantic-compression/SKILL.md',
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',

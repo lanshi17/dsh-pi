@@ -396,14 +396,14 @@ export function formatMemorySection(set: MemorySet): string {
     for (let at = set.user.length - 1; at >= 0; at -= 1) emit(set.user[at] as MemoryEntry)
   }
   if (omitted > 0) {
-    lines.push('', `- ${String(omitted)} ${omitted === 1 ? 'memory entry' : 'memory entries'} omitted from this prompt; show them with /pi memory list.`)
+    lines.push('', `- ${String(omitted)} ${omitted === 1 ? 'memory entry' : 'memory entries'} omitted from this prompt; show them with /dsh memory list.`)
   }
   lines.push(`</${MEMORY_TAG}>`)
   return lines.join('\n')
 }
 
 /**
- * Render the list used by `/pi memory` and the `pi_memory` tool.
+ * Render the list used by `/dsh memory` and the `dsh_memory` tool.
  * @param set - loaded memory.
  * @param options - scope filter and case-insensitive text query.
  * @returns one labeled line per entry, or an empty-state sentence.

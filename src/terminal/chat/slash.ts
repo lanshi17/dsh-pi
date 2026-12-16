@@ -90,7 +90,7 @@ const SECTION_ORDER = ['Terminal', 'dsh-pi', 'Skills', 'Host'] as const
  */
 export function commandGroupTitle(name: string, owned?: ReadonlySet<string>): string {
   if (owned?.has(name) === true) return 'Terminal'
-  if (name === 'pi' || name.startsWith('pi-')) return 'dsh-pi'
+  if (name === 'dsh' || name.startsWith('dsh-')) return 'dsh-pi'
   if (name === 'skills' || name.startsWith('skill:')) return 'Skills'
   if (owned === undefined && TERMINAL_COMMANDS.has(name)) return 'Terminal'
   return 'Host'
@@ -342,7 +342,7 @@ export const SKILL_SUBCOMMANDS: readonly SkillSubcommandSuggestion[] = [
 ]
 
 /**
- * Complete the argument of the host `/pi skills` command. That command looks
+ * Complete the argument of the host `/dsh skills` command. That command looks
  * a skill up by exact name, so it gets names only: the `/skills` verbs belong
  * to the terminal command. Keeping the call here makes the verb list
  * unreachable from the host call site.
@@ -359,11 +359,11 @@ export function piSkillsArgumentCompletions(
 }
 
 /**
- * Complete a skill name after `/pi skills `.
+ * Complete a skill name after `/dsh skills `.
  *
  * @param skills - invocable skills from the live catalog.
  * @param argumentPrefix - text after the command.
- * @param valuePrefix - text prepended to the completed name; `/pi skills `
+ * @param valuePrefix - text prepended to the completed name; `/dsh skills `
  *   needs `skills ` so the suggestion replaces its whole argument, while
  *   `/skills ` already owns that token.
  * @param subcommands - verbs offered alongside skill names (see
@@ -407,8 +407,8 @@ export function skillArgumentCompletions(
 /**
  * Complete the command name after `/help `.
  *
- * Only the first token completes: `/help pi` narrows the list, while
- * `/help pi memory` is argument text for the detail view.
+ * Only the first token completes: `/help dsh` narrows the list, while
+ * `/help dsh memory` is argument text for the detail view.
  *
  * @param commands - effective command descriptors.
  * @param argumentPrefix - text after `/help `.

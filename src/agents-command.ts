@@ -1,10 +1,8 @@
 /**
- * Human controls for the subagent tree: `/pi-agents list|send|interrupt`.
+ * Human controls for the subagent tree: `/dsh-agents list|send|interrupt`.
  *
- * oh-my-pi's Agent Hub lets a person watch the roster, steer a worker, or kill
- * a stuck one without talking to the model. the terminal's panel API exposes the
- * roster read-only, so dsh-pi exposes the same controls through a command
- * backed by DSH's own `ctx.subagents` seam: `listDescendants` for discovery,
+ * DSH Hub shows a read-only roster. The command lets users steer or interrupt
+ * workers directly through DSH's `ctx.subagents`: `listDescendants` for discovery,
  * `resolveName` for addresses, `sendMessage` for steering, and `interrupt`
  * with exact ancestor authority for cancellation.
  *
@@ -24,7 +22,7 @@ import type {
 import { getService } from './services.js'
 
 /** Command name. */
-export const AGENTS_COMMAND_NAME = 'pi-agents'
+export const AGENTS_COMMAND_NAME = 'dsh-agents'
 
 /** Dependencies the command closes over. */
 export interface AgentsCommandOptions {
@@ -34,7 +32,7 @@ export interface AgentsCommandOptions {
 }
 
 /**
- * Build the `/pi-agents` definition without registering it.
+ * Build the `/dsh-agents` definition without registering it.
  * @param options - service probe and logger.
  * @returns a canonical command definition.
  */
@@ -49,7 +47,7 @@ export function createAgentsCommand(options: AgentsCommandOptions): CommandDefin
 }
 
 /**
- * Register `/pi-agents` with the host command registry.
+ * Register `/dsh-agents` with the host command registry.
  * @param ctx - the plugin activation context.
  * @param options - service probe and logger.
  * @returns the registration disposer, or undefined when no command service exists.
@@ -60,13 +58,13 @@ export function registerAgentsCommand(ctx: Context, options: AgentsCommandOption
   try {
     return commands.register(createAgentsCommand(options))
   } catch (error) {
-    options.logger.warn?.(`dsh-pi: /pi-agents could not be registered: ${messageOf(error)}`)
+    options.logger.warn?.(`dsh-pi: /dsh-agents could not be registered: ${messageOf(error)}`)
     return undefined
   }
 }
 
 /**
- * Execute one `/pi-agents` invocation.
+ * Execute one `/dsh-agents` invocation.
  * @param invocation - command invocation from DSH.
  * @param options - service probe and logger.
  * @returns the command result.
@@ -102,7 +100,7 @@ export async function runAgentsCommand(
       case 'show':
       case 'info': {
         const target = rest.trim()
-        if (target === '') return { kind: 'error', text: 'Usage: /pi-agents show <name|id>' }
+        if (target === '') return { kind: 'error', text: 'Usage: /dsh-agents show <name|id>' }
         const rows = await service.listDescendants(root, invocation.signal)
         const matches = rows.filter(row => row.kind === 'child' && rowMatches(row, target))
         if (matches.length === 0) {
@@ -130,7 +128,7 @@ export async function runAgentsCommand(
       }
       case 'send':
       case 'steer': {
-        const parsed = parseTargetAndText(rest, 'Usage: /pi-agents send <name|id> <text>')
+        const parsed = parseTargetAndText(rest, 'Usage: /dsh-agents send <name|id> <text>')
         if ('error' in parsed) return { kind: 'error', text: parsed.error }
         const target = await service.resolveName(invocation.agent, parsed.target, invocation.signal)
         const messageId = await service.sendMessage(
@@ -144,7 +142,7 @@ export async function runAgentsCommand(
       case 'interrupt':
       case 'kill': {
         const target = rest.trim()
-        if (target === '') return { kind: 'error', text: 'Usage: /pi-agents interrupt <name|id|--all>' }
+        if (target === '') return { kind: 'error', text: 'Usage: /dsh-agents interrupt <name|id|--all>' }
         if (target === '--all' || target.toLowerCase() === 'all') {
           const rows = await service.listDescendants(root, invocation.signal)
           const running = rows.filter(row => row.kind === 'child' && row.activity === 'running')
@@ -164,10 +162,10 @@ export async function runAgentsCommand(
       case 'help':
         return { kind: 'success', text: agentsHelp() }
       default:
-        return { kind: 'error', text: `Unknown /pi-agents subcommand "${verb}".\n\n${agentsHelp()}` }
+        return { kind: 'error', text: `Unknown /dsh-agents subcommand "${verb}".\n\n${agentsHelp()}` }
     }
   } catch (error) {
-    options.logger.warn?.(`dsh-pi: /pi-agents failed: ${messageOf(error)}`)
+    options.logger.warn?.(`dsh-pi: /dsh-agents failed: ${messageOf(error)}`)
     return { kind: 'error', text: `dsh-pi: ${messageOf(error)}` }
   }
 }
@@ -197,13 +195,13 @@ export function formatRoster(rows: readonly SubagentDescendantLike[], label = 'S
 export function agentsHelp(): string {
   return [
     'dsh-pi subagent controls:',
-    '  /pi-agents                      list the recursive roster',
-    '  /pi-agents list --live          list only running children',
-    '  /pi-agents send <name|id> <text>  steer a worker (starts it when idle)',
-    '  /pi-agents interrupt <name|id>    cancel its current run',
-    '  /pi-agents interrupt --all        cancel every running child',
-    '  /pi-agents show <name|id>         print one roster row in detail',
-    '  /pi-agents help',
+    '  /dsh-agents                      list the recursive roster',
+    '  /dsh-agents list --live          list only running children',
+    '  /dsh-agents send <name|id> <text>  steer a worker (starts it when idle)',
+    '  /dsh-agents interrupt <name|id>    cancel its current run',
+    '  /dsh-agents interrupt --all        cancel every running child',
+    '  /dsh-agents show <name|id>         print one roster row in detail',
+    '  /dsh-agents help',
     '',
     'Names may be a full path such as reviewer/checker. Interrupting needs exact ancestor authority,',
     'which this session has for its own subagent tree.',

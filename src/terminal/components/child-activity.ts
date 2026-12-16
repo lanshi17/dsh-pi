@@ -2,6 +2,7 @@ import { truncateToWidth, type Component } from '@earendil-works/pi-tui'
 import type { SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { isPlainJsonRecord as isRecord } from '@deepseek-ai/dsh-tools'
+import { recordedCall } from '../../orchestration/recorded-call.js'
 import { parseArguments, type ParsedArguments } from './content.ts'
 import { displayInlineText } from './text.ts'
 import type { Palette } from './theme.ts'
@@ -47,8 +48,10 @@ export class ChildActivity {
 
   /** Recover assignment identity across /clear and /view without replaying past activity. */
   seed(event: SessionEvent): void {
-    if (event.type === 'tool/call' && event.data.name === 'pi_decide') this.toolCall(event.data)
-    else if (event.type === 'tool/result' && this.calls.size) this.toolResult(event.data, false)
+    if (event.type === 'tool/call') {
+      const call = recordedCall(event.data)
+      if (call.name === 'dsh_decide') this.toolCall(call)
+    } else if (event.type === 'tool/result' && this.calls.size) this.toolResult(event.data, false)
     else if (event.type === 'subagent/catalog') this.catalog(event.data, false)
   }
 
@@ -84,8 +87,8 @@ export class ChildActivity {
   /** Share the transcript card's parse. A proposed call has no effect until its result arrives. */
   toolCall(call: SessionEvent<'tool/call'>['data']): ParsedArguments {
     const parsed = parseArguments(call.arguments)
-    const { name, callId } = call
-    if ((name === 'pi_decide' || name === 'pi_dispatch' || name === 'pi_assess' || name === 'subagent' || name === 'subagent_fork'
+    const { name, callId } = recordedCall(call)
+    if ((name === 'dsh_decide' || name === 'dsh_dispatch' || name === 'dsh_assess' || name === 'subagent' || name === 'subagent_fork'
       || name === 'send_message' || name === 'timeline_tasks') && isRecord(parsed.value)) {
       this.calls.set(callId, { name, args: parsed.value })
     }
@@ -97,7 +100,7 @@ export class ChildActivity {
     if (!call) return
     this.calls.delete(message.source.callId)
     const { name, args } = call
-    if (name === 'pi_dispatch') {
+    if (name === 'dsh_dispatch') {
       // A partial wave returns structured metadata. A wholly failed wave throws
       // its per-task receipts, which native DSH records as an error text block.
       const first = message.content[0]
@@ -112,7 +115,7 @@ export class ChildActivity {
       if (name === 'subagent' || name === 'subagent_fork') this.failedLaunch(args.name)
       return
     }
-    if (name === 'pi_decide') {
+    if (name === 'dsh_decide') {
       const decision = args.decision
       if (!isRecord(decision) || decision.kind !== 'delegate' || !isRecord(decision.plan) || !Array.isArray(decision.plan.tasks)) return
       for (const task of decision.plan.tasks) {
@@ -123,9 +126,9 @@ export class ChildActivity {
           if (visible) this.show(row)
         }
       }
-      // pi_decide writes the tree before returning its successful result.
+      // dsh_decide writes the tree before returning its successful result.
       if (isRecord(meta) && typeof meta.tree === 'string') this.timeline(meta.tree, this.trees.get(meta.tree))
-    } else if (name === 'pi_assess' && typeof args.id === 'string') {
+    } else if (name === 'dsh_assess' && typeof args.id === 'string') {
       const row = this.byName.get(args.id)
       if (!row) return
       if (args.status === 'verified') row.status = 'Verified'

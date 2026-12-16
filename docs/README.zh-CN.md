@@ -2,7 +2,7 @@
 
 [English](../README.md) · 中文
 
-`dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/pi` 控制面。
+`dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/dsh` 控制面。
 
 ## 数据中心
 
@@ -73,7 +73,7 @@ dsh-pi setup
 
 使用 `/provider add`，选择供应商后按 `Ctrl+K` 输入密钥。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe judge 默认关闭；通过 `typesafe: true` 或 `/pi judge on` 显式开启，并从启动环境读取 `TYPESAFE_API_KEY`（或 `typesafeApiKeyEnv` 指定的变量）。开启且有密钥时，它自动回答有把握的权限审批与选择题；没有密钥时不介入。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 默认关闭。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ## 用法
 
@@ -90,7 +90,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
 
-`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`pi_rule`/`pi_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
+`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`dsh_rule`/`dsh_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 
 ## 交互终端概览
 
@@ -102,7 +102,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 | 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
-| 扩展 | `/pi` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
+| 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
 | 滚动与复制 | 默认全屏，输入框固定在底部。滚轮回看会话，方向键翻历史输入。按住左键滚动滚轮或拖至会话上下边缘，松开即复制。`Ctrl+End` 回到最新消息。在 `/settings` 关闭「全屏（备用屏幕）」并重启可恢复终端原生回滚与选区。 |
 
 本机和 SSH 都可以用终端原生快捷键复制、粘贴（通常是 `Ctrl+Shift+C/V` 或 `Cmd+C/V`）。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。SSH 下用 `/copy test` 后在本机粘贴，若得到 `dsh-pi-copy-test`，说明终端允许写入剪贴板。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
@@ -132,10 +132,10 @@ SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、P
 | `/find`、`/history`、`/view` | 搜索转录或提示历史，或固定查看某一轮。 |
 | `/status`、`/context`、`/tokens` | 诊断、上下文构成与 token 用量。 |
 | `/save`、`/copy`、`/open` | 导出、复制或打开会话输出。 |
-| `/pi` | 查看状态并管理规则、记忆、技能、关键词、advisor、judge 与工作流。 |
+| `/dsh` | 查看状态并管理规则、记忆、技能、关键词、advisor、judge 与工作流。 |
 | `/exit` | 退出终端（`/q`、`/quit` 为别名）。 |
 
-完整命令（含 `/pi` 子命令与隐藏别名）见 [命令文档](COMMANDS.md)。
+完整命令（含 `/dsh` 子命令与隐藏别名）见 [命令文档](COMMANDS.md)。
 
 ## 配置
 
@@ -153,7 +153,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 文档 | 内容 |
 | --- | --- |
 | [FEATURES.md](FEATURES.md) | 交互终端界面、SSH 粘贴附件、规则/记忆/技能、Prompt 命令、TypeSafe judge。 |
-| [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/pi` 子命令。 |
+| [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
 | [CHANGELOG.md](../CHANGELOG.md) | 发布历史。 |

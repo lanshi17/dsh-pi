@@ -37,7 +37,7 @@ function loadFile(path: string): string {
   }
 }
 
-test('apply registers persona, rules, memory, skills, /pi and both tools', t => {
+test('apply registers persona, rules, memory, skills, /dsh and both tools', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const host = createFakeHost()
@@ -55,13 +55,13 @@ test('apply registers persona, rules, memory, skills, /pi and both tools', t => 
   assert.equal((persona as () => string)(), 'TEST PERSONA')
   assert.equal(host.skills.length, 4)
   assert.deepEqual(host.skills.map(skill => skill.name).sort(), [
-    'pi-workflow',
+    'dsh-workflow',
     'semantic-compression',
     'system-prompts',
     'tool-prompt-optimization',
   ])
-  assert.deepEqual(host.commands.map(command => command.name), ['pi', 'pi-agents', 'supervisor'])
-  assert.deepEqual(host.tools.map(tool => tool.name), ['pi_rule', 'pi_memory'])
+  assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
   assert.deepEqual(host.tools[0]?.parameters.required, ['action'])
   assert.deepEqual(host.tools[1]?.parameters.required, ['action'])
 
@@ -98,7 +98,7 @@ test('the rules prompt section reads the session directory lazily', t => {
   assert.match(injected, /<dsh-pi-rules>/u)
 })
 
-test('/pi manages rules and reports status without a UI', t => {
+test('/dsh manages rules and reports status without a UI', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const host = createFakeHost()
@@ -121,7 +121,7 @@ test('/pi manages rules and reports status without a UI', t => {
   assert.equal(status.kind, 'success')
   assert.match(status.kind === 'success' ? status.text ?? '' : '', /rules: 1/u)
   assert.match(status.kind === 'success' ? status.text ?? '' : '', /memory: on/u)
-  assert.match(status.kind === 'success' ? status.text ?? '' : '', /tools: pi_rule, pi_memory/u)
+  assert.match(status.kind === 'success' ? status.text ?? '' : '', /tools: dsh_rule, dsh_memory/u)
   assert.match(status.kind === 'success' ? status.text ?? '' : '', /magic keywords: on/u)
 
   const config = command.handler(invocation(root, ' config')) as CommandResultLike
@@ -146,7 +146,7 @@ test('/pi manages rules and reports status without a UI', t => {
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /project rules/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /prompt sections 3 registered/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /4 registered/u)
-  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /pi_rule \+ pi_memory/u)
+  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /dsh_rule \+ dsh_memory/u)
 
   const skills = command.handler(invocation(root, ' skills')) as CommandResultLike
   assert.equal(skills.kind, 'success')
@@ -190,21 +190,21 @@ test('/pi manages rules and reports status without a UI', t => {
 
   const help = command.handler(invocation(root, ' help')) as CommandResultLike
   assert.equal(help.kind, 'success')
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/pi rule <text>/u)
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/pi keywords/u)
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/pi review/u)
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/pi-agents/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/dsh rule <text>/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/dsh keywords/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/dsh review/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/dsh-agents/u)
   for (const group of ['Status and diagnostics', 'Rules', 'Memory', 'Workflows', 'Skills and persona', 'Subagents']) {
     assert.match(help.kind === 'success' ? help.text ?? '' : '', new RegExp(group, 'u'), `help is missing the ${group} group`)
   }
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /pi_rule and pi_memory tools/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /dsh_rule and dsh_memory tools/u)
 
   const unknown = command.handler(invocation(root, ' nope')) as CommandResultLike
   assert.equal(unknown.kind, 'error')
-  assert.match(unknown.kind === 'error' ? unknown.text : '', /Unknown \/pi subcommand/u)
+  assert.match(unknown.kind === 'error' ? unknown.text : '', /Unknown \/dsh subcommand/u)
 })
 
-test('pi_rule adds, lists and clears the same files as /pi', async t => {
+test('dsh_rule adds, lists and clears the same files as /dsh', async t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const config = resolveConfig({ projectRulesPath, userRulesPath })
@@ -266,7 +266,7 @@ test('markdown prompt commands register, report and queue', t => {
   })
   fake.emit('agent/created', { agent: { session: { header: { cwd: root } } } })
 
-  const custom = host.commands.find(command => command.name === 'pi-deploy')
+  const custom = host.commands.find(command => command.name === 'dsh-deploy')
   assert.ok(custom)
   assert.equal(custom.description, 'Deploy a target')
 
@@ -278,8 +278,8 @@ test('markdown prompt commands register, report and queue', t => {
   const reload = host.commands[0]?.handler(invocation(root, ' reload')) as CommandResultLike
   assert.equal(reload.kind, 'success')
   assert.match(reload.kind === 'success' ? reload.text ?? '' : '', /2 registered/u)
-  assert.ok(host.commands.some(command => command.name === 'pi-second'))
-  const reloaded = host.commands.find(command => command.name === 'pi-deploy')
+  assert.ok(host.commands.some(command => command.name === 'dsh-second'))
+  const reloaded = host.commands.find(command => command.name === 'dsh-deploy')
   assert.ok(reloaded, 'the existing command stays registered')
   assert.equal(reloaded === custom, false, 'reload registers a fresh definition')
 
@@ -290,14 +290,14 @@ test('markdown prompt commands register, report and queue', t => {
     signal: new AbortController().signal,
   }) as CommandResultLike
   assert.equal(result.kind, 'success')
-  assert.match(result.kind === 'success' ? result.text ?? '' : '', /Queued \/pi-deploy/u)
+  assert.match(result.kind === 'success' ? result.text ?? '' : '', /Queued \/dsh-deploy/u)
   assert.equal((queued[0] as { content: { text: string }[] }).content[0]?.text, 'Deploy production carefully.')
 
   const config = host.commands[0]?.handler(invocation(root, ' config')) as CommandResultLike
   assert.match(config.kind === 'success' ? config.text ?? '' : '', /commands\s+on/u)
 })
 
-test('memory: false skips pi_memory but keeps the memory section inert', t => {
+test('memory: false skips dsh_memory but keeps the memory section inert', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const host = createFakeHost()
@@ -309,7 +309,7 @@ test('memory: false skips pi_memory but keeps the memory section inert', t => {
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
   })
-  assert.deepEqual(host.tools.map(tool => tool.name), ['pi_rule'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule'])
   const memory = host.sections.find(section => section.name === 'dsh-pi:memory')
   assert.ok(memory)
   const text = memory.text as (context: unknown) => string
@@ -332,7 +332,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(commandOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(commands.map(command => command.name), ['pi', 'pi-agents', 'supervisor'])
+  assert.deepEqual(commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
 
   const tools: { name: string }[] = []
   const toolOnly = createFakeContext({
@@ -346,7 +346,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(toolOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(tools.map(tool => tool.name), ['pi_rule', 'pi_memory'])
+  assert.deepEqual(tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
 })
 
 test('registration failures degrade with one warning each', t => {
@@ -365,16 +365,16 @@ test('registration failures degrade with one warning each', t => {
     },
   })
   apply(fake.ctx, { projectRulesPath, userRulesPath })
-  assert.ok(fake.warnings.some(warning => String(warning[0]).includes('/pi command could not be registered')))
-  assert.ok(fake.warnings.some(warning => String(warning[0]).includes('pi_rule tool could not be registered')))
+  assert.ok(fake.warnings.some(warning => String(warning[0]).includes('/dsh command could not be registered')))
+  assert.ok(fake.warnings.some(warning => String(warning[0]).includes('dsh_rule tool could not be registered')))
 })
 
-test('/pi skills lists the discovered host catalog and refreshes on skills/change', async t => {
+test('/dsh skills lists the discovered host catalog and refreshes on skills/change', async t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const host = createFakeHost()
   let rows = [
-    { name: 'pi-workflow', description: 'Bundled workflow', provider: 'runtime', source: 'runtime', invocation: { modelInvocable: true, userInvocable: true } },
+    { name: 'dsh-workflow', description: 'Bundled workflow', provider: 'runtime', source: 'runtime', invocation: { modelInvocable: true, userInvocable: true } },
     { name: 'project-style', description: 'Project conventions', provider: 'filesystem', source: 'project-dsh', invocation: { modelInvocable: true, userInvocable: true } },
   ]
   const fake = createFakeContext({
@@ -396,7 +396,7 @@ test('/pi skills lists the discovered host catalog and refreshes on skills/chang
   const text = first.kind === 'success' ? first.text ?? '' : ''
   assert.match(text, /Discovered skills \(2\)/u)
   assert.match(text, /project-style — Project conventions · filesystem\/project-dsh/u)
-  assert.match(text, /pi-workflow — Bundled workflow · runtime \[bundled\]/u)
+  assert.match(text, /dsh-workflow — Bundled workflow · runtime \[bundled\]/u)
 
   const detail = command.handler(invocation(root, ' skills project-style')) as CommandResultLike
   assert.equal(detail.kind, 'success')
@@ -405,8 +405,8 @@ test('/pi skills lists the discovered host catalog and refreshes on skills/chang
   assert.match(detailText, /source: filesystem · project-dsh/u)
   assert.match(detailText, /invocation: model on · user on/u)
 
-  const bundledDetail = command.handler(invocation(root, ' skills pi-workflow')) as CommandResultLike
-  assert.match(bundledDetail.kind === 'success' ? bundledDetail.text ?? '' : '', /path: .*pi-workflow\/SKILL\.md/u)
+  const bundledDetail = command.handler(invocation(root, ' skills dsh-workflow')) as CommandResultLike
+  assert.match(bundledDetail.kind === 'success' ? bundledDetail.text ?? '' : '', /path: .*dsh-workflow\/SKILL\.md/u)
   assert.match(bundledDetail.kind === 'success' ? bundledDetail.text ?? '' : '', /bundled with dsh-pi/u)
 
   const missing = command.handler(invocation(root, ' skills nope')) as CommandResultLike
@@ -429,7 +429,7 @@ test('/pi skills lists the discovered host catalog and refreshes on skills/chang
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /catalog 3 discovered/u)
 })
 
-test('/pi keywords reports tool-gated availability', t => {
+test('/dsh keywords reports tool-gated availability', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   const commands: CommandDefinitionLike[] = []
@@ -459,7 +459,7 @@ test('/pi keywords reports tool-gated availability', t => {
   assert.match(text, /available \(workflow tool visible\)/u)
 })
 
-test('/pi rules notes an over-budget rule file', t => {
+test('/dsh rules notes an over-budget rule file', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   mkdirSync(join(root, '.dsh-pi'), { recursive: true })
@@ -477,7 +477,7 @@ test('/pi rules notes an over-budget rule file', t => {
   assert.match(text, /151 more/u)
 })
 
-test('/pi rules notes an unreadable rule path', t => {
+test('/dsh rules notes an unreadable rule path', t => {
   const { root, projectRulesPath, userRulesPath, cleanup } = fixture()
   t.after(cleanup)
   mkdirSync(projectRulesPath, { recursive: true })

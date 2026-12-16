@@ -3,8 +3,7 @@
  * approval gate and multiple-choice answerer.
  *
  * The wire is TypeSafe's System One — `POST {baseUrl}/v1/systemone` with
- * `{state, model, questions}` answered by `{answers, model, usage}` — the same
- * route oh-my-pi calls its judge models through. Every question is typed, so
+ * `{state, model, questions}` answered by `{answers, model, usage}`. Every question is typed, so
  * one call can ask several independent questions about one JSON state, and a
  * `choice` answer carries the confidence the caller gates on before it
  * decides for the user.

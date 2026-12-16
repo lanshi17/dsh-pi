@@ -1103,6 +1103,7 @@ export class FindPrompt implements Component, Focusable {
     private readonly cancel: () => void,
     initial = '',
     private readonly title = messages().pickers.find.title,
+    private readonly footer = messages().pickers.find.footer,
   ) {
     if (initial !== '') {
       this.input.setValue(initial)
@@ -1141,7 +1142,7 @@ export class FindPrompt implements Component, Focusable {
       `${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`,
       `${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, contentWidth - 2))}╯`)}`,
       '',
-      `${indent}${this.palette.dim(messages().pickers.find.footer)}`,
+      `${indent}${this.palette.dim(this.footer)}`,
       ...(this.error === '' ? [] : ['', `${indent}${this.palette.warning(this.error)}`]),
       '',
     ]

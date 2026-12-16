@@ -922,32 +922,32 @@ test('native orchestration PTY: parallel children, verified dependency and Timel
         ] } }]
         if (controls) {
           if (!result('direct-call')) return [{ id: 'direct-call', name: 'subagent', args: { name: 'alpha', description: 'Review alpha', prompt: 'Review alpha' } }]
-          if (!JSON.stringify(result('direct-call')?.content).includes('pi_decide then pi_dispatch')) return 'ORCH ERROR'
+          if (!JSON.stringify(result('direct-call')?.content).includes('dsh_decide then dsh_dispatch')) return 'ORCH ERROR'
           const review = { id: 'alpha', objective: 'Review alpha', agent: 'subagent', scope: target('alpha'), context: [], artifacts: [], requiredCapabilities: ['read'], deliverables: ['report'], acceptance: ['value matches'] }
-          if (!result('incomplete')) return [{ id: 'incomplete', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [review] } } } }]
+          if (!result('incomplete')) return [{ id: 'incomplete', name: 'dsh_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [review] } } } }]
           if (!JSON.stringify(result('incomplete')?.content).includes('decision.plan.tasks[0].allowedTools')) return 'ORCH ERROR'
           const shell = { ...review, allowedTools: ['bash'], requiredCapabilities: ['bash'], restrictions: 'read only', dependencies: [], files: [], priority: 'P1' }
-          if (!result('shell')) return [{ id: 'shell', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [shell] } } } }]
+          if (!result('shell')) return [{ id: 'shell', name: 'dsh_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [shell] } } } }]
           if (!JSON.stringify(result('shell')?.content).includes('bash in alpha')) return 'ORCH ERROR'
         }
-        if (!result('plan')) return [{ id: 'plan', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: files.map(id => ({
+        if (!result('plan')) return [{ id: 'plan', name: 'dsh_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: files.map(id => ({
           id, objective: `Inspect fixture ${id}`, scope: target(id), artifacts: [target(id)], agent: 'subagent', requiredCapabilities: ['read'], allowedTools: ['read'], context: [], files: [], priority: 'P1',
           restrictions: 'read only', acceptance: ['value matches'], deliverables: ['report exact value'], dependencies: id === 'sum' ? ['alpha', 'beta'] : [],
         })) } } } }]
-        if (controls && !result('unknown')) return [{ id: 'unknown', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'tool', tool: 'unavailable_tool', arguments: {} } } }]
+        if (controls && !result('unknown')) return [{ id: 'unknown', name: 'dsh_decide', args: { intent: recognize(goal), decision: { kind: 'tool', tool: 'unavailable_tool', arguments: {} } } }]
         if (controls && !JSON.stringify(result('unknown')?.content).includes('Unknown tool')) return 'ORCH ERROR'
         if (controls && !result('early')) return [{ id: 'early', name: 'timeline_tasks', args: { tasks: [{ id: 'alpha', status: 'done', note: 'premature completion' }] } }]
         if (controls && !JSON.stringify(result('early')?.content).includes('Verify alpha')) return 'ORCH ERROR'
-        if (!result('wave')) { dispatched = performance.now(); return [{ id: 'wave', name: 'pi_dispatch', args: { yield: true } }] }
+        if (!result('wave')) { dispatched = performance.now(); return [{ id: 'wave', name: 'dsh_dispatch', args: { yield: true } }] }
         for (const id of files) {
           if (result(`assess_${id}`)) assessed.add(id)
           if (!users.includes(`worker evidence ${id}:`) || assessed.has(id)) continue
           if (!result(`read_${id}`)) return [read(id)]
           if (!JSON.stringify(result(`read_${id}`)?.content).includes(values[files.indexOf(id)]!)) return 'ORCH ERROR'
           proof.add(id)
-          return [{ id: `assess_${id}`, name: 'pi_assess', args: { id, complete: true, correct: true, evidenceQuality: 'strong', acceptance: ['value matches'], evidence: [`read_${id}`], conflicts: [], missing: [], blockers: [], status: 'verified', conclusion: `Confirmed ${id}` } }]
+          return [{ id: `assess_${id}`, name: 'dsh_assess', args: { id, complete: true, correct: true, evidenceQuality: 'strong', acceptance: ['value matches'], evidence: [`read_${id}`], conflicts: [], missing: [], blockers: [], status: 'verified', conclusion: `Confirmed ${id}` } }]
         }
-        if (assessed.size === 2 && !result('dependent')) return [{ id: 'dependent', name: 'pi_dispatch', args: { yield: true } }]
+        if (assessed.size === 2 && !result('dependent')) return [{ id: 'dependent', name: 'dsh_dispatch', args: { yield: true } }]
         if (assessed.size < 3) return 'Waiting for native delivery'
         if (useTimeline && !result('done')) return [{ id: 'done', name: 'timeline_tasks', args: { tasks: files.map(id => ({ id, status: 'done', note: 'Independently verified' })) } }]
         if (useTimeline && !result('remaining')) return [{ id: 'remaining', name: 'timeline_pull', args: {} }]
@@ -1181,7 +1181,7 @@ test('launcher unions the current directory and shared skill libraries alongside
     const plain = stripAnsi(text)
     return plain.includes('general-example') && plain.includes('Shared library fixture.')
       && plain.includes('project-example') && plain.includes('Current directory fixture.')
-      && plain.includes('pi-workflow')
+      && plain.includes('dsh-workflow')
   }, 8000)
   const exit = app.waitExit()
   app.write('/exit\r')
@@ -1232,7 +1232,7 @@ test('linked checkout skill roots still load when the DSH installation shadows a
     const plain = stripAnsi(text)
     return plain.includes('general-example') && plain.includes('Shadowed shared fixture.')
       && plain.includes('project-example') && plain.includes('Shadowed cwd fixture.')
-      && plain.includes('pi-workflow')
+      && plain.includes('dsh-workflow')
   }, 8000)
   const exit = app.waitExit()
   app.write('/exit\r')
@@ -1256,7 +1256,7 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
   app.write('/')
   await app.waitFor(text => /reload-plugins\s+Reload plugins/u.test(stripAnsi(text)), 4000)
-  app.write('help pi-obsolete\r')
+  app.write('help dsh-obsolete\r')
   await app.waitFor(text => stripAnsi(text).includes('Old command before reload'), 5000)
   rmSync(join(commands, 'obsolete.md'))
   writeFileSync(join(commands, 'fresh.md'), 'Run refreshed prompt $1')
@@ -1265,11 +1265,11 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   app.write('/reload-plugins\r')
   await app.waitFor(text => stripAnsi(text).includes('Available skills:'), 8000)
   assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 4 bundled skills/u)
-  app.write('/pi-obsolete\r')
-  await app.waitFor(text => stripAnsi(text).includes('Unknown command "/pi-obsolete"'), 4000)
+  app.write('/dsh-obsolete\r')
+  await app.waitFor(text => stripAnsi(text).includes('Unknown command "/dsh-obsolete"'), 4000)
   app.write('/help skill:reloaded-example\r')
   await app.waitFor(text => stripAnsi(text).includes('Newly discovered example'), 4000)
-  app.write('/pi-fresh now\r')
+  app.write('/dsh-fresh now\r')
   await app.waitFor(text => text.includes('FAKE REPLY 42'), 6000)
   assert.ok(capture.bodies.some(body => body.includes('Run refreshed prompt now')))
   const exit = app.waitExit()
@@ -1940,7 +1940,7 @@ test('the real app renders the todo list after a todo tool call', { skip: !canBo
   }
 })
 
-test('TypeSafe runtime opt-in answers a real terminal question via System One', { skip: !canBoot() }, async t => {
+test('TypeSafe settings persist across restart and answer a real terminal question via System One', { skip: !canBoot() }, async t => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-judge-'))
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ askUser: true, capture })
@@ -1972,18 +1972,45 @@ test('TypeSafe runtime opt-in answers a real terminal question via System One', 
   const address = judge.address()
   assert.ok(address && typeof address === 'object')
   createProfile(home, provider.port, 'dsh-pi-test', 131072)
-  const app = startApp(home, undefined, { TYPESAFE_API_KEY: 'test-judge-key', TYPESAFE_BASE_URL: `http://127.0.0.1:${address.port}` })
+  const env = { TYPESAFE_API_KEY: '', TYPESAFE_BASE_URL: `http://127.0.0.1:${address.port}` }
+  const setup = startApp(home, undefined, env)
+  try {
+    await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
+    setup.write('/settings\r')
+    await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
+    setup.write('\x1b[F\r')
+    await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
+    setup.write('\x1b[B\x1b[B\x1b[B\r')
+    await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)
+    setup.write('test-judge-key\r')
+    await setup.waitFor(text => stripAnsi(text).includes('Encrypted'), 4000)
+    setup.write('\x1b[H\r')
+    await setup.waitFor(text => stripAnsi(text).includes('Enable TypeSafe?'), 4000)
+    setup.write('y')
+    await setup.waitFor(text => /Judge\s+on/u.test(stripAnsi(text)), 5000)
+    setup.write('q')
+    setup.write('/dsh judge status\r')
+    await setup.waitFor(text => stripAnsi(text).includes('TypeSafe judge: on · provider'), 5000)
+    assert.doesNotMatch(setup.output(), /test-judge-key/u)
+    assert.doesNotMatch(readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8'), /test-judge-key/u)
+    const exit = setup.waitExit()
+    setup.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (setup.child.exitCode === null) setup.child.kill('SIGKILL')
+  }
+  const app = startApp(home, undefined, env)
   try {
     await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
-    app.write('/pi judge on\r')
-    await app.waitFor(text => stripAnsi(text).includes('TypeSafe judge: on'), 5000)
+    app.write('/dsh judge status\r')
+    await app.waitFor(text => stripAnsi(text).includes('TypeSafe judge: on · provider'), 5000)
     app.write('ask me\r')
     await app.waitFor(text => text.includes('ANSWERED'), 6000)
     assert.equal(requests.length, 1)
     assert.deepEqual(JSON.parse(requests[0]!).questions.q0.criteria, { Yes: 'Yes', No: 'No' })
     const answer = JSON.parse(capture.bodies.at(-1)!).messages.find((message: { role: string }) => message.role === 'tool')
     assert.match(JSON.stringify(answer.content), /No/u)
-    app.write('/pi judge status\r')
+    app.write('/dsh judge status\r')
     await app.waitFor(text => stripAnsi(text).includes('questions: 1 answered'), 5000)
     const exit = app.waitExit()
     app.write('/q\r')
@@ -2018,7 +2045,7 @@ test('the real app answers an ask_user_question dialog', { skip: !canBoot() }, a
   }
 })
 
-test('the real app shows the host goal in the Pi Hub', { skip: !canBoot() }, async () => {
+test('the real app shows the host goal in the DSH Hub', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
@@ -2030,7 +2057,7 @@ test('the real app shows the host goal in the Pi Hub', { skip: !canBoot() }, asy
       await sendCommand(app, '/goal ship parity')
       await app.waitFor(text => text.includes('ship parity'), 20_000)
       app.write('/agents\r')
-      await app.waitFor(text => /⬢ Pi Hub/u.test(stripAnsi(text)))
+      await app.waitFor(text => /⬢ DSH Hub/u.test(stripAnsi(text)))
       await app.waitFor(text => text.includes('ship parity'))
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 300))

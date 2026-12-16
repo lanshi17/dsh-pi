@@ -1,5 +1,5 @@
 /**
- * `/pi-agents send|show|interrupt <target>` completion over the live subagent
+ * `/dsh-agents send|show|interrupt <target>` completion over the live subagent
  * roster. The host command resolves the same `path`/`name`/`label`/id order, so
  * a completed target is accepted without a second lookup rule.
  * @module dsh-pi/terminal/chat/agent-completions
@@ -24,7 +24,7 @@ function shortId(id: string | number): string {
   return value.length <= 12 ? value : value.slice(0, 12)
 }
 
-/** The address `/pi-agents` accepts for one roster row. */
+/** The address `/dsh-agents` accepts for one roster row. */
 function targetName(row: SubagentCompletionRow): string {
   return row.path ?? row.name ?? row.label ?? shortId(row.id)
 }

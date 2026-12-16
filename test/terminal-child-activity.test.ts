@@ -17,7 +17,7 @@ function result(callId: string, isError = false, meta?: unknown): SessionEvent {
   return event('tool/result', { message: { source: { kind: 'tool', callId }, isError, content: [] }, meta })
 }
 
-const plan = call('plan', 'pi_decide', {
+const plan = call('plan', 'dsh_decide', {
   intent: { goal: 'Review two modules' },
   decision: { kind: 'delegate', plan: { tasks: [
     { id: 'alpha', objective: 'Review module A' },
@@ -69,7 +69,7 @@ test('live and replayed child activity follows session ids, inbox delivery and a
   assert.match(live.read(), /alpha · Completed · awaiting review · Review module A\n  Review ready/u)
   assert.match(live.read(), /beta · Failed \(error\) · Review module B/u)
   assert.doesNotMatch(live.read(), /PRIVATE TRACE|\x1b|sent a message/u)
-  const review = [call('review', 'pi_assess', { id: 'alpha', status: 'verified', conclusion: 'Tests passed' }), result('review')]
+  const review = [call('review', 'dsh_assess', { id: 'alpha', status: 'verified', conclusion: 'Tests passed' }), result('review')]
   live.append(...review)
   assert.match(live.read(), /alpha · Verified · Review module A\n  Tests passed/u)
   assert.equal(live.read().match(/Subagent /gu)?.length, 2)
@@ -78,23 +78,38 @@ test('live and replayed child activity follows session ids, inbox delivery and a
   assert.ok(replay.read(28).split('\n').every(line => visibleWidth(line) <= 28))
 })
 
+test('historical child activity replays launch failures and reviews under the original objectives', () => {
+  const oldPlan = call('old', 'pi_decide', { decision: { kind: 'delegate', plan: { tasks: [
+    { id: 'alpha', objective: 'Inspect A' }, { id: 'beta', objective: 'Inspect B' },
+  ] } } })
+  const history = [oldPlan, result('old'), call('wave', 'pi_dispatch', {}), catalog('alpha'), result('wave', false, { failed: ['beta'] })]
+  const view = transcript([...history, settled('alpha', 'completed'), call('review', 'pi_assess', { id: 'alpha', status: 'verified' }), result('review')])
+  assert.match(view.read(), /alpha · Verified · Inspect A/u)
+  assert.match(view.read(), /beta · Failed to start · Inspect B/u)
+  const chat = new Container()
+  const activity = new ChildActivity(createPalette(false), row => chat.addChild(row))
+  for (const entry of history) activity.seed(entry)
+  activity.observe(settled('alpha', 'completed'))
+  assert.match(chat.render(100).join('\n'), /alpha · Completed · awaiting review · Inspect A/u)
+})
+
 test('failed plan, launch and assessment do not imply an active or verified child', () => {
   const view = transcript([plan, result('plan', true)])
   assert.equal(view.read(), '')
   view.append(plan, result('plan'), call('start', 'subagent_fork', { name: 'alpha' }), result('start', true))
   assert.match(view.read(), /alpha · Failed to start/u)
   assert.match(view.read(), /beta · Planned/u)
-  view.append(catalog('beta'), settled('beta', 'completed'), call('review', 'pi_assess', { id: 'beta', status: 'verified' }), result('review', true))
+  view.append(catalog('beta'), settled('beta', 'completed'), call('review', 'dsh_assess', { id: 'beta', status: 'verified' }), result('review', true))
   assert.match(view.read(), /beta · Completed · awaiting review/u)
   assert.doesNotMatch(view.read(), /Verified/u)
-  view.append(call('hold', 'pi_assess', { id: 'beta', status: 'blocked', conclusion: 'Missing evidence' }), result('hold'))
+  view.append(call('hold', 'dsh_assess', { id: 'beta', status: 'blocked', conclusion: 'Missing evidence' }), result('hold'))
   assert.match(view.read(), /beta · Blocked · Review module B\n  Missing evidence/u)
 })
 
 test('the accepted tree can precede the plan receipt and dispatch can partially fail', () => {
   const view = transcript([plan, event('plugin:timeline/tree', { tree: { id: 'selected', tasks: [
     { id: 'beta', status: 'pending', done: [0, 1], note: 'Queued for review' },
-  ] } }), result('plan', false, { tree: 'selected' }), call('wave', 'pi_dispatch', {}), catalog('alpha'),
+  ] } }), result('plan', false, { tree: 'selected' }), call('wave', 'dsh_dispatch', {}), catalog('alpha'),
   result('wave', false, { failed: ['beta'] }), event('plugin:timeline/tree', { tree: { id: 'other', tasks: [
     { id: 'beta', status: 'done', done: [1, 1], note: 'Other tree' },
   ] } })])
@@ -114,7 +129,7 @@ test('turn views retain earlier objectives only for children with a visible upda
 })
 
 test('a failed wave marks only the assignments named by DSH error receipts', () => {
-  const view = transcript([plan, result('plan'), call('dispatch', 'pi_dispatch', {}), event('tool/result', {
+  const view = transcript([plan, result('plan'), call('dispatch', 'dsh_dispatch', {}), event('tool/result', {
     message: { source: { callId: 'dispatch' }, isError: true, content: [{ type: 'text', text: 'Error: [{"id":"beta","error":"denied"}]' }] },
   })])
   assert.match(view.read(), /alpha · Planned/u)

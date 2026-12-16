@@ -184,7 +184,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
   let enabled = config.advisor
   // Bumped on every disable: a review that settles while the advisor is off
   // belongs to the previous generation and is dropped instead of injected
-  // after a later `/pi advisor on`.
+  // after a later `/dsh advisor on`.
   let generation = 0
   const states = new WeakMap<object, SessionAdvisorState>()
 
@@ -241,7 +241,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
   }
 
   // Listeners are installed on first enable: a disabled advisor costs the
-  // composition nothing, and `/pi advisor on` installs them without a reload.
+  // composition nothing, and `/dsh advisor on` installs them without a reload.
   let disposers: (() => void) | undefined
   const install = (): void => {
     if (disposers !== undefined) return
@@ -292,7 +292,7 @@ export function registerAdvisor(ctx: Context, config: ResolvedConfig, logger: Lo
         else if (state.pending !== undefined && state.pendingGeneration === generation) parts.push('review pending for the next step')
         if (state.lastError !== undefined) parts.push(`last error: ${state.lastError}`)
       }
-      parts.push('usage: /pi advisor on|off|status')
+      parts.push('usage: /dsh advisor on|off|status')
       return parts.join(' · ')
     },
     review,

@@ -69,7 +69,7 @@ test('hintAlternatives reads top-level enumerations only', () => {
   assert.deepEqual(hintAlternatives(undefined), [])
 })
 
-test('argumentCompletions completes /pi verbs from the advertised hint', () => {
+test('argumentCompletions completes /dsh verbs from the advertised hint', () => {
   const all = argumentCompletions(PI_HINT, '')
   const labels = all.map(item => item.label)
   assert.ok(labels.includes('status'))
@@ -114,29 +114,29 @@ test('command hints with numeric arguments never insert the placeholder', () => 
   assert.deepEqual(argumentCompletions('[top|bottom|up <n>|down <n>]', 'up '), [])
 })
 
-test('/pi skills completes invocable skill names', () => {
+test('/dsh skills completes invocable skill names', () => {
   const skills = [
-    { name: 'skill:pi-workflow', description: 'pi working loop' },
+    { name: 'skill:dsh-workflow', description: 'dsh working loop' },
     { name: 'skill:system-prompts', description: 'prompt authoring' },
     { name: 'docker' },
-    { name: 'skill:pi-workflow', description: 'duplicate' },
+    { name: 'skill:dsh-workflow', description: 'duplicate' },
   ]
   assert.deepEqual(skillArgumentCompletions(skills, '').map(item => item.value), [
-    'skills docker', 'skills pi-workflow', 'skills system-prompts',
+    'skills docker', 'skills dsh-workflow', 'skills system-prompts',
   ])
-  assert.equal(skillArgumentCompletions(skills, 'pi-')[0]?.description, 'pi working loop')
+  assert.equal(skillArgumentCompletions(skills, 'dsh-')[0]?.description, 'dsh working loop')
   assert.deepEqual(skillArgumentCompletions(skills, 'sys').map(item => item.value), ['skills system-prompts'])
-  assert.deepEqual(skillArgumentCompletions(skills, 'pi-workflow '), [])
-  assert.deepEqual(skillArgumentCompletions(skills, 'pi workflow'), [])
+  assert.deepEqual(skillArgumentCompletions(skills, 'dsh-workflow '), [])
+  assert.deepEqual(skillArgumentCompletions(skills, 'dsh workflow'), [])
   assert.deepEqual(skillArgumentCompletions(skills, 'zzz'), [])
 })
 
 test('/skills completes skill names without repeating the command token', () => {
   const skills = [
-    { name: 'skill:pi-workflow', description: 'pi working loop' },
+    { name: 'skill:dsh-workflow', description: 'dsh working loop' },
     { name: 'proof-skill', description: 'project proof' },
   ]
-  assert.deepEqual(skillArgumentCompletions(skills, '', '').map(item => item.value), ['pi-workflow', 'proof-skill'])
+  assert.deepEqual(skillArgumentCompletions(skills, '', '').map(item => item.value), ['dsh-workflow', 'proof-skill'])
   assert.deepEqual(skillArgumentCompletions(skills, 'pro', '').map(item => item.value), ['proof-skill'])
   assert.deepEqual(skillArgumentCompletions(skills, 'pro', '').map(item => item.label), ['proof-skill'])
 })
@@ -168,7 +168,7 @@ test('/skills completes subcommand verbs alongside skill names', () => {
     skillArgumentCompletions(skills, '', '', SKILL_SUBCOMMANDS).map(item => [item.value, item.label]),
     [['installed', 'installed'], ['proof-skill', 'proof-skill'], ['search ', 'search']],
   )
-  // The host `/pi skills` command takes a skill name, so its helper completes
+  // The host `/dsh skills` command takes a skill name, so its helper completes
   // names with the whole argument prefix and never offers the `/skills` verbs.
   assert.deepEqual(piSkillsArgumentCompletions(skills, 'pro').map(item => item.value), ['skills proof-skill'])
   assert.deepEqual(piSkillsArgumentCompletions(skills, 'ins'), [])
@@ -187,13 +187,13 @@ test('searchSkills ANDs terms across name, description and source', () => {
   const rows = [
     { name: 'docker-build', description: 'container images', source: 'project' },
     { name: 'docker-deploy', description: 'ship a container', source: 'user' },
-    { name: 'pi-workflow', description: 'working loop', source: 'bundle' },
+    { name: 'dsh-workflow', description: 'working loop', source: 'bundle' },
   ]
-  assert.deepEqual(searchSkills(rows, undefined).map(row => row.name), ['docker-build', 'docker-deploy', 'pi-workflow'])
+  assert.deepEqual(searchSkills(rows, undefined).map(row => row.name), ['docker-build', 'docker-deploy', 'dsh-workflow'])
   assert.deepEqual(searchSkills(rows, 'docker').map(row => row.name), ['docker-build', 'docker-deploy'])
   assert.deepEqual(searchSkills(rows, 'DOCKER container').map(row => row.name), ['docker-build', 'docker-deploy'])
   assert.deepEqual(searchSkills(rows, 'docker user').map(row => row.name), ['docker-deploy'])
-  assert.deepEqual(searchSkills(rows, 'bundle').map(row => row.name), ['pi-workflow'])
+  assert.deepEqual(searchSkills(rows, 'bundle').map(row => row.name), ['dsh-workflow'])
   assert.deepEqual(searchSkills(rows, 'zzz'), [])
 })
 
@@ -214,7 +214,7 @@ test('formatSkillRows heads a catalog listing and a search result differently', 
   )
 })
 
-test('/pi completion reaches memory and rule arguments', () => {
+test('/dsh completion reaches memory and rule arguments', () => {
   const memory = argumentCompletions(PI_COMPLETION_HINT, 'memory ')
   assert.deepEqual(memory.map(item => item.label), [
     'memory status', 'memory list', 'memory search', 'memory add',
@@ -244,24 +244,24 @@ test('/pi completion reaches memory and rule arguments', () => {
 
 test('slash completion entries drive pi-tui argument completion', async () => {
   const commands = [
-    toSlashCompletion(command('pi', 'dsh-pi controls', PI_HINT)),
+    toSlashCompletion(command('dsh', 'dsh-pi controls', PI_HINT)),
     toSlashCompletion(command('details', 'card visibility', DETAILS_HINT)),
     toSlashCompletion(command('permission', 'switch preset', '<preset>')),
   ]
   const provider = new CombinedAutocompleteProvider(commands, process.cwd())
   const options = { signal: new AbortController().signal }
 
-  const piArgs = await provider.getSuggestions(['/pi '], 0, 4, options)
+  const piArgs = await provider.getSuggestions(['/dsh '], 0, 5, options)
   assert.ok(piArgs !== null)
   assert.ok(piArgs.items.some(item => item.value === 'memory'))
   assert.equal(piArgs.prefix, '')
 
-  const partial = await provider.getSuggestions(['/pi re'], 0, 6, options)
+  const partial = await provider.getSuggestions(['/dsh re'], 0, 7, options)
   assert.deepEqual(partial?.items.map(item => item.value), ['reload', 'review'])
 
-  const applied = provider.applyCompletion(['/pi '], 0, 4, { value: 'memory', label: 'memory' }, '')
-  assert.deepEqual(applied.lines, ['/pi memory'])
-  assert.equal(applied.cursorCol, '/pi memory'.length)
+  const applied = provider.applyCompletion(['/dsh '], 0, 5, { value: 'memory', label: 'memory' }, '')
+  assert.deepEqual(applied.lines, ['/dsh memory'])
+  assert.equal(applied.cursorCol, '/dsh memory'.length)
 
   const details = await provider.getSuggestions(['/details reasoning '], 0, 19, options)
   assert.deepEqual(details?.items.map(item => item.value), ['reasoning on', 'reasoning off'])
@@ -274,16 +274,16 @@ test('helpCommandCompletions completes command names and skips aliases', () => {
   const commands = [
     command('model', 'switch model'),
     command('help', 'list commands'),
-    command('pi', 'controls'),
-    command('pi-agents', 'subagents'),
+    command('dsh', 'controls'),
+    command('dsh-agents', 'subagents'),
     command('quit', 'alias'),
   ]
   assert.deepEqual(helpCommandCompletions(commands, '').map(item => item.value), [
-    'model', 'help', 'pi', 'pi-agents',
+    'model', 'help', 'dsh', 'dsh-agents',
   ])
-  assert.deepEqual(helpCommandCompletions(commands, 'pi').map(item => item.value), ['pi', 'pi-agents'])
+  assert.deepEqual(helpCommandCompletions(commands, 'dsh').map(item => item.value), ['dsh', 'dsh-agents'])
   assert.deepEqual(helpCommandCompletions(commands, '/m').map(item => item.value), ['model'])
-  assert.deepEqual(helpCommandCompletions(commands, 'pi '), [], 'only the first token completes')
+  assert.deepEqual(helpCommandCompletions(commands, 'dsh '), [], 'only the first token completes')
   assert.deepEqual(helpCommandCompletions(commands, 'quit'), [])
 })
 
@@ -294,9 +294,9 @@ test('groupCommands groups, sorts and hides aliases', () => {
     command('clear', 'clear'),
     command('cls', 'alias'),
     command('help', 'list commands'),
-    command('pi', 'dsh-pi controls', PI_HINT),
-    command('pi-agents', 'subagent controls', '[list|send]'),
-    command('pi-fix', 'prompt command'),
+    command('dsh', 'dsh-pi controls', PI_HINT),
+    command('dsh-agents', 'subagent controls', '[list|send]'),
+    command('dsh-fix', 'prompt command'),
     command('compact', 'compact history'),
     command('quit', 'alias for exit'),
   ])
@@ -305,7 +305,7 @@ test('groupCommands groups, sorts and hides aliases', () => {
   assert.deepEqual(terminal.entries.map(entry => entry.name), ['/clear', '/help', '/model'])
   assert.equal(terminal.entries[2]?.args, '[[provider/]model]')
   const pi = sections.find(section => section.title === 'dsh-pi')!
-  assert.deepEqual(pi.entries.map(entry => entry.name), ['/pi', '/pi-agents', '/pi-fix'])
+  assert.deepEqual(pi.entries.map(entry => entry.name), ['/dsh', '/dsh-agents', '/dsh-fix'])
   const skills = sections.find(section => section.title === 'Skills')!
   assert.deepEqual(skills.entries.map(entry => entry.name), ['/skill:<name>'])
   assert.equal(sections.some(section => section.entries.some(entry => entry.name === '/quit')), false)
@@ -317,11 +317,11 @@ test('groupCommands groups, sorts and hides aliases', () => {
 test('concrete skill rows replace the generic /skill:<name> placeholder', () => {
   const sections = groupCommands([
     command('help', 'list commands'),
-    command('skill:pi-workflow', 'working loop', '[instructions]'),
+    command('skill:dsh-workflow', 'working loop', '[instructions]'),
     command('skill:proof-skill', 'project proof', '[instructions]'),
   ])
   const skills = sections.find(section => section.title === 'Skills')!
-  assert.deepEqual(skills.entries.map(entry => entry.name), ['/skill:pi-workflow', '/skill:proof-skill'])
+  assert.deepEqual(skills.entries.map(entry => entry.name), ['/skill:dsh-workflow', '/skill:proof-skill'])
   assert.deepEqual(skills.entries.map(entry => entry.args), ['[instructions]', '[instructions]'])
   assert.equal(skills.entries.some(entry => entry.name === '/skill:<name>'), false)
 })
@@ -330,22 +330,22 @@ test('searchHelpCommands matches names, descriptions and hints', () => {
   const commands = [
     command('theme', "Show or switch this session's palette flavor", '[violet|ansi]'),
     command('find', 'Search this session transcript for text', '<text>'),
-    command('pi', 'dsh-pi controls', PI_HINT),
+    command('dsh', 'dsh-pi controls', PI_HINT),
     command('compact', 'Compact older conversation history'),
   ]
   assert.deepEqual(searchHelpCommands(commands, 'theme').map(item => item.name), ['theme'])
   assert.deepEqual(searchHelpCommands(commands, 'SEARCH').map(item => item.name), ['find'])
-  assert.deepEqual(searchHelpCommands(commands, 'memory').map(item => item.name), ['pi'])
+  assert.deepEqual(searchHelpCommands(commands, 'memory').map(item => item.name), ['dsh'])
   assert.deepEqual(searchHelpCommands(commands, 'history').map(item => item.name), ['compact'])
   assert.deepEqual(searchHelpCommands(commands, '   '), [])
   assert.deepEqual(searchHelpCommands(commands, 'nothing'), [])
 })
 
 test('findHelpCommand accepts the slash and unknownCommandNotice suggests', () => {
-  const commands = [command('model', 'switch model'), command('help', 'list'), command('pi', 'controls')]
-  assert.equal(findHelpCommand(commands, '/pi '), commands[2])
+  const commands = [command('model', 'switch model'), command('help', 'list'), command('dsh', 'controls')]
+  assert.equal(findHelpCommand(commands, '/dsh '), commands[2])
   assert.equal(findHelpCommand(commands, ' nope '), undefined)
-  assert.equal(commandGroupTitle('pi-agents'), 'dsh-pi')
+  assert.equal(commandGroupTitle('dsh-agents'), 'dsh-pi')
   assert.equal(commandGroupTitle('skill:write'), 'Skills')
   assert.equal(commandGroupTitle('skills'), 'Skills')
   assert.equal(commandGroupTitle('compact'), 'Host')
@@ -379,7 +379,7 @@ test('CommandHelpComponent aligns short commands and stacks long hints', () => {
   const palette = createPalette(false)
   const component = new CommandHelpComponent(groupCommands([
     command('help', 'List commands and keyboard shortcuts; /help <command> shows one', '[command]'),
-    command('pi', 'dsh-pi controls', PI_HINT),
+    command('dsh', 'dsh-pi controls', PI_HINT),
     command('compact', 'Compact older conversation history'),
   ]), palette)
   const lines = component.render(80)
@@ -388,7 +388,7 @@ test('CommandHelpComponent aligns short commands and stacks long hints', () => {
   assert.match(text, /^Terminal$/mu)
   assert.match(text, /^dsh-pi$/mu)
   assert.match(text, /\/help \[command\] +List commands/u)
-  assert.match(text, /\/pi \[status/u, 'the long hint moves to its own wrapped block')
+  assert.match(text, /\/dsh \[status/u, 'the long hint moves to its own wrapped block')
   assert.match(text, /doctor \| help\]/u, 'the whole hint survives wrapping')
   assert.match(text, /dsh-pi controls/u)
   for (const line of lines) assert.ok(visibleWidth(line) <= 80, `line overflows: ${JSON.stringify(line)}`)
@@ -412,11 +412,11 @@ test('owned commands join the Terminal section', () => {
     command('bg', 'background'),
     command('cost', 'cost'),
     command('pin', 'pin'),
-    command('pi', 'controls'),
+    command('dsh', 'controls'),
     command('compact', 'compact'),
   ], { owned })
   assert.deepEqual(sections.find(section => section.title === 'Terminal')!.entries.map(entry => entry.name), ['/bg', '/cost', '/pin'])
-  assert.deepEqual(sections.find(section => section.title === 'dsh-pi')!.entries.map(entry => entry.name), ['/pi'])
+  assert.deepEqual(sections.find(section => section.title === 'dsh-pi')!.entries.map(entry => entry.name), ['/dsh'])
   assert.deepEqual(sections.find(section => section.title === 'Host')!.entries.map(entry => entry.name), ['/compact'])
   assert.equal(commandGroupTitle('bg', owned), 'Terminal')
   assert.equal(commandGroupTitle('bg'), 'Host')

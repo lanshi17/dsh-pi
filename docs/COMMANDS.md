@@ -1,6 +1,6 @@
 # Commands
 
-Complete reference for commands available in the interactive terminal and in the `/pi` control surface. Terminal surfaces are described in [FEATURES.md](FEATURES.md).
+Complete reference for commands available in the interactive terminal and in the `/dsh` control surface. Terminal surfaces are described in [FEATURES.md](FEATURES.md).
 
 ## Data center
 
@@ -62,7 +62,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/retry` | Resend the latest failed or interrupted turn's original prompt as a new turn, including its attachments and matching skill or session context. If tools ran, confirm first. Later steering is excluded. A completed, cancelled, blocked or token-limited turn cannot be retried. |
 | `/reload-plugins` | When all agents are idle, reconcile the profile, reload Markdown prompt commands and skills, refresh agent presets and restart enabled managed MCP servers. Existing agents keep their preset revision. Restart for extension hook and tool code changes. |
 | `/init` | Queue a turn that reads the workspace and writes or merges `AGENTS.md`. |
-| `/agents` | Open the Pi Hub: live agent roster, background jobs, goal and plan. |
+| `/agents` | Open the DSH Hub: live agent roster, background jobs, goal and plan. |
 | `/jobs` | List this session's background jobs with status, progress and failure detail. |
 | `/timeline [turn]` | Open the turn index (number, time, prompt); `Enter` opens that turn via `/view`, or pass a turn number to jump directly. |
 | `/panel [on\|off]` | Toggle the right-hand session panel (`Ctrl+B`): model, cwd, tokens, cache, context, goal and jobs beside the transcript. |
@@ -82,7 +82,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/team [on\|off]` | Show the root session's Team mode and durable task board (task id, status, subject, owner), or switch the mode; the agent-team service is mounted by `dsh-base`. |
 | `/supervisor [--workers N] [--plan] <task>` | Fan out to up to N concurrent local subagents in this workspace (default 3, max 5), then report each worker's status, elapsed time and answer. One tool-free planning call splits the task into independent slices. `--plan` prints the split without starting workers; a failed split (or `--workers 1`) runs one worker with the whole task. Cancelling disposes started workers. |
 | `/balance` | Show the DeepSeek account state and, when signed in, recharge/bonus wallet balances (5 s query bound; failures and timeouts are reported, never guessed). |
-| `/settings` | Toggle fullscreen, exit replay, reasoning, palette, cursor, Vim keybindings and completion notifications. Settings are saved to `~/.dsh-pi/settings.json` and re-applied on launch. |
+| `/settings [typesafe]` | Terminal display preferences live in `~/.dsh-pi/settings.json`. Open TypeSafe to configure the judge in the active DSH profile and save its key in the encrypted credential store. |
 | `/vim [on\|off]` | Toggle Vim normal/insert handling in the editor (motions, inserts, `dd`/`x`/`D`, counts, `u`); persisted in `~/.dsh-pi/settings.json`. |
 | Markdown | Responses render Mermaid `flowchart`/`graph` blocks as Unicode text diagrams (boxed chains, node/edge lists for branches), `$…$` math as Unicode, and standalone `![alt](path)` images through Kitty/Sixel with a text fallback. |
 | `/provider [add\|remove <name>]` | List configured routes. `/provider add` opens a searchable catalog of built-in providers across major APIs, OAuth subscriptions, coding/token plans, Git hosting helpers, hosted inference APIs, judge providers, gateways, cloud identity routing and local engines. Type a name, alias or endpoint, and press Enter to prefill the editable form and jump to the model field. Choose **Custom route…** for a blank form. `Ctrl+T` fetches models using the selected protocol, or type the model ID directly. Existing flag-based add and remove commands still work. |
@@ -101,8 +101,8 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/reload` | EXPERIMENTAL (dev): re-read the loader config files and apply the diff; requires an idle agent. |
 | `/exit` | Leave the terminal. |
 | `/q`, `/quit` | Aliases of `/exit`. |
-| `/pi …` | dsh-pi's own control surface (below). |
-| `/pi-<name>` | A Markdown prompt command (below). |
+| `/dsh …` | dsh-pi's own control surface (below). |
+| `/dsh-<name>` | A Markdown prompt command (below). |
 | `/hotkeys` | Every keyboard shortcut this terminal binds, grouped by editing, transcript, panels and session; `/keys` is its hidden alias. |
 | `/queue <message>` | Queue a message as a follow-up turn instead of steering the running one; the driver runs it when the current turn ends. |
 | `/stats [view\|stop]` | Whole-session summary from the durable log: turns, steps, user/assistant messages, tool calls, elapsed wall time and the token buckets the footer tracks. `view` serves the same numbers as a loopback dashboard page (`stop` ends it). |
@@ -137,37 +137,37 @@ The slash menu shows the current model, context use, jobs, tools, follow-up queu
 | `/switch`, `/fresh`, `/branch`, `/hub` | Use `/model`, `/new`, `/rewind` or `/agents` respectively. |
 | `/plugins`, `/extensions` | Inspect the Loader inventory with `/plugin`. Use `/marketplace` to manage packages. |
 | `/leave` | Stop sharing this session's local viewer. |
-| `/advisor`, `/memory`, `/review`, `/handoff` | Call the corresponding `/pi` workflow directly. |
+| `/advisor`, `/memory`, `/review`, `/handoff` | Call the corresponding `/dsh` workflow directly. |
 
-### `/pi`
+### `/dsh`
 
-`/pi` reports status and manages dsh-pi's durable state:
+`/dsh` reports status and manages dsh-pi's durable state:
 
 | Subcommand | Meaning |
 | --- | --- |
-| `/pi` or `/pi status` | Working style, rules, memory, skills, keywords, tools and terminal status. |
-| `/pi config` | Effective configuration. |
-| `/pi context` | The prompt sections dsh-pi injects, with sizes. |
-| `/pi advisor [on\|off\|status]` | Second-model reviewer: reviews each finished turn and injects the review at the next step. |
-| `/pi judge [on\|off\|status]` | TypeSafe judge: provider, model, credential and counters for the automatic approval gate and question answerer. |
-| `/pi rules` | List project and user rules, and their budget. |
-| `/pi rule <text>` | Add a rule. |
-| `/pi rule --remove <id>` | Remove a rule. |
-| `/pi clear` | Clear the project rule file. |
-| `/pi memory` | List curated memory entries. |
-| `/pi skills` | Bundled skills plus the host's discovered catalog. |
-| `/pi hub` | Open the Pi Hub overlay. |
-| `/pi stats` | Open the Pi stats overlay. |
-| `/pi persona` | The working-style prompt actually in use. |
-| `/pi keywords` | Magic keyword state and tool-gated availability. |
-| `/pi doctor` | Diagnostics for the host row, profile and package. |
-| `/pi review`, `/pi commit`, `/pi handoff` | Queue one structured user turn for that workflow. |
-| `/pi help` | Full usage. |
+| `/dsh` or `/dsh status` | Working style, rules, memory, skills, keywords, tools and terminal status. |
+| `/dsh config` | Effective configuration. |
+| `/dsh context` | The prompt sections dsh-pi injects, with sizes. |
+| `/dsh advisor [on\|off\|status]` | Second-model reviewer: reviews each finished turn and injects the review at the next step. |
+| `/dsh judge [on\|off\|status]` | TypeSafe judge: provider, model, credential and counters for the automatic approval gate and question answerer. |
+| `/dsh rules` | List project and user rules, and their budget. |
+| `/dsh rule <text>` | Add a rule. |
+| `/dsh rule --remove <id>` | Remove a rule. |
+| `/dsh clear` | Clear the project rule file. |
+| `/dsh memory` | List curated memory entries. |
+| `/dsh skills` | Bundled skills plus the host's discovered catalog. |
+| `/dsh hub` | Open the DSH Hub overlay. |
+| `/dsh stats` | Open the DSH stats overlay. |
+| `/dsh persona` | The working-style prompt actually in use. |
+| `/dsh keywords` | Magic keyword state and tool-gated availability. |
+| `/dsh doctor` | Diagnostics for the host row, profile and package. |
+| `/dsh review`, `/dsh commit`, `/dsh handoff` | Queue one structured user turn for that workflow. |
+| `/dsh help` | Full usage. |
 
-`/pi-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
+`/dsh-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
 cannot: roster, steer and cancel subagents. `/supervisor` is the inverse: it
 starts the workers a fan-out needs and joins them instead of inspecting them.
-Tab completes `/pi` subcommands and
+Tab completes `/dsh` subcommands and
 their own arguments (memory verbs and scopes, rule flags, workflow targets,
 `skills <name>` from the invocable catalog), and completes live subagent names
 after `send`, `show` and `interrupt` (plus `--live` after `list`).

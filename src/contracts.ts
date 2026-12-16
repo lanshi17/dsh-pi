@@ -93,7 +93,7 @@ export interface CommandInvocationLike {
   readonly signal: AbortSignal
 }
 
-/** Runtime control the `/pi advisor` command drives. */
+/** Runtime control the `/dsh advisor` command drives. */
 export interface AdvisorControlLike {
   /** Whether reviews are enabled right now. */
   readonly enabled: boolean
@@ -103,12 +103,14 @@ export interface AdvisorControlLike {
   statusText(agent?: unknown): string
 }
 
-/** Runtime control the `/pi judge` command drives. */
+/** Runtime control the `/dsh judge` command drives. */
 export interface JudgeControlLike {
   /** Whether the judge answers requests right now. */
   readonly enabled: boolean
   /** Turn the judge on or off for this process. */
   setEnabled(enabled: boolean): void
+  /** Refresh the credential before reporting live judge status. */
+  refreshCredential?(): Promise<void>
   /** Multi-line status: provider, model, credential and counters. */
   statusText(): string
 }

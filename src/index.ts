@@ -5,11 +5,11 @@
  *   - a dsh-pi working-style system-prompt section;
  *   - project and user rules, injected as a dynamic system-prompt section;
  *   - agent-curated project and user memory, injected as a dynamic section;
- *   - four bundled skills (pi-workflow plus three adapted oh-my-pi skills);
+ *   - four bundled skills, including dsh-workflow;
  *   - magic-keyword notices (`ultrathink`, `chillax`, `orchestrate`,
  *     `workflowz`, `jevify`) on `agent/pre-step`;
- *   - `/pi` for status, diagnostics and rule management;
- *   - the model-callable `pi_rule` and `pi_memory` tools.
+ *   - `/dsh` for status, diagnostics and rule management;
+ *   - the model-callable `dsh_rule` and `dsh_memory` tools.
  *
  * No default export; every seam is soft-probed and degrades to a no-op.
  *
@@ -124,10 +124,10 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
   registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)
-  // The advisor listens even while disabled, so `/pi advisor on` works without
+  // The advisor listens even while disabled, so `/dsh advisor on` works without
   // a reload; its listeners are fiber-bound like the other pre-step hooks.
   const advisor = registerAdvisor(ctx, config, logger)
-  // The judge listens even while off or keyless: `/pi judge on` and a key
+  // The judge listens even while off or keyless: `/dsh judge on` and a key
   // exported mid-session both take effect at the next request.
   const judge = registerTypesafeJudge(ctx, config, logger)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
@@ -250,7 +250,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       probeLlm: () => getService(ctx, 'llm'),
     })
     if (disposeSupervisor !== undefined) disposers.push(disposeSupervisor)
-    // Prompt commands follow the first Session's workspace. `/pi reload`
+    // Prompt commands follow the first Session's workspace. `/dsh reload`
     // re-reads them without restarting; the command names are process-global.
     ctx.on('agent/created', payload => {
       loadCommands(sessionCwdOf(payload.agent))
@@ -312,7 +312,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         ctx.effect(() => () => {
           dispose()
           toolRegistered = false
-        }, 'dsh-pi pi_rule tool')
+        }, 'dsh-pi dsh_rule tool')
       }
     }
     if (config.memory) {
@@ -322,7 +322,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         ctx.effect(() => () => {
           disposeMemory()
           memoryToolRegistered = false
-        }, 'dsh-pi pi_memory tool')
+        }, 'dsh-pi dsh_memory tool')
       }
     }
   })

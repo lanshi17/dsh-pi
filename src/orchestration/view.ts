@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import { isPlainJsonRecord } from '@deepseek-ai/dsh-tools'
 import { parseAssessment, parseDecision, parseProposal, recognize, type Decision, type Intent } from './contracts.js'
 import type { Evidence, Work } from './policy.js'
+import { recordedCall } from './recorded-call.js'
 import type { Recovery } from './recovery.js'
 
 /** A disposable view of committed Session events. Only successful tool results admit decisions. */
@@ -54,7 +55,7 @@ export class DecisionView {
         break
       }
       case 'tool/call':
-        this.pending.set(event.data.callId, event.data)
+        this.pending.set(event.data.callId, recordedCall(event.data))
         break
       case 'tool/result': {
         const { message, meta } = event.data
@@ -63,7 +64,7 @@ export class DecisionView {
         if (!call) break
         if (message.isError) {
           const first = message.content[0]
-          if (call.name === 'pi_dispatch' && first?.type === 'text' && first.text.startsWith('Error: [')) {
+          if (call.name === 'dsh_dispatch' && first?.type === 'text' && first.text.startsWith('Error: [')) {
             let receipts: unknown
             try { receipts = JSON.parse(first.text.slice(7)) } catch { break }
             if (Array.isArray(receipts)) for (const item of receipts) {
@@ -74,10 +75,10 @@ export class DecisionView {
           break
         }
         const tool = call.name
-        if (tool !== 'pi_decide' && !this.work.size) break
+        if (tool !== 'dsh_decide' && !this.work.size) break
         let args: unknown
         try { args = JSON.parse(call.arguments) } catch { break }
-        if (tool === 'pi_decide') {
+        if (tool === 'dsh_decide') {
           const { intent, decision } = parseProposal(args)
           this.intent = intent
           this.decision = decision
@@ -90,11 +91,11 @@ export class DecisionView {
               if (old) old.replacement = task.id
             }
           }
-        } else if (tool === 'pi_assess') {
+        } else if (tool === 'dsh_assess') {
           const report = parseAssessment(args)
           const work = this.work.get(report.id)
           if (work) work.assessment = report
-        } else if (tool === 'pi_dispatch' && isPlainJsonRecord(meta) && Array.isArray(meta.failed)) {
+        } else if (tool === 'dsh_dispatch' && isPlainJsonRecord(meta) && Array.isArray(meta.failed)) {
           for (const id of meta.failed) {
             const work = typeof id === 'string' ? this.work.get(id) : undefined
             if (work && !work.child) work.outcome = 'activation failed'

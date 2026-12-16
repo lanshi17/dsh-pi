@@ -52,7 +52,7 @@ test('list and help answer without touching an agent', async () => {
 
   const help = await runAgentsCommand(invocation(' help'), options)
   assert.equal(help.kind, 'success')
-  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/pi-agents send/u)
+  assert.match(help.kind === 'success' ? help.text ?? '' : '', /\/dsh-agents send/u)
   assert.match(agentsHelp(), /interrupt/u)
   assert.match(agentsHelp(), /show/u)
 
@@ -201,7 +201,7 @@ test('failures degrade to command errors', async () => {
 
 test('the command definition advertises its grammar', () => {
   const definition = createAgentsCommand({ probe: () => service(), logger: {} })
-  assert.equal(definition.name, 'pi-agents')
+  assert.equal(definition.name, 'dsh-agents')
   assert.match(definition.input?.hint ?? '', /list\|send/u)
   assert.equal(definition.recordInput, true)
 })

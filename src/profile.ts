@@ -1,5 +1,5 @@
 /**
- * Profile facts for `/pi doctor`, read through DSH's `profileContext` service.
+ * Profile facts for `/dsh doctor`, read through DSH's `profileContext` service.
  *
  * The in-TUI doctor otherwise sees only the plugin's own services. The profile
  * context names the running profile directory, which is enough to report which

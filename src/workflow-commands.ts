@@ -1,5 +1,5 @@
 /**
- * Prompt workflows behind `/pi review`, `/pi commit` and `/pi handoff`.
+ * Prompt workflows behind `/dsh review`, `/dsh commit` and `/dsh handoff`.
  *
  * These commands do not implement review, commits or handoff themselves —
  * they queue one explicit, structured user turn on the calling agent. That is
@@ -16,7 +16,7 @@ import type { CommandResultLike } from './contracts.js'
 import { workspaceDataPath } from './data-paths.js'
 import { renderPrompt } from './prompts.js'
 
-/** Workflow commands accepted by `/pi`. */
+/** Workflow commands accepted by `/dsh`. */
 export const WORKFLOW_COMMANDS = ['review', 'commit', 'handoff'] as const
 /** One workflow command name. */
 export type WorkflowCommand = (typeof WORKFLOW_COMMANDS)[number]
@@ -92,7 +92,7 @@ export function readWorkingTree(cwd: string): WorkingTreeState {
 /**
  * Refuse a workflow that cannot do useful work.
  *
- * `/pi review` with no target reviews the working tree; `/pi commit` always
+ * `/dsh review` with no target reviews the working tree; `/dsh commit` always
  * works from it. A clean tree makes both a wasted model turn. `unknown` never
  * blocks: a non-git directory may still be reviewable by other means.
  * @param command - workflow name.
@@ -107,9 +107,9 @@ export function workflowPreflight(
 ): string | undefined {
   const target = rawInput.trim()
   if (state === 'not-repo') {
-    if (command === 'commit') return 'Not a git repository: /pi commit needs one.'
+    if (command === 'commit') return 'Not a git repository: /dsh commit needs one.'
     if (command === 'review' && target === '') {
-      return 'Not a git repository: /pi review needs one, or pass a path to review files directly.'
+      return 'Not a git repository: /dsh review needs one, or pass a path to review files directly.'
     }
     return undefined
   }
@@ -134,20 +134,20 @@ export function queueWorkflow(command: WorkflowCommand, rawInput: string, agent:
   if (typeof followup !== 'function') {
     return {
       kind: 'error',
-      text: `Cannot queue /pi ${command}: this host does not expose agent.followup (a headless or read-only client).`,
+      text: `Cannot queue /dsh ${command}: this host does not expose agent.followup (a headless or read-only client).`,
     }
   }
   try {
     const prompt = workflowPrompt(command, rawInput, cwd)
     followup.call(agent, createFollowup(prompt))
   } catch (error) {
-    return { kind: 'error', text: `Could not queue /pi ${command}: ${messageOf(error)}` }
+    return { kind: 'error', text: `Could not queue /dsh ${command}: ${messageOf(error)}` }
   }
   const note = oneLine(rawInput)
   return {
     kind: 'success',
     text: [
-      `Queued /pi ${command} for this session.`,
+      `Queued /dsh ${command} for this session.`,
       note === '' ? '' : `Target/note: ${note}`,
       '',
       'The expanded instructions appear as the next user turn.',
@@ -181,7 +181,7 @@ function commitPrompt(note: string): string {
   const cleaned = oneLine(note.replace(/(^|\s)--execute(\s|$)/gu, ' '))
   const action = execute
     ? 'The user explicitly asked to execute: after presenting the plan, run the commits with `git add`/`git commit` (never `--amend`, never push). Stop and report if a hook or conflict fails.'
-    : 'Do not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/pi commit --execute` to apply it.'
+    : 'Do not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/dsh commit --execute` to apply it.'
   return renderPrompt('workflow-commit', { action })
     + (note === '' ? '' : `\n\nAdditional note: ${cleaned}`)
 }

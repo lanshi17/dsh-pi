@@ -17,6 +17,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials'
 import type { ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
 import type { ApprovalRequestEvent } from '@deepseek-ai/dsh-user-approval/types'
 import type {
@@ -41,6 +42,19 @@ import {
   type TypesafeQuestion,
 } from './typesafe.js'
 
+type JudgeConfig = Pick<ResolvedConfig, 'typesafe' | 'typesafeApprovals' | 'typesafeQuestions' | 'typesafeApiKeyEnv'
+  | 'typesafeBaseUrl' | 'typesafeModel' | 'typesafeApprovalThreshold' | 'typesafeQuestionThreshold' | 'typesafeTimeoutMs'>
+
+/** Profile settings only. Secret values stay in the credentials service. */
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    'dsh-pi/judge-settings'(): {
+      values: JudgeConfig
+      save(patch: Partial<JudgeConfig>): Promise<void>
+    } | undefined
+  }
+}
+
 /** Provider id reported by the judge surfaces. */
 export const JUDGE_PROVIDER = 'typesafe'
 
@@ -61,7 +75,7 @@ export interface JudgeRegistrationOptions {
   readonly sleep?: (ms: number) => Promise<void>
 }
 
-/** Registration handle the `/pi judge` command drives. */
+/** Registration handle the `/dsh judge` command drives. */
 export interface TypesafeJudgeHandle extends JudgeControlLike {
   /** Remove both waterfall listeners (activation teardown). */
   dispose(): void
@@ -73,7 +87,7 @@ interface SessionTrace {
   readonly calls: Map<string, { readonly name: string; readonly arguments: string }>
 }
 
-/** Counters one activation reports through `/pi judge status`. */
+/** Counters one activation reports through `/dsh judge status`. */
 interface JudgeCounters {
   judgments: number
   autoAllowed: number
@@ -100,14 +114,14 @@ export interface QuestionPlan {
 /**
  * Register both judge answerers.
  *
- * The listeners are installed even while the judge is disabled, so `/pi judge
+ * The listeners are installed even while the judge is disabled, so `/dsh judge
  * on` takes effect without a reload; each request re-reads the live config and
  * credential.
  * @param ctx - activation context.
  * @param config - resolved plugin config.
  * @param logger - activation logger.
  * @param options - environment and transport overrides.
- * @returns the control handle `/pi judge` drives.
+ * @returns the control handle `/dsh judge` drives.
  */
 export function registerTypesafeJudge(
   ctx: Context,
@@ -144,11 +158,22 @@ export function registerTypesafeJudge(
     return typeof cwd === 'string' ? cwd : ''
   }
 
-  const connection = (): TypesafeConnection | undefined => {
+  let credential: { ref: string, configured: boolean } | undefined
+  const connection = async (): Promise<TypesafeConnection | undefined> => {
     if (!enabled()) return undefined
     const settings = typesafeSettings(config, env)
-    const apiKey = typesafeApiKey(settings, env)
-    if (apiKey === '') return undefined
+    const store = ctx.get('credentials', false)
+    let apiKey: string
+    try {
+      apiKey = store && isCredentialRefName(settings.apiKeyEnv)
+        ? (await store.resolve(credentialRef(settings.apiKeyEnv)))?.value.trim() ?? ''
+        : typesafeApiKey(settings, env)
+    } catch {
+      counters.lastError = 'Could not read the TypeSafe credential from DSH'
+      return undefined
+    }
+    credential = { ref: settings.apiKeyEnv, configured: apiKey !== '' }
+    if (!apiKey || !enabled()) return undefined
     return {
       ...settings,
       apiKey,
@@ -178,8 +203,9 @@ export function registerTypesafeJudge(
     request: ApprovalRequestEvent,
     next: () => Promise<ApprovalOutcome>,
   ): Promise<ApprovalOutcome> => {
-    const current = connection()
-    if (current === undefined || !config.typesafeApprovals) return next()
+    if (!config.typesafeApprovals) return next()
+    const current = await connection()
+    if (current === undefined) return next()
     const trace = traceOf(request.agent)
     const call = request.callId === undefined ? undefined : trace?.calls.get(String(request.callId))
     const reason = request.reason ?? request.displayReason?.['en']
@@ -221,8 +247,9 @@ export function registerTypesafeJudge(
     request: AskUserQuestionRequest,
     next: () => Promise<AskUserQuestionAnswer>,
   ): Promise<AskUserQuestionAnswer> => {
-    const current = connection()
-    if (current === undefined || !config.typesafeQuestions) return next()
+    if (!config.typesafeQuestions) return next()
+    const current = await connection()
+    if (current === undefined) return next()
     const plan = buildQuestionPlan(request.questions)
     if (plan === undefined) {
       counters.questionsEscalated += 1
@@ -253,6 +280,23 @@ export function registerTypesafeJudge(
     }
   }
 
+  const disposeSettings = ctx.on('dsh-pi/judge-settings', () => {
+    const settings = typesafeSettings(config, env)
+    return {
+      values: {
+        typesafe: enabled(), typesafeApprovals: config.typesafeApprovals, typesafeQuestions: config.typesafeQuestions,
+        typesafeBaseUrl: settings.baseURL, typesafeModel: settings.model, typesafeApiKeyEnv: settings.apiKeyEnv,
+        typesafeApprovalThreshold: config.typesafeApprovalThreshold, typesafeQuestionThreshold: config.typesafeQuestionThreshold,
+        typesafeTimeoutMs: settings.timeoutMs,
+      },
+      async save(patch) {
+        const profile = ctx.get('settings', false)
+        if (!profile) throw new Error('DSH settings unavailable')
+        await profile.mutate('dsh-pi', Object.entries(patch).map(([key, value]) => ({ op: 'set' as const, path: [key], value })))
+        if (patch.typesafe !== undefined) override = undefined
+      },
+    }
+  })
   const disposeEvents = ctx.on('session/event', recordSessionEvent)
   const disposeApprovals = ctx.on('approval/request', decideApproval, { prepend: true })
   const disposeQuestions = ctx.on('user-questions/request', answerQuestions, { prepend: true })
@@ -264,18 +308,29 @@ export function registerTypesafeJudge(
     setEnabled(next: boolean): void {
       override = next
     },
+    async refreshCredential() {
+      const ref = config.typesafeApiKeyEnv
+      const store = ctx.get('credentials', false)
+      if (!store || !isCredentialRefName(ref)) return
+      try {
+        credential = { ref, configured: (await store.describe(credentialRef(ref))).configured }
+      } catch {
+        credential = { ref, configured: false }
+        counters.lastError = 'Could not read the TypeSafe credential from DSH'
+      }
+    },
     statusText(): string {
       const settings = typesafeSettings(config, env)
-      const apiKey = typesafeApiKey(settings, env)
+      const hasKey = credential?.ref === settings.apiKeyEnv ? credential.configured : !!typesafeApiKey(settings, env)
       const on = enabled()
       const state = !on
         ? 'off'
-        : apiKey === '' ? 'on, but no key — every request asks you' : 'on'
+        : !hasKey ? 'on, but no key — every request asks you' : 'on'
       const lines = [
         `TypeSafe judge: ${state} · provider ${JUDGE_PROVIDER} · model ${settings.model} · ${settings.baseURL}`,
         `documented models: ${TYPESAFE_MODELS.join(', ')} (the endpoint accepts any id it serves)`,
         `judgments requested: ${counters.judgments} (excludes retries)`,
-        apiKey === ''
+        !hasKey
           ? `credential: ${settings.apiKeyEnv} is not set — the judge stays out of the way`
           : `credential: ${settings.apiKeyEnv}`,
         `approvals: ${String(counters.autoAllowed)} allowed · ${String(counters.autoRejected)} rejected · ${String(counters.escalated)} escalated (threshold ${config.typesafeApprovalThreshold.toFixed(2)})${config.typesafeApprovals ? '' : ' · disabled by config'}`,
@@ -284,11 +339,12 @@ export function registerTypesafeJudge(
       if (counters.failed > 0) lines.push(`errors: ${String(counters.failed)} failed judgment call${counters.failed === 1 ? '' : 's'}`)
       if (counters.lastDecision !== '') lines.push(`last decision: ${counters.lastDecision}`)
       if (counters.lastError !== '') lines.push(`last error: ${counters.lastError}`)
-      lines.push('usage: /pi judge on|off|status')
+      lines.push('usage: /dsh judge on|off|status')
       return lines.join('\n')
     },
     dispose(): void {
       disposeEvents()
+      disposeSettings()
       disposeApprovals()
       disposeQuestions()
     },
