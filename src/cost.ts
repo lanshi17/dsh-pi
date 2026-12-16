@@ -8,7 +8,7 @@
  * buckets and applies that table; without an entry it says which key is
  * missing instead of guessing.
  *
- * @module dsh-pi/terminal/chat/cost
+ * @module dsh-pi/cost
  */
 
 import { readFileSync } from 'node:fs'

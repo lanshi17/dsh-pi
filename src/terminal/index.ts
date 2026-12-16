@@ -306,7 +306,7 @@ export type {
 const worktreeModule = lazyModule(() => import('./chat/worktree.ts'))
 const localFilesModule = lazyModule(() => import('./chat/local-file.ts'))
 const moveModule = lazyModule(() => import('./chat/move.ts'))
-const costModule = lazyModule(() => import('./chat/cost.ts'))
+const costModule = lazyModule(() => import('../cost.ts'))
 const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))

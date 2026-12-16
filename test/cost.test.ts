@@ -15,7 +15,7 @@ import {
   formatTokens,
   formatUsd,
   readPricing,
-} from '../src/terminal/chat/cost.ts'
+} from '../src/cost.ts'
 
 test('readPricing keeps valid entries and drops malformed ones', t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-cost-'))
