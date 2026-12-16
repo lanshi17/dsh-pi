@@ -3,7 +3,7 @@ import { openAsBlob } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { basename, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
-import type { ResolvedConfig } from './config.js'
+import type { FilePurpose, MediaMode, OcrProvider, ResolvedConfig } from './config.js'
 import type { CommandInvocationLike, ToolDefinitionLike } from './contracts.js'
 import { cwdFromExec } from './data-paths.js'
 import { readProviderProfiles, resolveRouteKey } from './model-catalog.js'
@@ -15,6 +15,63 @@ const OCR_PATH = '/v1/tools/ocr'
 const DEEPSEEK_ORIGIN = 'https://api.deepseek.com'
 const PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
 type Purpose = typeof PURPOSES[number]
+
+/** Canonical external OCR service metadata shared by runtime, commands, and TUI. */
+export interface OcrServiceSpec {
+  readonly id: 'mineru' | 'paddle'
+  readonly title: string
+  readonly defaultApiKeyEnv: string
+  readonly endpointHint: string
+  readonly authScheme: 'Bearer' | 'token'
+}
+
+export const OCR_SERVICE_SPECS: readonly OcrServiceSpec[] = [
+  {
+    id: 'mineru',
+    title: 'MinerU',
+    defaultApiKeyEnv: 'MINERU_API_KEY',
+    endpointHint: 'https://mineru.example/file_parse',
+    authScheme: 'Bearer',
+  },
+  {
+    id: 'paddle',
+    title: 'PaddleOCR',
+    defaultApiKeyEnv: 'PADDLEOCR_API_KEY',
+    endpointHint: 'https://paddle.example/layout-parsing',
+    authScheme: 'token',
+  },
+]
+
+/** Live OCR and provider-media settings exposed to the terminal and `/dsh ocr`. */
+export interface OcrSettingsValues {
+  readonly ocrProvider: OcrProvider
+  readonly ocrMineruEndpoint: string
+  readonly ocrMineruApiKeyEnv: string
+  readonly ocrPaddleEndpoint: string
+  readonly ocrPaddleApiKeyEnv: string
+  readonly responsesMedia: MediaMode
+  readonly responsesFilePurpose: FilePurpose
+  readonly anthropicMedia: MediaMode
+  readonly anthropicFilePurpose: FilePurpose
+}
+
+export interface OcrSettingsBridge {
+  readonly values: OcrSettingsValues
+  readonly save: (patch: Partial<OcrSettingsValues>) => Promise<void>
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    'dsh-pi/ocr-settings'(): OcrSettingsBridge
+  }
+}
+
+/** Validate an external OCR URL: HTTPS or loopback HTTP without credentials, query, or fragment. */
+export function isValidOcrEndpoint(endpoint: string): boolean {
+  const url = URL.parse(endpoint)
+  return !!url && !url.username && !url.password && !url.hash && !url.search
+    && (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
+}
 
 interface Authorization {
   readonly endpoint: string
@@ -65,9 +122,7 @@ async function selectOcrTarget(ctx: Context, config: ResolvedConfig, authorize: 
     if (mode !== 'auto' && mode !== provider) continue
     const endpoint = provider === 'mineru' ? config.ocrMineruEndpoint : config.ocrPaddleEndpoint
     if (!endpoint) continue
-    const url = URL.parse(endpoint)
-    if (!url || url.username || url.password || url.hash || url.search ||
-      !(url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) {
+    if (!isValidOcrEndpoint(endpoint)) {
       throw new Error(`${provider} OCR requires HTTPS or loopback HTTP without embedded credentials, query or fragment`)
     }
     const ref = provider === 'mineru' ? config.ocrMineruApiKeyEnv : config.ocrPaddleApiKeyEnv
@@ -226,4 +281,38 @@ export function createOcrTool(ctx: Context, config: ResolvedConfig): ToolDefinit
       return recognize(target, document, purpose, signal)
     },
   }
+}
+
+/** Read current OCR and provider-media settings from a resolved config. */
+export function readOcrSettings(config: ResolvedConfig): OcrSettingsValues {
+  return {
+    ocrProvider: config.ocrProvider,
+    ocrMineruEndpoint: config.ocrMineruEndpoint,
+    ocrMineruApiKeyEnv: config.ocrMineruApiKeyEnv,
+    ocrPaddleEndpoint: config.ocrPaddleEndpoint,
+    ocrPaddleApiKeyEnv: config.ocrPaddleApiKeyEnv,
+    responsesMedia: config.responsesMedia,
+    responsesFilePurpose: config.responsesFilePurpose,
+    anthropicMedia: config.anthropicMedia,
+    anthropicFilePurpose: config.anthropicFilePurpose,
+  }
+}
+
+/** Register the host-side `dsh-pi/ocr-settings` bridge for `/settings ocr` and `/provider ocr`. */
+export function registerOcrSettings(ctx: Context, config: ResolvedConfig, onChange?: () => void): void {
+  ctx.on('dsh-pi/ocr-settings', () => ({
+    values: readOcrSettings(config),
+    save: async (patch: Partial<OcrSettingsValues>) => {
+      const settings = getService<{
+        mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
+      }>(ctx, 'settings')
+      if (!settings) throw new Error('Settings service unavailable')
+      const ops = Object.entries(patch)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => ({ op: 'set' as const, path: [key], value }))
+      if (ops.length === 0) return
+      await settings.mutate('dsh-pi', ops)
+      onChange?.()
+    },
+  }))
 }

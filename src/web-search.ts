@@ -17,7 +17,13 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { DEFAULT_WEB_SEARCH_ENDPOINT, type ResolvedConfig } from './config.js'
+import {
+  DEFAULT_WEB_SEARCH_ENDPOINT,
+  WEB_SEARCH_ENGINES,
+  type ResolvedConfig,
+  type WebSearchEngineId,
+  type WebSearchMode,
+} from './config.js'
 import type {
   LoggerLike,
   WebLike,
@@ -26,29 +32,68 @@ import type {
   WebSearchResultLike,
   WebSearchSourceLike,
 } from './contracts.js'
-import { whenService } from './services.js'
+import { resolveRouteKey } from './model-catalog.js'
+import { getService, whenService } from './services.js'
+import { isRecord } from './typesafe.js'
+
+export { WEB_SEARCH_ENGINES, type WebSearchEngineId }
+
+/** Canonical metadata for every engine in the `dsh-pi-public` fallback chain. */
+export interface WebSearchEngineSpec {
+  readonly id: WebSearchEngineId
+  readonly title: string
+  readonly kind: 'api-key' | 'scholarly' | 'keyless'
+  readonly apiKeyEnv?: string
+  readonly requiresKey: boolean
+  readonly defaultEndpoint: string
+}
+
+export const WEB_SEARCH_ENGINE_SPECS: readonly WebSearchEngineSpec[] = [
+  { id: 'exa', title: 'Exa', kind: 'api-key', apiKeyEnv: 'EXA_API_KEY', requiresKey: true, defaultEndpoint: 'https://api.exa.ai/search' },
+  { id: 'tavily', title: 'Tavily', kind: 'api-key', apiKeyEnv: 'TAVILY_API_KEY', requiresKey: true, defaultEndpoint: 'https://api.tavily.com/search' },
+  { id: 'serpapi', title: 'SerpApi', kind: 'api-key', apiKeyEnv: 'SERPAPI_API_KEY', requiresKey: true, defaultEndpoint: 'https://serpapi.com/search.json' },
+  { id: 'semantic-scholar', title: 'Semantic Scholar', kind: 'scholarly', apiKeyEnv: 'SEMANTIC_SCHOLAR_API_KEY', requiresKey: false, defaultEndpoint: 'https://api.semanticscholar.org/graph/v1/paper/search' },
+  { id: 'openalex', title: 'OpenAlex', kind: 'scholarly', apiKeyEnv: 'OPENALEX_API_KEY', requiresKey: false, defaultEndpoint: 'https://api.openalex.org/works' },
+  { id: 'startpage', title: 'Startpage', kind: 'keyless', requiresKey: false, defaultEndpoint: 'https://www.startpage.com' },
+  { id: 'duckduckgo', title: 'DuckDuckGo', kind: 'keyless', requiresKey: false, defaultEndpoint: 'https://html.duckduckgo.com/html/' },
+  { id: 'ecosia', title: 'Ecosia', kind: 'keyless', requiresKey: false, defaultEndpoint: 'https://www.ecosia.org' },
+  { id: 'google', title: 'Google', kind: 'keyless', requiresKey: false, defaultEndpoint: 'https://www.google.com' },
+  { id: 'mojeek', title: 'Mojeek', kind: 'keyless', requiresKey: false, defaultEndpoint: 'https://www.mojeek.de' },
+  { id: 'bing', title: 'Bing RSS', kind: 'keyless', requiresKey: false, defaultEndpoint: DEFAULT_WEB_SEARCH_ENDPOINT },
+]
+
+export interface MountedWebSearchProvider {
+  readonly id: string
+  readonly title?: string
+  readonly description?: string
+}
+
+export interface WebSearchSettingsValues {
+  /** Pinned DSH `web.searchProvider` id, or `''` for automatic host selection. */
+  readonly searchProvider: string
+  readonly mountedProviders: readonly MountedWebSearchProvider[]
+  readonly webSearch: boolean
+  readonly webSearchGuidance: boolean
+  readonly webSearchEndpoint: string
+  readonly webSearchEngines: readonly WebSearchEngineId[]
+  readonly webSearchOpenAlexMailto: string
+  readonly responsesWebSearch: WebSearchMode
+  readonly anthropicWebSearch: WebSearchMode
+}
+
+export interface WebSearchSettingsBridge {
+  readonly values: WebSearchSettingsValues
+  readonly save: (patch: Partial<Omit<WebSearchSettingsValues, 'mountedProviders'>>) => Promise<void>
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    'dsh-pi/web-search-settings'(): WebSearchSettingsBridge
+  }
+}
 
 /** Provider id shown in DSH's web search provider picker. */
 export const WEB_SEARCH_PROVIDER_ID = 'dsh-pi-public'
-/**
- * Web service providers first (credentialed APIs when keys are set, scholarly
- * APIs with optional keys), then pi's keyless public engines, with Bing RSS
- * last.
- */
-export const WEB_SEARCH_ENGINES = [
-  'exa',
-  'tavily',
-  'serpapi',
-  'semantic-scholar',
-  'openalex',
-  'startpage',
-  'duckduckgo',
-  'ecosia',
-  'google',
-  'mojeek',
-  'bing',
-] as const
-export type WebSearchEngineId = (typeof WEB_SEARCH_ENGINES)[number]
 
 /** Sources returned when a caller omits `maxResults`. */
 const DEFAULT_MAX_RESULTS = 10
@@ -75,12 +120,14 @@ const DEFAULT_ENDPOINTS: Readonly<Record<WebSearchEngineId, string>> = {
   bing: DEFAULT_WEB_SEARCH_ENDPOINT,
 }
 
+type KeyResolver = () => string | undefined | Promise<string | undefined>
+
 interface SearchContext {
   readonly fetch: typeof globalThis.fetch
   readonly timeoutMs: number
   readonly maxResults: number
   readonly endpoints: Partial<Record<WebSearchEngineId, string>>
-  readonly apiKeys: Partial<Record<WebSearchEngineId, () => string | undefined>>
+  readonly apiKeys: Partial<Record<WebSearchEngineId, KeyResolver>>
   readonly mailto: () => string | undefined
 }
 
@@ -208,7 +255,7 @@ function sourceFrom(url: string, title: string, snippet?: string): WebSearchSour
 }
 
 async function searchExa(query: string, ctx: SearchContext, signal?: AbortSignal): Promise<WebSearchSourceLike[]> {
-  const apiKey = ctx.apiKeys.exa?.()
+  const apiKey = await ctx.apiKeys.exa?.()
   if (apiKey === undefined || apiKey === '') throw new Error('missing EXA_API_KEY')
   const payload = await fetchJson('Exa', ctx, endpointOf(ctx, 'exa'), {
     method: 'POST',
@@ -243,7 +290,7 @@ async function searchExa(query: string, ctx: SearchContext, signal?: AbortSignal
 }
 
 async function searchTavily(query: string, ctx: SearchContext, signal?: AbortSignal): Promise<WebSearchSourceLike[]> {
-  const apiKey = ctx.apiKeys.tavily?.()
+  const apiKey = await ctx.apiKeys.tavily?.()
   if (apiKey === undefined || apiKey === '') throw new Error('missing TAVILY_API_KEY')
   const payload = await fetchJson('Tavily', ctx, endpointOf(ctx, 'tavily'), {
     method: 'POST',
@@ -276,7 +323,7 @@ async function searchTavily(query: string, ctx: SearchContext, signal?: AbortSig
 }
 
 async function searchSerpApi(query: string, ctx: SearchContext, signal?: AbortSignal): Promise<WebSearchSourceLike[]> {
-  const apiKey = ctx.apiKeys.serpapi?.()
+  const apiKey = await ctx.apiKeys.serpapi?.()
   if (apiKey === undefined || apiKey === '') throw new Error('missing SERPAPI_API_KEY')
   const url = new URL(endpointOf(ctx, 'serpapi'))
   url.searchParams.set('engine', 'google')
@@ -304,7 +351,7 @@ async function searchSemanticScholar(query: string, ctx: SearchContext, signal?:
   url.searchParams.set('query', query)
   url.searchParams.set('limit', String(ctx.maxResults))
   url.searchParams.set('fields', 'title,url,abstract,year,venue,publicationDate,paperId')
-  const apiKey = ctx.apiKeys['semantic-scholar']?.()
+  const apiKey = await ctx.apiKeys['semantic-scholar']?.()
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (apiKey !== undefined && apiKey !== '') headers['x-api-key'] = apiKey
   const payload = await fetchJson('Semantic Scholar', ctx, url, { headers }, signal)
@@ -350,7 +397,7 @@ async function searchOpenAlex(query: string, ctx: SearchContext, signal?: AbortS
   const url = new URL(endpointOf(ctx, 'openalex'))
   url.searchParams.set('search', query)
   url.searchParams.set('per-page', String(ctx.maxResults))
-  const apiKey = ctx.apiKeys.openalex?.()
+  const apiKey = await ctx.apiKeys.openalex?.()
   if (apiKey !== undefined && apiKey !== '') url.searchParams.set('api_key', apiKey)
   const mailto = ctx.mailto()
   if (mailto !== undefined && mailto !== '') url.searchParams.set('mailto', mailto)
@@ -690,8 +737,10 @@ export interface WebSearchProviderOptions {
   /** Bing endpoint or endpoint map; functions are read per search so settings edits apply live. */
   readonly endpoint?: string | (() => string)
   readonly endpoints?: Partial<Record<WebSearchEngineId, string>>
+  /** Ordered subset of engines to query; read live per search when passed as a function. */
+  readonly engines?: readonly WebSearchEngineId[] | (() => readonly WebSearchEngineId[])
   /** API keys for credentialed providers; defaults to the pi environment variables. */
-  readonly apiKeys?: Partial<Record<WebSearchEngineId, string | (() => string | undefined)>>
+  readonly apiKeys?: Partial<Record<WebSearchEngineId, string | KeyResolver>>
   /** OpenAlex polite-pool contact; defaults to `OPENALEX_MAILTO`. */
   readonly mailto?: string | (() => string | undefined)
   /** Live enable switch; false hides the provider from DSH selection. */
@@ -706,21 +755,22 @@ function resolveEndpoint(endpoint: WebSearchProviderOptions['endpoint']): string
   return typeof endpoint === 'function' ? endpoint() : endpoint ?? DEFAULT_WEB_SEARCH_ENDPOINT
 }
 
-const API_KEY_ENV: Partial<Readonly<Record<WebSearchEngineId, string>>> = {
-  exa: 'EXA_API_KEY',
-  tavily: 'TAVILY_API_KEY',
-  serpapi: 'SERPAPI_API_KEY',
-  'semantic-scholar': 'SEMANTIC_SCHOLAR_API_KEY',
-  openalex: 'OPENALEX_API_KEY',
-}
+const API_KEY_ENV: Partial<Readonly<Record<WebSearchEngineId, string>>> = Object.fromEntries(
+  WEB_SEARCH_ENGINE_SPECS.filter(spec => spec.apiKeyEnv !== undefined).map(spec => [spec.id, spec.apiKeyEnv!]),
+)
 
 function resolveKeyOption(
-  value: string | (() => string | undefined) | undefined,
+  value: string | KeyResolver | undefined,
   env: string | undefined,
-): (() => string | undefined) {
+): KeyResolver {
   if (typeof value === 'function') return value
   if (typeof value === 'string') return () => value
   return () => (env === undefined ? undefined : process.env[env])
+}
+
+function resolveEngines(engines: WebSearchProviderOptions['engines']): readonly WebSearchEngineId[] {
+  const list = typeof engines === 'function' ? engines() : engines
+  return list !== undefined && list.length > 0 ? list : WEB_SEARCH_ENGINES
 }
 
 function resolveStringOption(value: string | (() => string | undefined) | undefined, env: string): () => string | undefined {
@@ -742,7 +792,7 @@ export function createWebSearchProvider(options: WebSearchProviderOptions = {}):
   const fetchFn = options.fetch ?? globalThis.fetch
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const endpoints: Partial<Record<WebSearchEngineId, string>> = { ...options.endpoints }
-  const apiKeys: Partial<Record<WebSearchEngineId, () => string | undefined>> = {}
+  const apiKeys: Partial<Record<WebSearchEngineId, KeyResolver>> = {}
   for (const id of WEB_SEARCH_ENGINES) {
     apiKeys[id] = resolveKeyOption(options.apiKeys?.[id], API_KEY_ENV[id])
   }
@@ -761,7 +811,7 @@ export function createWebSearchProvider(options: WebSearchProviderOptions = {}):
         mailto,
       }
       const failures: string[] = []
-      for (const id of WEB_SEARCH_ENGINES) {
+      for (const id of resolveEngines(options.engines)) {
         if (isAborted(signal)) break
         try {
           const sources = await SEARCHERS[id](request.query, context, signal)
@@ -783,17 +833,84 @@ export function createWebSearchProvider(options: WebSearchProviderOptions = {}):
 /** @deprecated Use {@link createWebSearchProvider}; kept for existing imports. */
 export const createBingSearchProvider = createWebSearchProvider
 
+function readDshSearchProvider(ctx: Context): string {
+  const settings = getService<{ describe(options?: { readonly redactSecrets?: boolean }): readonly { readonly ns: string, readonly value: unknown }[] }>(ctx, 'settings')
+  try {
+    const entry = settings?.describe({ redactSecrets: true }).find(item => item.ns === 'web')
+    if (entry && isRecord(entry.value) && typeof entry.value.searchProvider === 'string') {
+      return entry.value.searchProvider.trim()
+    }
+  } catch {
+    // Missing or unreadable settings namespace falls back to env/auto.
+  }
+  return process.env['DSH_WEB_SEARCH_PROVIDER']?.trim() ?? ''
+}
+
+function readMountedSearchProviders(ctx: Context): readonly MountedWebSearchProvider[] {
+  const web = getService<{ listProviders?(): { readonly search?: readonly MountedWebSearchProvider[] } }>(ctx, 'web')
+  try {
+    return web?.listProviders?.().search ?? []
+  } catch {
+    return []
+  }
+}
+
+/** Read current Web Search settings across `dsh-pi` and DSH `web` namespaces. */
+export function readWebSearchSettings(ctx: Context, config: ResolvedConfig): WebSearchSettingsValues {
+  return {
+    searchProvider: readDshSearchProvider(ctx),
+    mountedProviders: readMountedSearchProviders(ctx),
+    webSearch: config.webSearch,
+    webSearchGuidance: config.webSearchGuidance,
+    webSearchEndpoint: config.webSearchEndpoint,
+    webSearchEngines: config.webSearchEngines,
+    webSearchOpenAlexMailto: config.webSearchOpenAlexMailto,
+    responsesWebSearch: config.responsesWebSearch,
+    anthropicWebSearch: config.anthropicWebSearch,
+  }
+}
+
 /**
- * Register the fallback search provider with the host web seam.
- * @param ctx - plugin activation context.
- * @param config - resolved plugin config, read live.
- * @param logger - host logger.
+ * Register the fallback search provider with the host web seam and expose the
+ * `dsh-pi/web-search-settings` host bridge.
  */
 export function registerWebSearch(ctx: Context, config: ResolvedConfig, logger: LoggerLike): void {
+  ctx.on('dsh-pi/web-search-settings', () => ({
+    values: readWebSearchSettings(ctx, config),
+    save: async patch => {
+      const settings = getService<{
+        mutate(ns: string, ops: readonly ({ op: 'set', path: string[], value: unknown } | { op: 'unset', path: string[] })[]): Promise<void>
+      }>(ctx, 'settings')
+      if (!settings) throw new Error('Settings service unavailable')
+      if (patch.searchProvider !== undefined) {
+        const trimmed = patch.searchProvider.trim()
+        await settings.mutate('web', [
+          trimmed === ''
+            ? { op: 'unset', path: ['searchProvider'] }
+            : { op: 'set', path: ['searchProvider'], value: trimmed },
+        ])
+      }
+      const dshPiOps = Object.entries(patch)
+        .filter(([key, value]) => key !== 'searchProvider' && value !== undefined)
+        .map(([key, value]) => ({ op: 'set' as const, path: [key], value }))
+      if (dshPiOps.length > 0) await settings.mutate('dsh-pi', dshPiOps)
+    },
+  }))
+
   whenService<WebLike>(ctx, 'web', web => {
     if (typeof web.registerSearchProvider !== 'function') return
+    const apiKeys: Partial<Record<WebSearchEngineId, KeyResolver>> = {}
+    for (const spec of WEB_SEARCH_ENGINE_SPECS) {
+      if (spec.apiKeyEnv !== undefined) {
+        const envName = spec.apiKeyEnv
+        apiKeys[spec.id] = () => resolveRouteKey(ctx, envName)
+      }
+    }
     const provider = createWebSearchProvider({
       endpoint: () => config.webSearchEndpoint,
+      engines: () => config.webSearchEngines,
+      apiKeys,
+      mailto: () => config.webSearchOpenAlexMailto || process.env['OPENALEX_MAILTO'],
       enabled: () => config.webSearch,
     })
     try {

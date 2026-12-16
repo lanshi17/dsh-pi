@@ -50,6 +50,7 @@ const OPENALEX_RESULTS = JSON.stringify({
 interface RecordedRequest {
   readonly path: string
   readonly body: string
+  readonly authorization?: string
 }
 
 interface Fixture {
@@ -70,7 +71,11 @@ async function fixture(
     req.on('end', () => {
       const body = Buffer.concat(chunks).toString('utf8')
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-      requests.push({ path: `${req.method ?? 'GET'} ${url.pathname}${url.search}`, body })
+      requests.push({
+        path: `${req.method ?? 'GET'} ${url.pathname}${url.search}`,
+        body,
+        authorization: typeof req.headers.authorization === 'string' ? req.headers.authorization : undefined,
+      })
       const engine = engineForPath(url.pathname)
       if (engine === undefined) {
         res.statusCode = 404
@@ -338,4 +343,110 @@ test('the prompt guidance section follows the live webSearchGuidance toggle', ()
   enabled = false
   assert.equal(text({}), '')
   for (const dispose of disposers) dispose()
+})
+
+test('custom engine ordering and async DSH credential resolution control the search chain', async t => {
+  const data = await fixture(t, ['exa', 'tavily', 'duckduckgo'])
+  const provider = createWebSearchProvider({
+    endpoints: data.endpoints,
+    endpoint: data.endpoint,
+    engines: () => ['tavily', 'duckduckgo'],
+    apiKeys: {
+      exa: 'exa-key',
+      tavily: async () => 'stored-tavily-key',
+    },
+    fetch: globalThis.fetch,
+    timeoutMs: 5_000,
+  })
+  const result = await provider.search({ query: 'custom order', maxResults: 5 }, new AbortController().signal)
+  assert.equal(result.sources[0]?.url, 'https://example.test/t')
+  assert.deepEqual(data.requests.map(r => r.path), ['POST /tavily'])
+  assert.equal(data.requests[0]!.authorization, 'Bearer stored-tavily-key')
+})
+
+test('registerWebSearch resolves engine API keys from DSH encrypted credentials', async t => {
+  const providers: ReturnType<typeof createWebSearchProvider>[] = []
+  const captured: Array<{ url: string, auth: string | null }> = []
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (async (input: Parameters<typeof globalThis.fetch>[0], init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    const headers = new Headers(init?.headers)
+    captured.push({ url, auth: headers.get('authorization') })
+    return new Response(TAVILY_RESULTS, { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as typeof globalThis.fetch
+  t.after(() => { globalThis.fetch = originalFetch })
+
+  const web = {
+    registerSearchProvider(provider: ReturnType<typeof createWebSearchProvider>) {
+      providers.push(provider)
+      return () => {}
+    },
+  }
+  const credentials = {
+    resolve: async (name: string) => name === 'TAVILY_API_KEY' ? { value: 'sqlite-tavily-secret' } : undefined,
+  }
+  const fake = createFakeContext({ web, credentials })
+  registerWebSearch(fake.ctx, resolveConfig({ webSearchEngines: ['tavily'] }), { warn: () => {} })
+  const result = await providers[0]!.search({ query: 'dsh credentials', maxResults: 3 }, new AbortController().signal)
+  assert.equal(result.sources[0]?.url, 'https://example.test/t')
+  assert.equal(captured.length, 1)
+  assert.equal(captured[0]?.auth, 'Bearer sqlite-tavily-secret')
+  fake.disposeAll()
+})
+
+test('dsh-pi/web-search-settings bridge reads mounted providers and persists web + dsh-pi namespaces', async () => {
+  let searchProvider = ''
+  let webSearch = true
+  let webSearchEngines = [...WEB_SEARCH_ENGINES]
+  const mutations: Array<{ namespace: string, changes: Array<{ op: string, path: string[], value?: unknown }> }> = []
+  const web = {
+    registerSearchProvider: () => () => {},
+    listProviders: () => ({
+      search: [
+        { id: 'dsh-pi-public', title: 'Public fallback' },
+        { id: 'native-search', title: 'Native search' },
+      ],
+    }),
+  }
+  const settings = {
+    describe: () => [{ ns: 'web', value: { searchProvider } }],
+    async mutate(namespace: string, changes: Array<{ op: string, path: string[], value?: unknown }>) {
+      mutations.push({ namespace, changes })
+      for (const change of changes) {
+        if (namespace === 'web' && change.path[0] === 'searchProvider') {
+          searchProvider = change.op === 'unset' ? '' : String(change.value ?? '')
+        }
+        if (namespace === 'dsh-pi' && change.op === 'set' && change.path[0] === 'webSearch') {
+          webSearch = Boolean(change.value)
+        }
+        if (namespace === 'dsh-pi' && change.op === 'set' && change.path[0] === 'webSearchEngines') {
+          webSearchEngines = change.value as typeof webSearchEngines
+        }
+      }
+    },
+  }
+  const fake = createFakeContext({ web, settings })
+  registerWebSearch(fake.ctx, resolveConfig({
+    webSearch: { get: () => webSearch } as unknown as boolean,
+    webSearchEngines: { get: () => webSearchEngines } as unknown as string[],
+  }), { warn: () => {} })
+
+  const bridge = fake.ctx.bail('dsh-pi/web-search-settings')
+  assert.ok(bridge)
+  assert.equal(bridge.values.searchProvider, '')
+  assert.deepEqual(bridge.values.mountedProviders.map(p => p.id), ['dsh-pi-public', 'native-search'])
+
+  await bridge.save({
+    searchProvider: 'dsh-pi-public',
+    webSearchEngines: ['tavily', 'bing'],
+  })
+  assert.equal(searchProvider, 'dsh-pi-public')
+  assert.deepEqual(webSearchEngines, ['tavily', 'bing'])
+  assert.deepEqual(mutations.map(m => m.namespace), ['web', 'dsh-pi'])
+
+  // Resetting searchProvider to '' uses unset on the 'web' namespace.
+  await fake.ctx.bail('dsh-pi/web-search-settings')!.save({ searchProvider: '' })
+  assert.equal(searchProvider, '')
+  assert.deepEqual(mutations.at(-1), { namespace: 'web', changes: [{ op: 'unset', path: ['searchProvider'] }] })
+  fake.disposeAll()
 })

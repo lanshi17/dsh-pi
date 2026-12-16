@@ -132,3 +132,29 @@ test('resolveConfig validates union fields and hookEvents against their declared
   assert.equal(config.anthropicSafetyCheck, 'off')
   assert.deepEqual(config.hookEvents, ['session-start', 'pre-tool', 'post-tool', 'turn-end'])
 })
+
+test('OCR and web search provider fields read volatile references live and validate engine lists', () => {
+  let ocr: 'auto' | 'mineru' | 'off' = 'auto'
+  let webMode: 'auto' | 'native' | 'external' = 'auto'
+  let engines: string[] = ['tavily', 'duckduckgo', 'tavily', 'not-an-engine']
+  let mailto = 'ops@example.test'
+  const config = resolveConfig({
+    ocrProvider: { get: () => ocr } as unknown as 'auto',
+    responsesWebSearch: { get: () => webMode } as unknown as 'auto',
+    webSearchEngines: { get: () => engines } as unknown as string[],
+    webSearchOpenAlexMailto: { get: () => mailto } as unknown as string,
+  })
+  assert.equal(config.ocrProvider, 'auto')
+  assert.equal(config.responsesWebSearch, 'auto')
+  assert.deepEqual(config.webSearchEngines, ['tavily', 'duckduckgo'])
+  assert.equal(config.webSearchOpenAlexMailto, 'ops@example.test')
+
+  ocr = 'mineru'
+  webMode = 'external'
+  engines = ['exa', 'bing']
+  mailto = ''
+  assert.equal(config.ocrProvider, 'mineru')
+  assert.equal(config.responsesWebSearch, 'external')
+  assert.deepEqual(config.webSearchEngines, ['exa', 'bing'])
+  assert.equal(config.webSearchOpenAlexMailto, '')
+})

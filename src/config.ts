@@ -24,16 +24,30 @@ export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 
-const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
-const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
-const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
-const WEB_SEARCH_MODES = ['auto', 'native', 'external', 'off'] as const
+export const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
+export const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
+export const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
+export const WEB_SEARCH_MODES = ['auto', 'native', 'external', 'off'] as const
+export const WEB_SEARCH_ENGINES = [
+  'exa',
+  'tavily',
+  'serpapi',
+  'semantic-scholar',
+  'openalex',
+  'startpage',
+  'duckduckgo',
+  'ecosia',
+  'google',
+  'mojeek',
+  'bing',
+] as const
 const SAFETY_LEVELS = ['off', 'low', 'high'] as const
 
-type OcrProvider = typeof OCR_PROVIDERS[number]
-type MediaMode = typeof MEDIA_MODES[number]
-type FilePurpose = typeof FILE_PURPOSES[number]
-type WebSearchMode = typeof WEB_SEARCH_MODES[number]
+export type OcrProvider = typeof OCR_PROVIDERS[number]
+export type MediaMode = typeof MEDIA_MODES[number]
+export type FilePurpose = typeof FILE_PURPOSES[number]
+export type WebSearchMode = typeof WEB_SEARCH_MODES[number]
+export type WebSearchEngineId = typeof WEB_SEARCH_ENGINES[number]
 type SafetyLevel = typeof SAFETY_LEVELS[number]
 
 /** Raw plugin config as accepted from a Cordis row. */
@@ -100,6 +114,10 @@ export interface Config {
   webSearchGuidance?: boolean
   /** Bing RSS endpoint used by the fallback web search provider. */
   webSearchEndpoint?: string
+  /** Ordered list of enabled engines in the `dsh-pi-public` fallback chain. */
+  webSearchEngines?: string[]
+  /** Optional contact email for OpenAlex's polite pool (`OPENALEX_MAILTO` fallback). */
+  webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
   /** Use the TypeSafe judge to answer approvals and choice questions. */
@@ -178,7 +196,11 @@ export interface Config {
 
 /** Fully resolved config; all defaults applied. */
 export type ResolvedConfig = {
-  readonly [K in keyof Config]-?: K extends 'hookEvents' ? readonly string[] : NonNullable<Config[K]>
+  readonly [K in keyof Config]-?: K extends 'hookEvents'
+    ? readonly string[]
+    : K extends 'webSearchEngines'
+      ? readonly WebSearchEngineId[]
+      : NonNullable<Config[K]>
 }
 
 type FieldSpec =
@@ -190,6 +212,7 @@ type FieldSpec =
   | { readonly kind: 'positive', readonly fallback: number, readonly volatile: boolean, readonly min?: number, readonly max?: number }
   | { readonly kind: 'ratio', readonly fallback: number, readonly volatile: boolean }
   | { readonly kind: 'hookEvents', readonly fallback: readonly HookEventName[], readonly volatile: boolean }
+  | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
 
 const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
 const str = (fallback: string, volatile = true): FieldSpec => ({ kind: 'string', fallback, volatile })
@@ -211,19 +234,19 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   commands: bool(true),
   promptCommandPrefix: str(DEFAULT_PROMPT_COMMAND_PREFIX),
   ruleTool: bool(true),
-  ocrProvider: oneOf(OCR_PROVIDERS, 'auto'),
+  ocrProvider: oneOf(OCR_PROVIDERS, 'auto', true),
   ocrMineruEndpoint: pathSpec(''),
   ocrMineruApiKeyEnv: pathSpec(''),
   ocrPaddleEndpoint: pathSpec(''),
   ocrPaddleApiKeyEnv: pathSpec(''),
-  responsesMedia: oneOf(MEDIA_MODES, 'auto'),
-  responsesFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition'),
-  responsesWebSearch: oneOf(WEB_SEARCH_MODES, 'auto'),
+  responsesMedia: oneOf(MEDIA_MODES, 'auto', true),
+  responsesFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition', true),
+  responsesWebSearch: oneOf(WEB_SEARCH_MODES, 'auto', true),
   responsesToolSearch: bool(true),
   responsesCustomPatch: bool(true),
-  anthropicMedia: oneOf(MEDIA_MODES, 'auto'),
-  anthropicFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition'),
-  anthropicWebSearch: oneOf(WEB_SEARCH_MODES, 'auto'),
+  anthropicMedia: oneOf(MEDIA_MODES, 'auto', true),
+  anthropicFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition', true),
+  anthropicWebSearch: oneOf(WEB_SEARCH_MODES, 'auto', true),
   anthropicDeferLoading: bool(true),
   anthropicSafetyCheck: oneOf(SAFETY_LEVELS, 'off'),
   anthropicTitle: bool(false, false),
@@ -239,6 +262,8 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearch: bool(true),
   webSearchGuidance: bool(true),
   webSearchEndpoint: pathSpec(DEFAULT_WEB_SEARCH_ENDPOINT),
+  webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
+  webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
   typesafe: bool(false),
   typesafeApprovals: bool(true),
@@ -298,6 +323,8 @@ function buildFieldSchema(spec: FieldSpec) {
       return apply(z.number().max(1).default(spec.fallback))
     case 'hookEvents':
       return apply(z.array(z.union([...HOOK_EVENT_NAMES])).default([...spec.fallback]))
+    case 'webSearchEngines':
+      return apply(z.array(z.union([...WEB_SEARCH_ENGINES])).default([...spec.fallback]))
   }
 }
 
@@ -331,6 +358,17 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
       return value.every(item => typeof item === 'string' && (HOOK_EVENT_NAMES as readonly string[]).includes(item))
         ? value
         : spec.fallback
+    }
+    case 'webSearchEngines': {
+      if (!Array.isArray(value)) return spec.fallback
+      const allowed = new Set<string>(WEB_SEARCH_ENGINES)
+      const unique: WebSearchEngineId[] = []
+      for (const item of value) {
+        if (typeof item === 'string' && allowed.has(item) && !unique.includes(item as WebSearchEngineId)) {
+          unique.push(item as WebSearchEngineId)
+        }
+      }
+      return unique.length > 0 ? unique : spec.fallback
     }
   }
 }

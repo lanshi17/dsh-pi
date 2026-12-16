@@ -43,7 +43,7 @@ import { setCollabEnabled } from './collab.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
-import { createOcrTool } from './ocr.js'
+import { createOcrTool, registerOcrSettings } from './ocr.js'
 import { registerAnthropic } from './anthropic.js'
 import { registerResponses } from './responses.js'
 import { registerPromptSections } from './persona.js'
@@ -77,6 +77,25 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   let toolRegistered = false
   let memoryToolRegistered = false
   let ocrToolRegistered = false
+  let toolsRef: ToolsLike | undefined
+  let disposeOcr: (() => void) | undefined
+  const syncOcrTool = (): void => {
+    if (config.ocrProvider === 'off') {
+      if (disposeOcr !== undefined) {
+        disposeOcr()
+        disposeOcr = undefined
+      }
+      ocrToolRegistered = false
+      return
+    }
+    if (toolsRef === undefined || disposeOcr !== undefined) return
+    try {
+      disposeOcr = toolsRef.register(createOcrTool(ctx, config))
+      ocrToolRegistered = true
+    } catch (error) {
+      logger.warn?.(`dsh-pi: dsh_ocr tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
   let customCommands = 0
   let skillCatalog: readonly SkillSummaryLike[] | undefined
   let skillCatalogCwd = process.cwd()
@@ -142,6 +161,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // The fallback search provider is always registered and reads the live
   // toggle, so enabling it in settings takes effect without a reload.
   registerWebSearch(ctx, config, logger)
+  // OCR settings stay reachable even when OCR starts off, so enabling an OCR
+  // provider mid-session registers `dsh_ocr` without a reload.
+  registerOcrSettings(ctx, config, syncOcrTool)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
@@ -338,18 +360,14 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         }, 'dsh-pi dsh_memory tool')
       }
     }
-    if (config.ocrProvider !== 'off') {
-      try {
-        const dispose = tools.register(createOcrTool(ctx, config))
-        ocrToolRegistered = true
-        ctx.effect(() => () => {
-          dispose()
-          ocrToolRegistered = false
-        }, 'dsh-pi dsh_ocr tool')
-      } catch (error) {
-        logger.warn?.(`dsh-pi: dsh_ocr tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
-      }
-    }
+    toolsRef = tools
+    syncOcrTool()
+    ctx.effect(() => () => {
+      disposeOcr?.()
+      disposeOcr = undefined
+      ocrToolRegistered = false
+      toolsRef = undefined
+    }, 'dsh-pi dsh_ocr tool')
   })
 
   logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)}, judge=${onOff(config.typesafe)})`)

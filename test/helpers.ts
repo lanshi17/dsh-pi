@@ -37,6 +37,8 @@ export interface FakeContext {
   readonly listeners: Map<string, Set<(...args: unknown[]) => unknown>>
   /** Deliver one event to the listeners registered for it. */
   emit(event: string, ...args: unknown[]): void
+  /** Deliver one event and return the first non-undefined result. */
+  bail(event: string, ...args: unknown[]): unknown
   disposeAll(): void
 }
 
@@ -98,6 +100,13 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     emit(event: string, ...args: unknown[]): void {
       for (const listener of listeners.get(event) ?? []) listener(...args)
     },
+    bail(event: string, ...args: unknown[]): unknown {
+      for (const listener of listeners.get(event) ?? []) {
+        const result = listener(...args)
+        if (result !== undefined) return result
+      }
+      return undefined
+    },
   }
   return {
     ctx: ctx as unknown as Context,
@@ -108,6 +117,13 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     listeners,
     emit(event: string, ...args: unknown[]): void {
       for (const listener of listeners.get(event) ?? []) listener(...args)
+    },
+    bail(event: string, ...args: unknown[]): unknown {
+      for (const listener of listeners.get(event) ?? []) {
+        const result = listener(...args)
+        if (result !== undefined) return result
+      }
+      return undefined
     },
     disposeAll() {
       for (const dispose of [...effects].reverse()) {

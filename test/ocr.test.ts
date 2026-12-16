@@ -187,3 +187,42 @@ test('the shared host removes OCR from the model catalog when turned off', () =>
   assert.ok(!host.tools.some(tool => tool.name === 'dsh_ocr'))
   fake.disposeAll()
 })
+
+test('dsh-pi/ocr-settings bridge persists volatile OCR fields and toggles dsh_ocr live', async () => {
+  const host = createFakeHost()
+  let ocrProvider = 'off'
+  let mineruEndpoint = ''
+  const mutations: Array<{ namespace: string, changes: unknown[] }> = []
+  const settings = {
+    async mutate(namespace: string, changes: Array<{ op: string, path: string[], value?: unknown }>) {
+      mutations.push({ namespace, changes })
+      for (const change of changes) {
+        if (change.op === 'set' && change.path[0] === 'ocrProvider') ocrProvider = String(change.value)
+        if (change.op === 'set' && change.path[0] === 'ocrMineruEndpoint') mineruEndpoint = String(change.value)
+      }
+    },
+  }
+  const fake = createFakeContext({ ...host.services, settings })
+  apply(fake.ctx, {
+    ocrProvider: { get: () => ocrProvider } as unknown as 'off',
+    ocrMineruEndpoint: { get: () => mineruEndpoint } as unknown as string,
+  })
+  assert.ok(!host.tools.some(tool => tool.name === 'dsh_ocr'))
+
+  const bridge = fake.ctx.bail('dsh-pi/ocr-settings')
+  assert.ok(bridge)
+  assert.equal(bridge.values.ocrProvider, 'off')
+
+  await bridge.save({ ocrProvider: 'mineru', ocrMineruEndpoint: 'https://mineru.example/file_parse' })
+  assert.ok(host.tools.some(tool => tool.name === 'dsh_ocr'))
+  assert.equal(mutations.length, 1)
+  assert.equal(mutations[0]?.namespace, 'dsh-pi')
+
+  const refreshed = fake.ctx.bail('dsh-pi/ocr-settings')
+  assert.equal(refreshed?.values.ocrProvider, 'mineru')
+  assert.equal(refreshed?.values.ocrMineruEndpoint, 'https://mineru.example/file_parse')
+
+  await refreshed!.save({ ocrProvider: 'off' })
+  assert.ok(!host.tools.some(tool => tool.name === 'dsh_ocr'))
+  fake.disposeAll()
+})
