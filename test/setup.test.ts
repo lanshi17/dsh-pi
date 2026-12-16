@@ -5,7 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import { setupRows, type SetupFacts } from '../src/terminal/chat/setup.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 
 function facts(overrides: Partial<SetupFacts> = {}): SetupFacts {
   return {
@@ -103,4 +105,22 @@ test('the sandbox line carries mode, root and extra roots', () => {
   assert.match(text, /read-only/u)
   assert.match(text, /root \/srv/u)
   assert.match(text, /extra \/tmp\/x, \/tmp\/y/u)
+})
+
+test('Chinese setup labels align by visible width and omit duplicate title when framed', () => {
+  try {
+    setLocale('zh')
+    const rows = setupRows(facts({ terminal: { images: 'none', trueColor: true, hyperlinks: false } }), false)
+    assert.ok(!rows.some(entry => entry.text === '就绪检查'), 'framed panel omits redundant title row')
+    const valueColumns = rows.map(entry => {
+      const split = entry.text.indexOf('  ')
+      assert.ok(split > 0, `expected two-space column separator in ${entry.text}`)
+      const valueStart = entry.text.slice(split).search(/\S/u)
+      return visibleWidth(entry.text.slice(0, split + valueStart))
+    })
+    assert.equal(new Set(valueColumns).size, 1, `expected uniform value column across CJK and ASCII labels, got ${JSON.stringify(valueColumns)}`)
+    assert.match(row(rows, '图片')?.text ?? '', /\s无$/u)
+  } finally {
+    setLocale('en')
+  }
 })

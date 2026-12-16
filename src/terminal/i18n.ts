@@ -140,6 +140,7 @@ export interface Messages {
     readonly noEditor: string
     readonly truecolor: string
     readonly ansi256: string
+    readonly imagesNone: string
     readonly unknown: string
     readonly registeredCount: (count: number) => string
     readonly availableCount: (count: number) => string
@@ -162,6 +163,15 @@ export interface Messages {
     readonly off: string
     readonly shown: string
     readonly hidden: string
+  }
+  /** Footer hints for `PiPanel` overlays. */
+  readonly panelHints: {
+    readonly select: string
+    readonly view: string
+    readonly close: string
+    readonly remove: string
+    readonly toggleHidden: string
+    readonly run: string
   }
   /** Notices emitted by commands. */
   readonly notices: {
@@ -365,6 +375,9 @@ export interface Messages {
     readonly noMessages: string
     readonly unavailable: (reason: string) => string
     readonly workspace: (label: string) => string
+    readonly thisWorkspace: string
+    readonly allWorkspaces: string
+    readonly untitled: string
     readonly previewUnavailable: string
     readonly previewTall: string
     readonly footer: Readonly<Record<
@@ -379,6 +392,7 @@ export interface Messages {
       readonly title: string
       readonly noMatch: string
       readonly current: string
+      readonly refreshing: string
       readonly footer: string
     }
     readonly find: {
@@ -516,6 +530,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noEditor: 'no $VISUAL/$EDITOR',
       truecolor: 'truecolor',
       ansi256: '256-color',
+      imagesNone: 'none',
       unknown: 'unknown',
       registeredCount: count => `${String(count)} registered`,
       availableCount: count => `${String(count)} available`,
@@ -558,6 +573,14 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       tools: 'Tools',
     },
     values: { on: 'on', off: 'off', shown: 'shown', hidden: 'hidden' },
+    panelHints: {
+      select: 'select',
+      view: 'view',
+      close: 'close',
+      remove: 'd remove',
+      toggleHidden: 'h hide/show',
+      run: 'r run',
+    },
     notices: {
       collabDisabled: 'Collaboration is disabled (set collab: true in the profile patch).',
       collabOff: 'Collab: off · /collab view starts a read-only link',
@@ -776,6 +799,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noMessages: 'No messages in this session.',
       unavailable: reason => `unavailable: ${reason}`,
       workspace: label => `workspace ${label}`,
+      thisWorkspace: 'this workspace',
+      allWorkspaces: 'all workspaces',
+      untitled: 'Untitled session',
       previewUnavailable: 'Preview is not available in this session.',
       previewTall: 'Preview needs a taller terminal.',
       footer: {
@@ -803,6 +829,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         title: 'Select model',
         noMatch: '  No models match the filter',
         current: 'current',
+        refreshing: 'Refreshing…',
         footer: 'Type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc clear/close',
       },
       find: {
@@ -919,7 +946,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     languageSet: '语言：中文（已保存）。',
     setup: {
       title: '就绪检查',
-      providers: '提供方',
+      providers: '供应商',
       model: '模型',
       workspace: '工作区',
       branch: '分支',
@@ -945,6 +972,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noEditor: '未设置 $VISUAL/$EDITOR',
       truecolor: '真彩色',
       ansi256: '256 色',
+      imagesNone: '无',
       unknown: '未知',
       registeredCount: count => `已注册 ${String(count)} 个`,
       availableCount: count => `可用 ${String(count)} 个`,
@@ -987,6 +1015,14 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       tools: '工具',
     },
     values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
+    panelHints: {
+      select: '选择',
+      view: '查看',
+      close: '关闭',
+      remove: 'd 删除',
+      toggleHidden: 'h 隐藏/显示',
+      run: 'r 运行',
+    },
     notices: {
       collabDisabled: '协作已禁用（在 profile patch 中设置 collab: true）。',
       collabOff: '协作：关闭 · /collab view 生成只读链接',
@@ -1205,6 +1241,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       noMessages: '本会话没有消息。',
       unavailable: reason => `不可用：${reason}`,
       workspace: label => `工作区 ${label}`,
+      thisWorkspace: '当前工作区',
+      allWorkspaces: '全部工作区',
+      untitled: '未命名会话',
       previewUnavailable: '本会话不可用预览。',
       previewTall: '预览需要更高的终端窗口。',
       footer: {
@@ -1232,6 +1271,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         title: '选择模型',
         noMatch: '  没有匹配的模型',
         current: '当前',
+        refreshing: '正在刷新…',
         footer: '输入以过滤 • ↑/↓ 移动 • Shift+Tab 推理档位 • Enter 选择 • Esc 清除/关闭',
       },
       find: {

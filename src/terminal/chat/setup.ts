@@ -11,6 +11,7 @@
  * @module dsh-pi/terminal/chat/setup
  */
 
+import { visibleWidth } from '@earendil-works/pi-tui'
 import type { PanelRow } from '../pi.ts'
 import { messages } from '../i18n.ts'
 
@@ -69,7 +70,7 @@ function hint(text: string): PanelRow {
  * @param facts - values gathered at open time.
  * @returns grouped rows with a tone per readiness state.
  */
-export function setupRows(facts: SetupFacts): PanelRow[] {
+export function setupRows(facts: SetupFacts, includeTitle = true): PanelRow[] {
   const strings = messages().setup
   const fields: { readonly label: string, readonly value: string, readonly tone: PanelRow['tone'] }[] = []
   const hints: PanelRow[] = []
@@ -130,7 +131,11 @@ export function setupRows(facts: SetupFacts): PanelRow[] {
     value: facts.terminal.hyperlinks ? messages().values.on : messages().values.off,
     tone: facts.terminal.hyperlinks ? 'success' : 'dim',
   })
-  fields.push({ label: strings.images, value: facts.terminal.images, tone: facts.terminal.images === 'none' ? 'dim' : 'success' })
+  fields.push({
+    label: strings.images,
+    value: facts.terminal.images === 'none' ? strings.imagesNone : facts.terminal.images,
+    tone: facts.terminal.images === 'none' ? 'dim' : 'success',
+  })
 
   fields.push({
     label: strings.commands,
@@ -155,10 +160,11 @@ export function setupRows(facts: SetupFacts): PanelRow[] {
   })
   fields.push({ label: strings.version, value: facts.version, tone: 'dim' })
 
-  const width = Math.max(...fields.map(field => field.label.length))
-  const rows: PanelRow[] = [header(strings.title), { text: '', selectable: false }]
+  const width = Math.max(...fields.map(field => visibleWidth(field.label)))
+  const rows: PanelRow[] = includeTitle ? [header(strings.title), { text: '', selectable: false }] : []
   for (const field of fields) {
-    rows.push({ text: `${field.label.padEnd(width)}  ${field.value}`, tone: field.tone, selectable: false })
+    const pad = ' '.repeat(Math.max(0, width - visibleWidth(field.label)) + 2)
+    rows.push({ text: `${field.label}${pad}${field.value}`, tone: field.tone, selectable: false })
   }
   if (hints.length > 0) {
     rows.push({ text: '', selectable: false }, header(strings.nextSteps), ...hints)

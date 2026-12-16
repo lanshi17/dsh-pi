@@ -2812,7 +2812,7 @@ export function createTuiChat(
       ...skillsCount === undefined ? {} : { skills: skillsCount },
       sessionStore: sessionQueryService() !== undefined,
       planMode: planActive,
-    }), { anchor: 'center', width: '86%', minWidth: 56, maxHeight: '90%', margin: 1 })
+    }, false), { anchor: 'center', width: '86%', minWidth: 56, maxHeight: '90%', margin: 1 })
     return { kind: 'success' }
   }
 

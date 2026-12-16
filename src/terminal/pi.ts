@@ -21,8 +21,8 @@ import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-wo
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
-import { panelName } from './i18n.ts'
-import { compactTargetLabel } from './components/dialogs.ts'
+import { messages, panelName } from './i18n.ts'
+import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
 import type { TuiOverlayManager } from './extension/overlay-manager.ts'
@@ -290,9 +290,10 @@ export class PiPanel implements TuiComponent {
 
   render(width: number): string[] {
     const usable = Math.max(10, width)
+    const innerWidth = Math.max(6, usable - 4)
     const viewport = Math.max(4, this.host.viewport.rows - 4)
     const interactive = this.actions?.activate !== undefined
-    const contentWidth = Math.max(10, usable - (interactive ? 2 : 0))
+    const contentWidth = Math.max(4, innerWidth - (interactive ? 2 : 0))
     // Rows wrap to the panel width before scrolling: a long goal, session title
     // or search snippet stays readable instead of being cut at the right edge.
     const rowLines = this.rows.map((row, rowIndex) => wrapTextWithAnsi(row.text, contentWidth)
@@ -330,23 +331,23 @@ export class PiPanel implements TuiComponent {
     const position = total <= viewport
       ? ''
       : ` ${String(this.offset + 1)}–${String(Math.min(total, this.offset + viewport))}/${String(total)}`
+    const hints = messages().panelHints
+    const actionLabel = this.actions?.actionLabel ?? hints.view
     // Narrow panels drop the paging keys before the essential close hint.
     const hint = interactive
-      ? usable < 30
+      ? innerWidth < 26
         ? '↑/↓ · Enter · Esc'
-        : usable < 48
-          ? `↑/↓ · Enter ${this.actions?.actionLabel ?? 'view'}${this.actionHints()}${position} · Esc close`
-          : `↑/↓ select · Enter ${this.actions?.actionLabel ?? 'view'}${this.actionHints()}${position} · Home/End · Esc close`
-      : usable < 30
+        : innerWidth < 46
+          ? `↑/↓ · Enter ${actionLabel}${this.actionHints()}${position} · Esc ${hints.close}`
+          : `↑/↓ ${hints.select} · Enter ${actionLabel}${this.actionHints()}${position} · Home/End · Esc ${hints.close}`
+      : innerWidth < 26
         ? '↑/↓ · Esc'
-        : usable < 48 ? `↑/↓ · Esc close${position}` : `↑/↓ PgUp/PgDn Home/End${position} · Esc close`
-    return [
-      truncateToWidth(this.palette.bold(this.palette.accent(this.title)), usable, '…'),
-      '',
+        : innerWidth < 46 ? `↑/↓ · Esc ${hints.close}${position}` : `↑/↓ PgUp/PgDn Home/End${position} · Esc ${hints.close}`
+    return renderDialog(this.title, [
       ...visible,
       '',
-      truncateToWidth(this.palette.dim(hint), usable, ''),
-    ]
+      truncateToWidth(this.palette.dim(hint), innerWidth, ''),
+    ], usable, this.palette)
   }
 
   handleInput(data: string): void {
@@ -444,10 +445,11 @@ export class PiPanel implements TuiComponent {
 
   /** Footer fragment for the optional non-Enter actions. */
   private actionHints(): string {
+    const hints = messages().panelHints
     const parts: string[] = []
-    if (this.actions?.remove !== undefined) parts.push('d remove')
-    if (this.actions?.toggleHidden !== undefined) parts.push('h hide/show')
-    if (this.actions?.run !== undefined) parts.push('r run')
+    if (this.actions?.remove !== undefined) parts.push(hints.remove)
+    if (this.actions?.toggleHidden !== undefined) parts.push(hints.toggleHidden)
+    if (this.actions?.run !== undefined) parts.push(hints.run)
     return parts.length === 0 ? '' : ` · ${parts.join(' · ')}`
   }
 

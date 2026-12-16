@@ -245,7 +245,7 @@ export function renderDialog(
   palette: Palette,
 ): string[] {
   const innerWidth = Math.max(1, width - 4)
-  const topLabel = ` ${displayText(title)} `
+  const topLabel = ` ${truncateToWidth(displayText(title), innerWidth, '…')} `
   const top = `╭${topLabel}${'─'.repeat(Math.max(0, width - visibleWidth(topLabel) - 2))}╮`
   const lines: string[] = [palette.accent(top)]
   for (const line of body) {
@@ -555,7 +555,7 @@ export function summarizeResumeCandidate(
   else if (record.header.cwd === undefined) disabledReason = messages().resume.reasons.noWorkspace
   return {
     record,
-    title: title ?? 'Untitled session',
+    title: title ?? messages().resume.untitled,
     lastActivityAt: lastActivityAt ?? record.header.createdAt,
     currentWorkspace: record.header.cwd === cwd,
     workspaceLabel: formatWorkspace(record.header.cwd),
@@ -906,12 +906,13 @@ export class ResumePicker implements Component, Focusable {
   private renderScopeLine(): string {
     const candidates = this.candidates ?? []
     const inWorkspace = candidates.filter(candidate => candidate.currentWorkspace).length
+    const strings = messages().resume
     const active = this.scope === 'workspace'
-      ? `this workspace ${displayText(this.workspaceLabel)}`
-      : `all workspaces (${candidates.length})`
+      ? `${strings.thisWorkspace} ${displayText(this.workspaceLabel)}`
+      : `${strings.allWorkspaces} (${candidates.length})`
     const other = this.scope === 'workspace'
-      ? `all workspaces (${candidates.length})`
-      : `this workspace (${inWorkspace})`
+      ? `${strings.allWorkspaces} (${candidates.length})`
+      : `${strings.thisWorkspace} (${inWorkspace})`
     return `${this.palette.accent(active)}${this.palette.dim(`  ⇥ ${other}`)}`
   }
 

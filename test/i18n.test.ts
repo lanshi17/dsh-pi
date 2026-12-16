@@ -128,7 +128,7 @@ test('setup and settings labels follow the active language', () => {
     setLocale('zh')
     const setup = setupRows(facts).map(row => row.text).join('\n')
     assert.match(setup, /就绪检查/u)
-    assert.match(setup, /提供方/u)
+    assert.match(setup, /供应商/u)
     assert.match(setup, /工作区/u)
     assert.match(setup, /下一步/u)
     assert.match(setup, /未注册/u)

@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FindPrompt, ModelDialog, QuestionDialog } from '../src/terminal/components/dialogs.ts'
+import { FindPrompt, ModelDialog, QuestionDialog, ResumePicker, summarizeResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 
@@ -62,6 +62,20 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
     assert.match(text, /Tab 自定义回答/u)
     assert.match(text, /Enter 提交/u)
     assert.match(text, /Esc 中断/u)
+
+    const candidate = summarizeResumeCandidate(
+      { header: { id: 's1', cwd: '/repo', createdAt: 1 }, live: false, persisted: true } as never,
+      undefined,
+      1,
+      'other' as never,
+      '/repo',
+      cwd => cwd ?? '',
+    )
+    assert.equal(candidate.title, '未命名会话')
+    const resume = new ResumePicker([candidate], 5, '/repo', () => 24, palette, () => {}, () => {})
+    const resumeText = resume.render(90).join('\n')
+    assert.match(resumeText, /当前工作区 \/repo/u)
+    assert.match(resumeText, /全部工作区 \(1\)/u)
   } finally {
     setLocale('en')
   }

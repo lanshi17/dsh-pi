@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { visibleWidth } from '@earendil-works/pi-tui'
 import { PiPanel, type PanelRow } from '../src/terminal/pi.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 import type { TuiOverlayHost } from '../src/terminal/extension/types.ts'
 
 function host(rows: number, columns = 80): TuiOverlayHost {
@@ -37,12 +38,14 @@ function panel(rows: readonly PanelRow[], hostRows = 12, columns = 80, color = f
   return new PiPanel(rows, createPalette(color), host(hostRows, columns), '⬢ Panel')
 }
 
-test('PiPanel wraps long rows instead of truncating them', () => {
+test('PiPanel wraps long rows inside a rounded frame instead of truncating them', () => {
   const text = 'long goal text '.repeat(12).trim()
   const component = panel([{ text, tone: 'dim' }], 14, 32)
   const lines = component.render(32)
+  assert.ok(lines[0]?.startsWith('╭'), 'top border opens rounded frame')
+  assert.ok(lines.at(-1)?.startsWith('╰'), 'bottom border closes rounded frame')
   for (const line of lines) assert.ok(visibleWidth(line) <= 32, `line overflows: ${JSON.stringify(line)}`)
-  const body = lines.slice(2, -2).join(' ')
+  const body = lines.slice(1, -3).map(line => line.replace(/^│\s*|\s*│$/gu, '').trim()).join(' ')
   assert.ok(body.includes(text), 'the whole row survives wrapping')
 })
 
@@ -50,25 +53,25 @@ test('PiPanel scrolls by display line and clamps at both ends', () => {
   const rows = Array.from({ length: 12 }, (_, index) => ({ text: `row ${String(index)}` }))
   const component = panel(rows, 8)
   const viewport = 4
-  const first = component.render(80)
+  const first = component.render(80).join('\n')
   assert.ok(first.includes('row 0'))
   component.handleInput('\x1b[6~')
-  const second = component.render(80)
+  const second = component.render(80).join('\n')
   assert.ok(second.includes(`row ${String(viewport)}`), 'PageDown moves by one viewport')
   assert.ok(!second.includes('row 0'))
   component.handleInput('\x1b[6~')
   component.handleInput('\x1b[6~')
-  const tail = component.render(80)
+  const tail = component.render(80).join('\n')
   assert.ok(tail.includes('row 11'), 'the last page stays clamped')
   component.handleInput('\x1b[H')
-  assert.ok(component.render(80).includes('row 0'))
+  assert.ok(component.render(80).join('\n').includes('row 0'))
   component.handleInput('\x1b[F')
-  assert.ok(component.render(80).includes('row 11'))
+  assert.ok(component.render(80).join('\n').includes('row 11'))
 })
 
 test('PiPanel underlines search hits without breaking the row tone', () => {
   const component = panel([{ text: 'turn 2 · you       a TOKEN b', tone: 'accent', highlight: 'token' }], 12, 80, true)
-  const line = component.render(80)[2] ?? ''
+  const line = component.render(80)[1] ?? ''
   assert.match(line, /\x1b\[4mTOKEN\x1b\[24m/u, 'the original case is underlined')
   assert.match(line, /\x1b\[95m/u, 'the accent tone still wraps the row')
 })
@@ -216,9 +219,25 @@ test('PiPanel interactive footer and long title fit a narrow width', () => {
   assert.match(lines[0] ?? '', /…/u)
 })
 
-test('PiPanel reports the visible line range', () => {
+test('PiPanel reports the visible line range and localizes Chinese footers', () => {
   const rows = Array.from({ length: 20 }, (_, index) => ({ text: `row ${String(index)}` }))
   const component = panel(rows, 8)
   const lines = component.render(80)
-  assert.match(lines.at(-1) ?? '', /1–4\/20/u)
+  assert.match(lines.at(-2) ?? '', /1–4\/20/u)
+
+  try {
+    setLocale('zh')
+    const { host } = interactiveHost(12)
+    const zhPanel = new PiPanel([{ text: '一项' }], createPalette(false), host, '面板', {
+      actionLabel: '打开',
+      activate: () => {},
+      remove: () => {},
+      toggleHidden: () => {},
+      run: () => {},
+    })
+    const footer = zhPanel.render(90).at(-2) ?? ''
+    assert.match(footer, /↑\/↓ 选择 · Enter 打开 · d 删除 · h 隐藏\/显示 · r 运行 · Home\/End · Esc 关闭/u)
+  } finally {
+    setLocale('en')
+  }
 })
