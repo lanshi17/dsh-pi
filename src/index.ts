@@ -32,6 +32,7 @@ import type {} from './events.js'
 import { registerAgentsCommand } from './agents-command.js'
 import { registerSupervisorCommand } from './supervisor-command.js'
 import { registerPiCommand } from './command.js'
+import { describeCredentialStatus } from './provider-commands.js'
 import { loadPromptCommands, registerPromptCommands } from './custom-commands.js'
 import { registerAdvisor } from './advisor.js'
 import { registerOrchestration } from './orchestration/index.js'
@@ -220,6 +221,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       logger,
       advisor,
       judge,
+      ocrSettings: () => ctx.bail('dsh-pi/ocr-settings'),
+      webSearchSettings: () => ctx.bail('dsh-pi/web-search-settings'),
+      describeCredential: ref => describeCredentialStatus(ctx, ref),
       refreshStatus: () => {
         ctx.emit('dsh-pi/rules-changed')
       },

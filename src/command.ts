@@ -73,6 +73,13 @@ import {
   type RuleScope,
 } from './rules.js'
 import { getService } from './services.js'
+import {
+  runOcrCommand,
+  runSearchCommand,
+  type CredentialStatus,
+} from './provider-commands.js'
+import type { OcrSettingsBridge } from './ocr.js'
+import type { WebSearchSettingsBridge } from './web-search.js'
 import { BUNDLED_SKILLS } from './skills.js'
 import { pluginVersion } from './version.js'
 import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
@@ -119,6 +126,12 @@ export interface PiCommandOptions {
   readonly advisor?: AdvisorControlLike
   /** Runtime TypeSafe judge control, when the host row installed the judge. */
   readonly judge?: JudgeControlLike
+  /** Live OCR settings bridge for `/dsh ocr`. */
+  readonly ocrSettings?: () => OcrSettingsBridge | undefined
+  /** Live Web Search settings bridge for `/dsh search`. */
+  readonly webSearchSettings?: () => WebSearchSettingsBridge | undefined
+  /** Inspect credential availability without revealing secrets. */
+  readonly describeCredential?: (ref: string) => Promise<CredentialStatus>
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -151,7 +164,23 @@ export function createPiCommand(options: PiCommandOptions): CommandDefinitionLik
     input: { hint: `[${PI_SUBCOMMAND_HINT}]` },
     recordInput: true,
     handler: invocation => {
-      if (options.judge?.refreshCredential && invocation.rawInput.trim().split(/\s+/u, 1)[0]?.toLowerCase() === 'judge') {
+      const input = invocation.rawInput.trim()
+      const verb = (/^\S+/u.exec(input)?.[0] ?? '').toLowerCase()
+      const rest = input.slice(verb.length).trim()
+      if (verb === 'ocr') {
+        return runOcrCommand(rest, {
+          ocrSettings: options.ocrSettings,
+          describeCredential: options.describeCredential,
+          ocrToolRegistered: () => safeHostProbe(options.probeHost)?.ocrTool ?? options.config.ocrProvider !== 'off',
+        })
+      }
+      if (verb === 'search') {
+        return runSearchCommand(rest, {
+          webSearchSettings: options.webSearchSettings,
+          describeCredential: options.describeCredential,
+        })
+      }
+      if (options.judge?.refreshCredential && verb === 'judge') {
         return options.judge.refreshCredential().then(() => runPiCommand(invocation, options))
       }
       return runPiCommand(invocation, options)
@@ -324,6 +353,8 @@ export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): s
     '  /dsh context             injected prompt budget and gated keywords',
     '  /dsh advisor [on|off|status]  second-model reviewer for finished turns',
     '  /dsh judge [on|off|status]  TypeSafe answerer for approvals and choice questions',
+    '  /dsh ocr [status|auto|native|mineru|paddle|off]  configure OCR providers and media modes',
+    '  /dsh search [status|on|off|provider|engines|mode]  configure web search providers and engines',
     `  /dsh reload              re-read /${promptCommandPrefix}<name> commands and the skill catalog`,
     '  /dsh doctor              diagnose the installed profile',
     '  /dsh hub                 open the DSH Hub panel',
@@ -383,7 +414,8 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `dsh-pi ${pluginVersion()}`,
     `persona: ${onOff(options.config.persona)} · rules: ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})`,
     `memory: ${onOff(options.config.memory)} · ${String(memory.all.length)} (project ${String(memory.project.length)}, user ${String(memory.user.length)}) · tools: dsh_rule, dsh_memory`,
-    `OCR: ${options.config.ocrProvider}`,
+    `OCR: ${options.config.ocrProvider} · /dsh ocr`,
+    `web search: ${onOff(options.config.webSearch)} · engines ${String(options.config.webSearchEngines.length)} · /dsh search`,
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /${options.config.promptCommandPrefix}<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
@@ -457,6 +489,7 @@ function configText(options: PiCommandOptions, cwd: string): string {
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
     `OCR             ${config.ocrProvider} · MinerU ${onOff(!!config.ocrMineruEndpoint)} · PaddleOCR ${onOff(!!config.ocrPaddleEndpoint)}`,
+    `web search      dsh-pi-public ${onOff(config.webSearch)} · guidance ${onOff(config.webSearchGuidance)} · responses ${config.responsesWebSearch} · anthropic ${config.anthropicWebSearch} · engines ${String(config.webSearchEngines.length)} · /dsh search`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /dsh advisor on|off`,
     `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /dsh judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
