@@ -152,7 +152,7 @@ test('panel names follow the active language', () => {
     assert.equal(panelName('worktrees'), '工作树')
     assert.equal(panelName('security'), '安全检查')
     assert.equal(panelName('sessionTree'), '会话树')
-    assert.equal(panelName('piStats'), 'Pi 统计')
+    assert.equal(panelName('piStats'), 'DSH 统计')
     setLocale('en')
     assert.equal(panelName('worktrees'), 'Worktrees')
     assert.equal(panelName('sessionTree'), 'Session tree')
