@@ -76,6 +76,7 @@ import { getService } from './services.js'
 import { BUNDLED_SKILLS } from './skills.js'
 import { pluginVersion } from './version.js'
 import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
+import { messageOf } from './utils.js'
 
 /** Slash-command name. */
 export const COMMAND_NAME = 'dsh'
@@ -1115,6 +1116,3 @@ function success(text: string): CommandResultLike {
   return { kind: 'success', text }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

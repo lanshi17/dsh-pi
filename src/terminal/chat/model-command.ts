@@ -14,6 +14,7 @@ import { errorChain, LlmError, type ReasoningEffortId } from '@deepseek-ai/dsh-l
 import type { TuiOverlaySession } from '../extension/types.ts'
 import { displayText } from '../components/text.ts'
 import { refreshProviderModels } from '../../model-catalog.ts'
+import { getService } from '../../services.js'
 import {
   ModelDialog,
   readModelChoices,
@@ -120,13 +121,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
   const { ctx, agent, resolved, palette, overlayManager } = deps
   const current = (): ModelSelection | undefined => agent.model.current()
   /* v8 ignore next 3 -- profiles without the default-model plugin keep session-local selection */
-  const defaultModel = (): AgentDefaultModelLike | undefined => {
-    try {
-      return (ctx.get as unknown as (name: string, strict: false) => unknown)('agentDefaultModel', false) as AgentDefaultModelLike | undefined
-    } catch {
-      return undefined
-    }
-  }
+  const defaultModel = (): AgentDefaultModelLike | undefined => getService<AgentDefaultModelLike>(ctx, 'agentDefaultModel')
   // A brand-new session has no recorded route, and the host never applies its
   // stored default on this front door's behalf: without this seed every new
   // conversation starts unset and its first prompt is rejected for having no

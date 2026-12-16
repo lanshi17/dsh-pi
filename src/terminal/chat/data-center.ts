@@ -6,6 +6,7 @@ import { createBackup, deleteBackup, listBackups, verifyBackup, type BackupInfo 
 import { archiveHistory, labelHistory, listHistory, previewHistory, type HistoryItem } from '../../data-history.js'
 import { readProviderProfiles } from '../../model-catalog.js'
 import { DEEPSEEK_API_KEY_REF, DEEPSEEK_PROVIDER_ID, PI_AI_NAMESPACE } from '../../provider-namespaces.js'
+import { getService } from '../../services.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from '../../sqlite-credentials.js'
 import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
@@ -122,11 +123,11 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
     panel(item.title, [...rows, back(reload)])
   }
 
-  const defaults = ctx.get('agentDefaultModel', false) as unknown as {
+  const defaults = getService<{
     currentSelection(): Route | undefined; saveSelection(route: Route): Promise<void>
-  } | undefined
+  }>(ctx, 'agentDefaultModel')
   const mutate = async (provider: string, model?: string) => {
-    const settings = ctx.get('settings', false) as unknown as { mutate(ns: string, ops: unknown[]): Promise<void> } | undefined
+    const settings = getService<{ mutate(ns: string, ops: unknown[]): Promise<void> }>(ctx, 'settings')
     if (!settings) throw new Error(t('Provider settings unavailable.', '无法访问供应商配置。'))
     assertRemovable(provider, model, defaults?.currentSelection(), ...ctx.agents.list().map(item => item.model.current()))
     const profile = readProviderProfiles(ctx).get(provider)

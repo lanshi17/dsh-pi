@@ -41,6 +41,7 @@ import {
   type TypesafeJudgment,
   type TypesafeQuestion,
 } from './typesafe.js'
+import { messageOf } from './utils.js'
 
 type JudgeConfig = Pick<ResolvedConfig, 'typesafe' | 'typesafeApprovals' | 'typesafeQuestions' | 'typesafeApiKeyEnv'
   | 'typesafeBaseUrl' | 'typesafeModel' | 'typesafeApprovalThreshold' | 'typesafeQuestionThreshold' | 'typesafeTimeoutMs'>
@@ -589,7 +590,3 @@ function truncate(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max)}…`
 }
 
-/** Error text for status and logs. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

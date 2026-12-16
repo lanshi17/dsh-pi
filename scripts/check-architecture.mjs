@@ -11,7 +11,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 const SRC_ROOT = join(process.cwd(), 'src')
-const MAX_DOUBLE_CASTS = 12
+const MAX_DOUBLE_CASTS = 8
 
 function walkTs(dir) {
   const results = []

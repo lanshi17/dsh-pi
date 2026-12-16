@@ -15,6 +15,7 @@ import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
 import { cwdFromExec } from './data-paths.js'
 import {
   DapError,
+  DapTimeoutError,
   formatBreakpoints,
   formatEvaluate,
   formatStack,
@@ -86,8 +87,11 @@ async function handleLaunch(ctx: DapContext): Promise<string> {
   try {
     const stopped = await session.client.waitForEvent('stopped', LAUNCH_STOP_WAIT_MS)
     return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
-  } catch {
-    return `Launched ${session.adapterName}${program === undefined ? '' : ` (${program})`}; the target is running.`
+  } catch (error: unknown) {
+    if (error instanceof DapTimeoutError) {
+      return `Launched ${session.adapterName}${program === undefined ? '' : ` (${program})`}; the target is running.`
+    }
+    throw error
   }
 }
 
@@ -113,8 +117,11 @@ async function handleResume(ctx: DapContext, action: 'continue' | 'next' | 'step
   try {
     const stopped = await session.client.waitForEvent('stopped', STOP_WAIT_MS)
     return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
-  } catch {
-    return `${action}: the target is running (no stop within ${String(STOP_WAIT_MS / 1000)} s).`
+  } catch (error: unknown) {
+    if (error instanceof DapTimeoutError) {
+      return `${action}: the target is running (no stop within ${String(STOP_WAIT_MS / 1000)} s).`
+    }
+    throw error
   }
 }
 

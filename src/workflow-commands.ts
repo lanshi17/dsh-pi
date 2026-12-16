@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process'
 import type { CommandResultLike } from './contracts.js'
 import { workspaceDataPath } from './data-paths.js'
 import { renderPrompt } from './prompts.js'
+import { messageOf } from './utils.js'
 
 /** Workflow commands accepted by `/dsh`. */
 export const WORKFLOW_COMMANDS = ['review', 'commit', 'handoff'] as const
@@ -203,6 +204,3 @@ function recordOf(value: unknown): Record<string, unknown> | undefined {
     : undefined
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

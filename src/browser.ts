@@ -20,6 +20,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { LoggerLike } from './contracts.js'
 import { workspaceDataPath, writeAtomic } from './data-paths.js'
+import { messageOf } from './utils.js'
 
 /** Bound on one CDP request. */
 export const CDP_REQUEST_TIMEOUT_MS = 15_000
@@ -456,7 +457,3 @@ export class BrowserManager {
   }
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

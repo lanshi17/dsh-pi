@@ -21,6 +21,7 @@ import type { AdvisorControlLike, LoggerLike } from './contracts.js'
 import type { PreStepDecisionLike, PreStepPayloadLike } from './events.js'
 import { loadPrompt, renderPrompt } from './prompts.js'
 import { getService } from './services.js'
+import { messageOf } from './utils.js'
 
 /** Producer source stamped on every advisor notice. */
 export const ADVISOR_NOTICE_SOURCE = 'dsh-pi-advisor'
@@ -329,7 +330,3 @@ async function askReview(
   return text.join('')
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

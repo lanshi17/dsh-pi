@@ -20,6 +20,7 @@ import type {
   SubagentsLike,
 } from './contracts.js'
 import { getService } from './services.js'
+import { messageOf } from './utils.js'
 
 /** Command name. */
 export const AGENTS_COMMAND_NAME = 'dsh-agents'
@@ -254,6 +255,3 @@ function safeProbe(probe: () => SubagentsLike | undefined): SubagentsLike | unde
   }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

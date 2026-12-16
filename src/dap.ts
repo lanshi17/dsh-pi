@@ -18,6 +18,7 @@ import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { LoggerLike } from './contracts.js'
 import { createJsonRpcFrameReader, encodeJsonRpcFrame } from './jsonrpc.js'
+import { messageOf } from './utils.js'
 
 /** Bound on one DAP request. */
 export const DAP_REQUEST_TIMEOUT_MS = 30_000
@@ -46,6 +47,14 @@ export class DapError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'DapError'
+  }
+}
+
+/** A DAP wait or request timed out (as distinct from an adapter crash or protocol failure). */
+export class DapTimeoutError extends DapError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'DapTimeoutError'
   }
 }
 
@@ -211,7 +220,7 @@ export class DapClient {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         unsubscribe()
-        reject(new DapError(`debug adapter did not send "${name}" within ${String(timeoutMs)} ms`))
+        reject(new DapTimeoutError(`debug adapter did not send "${name}" within ${String(timeoutMs)} ms`))
       }, timeoutMs)
       const unsubscribe = this.onEvent((event, body) => {
         if (event !== name) return
@@ -478,7 +487,3 @@ export function formatStop(body: unknown): string {
   return `stopped (${reason})${threadId === undefined ? '' : ` · thread ${String(threadId)}`}`
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

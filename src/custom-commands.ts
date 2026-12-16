@@ -18,6 +18,7 @@ import { DEFAULT_PROMPT_COMMAND_PREFIX, type ResolvedConfig } from './config.js'
 import type { CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { expandHome } from './rules.js'
 import { createFollowup } from './workflow-commands.js'
+import { messageOf } from './utils.js'
 
 /** Longest command file accepted, in bytes. */
 export const MAX_COMMAND_FILE_BYTES = 64_000
@@ -315,6 +316,3 @@ function splitFrontmatter(content: string): { meta: Record<string, string>; body
   return { meta, body: normalized.slice(match[0].length) }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

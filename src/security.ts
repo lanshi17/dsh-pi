@@ -18,6 +18,7 @@ import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { checkedDataPath, workspaceDataPath } from './data-paths.js'
 import type { PanelRow } from './contracts.js'
+import { messageOf } from './utils.js'
 
 /** Longest one scanner run may take. */
 export const SECURITY_SCAN_TIMEOUT_MS = 300_000
@@ -418,7 +419,3 @@ export function isSecurityEnabled(): boolean {
   return securityEnabled
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

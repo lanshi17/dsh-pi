@@ -27,6 +27,7 @@ import type { LoggerLike } from './contracts.js'
 import { HOOK_EVENT_NAMES } from './hook-events.js'
 import { expandHome } from './rules.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
+import { messageOf } from './utils.js'
 
 /** Events a hook file may register. */
 export const HOOK_EVENTS = HOOK_EVENT_NAMES
@@ -523,7 +524,3 @@ export function registerHooks(
   }
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

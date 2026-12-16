@@ -20,6 +20,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { LoggerLike } from './contracts.js'
 import { createJsonRpcFrameReader, encodeJsonRpcFrame } from './jsonrpc.js'
+import { messageOf } from './utils.js'
 
 /** Default bound on one LSP request. */
 export const LSP_REQUEST_TIMEOUT_MS = 15_000
@@ -553,7 +554,3 @@ export class LspManager {
   }
 }
 
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}

@@ -20,6 +20,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { LlmConfigurableProvider, LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
 import { PI_AI_NAMESPACE } from './provider-namespaces.js'
+import { getService } from './services.js'
+import { isRecord } from './typesafe.js'
 
 /** One model a stored provider profile declares. */
 export interface DeclaredModel {
@@ -39,19 +41,6 @@ interface LlmLike {
 /** The slice of the settings service this module reads. */
 interface SettingsLike {
   describe(options?: { readonly redactSecrets?: boolean }): readonly { readonly ns: string; readonly value: unknown }[]
-}
-
-/** Read an optional host service without requiring it in `inject`. */
-function optional<T>(ctx: Context, name: string): T | undefined {
-  try {
-    return (ctx.get as unknown as (key: string, strict: false) => unknown)(name, false) as T | undefined
-  } catch {
-    return undefined
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Walk one namespace's live value along a provider's settings path. */
@@ -99,8 +88,8 @@ function declaredModelsOf(profile: unknown): DeclaredModel[] {
  * @returns declared models per provider route.
  */
 export function readDeclaredProviderModels(ctx: Context): Map<string, DeclaredModel[]> {
-  const llm = optional<LlmLike>(ctx, 'llm')
-  const settings = optional<SettingsLike>(ctx, 'settings')
+  const llm = getService<LlmLike>(ctx, 'llm')
+  const settings = getService<SettingsLike>(ctx, 'settings')
   const result = new Map<string, DeclaredModel[]>()
   if (llm === undefined || settings === undefined) return result
   let descriptors: readonly { readonly ns: string; readonly value: unknown }[]
@@ -128,7 +117,7 @@ export function readDeclaredProviderModels(ctx: Context): Map<string, DeclaredMo
 
 /** Effective configured pi-ai profiles, including entries without a live adapter. */
 export function readProviderProfiles(ctx: Context): Map<string, Record<string, unknown>> {
-  const root = optional<SettingsLike>(ctx, 'settings')?.describe({ redactSecrets: true })
+  const root = getService<SettingsLike>(ctx, 'settings')?.describe({ redactSecrets: true })
     .find(entry => entry.ns === PI_AI_NAMESPACE)?.value
   const providers = valueAt(root, ['providers'])
   const result = new Map<string, Record<string, unknown>>()
@@ -211,7 +200,7 @@ function undeclaredModels(advertised: readonly LlmDiscoveredModel[], declared: r
  * @returns the routes whose gateway could not be read.
  */
 export async function refreshProviderModels(ctx: Context): Promise<string[]> {
-  const settings = optional<SettingsLike & {
+  const settings = getService<SettingsLike & {
     mutate(ns: string, ops: readonly ModelSetOperation[]): Promise<void>
   }>(ctx, 'settings')
   if (settings === undefined) return []

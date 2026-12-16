@@ -27,6 +27,7 @@ import type { SubagentActivation, SubagentActivationSpec } from '@deepseek-ai/ds
 import type { CommandDefinitionLike, CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { loadPrompt, renderPrompt } from './prompts.js'
 import { getService } from './services.js'
+import { messageOf } from './utils.js'
 
 /** Command name. */
 export const SUPERVISOR_COMMAND_NAME = 'supervisor'
@@ -101,9 +102,6 @@ interface WorkerOutcome {
   readonly diagnostic?: string
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 /**
  * Parse `/supervisor` arguments.
