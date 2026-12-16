@@ -27,6 +27,7 @@
     "dsh-plugin.json",
     "providers.json",
     "docs/ARCHITECTURE.md",
+    "docs/ORCHESTRATION.md",
     "docs/FEATURES.md",
     "docs/COMMANDS.md",
     "docs/CONFIGURATION.md",

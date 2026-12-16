@@ -38,6 +38,10 @@ export interface Config {
   ruleTool?: boolean
   /** Start with the oh-my-pi advisor reviewer enabled (`/pi advisor` toggles it). */
   advisor?: boolean
+  /** Structured decisions and native, parent-delivered delegation. */
+  orchestration?: boolean
+  /** Maximum new assignments per user request, including replacements. */
+  delegationBudget?: number
   /** Install the `.dsh-pi/hooks.json` shell-hook listeners (trust is still required). */
   hooks?: boolean
   /** Load `.dsh-pi/tools/*.js` tool modules (trust is still required). */
@@ -137,6 +141,8 @@ export interface ResolvedConfig {
   readonly promptCommandPrefix: string
   readonly ruleTool: boolean
   readonly advisor: boolean
+  readonly orchestration: boolean
+  readonly delegationBudget: number
   readonly hooks: boolean
   readonly customTools: boolean
   readonly lsp: boolean
@@ -206,6 +212,8 @@ export const Config: Schemastery<Config> = z.object({
   promptCommandPrefix: z.string().default('pi-').volatile(),
   ruleTool: z.boolean().default(true).volatile(),
   advisor: z.boolean().default(false),
+  orchestration: z.boolean().default(true),
+  delegationBudget: z.number().min(1).max(64).step(1).default(12),
   hooks: z.boolean().default(false),
   customTools: z.boolean().default(false),
   lsp: z.boolean().default(false),
@@ -309,6 +317,12 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
     },
     get advisor() {
       return bool('advisor', false)
+    },
+    get orchestration() {
+      return bool('orchestration', true)
+    },
+    get delegationBudget() {
+      return Math.min(64, Math.max(1, positive('delegationBudget', 12)))
     },
     get hooks() {
       return bool('hooks', false)

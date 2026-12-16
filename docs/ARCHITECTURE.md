@@ -23,7 +23,7 @@ a malformed answer never fails a request closed.
 
 `cordis.patch.yml` is the bundle patch applied after `dsh-base`:
 
-- patches `agent-loop` to create the single agent `main` in `process.cwd()`;
+- replaces JSONL sessions and credentials with the install-local SQLite services. The terminal creates or resumes its Main Agent through `agent-loop`;
 - inserts `session-reference`, the terminal prompt provider, the terminal row,
   `tool-ask-user`, and the `dsh-pi` host row.
 
@@ -31,6 +31,10 @@ The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
 needed. The default TTY launch starts the in-tree terminal directly; `dsh-pi omp`
 is the compatibility frontend.
+
+## Autonomous delegation
+
+The [capability audit](ORCHESTRATION.md) describes the installed rc.2 profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
 
 ## Deprecated OMP interactive terminal (`dsh-pi omp`)
 

@@ -14,6 +14,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `memory` | `true` | Inject curated memory and register `pi_memory`. |
 | `skills` | `true` | Register the bundled skills. |
 | `advisor` | `false` | Start with the second-model reviewer enabled; `/pi advisor on\|off` toggles it at runtime. |
+| `orchestration` | `true` | Give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. Set `false` to use the original DSH tool surface without the extra policy. |
+| `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–64). DSH depth and simultaneous capacity still apply. |
 | `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
 | `customTools` | `false` | Load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
 | `lsp` | `false` | Register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |

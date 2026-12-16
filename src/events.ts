@@ -14,6 +14,15 @@
  */
 
 import type {} from '@deepseek-ai/cordis'
+import type { AgentMessageSource, SubagentSettledMessageSource } from '@deepseek-ai/dsh-subagent'
+
+// rc.2 augments the LLM barrel, while MessageSource is derived in /message.
+declare module '@deepseek-ai/dsh-llm/message' {
+  interface MessageSourceMap {
+    'agent-message': AgentMessageSource
+    'subagent-settled': SubagentSettledMessageSource
+  }
+}
 
 /** One admitted message, as far as keyword matching is concerned. */
 export interface AgentMessageLike {
