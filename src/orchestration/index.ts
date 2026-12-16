@@ -145,7 +145,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       if (exec.definition && capability(exec.definition) && dispatches.get(exec.callId) !== agent) return 'Use pi_decide then pi_dispatch for bounded delegation'
       if (!state?.work.size) return
       if (name === 'timeline_tasks') return completionDenial(state.work, args)
-      if (name === 'send_message' && isPlainJsonRecord(args) && typeof args.agent === 'string' && state.work.get(args.agent)?.outcome) return 'Replan settled work with a fresh assignment'
+      if (name === 'send_message' && isPlainJsonRecord(args) && typeof args.agent === 'string' && state.work.get(args.agent)?.outcome) return `Cannot message settled ${args.agent}; replan it with pi_decide as a fresh task id and dispatch it`
       for (const { task, child, outcome } of state.work.values()) {
         if (!child || outcome || !task.files.length) continue
         if (name === 'apply_patch' || name === 'bash') return `Wait for ${task.id} before unscoped workspace changes`
@@ -240,7 +240,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       },
     }))
     tools.register(defineTool({
-      name: 'pi_assess', host: 'independent', description: 'Assess settled work. Cite successful independent tool call IDs, exact acceptance criteria and reconciled evidence. Then update Timeline.',
+      name: 'pi_assess', host: 'independent', description: 'Assess settled work. Cite successful Main Agent call IDs or background bash job IDs from after settlement; copy every acceptance criterion verbatim. Verified needs complete/correct/strong with clear conflicts, blockers and missing; edited work also needs a read per file plus distinct successful bash diff and test IDs. Then update Timeline.',
       parameters: assessment.properties, output,
       async execute(args, exec) {
         const agent = main(exec)

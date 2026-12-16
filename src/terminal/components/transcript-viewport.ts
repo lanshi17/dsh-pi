@@ -7,6 +7,7 @@
 
 import { truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
 import { messages } from '../i18n.ts'
+import { TranscriptSelection } from '../chat/mouse.ts'
 import { skipAnsiSequence, stripAnsi } from './text.ts'
 import type { Palette } from './theme.ts'
 
@@ -107,6 +108,7 @@ export class TranscriptViewport implements Component {
   private focusLine: number | undefined
   private focusOccurrence: number | undefined
   private focusText = ''
+  readonly selection?: TranscriptSelection
 
   constructor(
     private readonly source: Component,
@@ -114,7 +116,15 @@ export class TranscriptViewport implements Component {
     private readonly state: TranscriptScrollState,
     /** Decorate the absolute line containing a search hit. */
     private readonly mark?: (line: string, needle: string, occurrence?: number) => string,
-  ) {}
+    fullscreen?: { top(): number, render(): void, copy(text: string): void },
+  ) {
+    if (fullscreen) this.selection = new TranscriptSelection({
+      ...fullscreen,
+      // Mouse events can arrive faster than a frame. Use the pending scroll position.
+      firstRow: () => this.state.offsetFromTop ?? Math.max(0, this.lastLineCount - this.lastBudget),
+      scrollBy: rows => this.scrollBy(rows),
+    })
+  }
 
   invalidate(): void {
     this.source.invalidate?.()
@@ -132,30 +142,22 @@ export class TranscriptViewport implements Component {
    * @returns windowed lines.
    */
   renderWindow(width: number, requestedBudget: number): string[] {
-    const lines = this.source.render(width)
-    this.lastWidth = Math.max(10, width)
     const budget = Math.max(1, requestedBudget)
+    const lines = this.selection?.frame(width, budget, () => this.source.render(width)) ?? this.source.render(width)
+    this.lastWidth = Math.max(10, width)
     this.lastLineCount = lines.length
     this.lastBudget = budget
     const maxStart = Math.max(0, lines.length - budget)
-    // Following the live bottom renders the transcript unchanged: the
-    // terminal's own scrollback keeps accumulating exactly as before. Only a
-    // scrolled window is sliced and padded to pin the UI below it.
-    if (this.state.offsetFromTop === undefined) {
-      this.lastStart = maxStart
-      return this.decorate(lines, 0)
-    }
-    const anchored = Math.min(this.state.offsetFromTop, maxStart)
-    if (anchored >= maxStart) {
+    if (this.state.offsetFromTop !== undefined && this.state.offsetFromTop >= maxStart) {
       this.state.offsetFromTop = undefined
-      this.lastStart = maxStart
-      return lines
     }
-    this.state.offsetFromTop = anchored
-    this.lastStart = anchored
-    const visible = lines.slice(anchored, anchored + budget)
+    this.lastStart = this.state.offsetFromTop ?? maxStart
+    // Only inline follow mode feeds the whole transcript to terminal scrollback.
+    if (!this.selection && !this.scrolled) return this.decorate(lines, 0)
+    const visible = this.decorate(lines.slice(this.lastStart, this.lastStart + budget), this.lastStart)
+    this.selection?.paint(visible, this.lastStart)
     while (visible.length < budget) visible.push('')
-    return this.decorate(visible, anchored)
+    return visible
   }
 
   /** Whether the window is above the live bottom. */
@@ -325,7 +327,8 @@ export class ScrollIndicator implements Component {
   invalidate(): void {}
 
   render(width: number): string[] {
-    if (!this.viewport.scrolled) return []
+    // In fullscreen this replaces the spacer. Keep the same height throughout a drag.
+    if (!this.viewport.scrolled) return this.viewport.selection ? [''] : []
     const below = this.viewport.linesBelow()
     const t = messages().composer
     const key = 'Ctrl+End'

@@ -727,6 +727,7 @@ test('the real app runs language, help and collab commands', { skip: !canBoot() 
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: false })
     const app = startApp(home)
     try {
       await sendCommand(app, '/lang zh')
@@ -1009,6 +1010,7 @@ test('the real app shows tool progress before publishing only the completed repo
   const provider = await startFakeProvider({ toolFile: probe, toolCount: 5, beforeToolReply: () => release.promise })
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: false })
     writeFileSync(probe, 'PTY TOOL LINE\nsecond line\n', 'utf8')
     const app = startApp(home)
     try {
@@ -2412,11 +2414,40 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
-test('the real app leaves mouse selection, copy and wheel to the terminal', { skip: !canBoot() }, async () => {
+test('fullscreen scrolls and copies through the transcript while the prompt stays live', { skip: !canBoot() }, async t => {
+  const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')}`)
+  const provider = await startFakeProvider({ sequence: ['```text\n' + lines.join('\n') + '\n```'] })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test' })
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  assert.match(app.output(), /\u001B\[\?1006h\u001B\[\?1002h/u)
+  app.write('print rows\r')
+  await app.waitFor(text => text.includes('ROW-059'))
+  app.write('\x1b[<0;20;7M' + '\x1b[<64;1;4M'.repeat(6))
+  await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)))
+  app.write('\x1b[<0;1;4m')
+  const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
+  const output = await app.waitFor(text => osc.test(text))
+  const copied = Buffer.from(osc.exec(output)![1]!, 'base64').toString('utf8')
+  const rows = copied.match(/ROW-\d+/gu) ?? []
+  assert.ok(rows.length > 16, copied)
+  const start = lines.indexOf(rows[0]!)
+  assert.deepEqual(rows, lines.slice(start, start + rows.length))
+  assert.doesNotMatch(copied, /dsh >|scrolled back|\x1b/u)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('inline mode leaves mouse selection, copy and wheel to the terminal', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: false })
     const app = startApp(home)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -2470,7 +2501,6 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
-    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     const app = startApp(home)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -2484,7 +2514,7 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
       process.kill(target.pid, 'SIGTERM')
       await exit
       const shutdown = app.output()
-      assert.ok(shutdown.includes('\u001B[?1049l'), 'the alternate buffer is released')
+      assert.match(shutdown, /\u001B\[\?1002h[\s\S]*\u001B\[\?1002l\u001B\[\?1006l\u001B\[0m\u001B\[\?1049l/u)
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
@@ -2737,7 +2767,6 @@ test('a steering message keeps the rest of the turn below it', { skip: !canBoot(
   const probe = join(home, 'ws', 'probe.txt')
   const provider = await startFakeProvider({ slowCommand: 'sleep 3', afterSlowCommandFile: probe })
   try {
-    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     createProfile(home, provider.port)
     writeFileSync(probe, 'STEER PROBE FILE\n', 'utf8')
     const app = startApp(home)

@@ -56,9 +56,9 @@ import {
   interruptEvent,
   isInterruptBurst,
   isTerminalReport,
-  wheelDirection,
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
+import { pointerReport } from './chat/mouse.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -838,23 +838,29 @@ export function createTuiChat(
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
-  const fixedTranscriptRows = (width: number): number =>
-    header.render(width).length
-    + viewStatus.render(width).length
-    + scrollIndicator.render(width).length
-    + 1
-    + todoContainer.render(width).length
-    + compactionStatusLine.render(width).length
-    + promptContext.render(width).length
-    + questionContainer.render(width).length
-    + editor.render(width).length
+  let transcriptTop = 0
+  const fixedTranscriptRows = (width: number): number => {
+    transcriptTop = header.render(width).length + viewStatus.render(width).length
+    return transcriptTop + 1 + (resolved.fullscreen ? 0 : scrollIndicator.render(width).length)
+      + todoContainer.render(width).length
+      + compactionStatusLine.render(width).length
+      + promptContext.render(width).length
+      + questionContainer.render(width).length
+      + editor.render(width).length
+  }
   const transcriptViewport = new TranscriptViewport(
     chat,
     width => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(width)),
     scrollState,
     (line, needle, occurrence) =>
       underlineTextInStyledLine(line, needle, text => palette.underline(text), occurrence),
+    resolved.fullscreen ? {
+      top: () => transcriptTop,
+      render: () => ui.requestRender(),
+      copy: text => { void copyToClipboard(text) },
+    } : undefined,
   )
+  const selection = transcriptViewport.selection
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
   /** Live facts for the side panel, recomputed on render. */
   const sidePanelLines = (width: number, height: number): string[] => {
@@ -900,7 +906,7 @@ export function createTuiChat(
   ui.addChild(viewStatus)
   ui.addChild(splitTranscript)
   ui.addChild(scrollIndicator)
-  ui.addChild(new Spacer(1))
+  if (!resolved.fullscreen) ui.addChild(new Spacer(1))
   todoContainer.addChild(planModeStrip)
   todoContainer.addChild(todo)
   ui.addChild(todoContainer)
@@ -1005,6 +1011,7 @@ export function createTuiChat(
     theme: () => extensionTheme,
     display: displayText,
     show: (component, options, placement) => {
+      selection?.clear()
       if (placement === 'overlay') {
         return ui.showOverlay(component, options === undefined
           ? undefined
@@ -1559,6 +1566,7 @@ export function createTuiChat(
   }
 
   const redrawTranscript = (): void => {
+    selection?.clear()
     transcriptViewport.clearFocus()
     rebuildTranscript(false)
     transcriptViewport.scrollToBottom()
@@ -1655,6 +1663,7 @@ export function createTuiChat(
   const shutdown = (exitProcess: boolean): Promise<void> => {
     shuttingDown ??= (async () => {
       disposed = true
+      selection?.clear()
       overlayManager.beginShutdown()
       modelController.resetContextResolution()
       clearStatus()
@@ -6183,6 +6192,17 @@ export function createTuiChat(
     })
 
   const removeInputListener = ui.addInputListener((data) => {
+    const pointer = pointerReport(data)
+    if (pointer) {
+      if (!disposed && !overlayManager.hasActiveOverlay() && questionContainer.children.length === 0) {
+        if (selection) selection.handle(pointer)
+        else if (pointer.action === 'up' || pointer.action === 'down') {
+          if (transcriptViewport.scrollBy(pointer.action === 'up' ? -3 : 3)) ui.requestRender()
+        }
+      }
+      return { consume: true }
+    }
+    if (selection?.clear() && !disposed) ui.requestRender()
     // Several interrupt bytes in one chunk are one keystroke — a repeat, or a
     // terminal that hands both halves over at once — and neither byte matches
     // the key on its own. Without this, the chunk below would read as "some
@@ -6199,11 +6219,6 @@ export function createTuiChat(
     if (overlayManager.hasActiveOverlay()) {
       lastDialogKeyAt = now()
       return undefined
-    }
-    const wheel = wheelDirection(data)
-    if (wheel && questionContainer.children.length === 0) {
-      if (transcriptViewport.scrollBy(wheel * 3)) requestRender()
-      return { consume: true }
     }
     if (hotkeyRegistry.dispatch(data)) return { consume: true }
     return undefined
@@ -6350,6 +6365,7 @@ export function createTuiChat(
     skillAbort.abort()
     fileSearch.dispose()
     historyStore.close()
+    selection?.clear()
     removeInputListener()
     if (terminal instanceof ScrollbackSafeTerminal) {
       terminal.onRemotePaste = undefined

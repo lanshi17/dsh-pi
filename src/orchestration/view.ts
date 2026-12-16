@@ -1,4 +1,5 @@
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-jobs'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { isPlainJsonRecord } from '@deepseek-ai/dsh-tools'
 import { parseAssessment, parseDecision, parseProposal, recognize, type Decision, type Intent } from './contracts.js'
@@ -98,16 +99,25 @@ export class DecisionView {
             const work = typeof id === 'string' ? this.work.get(id) : undefined
             if (work && !work.child) work.outcome = 'activation failed'
           }
-        } else {
+        } else if ([...this.work.values()].some(item => item.settled !== undefined && item.assessment?.status !== 'verified')) {
           const success = tool !== 'bash' || this.shellSuccess.delete(call.callId)
-          for (const work of this.work.values()) {
-            if (work.settled === undefined || work.assessment?.status === 'verified') continue
-            if (['read', 'read_image', 'grep', 'glob', 'web_search', 'web_fetch', 'bash'].includes(tool)) {
-              this.evidence.set(call.callId, { tool, args: tool === 'read' ? args : undefined, seq: event.seq, success })
-            }
-            break
+          if (['read', 'read_image', 'grep', 'glob', 'web_search', 'web_fetch', 'skill', 'bash'].includes(tool)) {
+            this.evidence.set(call.callId, { tool, args: tool === 'read' ? args : undefined, seq: event.seq, success })
           }
         }
+        break
+      }
+      case 'job/settled': {
+        const { jobId, kind, status, detail, toolCall } = event.data
+        if (kind !== 'bash' || !toolCall) break
+        if (![...this.work.values()].some(item => item.settled !== undefined && item.assessment?.status !== 'verified')) break
+        const proof: Evidence = {
+          tool: 'bash', args: undefined, seq: event.seq,
+          success: status === 'completed' && /^exit code:\s*0\b/u.test(detail ?? ''),
+        }
+        this.evidence.set(toolCall.callId, proof)
+        // The model sees the background job ID in the bash receipt; accept either identifier.
+        this.evidence.set(jobId, proof)
         break
       }
     }

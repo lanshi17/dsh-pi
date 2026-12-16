@@ -1,11 +1,7 @@
 /**
- * Inline sessions use the primary buffer. The terminal can scroll and select
- * across saved rows while the process is running. Neither mode requests mouse
- * reporting or changes alternate-scroll mode.
- *
- * Fullscreen opts into DEC 1049. Some terminals translate the wheel into
- * arrow keys there. On exit the controller restores the primary buffer and
- * optionally replays the transcript into its scrollback.
+ * Fullscreen owns the alternate screen and requests wheel and held-button
+ * events with cell coordinates. Release both modes before returning to the
+ * shell or suspending for an external editor. Inline sessions own neither.
  *
  * In both modes {@link stripScrollbackClear} protects saved rows on redraw.
  *
@@ -24,6 +20,8 @@ export const EXIT_ALT_SCREEN = '\x1b[?1049l'
 export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
+const ENTER_POINTER = '\x1b[?1006h\x1b[?1002h'
+const EXIT_POINTER = '\x1b[?1002l\x1b[?1006l'
 /** The renderer's erase-saved-lines sequence. */
 const CLEAR_SCROLLBACK = '\x1b[3J'
 /**
@@ -184,7 +182,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     if (!active) return false
     active = false
     removeRestoreHandlers()
-    terminal.write(`${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
+    terminal.write(`${EXIT_POINTER}${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
     return true
   }
 
@@ -194,7 +192,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     enter(): void {
       if (!options.fullscreen || active) return
       active = true
-      terminal.write(`${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}`)
+      terminal.write(`${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}${ENTER_POINTER}`)
       // Only the process terminal can outlive this channel; a fake or piped
       // terminal must not gain process listeners.
       if (process.stdout.isTTY === true) installRestoreHandlers()

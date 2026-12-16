@@ -29,6 +29,7 @@ test('malformed, ambiguous, low-confidence and unauthorized proposals cannot adm
   for (const decision of [{ kind: 'other' }, { kind: 'respond', tool: 'write' }, { kind: 'tool', tool: 'read' }, { kind: 'clarify', question: ' ' }, { kind: 'delegate', plan: { tasks: [{}] } }]) assert.throws(() => parseProposal({ intent, decision }))
   for (const confidence of [0.1, -1, 2, NaN]) assert.throws(() => parseProposal({ intent: { ...intent, confidence }, decision: { kind: 'tool', tool: 'write', arguments: {} } }))
   for (const overrides of [{ agent: 'uninstalled' }, { preset: 'missing' }, { model: 'unavailable' }, { allowedTools: ['read', 'bash'] }, { allowedTools: [] }, { dependencies: ['a'] }, { dependencies: ['missing'] }]) assert.throws(() => validatePlan({ tasks: [task('a', overrides)] }, new Map(), limits))
+  validatePlan({ tasks: [task('a', { allowedTools: ['read', 'skill'] })] }, new Map(), { ...limits, tools: new Set(['skill', 'bash', 'read']) })
   for (const restrictions of [[], ['read only', '  '], ' ']) assert.throws(() => validatePlan({ tasks: [task('a', { restrictions })] }, new Map(), limits), /Incomplete/)
   assert.throws(() => validatePlan({ tasks: [task('a')] }, new Map(), { ...limits, depth: 1 }), /depth/)
   assert.throws(() => validatePlan({ tasks: [task('a')] }, new Map(), { ...limits, budget: 0 }), /budget/)
@@ -62,6 +63,9 @@ test('native receipts, parallel capacity, verification and dependency order are 
   call('read', { file_path: 'result' }, 'check')
   assert.throws(() => verify(state.work.get('b'), valid, state.evidence, limits.cwd), /Unresolved/)
   for (const bad of [{ conflicts: ['contradiction'] }, { acceptance: [] }, { missing: ['artifact'] }, { blockers: ['timeout'] }, { correct: false }, { evidenceQuality: 'weak' as const }]) assert.throws(() => verify(a, { ...valid, ...bad }, state.evidence, limits.cwd))
+  assert.throws(() => verify(a, { ...valid, acceptance: ['checked?'] }, state.evidence, limits.cwd), /missing acceptance criterion "checked"/u)
+  assert.throws(() => verify(a, { ...valid, evidence: [] }, state.evidence, limits.cwd), /Unresolved criteria, evidence or blockers/u)
+  assert.throws(() => verify(a, { ...valid, evidence: ['not-a-call'] }, state.evidence, limits.cwd), /Missing independent evidence: not-a-call/u)
   verify(a, parseAssessment(valid), state.evidence, limits.cwd)
   call('pi_assess', valid)
   assert.equal(completionDenial(state.work, { tasks: [{ id: 'a', status: 'done' }] }), undefined)
@@ -102,6 +106,27 @@ test('workers cannot share write paths, escape ownership, use shell or certify m
   checks.get('tests')!.success = true
   assert.throws(() => verify(work, { ...report, testEvidence: 'diff' }, checks, limits.cwd), /separate/)
   verify(work, report, checks, limits.cwd)
+})
+
+test('background bash settlement records call and job evidence and errors name missing fields', () => {
+  const state = new DecisionView()
+  let seq = 0
+  const emit = (type: string, data: unknown) => state.apply({ type, data, seq: seq++ } as SessionEvent)
+  const plan = { tasks: [task('reviewer')] }
+  emit('tool/call', { name: 'pi_decide', arguments: JSON.stringify({ intent, decision: { kind: 'delegate', plan } }), callId: 'decide' })
+  emit('tool/result', { message: { toolCallId: 'decide', isError: false, content: [{ type: 'text', text: 'ok' }] }, meta: {} })
+  emit('subagent/catalog', { name: 'reviewer', version: 3, childId: 'child' })
+  emit('user/message', { source: { kind: 'subagent-settled', senderSessionId: 'child', stopReason: 'completed' } })
+  emit('tool/call', { name: 'bash', arguments: '{"command":"pnpm run check","run_in_background":true}', callId: 'call-bg' })
+  emit('tool/result', { message: { toolCallId: 'call-bg', isError: false, content: [{ type: 'text', text: 'started background job bash-job' }] }, meta: {} })
+  emit('job/settled', { jobId: 'bash-job', kind: 'bash', status: 'completed', cause: 'producer', producerReported: true, detail: 'exit code: 0', toolCall: { callId: 'call-bg', rootCallId: 'call-bg' } })
+  const work = state.work.get('reviewer')!
+  const report = { ...valid, id: 'reviewer', acceptance: ['checked'], evidence: ['bash-job'] }
+  verify(work, report, state.evidence, limits.cwd)
+  assert.equal(state.evidence.get('call-bg')?.success, true)
+  assert.throws(() => verify(work, { ...report, evidence: ['call-bg'], blockers: ['open'] }, state.evidence, limits.cwd), /Unresolved criteria, evidence or blockers: blockers: open/u)
+  assert.throws(() => verify(work, { ...report, acceptance: ['wrong'] }, state.evidence, limits.cwd), /missing acceptance criterion "checked"/u)
+  assert.doesNotThrow(() => verify(work, { ...report, evidence: ['call-bg'], status: 'blocked' }, state.evidence, limits.cwd))
 })
 
 test('only equally suitable routes with strictly better known prices replace the primary', () => {

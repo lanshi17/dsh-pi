@@ -58,7 +58,7 @@ export interface Limits {
   agents: readonly AgentCapability[]
   tools: ReadonlySet<string>
 }
-const inspection = ['read', 'read_image', 'glob', 'grep', 'web_search', 'web_fetch']
+const inspection = ['read', 'read_image', 'glob', 'grep', 'web_search', 'web_fetch', 'skill']
 const mutations = ['write', 'edit']
 export function ownedPath(cwd: string, path: string): string {
   const key = relative(cwd, resolve(cwd, path))
@@ -68,13 +68,15 @@ export function ownedPath(cwd: string, path: string): string {
 }
 export function workerDenial(task: Assignment, cwd: string, tool: string, args: unknown): string | undefined {
   if (tool === 'send_message' && isPlainJsonRecord(args) && args.agent === 'lead') return
-  if (!task.allowedTools.includes(tool)) return `Outside ${task.id} tool scope`
+  if (!task.allowedTools.includes(tool)) {
+    return `Tool ${tool} is outside ${task.id} tool scope (allowed tools: ${task.allowedTools.join(', ') || 'none'}); keep shell and integration with the Main Agent`
+  }
   if (inspection.includes(tool)) return
   if (mutations.includes(tool) && isPlainJsonRecord(args) && typeof args.file_path === 'string') {
     const key = ownedPath(cwd, args.file_path)
     if (task.files.some(file => ownedPath(cwd, file) === key)) return
   }
-  return `Outside ${task.id} file scope`
+  return `File access is outside ${task.id} file scope (assigned files: ${task.files.join(', ') || 'none'})`
 }
 
 export function validatePlan(plan: DelegationPlan, existing: ReadonlyMap<string, Work>, limits: Limits): void {
@@ -98,7 +100,10 @@ export function validatePlan(plan: DelegationPlan, existing: ReadonlyMap<string,
     if ((task.alternatives?.length ?? 0) > 3) throw new Error('Choose at most three alternative routes')
     if (task.requiredCapabilities.some(name => !allowedTools.includes(name))) throw new Error(`Missing required capability: ${id}`)
     for (const tool of allowedTools) {
-      if (!limits.tools.has(tool) || !(inspection.includes(tool) || mutations.includes(tool) && files.length)) throw new Error(`Unavailable or unbounded delegated tool: ${tool}`)
+      if (!limits.tools.has(tool) || !(inspection.includes(tool) || mutations.includes(tool) && files.length)) {
+        const supported = [...inspection, ...mutations].join(', ')
+        throw new Error(`Unavailable or unbounded delegated tool: ${tool}. Delegate only ${supported}; edit/write require task files, and shell commands stay with the Main Agent`)
+      }
     }
     if (replaces !== undefined) {
       const old = existing.get(replaces)
@@ -144,25 +149,56 @@ export function ready(work: ReadonlyMap<string, Work>, available: number): Assig
     .map(w => w.task).sort((a, b) => a.priority.localeCompare(b.priority)).slice(0, Math.max(0, available))
 }
 
+function availableEvidence(evidence: ReadonlyMap<string, Evidence>, work: Work): string {
+  const candidates: string[] = []
+  for (const [id, proof] of evidence) {
+    if (!proof.success || proof.seq <= work.settled! || !(inspection.includes(proof.tool) || proof.tool === 'bash')) continue
+    const detail = proof.tool === 'read' && isPlainJsonRecord(proof.args) && typeof proof.args.file_path === 'string'
+      ? `read ${proof.args.file_path}` : proof.tool
+    candidates.push(`${id} (${detail})`)
+  }
+  return candidates.length ? candidates.slice(-8).join(', ') : 'none yet; run a successful read, grep, glob or bash check after settlement'
+}
+
 export function verify(work: Work | undefined, report: ResultAssessment, evidence: ReadonlyMap<string, Evidence>, cwd: string): void {
   if (!work?.outcome || work.settled === undefined) throw new Error('Await native settlement before assessing')
   if (!report.conclusion.trim()) throw new Error('Explain the assessment')
   if (report.status !== 'verified') return
-  if (work.outcome !== 'completed' || !report.complete || !report.correct || report.evidenceQuality !== 'strong'
-    || report.conflicts.length || report.blockers.length || report.missing.length || !report.evidence.length
-    || work.task.acceptance.some(item => !report.acceptance.includes(item))) throw new Error('Unresolved criteria, evidence or blockers')
+  const unresolved: string[] = []
+  if (work.outcome !== 'completed') unresolved.push(`worker outcome is ${work.outcome}`)
+  if (!report.complete) unresolved.push('complete must be true')
+  if (!report.correct) unresolved.push('correct must be true')
+  if (report.evidenceQuality !== 'strong') unresolved.push(`evidenceQuality is ${report.evidenceQuality}, expected strong`)
+  if (report.conflicts.length) unresolved.push(`conflicts: ${report.conflicts.join('; ')}`)
+  if (report.blockers.length) unresolved.push(`blockers: ${report.blockers.join('; ')}`)
+  if (report.missing.length) unresolved.push(`missing: ${report.missing.join('; ')}`)
+  for (const item of work.task.acceptance) {
+    if (!report.acceptance.includes(item)) unresolved.push(`missing acceptance criterion ${JSON.stringify(item)}`)
+  }
+  if (!report.evidence.length) unresolved.push('evidence must list successful Main Agent call IDs or background bash job IDs from after settlement')
+  if (unresolved.length) {
+    throw new Error(`Unresolved criteria, evidence or blockers: ${unresolved.join('; ')}. Copy every acceptance criterion verbatim; use status "blocked" or "failed" if work remains unresolved.`)
+  }
+  const allowed = [...inspection, 'bash']
   const checks = report.evidence.map(id => {
     const proof = evidence.get(id)
-    if (!proof?.success || proof.seq <= work.settled! || !(inspection.includes(proof.tool) || proof.tool === 'bash')) throw new Error(`Missing independent evidence: ${id}`)
+    if (!proof) {
+      throw new Error(`Missing independent evidence: ${id} is not a recorded successful Main Agent inspection or bash call. Cite one of: ${availableEvidence(evidence, work)}`)
+    }
+    if (!proof.success) throw new Error(`Missing independent evidence: ${id} (${proof.tool} did not succeed). Cite one of: ${availableEvidence(evidence, work)}`)
+    if (proof.seq <= work.settled!) throw new Error(`Missing independent evidence: ${id} ran before or at settlement; run a fresh check after settlement. Cite one of: ${availableEvidence(evidence, work)}`)
+    if (!allowed.includes(proof.tool)) throw new Error(`Missing independent evidence: ${id} (${proof.tool} is not an inspection or bash check). Cite one of: ${availableEvidence(evidence, work)}`)
     return proof
   })
   if (work.task.files.length) {
     for (const file of work.task.files) {
-      if (!checks.some(({ tool, args }) => tool === 'read' && isPlainJsonRecord(args) && typeof args.file_path === 'string' && ownedPath(cwd, args.file_path) === ownedPath(cwd, file))) throw new Error(`Inspect ${file} first`)
+      if (!checks.some(({ tool, args }) => tool === 'read' && isPlainJsonRecord(args) && typeof args.file_path === 'string' && ownedPath(cwd, args.file_path) === ownedPath(cwd, file))) throw new Error(`Inspect ${file} first with a successful read after settlement`)
     }
     const { diffEvidence, testEvidence } = report
-    if (!diffEvidence || !testEvidence || diffEvidence === testEvidence || ![diffEvidence, testEvidence].every(id => report.evidence.includes(id) && evidence.get(id)?.tool === 'bash')) {
-      throw new Error('Cite separate successful diff and test calls')
+    const separate = diffEvidence && testEvidence && diffEvidence !== testEvidence
+      && [diffEvidence, testEvidence].every(id => report.evidence.includes(id) && evidence.get(id)?.tool === 'bash' && evidence.get(id)?.success && evidence.get(id)!.seq > work.settled!)
+    if (!separate) {
+      throw new Error(`Cite separate successful diff and test calls for edited work: diffEvidence and testEvidence must be distinct successful bash IDs inside evidence (diff=${diffEvidence ?? 'missing'}, test=${testEvidence ?? 'missing'})`)
     }
   }
 }

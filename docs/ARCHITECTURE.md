@@ -107,13 +107,12 @@ The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 when `agent-loop` publishes the configured agent. Agent lifecycle, session
 persistence and the model-facing `ask_user_question` tool stay in the host.
 
-`src/terminal/screen.ts` leaves the primary buffer active by default and strips
-scrollback erasure on redraw. The terminal handles wheel scrolling and selection
-across the live transcript. Neither mode requests mouse reporting or changes
-alternate-scroll mode. `fullscreen: true` opts into the alternate buffer, where
-some terminals send arrow keys for wheel events. On exit, fullscreen restores
-the primary buffer and replays the conversation unless `fullscreenExitTranscript`
-is disabled.
+`src/terminal/screen.ts` pairs the alternate buffer with button-event tracking
+and SGR mouse coordinates (DEC 1049, 1002, 1006). The transcript viewport keeps
+the prompt pinned and maps drag endpoints to absolute transcript rows. On exit,
+fullscreen restores the primary buffer and replays the conversation unless
+`fullscreenExitTranscript` is disabled. Inline mode uses native scrollback and
+selection. Both modes protect saved rows from scrollback erasure on redraw.
 
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar

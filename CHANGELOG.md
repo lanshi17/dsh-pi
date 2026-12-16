@@ -2,6 +2,35 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.16.0] — 2026-12-16
+
+Brings fullscreen back with a pinned prompt, app-managed transcript scrolling
+and cross-screen drag selection, alongside orchestration, encrypted secret
+handling and a built-in provider catalog.
+
+### Added
+
+- Fullscreen is back by default: the prompt stays at the bottom while the wheel scrolls the transcript; arrow keys continue to navigate prompt history. Hold the left button and scroll or drag to an edge to select across screens, then release to copy through the existing clipboard route. Set `fullscreen: false` in `/settings` and restart for inline output with native terminal scrollback and selection.
+- `/secrets` opens the encrypted credential manager. Recognized keys, tokens, private-key blocks and labeled credentials are masked in the editor, paste previews, dialogs, history and user bubbles, encrypted into the SQLite credential store as `DSH_CHAT_*` references on submission, and refused in shell command lines that still contain plaintext.
+- DSH-native orchestration: structured decision, delegation and assessment tools over native DSH tools and subagents, scoped assignment guards, timeline gating, readiness and recovery reconciliation, plus configurable `orchestration` and `delegationBudget`. The terminal shows delegated child activity and replay, and waits for pending child delivery before publishing a completed report.
+- Shared `~/.agents/skills` and the workspace's `.agents/skills` load by default, with workspace entries taking precedence and `DSH_PI_GENERAL_SKILLS_DIR` as an override. Linked checkouts still mount them when an installed bundle shadows the checkout.
+- A built-in provider catalog covering API, OAuth, plan, hosted, judge, gateway, cloud and local providers, with the custom route still reachable in the long preset picker.
+- The host row mounts on headless, print and JSON profiles, and tool failures are reported as `isError` results.
+
+### Changed
+
+- The renderer protects scrollback from erasure on full redraws and resizes.
+- Unknown OMP slash commands now warn instead of silently executing a same-named DSH command; DSH commands remain reachable via `/dsh <name>`.
+- OMP bridge buffers final assistant text until the turn completes, waits for child subagent work and follow-up turns, and aborts promptly when a request is cancelled.
+- JSON-RPC framing uses UTF-8 bytes, OMP bridge tool calls are paired and cancellable, and model prompts and provider presets live in packaged Markdown/JSON with shared hotkey and slash extension APIs and configurable hook/trust/OMP policies.
+- The launcher resolves installed bundles even when package exports hide `package.json`, falls back to its own skill-roots overlay when appropriate, skips a missing overlay safely, and detects native Windows `.exe` DSH installs.
+
+### Fixed
+
+- Orchestration assessment errors now name the exact missing acceptance criteria, blockers, conflicts and invalid or stale evidence; successful background bash jobs count as evidence by call ID or job ID, read-only `skill` delegation is allowed, and worker scope errors list the permitted tools and files.
+- Disabled config sub-switches retain consistent defaults between schema validation and direct config resolution.
+- Attachments, replay filtering and live timing align with the durable transcript.
+
 ## [0.15.6] — 2026-12-15
 
 Adds a built-in data center for conversations, providers, models, credentials

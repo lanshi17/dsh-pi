@@ -1,10 +1,6 @@
 /**
- * Screen ownership: fullscreen takes only the alternate buffer and never
- * requests mouse reporting, so selection, copy/paste and wheel behavior stay
- * with the terminal, tmux or shpool. The controller only writes control
- * sequences, so a fake terminal pins the exact byte stream the real one needs:
- * the alternate buffer so the shell's screen and scrollback come back
- * untouched, and the paired restore on every exit path.
+ * Fullscreen owns the alternate screen and held-button tracking together.
+ * Inline leaves both with the terminal.
  *
  * @module dsh-pi/test/screen
  */
@@ -21,7 +17,8 @@ import {
 import { resolveTuiConfig } from '../src/terminal/config.ts'
 
 const RESET = '\x1b[0m'
-const ENTER_SCREEN = `${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}`
+const ENTER_SCREEN = `${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}\x1b[?1006h\x1b[?1002h`
+const LEAVE_SCREEN = `\x1b[?1002l\x1b[?1006l${RESET}${EXIT_ALT_SCREEN}`
 
 function fakeTerminal(): { writes: string[], write(data: string): void } {
   const writes: string[] = []
@@ -33,15 +30,15 @@ function fakeTerminal(): { writes: string[], write(data: string): void } {
   }
 }
 
-test('inline sessions leave scrollback live and fullscreen can opt into exit replay', () => {
-  assert.equal(resolveTuiConfig(undefined).fullscreen, false)
-  const resolved = resolveTuiConfig({ fullscreen: true })
+test('fullscreen pins the prompt by default and inline remains available', () => {
+  assert.equal(resolveTuiConfig({ fullscreen: false }).fullscreen, false)
+  const resolved = resolveTuiConfig(undefined)
   assert.equal(resolved.fullscreen, true)
   assert.equal(resolved.fullscreenExitTranscript, true)
   assert.equal(resolveTuiConfig({ fullscreenExitTranscript: false }).fullscreenExitTranscript, false)
 })
 
-test('enter takes only the alternate buffer and never requests mouse reporting', () => {
+test('fullscreen requests button motion once and releases it before restoring the shell', () => {
   const terminal = fakeTerminal()
   const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: true })
   assert.equal(screen.isActive(), false)
@@ -49,10 +46,8 @@ test('enter takes only the alternate buffer and never requests mouse reporting',
   screen.enter()
   assert.equal(screen.isActive(), true)
   assert.deepEqual(terminal.writes, [ENTER_SCREEN])
-  const entered = terminal.writes[0] ?? ''
-  for (const mode of ['?1000h', '?1002h', '?1003h', '?1006h', '?1007l']) {
-    assert.equal(entered.includes(mode), false, `${mode} must never be written`)
-  }
+  screen.leave()
+  assert.deepEqual(terminal.writes, [ENTER_SCREEN, LEAVE_SCREEN])
 })
 
 test('leave restores the normal screen and replays the transcript above the prompt', () => {
@@ -63,7 +58,7 @@ test('leave restores the normal screen and replays the transcript above the prom
   assert.equal(screen.isActive(), false)
   assert.deepEqual(terminal.writes, [
     ENTER_SCREEN,
-    `${RESET}${EXIT_ALT_SCREEN}`,
+    LEAVE_SCREEN,
     `first${RESET}\n\x1b[32msecond\x1b[0m${RESET}\n`,
   ])
   // Idempotent: a second leave (dispose after exit) cannot restore twice.
@@ -77,7 +72,7 @@ test('a leave with nothing to replay leaves the restored screen untouched', () =
   const quiet = createScreenController(disabled, { fullscreen: true, exitTranscript: false })
   quiet.enter()
   quiet.leave(['hidden'])
-  assert.deepEqual(disabled.writes, [ENTER_SCREEN, `${RESET}${EXIT_ALT_SCREEN}`])
+  assert.deepEqual(disabled.writes, [ENTER_SCREEN, LEAVE_SCREEN])
 
   const blank = fakeTerminal()
   const blankTranscript = createScreenController(blank, { fullscreen: true, exitTranscript: true })

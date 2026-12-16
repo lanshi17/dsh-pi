@@ -67,15 +67,15 @@ The legacy `tui` row accepts the terminal settings from
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
 
-`fullscreen` defaults to `false`. The live conversation flows into the terminal's
-scrollback. Use the wheel to scroll, hold the left button and drag across saved
-rows, then copy with the terminal's shortcut. The terminal or multiplexer controls
-selection and scrolling at the window edge.
+`fullscreen` defaults to `true`. The editor stays at the bottom while the wheel
+scrolls the transcript. Hold the left button and scroll or drag to an edge to
+select across screens. Release to copy through the same clipboard route as `/copy`.
+Arrow keys still navigate prompt history. `Ctrl+End` returns to live output.
 
-`fullscreen: true` uses the alternate buffer. Some terminals send arrow keys for
-wheel movements there, which can recall prompt history. Turn off Full screen in
-`/settings` and restart to restore native scrollback. `PageUp` and `PageDown`
-scroll the transcript inside the app.
+For terminal-native selection and scrollback, turn off Full screen in `/settings`
+and restart, or set `fullscreen: false` in the profile. Inline mode leaves mouse
+tracking disabled and the editor scrolls with the terminal.
+
 `fullscreenExitTranscript` (default `true`) writes the conversation into the
 restored screen's scrollback when a fullscreen session exits, so it stays visible
 after the process ends.

@@ -73,8 +73,8 @@ export interface TuiConfig {
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
-   * Opt into the alternate buffer. Inline output keeps the live transcript
-   * in the terminal's scrollback for wheel scrolling and cross-screen selection.
+   * Keep the editor pinned and scroll the transcript in the alternate buffer.
+   * Set false for inline output and native terminal selection.
    */
   fullscreen?: boolean
   /**
@@ -119,7 +119,7 @@ const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
 const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
-export const DEFAULT_FULLSCREEN = false
+export const DEFAULT_FULLSCREEN = true
 const fullscreenSchema = z.boolean().default(DEFAULT_FULLSCREEN)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)

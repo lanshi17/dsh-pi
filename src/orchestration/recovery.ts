@@ -88,7 +88,7 @@ function observeTimeline(timeline: Map<string, Fields>, call: Call, result: Resu
 }
 
 const readOnly: Record<string, true> = {
-  read: true, read_image: true, grep: true, glob: true, web_search: true, web_fetch: true,
+  read: true, read_image: true, grep: true, glob: true, web_search: true, web_fetch: true, skill: true,
   timeline_read: true, list_agents: true, pi_decide: true, pi_assess: true,
 }
 
