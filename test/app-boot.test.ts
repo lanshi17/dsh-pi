@@ -35,11 +35,21 @@ function tinyPng(): Buffer {
   return Buffer.from('89504e470d0a1a0a0000000d4948445200000004000000040802000000269309290000001049444154789c63f8cfc000470cc47100ae930ff1d05f239e0000000049454e44ae426082', 'hex')
 }
 
+function bootFailureReason(): string | undefined {
+  if (process.platform !== 'linux' && process.platform !== 'darwin') return `unsupported platform: ${process.platform}`
+  if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return 'missing `script` binary'
+  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return 'missing `dsh` binary'
+  if (!existsSync(join(repo, 'lib', 'types', 'index.js'))) return 'missing built lib/types/index.js'
+  return undefined
+}
+
+const bootUnavailable = bootFailureReason()
+if (bootUnavailable !== undefined && process.env['DSH_PI_REQUIRE_APP_BOOT'] === '1') {
+  throw new Error(`DSH_PI_REQUIRE_APP_BOOT=1 is set but app-boot prerequisites are missing: ${bootUnavailable}`)
+}
+
 function canBoot(): boolean {
-  if (process.platform !== 'linux' && process.platform !== 'darwin') return false
-  if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return false
-  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return false
-  return existsSync(join(repo, 'lib', 'types', 'index.js'))
+  return bootUnavailable === undefined
 }
 
 type ModelScript = (body: string) => Promise<string | { id: string, name: string, args: unknown }[]>

@@ -34,6 +34,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
 
+  app-boot-smoke:
+    if: github.event_name != 'schedule'
+    name: app-boot PTY smoke (node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: npm install -g --engine-strict --no-audit --no-fund @deepseek-ai/dsh@0.3.0-rc.2
+      - run: |
+          set -euo pipefail
+          dsh --version
+          DSH_PI_REQUIRE_APP_BOOT=1 node --import tsx --test --test-reporter=tap \
+            --test-name-pattern='the real app runs a shell line without starting a model turn|the real app runs language, help and collab commands|the default launcher submits a literal prompt and resumes directly in its saved workspace' \
+            test/app-boot.test.ts | tee "$RUNNER_TEMP/dsh-pi-smoke-tap"
+          grep -Fx '# pass 3' "$RUNNER_TEMP/dsh-pi-smoke-tap"
+          grep -Fx '# skipped 0' "$RUNNER_TEMP/dsh-pi-smoke-tap"
+
   latest-dsh:
     name: upstream DSH latest startup
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -53,5 +77,6 @@ jobs:
           set -euo pipefail
           dsh --version
           DSH_HOME="$RUNNER_TEMP/dsh-pi-upstream" node bin/dsh-pi setup
-          node --import tsx --test --test-reporter=tap --test-name-pattern='the real app runs a shell line without starting a model turn' test/app-boot.test.ts | tee "$RUNNER_TEMP/dsh-pi-tap"
+          DSH_PI_REQUIRE_APP_BOOT=1 node --import tsx --test --test-reporter=tap --test-name-pattern='the real app runs a shell line without starting a model turn' test/app-boot.test.ts | tee "$RUNNER_TEMP/dsh-pi-tap"
           grep -Fx '# pass 1' "$RUNNER_TEMP/dsh-pi-tap"
+          grep -Fx '# skipped 0' "$RUNNER_TEMP/dsh-pi-tap"
