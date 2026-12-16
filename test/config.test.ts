@@ -109,3 +109,26 @@ test('resolveConfig ignores malformed row values', () => {
   assert.equal(config.personaText, '')
   assert.equal(config.projectRulesPath, DEFAULT_PROJECT_RULES)
 })
+
+test('resolveConfig validates union fields and hookEvents against their declared allowlists', () => {
+  const config = resolveConfig({
+    ocrProvider: 'invalid' as unknown as 'auto',
+    responsesMedia: 'nope' as unknown as 'auto',
+    responsesFilePurpose: 'bad' as unknown as 'text_recognition',
+    responsesWebSearch: 'weird' as unknown as 'auto',
+    anthropicMedia: 'nope' as unknown as 'auto',
+    anthropicFilePurpose: 'bad' as unknown as 'text_recognition',
+    anthropicWebSearch: 'weird' as unknown as 'auto',
+    anthropicSafetyCheck: 'extreme' as unknown as 'off',
+    hookEvents: ['not-a-real-hook'],
+  })
+  assert.equal(config.ocrProvider, 'auto')
+  assert.equal(config.responsesMedia, 'auto')
+  assert.equal(config.responsesFilePurpose, 'text_recognition')
+  assert.equal(config.responsesWebSearch, 'auto')
+  assert.equal(config.anthropicMedia, 'auto')
+  assert.equal(config.anthropicFilePurpose, 'text_recognition')
+  assert.equal(config.anthropicWebSearch, 'auto')
+  assert.equal(config.anthropicSafetyCheck, 'off')
+  assert.deepEqual(config.hookEvents, ['session-start', 'pre-tool', 'post-tool', 'turn-end'])
+})

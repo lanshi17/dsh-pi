@@ -2,11 +2,14 @@
  * Plugin configuration: every knob has a default, so a bundle installed
  * without config still degrades to a useful baseline.
  *
+ * A single declarative `CONFIG_SPEC` table drives both the Schemastery schema
+ * and `resolveConfig`, keeping defaults, bounds, and volatility in one place.
+ *
  * @module dsh-pi/config
  */
 
 import z from '@deepseek-ai/schemastery'
-import { HOOK_EVENT_NAMES } from './hook-events.js'
+import { HOOK_EVENT_NAMES, type HookEventName } from './hook-events.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -22,7 +25,16 @@ export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 
 const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
+const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
+const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
+const WEB_SEARCH_MODES = ['auto', 'native', 'external', 'off'] as const
+const SAFETY_LEVELS = ['off', 'low', 'high'] as const
+
 type OcrProvider = typeof OCR_PROVIDERS[number]
+type MediaMode = typeof MEDIA_MODES[number]
+type FilePurpose = typeof FILE_PURPOSES[number]
+type WebSearchMode = typeof WEB_SEARCH_MODES[number]
+type SafetyLevel = typeof SAFETY_LEVELS[number]
 
 /** Raw plugin config as accepted from a Cordis row. */
 export interface Config {
@@ -50,18 +62,18 @@ export interface Config {
   ocrPaddleEndpoint?: string
   ocrPaddleApiKeyEnv?: string
   /** Media and tool settings for DeepSeek over openai-responses. */
-  responsesMedia?: 'auto' | 'ocr' | 'off'
-  responsesFilePurpose?: 'text_recognition' | 'rich_layout_recognition'
-  responsesWebSearch?: 'auto' | 'native' | 'external' | 'off'
+  responsesMedia?: MediaMode
+  responsesFilePurpose?: FilePurpose
+  responsesWebSearch?: WebSearchMode
   responsesToolSearch?: boolean
   responsesCustomPatch?: boolean
   /** Media and tool settings for DeepSeek over Anthropic Messages. */
-  anthropicMedia?: 'auto' | 'ocr' | 'off'
-  anthropicFilePurpose?: 'text_recognition' | 'rich_layout_recognition'
-  anthropicWebSearch?: 'auto' | 'native' | 'external' | 'off'
+  anthropicMedia?: MediaMode
+  anthropicFilePurpose?: FilePurpose
+  anthropicWebSearch?: WebSearchMode
   anthropicDeferLoading?: boolean
   /** DeepSeek content-safety extension level: `off` omits the field, `low` is the API default. */
-  anthropicSafetyCheck?: 'off' | 'low' | 'high'
+  anthropicSafetyCheck?: SafetyLevel
   /** Request the DeepSeek conversation title extension on Anthropic Messages calls. */
   anthropicTitle?: boolean
   /** Start with the advisor enabled (`/dsh advisor` toggles it). */
@@ -165,80 +177,168 @@ export interface Config {
 }
 
 /** Fully resolved config; all defaults applied. */
-export interface ResolvedConfig {
-  readonly persona: boolean
-  readonly personaText: string
-  readonly rules: boolean
-  readonly skills: boolean
-  readonly memory: boolean
-  readonly commands: boolean
-  readonly promptCommandPrefix: string
-  readonly ruleTool: boolean
-  readonly ocrProvider: OcrProvider
-  readonly ocrMineruEndpoint: string
-  readonly ocrMineruApiKeyEnv: string
-  readonly ocrPaddleEndpoint: string
-  readonly ocrPaddleApiKeyEnv: string
-  readonly responsesMedia: NonNullable<Config['responsesMedia']>
-  readonly responsesFilePurpose: NonNullable<Config['responsesFilePurpose']>
-  readonly responsesWebSearch: NonNullable<Config['responsesWebSearch']>
-  readonly responsesToolSearch: boolean
-  readonly responsesCustomPatch: boolean
-  readonly anthropicMedia: NonNullable<Config['anthropicMedia']>
-  readonly anthropicFilePurpose: NonNullable<Config['anthropicFilePurpose']>
-  readonly anthropicWebSearch: NonNullable<Config['anthropicWebSearch']>
-  readonly anthropicDeferLoading: boolean
-  readonly anthropicSafetyCheck: NonNullable<Config['anthropicSafetyCheck']>
-  readonly anthropicTitle: boolean
-  readonly advisor: boolean
-  readonly orchestration: boolean
-  readonly delegationBudget: number
-  readonly hooks: boolean
-  readonly customTools: boolean
-  readonly lsp: boolean
-  readonly dap: boolean
-  readonly security: boolean
-  readonly browser: boolean
-  readonly webSearch: boolean
-  readonly webSearchGuidance: boolean
-  readonly webSearchEndpoint: string
-  readonly collab: boolean
-  readonly typesafe: boolean
-  readonly typesafeApprovals: boolean
-  readonly typesafeQuestions: boolean
-  readonly typesafeBaseUrl: string
-  readonly typesafeModel: string
-  readonly typesafeApiKeyEnv: string
-  readonly typesafeApprovalThreshold: number
-  readonly typesafeQuestionThreshold: number
-  readonly typesafeTimeoutMs: number
-  readonly customToolMaxFiles: number
-  readonly customToolMaxBytes: number
-  readonly customCommandMaxFiles: number
-  readonly customCommandMaxBytes: number
-  readonly customCommandMaxBodyChars: number
-  readonly customCommandMaxArgChars: number
-  readonly hookTimeoutMs: number
-  readonly hookMaxTimeoutMs: number
-  readonly hookMaxOutputChars: number
-  readonly hookDenyExitCode: number
-  readonly projectHooksPath: string
-  readonly userHooksPath: string
-  readonly hooksTrustPath: string
-  readonly hookEvents: readonly string[]
-  readonly toolsTrustPath: string
-  readonly magicKeywords: boolean
-  readonly magicKeywordsUltrathink: boolean
-  readonly magicKeywordsChillax: boolean
-  readonly magicKeywordsOrchestrate: boolean
-  readonly magicKeywordsWorkflowz: boolean
-  readonly magicKeywordsJevify: boolean
-  readonly projectRulesPath: string
-  readonly userRulesPath: string
-  readonly projectMemoryPath: string
-  readonly userMemoryPath: string
-  readonly projectCommandsDir: string
-  readonly userCommandsDir: string
+export type ResolvedConfig = {
+  readonly [K in keyof Config]-?: K extends 'hookEvents' ? readonly string[] : NonNullable<Config[K]>
+}
+
+type FieldSpec =
+  | { readonly kind: 'bool', readonly fallback: boolean, readonly volatile: boolean }
+  | { readonly kind: 'string', readonly fallback: string, readonly volatile: boolean }
+  | { readonly kind: 'trimmed', readonly fallback: string, readonly volatile: boolean }
+  | { readonly kind: 'path', readonly fallback: string, readonly volatile: boolean }
+  | { readonly kind: 'enum', readonly values: readonly string[], readonly fallback: string, readonly volatile: boolean }
+  | { readonly kind: 'positive', readonly fallback: number, readonly volatile: boolean, readonly min?: number, readonly max?: number }
+  | { readonly kind: 'ratio', readonly fallback: number, readonly volatile: boolean }
+  | { readonly kind: 'hookEvents', readonly fallback: readonly HookEventName[], readonly volatile: boolean }
+
+const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
+const str = (fallback: string, volatile = true): FieldSpec => ({ kind: 'string', fallback, volatile })
+const trimmed = (fallback = '', volatile = true): FieldSpec => ({ kind: 'trimmed', fallback, volatile })
+const pathSpec = (fallback: string, volatile = true): FieldSpec => ({ kind: 'path', fallback, volatile })
+const oneOf = (values: readonly string[], fallback: string, volatile = false): FieldSpec => ({ kind: 'enum', values, fallback, volatile })
+const pos = (fallback: number, volatile = true, bounds?: { readonly min?: number, readonly max?: number }): FieldSpec => (
+  { kind: 'positive', fallback, volatile, ...bounds }
+)
+const ratio = (fallback: number, volatile = true): FieldSpec => ({ kind: 'ratio', fallback, volatile })
+
+/** Single source of truth for every config key's type, default, bounds, and volatility. */
+const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
+  persona: bool(true),
+  personaText: trimmed(''),
+  rules: bool(true),
+  skills: bool(true),
+  memory: bool(true),
+  commands: bool(true),
+  promptCommandPrefix: str(DEFAULT_PROMPT_COMMAND_PREFIX),
+  ruleTool: bool(true),
+  ocrProvider: oneOf(OCR_PROVIDERS, 'auto'),
+  ocrMineruEndpoint: pathSpec(''),
+  ocrMineruApiKeyEnv: pathSpec(''),
+  ocrPaddleEndpoint: pathSpec(''),
+  ocrPaddleApiKeyEnv: pathSpec(''),
+  responsesMedia: oneOf(MEDIA_MODES, 'auto'),
+  responsesFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition'),
+  responsesWebSearch: oneOf(WEB_SEARCH_MODES, 'auto'),
+  responsesToolSearch: bool(true),
+  responsesCustomPatch: bool(true),
+  anthropicMedia: oneOf(MEDIA_MODES, 'auto'),
+  anthropicFilePurpose: oneOf(FILE_PURPOSES, 'text_recognition'),
+  anthropicWebSearch: oneOf(WEB_SEARCH_MODES, 'auto'),
+  anthropicDeferLoading: bool(true),
+  anthropicSafetyCheck: oneOf(SAFETY_LEVELS, 'off'),
+  anthropicTitle: bool(false, false),
+  advisor: bool(false, false),
+  orchestration: bool(true, false),
+  delegationBudget: pos(12, false, { min: 1, max: 64 }),
+  hooks: bool(false, false),
+  customTools: bool(false, false),
+  lsp: bool(false, false),
+  dap: bool(false, false),
+  security: bool(false, false),
+  browser: bool(false, false),
+  webSearch: bool(true),
+  webSearchGuidance: bool(true),
+  webSearchEndpoint: pathSpec(DEFAULT_WEB_SEARCH_ENDPOINT),
+  collab: bool(false, false),
+  typesafe: bool(false),
+  typesafeApprovals: bool(true),
+  typesafeQuestions: bool(true),
+  typesafeBaseUrl: trimmed(''),
+  typesafeModel: trimmed(''),
+  typesafeApiKeyEnv: pathSpec('TYPESAFE_API_KEY'),
+  typesafeApprovalThreshold: ratio(0.9),
+  typesafeQuestionThreshold: ratio(0.8),
+  typesafeTimeoutMs: pos(10_000),
+  customToolMaxFiles: pos(20),
+  customToolMaxBytes: pos(128 * 1024),
+  customCommandMaxFiles: pos(32),
+  customCommandMaxBytes: pos(64_000),
+  customCommandMaxBodyChars: pos(32_000),
+  customCommandMaxArgChars: pos(2_000),
+  hookTimeoutMs: pos(10_000),
+  hookMaxTimeoutMs: pos(60_000),
+  hookMaxOutputChars: pos(64_000),
+  hookDenyExitCode: pos(2),
+  projectHooksPath: trimmed(''),
+  userHooksPath: trimmed(''),
+  hooksTrustPath: trimmed(''),
+  hookEvents: { kind: 'hookEvents', fallback: HOOK_EVENT_NAMES, volatile: true },
+  toolsTrustPath: trimmed(''),
+  magicKeywords: bool(true),
+  magicKeywordsUltrathink: bool(true),
+  magicKeywordsChillax: bool(true),
+  magicKeywordsOrchestrate: bool(true),
+  magicKeywordsWorkflowz: bool(true),
+  magicKeywordsJevify: bool(true),
+  projectRulesPath: pathSpec(DEFAULT_PROJECT_RULES),
+  userRulesPath: pathSpec(DEFAULT_USER_RULES),
+  projectMemoryPath: pathSpec(DEFAULT_PROJECT_MEMORY),
+  userMemoryPath: pathSpec(DEFAULT_USER_MEMORY),
+  projectCommandsDir: pathSpec(DEFAULT_PROJECT_COMMANDS),
+  userCommandsDir: pathSpec(DEFAULT_USER_COMMANDS),
+}
+
+function buildFieldSchema(spec: FieldSpec) {
+  const apply = <T extends { volatile(): unknown }>(schema: T) => (spec.volatile ? schema.volatile() : schema)
+  switch (spec.kind) {
+    case 'bool':
+      return apply(z.boolean().default(spec.fallback))
+    case 'string':
+    case 'trimmed':
+    case 'path':
+      return apply(z.string().default(spec.fallback))
+    case 'enum':
+      return apply(z.union([...spec.values]).default(spec.fallback))
+    case 'positive': {
+      let num = z.number().min(spec.min ?? 1).step(1)
+      if (spec.max !== undefined) num = num.max(spec.max)
+      return apply(num.default(spec.fallback))
+    }
+    case 'ratio':
+      return apply(z.number().max(1).default(spec.fallback))
+    case 'hookEvents':
+      return apply(z.array(z.union([...HOOK_EVENT_NAMES])).default([...spec.fallback]))
+  }
+}
+
+function parseField(spec: FieldSpec, rawValue: unknown): unknown {
+  const value = unwrap(rawValue)
+  switch (spec.kind) {
+    case 'bool':
+      return typeof value === 'boolean' ? value : spec.fallback
+    case 'string':
+      return typeof value === 'string' ? value : spec.fallback
+    case 'trimmed':
+      return typeof value === 'string' ? value.trim() : spec.fallback
+    case 'path': {
+      if (typeof value !== 'string') return spec.fallback
+      const cleaned = value.trim()
+      return cleaned === '' ? spec.fallback : cleaned
+    }
+    case 'enum':
+      return typeof value === 'string' && spec.values.includes(value) ? value : spec.fallback
+    case 'positive': {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return spec.fallback
+      let rounded = Math.round(value)
+      if (spec.min !== undefined) rounded = Math.max(spec.min, rounded)
+      if (spec.max !== undefined) rounded = Math.min(spec.max, rounded)
+      return rounded
+    }
+    case 'ratio':
+      return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1 ? value : spec.fallback
+    case 'hookEvents': {
+      if (!Array.isArray(value)) return spec.fallback
+      return value.every(item => typeof item === 'string' && (HOOK_EVENT_NAMES as readonly string[]).includes(item))
+        ? value
+        : spec.fallback
+    }
+  }
+}
+
+type FieldSchema = ReturnType<typeof buildFieldSchema>
+const schemaDict: Record<string, FieldSchema> = {}
+for (const [key, spec] of Object.entries(CONFIG_SPEC)) {
+  schemaDict[key] = buildFieldSchema(spec)
 }
 
 /**
@@ -246,319 +346,36 @@ export interface ResolvedConfig {
  *
  * Every field a `/settings` page edits is marked `.volatile()`: DSH only
  * projects volatile fields into a live form, and a namespace without one is
- * rendered as "namespace not served". `settingsSection` stays non-volatile on
- * purpose — the page is registered by this schema, so removing it at runtime
- * would orphan the page that edits it.
+ * rendered as "namespace not served".
  *
  * A volatile field is a stable reference at runtime (`{ get() }`), not a
- * plain value; `resolveConfig` unwraps it on every read so a live edit is
- * picked up by the next prompt assembly, keyword match, or `/dsh` call. The
- * public `Config` type keeps the snapshot type a row author writes.
+ * plain value; `resolveConfig` unwraps it on read so a live edit is picked up
+ * by the next prompt assembly, keyword match, or `/dsh` call.
  */
-export const Config: Schemastery<Config> = z.object({
-  persona: z.boolean().default(true).volatile(),
-  personaText: z.string().default('').volatile(),
-  rules: z.boolean().default(true).volatile(),
-  skills: z.boolean().default(true).volatile(),
-  memory: z.boolean().default(true).volatile(),
-  commands: z.boolean().default(true).volatile(),
-  promptCommandPrefix: z.string().default(DEFAULT_PROMPT_COMMAND_PREFIX).volatile(),
-  ruleTool: z.boolean().default(true).volatile(),
-  ocrProvider: z.union([...OCR_PROVIDERS] as const).default('auto'),
-  ocrMineruEndpoint: z.string().default('').volatile(),
-  ocrMineruApiKeyEnv: z.string().default('').volatile(),
-  ocrPaddleEndpoint: z.string().default('').volatile(),
-  ocrPaddleApiKeyEnv: z.string().default('').volatile(),
-  responsesMedia: z.union(['auto', 'ocr', 'off'] as const).default('auto'),
-  responsesFilePurpose: z.union(['text_recognition', 'rich_layout_recognition'] as const).default('text_recognition'),
-  responsesWebSearch: z.union(['auto', 'native', 'external', 'off'] as const).default('auto'),
-  responsesToolSearch: z.boolean().default(true).volatile(),
-  responsesCustomPatch: z.boolean().default(true).volatile(),
-  anthropicMedia: z.union(['auto', 'ocr', 'off'] as const).default('auto'),
-  anthropicFilePurpose: z.union(['text_recognition', 'rich_layout_recognition'] as const).default('text_recognition'),
-  anthropicWebSearch: z.union(['auto', 'native', 'external', 'off'] as const).default('auto'),
-  anthropicDeferLoading: z.boolean().default(true).volatile(),
-  anthropicSafetyCheck: z.union(['off', 'low', 'high'] as const).default('off'),
-  anthropicTitle: z.boolean().default(false),
-  advisor: z.boolean().default(false),
-  orchestration: z.boolean().default(true),
-  delegationBudget: z.number().min(1).max(64).step(1).default(12),
-  hooks: z.boolean().default(false),
-  customTools: z.boolean().default(false),
-  lsp: z.boolean().default(false),
-  dap: z.boolean().default(false),
-  security: z.boolean().default(false),
-  browser: z.boolean().default(false),
-  webSearch: z.boolean().default(true).volatile(),
-  webSearchGuidance: z.boolean().default(true).volatile(),
-  webSearchEndpoint: z.string().default(DEFAULT_WEB_SEARCH_ENDPOINT).volatile(),
-  collab: z.boolean().default(false),
-  typesafe: z.boolean().default(false).volatile(),
-  typesafeApprovals: z.boolean().default(true).volatile(),
-  typesafeQuestions: z.boolean().default(true).volatile(),
-  typesafeBaseUrl: z.string().default('').volatile(),
-  typesafeModel: z.string().default('').volatile(),
-  typesafeApiKeyEnv: z.string().default('TYPESAFE_API_KEY').volatile(),
-  typesafeApprovalThreshold: z.number().default(0.9).volatile(),
-  typesafeQuestionThreshold: z.number().default(0.8).volatile(),
-  typesafeTimeoutMs: z.number().default(10_000).volatile(),
-  customToolMaxFiles: z.number().default(20).volatile(),
-  customToolMaxBytes: z.number().default(128 * 1024).volatile(),
-  customCommandMaxFiles: z.number().default(32).volatile(),
-  customCommandMaxBytes: z.number().default(64_000).volatile(),
-  customCommandMaxBodyChars: z.number().default(32_000).volatile(),
-  customCommandMaxArgChars: z.number().default(2_000).volatile(),
-  hookTimeoutMs: z.number().default(10_000).volatile(),
-  hookMaxTimeoutMs: z.number().default(60_000).volatile(),
-  hookMaxOutputChars: z.number().default(64_000).volatile(),
-  hookDenyExitCode: z.number().default(2).volatile(),
-  projectHooksPath: z.string().default('').volatile(),
-  userHooksPath: z.string().default('').volatile(),
-  hooksTrustPath: z.string().default('').volatile(),
-  hookEvents: z.array(z.string()).default([...HOOK_EVENT_NAMES]).volatile(),
-  toolsTrustPath: z.string().default('').volatile(),
-  magicKeywords: z.boolean().default(true).volatile(),
-  magicKeywordsUltrathink: z.boolean().default(true).volatile(),
-  magicKeywordsChillax: z.boolean().default(true).volatile(),
-  magicKeywordsOrchestrate: z.boolean().default(true).volatile(),
-  magicKeywordsWorkflowz: z.boolean().default(true).volatile(),
-  magicKeywordsJevify: z.boolean().default(true).volatile(),
-  projectRulesPath: z.string().default(DEFAULT_PROJECT_RULES).volatile(),
-  userRulesPath: z.string().default(DEFAULT_USER_RULES).volatile(),
-  projectMemoryPath: z.string().default(DEFAULT_PROJECT_MEMORY).volatile(),
-  userMemoryPath: z.string().default(DEFAULT_USER_MEMORY).volatile(),
-  projectCommandsDir: z.string().default(DEFAULT_PROJECT_COMMANDS).volatile(),
-  userCommandsDir: z.string().default(DEFAULT_USER_COMMANDS).volatile(),
-}) as unknown as Schemastery<Config>
+export const Config: z<Config> = z.object(schemaDict) as unknown as z<Config>
 
 /**
  * Resolve a row config into a live view.
  *
- * Values are read through getters on every access: the DSH loader mutates the
- * volatile references in place for a settings edit, so a snapshot taken at
- * activation would freeze the first values forever.
- * @param input - raw row config; absent keys fall back to the schema defaults.
- * @returns a frozen view whose properties always read the current value.
+ * Volatile fields are read through getters so in-place DSH settings updates
+ * take effect live; non-volatile fields are validated once at resolution time.
+ * @param input - raw row config; absent or invalid keys fall back to schema defaults.
+ * @returns a frozen view with every config field validated.
  */
 export function resolveConfig(input: Config = {}): ResolvedConfig {
-  const raw = input as unknown as Record<string, unknown>
-  const bool = (key: keyof Config, fallback: boolean): boolean => {
-    const value = unwrap(raw[key])
-    return typeof value === 'boolean' ? value : fallback
+  const raw = input as Record<string, unknown>
+  const target: Record<string, unknown> = {}
+  for (const [key, spec] of Object.entries(CONFIG_SPEC)) {
+    if (spec.volatile) {
+      Object.defineProperty(target, key, {
+        enumerable: true,
+        get: () => parseField(spec, raw[key]),
+      })
+    } else {
+      target[key] = parseField(spec, raw[key])
+    }
   }
-  const ratio = (key: keyof Config, fallback: number): number => {
-    const value = unwrap(raw[key])
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1 ? value : fallback
-  }
-  const positive = (key: keyof Config, fallback: number): number => {
-    const value = unwrap(raw[key])
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : fallback
-  }
-  const path = (key: keyof Config, fallback: string): string => {
-    const value = unwrap(raw[key])
-    if (typeof value !== 'string') return fallback
-    const trimmed = value.trim()
-    return trimmed === '' ? fallback : trimmed
-  }
-  return Object.freeze({
-    get persona() {
-      return bool('persona', true)
-    },
-    get personaText() {
-      const value = unwrap(raw.personaText)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get rules() {
-      return bool('rules', true)
-    },
-    get skills() {
-      return bool('skills', true)
-    },
-    get memory() {
-      return bool('memory', true)
-    },
-    get commands() {
-      return bool('commands', true)
-    },
-    get promptCommandPrefix() {
-      const value = unwrap(raw.promptCommandPrefix)
-      return typeof value === 'string' ? value : DEFAULT_PROMPT_COMMAND_PREFIX
-    },
-    get ruleTool() {
-      return bool('ruleTool', true)
-    },
-    ocrProvider: input.ocrProvider ?? 'auto',
-    get ocrMineruEndpoint() { return path('ocrMineruEndpoint', '') },
-    get ocrMineruApiKeyEnv() { return path('ocrMineruApiKeyEnv', '') },
-    get ocrPaddleEndpoint() { return path('ocrPaddleEndpoint', '') },
-    get ocrPaddleApiKeyEnv() { return path('ocrPaddleApiKeyEnv', '') },
-    responsesMedia: input.responsesMedia ?? 'auto',
-    responsesFilePurpose: input.responsesFilePurpose ?? 'text_recognition',
-    responsesWebSearch: input.responsesWebSearch ?? 'auto',
-    get responsesToolSearch() { return bool('responsesToolSearch', true) },
-    get responsesCustomPatch() { return bool('responsesCustomPatch', true) },
-    anthropicMedia: input.anthropicMedia ?? 'auto',
-    anthropicFilePurpose: input.anthropicFilePurpose ?? 'text_recognition',
-    anthropicWebSearch: input.anthropicWebSearch ?? 'auto',
-    get anthropicDeferLoading() { return bool('anthropicDeferLoading', true) },
-    anthropicSafetyCheck: input.anthropicSafetyCheck ?? 'off',
-    get anthropicTitle() { return bool('anthropicTitle', false) },
-    get advisor() {
-      return bool('advisor', false)
-    },
-    get orchestration() {
-      return bool('orchestration', true)
-    },
-    get delegationBudget() {
-      return Math.min(64, Math.max(1, positive('delegationBudget', 12)))
-    },
-    get hooks() {
-      return bool('hooks', false)
-    },
-    get customTools() {
-      return bool('customTools', false)
-    },
-    get lsp() {
-      return bool('lsp', false)
-    },
-    get dap() {
-      return bool('dap', false)
-    },
-    get security() {
-      return bool('security', false)
-    },
-    get browser() {
-      return bool('browser', false)
-    },
-    get webSearch() {
-      return bool('webSearch', true)
-    },
-    get webSearchGuidance() {
-      return bool('webSearchGuidance', true)
-    },
-    get webSearchEndpoint() {
-      return path('webSearchEndpoint', DEFAULT_WEB_SEARCH_ENDPOINT)
-    },
-    get collab() {
-      return bool('collab', false)
-    },
-    get typesafe() {
-      return bool('typesafe', false)
-    },
-    get typesafeApprovals() {
-      return bool('typesafeApprovals', true)
-    },
-    get typesafeQuestions() {
-      return bool('typesafeQuestions', true)
-    },
-    get typesafeBaseUrl() {
-      const value = unwrap(raw.typesafeBaseUrl)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get typesafeModel() {
-      const value = unwrap(raw.typesafeModel)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get typesafeApiKeyEnv() {
-      return path('typesafeApiKeyEnv', 'TYPESAFE_API_KEY')
-    },
-    get typesafeApprovalThreshold() {
-      return ratio('typesafeApprovalThreshold', 0.9)
-    },
-    get typesafeQuestionThreshold() {
-      return ratio('typesafeQuestionThreshold', 0.8)
-    },
-    get typesafeTimeoutMs() {
-      return positive('typesafeTimeoutMs', 10_000)
-    },
-    get customToolMaxFiles() {
-      return positive('customToolMaxFiles', 20)
-    },
-    get customToolMaxBytes() {
-      return positive('customToolMaxBytes', 128 * 1024)
-    },
-    get customCommandMaxFiles() {
-      return positive('customCommandMaxFiles', 32)
-    },
-    get customCommandMaxBytes() {
-      return positive('customCommandMaxBytes', 64_000)
-    },
-    get customCommandMaxBodyChars() {
-      return positive('customCommandMaxBodyChars', 32_000)
-    },
-    get customCommandMaxArgChars() {
-      return positive('customCommandMaxArgChars', 2_000)
-    },
-    get hookTimeoutMs() {
-      return positive('hookTimeoutMs', 10_000)
-    },
-    get hookMaxTimeoutMs() {
-      return positive('hookMaxTimeoutMs', 60_000)
-    },
-    get hookMaxOutputChars() {
-      return positive('hookMaxOutputChars', 64_000)
-    },
-    get hookDenyExitCode() {
-      return positive('hookDenyExitCode', 2)
-    },
-    get projectHooksPath() {
-      const value = unwrap(raw.projectHooksPath)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get userHooksPath() {
-      const value = unwrap(raw.userHooksPath)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get hooksTrustPath() {
-      const value = unwrap(raw.hooksTrustPath)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get hookEvents() {
-      const value = unwrap(raw.hookEvents)
-      if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) return HOOK_EVENT_NAMES
-      return value
-    },
-    get toolsTrustPath() {
-      const value = unwrap(raw.toolsTrustPath)
-      return typeof value === 'string' ? value.trim() : ''
-    },
-    get magicKeywords() {
-      return bool('magicKeywords', true)
-    },
-    get magicKeywordsUltrathink() {
-      return bool('magicKeywordsUltrathink', true)
-    },
-    get magicKeywordsChillax() {
-      return bool('magicKeywordsChillax', true)
-    },
-    get magicKeywordsOrchestrate() {
-      return bool('magicKeywordsOrchestrate', true)
-    },
-    get magicKeywordsWorkflowz() {
-      return bool('magicKeywordsWorkflowz', true)
-    },
-    get magicKeywordsJevify() {
-      return bool('magicKeywordsJevify', true)
-    },
-    get projectRulesPath() {
-      return path('projectRulesPath', DEFAULT_PROJECT_RULES)
-    },
-    get userRulesPath() {
-      return path('userRulesPath', DEFAULT_USER_RULES)
-    },
-    get projectMemoryPath() {
-      return path('projectMemoryPath', DEFAULT_PROJECT_MEMORY)
-    },
-    get userMemoryPath() {
-      return path('userMemoryPath', DEFAULT_USER_MEMORY)
-    },
-    get projectCommandsDir() {
-      return path('projectCommandsDir', DEFAULT_PROJECT_COMMANDS)
-    },
-    get userCommandsDir() {
-      return path('userCommandsDir', DEFAULT_USER_COMMANDS)
-    },
-  })
+  return Object.freeze(target) as unknown as ResolvedConfig
 }
 
 /** Read a plain value or a DSH volatile reference. */
