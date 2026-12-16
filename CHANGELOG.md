@@ -2,7 +2,7 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [0.16.0-rc.1] — 2026-12-16
+## [0.16.1] — 2026-12-16
 
 Brings fullscreen back with a pinned prompt, app-managed transcript scrolling
 and cross-screen drag selection, alongside DSH-native naming, configurable
