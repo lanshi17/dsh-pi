@@ -979,12 +979,6 @@ export default function dshExtension(pi) {
         refuseSessionChange(event, ctx);
         return { handled: true };
       }
-      const dshCommandKnown = readyInfo?.commands?.some(entry => entry.name.toLowerCase() === command) === true;
-      if (dshCommandKnown) {
-        if (ctx.hasUI) setGuide(ctx.ui, undefined);
-        const rest = invocation[2] ? ` ${invocation[2]}` : '';
-        return { text: `/dsh /${command}${rest}` };
-      }
       ctx.ui.notify(`Unknown dsh-pi command /${command}. Type / for terminal commands or /dsh followed by a space for DSH commands.`, 'warning');
       return { handled: true };
     }
