@@ -56,6 +56,126 @@ async function stopWithFrame(manager: DapManager, cwd: string, adapter: string |
   }
 }
 
+interface DapContext {
+  readonly manager: DapManager
+  readonly workspace: string
+  readonly adapter: string | undefined
+  readonly threadId: number
+  readonly record: Record<string, unknown>
+}
+
+function optionalPath(value: unknown, workspace: string): string | undefined {
+  if (typeof value !== 'string' || value.trim() === '') return undefined
+  return isAbsolute(value) ? value : resolve(workspace, value)
+}
+
+async function handleLaunch(ctx: DapContext): Promise<string> {
+  const session = await ctx.manager.start(ctx.workspace, ctx.adapter)
+  const type = session.adapter.type ?? session.adapterName
+  const program = optionalPath(ctx.record['program'], ctx.workspace)
+  const launchCwd = optionalPath(ctx.record['cwd'], ctx.workspace) ?? ctx.workspace
+  const launchArgs = Array.isArray(ctx.record['args'])
+    ? ctx.record['args'].filter((arg): arg is string => typeof arg === 'string')
+    : undefined
+  await session.client.launch(session.adapter.request ?? 'launch', type, {
+    ...program === undefined ? {} : { program },
+    ...launchArgs === undefined ? {} : { args: launchArgs },
+    cwd: launchCwd,
+  })
+  await session.client.configurationDone()
+  try {
+    const stopped = await session.client.waitForEvent('stopped', LAUNCH_STOP_WAIT_MS)
+    return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
+  } catch {
+    return `Launched ${session.adapterName}${program === undefined ? '' : ` (${program})`}; the target is running.`
+  }
+}
+
+async function handleBreakpoints(ctx: DapContext): Promise<string> {
+  const file = typeof ctx.record['file'] === 'string' ? ctx.record['file'].trim() : ''
+  if (file === '') throw new TypeError('dap: action=breakpoints needs "file".')
+  const lines = Array.isArray(ctx.record['lines'])
+    ? ctx.record['lines'].filter((line): line is number => typeof line === 'number' && Number.isSafeInteger(line) && line > 0)
+    : []
+  if (lines.length === 0) throw new TypeError('dap: action=breakpoints needs a non-empty "lines" array of 1-based integers.')
+  const path = isAbsolute(file) ? file : resolve(ctx.workspace, file)
+  const body = await ctx.manager.session(ctx.workspace, ctx.adapter).client.request('setBreakpoints', {
+    source: { path },
+    breakpoints: lines.map(line => ({ line })),
+    sourceModified: false,
+  })
+  return `${path}\n${formatBreakpoints(body)}`
+}
+
+async function handleResume(ctx: DapContext, action: 'continue' | 'next' | 'stepIn' | 'stepOut'): Promise<string> {
+  const session = ctx.manager.session(ctx.workspace, ctx.adapter)
+  await session.client.request(action, { threadId: ctx.threadId })
+  try {
+    const stopped = await session.client.waitForEvent('stopped', STOP_WAIT_MS)
+    return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
+  } catch {
+    return `${action}: the target is running (no stop within ${String(STOP_WAIT_MS / 1000)} s).`
+  }
+}
+
+async function handlePause(ctx: DapContext): Promise<string> {
+  const client = ctx.manager.session(ctx.workspace, ctx.adapter).client
+  await client.request('pause', { threadId: ctx.threadId })
+  const stopped = await client.waitForEvent('stopped', 10_000).catch(() => undefined)
+  return stopped === undefined ? 'pause: no stop event.' : await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
+}
+
+async function handleVariables(ctx: DapContext): Promise<string> {
+  const frameId = ctx.record['frameId']
+  if (typeof frameId !== 'number' || !Number.isSafeInteger(frameId) || frameId < 1) {
+    throw new TypeError('dap: action=variables needs a positive integer "frameId" from action=stack.')
+  }
+  const client = ctx.manager.session(ctx.workspace, ctx.adapter).client
+  const scopes = await client.request('scopes', { frameId })
+  const entries = Array.isArray(scopes['scopes']) ? scopes['scopes'] : []
+  if (entries.length === 0) return 'No scopes.'
+  const blocks: string[] = []
+  for (const entry of entries) {
+    const scope = typeof entry === 'object' && entry !== null ? entry as Record<string, unknown> : {}
+    const reference = scope['variablesReference']
+    if (typeof reference !== 'number') continue
+    const body = await client.request('variables', { variablesReference: reference })
+    blocks.push(formatVariables(String(scope['name'] ?? 'scope'), body))
+  }
+  return blocks.length === 0 ? 'No variables.' : blocks.join('\n\n')
+}
+
+async function handleEvaluate(ctx: DapContext): Promise<string> {
+  const expression = typeof ctx.record['expression'] === 'string' ? ctx.record['expression'].trim() : ''
+  if (expression === '') throw new TypeError('dap: action=evaluate needs "expression".')
+  const frameId = ctx.record['frameId']
+  const body = await ctx.manager.session(ctx.workspace, ctx.adapter).client.request('evaluate', {
+    expression,
+    context: 'repl',
+    ...typeof frameId === 'number' && frameId > 0 ? { frameId } : {},
+  })
+  return formatEvaluate(body)
+}
+
+async function dispatchDapAction(action: DapAction, ctx: DapContext): Promise<string> {
+  switch (action) {
+    case 'launch': return handleLaunch(ctx)
+    case 'breakpoints': return handleBreakpoints(ctx)
+    case 'continue':
+    case 'next':
+    case 'stepIn':
+    case 'stepOut': return handleResume(ctx, action)
+    case 'pause': return handlePause(ctx)
+    case 'threads': return formatThreads(await ctx.manager.session(ctx.workspace, ctx.adapter).client.request('threads', {}))
+    case 'stack': return formatStack(await ctx.manager.session(ctx.workspace, ctx.adapter).client.request('stackTrace', { threadId: ctx.threadId }))
+    case 'variables': return handleVariables(ctx)
+    case 'evaluate': return handleEvaluate(ctx)
+    case 'disconnect':
+      await ctx.manager.stop(ctx.workspace, ctx.adapter)
+      return 'Debug session ended.'
+  }
+}
+
 /**
  * Build the `dap` definition.
  * @param manager - lazily started debug adapters.
@@ -100,106 +220,15 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
       if (!(DAP_ACTIONS as readonly string[]).includes(action)) {
         throw new TypeError(`dap: unknown action "${action}". Use one of: ${DAP_ACTIONS.join(', ')}.`)
       }
-      const workspace = cwdFromExec(exec) ?? cwd()
-      const adapter = typeof record['adapter'] === 'string' && record['adapter'].trim() !== '' ? record['adapter'].trim() : undefined
-      const threadId = typeof record['threadId'] === 'number' && record['threadId'] > 0 ? record['threadId'] : 1
+      const ctx: DapContext = {
+        manager,
+        workspace: cwdFromExec(exec) ?? cwd(),
+        adapter: typeof record['adapter'] === 'string' && record['adapter'].trim() !== '' ? record['adapter'].trim() : undefined,
+        threadId: typeof record['threadId'] === 'number' && record['threadId'] > 0 ? record['threadId'] : 1,
+        record,
+      }
       try {
-        switch (action as DapAction) {
-          case 'launch': {
-            const session = await manager.start(workspace, adapter)
-            const type = session.adapter.type ?? session.adapterName
-            const program = typeof record['program'] === 'string' && record['program'].trim() !== ''
-              ? (isAbsolute(record['program']) ? record['program'] : resolve(workspace, record['program']))
-              : undefined
-            const launchCwd = typeof record['cwd'] === 'string' && record['cwd'].trim() !== ''
-              ? (isAbsolute(record['cwd']) ? record['cwd'] : resolve(workspace, record['cwd']))
-              : workspace
-            const launchArgs = Array.isArray(record['args']) ? record['args'].filter((arg): arg is string => typeof arg === 'string') : undefined
-            await session.client.launch(session.adapter.request ?? 'launch', type, {
-              ...program === undefined ? {} : { program },
-              ...launchArgs === undefined ? {} : { args: launchArgs },
-              cwd: launchCwd,
-            })
-            await session.client.configurationDone()
-            try {
-              const stopped = await session.client.waitForEvent('stopped', LAUNCH_STOP_WAIT_MS)
-              return await stopWithFrame(manager, workspace, adapter, stopped)
-            } catch {
-              return `Launched ${session.adapterName}${program === undefined ? '' : ` (${program})`}; the target is running.`
-            }
-          }
-          case 'breakpoints': {
-            const file = typeof record['file'] === 'string' ? record['file'].trim() : ''
-            if (file === '') throw new TypeError('dap: action=breakpoints needs "file".')
-            const lines = Array.isArray(record['lines'])
-              ? record['lines'].filter((line): line is number => typeof line === 'number' && Number.isSafeInteger(line) && line > 0)
-              : []
-            if (lines.length === 0) throw new TypeError('dap: action=breakpoints needs a non-empty "lines" array of 1-based integers.')
-            const path = isAbsolute(file) ? file : resolve(workspace, file)
-            const body = await manager.session(workspace, adapter).client.request('setBreakpoints', {
-              source: { path },
-              breakpoints: lines.map(line => ({ line })),
-              sourceModified: false,
-            })
-            return `${path}\n${formatBreakpoints(body)}`
-          }
-          case 'continue':
-          case 'next':
-          case 'stepIn':
-          case 'stepOut': {
-            const session = manager.session(workspace, adapter)
-            await session.client.request(action, { threadId })
-            try {
-              const stopped = await session.client.waitForEvent('stopped', STOP_WAIT_MS)
-              return await stopWithFrame(manager, workspace, adapter, stopped)
-            } catch {
-              return `${action}: the target is running (no stop within ${String(STOP_WAIT_MS / 1000)} s).`
-            }
-          }
-          case 'pause': {
-            await manager.session(workspace, adapter).client.request('pause', { threadId })
-            const stopped = await manager.session(workspace, adapter).client.waitForEvent('stopped', 10_000).catch(() => undefined)
-            return stopped === undefined ? 'pause: no stop event.' : await stopWithFrame(manager, workspace, adapter, stopped)
-          }
-          case 'threads':
-            return formatThreads(await manager.session(workspace, adapter).client.request('threads', {}))
-          case 'stack':
-            return formatStack(await manager.session(workspace, adapter).client.request('stackTrace', { threadId }))
-          case 'variables': {
-            const frameId = record['frameId']
-            if (typeof frameId !== 'number' || !Number.isSafeInteger(frameId) || frameId < 1) {
-              throw new TypeError('dap: action=variables needs a positive integer "frameId" from action=stack.')
-            }
-            const client = manager.session(workspace, adapter).client
-            const scopes = await client.request('scopes', { frameId })
-            const entries = Array.isArray(scopes['scopes']) ? scopes['scopes'] : []
-            if (entries.length === 0) return 'No scopes.'
-            const blocks: string[] = []
-            for (const entry of entries) {
-              const scope = typeof entry === 'object' && entry !== null ? entry as Record<string, unknown> : {}
-              const reference = scope['variablesReference']
-              if (typeof reference !== 'number') continue
-              const body = await client.request('variables', { variablesReference: reference })
-              blocks.push(formatVariables(String(scope['name'] ?? 'scope'), body))
-            }
-            return blocks.length === 0 ? 'No variables.' : blocks.join('\n\n')
-          }
-          case 'evaluate': {
-            const expression = typeof record['expression'] === 'string' ? record['expression'].trim() : ''
-            if (expression === '') throw new TypeError('dap: action=evaluate needs "expression".')
-            const frameId = record['frameId']
-            const body = await manager.session(workspace, adapter).client.request('evaluate', {
-              expression,
-              context: 'repl',
-              ...typeof frameId === 'number' && frameId > 0 ? { frameId } : {},
-            })
-            return formatEvaluate(body)
-          }
-          case 'disconnect': {
-            await manager.stop(workspace, adapter)
-            return 'Debug session ended.'
-          }
-        }
+        return await dispatchDapAction(action as DapAction, ctx)
       } catch (error: unknown) {
         const message = error instanceof DapError ? error.message : error instanceof Error ? error.message : String(error)
         throw new DapError(`dap ${action} failed: ${message}`)

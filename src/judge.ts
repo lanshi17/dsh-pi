@@ -417,8 +417,31 @@ export function approvalDecision(judgment: TypesafeJudgment, threshold: number):
  * @param items - the batch as the tool asked it.
  * @returns the plan, or undefined when any question needs the human.
  */
+interface JudgeQuestionTemplates {
+  readonly multi: string
+  readonly multiTrue: string
+  readonly multiFalse: string
+  readonly choice: string
+}
+
+function parseQuestionTemplates(): JudgeQuestionTemplates {
+  const lines = loadPrompt('judge-questions').split('\n')
+  const read = (prefix: string): string => {
+    const line = lines.find(entry => entry.startsWith(prefix))
+    if (line === undefined) throw new Error(`judge-questions prompt is missing required "${prefix}" template`)
+    return line.slice(prefix.length)
+  }
+  return {
+    multi: read('multi: '),
+    multiTrue: read('multiTrue: '),
+    multiFalse: read('multiFalse: '),
+    choice: read('choice: '),
+  }
+}
+
 export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): QuestionPlan | undefined {
   if (items.length === 0) return undefined
+  const templates = parseQuestionTemplates()
   const questions: Record<string, TypesafeQuestion> = {}
   const entries: QuestionEntry[] = []
   for (const [index, item] of items.entries()) {
@@ -426,19 +449,18 @@ export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): Questi
     if (options.length === 0) return undefined
     const labels = options.map(option => option.label)
     if (item.multiSelect === true) {
-      const wireIds = options.map((_, position) => `q${String(index)}_${String(position)}`)
+      const wireIds: string[] = []
       for (const [position, option] of options.entries()) {
-        questions[wireIds[position]!] = {
+        const wireId = `q${String(index)}_${String(position)}`
+        wireIds.push(wireId)
+        questions[wireId] = {
           type: 'noul',
-          instructions: renderPrompt('judge-questions', { option: option.label, question: item.question })
-            .split('\n').find(line => line.startsWith('multi: '))!.slice('multi: '.length),
+          instructions: templates.multi
+            .replaceAll('{{option}}', option.label)
+            .replaceAll('{{question}}', item.question),
           criteria: {
-            true: option.description ?? loadPrompt('judge-questions').split('\n')
-              .find(line => line.startsWith('multiTrue: '))!.slice('multiTrue: '.length)
-              .replaceAll('{{option}}', option.label),
-            false: loadPrompt('judge-questions').split('\n')
-              .find(line => line.startsWith('multiFalse: '))!.slice('multiFalse: '.length)
-              .replaceAll('{{option}}', option.label),
+            true: option.description ?? templates.multiTrue.replaceAll('{{option}}', option.label),
+            false: templates.multiFalse.replaceAll('{{option}}', option.label),
           },
         }
       }
@@ -450,8 +472,9 @@ export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): Questi
     for (const option of options) criteria[option.label] = option.description ?? option.label
     questions[wireId] = {
       type: 'choice',
-      instructions: renderPrompt('judge-questions', { option: '', question: item.question })
-        .split('\n').find(line => line.startsWith('choice: '))!.slice('choice: '.length),
+      instructions: templates.choice
+        .replaceAll('{{option}}', '')
+        .replaceAll('{{question}}', item.question),
       criteria,
     }
     entries.push({ kind: 'choice', index, wireId, labels })
@@ -487,8 +510,9 @@ export function readQuestionPlan(
     const selected: string[] = []
     for (const [position, wireId] of entry.wireIds.entries()) {
       const answer = judgment.answers[wireId]
-      if (answer === undefined || answer.type !== 'noul') return undefined
-      if (answer.noul >= gate) selected.push(entry.labels[position]!)
+      const label = entry.labels[position]
+      if (answer === undefined || answer.type !== 'noul' || label === undefined) return undefined
+      if (answer.noul >= gate) selected.push(label)
       else if (answer.noul <= 1 - gate) continue
       else return undefined
     }

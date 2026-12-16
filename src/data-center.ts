@@ -129,53 +129,100 @@ async function readSecret(): Promise<string> {
 
 type Exclusive = <T>(action: () => T | Promise<T>) => Promise<T>
 
-export async function dataCommand(args: string[], exclusive: Exclusive): Promise<unknown> {
-  const [cmd, id, flag, option] = args
-  if (cmd === '--help' || cmd === 'help') return help
-  if (cmd === 'summary' && !id) return dataSummary()
-  if (cmd === 'sessions') {
-    const words = args.slice(1)
-    const archived = words[0] === '--archived'
-    if (archived) words.shift()
-    const offset = words[0] === '--offset' ? Number(words.splice(0, 2)[1]) : 0
-    if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('Invalid offset.')
-    return listHistory({ archived, query: words.join(' '), offset })
+function parseSessionsCommand(rawArgs: readonly string[]) {
+  let archived = false
+  let offset = 0
+  const query: string[] = []
+  for (let i = 0; i < rawArgs.length; i++) {
+    const token = rawArgs[i]
+    if (token === '--archived') {
+      archived = true
+    } else if (token === '--offset') {
+      offset = Number(rawArgs[++i])
+      if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('Invalid offset.')
+    } else if (token !== undefined) {
+      query.push(token)
+    }
   }
-  if (cmd === 'preview' && id && !flag) return previewHistory(id)
-  if (cmd === 'label' && id) { labelHistory(id, args.slice(2).join(' ')); return { id, updated: true } }
-  if ((cmd === 'archive' || cmd === 'unarchive') && id && !flag) {
-    archiveHistory(id, cmd === 'archive')
-    return { id, archived: cmd === 'archive' }
-  }
-  if ((cmd === 'providers' || cmd === 'models') && !id) {
-    const routes = listRoutes()
-    if (cmd === 'providers') return routes
-    return routes.providers.flatMap(route => route.models.map(model => ({ ...model, provider: route.name,
-      default: route.name === routes.default?.provider && model.id === routes.default?.model })))
-  }
-  if (cmd === 'provider' || cmd === 'model') return exclusive(() => {
-    editRoute(cmd, args.slice(1))
-    return listRoutes()
+  return listHistory({ archived, query: query.join(' '), offset })
+}
+
+async function handleKeyCommand(args: readonly string[]): Promise<{ readonly updated: true }> {
+  const [, sub, ref, option] = args
+  if (args.length !== 4 || !ref) throw new Error(help)
+  if (sub === 'set' && option === '--stdin') setStoredKey(ref, await readSecret())
+  else if (sub === 'remove' && option === '--yes') removeStoredCredential(ref)
+  else throw new Error('Use key set REF --stdin or key remove REF --yes.')
+  return { updated: true }
+}
+
+async function handleRestoreCommand(id: string, exclusive: Exclusive): Promise<{ readonly restored: string, readonly rollback: string }> {
+  return exclusive(async () => {
+    const { rollback } = await restoreBackup(id)
+    try { prepareCatalog() } catch {
+      throw new Error(`Database restored, but the model profile needs repair. Rollback backup: ${rollback.id}`)
+    }
+    return { restored: id, rollback: rollback.id }
   })
-  if (cmd === 'keys' && !id) return listStoredCredentials()
-  if (cmd === 'key' && flag && args.length === 4) {
-    if (id === 'set' && option === '--stdin') setStoredKey(flag, await readSecret())
-    else if (id === 'remove' && option === '--yes') removeStoredCredential(flag)
-    else throw new Error('Use key set REF --stdin or key remove REF --yes.')
-    return { updated: true }
-  }
-  if (cmd === 'backups' && !id) return listBackups()
-  if (cmd === 'backup' && !id) { prepareCatalog(); return createBackup() }
-  if (cmd === 'verify' && id && !flag) return verifyBackup(id)
-  if (id && flag === '--yes' && args.length === 3) {
-    if (cmd === 'delete-backup') { deleteBackup(id); return { deleted: id } }
-    if (cmd === 'restore') return exclusive(async () => {
-      const { rollback } = await restoreBackup(id)
-      try { prepareCatalog() } catch {
-        throw new Error(`Database restored, but the model profile needs repair. Rollback backup: ${rollback.id}`)
+}
+
+export async function dataCommand(args: string[], exclusive: Exclusive): Promise<unknown> {
+  const [cmd, id, flag] = args
+  switch (cmd) {
+    case '--help':
+    case 'help':
+      return help
+    case 'summary':
+      if (!id) return dataSummary()
+      break
+    case 'sessions':
+      return parseSessionsCommand(args.slice(1))
+    case 'preview':
+      if (id && !flag) return previewHistory(id)
+      break
+    case 'label':
+      if (id) { labelHistory(id, args.slice(2).join(' ')); return { id, updated: true } }
+      break
+    case 'archive':
+    case 'unarchive':
+      if (id && !flag) { archiveHistory(id, cmd === 'archive'); return { id, archived: cmd === 'archive' } }
+      break
+    case 'providers':
+    case 'models':
+      if (!id) {
+        const routes = listRoutes()
+        return cmd === 'providers'
+          ? routes
+          : routes.providers.flatMap(route => route.models.map(model => ({
+              ...model,
+              provider: route.name,
+              default: route.name === routes.default?.provider && model.id === routes.default?.model,
+            })))
       }
-      return { restored: id, rollback: rollback.id }
-    })
+      break
+    case 'provider':
+    case 'model':
+      return exclusive(() => { editRoute(cmd, args.slice(1)); return listRoutes() })
+    case 'keys':
+      if (!id) return listStoredCredentials()
+      break
+    case 'key':
+      return handleKeyCommand(args)
+    case 'backups':
+      if (!id) return listBackups()
+      break
+    case 'backup':
+      if (!id) { prepareCatalog(); return createBackup() }
+      break
+    case 'verify':
+      if (id && !flag) return verifyBackup(id)
+      break
+    case 'delete-backup':
+      if (id && flag === '--yes' && args.length === 3) { deleteBackup(id); return { deleted: id } }
+      break
+    case 'restore':
+      if (id && flag === '--yes' && args.length === 3) return handleRestoreCommand(id, exclusive)
+      break
   }
   throw new Error(help)
 }
