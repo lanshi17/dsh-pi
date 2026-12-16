@@ -12,6 +12,7 @@ import {
 } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from './database.js'
 import { replaceSecrets } from './secrets.js'
+import { isProcessAlive } from './utils.js'
 
 type Value = string | CredentialRecord
 type Entry = { value: Value; hash: string }
@@ -222,18 +223,13 @@ class Store {
     const owner = this.db.prepare('SELECT pid FROM credential_writer WHERE slot = 1').get()
     if (!owner) return false
     const pid = Number(owner.pid)
-    if (!Number.isInteger(pid) || pid <= 0) {
-      this.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid <= 0').run()
-      return false
-    }
-    try {
-      process.kill(pid, 0)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ESRCH') {
+    if (!isProcessAlive(pid)) {
+      if (!Number.isInteger(pid) || pid <= 0) {
+        this.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid <= 0').run()
+      } else {
         this.db.prepare('DELETE FROM credential_writer WHERE slot = 1 AND pid = ?').run(pid)
-        return false
       }
-      if ((error as NodeJS.ErrnoException).code !== 'EPERM') throw error
+      return false
     }
     return true
   }

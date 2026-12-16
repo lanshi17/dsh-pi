@@ -2,6 +2,7 @@ import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { openDatabase } from './database.js'
 import { redactSecrets } from './memory.js'
 import { sanitizePastedText } from './terminal/components/text.js'
+import { isProcessAlive } from './utils.js'
 
 export interface HistoryItem {
   id: string
@@ -34,15 +35,7 @@ function metadata(db: DatabaseSync): void {
 
 /** Match the persistence writer's ownership rule, including claims left behind after a crash. */
 function active(pid: number | null): boolean {
-  if (pid === null) return false
-  try {
-    process.kill(pid, 0)
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code
-    if (code === 'ESRCH') return false
-    if (code !== 'EPERM') throw error
-  }
-  return true
+  return pid !== null && isProcessAlive(pid)
 }
 
 function clean(text: string): string {

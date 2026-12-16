@@ -1,5 +1,6 @@
 /** Stateless Responses wire events → DSH blocks. The adapter owns usage and finish. */
 import { ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { sseLines } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
 type Wire = Record<string, unknown>
@@ -15,27 +16,6 @@ export interface ResponseEnd {
   incompleteReason?: string
 }
 
-/** Keep the unfinished line only. A CR at a chunk boundary may be half of a CRLF. */
-async function* lines(response: Response): AsyncGenerator<string> {
-  if (!response.body) throw new Error('Missing Responses API response body')
-  let pending = ''
-  let afterCR = false
-  for await (const chunk of response.body.pipeThrough(new TextDecoderStream('utf-8', { fatal: true }))) {
-    const newline = /\r\n?|\n/gu
-    let start = afterCR && chunk.startsWith('\n') ? 1 : 0
-    newline.lastIndex = start
-    for (let match; (match = newline.exec(chunk));) {
-      yield pending + chunk.slice(start, match.index)
-      pending = ''
-      start = newline.lastIndex
-    }
-    pending += chunk.slice(start)
-    afterCR = chunk.endsWith('\r')
-  }
-  if (pending) yield pending
-  yield '' // Flush the last event even when the server omitted the blank line.
-}
-
 function parseObject(text: string): Wire {
   const value: unknown = JSON.parse(text)
   if (!isRecord(value)) throw new Error('Expected a Responses API object')
@@ -47,7 +27,7 @@ async function* events(response: Response): AsyncGenerator<Wire> {
   let name = ''
   let data = ''
   let json = response.headers.get('content-type')?.includes('json') === true
-  for await (const line of lines(response)) {
+  for await (const line of sseLines(response, 'Responses API', { flushEmptyLineAtEof: true })) {
     if (json || (!data && !name && line.trimStart().startsWith('{'))) {
       json = true
       data += line + '\n'

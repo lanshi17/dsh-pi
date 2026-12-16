@@ -2,6 +2,7 @@
 import { isContextWindowExceededError, isQuotaExceededError, LlmError, ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { BuiltinLlmFailureCode, ContentBlock, FinishReason, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { parseAnthropicUsage } from './anthropic-usage.js'
+import { sseLines } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
 type Wire = Record<string, unknown>
@@ -46,25 +47,6 @@ export function providerError(raw: unknown, status?: number, headers?: Headers):
   })
 }
 
-async function* lines(response: Response): AsyncGenerator<string> {
-  if (!response.body) throw new Error('Missing Anthropic API response body')
-  let pending = ''
-  let afterCR = false
-  for await (const chunk of response.body.pipeThrough(new TextDecoderStream('utf-8', { fatal: true }))) {
-    const newline = /\r\n?|\n/gu
-    let start = afterCR && chunk.startsWith('\n') ? 1 : 0
-    newline.lastIndex = start
-    for (let match; (match = newline.exec(chunk));) {
-      yield pending + chunk.slice(start, match.index)
-      pending = ''
-      start = newline.lastIndex
-    }
-    pending += chunk.slice(start)
-    afterCR = chunk.endsWith('\r')
-  }
-  if (pending) yield pending
-}
-
 interface Frame {
   event?: string
   data: string
@@ -73,7 +55,7 @@ interface Frame {
 async function* frames(body: ReadableStream<Uint8Array>): AsyncGenerator<Frame> {
   let event: string | undefined
   const data: string[] = []
-  for await (const line of lines(new Response(body))) {
+  for await (const line of sseLines(new Response(body), 'Anthropic API')) {
     if (line === '') {
       if (event !== undefined || data.length > 0) {
         yield { ...event === undefined ? {} : { event }, data: data.join('\n') }

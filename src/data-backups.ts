@@ -9,6 +9,7 @@ import { openDatabase } from './database.js'
 import { checkedDataPath } from './data-paths.js'
 import { stageCatalogRestore } from './sqlite-catalog.js'
 import { verifyCredentialKey } from './sqlite-credentials.js'
+import { isProcessAlive } from './utils.js'
 
 export type BackupInfo = { id: string; createdAt: number; bytes: number }
 
@@ -181,10 +182,7 @@ function requireOffline(db: DatabaseSync): void {
     if (!table(db, name)) continue
     for (const { pid } of db.prepare(`SELECT DISTINCT ${column} AS pid FROM ${name} WHERE ${column} IS NOT NULL`).iterate()) {
       if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) throw new Error('Invalid database owner')
-      try { process.kill(pid, 0) } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ESRCH') continue
-        if ((error as NodeJS.ErrnoException).code !== 'EPERM') throw error
-      }
+      if (!isProcessAlive(pid)) continue
       throw new Error('Restore requires an offline database. Close active sessions and credential writers first.')
     }
   }

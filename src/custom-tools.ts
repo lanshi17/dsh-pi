@@ -13,7 +13,6 @@
  * @module dsh-pi/custom-tools
  */
 
-import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -21,9 +20,10 @@ import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
-import { writeAtomic } from './data-paths.js'
 import { whenService } from './services.js'
 import { expandHome } from './rules.js'
+import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
+import { messageOf } from './utils.js'
 
 /** Most tool files loaded from both roots. */
 export const MAX_TOOL_FILES = 20
@@ -59,9 +59,7 @@ export function toolsTrustFilePath(home: string = homedir()): string {
 }
 
 /** SHA-256 of one module's text. */
-export function toolFileHash(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex')
-}
+export const toolFileHash = sha256Text
 
 /** One module candidate on disk. */
 export interface ToolFile {
@@ -168,19 +166,7 @@ export function parseToolModule(value: unknown): ParsedToolModule {
 
 /** Read the tools trust record. */
 export function readToolsTrust(home: string = homedir()): Record<string, string> {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(readFileSync(toolsTrustFilePath(home), 'utf8'))
-  } catch {
-    return {}
-  }
-  const files = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>)['files'] : undefined
-  if (typeof files !== 'object' || files === null) return {}
-  const trust: Record<string, string> = {}
-  for (const [path, hash] of Object.entries(files as Record<string, unknown>)) {
-    if (typeof hash === 'string') trust[path] = hash
-  }
-  return trust
+  return readTrustFile(toolsTrustFilePath(home))
 }
 
 /** Record the current hash of every tool file under both roots. */
@@ -203,15 +189,13 @@ export function trustCustomTools(cwd: string, home: string = homedir()): { reado
       }
     }
   }
-  const path = toolsTrustFilePath(home)
-  writeAtomic(path, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`)
+  writeTrustFile(toolsTrustFilePath(home), trust)
   return { trusted, missing }
 }
 
 /** Clear every recorded tool trust hash. */
 export function untrustCustomTools(home: string = homedir()): void {
-  const path = toolsTrustFilePath(home)
-  writeAtomic(path, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`)
+  writeTrustFile(toolsTrustFilePath(home), {})
 }
 
 /** Loaded/registration state for `/tools`. */
@@ -410,9 +394,4 @@ function sessionCwdOf(agent: unknown): string | undefined {
     : undefined
   const cwd = header?.['cwd']
   return typeof cwd === 'string' && cwd.trim() !== '' ? cwd : undefined
-}
-
-/** Error text for one thrown value. */
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

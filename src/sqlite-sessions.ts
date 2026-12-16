@@ -15,6 +15,7 @@ import {
   type SessionPersistenceStatOptions,
 } from '@deepseek-ai/dsh-session-persistence'
 import { openDatabase } from './database.js'
+import { isProcessAlive } from './utils.js'
 
 export const name = 'session-persistence-sqlite'
 
@@ -72,13 +73,7 @@ function validate(header: SessionHeader, events: SessionEvent[]): void {
 /** Only a definitely dead process forfeits its claim. A stalled writer never times out. */
 function assertAvailable(id: SessionId, row: Row): void {
   if (row.owner_pid === null) return
-  try {
-    process.kill(row.owner_pid as number, 0)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ESRCH') return
-    if ((error as NodeJS.ErrnoException).code !== 'EPERM') throw error
-  }
-  throw new SessionAlreadyOwnedError(id)
+  if (isProcessAlive(row.owner_pid as number)) throw new SessionAlreadyOwnedError(id)
 }
 
 class Store {

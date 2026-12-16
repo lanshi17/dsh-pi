@@ -15,7 +15,6 @@
  */
 
 import { spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
@@ -25,9 +24,9 @@ import type {} from '@deepseek-ai/dsh-tools'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike } from './contracts.js'
-import { writeAtomic } from './data-paths.js'
 import { HOOK_EVENT_NAMES } from './hook-events.js'
 import { expandHome } from './rules.js'
+import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
 
 /** Events a hook file may register. */
 export const HOOK_EVENTS = HOOK_EVENT_NAMES
@@ -112,9 +111,7 @@ export function trustFilePath(home: string = homedir()): string {
 }
 
 /** SHA-256 of one text, used to bind trust to file contents. */
-export function sha256(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex')
-}
+export const sha256 = sha256Text
 
 /**
  * Parse one hooks file.
@@ -208,19 +205,7 @@ export function loadHooksFile(path: string): HooksFileState {
 
 /** Read the trust record. */
 export function readTrust(home: string = homedir()): Record<string, string> {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(readFileSync(trustFilePath(home), 'utf8'))
-  } catch {
-    return {}
-  }
-  const files = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>)['files'] : undefined
-  if (typeof files !== 'object' || files === null) return {}
-  const trust: Record<string, string> = {}
-  for (const [path, hash] of Object.entries(files as Record<string, unknown>)) {
-    if (typeof hash === 'string') trust[path] = hash
-  }
-  return trust
+  return readTrustFile(trustFilePath(home))
 }
 
 /** Whether one loaded file is trusted as-is. */
@@ -242,8 +227,7 @@ export function trustHooks(cwd: string, home: string = homedir()): { readonly tr
     trust[path] = state.sha256
     trusted.push(path)
   }
-  const file = trustFilePath(home)
-  writeAtomic(file, `${JSON.stringify({ version: 1, files: trust }, null, 2)}\n`)
+  writeTrustFile(trustFilePath(home), trust)
   return { trusted, missing }
 }
 
@@ -251,7 +235,7 @@ export function trustHooks(cwd: string, home: string = homedir()): { readonly tr
 export function untrustHooks(home: string = homedir()): void {
   const file = trustFilePath(home)
   if (!existsSync(file)) return
-  writeAtomic(file, `${JSON.stringify({ version: 1, files: {} }, null, 2)}\n`)
+  writeTrustFile(file, {})
 }
 
 /** Readiness facts for `/hooks`. */

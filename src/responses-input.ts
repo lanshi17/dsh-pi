@@ -2,6 +2,7 @@
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import type { FileBlock, GenerateOptions, ImageBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
 import type { ResolvedConfig } from './config.js'
+import { IMMEDIATE_TOOLS } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
 export type Item = Record<string, unknown>
@@ -12,10 +13,6 @@ export interface ResponsesCapabilities {
   webSearch: string
 }
 
-// Keep the common file workflow directly callable. Only definitions already
-// admitted by the current DSH scope are eligible for discovery or replay.
-const immediate = ['read', 'read_image', 'edit', 'write', 'bash', 'run_code', 'apply_patch', 'web_search', 'web_fetch']
-
 export class ResponsesTools {
   readonly declarations: Item[] = []
   readonly deferred = new Map<string, Item>()
@@ -25,7 +22,7 @@ export class ResponsesTools {
   constructor(schemas: readonly ToolSchema[], capabilities: ResponsesCapabilities, config: ResolvedConfig) {
     const web = config.responsesWebSearch
     const extension = capabilities.webSearch === 'deepseek_web_search'
-    const search = capabilities.toolSearch && config.responsesToolSearch && schemas.some(tool => !immediate.includes(tool.name))
+    const search = capabilities.toolSearch && config.responsesToolSearch && schemas.some(tool => !IMMEDIATE_TOOLS.includes(tool.name))
     const patch = config.responsesCustomPatch && schemas.some(tool => tool.name === 'apply_patch')
     this.nativeWeb = schemas.some(tool => tool.name === 'web_search') && (web === 'native' ||
       (web === 'auto' && !process.env.DSH_WEB_SEARCH_PROVIDER && !(extension && (search || patch))))
@@ -43,7 +40,7 @@ export class ResponsesTools {
         this.declarations.push({ type: 'custom', name, description })
       } else {
         const tool = { type: 'function', name, description, parameters }
-        if (search && !exclusive && !immediate.includes(name)) this.deferred.set(name, tool)
+        if (search && !exclusive && !IMMEDIATE_TOOLS.includes(name)) this.deferred.set(name, tool)
         else this.declarations.push(tool)
       }
     }

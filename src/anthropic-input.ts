@@ -5,6 +5,7 @@ import type {
 } from '@deepseek-ai/dsh-llm'
 import type { ResolvedConfig } from './config.js'
 import type { ProtocolModel } from './provider-catalog.js'
+import { IMMEDIATE_TOOLS } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
 export type WireBlock = Record<string, unknown>
@@ -12,8 +13,6 @@ export type WireMessage = { role: 'user' | 'assistant' | 'system', content: Wire
 export type AnthropicWebMode = 'deepseek' | 'standard' | 'none'
 
 type MediaPart = (block: ImageBlock | FileBlock, role: string) => Promise<WireBlock>
-
-const IMMEDIATE_TOOLS = ['read', 'read_image', 'edit', 'write', 'bash', 'run_code', 'apply_patch', 'web_search', 'web_fetch']
 
 /** Required beta header for Messages requests that reference uploaded files. */
 export const ANTHROPIC_FILES_BETA = 'files-api-2025-04-14'
