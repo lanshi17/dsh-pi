@@ -44,10 +44,14 @@ function canBoot(): boolean {
 
 type ModelScript = (body: string) => Promise<string | { id: string, name: string, args: unknown }[]>
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly script?: ModelScript, readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] } } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly script?: ModelScript, readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] }, readonly expectedKey?: string, readonly reject?: boolean } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
+    if (options.expectedKey !== undefined && request.headers.authorization !== `Bearer ${options.expectedKey}`) {
+      response.writeHead(401).end()
+      return
+    }
     if (options.listModels === true && request.method === 'GET' && request.url === '/v1/models') {
       if (!['Bearer test-key', 'Bearer rotated-key'].includes(String(request.headers.authorization))) {
         response.writeHead(401).end()
@@ -72,6 +76,12 @@ async function startFakeProvider(options: { readonly script?: ModelScript, reado
     request.on('end', async () => {
       if (options.listModels === true && JSON.parse(body).model !== 'fixture-new-model') {
         response.writeHead(400).end()
+        return
+      }
+      if (options.reject === true) {
+        options.capture?.bodies.push(body)
+        response.writeHead(400, { 'content-type': 'application/json' })
+        response.end(JSON.stringify({ error: { message: 'DSH route rejected the prompt', type: 'invalid_request_error' } }))
         return
       }
       if (options.failFirst && calls++ === 0) {
@@ -250,18 +260,38 @@ interface AppRun {
   waitExit(timeoutMs?: number): Promise<number | null>
 }
 
+function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    DSH_HOME: home,
+    DSH_PI_AUTO_UPDATE: '0',
+    HOME: home,
+    TMPDIR: join(home, 'tmp'),
+    TERM: 'xterm-256color',
+    LANG: 'en_US.UTF-8',
+    LC_ALL: 'en_US.UTF-8',
+    FAKE_KEY: 'test-key',
+    ...isolatedDshEnv(home),
+    ...extraEnv,
+  }
+}
+
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
 function createProfile(home: string, port: number, name = 'dsh-pi-test', contextWindow = 8192): void {
-  const profile = join(name === 'dsh-pi' ? installedHome(home) : home, 'profiles', name)
+  const headless = name === 'headless'
+  const profile = join(name === 'dsh-pi' || headless ? installedHome(home) : home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
-  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
-  symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  mkdirSync(profile, { recursive: true })
+  if (!headless) {
+    mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+    symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  }
   writeFileSync(join(profile, 'package.json'), JSON.stringify({
     name: 'dsh-profile-dsh-pi-test',
     private: true,
-    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+    dependencies: headless ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : '@deepseek-harness-pi/dsh-pi'] } },
   }, null, 2))
   writeFileSync(join(profile, 'cordis.patch.yml'), [
     '- id: llm-pi-ai',
@@ -279,12 +309,7 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test', context
     '          - id: fake-model-2',
     `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
-    '- id: dsh-pi',
-    '  config:',
-    '    collab: true',
-    '- id: tui',
-    '  config:',
-    '    background: true',
+    ...(headless ? [] : ['- id: dsh-pi', '  config:', '    collab: true', '- id: tui', '  config:', '    background: true']),
     '- id: agent-default-model',
     '  config:',
     '    provider: fake',
@@ -299,19 +324,7 @@ function startApp(home: string, command = 'dsh --profile dsh-pi-test', extraEnv:
     : ['-q', '-e', '-c', command, '/dev/null']
   const child = spawn('script', args, {
     cwd: join(home, 'ws'),
-    env: {
-      ...process.env,
-      DSH_HOME: home,
-      DSH_PI_AUTO_UPDATE: '0',
-      HOME: home,
-      TMPDIR: join(home, 'tmp'),
-      TERM: 'xterm-256color',
-      LANG: 'en_US.UTF-8',
-      LC_ALL: 'en_US.UTF-8',
-      FAKE_KEY: 'test-key',
-      ...isolatedDshEnv(home),
-      ...extraEnv,
-    },
+    env: testEnv(home, extraEnv),
     stdio: ['pipe', 'pipe', 'pipe'],
   })
   let buffer = ''
@@ -337,6 +350,28 @@ function startApp(home: string, command = 'dsh --profile dsh-pi-test', extraEnv:
       })
     },
   }
+}
+
+async function headlessCli(home: string, args: readonly string[], stdin?: string): Promise<{
+  code: number | null
+  stdout: string
+  stderr: string
+}> {
+  const child = spawn(process.execPath, [installedLauncher(home), ...args], {
+    cwd: join(home, 'ws'),
+    env: testEnv(home),
+    stdio: ['pipe', 'pipe', 'pipe'],
+    signal: AbortSignal.timeout(30_000),
+  })
+  let stdout = ''
+  let stderr = ''
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => { stdout += chunk })
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk })
+  child.stdin.end(stdin ?? '')
+  return await new Promise((resolve, reject) => {
+    child.once('error', error => reject(new Error(`DSH headless could not run: ${error.message}\n${stderr}\n${stdout}`, { cause: error })))
+    child.once('close', code => resolve({ code, stdout, stderr }))
+  })
 }
 
 /** Type a command, dismiss the slash menu, then submit it. */
@@ -640,7 +675,7 @@ test('the default launcher submits a literal prompt and resumes directly in its 
   try {
     createProfile(home, provider.port, 'dsh-pi')
     const launcher = `node ${JSON.stringify(installedLauncher(home))}`
-    const env = { DSH_PI_OMP: join(home, 'missing-omp'), DSH_PI_AUTO_UPDATE: '0' }
+    const env = { DSH_PI_AUTO_UPDATE: '0' }
     const app = startApp(home, `${launcher} -- --literal prompt`, env)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -1389,7 +1424,7 @@ test('the launcher reopens the session in a new workspace after /move', { skip: 
     createProfile(home, provider.port, 'dsh-pi')
     const moved = join(home, 'moved')
     mkdirSync(moved, { recursive: true })
-    const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))}`, { DSH_PI_OMP: join(home, 'missing-omp') })
+    const app = startApp(home, `node ${JSON.stringify(installedLauncher(home))}`)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 60_000)
       await new Promise(resolve => setTimeout(resolve, 1_000))
@@ -2905,4 +2940,69 @@ test('the real app only exits on a repeated Ctrl+C from an empty prompt and neve
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('native DSH headless restores the saved interactive route and uses the encrypted credential over an environment fallback', { skip: !canBoot() }, async t => {
+  const marker = 'fixture-credential-in-database'
+  const provider = await startFakeProvider({ expectedKey: marker })
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-shared-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(dir, { recursive: true, force: true }) })
+  createProfile(dir, provider.port, 'dsh-pi')
+  const source = join(dir, 'old')
+  mkdirSync(source)
+  writeFileSync(join(source, '.credentials.yaml'), `version: 1\nrefs:\n  FAKE_KEY: ${marker}\n`, { mode: 0o600 })
+  const migrated = spawnSync(process.execPath, [installedLauncher(dir), 'import-data', source], { env: testEnv(dir), encoding: 'utf8' })
+  assert.equal(migrated.status, 0, migrated.stderr)
+  rmSync(join(installedHome(dir), 'profiles', 'dsh-pi', 'cordis.patch.yml'))
+  const answer = await headlessCli(dir, ['-p', 'verify stored credentials'])
+  assert.equal(answer.code, 0, answer.stderr)
+  assert.equal(answer.stdout.trim(), 'FAKE REPLY 42')
+  assert.ok(![answer.stderr, answer.stdout, migrated.stderr, migrated.stdout].join('').includes(marker))
+  assert.equal(existsSync(join(installedHome(dir), '.credentials.yaml')), false)
+})
+
+test('native DSH headless handles stdin, literal arguments and JSON events', { skip: !canBoot() }, async t => {
+  const seen: { messages?: { role?: string, content?: unknown }[] }[] = []
+  const provider = await startFakeProvider({ capture: { bodies: [] }, script: async body => {
+    seen.push(JSON.parse(body) as { messages?: { role?: string, content?: unknown }[] })
+    return 'FAKE REPLY 42'
+  } })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'headless')
+  const synthetic = `sk-proj-${'pipe'.repeat(8)}`
+  const printed = await headlessCli(home, [], `prompt from a pipe ${synthetic}\n`)
+  assert.equal(printed.code, 0, printed.stderr)
+  assert.equal(printed.stdout.trim(), 'FAKE REPLY 42')
+  assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
+    && JSON.stringify(message.content)?.includes('prompt from a pipe'))))
+
+  assert.ok(!JSON.stringify(seen).includes(synthetic))
+  assert.match(JSON.stringify(seen), /\[secret DSH_CHAT_[A-F0-9]{16}\]/u)
+  const json = await headlessCli(home, ['--mode=json', '--', '--model literal'])
+  assert.equal(json.code, 0, json.stderr)
+  const events = json.stdout.trim().split('\n').map(line => JSON.parse(line) as { type: string, sessionId?: string, text?: string })
+  assert.equal(events.find(event => event.type === 'final')?.text, 'FAKE REPLY 42')
+  assert.ok(seen.some(body => body.messages?.some(message => message.role === 'user'
+    && JSON.stringify(message.content)?.includes('--model literal'))))
+  const sessionId = events.find(event => event.type === 'session')?.sessionId
+  assert.ok(sessionId)
+  const resumed = await headlessCli(home, ['-p', '--resume', sessionId, 'Continue headlessly'])
+  assert.equal(resumed.code, 0, resumed.stderr)
+  assert.equal(resumed.stdout.trim(), 'FAKE REPLY 42')
+  assert.match(JSON.stringify(seen.at(-1)), /--model literal/u)
+  const latest = await headlessCli(home, ['-c', '-p', 'One more turn'])
+  assert.equal(latest.code, 0, latest.stderr)
+  assert.match(JSON.stringify(seen.at(-1)), /Continue headlessly/u)
+})
+
+test('native DSH headless reports a failed provider with nonzero exit', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider({ reject: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-native-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port, 'headless')
+  const result = await headlessCli(home, ['-p', 'test provider failure'])
+  assert.notEqual(result.code, 0)
+  assert.equal(result.stdout, '\n')
+  assert.match(result.stderr, /DSH route rejected the prompt/u)
 })

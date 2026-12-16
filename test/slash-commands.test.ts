@@ -328,7 +328,7 @@ test('concrete skill rows replace the generic /skill:<name> placeholder', () => 
 
 test('searchHelpCommands matches names, descriptions and hints', () => {
   const commands = [
-    command('theme', "Show or switch this session's palette flavor", '[omp|ansi]'),
+    command('theme', "Show or switch this session's palette flavor", '[violet|ansi]'),
     command('find', 'Search this session transcript for text', '<text>'),
     command('pi', 'dsh-pi controls', PI_HINT),
     command('compact', 'Compact older conversation history'),
@@ -401,8 +401,8 @@ test('CommandHelpComponent aligns short commands and stacks long hints', () => {
 test('argumentCompletions drops a terminal suggestion the user already typed', () => {
   // `/theme ansi` + Enter must run the command, not accept an identical
   // completion; mid-argument matches still lead to the next token.
-  assert.deepEqual(argumentCompletions('[omp|ansi]', 'ansi'), [])
-  assert.deepEqual(argumentCompletions('[omp|ansi]', 'an').map(item => item.value), ['ansi'])
+  assert.deepEqual(argumentCompletions('[violet|ansi]', 'ansi'), [])
+  assert.deepEqual(argumentCompletions('[violet|ansi]', 'vi').map(item => item.value), ['violet'])
   assert.deepEqual(argumentCompletions(PI_HINT, 'rule').map(item => item.label), ['rules', 'rule'])
 })
 

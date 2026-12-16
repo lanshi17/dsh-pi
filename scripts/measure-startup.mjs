@@ -4,11 +4,8 @@
  * measure the time from process spawn to a readiness signal.
  *
  * The app is a TTY frontend, so every launch runs under `script(1)` with a
- * pseudo-terminal (the same technique as test/omp-integration.test.ts). The
- * default readiness signal is the OMP status row the extension writes once the
- * DSH bridge reports a ready route (`DSH: <provider>/<model>`); `--ready-preset
- * frontend` stops when OMP has mounted and the bridge is starting, and
- * `--ready-port` probes a TCP endpoint for deployments that expose one.
+ * pseudo-terminal. The readiness signal defaults to the in-tree terminal's
+ * `dsh >` prompt; `--ready` and `--ready-port` support custom probes.
  *
  * The first launch of an invocation is reported separately as "cold"; the
  * measured `--runs` launches follow it and are reported as "warm". Page cache
@@ -31,22 +28,12 @@ const LAUNCHER = join(ROOT, 'bin', 'dsh-pi')
 
 /** Readiness patterns that already exist in the app; no source change needed. */
 const READY_PRESETS = {
-  /** The OMP frontend mounted and the extension has spawned the DSH bridge. */
-  frontend: String.raw`DSH: connecting\b`,
-  /** The DSH bridge answered `ready` and the UI shows the selected route. */
-  bridge: String.raw`DSH: (?!connecting\b|unavailable\b)\S`,
-  /** The in-tree terminal's prompt is up: the app is interactive. */
+  /** The terminal's prompt is up: the app is interactive. */
   terminal: String.raw`dsh\s+>`,
 }
 
-/**
- * Which frontend the measured launch boots. `terminal` is the default `dsh-pi`
- * dispatch; `omp` prepends the deprecated subcommand so both paths stay
- * measurable side by side while the bridge exists.
- */
 const TARGETS = {
   terminal: { args: [], presets: ['terminal'] },
-  omp: { args: ['omp'], presets: ['frontend', 'bridge'] },
 }
 
 const USAGE = `dsh-pi startup benchmark
@@ -59,9 +46,8 @@ Options:
   --timeout <ms>          Readiness timeout per launch (default: 120000)
   --launcher <path>       App entry to spawn (default: bin/dsh-pi)
   --ready <regex>         Custom readiness pattern matched against app output
-  --ready-preset <name>   terminal (default), bridge or frontend; see below
-  --target <name>         terminal (default) or omp; omp prepends the deprecated
-                        subcommand so the bridge path stays measurable
+  --ready-preset <name>   terminal (default); see below
+  --target <name>         terminal (the only supported target)
   --ready-port <addr>     Wait for a TCP endpoint instead, e.g. 127.0.0.1:7331
   --env <KEY=VALUE>       Set an env var for the app; --env KEY unsets it
   --cwd <dir>             App working directory (default: this checkout)
@@ -75,11 +61,7 @@ Options:
   -h, --help              This text
 
 Readiness presets:
-  terminal  "dsh >" — the in-tree terminal's prompt; the default target's signal.
-  bridge    "DSH: <provider>/<model>" — the OMP extension has a live DSH session.
-            Requires a configured default model route. Only valid with --target omp.
-  frontend  "DSH: connecting" — OMP mounted and the DSH bridge was spawned,
-            before the bridge answers. Only valid with --target omp.
+  terminal  "dsh >" — the terminal's prompt; the default and only target signal.
 
 Every invocation first runs one cold launch, then --runs warm launches.
 The process exits non-zero on a timeout, an early exit, a spawn failure,
@@ -225,11 +207,11 @@ function parseArgs(argv) {
   const target = TARGETS[options.target]
   options.appArgs = [...target.args, ...options.appArgs]
   if (options.readyMode === 'log' && options.readyPreset === undefined) {
-    options.readyPreset = options.target === 'omp' ? 'bridge' : 'terminal'
-    options.readyPattern = READY_PRESETS[options.readyPreset]
+    options.readyPreset = 'terminal'
+    options.readyPattern = READY_PRESETS.terminal
   }
   if (options.readyMode === 'log' && options.readyPreset !== 'custom' && !target.presets.includes(options.readyPreset)) {
-    throw new UsageError(`--ready-preset ${options.readyPreset} measures the ${options.readyPreset === 'terminal' ? 'in-tree terminal' : 'OMP bridge'} path; use --target ${options.readyPreset === 'terminal' ? 'terminal' : 'omp'} or a custom --ready pattern`)
+    throw new UsageError(`--ready-preset ${options.readyPreset} measures the terminal path; use --target terminal or a custom --ready pattern`)
   }
   if (options.readyMode === 'log') {
     try {
@@ -278,7 +260,7 @@ function scriptInvocation(command) {
 
 function killTree(child, appPid) {
   if (Number.isInteger(appPid) && appPid > 0) {
-    // The app group holds the launcher, OMP and the DSH bridge child.
+    // The app group holds the launcher and the DSH child.
     try { process.kill(-appPid, 'SIGKILL') } catch { /* already gone */ }
   }
   if (child.exitCode === null && child.signalCode === null) {
@@ -477,13 +459,12 @@ function captureEnvironment(options) {
 }
 
 /**
- * Fill in tool versions after the launches: spawning `dsh --version` or
- * `omp --version` would warm the files the cold launch is about to read.
+ * Fill in tool versions after the launches: spawning `dsh --version` would
+ * warm the files the cold launch is about to read.
  */
 function probeEnvironment(options, environment) {
   const env = appEnv(options)
   environment.dsh = versionOf(env.DSH_PI_DSH || 'dsh', env)
-  if (options.target === 'omp') environment.omp = versionOf(env.DSH_PI_OMP || 'omp', env)
   const git = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8', timeout: 5_000 })
   environment.gitCommit = git.status === 0 ? git.stdout.trim() : undefined
 }
@@ -589,7 +570,7 @@ function printReport(result, options) {
   lines.push(`command:   node ${result.command.launcher}${result.command.args.length > 0 ? ` ${result.command.args.join(' ')}` : ''}`)
   lines.push(`readiness: ${readinessLabel(options)} · timeout ${String(options.timeoutMs)} ms`)
   lines.push(`env:       node ${result.environment.node} · ${result.environment.platform}/${result.environment.arch} · ${String(result.environment.cpuCount)} cores · DSH_HOME ${result.environment.dshHome}`)
-  lines.push(`versions:  dsh ${result.environment.dsh ?? 'missing'} · omp ${result.environment.omp ?? 'missing'} · git ${result.environment.gitCommit ?? 'unknown'}`)
+  lines.push(`versions:  dsh ${result.environment.dsh ?? 'missing'} · git ${result.environment.gitCommit ?? 'unknown'}`)
   lines.push('')
   lines.push('run   kind   elapsed')
   for (const run of result.runs) {
@@ -631,11 +612,8 @@ function failureReport(error) {
     if (/EROFS|EACCES|EPERM|read-only/iu.test(details.output)) {
       lines.push('  hint:      DSH_HOME is not writable; point it at a writable directory with a seeded profile (see docs/perf/startup-baseline.md)')
     }
-    if (/DSH bridge exited/iu.test(details.output)) {
-      lines.push('  hint:      the DSH child died; run `dsh --profile dsh-pi` directly to see its stderr')
-    }
     if (/command not found|ENOENT/iu.test(details.output)) {
-      lines.push('  hint:      `script`, `dsh` or `omp` is missing from PATH')
+      lines.push('  hint:      `script` or `dsh` is missing from PATH')
     }
     const tail = details.output.trimEnd().split('\n').slice(-40)
     if (tail.length > 0 && tail.some(line => line.trim() !== '')) {
@@ -659,7 +637,7 @@ async function main() {
   preflight(options)
   // Resolve a bad baseline path before spending launches on the measurement.
   const baseline = options.baseline === undefined ? undefined : readBaseline(options.baseline)
-  // Version probes spawn dsh/omp and would warm the very files the cold launch
+  // Version probes spawn dsh and would warm the very files the cold launch
   // reads, so capture machine facts now and tool versions after the launches.
   const environment = captureEnvironment(options)
   const startedAt = new Date().toISOString()

@@ -2,7 +2,7 @@
 
 [English](../README.md) · 中文
 
-`dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/pi` 控制面。原版 OMP 前端保留为已弃用的 `dsh-pi omp`。
+`dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/pi` 控制面。
 
 ## 数据中心
 
@@ -50,7 +50,7 @@ dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
 
 ## 安装
 
-要求：dsh-pi 需要 Node `^22.19 || >=24`（DSH 可能需要更新的 Node），以及 `0.3.x` 系列、从 `0.3.0-rc.2` 起的 DSH stable 或 RC 版本。交互 profile 安装需要 `pnpm`。只有已弃用的 `dsh-pi omp` 需要 [OMP](https://omp.sh) 位于 `PATH`（或通过 `DSH_PI_OMP` 指定）。
+要求：dsh-pi 需要 Node `^22.19 || >=24`（DSH 可能需要更新的 Node），以及 `0.3.x` 系列、从 `0.3.0-rc.2` 起的 DSH stable 或 RC 版本。交互 profile 安装需要 `pnpm`。
 
 ```sh
 npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
@@ -86,7 +86,6 @@ dsh-pi headless --help                   # 原生 DSH headless 选项
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
-dsh-pi omp                               # 已弃用的原版 OMP 前端
 ```
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
@@ -120,7 +119,7 @@ dsh-pi omp                               # 已弃用的原版 OMP 前端
 - `/shake` 精简旧工具输出和粘贴上下文，保留最近一轮和原始会话日志。`/export` 导出离线 HTML，`/save` 导出 Markdown。
 - `/commit` 只提交当前打开的聊天及子智能体通过编辑、写入或补丁工具完成且能确认归属的改动。终端脚本修改、恢复会话前的修改需要手动处理。
 
-SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、Prompt 命令、TypeSafe judge 以及已弃用的 OMP 前端见 [功能文档](FEATURES.md)。
+SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、Prompt 命令与 TypeSafe judge 见 [功能文档](FEATURES.md)。
 
 ## 常用命令
 
@@ -153,7 +152,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 
 | 文档 | 内容 |
 | --- | --- |
-| [FEATURES.md](FEATURES.md) | 交互终端界面、SSH 粘贴附件、OMP 前端、规则/记忆/技能、Prompt 命令、TypeSafe judge。 |
+| [FEATURES.md](FEATURES.md) | 交互终端界面、SSH 粘贴附件、规则/记忆/技能、Prompt 命令、TypeSafe judge。 |
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/pi` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |

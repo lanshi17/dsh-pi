@@ -14,7 +14,6 @@ import type { LoggerLike, ToolDefinitionLike } from '../src/contracts.ts'
 import {
   MAX_TOOL_FILE_BYTES,
   customToolsStatus,
-  listLegacyPiExtensionFiles,
   customToolsStatusText,
   listToolFiles,
   parseToolModule,
@@ -124,40 +123,6 @@ test('customToolsStatusText names the gate, files and registrations', t => {
   trustCustomTools(cwd, home)
   assert.match(customToolsStatusText(customToolsStatus(cwd, home, true)), /trusted {2}.*hello\.mjs/u)
   assert.equal(userToolsDir(home), join(home, '.dsh-pi', 'tools'))
-})
-
-test('legacy .omp/extensions packages load tools through the pi manifest', async t => {
-  const { cwd, home } = tempRoot(t)
-  const pkg = join(cwd, '.omp', 'extensions', 'legacy-pack')
-  mkdirSync(pkg, { recursive: true })
-  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'legacy-pack', pi: { extensions: ['index.mjs'] } }))
-  const entry = join(pkg, 'index.mjs')
-  writeFileSync(entry, [
-    'export default function (pi) {',
-    '  pi.registerTool({',
-    '    name: "legacy_tool",',
-    '    description: "legacy tool",',
-    '    parameters: { type: "object", properties: { x: { type: "number" } } },',
-    '    async execute(_id, params, _signal, _onUpdate, _ctx) { return { value: params.x + 1 } },',
-    '  })',
-    '}',
-    '',
-  ].join('\n'))
-  assert.deepEqual(listLegacyPiExtensionFiles(cwd, home).map(file => file.path), [entry])
-  trustCustomTools(cwd, home)
-  assert.equal(customToolsStatus(cwd, home, true).files.some(file => file.path === entry && file.trusted), true)
-  const registered: ToolDefinitionLike[] = []
-  const fake = createFakeContext({
-    tools: { register(definition: ToolDefinitionLike) { registered.push(definition); return () => {} } },
-  })
-  const dispose = registerCustomTools(fake.ctx, resolveConfig({ customTools: true }), fake.ctx.logger as unknown as LoggerLike, { home })
-  try {
-    const status = await reloadCustomTools(cwd)
-    assert.deepEqual(status.registered, ['legacy_tool'])
-    assert.deepEqual(await registered[0]?.execute({ x: 1 }, {}), { value: 2 })
-  } finally {
-    dispose()
-  }
 })
 
 test('an untrusted module never loads and reports why', async t => {

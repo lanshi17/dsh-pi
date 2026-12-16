@@ -46,7 +46,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/tool [all\|running\|ok\|failed\|hidden] [query]` | Filter/query tool cards (`name:`, `title:`, `error:`, `turn:` prefixes) and pick one to expand/collapse (`Ctrl+T` opens all). |
 | `/history [--clear\|--delete <n>\|<query>]` | Search/insert a previous prompt (`Ctrl+P`); `--delete <n>` removes one record, `--clear` removes this workspace’s prompt history from SQLite after confirmation. |
 | `/find [--role <role>] [text]` | Search this session's transcript, optionally only one speaker bucket; no argument opens a search box prefilled with the last query. `Ctrl+F` does the same, and `Enter` on a match opens its turn. |
-| `/theme [omp\|ansi\|nord\|solarized\|gruvbox]` | Open a palette picker, or switch directly for this session. |
+| `/theme [violet\|ansi\|nord\|solarized\|gruvbox]` | Open a palette picker, or switch directly for this session. |
 | `/color [#rrggbb\|reset]` | Override the accent color for this session (read at paint time, so the repaint is instant), or reset it to the active flavor. |
 | `/tokens` | Show this session's token usage (input/output, cache read/write and hit rate) and context occupancy. |
 | `/context` | Open the context panel: window occupancy, the provider/estimate anchor, system-vs-conversation composition, cache and session totals, and the six heaviest surface messages with a one-line preview. |
@@ -128,7 +128,7 @@ Schedules and loops wait for an idle chat and an empty editor. They run only whi
 
 `/commit` records successful `edit`, `write` and `apply_patch` operations during this chat mount. It excludes shell modifications, restored history and unrelated sessions. Review overlapping edits manually. If the branch, index or selected files change during confirmation, run `/commit` again.
 
-### OMP shortcuts
+### Shortcuts
 
 The slash menu shows the current model, context use, jobs, tools, follow-up queue and todo progress. After a failed turn, `/retry` moves to the top. Type `/help <command>` for the command's argument syntax.
 

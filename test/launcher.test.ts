@@ -16,11 +16,11 @@ function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: nu
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-function runTerminal(env: NodeJS.ProcessEnv, mode = '') {
+function runTerminal(env: NodeJS.ProcessEnv) {
   const launcher = installedLauncher(env.TEST_INSTALL!)
   return spawnSync('script', process.platform === 'darwin'
-    ? ['-q', '/dev/null', process.execPath, launcher, ...(mode ? [mode] : [])]
-    : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}" ${mode}`, '/dev/null'], {
+    ? ['-q', '/dev/null', process.execPath, launcher]
+    : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}"`, '/dev/null'], {
     encoding: 'utf8', input: '', timeout: 5000, env,
   })
 }
@@ -36,7 +36,7 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.match(help.stdout, /dsh-pi doctor/u)
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
-  assert.match(help.stdout, /dsh-pi legacy/u)
+  assert.doesNotMatch(help.stdout, /dsh-pi (?:omp|legacy)/u)
 })
 
 function updateFixture(t: TestContext) {
@@ -118,7 +118,7 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
     dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
   }))
   const start = (expected: string, overrides: NodeJS.ProcessEnv = {}) => {
-    const result = runTerminal({ ...env, DSH_PI_OMP: join(dir, 'missing-omp'), ...overrides })
+    const result = runTerminal({ ...env, ...overrides })
     assert.equal(result.status, 0, result.error?.message ?? result.stdout)
     assert.ok(result.stdout.replaceAll('\r', '').split('\n').includes(expected), result.stdout)
     return result.stdout
@@ -198,9 +198,9 @@ exit 0
       FAKE_DONE: done,
       FAKE_REQUEST: JSON.stringify({ ...request, cwd: workspace }),
     }
-    const result = run(['legacy'], env)
+    const result = runTerminal(env)
     const launches = readFileSync(log, 'utf8').trim().split('\n').filter(line => line !== '')
-    return { status: result.status, launches, stderr: result.stderr }
+    return { status: result.status, launches, stderr: result.stderr ?? '' }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -229,7 +229,6 @@ test('a stale checkout builds with the local compiler, never pnpm', { skip: proc
     const checkout = join(dir, 'checkout')
     cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
     cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
-    cpSync(join(ROOT, 'omp'), join(checkout, 'omp'), { recursive: true })
     for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
     mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
     const staleEntry = join(checkout, 'lib', 'types', 'index.js')
@@ -270,7 +269,7 @@ exit 0
       DSH_HOME: home, DSH_PI_AUTO_UPDATE: '0',
       FAKE_LOG: log,
     }
-    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'legacy'], { encoding: 'utf8', timeout: 120_000, env })
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi')], { encoding: 'utf8', timeout: 120_000, env })
     assert.equal(result.status, 0, result.stderr)
     assert.match(readFileSync(log, 'utf8'), /^boot$/mu)
     assert.notEqual(readFileSync(staleEntry, 'utf8'), 'stale build', 'the launcher rebuilds a stale checkout')
@@ -296,7 +295,7 @@ test('the launcher rejects malformed compatibility options', () => {
   }
 })
 
-test('non-interactive runs inherit native argv, streams and exit status without OMP', { skip: process.platform === 'win32' }, () => {
+test('non-interactive runs inherit native argv, streams and exit status', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-headless-'))
   try {
     const dsh = join(dir, 'dsh.cjs')
@@ -312,7 +311,7 @@ test('non-interactive runs inherit native argv, streams and exit status without 
     for (const [args, expected, cwd = process.cwd()] of cases) {
       const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
         encoding: 'utf8', input: 'piped task\n', timeout: 5000,
-        env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh, DSH_PI_OMP: join(dir, 'not-installed') },
+        env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh },
       })
       assert.equal(result.status, 7, result.stderr)
       assert.equal(result.stderr, 'native diagnostic\n')
@@ -368,13 +367,10 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     for (const path of [
       join(profile, 'node_modules', '@deepseek-harness-pi'),
       join(linked, 'lib', 'types'),
-      join(linked, 'omp'),
       bin,
     ]) mkdirSync(path, { recursive: true })
     writeFileSync(join(linked, 'package.json'), JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '9.9.9' }))
-    for (const file of ['omp/dsh-extension.mjs', 'omp/host.patch.yml', 'omp/frontend.yml', 'lib/types/index.js']) {
-      writeFileSync(join(linked, file), '')
-    }
+    writeFileSync(join(linked, 'lib', 'types', 'index.js'), '')
     writeFileSync(join(profile, 'package.json'), JSON.stringify({
       dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${linked}` },
       dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
@@ -385,22 +381,18 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
 if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then echo plugin >> "$FAKE_LOG"; exit 1; fi
-exit 0
-`)
-    writeFileSync(join(bin, 'omp'), `#!/bin/sh
 printf '%s\\n' "$*" >> "$FAKE_LOG"
 exit 0
 `)
     chmodSync(join(bin, 'dsh'), 0o755)
-    chmodSync(join(bin, 'omp'), 0o755)
     const result = runTerminal({
       ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, DSH_HOME: home,
       TEST_INSTALL: dir, DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
-    }, 'omp')
+    })
     assert.equal(result.status, 0, result.stderr)
     const lines = readFileSync(log, 'utf8').trim().split('\n')
     assert.equal(lines.some(line => line === 'plugin'), false, 'the linked checkout is not replaced')
-    assert.match(lines.join('\n'), new RegExp(`--trusted-extension ${linked.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}/omp/dsh-extension\\.mjs`, 'u'))
+    assert.match(lines.join('\n'), /--profile dsh-pi/u, 'the in-tree terminal drives the linked checkout')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

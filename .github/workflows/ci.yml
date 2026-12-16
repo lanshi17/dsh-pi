@@ -51,12 +51,7 @@ jobs:
       - run: npm install -g --engine-strict --no-audit --no-fund @deepseek-ai/dsh@latest
       - run: |
           set -euo pipefail
-          curl -fsSL https://omp.sh/install | sh -s -- --binary --ref v19.4.0
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: |
-          set -euo pipefail
           dsh --version
-          omp --version
           DSH_HOME="$RUNNER_TEMP/dsh-pi-upstream" node bin/dsh-pi setup
-          node --import tsx --test --test-reporter=tap --test-name-pattern='first launch explains DSH login' test/omp-integration.test.ts | tee "$RUNNER_TEMP/dsh-pi-tap"
+          node --import tsx --test --test-reporter=tap --test-name-pattern='the real app runs a shell line without starting a model turn' test/app-boot.test.ts | tee "$RUNNER_TEMP/dsh-pi-tap"
           grep -Fx '# pass 1' "$RUNNER_TEMP/dsh-pi-tap"

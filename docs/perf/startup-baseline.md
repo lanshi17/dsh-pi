@@ -95,7 +95,7 @@ launch also pays for that one-time work.
 - Linux or macOS with `script(1)` (util-linux or BSD). Windows is rejected with
   exit code 2 because the TUI needs a POSIX pseudo-terminal.
 - Node `^22.19` or `>=24` and `dsh` (0.2.2-rc.5 or newer on the 0.2 line), or
-  `DSH_PI_DSH`. Only `--target omp` needs `omp` on `PATH` or `DSH_PI_OMP`.
+  `DSH_PI_DSH`.
 - A built checkout: `lib/` must be at least as new as `src/`. The harness
   preflight refuses to measure a stale build because `bin/dsh-pi` would run an
   inline `tsc` on the first launch and the number would be a build time. Run
@@ -264,7 +264,10 @@ both stop when the user can type and the session is live.
 | path | readiness signal | warm median | cold |
 | --- | --- | --- | --- |
 | `dsh-pi` (default terminal) | `dsh >` prompt | **1448 ms** | 1438 ms |
-| `dsh-pi omp` (deprecated bridge) | `DSH: <provider>/<model>` | 2533 ms | 2489 ms |
+| `dsh-pi omp` (deprecated bridge, removed) | `DSH: <provider>/<model>` | 2533 ms | 2489 ms |
+
+The OMP bridge path was removed in the DSH-only cutover; the OMP rows are
+historical measurements from 0.15.0.
 
 The in-tree terminal reaches a usable prompt in roughly 57% of the time the
 bridge needs — one fewer process layer and no stdio round trip before the
@@ -272,7 +275,7 @@ first paint. This measurement is the quantitative justification for the flip:
 the direct `terminal → DSH` path is not just architecturally cleaner, it is
 measurably faster at the same readiness semantics.
 
-The harness gained `--target terminal|omp` in 0.15.0; `terminal` is the
-default target with the `dsh\s+>` prompt preset, and the omp-only presets
-(`frontend`, `bridge`) refuse to run against it. Raw data for the terminal
+The harness gained `--target terminal|omp` in 0.15.0; the OMP target and its
+`frontend`/`bridge` presets were removed with the bridge, leaving `terminal`
+with the `dsh\s+>` prompt preset as the only target. Raw data for the terminal
 path: `startup-terminal-0.15.json`.

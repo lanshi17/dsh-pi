@@ -8,8 +8,6 @@
     "deepseek",
     "deepseek-harness",
     "tui",
-    "pi",
-    "oh-my-pi",
     "coding-agent"
   ],
   "type": "module",
@@ -20,7 +18,6 @@
     "skills",
     "prompts",
     "bin",
-    "omp",
     "scripts/doctor.mjs",
     "scripts/verify-copy.mjs",
     "cordis.patch.yml",
@@ -32,7 +29,6 @@
     "docs/COMMANDS.md",
     "docs/CONFIGURATION.md",
     "docs/README.zh-CN.md",
-    "docs/PARITY.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -155,10 +151,6 @@
     "./sqlite-sessions": "./lib/types/sqlite-sessions.js",
     "./sqlite-credentials": "./lib/types/sqlite-credentials.js",
     "./sqlite-catalog": "./lib/types/sqlite-catalog.js",
-    "./omp-bridge": {
-      "types": "./lib/types/omp-bridge.d.ts",
-      "import": "./lib/types/omp-bridge.js"
-    },
     "./terminal": {
       "types": "./lib/types/terminal/index.d.ts",
       "import": "./lib/types/terminal/index.js"

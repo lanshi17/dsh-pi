@@ -2,8 +2,8 @@
 
 dsh-pi is a DSH bundle with an in-tree terminal. The host row
 (`lib/types/index.js`) contributes the persona, rules, memory, skills,
-keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The deprecated
-OMP frontend uses the same DSH profile as the default terminal.
+keywords, `/pi` commands and `pi_rule` / `pi_memory` tools. The same profile
+serves the interactive terminal and native headless runs.
 
 ## Profile
 
@@ -32,59 +32,11 @@ a malformed answer never fails a request closed.
 
 The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
-needed. The default TTY launch starts the in-tree terminal directly; `dsh-pi omp`
-is the compatibility frontend.
+needed. The launch starts the in-tree terminal directly.
 
 ## Autonomous delegation
 
 The [capability audit](ORCHESTRATION.md) describes the installed rc.2 profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
-
-## Deprecated OMP interactive terminal (`dsh-pi omp`)
-
-`omp/dsh-extension.mjs` registers the command-backed OMP model
-`dsh-bridge/agent`. It starts `dsh --profile dsh-pi --patch …/host.patch.yml`
-with private stdin/stdout pipes. The patch disables the in-tree terminal and
-mounts `src/omp-bridge.ts`. Prompts, cancellation, commands and dialog replies
-go to DSH; committed model output, tool status and DSH dialogs come back. No
-HTTP service or separate model credentials are needed. The OMP session is
-in-memory and its local tools are not used for DSH turns.
-
-The startup brand (`omp/dsh-welcome.mjs`) draws oh-my-pi's gradient mark
-beside a two-line `DeepSeek Harness` wordmark and the dsh-pi version as an
-extension widget above the editor; the first prompt or a guide command
-replaces it with the hint, and OMP's own `omp` welcome card stays disabled.
-
-OMP owns presentation only. Its route picker is a view over the DSH catalog,
-`/skills` reads the DSH registry, and the footer's window and usage numbers
-come from the `ready`, `model-selected` and `done` packets rather than OMP's
-estimates. The root `/` menu lists terminal commands and `/supervisor`. Other DSH commands complete
-and run as `/dsh /<command>`; they never fall through to an OMP command of the
-same name. Sessions, models, credentials, tools, compaction and memory stay in DSH.
-
-The launcher gives the OMP renderer its own config root (`~/.dsh-pi/omp`) and
-ignores inherited `PI_CONFIG_FILES` unless `DSH_PI_OMP_CONFIG_FILES` is set;
-`DSH_PI_OMP_CONFIG` or `~/.dsh-pi/omp/frontend.yml` overrides the bundled
-overlay. The bundled overlay disables the native
-OMP project settings provider. OMP still opens in the real workspace for file
-completion and attachments: this is configuration isolation, not a filesystem
-sandbox. DSH retains the original `DSH_HOME` and workspace and merges its own
-shared and profile patches.
-
-`/supervisor` fans a task out to local subagents directly. OMP shows planning
-and worker status above the editor; only the final report enters the transcript.
-
-`/resume` is the one session surface the frontend drives: it asks the bridge for
-one bounded listing (`sessions`, answered by `src/omp-bridge/sessions.ts` from
-the profile's session query, projection-cache titles and artifact mtimes),
-shows it in a pi-style picker (`omp/dsh-resume-picker.mjs`: search, scopes,
-pins, and an on-demand `preview` request for the highlighted session), and the
-picked row — or `/resume <id|title>` — writes a resume request to the launcher
-handoff file before exiting. `bin/dsh-pi` re-execs OMP in the session's
-recorded workspace with `DSH_RESUME_SESSION`, so the DSH agent rehydrates the
-log. The bridge then includes the bounded tail as `history` in its `ready`
-packet, and the frontend replays it as one context-excluded custom card, which
-is why a resumed terminal shows the earlier conversation while OMP itself keeps
-no session store.
 
 ## Native DSH headless
 
@@ -94,7 +46,6 @@ permissions, output format and exit status. The launcher mounts the same
 `dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
 skills, prompts, hooks, `pi_rule`/`pi_memory` and the judge) so non-interactive
 surfaces behave like the interactive one; only the terminal rows are absent.
-The launcher does not start OMP or mount the bridge on this path.
 
 ## Default interactive terminal (`dsh-pi`)
 
@@ -127,6 +78,8 @@ always come from the host.
 
 - No `@deepseek-harness-tui/*` dependency, script, environment variable or
   profile probe.
+- No OMP/Pi compatibility frontend, bridge, legacy extension loader or
+  palette alias ships in the package.
 - The bundle must stay importable on a headless profile: the host row loads
   there, and only the terminal row requires a TTY.
 - Host imports are limited to the `@deepseek-ai/dsh-*` packages declared in

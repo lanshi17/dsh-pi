@@ -102,13 +102,10 @@ export const PALETTE_FLAVORS = ['violet', 'ansi', 'nord', 'solarized', 'gruvbox'
 export type PaletteFlavor = (typeof PALETTE_FLAVORS)[number]
 
 /**
- * Normalize a user-typed or settings-persisted flavor. `omp` was the violet
- * flavor's name before the dsh rebrand; it stays accepted silently so older
- * settings files keep working.
+ * Normalize a user-typed or settings-persisted flavor.
  */
 export function normalizePaletteFlavor(value: string): PaletteFlavor | undefined {
-  const flavor = value === 'omp' ? 'violet' : value
-  return (PALETTE_FLAVORS as readonly string[]).includes(flavor) ? flavor as PaletteFlavor : undefined
+  return (PALETTE_FLAVORS as readonly string[]).includes(value) ? value as PaletteFlavor : undefined
 }
 
 /** Named palette roles per scheme (accent, code, success, warning, error). */

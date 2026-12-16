@@ -8,7 +8,6 @@
  *   dsh-pi [prompt]      open the dsh-pi terminal on the DSH profile
  *   dsh-pi -p [prompt]   run DSH's native headless app
  *   dsh-pi headless      pass arguments directly to DSH headless
- *   dsh-pi omp           deprecated: launch the upstream OMP frontend bridge
  *   dsh-pi setup         create or repair the DSH profile
  *   dsh-pi update-dsh    install the latest compatible DSH for this launcher
  *   dsh-pi doctor        diagnose the profile, build and package
@@ -16,15 +15,13 @@
  *   dsh-pi --help        this text
  *
  * DSH owns the conversation in every mode. The terminal talks to the DSH
- * profile directly; the deprecated `omp` subcommand instead bridges the
- * upstream oh-my-pi binary over stdio until the bridge is removed.
+ * profile directly.
  */
 
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { localEnvironment } from './local-data.mjs'
 import { holdInstallation } from './installation-lock.mjs'
-import { homedir } from 'node:os'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -59,8 +56,6 @@ Usage:
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
   dsh-pi --cwd <directory>        start in a different workspace
-  dsh-pi omp [app arguments]      deprecated: use the upstream OMP frontend (removal pending)
-  dsh-pi legacy                   deprecated alias of plain dsh-pi
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
@@ -77,10 +72,6 @@ Usage:
   beginning with a dash. In the terminal, use / to browse and run commands.
   Set DSH_PI_AUTO_UPDATE=0 to skip automatic DSH updates at interactive
   startup.`
-
-/** Printed once when a deprecated entry is used. */
-const OMP_DEPRECATION = 'dsh-pi: the omp bridge is deprecated and will be removed in 0.17.0; the dsh-pi terminal is the default frontend\n'
-const LEGACY_DEPRECATION = 'dsh-pi: `dsh-pi legacy` is deprecated; plain `dsh-pi` now starts the terminal directly\n'
 
 function parseInvocation(argv) {
   const forward = []
@@ -135,7 +126,7 @@ function parseInvocation(argv) {
   }
   if (latest && resume !== undefined) throw new Error('-c/--continue cannot be combined with --resume')
   if (headless) {
-    if (hideThinking) throw new Error('--hide-thinking is only available in the OMP terminal')
+    if (hideThinking) throw new Error('--hide-thinking is only available in the terminal')
     const native = []
     if (json) native.push('--json')
     if (resume !== undefined) native.push('--session-id', resume)
@@ -162,35 +153,6 @@ function sessionWorkspace(id) {
   if (result.error !== undefined) throw result.error
   if (result.status !== 0) throw new Error(`could not load the workspace for DSH session ${JSON.stringify(id)}`)
   return JSON.parse(result.stdout)
-}
-
-/**
- * Launch OMP once, inheriting the terminal. The frontend's `/new` writes a
- * handoff request and shuts the app down; the loop below re-execs a fresh
- * session exactly like a cold start, the same contract `runApp` honours for
- * the in-tree terminal.
- */
-function launchOmp(env, forward) {
-  const executable = env.DSH_PI_OMP || 'omp'
-  const userFrontend = join(env.HOME ?? homedir(), '.dsh-pi', 'omp', 'frontend.yml')
-  const frontendConfig = env.DSH_PI_OMP_CONFIG || (existsSync(userFrontend) ? userFrontend : join(ROOT, 'omp', 'frontend.yml'))
-  return launchChild(executable, [
-    '--profile', 'dsh-pi-frontend', 'launch', '--allow-home',
-    '--trusted-extension', join(ROOT, 'omp', 'dsh-extension.mjs'),
-    '--config', frontendConfig,
-    '--model', 'dsh-bridge/agent', '--models', 'dsh-bridge/agent',
-    ...(env.DSH_PI_OMP_ALLOW_LOCAL === '1' ? [] : ['--tools=']),
-    '--no-session', '--no-title', '--offline', '--no-lsp', '--no-skills', '--no-rules', '--no-context-files',
-    ...forward,
-  ], {
-    // Renderer state is private to dsh-pi unless explicitly overridden; inherited
-    // PI_CONFIG_FILES overlays stay ignored by default.
-    env: {
-      ...env,
-      PI_CONFIG_DIR: join(env.HOME, '.dsh-pi', 'omp'),
-      PI_CONFIG_FILES: env.DSH_PI_OMP_CONFIG_FILES ?? '',
-    },
-  }, `could not start ${executable}; install oh-my-pi or use dsh-pi legacy`)
 }
 
 async function runHeadless(argv, latest = false) {
@@ -238,50 +200,6 @@ function launchChild(executable, argv, options, diagnostic) {
       process.off('SIGTERM', onTerm)
     },
   }
-}
-
-async function runOmp({ forward, resume }) {
-  const handoff = handoffPath()
-  let nextResume = resume
-  for (let attempt = 0; attempt <= HANDOFF_LIMIT; attempt += 1) {
-    rmSync(handoff, { force: true })
-    const env = {
-      ...process.env,
-      DSH_PI_PROFILE: PROFILE,
-      DSH_PI_OMP_PATCH: join(ROOT, 'omp', 'host.patch.yml'),
-      DSH_PI_HANDOFF_FILE: handoff,
-    }
-    delete env.DSH_PI_LAUNCHED
-    if (nextResume === undefined) delete env.DSH_RESUME_SESSION
-    else env.DSH_RESUME_SESSION = nextResume
-    const launch = launchOmp(env, forward)
-    let code
-    try {
-      code = await launch.done
-    } finally {
-      launch.release()
-    }
-    const next = readHandoff(handoff)
-    rmSync(handoff, { force: true })
-    if (next === undefined) return code
-    if (next.backup !== undefined) {
-      if (code !== 0) return code
-      await manageData(['restore', next.backup, '--yes'])
-      return 0
-    }
-    if (next.cwd !== undefined) {
-      try {
-        process.chdir(next.cwd)
-      } catch (error) {
-        process.stderr.write(`dsh-pi: cannot reopen the conversation workspace ${next.cwd}: ${error.message}\n`)
-        return code
-      }
-    }
-    // `fresh` carries no session id: the restarted app creates its own session.
-    nextResume = next.fresh === true ? undefined : next.id
-  }
-  process.stderr.write('dsh-pi: session handoff repeated too many times; stopping\n')
-  return 1
 }
 
 function packageVersion() {
@@ -415,26 +333,6 @@ function profileDir() {
 function handoffPath() {
   // A second terminal must never clear or consume this launcher's request.
   return join(dshHome(), 'state', `dsh-pi-handoff-${process.pid}.json`)
-}
-
-/** Split `--resume <id>` / `--resume=<id>` out of the arguments for the app. */
-function splitResume(argv) {
-  const rest = []
-  let resume
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index]
-    if (arg === '--resume') {
-      resume = argv[index + 1]
-      index += 1
-      continue
-    }
-    if (arg.startsWith('--resume=')) {
-      resume = arg.slice('--resume='.length)
-      continue
-    }
-    rest.push(arg)
-  }
-  return { resume: resume === undefined || resume === '' ? undefined : resume, rest }
 }
 
 /**
@@ -969,34 +867,8 @@ try {
     runSetup()
     process.exit(0)
   }
-  if (command === 'legacy') {
-    process.stderr.write(LEGACY_DEPRECATION)
-    adoptProfilePackage()
-    ensureProfile(process.stderr, autoUpdate)
-    await prepareModels()
-    const { resume, rest } = splitResume(args.slice(1))
-    process.exit(await runApp({ resume, forward: rest }))
-  }
-  if (command === 'omp') {
-    process.stderr.write(OMP_DEPRECATION)
-    const ompArgs = args.slice(1)
-    const invocation = parseInvocation(ompArgs)
-    if (invocation.headless) throw new Error('dsh-pi omp is interactive-only; use dsh-pi -p or dsh-pi headless')
-    adoptProfilePackage()
-    ensureProfile(process.stderr, autoUpdate)
-    await prepareModels()
-    if (invocation.resume !== undefined) {
-      const workspace = sessionWorkspace(invocation.resume)
-      if (invocation.cwd !== undefined && realpathSync(invocation.cwd) !== realpathSync(workspace)) {
-        throw new Error(`--cwd does not match the resumed session workspace: ${workspace}`)
-      }
-      process.chdir(workspace)
-    } else if (invocation.cwd !== undefined) {
-      process.chdir(invocation.cwd)
-    }
-    if (invocation.latest) invocation.resume = await latestSession()
-    if (invocation.hideThinking) invocation.forward.unshift('--hide-thinking')
-    process.exit(await runOmp(invocation))
+  if (command === 'omp' || command === 'legacy') {
+    throw new Error(`\`dsh-pi ${command}\` is not a command; run plain dsh-pi`)
   }
   if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
   const invocation = parseInvocation(args)

@@ -6,7 +6,7 @@ TASK-ORCH · Protocol v2 · feature T3 · Tooling repo-native (omp 19.6.1, 2026-
 
 ```mermaid
 flowchart LR
-  CLI[bin/dsh-pi] --> T[terminal/index.ts or omp-bridge.ts]
+  CLI[bin/dsh-pi] --> T[terminal/index.ts]
   CLI --> H[headless.patch.yml]
   T --> A[DSH agents]
   H --> A

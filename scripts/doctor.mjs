@@ -5,7 +5,7 @@
  *
  * Prints one PASS/WARN/FAIL line per check and exits non-zero when a FAIL
  * makes the default terminal unusable. It never writes; it verifies the
- * profile, shipped files, `dsh --version` and `omp --version`.
+ * profile, shipped files and `dsh --version`.
  *
  * Usage: node scripts/doctor.mjs [--json]
  */
@@ -72,10 +72,6 @@ try {
   record('FAIL', 'dsh', `install DeepSeek Harness or check DSH_PI_DSH: ${error.message}`)
 }
 
-const omp = spawnSync(process.env.DSH_PI_OMP || 'omp', ['--version'], { encoding: 'utf8', timeout: 20_000 })
-if (omp.error !== undefined || omp.status !== 0) record('INFO', 'omp', 'not available; only the deprecated dsh-pi omp command needs it')
-else record('PASS', 'omp', omp.stdout.trim())
-
 if (!existsSync(PROFILE)) {
   record('FAIL', 'profile', `missing at ${PROFILE}`)
   record('INFO', 'setup', 'run: dsh-pi setup')
@@ -114,11 +110,6 @@ const packageFiles = [
   'skills/system-prompts/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
 ]
-const frontendFiles = ['omp/dsh-extension.mjs', 'omp/dsh-transport.mjs', 'omp/dsh-usage.mjs', 'omp/dsh-welcome.mjs', 'omp/frontend.yml', 'omp/host.patch.yml']
-const missingFrontend = frontendFiles.filter(file => !existsSync(join(ROOT, file)))
-if (missingFrontend.length === 0) record('PASS', 'omp frontend', 'extension and configuration present')
-else record('FAIL', 'omp frontend', `missing ${missingFrontend.join(', ')}`)
-
 const missingFiles = packageFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFiles.length === 0) record('PASS', 'package files', `${String(packageFiles.length)} prompts/skills`)
 else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
@@ -126,7 +117,7 @@ else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 if (existsSync(join(ROOT, 'node_modules', '@earendil-works', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
 else record('FAIL', 'dependencies', 'missing node_modules; run: pnpm install')
 
-for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js', 'lib/types/omp-bridge.js']) {
+for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js']) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
   else record('FAIL', 'build', `missing ${entry}; run: pnpm build`)
 }

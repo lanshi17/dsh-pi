@@ -80,9 +80,10 @@ tracking disabled and the editor scrolls with the terminal.
 restored screen's scrollback when a fullscreen session exits, so it stays visible
 after the process ends.
 
-`theme.palette` selects `omp` (default) or `ansi`; `/theme` changes it for the
-running session only. Edit either row in the profile's `cordis.patch.yml`, or
-through the DSH settings surface where one is mounted.
+`theme.palette` selects `violet` (default), `ansi`, `nord`, `solarized` or
+`gruvbox`; `/theme` changes it for the running session only. Edit either row in
+the profile's `cordis.patch.yml`, or through the DSH settings surface where one
+is mounted.
 
 
 ## Environment variables
@@ -97,9 +98,4 @@ through the DSH settings surface where one is mounted.
 | `TYPESAFE_DEFAULT_MODEL` | Overrides the judge model id (`typesafeModel` also overrides it). |
 | `DSH_BROWSER_ENDPOINT` | CDP endpoint for the optional `browser` tool (`~/.dsh-pi/browser.json` is the other source). |
 | `DSH_PI_DSH` | Selects a specific DSH executable for the launcher. |
-| `DSH_PI_OMP` | Selects a specific OMP executable for the deprecated `dsh-pi omp` frontend. |
-| `DSH_PI_OMP_CONFIG` | Overrides `omp/frontend.yml` for the OMP frontend; otherwise `~/.dsh-pi/omp/frontend.yml` wins when present. |
-| `DSH_PI_OMP_CONFIG_FILES` | Explicit `PI_CONFIG_FILES` list for the OMP frontend; empty ignores inherited overlays. |
-| `DSH_PI_OMP_ALLOW_LOCAL` | `1` lets the deprecated OMP frontend run local tools/shell lines (default keeps DSH as the tool owner). |
-| `DSH_PI_OMP_ALLOW_SESSION` | `1` lets the deprecated OMP frontend use OMP session switching/compaction (default keeps DSH as the conversation owner). |
 | `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic check for a newer supported DSH. |

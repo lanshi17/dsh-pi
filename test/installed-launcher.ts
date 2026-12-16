@@ -12,7 +12,7 @@ export function installedLauncher(dir: string): string {
     mkdirSync(dir, { recursive: true })
     cpSync(join(root, 'bin'), join(dir, 'bin'), { recursive: true })
     cpSync(join(root, 'package.json'), join(dir, 'package.json'))
-    for (const path of ['lib', 'node_modules', 'omp', 'scripts']) {
+    for (const path of ['lib', 'node_modules', 'scripts']) {
       symlinkSync(join(root, path), join(dir, path), process.platform === 'win32' ? 'junction' : 'dir')
     }
   }

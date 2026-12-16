@@ -1,6 +1,6 @@
 # Features
 
-Detailed reference for the default interactive terminal, plugin features, and the deprecated OMP frontend. For every command see [COMMANDS.md](COMMANDS.md); configuration keys are in [CONFIGURATION.md](CONFIGURATION.md).
+Detailed reference for the interactive terminal and plugin features. For every command see [COMMANDS.md](COMMANDS.md); configuration keys are in [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Default interactive terminal (`dsh-pi`)
 
@@ -31,16 +31,9 @@ Detailed reference for the default interactive terminal, plugin features, and th
 | Pi Hub | `/pi hub` overlays the roster of live agents, background jobs, the durable goal and the current plan. |
 | Pi stats | `/pi stats` overlays the session dashboard: model and effort, workspace and branch, token buckets and cache-hit rate, context occupancy, event/turn/step/tool counters, created/last times, goal and plan. |
 | Welcome | The DeepSeek Harness mark, version and daily tip collapse to one line during conversation and in small terminals. The empty prompt shows shortcuts. Type `/` for common commands, keep typing to filter, press `Tab` to complete the highlighted command or `Enter` to submit exactly what you typed. `/keys` lists shortcuts. |
-| Colors | The default `omp` palette pins oh-my-pi's accent and status hues (dark and light); `ansi` follows the terminal's own 16 colors; `nord`, `solarized` and `gruvbox` are named palettes with dark/light variants. Body text stays the terminal's foreground. `/theme` opens a picker with the current flavor preselected (`/theme <flavor>` selects directly), `/color #rrggbb` overrides the accent for the session, and the profile's `theme.palette` keeps a choice across launches. |
+| Colors | The default `violet` palette pins dsh-pi's accent and status hues (dark and light); `ansi` follows the terminal's own 16 colors; `nord`, `solarized` and `gruvbox` are named palettes with dark/light variants. Body text stays the terminal's foreground. `/theme` opens a picker with the current flavor preselected (`/theme <flavor>` selects directly), `/color #rrggbb` overrides the accent for the session, and the profile's `theme.palette` keeps a choice across launches. |
 
-Feature-by-feature parity with the community `dsh-TUI` terminal is tracked in
-[`docs/PARITY-DSH-TUI.md`](PARITY-DSH-TUI.md) with phases and host-owned gaps.
-oh-my-pi parity is tracked in [`docs/PARITY.md`](PARITY.md) with a
-one-page snapshot in [`docs/PARITY-STATUS.md`](PARITY-STATUS.md), and the
-completion plan for every remaining oh-my-pi surface is
-[`docs/OMP-PARITY-PLAN.md`](OMP-PARITY-PLAN.md).
-
-The front door is a port of DeepSeek Harness's former official terminal
+The terminal is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
@@ -150,78 +143,6 @@ configured credential variable).
 
 `/pi judge status` reports the provider (`typesafe`), endpoint, model,
 credential variable and per-process counters (allowed, rejected, escalated,
-failed, answered). The judge is registered in both frontends because it lives
-in the host row, not the terminal.
-
-## Deprecated OMP frontend (`dsh-pi omp`)
-
-The compatibility frontend uses dsh-pi's bundled settings rather than standalone
-OMP settings or inherited `PI_CONFIG_FILES` overlays unless
-`DSH_PI_OMP_CONFIG` / `DSH_PI_OMP_CONFIG_FILES` is set. DSH still owns the
-conversation by default; `DSH_PI_OMP_ALLOW_LOCAL=1` and
-`DSH_PI_OMP_ALLOW_SESSION=1` opt out explicitly.
-
-In OMP, type `/` for terminal commands or `/dsh ` (with a trailing space) for
-commands from the active DSH profile. Tab inserts the selected command so you
-can add arguments. `/help` shows common actions. `/model` opens the DSH route
-picker (arrow keys move the highlight, Enter commits it) and
-`/model [provider/]model` selects a route directly; both switch the route the
-next model request uses. `/providers` checks the active route, registered
-providers and whether the DeepSeek API key was configured at launch. None of
-them calls a model. `/resume` opens a pi-style picker over the persisted DSH
-sessions: newest activity first, pinned rows `★`-marked and leading, a search
-box, Tab for all workspaces, `⌃P` for a preview of the highlighted session's
-last messages, Enter to reopen and Escape to clear the search or close. The
-chosen session reopens through the launcher with its recent conversation
-replayed as read-only rows above the prompt; `/resume <id-or-title>` skips the
-picker, and `/new` starts fresh in the same workspace. Search for `/skill:` in
-completion to find user-invocable skills. `/skill:<name> [instructions]`
-loads one directly: the model receives the complete skill instructions, while
-the transcript keeps the typed prompt and a compact `Skill · <name>` chip
-instead of expanding the body. `/skills` lists the same catalog by name,
-source and description; `/skills search <query>` filters it and
-`/skills <name> [instructions]` loads a skill into the conversation.
-The picker lists every route the profile registers, including a provider whose
-credential is not stored yet: its profile's declared models are shown so the
-route can still be selected (the request then reports the missing credential).
-The picker and `/model ` argument completions read DSH settings, not OMP's
-provider settings. Put shared DSH providers in `$DSH_HOME/cordis.patch.yml`,
-or use `$DSH_HOME/profiles/dsh-pi/cordis.patch.yml` for a provider specific to
-this profile. If the active provider cannot be reached, `/model` can still switch
-to another configured route.
-The OMP status bar's context meter uses the active route's resolved window
-(for example `1M`, or `8.2K` for an 8k model), refreshed after every route
-switch, rather than the bridge's registration placeholder. Its occupancy and
-token counters come from DSH's provider usage as well: each turn reports the
-prompt of its newest step plus the summed billable buckets, so the meter shows
-what DSH actually sent to the model instead of OMP's estimate of the bridge
-stream.
-
-Use `/login` for credential setup. If the launcher reports an older DSH version,
-run `dsh-pi update-dsh`. If you set `DSH_PI_DSH`, update that executable or unset the override.
-A launcher installed globally drives whichever dsh-pi checkout the profile
-already links, so a development checkout is not silently replaced by the older
-global copy; run `dsh-pi setup` from the checkout to point the profile at it explicitly.
-
-In the default terminal, `/dsh-session` shows the DSH session ID. DSH commands
-are available through the `/` completion surface, and credentials and
-permissions stay in the DSH profile.
-
-`/supervisor <task>` is visible in the OMP `/` menu and fans the task out to local subagents directly —
-there is nothing to pick, so the work starts at once. The terminal shows
-planning and each worker's status as it changes, then the final report.
-`/supervisor --plan <task>` prints the decomposition only.
-
-The `/resume` command opens the pi-style
-picker over the persisted DSH sessions (newest first, pins first, `/`-style
-typing to search, Tab for all workspaces, `⌃P` to preview, Enter to reopen,
-Escape to clear or close), after which the launcher restarts the frontend in
-that session's workspace; `/resume <id-or-title>` reopens one without the
-picker. The resumed transcript replays the
-recent conversation above the prompt as read-only rows — DSH already holds that
-history, so the model is not asked twice. Without
-the launcher (`dsh --profile dsh-pi`), start `dsh-pi` again for a fresh terminal
-session, or pass `dsh-pi --resume <id>`. `/dsh-session` shows the attached ID
-and recent history.
-Tool status, approval prompts and questions come from DSH. The bridge publishes the final answer after native tree work settles, without reasoning blocks or intermediate model preambles.
+failed, answered). The judge lives in the host row, so it runs in both the
+interactive terminal and headless profiles.
 

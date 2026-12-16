@@ -28,7 +28,6 @@ const REQUIRED = [
   'lib/types/terminal/components/credential-input.js',
   'bin/import-data.mjs',
   'bin/headless.patch.yml',
-  'lib/types/omp-bridge.js',
   'lib/types/terminal/index.js',
   'lib/types/session-workspace.js',
   'lib/types/memory.js',
@@ -39,12 +38,6 @@ const REQUIRED = [
   'bin/dsh-pi',
   'bin/dsh-child.mjs',
   'bin/workspace.patch.yml',
-  'omp/dsh-extension.mjs',
-  'omp/dsh-transport.mjs',
-  'omp/dsh-usage.mjs',
-  'omp/dsh-welcome.mjs',
-  'omp/frontend.yml',
-  'omp/host.patch.yml',
   'cordis.patch.yml',
   'dsh-plugin.json',
   'prompts/persona.md',
@@ -56,7 +49,6 @@ const REQUIRED = [
   'docs/COMMANDS.md',
   'docs/CONFIGURATION.md',
   'docs/README.zh-CN.md',
-  'docs/PARITY.md',
   'README.md',
   'CHANGELOG.md',
   'LICENSE',
@@ -76,15 +68,15 @@ const FORBIDDEN = [
   'deepseek-harness/',
   'tsconfig',
   'pnpm-lock.yaml',
-  // Development-only docs and guards stay in the repository, not in the tarball.
-  'docs/OMP-PARITY-PLAN.md',
-  'docs/PARITY-DSH-TUI.md',
-  'docs/PARITY-STATUS.md',
+  // Legacy frontends and development-only docs stay out of the tarball.
+  'omp/',
   'scripts/check-manifest.mjs',
   'scripts/check-package.mjs',
   // Deleted sources must not survive in a rebuilt lib.
   'lib/types/tui/',
   'lib/types/tui-entry',
+  'lib/types/omp-bridge',
+  'docs/PARITY',
 ]
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'

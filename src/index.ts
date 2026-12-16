@@ -1,5 +1,5 @@
 /**
- * dsh-pi: an oh-my-pi flavoured extension bundle for DeepSeek Harness.
+ * dsh-pi: a terminal and extension bundle for DeepSeek Harness.
  *
  * Independent of any terminal UI. The bundle contributes to the DSH host:
  *   - a dsh-pi working-style system-prompt section;
