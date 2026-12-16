@@ -75,6 +75,7 @@ interface SessionTrace {
 
 /** Counters one activation reports through `/pi judge status`. */
 interface JudgeCounters {
+  judgments: number
   autoAllowed: number
   autoRejected: number
   escalated: number
@@ -114,8 +115,10 @@ export function registerTypesafeJudge(
   logger: LoggerLike,
   options: JudgeRegistrationOptions = {},
 ): TypesafeJudgeHandle {
-  let enabled = config.typesafe
+  let override: boolean | undefined
+  const enabled = () => override ?? config.typesafe
   const counters: JudgeCounters = {
+    judgments: 0,
     autoAllowed: 0, autoRejected: 0, escalated: 0, failed: 0,
     questionsAnswered: 0, questionsEscalated: 0, lastError: '', lastDecision: '',
   }
@@ -142,7 +145,7 @@ export function registerTypesafeJudge(
   }
 
   const connection = (): TypesafeConnection | undefined => {
-    if (!enabled) return undefined
+    if (!enabled()) return undefined
     const settings = typesafeSettings(config, env)
     const apiKey = typesafeApiKey(settings, env)
     if (apiKey === '') return undefined
@@ -182,6 +185,7 @@ export function registerTypesafeJudge(
     const reason = request.reason ?? request.displayReason?.['en']
     const workspace = workspaceOf(request.agent)
     try {
+      counters.judgments += 1
       const judgment = await judgeTypesafe(current, {
         state: approvalState({
           toolName: request.toolName,
@@ -226,6 +230,7 @@ export function registerTypesafeJudge(
     }
     const trace = traceOf(request.agent)
     try {
+      counters.judgments += 1
       const judgment = await judgeTypesafe(current, {
         state: questionsState(request.questions, trace?.lastUser ?? ''),
         questions: plan.questions,
@@ -249,26 +254,27 @@ export function registerTypesafeJudge(
   }
 
   const disposeEvents = ctx.on('session/event', recordSessionEvent)
-  const disposeApprovals = ctx.on('approval/request', decideApproval)
-  const disposeQuestions = ctx.on('user-questions/request', answerQuestions)
+  const disposeApprovals = ctx.on('approval/request', decideApproval, { prepend: true })
+  const disposeQuestions = ctx.on('user-questions/request', answerQuestions, { prepend: true })
 
   return {
     get enabled() {
-      return enabled
+      return enabled()
     },
     setEnabled(next: boolean): void {
-      enabled = next
+      override = next
     },
     statusText(): string {
       const settings = typesafeSettings(config, env)
       const apiKey = typesafeApiKey(settings, env)
-      const on = enabled
+      const on = enabled()
       const state = !on
         ? 'off'
         : apiKey === '' ? 'on, but no key — every request asks you' : 'on'
       const lines = [
         `TypeSafe judge: ${state} · provider ${JUDGE_PROVIDER} · model ${settings.model} · ${settings.baseURL}`,
         `documented models: ${TYPESAFE_MODELS.join(', ')} (the endpoint accepts any id it serves)`,
+        `judgments requested: ${counters.judgments} (excludes retries)`,
         apiKey === ''
           ? `credential: ${settings.apiKeyEnv} is not set — the judge stays out of the way`
           : `credential: ${settings.apiKeyEnv}`,

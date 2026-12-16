@@ -60,6 +60,13 @@ export interface Limits {
 }
 const inspection = ['read', 'read_image', 'glob', 'grep', 'web_search', 'web_fetch', 'skill']
 const mutations = ['write', 'edit']
+
+export function workerTools(available: ReadonlySet<string>) {
+  return {
+    inspection: inspection.filter(name => available.has(name)).join(', ') || 'none',
+    mutations: mutations.filter(name => available.has(name)).join(', ') || 'none',
+  }
+}
 export function ownedPath(cwd: string, path: string): string {
   const key = relative(cwd, resolve(cwd, path))
   if (!key || key === '..' || key.startsWith('../') || key.startsWith('..\\') || isAbsolute(key)) throw new Error(`Outside workspace: ${path}`)
@@ -98,13 +105,14 @@ export function validatePlan(plan: DelegationPlan, existing: ReadonlyMap<string,
     if (!target || task.preset !== undefined && !target.presets.includes(task.preset)) throw new Error(`Unavailable agent or preset: ${agent}`)
     if ((task.provider !== undefined || task.model !== undefined || task.alternatives?.length) && !(target.modelSelection && task.provider && task.model)) throw new Error('Unavailable model selection')
     if ((task.alternatives?.length ?? 0) > 3) throw new Error('Choose at most three alternative routes')
-    if (task.requiredCapabilities.some(name => !allowedTools.includes(name))) throw new Error(`Missing required capability: ${id}`)
     for (const tool of allowedTools) {
       if (!limits.tools.has(tool) || !(inspection.includes(tool) || mutations.includes(tool) && files.length)) {
-        const supported = [...inspection, ...mutations].join(', ')
-        throw new Error(`Unavailable or unbounded delegated tool: ${tool}. Delegate only ${supported}; edit/write require task files, and shell commands stay with the Main Agent`)
+        const supported = workerTools(limits.tools)
+        throw new Error(`Unavailable or unbounded delegated tool: ${tool} in ${id}. Use only ${supported.inspection} in requiredCapabilities and allowedTools. With exact files also available: ${supported.mutations}. Keep shell commands with the Main Agent.`)
       }
     }
+    const missing = task.requiredCapabilities.find(name => !allowedTools.includes(name))
+    if (missing !== undefined) throw new Error(`${id}: required capability ${missing} must be in allowedTools. Keep shell commands with the Main Agent.`)
     if (replaces !== undefined) {
       const old = existing.get(replaces)
       if (!old?.outcome || old.outcome === 'unknown' || old.outcome === 'completed' && old.assessment?.status !== 'failed' || old.task.replaces || !task.retryReason?.trim()

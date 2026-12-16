@@ -10,10 +10,10 @@ import type { Session } from '@deepseek-ai/dsh-session'
 import { delegationDepthOf } from '@deepseek-ai/dsh-subagent'
 import { defineTool, isPlainJsonRecord, type ToolRunContext, type ToolsService } from '@deepseek-ai/dsh-tools'
 import type { ResolvedConfig } from '../config.js'
-import { loadPrompt, renderPrompt } from '../prompts.js'
+import { renderPrompt } from '../prompts.js'
 import { getService, whenService } from '../services.js'
-import { assessment, parseAssessment, parseProposal, proposal, type Assignment } from './contracts.js'
-import { capability, economicalRoute, ownedPath, prerequisite, ready, validatePlan, verify, workerDenial } from './policy.js'
+import { assessment, parseAssessment, parseProposal, proposalSchema, type Assignment } from './contracts.js'
+import { capability, economicalRoute, ownedPath, prerequisite, ready, validatePlan, verify, workerDenial, workerTools } from './policy.js'
 import { inspectRecovery } from './recovery.js'
 import { completionDenial, nativeBatch, patchTimeline, timeline } from './timeline.js'
 import { DecisionView } from './view.js'
@@ -37,7 +37,7 @@ function main(exec: ToolRunContext): Agent {
 }
 const output = {
   schema: { type: 'string' as const },
-  render: (_: unknown, text: string) => [{ type: 'text' as const, text }],
+  render: (_: unknown, text: unknown) => [{ type: 'text' as const, text: String(text) }],
 }
 function brief(task: Assignment, state: DecisionView, tree?: string) {
   const upstream = task.dependencies.map(id => ({ id, conclusion: prerequisite(state.work, id)?.assessment?.conclusion }))
@@ -74,7 +74,24 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
     }
     whenService<Context['systemPrompt']>(ctx, 'systemPrompt', prompt => {
       prompt.section({ name: 'dsh-pi:orchestration', order: 63, interpolate: false,
-        text: ({ session, scope }) => session?.header.origin === 'subagent' || !tools.get('pi_decide', scope) ? '' : loadPrompt('orchestration') })
+        text: ({ session, scope, toolStep }) => {
+          if (session?.header.origin === 'subagent') return ''
+          const definitions = toolStep && toolStep.agent === scope ? toolStep.declarations : tools.getAll(scope)
+          const names = new Set(definitions.map(tool => tool.name))
+          if (!names.has('pi_decide')) return ''
+          const agents = names.has('pi_dispatch') && names.has('pi_assess')
+            ? definitions.filter(tool => capability(tool)).map(tool => tool.name).join(', ') : ''
+          return renderPrompt('orchestration', { agents: agents || 'none', ...workerTools(names) })
+        } })
+      // Keep native definitions in the captured step for pi_dispatch, but withdraw conflicting direct-call instructions.
+      ctx.on('system-prompt/assemble', async (_, _context, next) => {
+        const assembly = await next()
+        if (assembly.sections.some(section => section.name === 'dsh-pi:orchestration' && section.text)) {
+          const native = assembly.sections.find(section => section.name === 'tool:subagent')
+          if (native && !native.retire) native.text = ''
+        }
+        return assembly
+      })
     })
     ctx.on('agent/created', async ({ agent, source, signal }) => {
       if (source !== 'resume' || agent.session.header.origin === 'subagent') return
@@ -142,7 +159,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       const denied = state?.recovery?.deny(name, args)
       if (denied) return denied
       if ((state?.decision?.kind === 'clarify' || state?.decision?.kind === 'approval') && name !== 'ask_user_question') return 'Await a new user instruction before proceeding'
-      if (exec.definition && capability(exec.definition) && dispatches.get(exec.callId) !== agent) return 'Use pi_decide then pi_dispatch for bounded delegation'
+      if (exec.definition && capability(exec.definition) && dispatches.get(exec.callId) !== agent) return `Use pi_decide then pi_dispatch for bounded delegation. Set decision.kind="delegate" and decision.plan.tasks[].agent="${name}". Do not retry ${name} directly.`
       if (!state?.work.size) return
       if (name === 'timeline_tasks') return completionDenial(state.work, args)
       if (name === 'send_message' && isPlainJsonRecord(args) && typeof args.agent === 'string' && state.work.get(args.agent)?.outcome) return `Cannot message settled ${args.agent}; replan it with pi_decide as a fresh task id and dispatch it`
@@ -155,10 +172,10 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
         }
       }
     })
-    tools.register(defineTool({
-      name: 'pi_decide', host: 'independent', description: 'Classify a request and validate a strategy. Delegation tasks use actual delegation tool names as agent. Never grants permission.',
-      parameters: proposal.properties,
-      output: { ...output, presentationMeta: (_, text) => JSON.parse(text) },
+    tools.register({
+      name: 'pi_decide', host: 'independent', description: 'Classify a request and validate a strategy. For delegation submit decision.kind="delegate" and decision.plan.tasks, then call pi_dispatch. Never invoke delegation backends directly. Never grants permission.',
+      parameters: { ...proposalSchema },
+      output: { ...output, presentationMeta: (_, text) => JSON.parse(String(text)) },
       async execute(args, exec) {
         const agent = main(exec)
         const state = view(agent.session)
@@ -188,7 +205,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
         }
         return JSON.stringify({ tree: tree?.id, accepted: decision.plan.tasks.map(task => task.id), next: 'pi_dispatch' })
       },
-    }))
+    })
     tools.register(defineTool({
       name: 'pi_dispatch', host: 'independent', description: 'Start a ready wave from a validated plan. Returns activation receipts only. Wait for native notices before assessment.',
       parameters: {

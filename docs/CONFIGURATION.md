@@ -23,7 +23,7 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves; `/pi judge on\|off` toggles it at runtime. |
+| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/pi judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/pi judge status` shows credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
 | `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |

@@ -35,6 +35,26 @@ test('malformed, ambiguous, low-confidence and unauthorized proposals cannot adm
   assert.throws(() => validatePlan({ tasks: [task('a')] }, new Map(), { ...limits, budget: 0 }), /budget/)
 })
 
+test('a rejected review lists missing fields and suggests only usable worker tools', () => {
+  const partial: Partial<Assignment> = task('review')
+  const omitted = ['dependencies', 'allowedTools', 'restrictions', 'files', 'priority'] as const
+  for (const field of omitted) delete partial[field]
+  assert.throws(() => parseProposal({ intent, decision: { kind: 'delegate', plan: { tasks: [task('first'), partial] } } }), error => {
+    assert.ok(error instanceof Error)
+    for (const field of omitted) assert.ok(error.message.includes(`decision.plan.tasks[1].${field}`), error.message)
+    return true
+  })
+  for (const tool of ['bash', 'skill', 'write']) {
+    const review = task('review', { requiredCapabilities: [tool], allowedTools: [tool] })
+    assert.throws(() => validatePlan({ tasks: [review] }, new Map(), limits), error => {
+      assert.ok(error instanceof Error)
+      assert.ok(error.message.includes(`${tool} in review`))
+      assert.match(error.message, /Use only read in requiredCapabilities and allowedTools.*exact files.*write.*Main Agent/u)
+      return true
+    })
+  }
+})
+
 test('native receipts, parallel capacity, verification and dependency order are distinct', () => {
   const state = new DecisionView()
   let seq = 0

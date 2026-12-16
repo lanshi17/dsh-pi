@@ -894,7 +894,7 @@ test('native orchestration PTY: parallel children, verified dependency and Timel
       const results = messages.filter(m => m.role === 'tool')
       const result = (id: string) => results.find(m => m.tool_call_id === id)
       const worker = files.find(id => users.includes(`Inspect fixture ${id}`) && users.includes('bounded worker'))
-      const failure = results.find(m => JSON.stringify(m.content).includes('Error:') && !['early', 'unknown', 'denied'].includes(m.tool_call_id ?? ''))
+      const failure = results.find(m => JSON.stringify(m.content).includes('Error:') && !['early', 'unknown', 'denied', 'direct-call', 'incomplete', 'shell'].includes(m.tool_call_id ?? ''))
       trace.push(`${worker ?? 'lead'}:${results.map(m => m.tool_call_id).join(',')}`)
       if (failure || trace.length > 40) {
         trace.push(JSON.stringify(failure?.content ?? 'too many requests').slice(0, 500))
@@ -920,6 +920,16 @@ test('native orchestration PTY: parallel children, verified dependency and Timel
         if (useTimeline && !result('leaves')) return [{ id: 'leaves', name: 'timeline_tasks', args: { tasks: [
           { id: 'group', title: 'Compare fixtures' }, ...files.map(id => ({ id, title: `Check ${id}`, parent: 'group' })),
         ] } }]
+        if (controls) {
+          if (!result('direct-call')) return [{ id: 'direct-call', name: 'subagent', args: { name: 'alpha', description: 'Review alpha', prompt: 'Review alpha' } }]
+          if (!JSON.stringify(result('direct-call')?.content).includes('pi_decide then pi_dispatch')) return 'ORCH ERROR'
+          const review = { id: 'alpha', objective: 'Review alpha', agent: 'subagent', scope: target('alpha'), context: [], artifacts: [], requiredCapabilities: ['read'], deliverables: ['report'], acceptance: ['value matches'] }
+          if (!result('incomplete')) return [{ id: 'incomplete', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [review] } } } }]
+          if (!JSON.stringify(result('incomplete')?.content).includes('decision.plan.tasks[0].allowedTools')) return 'ORCH ERROR'
+          const shell = { ...review, allowedTools: ['bash'], requiredCapabilities: ['bash'], restrictions: 'read only', dependencies: [], files: [], priority: 'P1' }
+          if (!result('shell')) return [{ id: 'shell', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: [shell] } } } }]
+          if (!JSON.stringify(result('shell')?.content).includes('bash in alpha')) return 'ORCH ERROR'
+        }
         if (!result('plan')) return [{ id: 'plan', name: 'pi_decide', args: { intent: recognize(goal), decision: { kind: 'delegate', plan: { tasks: files.map(id => ({
           id, objective: `Inspect fixture ${id}`, scope: target(id), artifacts: [target(id)], agent: 'subagent', requiredCapabilities: ['read'], allowedTools: ['read'], context: [], files: [], priority: 'P1',
           restrictions: 'read only', acceptance: ['value matches'], deliverables: ['report exact value'], dependencies: id === 'sum' ? ['alpha', 'beta'] : [],
@@ -1927,6 +1937,59 @@ test('the real app renders the todo list after a todo tool call', { skip: !canBo
   } finally {
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('TypeSafe runtime opt-in answers a real terminal question via System One', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-judge-'))
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ askUser: true, capture })
+  const requests: string[] = []
+  const judge = createServer((request, response) => {
+    if (request.method !== 'POST' || request.url !== '/v1/systemone' || request.headers.authorization !== 'Bearer test-judge-key') {
+      response.writeHead(400).end()
+      return
+    }
+    let body = ''
+    request.on('data', chunk => { body += chunk })
+    request.on('end', () => {
+      requests.push(body)
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ answers: { q0: { type: 'choice', choice: 'No', confidence: 0.98 } } }))
+    })
+  })
+  t.after(() => {
+    judge.closeAllConnections()
+    judge.close()
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const ready = Promise.withResolvers<void>()
+  judge.once('error', ready.reject)
+  judge.listen(0, '127.0.0.1', ready.resolve)
+  await ready.promise
+  const address = judge.address()
+  assert.ok(address && typeof address === 'object')
+  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  const app = startApp(home, undefined, { TYPESAFE_API_KEY: 'test-judge-key', TYPESAFE_BASE_URL: `http://127.0.0.1:${address.port}` })
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
+    app.write('/pi judge on\r')
+    await app.waitFor(text => stripAnsi(text).includes('TypeSafe judge: on'), 5000)
+    app.write('ask me\r')
+    await app.waitFor(text => text.includes('ANSWERED'), 6000)
+    assert.equal(requests.length, 1)
+    assert.deepEqual(JSON.parse(requests[0]!).questions.q0.criteria, { Yes: 'Yes', No: 'No' })
+    const answer = JSON.parse(capture.bodies.at(-1)!).messages.find((message: { role: string }) => message.role === 'tool')
+    assert.match(JSON.stringify(answer.content), /No/u)
+    app.write('/pi judge status\r')
+    await app.waitFor(text => stripAnsi(text).includes('questions: 1 answered'), 5000)
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
   }
 })
 

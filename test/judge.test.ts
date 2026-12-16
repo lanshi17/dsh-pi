@@ -380,6 +380,45 @@ test('the runtime toggle and the per-surface switches both fall through', async 
   handle.dispose()
 })
 
+test('runtime opt-in enables default approvals, respects surface opt-outs and reports real failures', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY), () => json({ error: 'bad key' }, 401)])
+  const env: Record<string, string> = {}
+  const config = resolveConfig({ typesafeQuestions: false })
+  const ctx = createFakeContext({})
+  const judge = registerTypesafeJudge(ctx.ctx, config, quietLogger, { env, fetch })
+  const approval = listener<ApprovalListener>(ctx, 'approval/request')
+  const human = async (): Promise<ApprovalOutcome> => 'rejected'
+  const command = (rawInput: string) => runPiCommand({ rawInput, signal: new AbortController().signal }, { config, logger: quietLogger, judge })
+  assert.match(command('judge on').text ?? '', /on, but no key/u)
+  assert.equal(await approval(approvalRequest, human), 'rejected')
+  assert.equal(calls.length, 0)
+  env.TYPESAFE_API_KEY = 'test-key'
+  const question = { questions: [{ id: 'q', question: 'Pick', options: [{ label: 'Yes' }, { label: 'No' }] }] } as AskUserQuestionRequest
+  assert.deepEqual(await listener<QuestionListener>(ctx, 'user-questions/request')(question, async () => ({ answers: [] })), { answers: [] })
+  assert.equal(calls.length, 0)
+  assert.equal(await approval(approvalRequest, human), 'allowed-once')
+  assert.equal(await approval(approvalRequest, human), 'rejected')
+  assert.match(judge.statusText(), /judgments requested: 2.*errors: 1.*last error: typesafe 401/su)
+  command('judge off')
+  assert.equal(await approval(approvalRequest, human), 'rejected')
+  assert.equal(calls.length, 2)
+  judge.dispose()
+})
+
+test('live master changes take effect until a process override is selected', async () => {
+  let active = false
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
+  const { ctx, handle } = registerJudge({ typesafe: { get: () => active } }, { TYPESAFE_API_KEY: 'test' }, fetch)
+  const approval = listener<ApprovalListener>(ctx, 'approval/request')
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'rejected')
+  active = true
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'allowed-once')
+  handle.setEnabled(false)
+  assert.equal(await approval(approvalRequest, async () => 'rejected'), 'rejected')
+  assert.equal(calls.length, 1)
+  handle.dispose()
+})
+
 test('/pi judge reports the provider and flips the judge', () => {
   const { ctx, handle } = registerJudge({}, { TYPESAFE_API_KEY: 'k' }, fetchQueue([]).fetch)
   const invocation = { rawInput: 'judge status', signal: new AbortController().signal }

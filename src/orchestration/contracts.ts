@@ -1,4 +1,4 @@
-import { validateJsonSchemaValue, valueSchemaSpecToJsonSchema, type InferValue, type ParameterSchemaSpec, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
+import { isPlainJsonRecord, ToolArgsError, validateJsonSchemaValue, valueSchemaSpecToJsonSchema, type InferValue, type ParameterSchemaSpec, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
 
 const text = { type: 'string', required: true } as const
 const strings = { type: 'array', items: { type: 'string' }, required: true } as const
@@ -15,9 +15,10 @@ const task = object({
   id: text, objective: text, agent: { ...text, description: 'Visible native delegation tool name' },
   preset: { type: 'string' }, provider: { type: 'string' }, model: { type: 'string' },
   alternatives: { type: 'array', items: object({ provider: text, model: text }), description: 'Equally suitable discovered routes in quality order; requires an explicit primary route' },
-  requiredCapabilities: { ...strings, description: 'Required native tool names' },
+  requiredCapabilities: { ...strings, description: 'Subset of allowedTools. No bash or shell commands.' },
   context: strings, artifacts: strings, scope: text, deliverables: strings, acceptance: strings,
-  dependencies: strings, allowedTools: strings,
+  dependencies: { ...strings, description: 'Prerequisite task ids, [] for independent work' },
+  allowedTools: { ...strings, description: 'Available worker tools only. No bash. edit/write require exact files.' },
   restrictions: { required: true, oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
   files: { ...strings, description: 'Exclusive write ownership, exact relative paths. Empty means read only.' },
   priority: { ...text, enum: ['P0', 'P1', 'P2', 'P3'] },
@@ -59,9 +60,22 @@ function parser<S extends ValueSchemaSpec>(spec: S) {
 export const parseAssessment = parser(assessment)
 export const parseDecision: (value: unknown) => Decision = parser(decision)
 const parseIntent = parser(intent)
-const parse = parser(proposal)
+export const proposalSchema = valueSchemaSpecToJsonSchema(proposal)
 export function parseProposal(value: unknown): Proposal {
-  const result = parse(value)
+  const errors = validateJsonSchemaValue(proposalSchema, value, '')
+  if (errors.length) {
+    // DSH reports only the number of matching oneOf branches. Diagnose the chosen branch on failure.
+    const choice = isPlainJsonRecord(value) ? value.decision : undefined
+    if (isPlainJsonRecord(choice)) {
+      const branch = proposalSchema.properties?.decision?.oneOf?.find(item => item.properties?.kind?.const === choice.kind)
+      if (branch) {
+        const details = validateJsonSchemaValue(branch, choice, 'decision')
+        if (details.length) throw new ToolArgsError(details.slice(0, 12))
+      }
+    }
+    throw new ToolArgsError(errors)
+  }
+  const result = value as Proposal
   const { intent, decision } = result
   if (!intent.goal.trim() || intent.confidence < 0 || intent.confidence > 1) throw new Error('Invalid goal or confidence')
   if (decision.kind === 'clarify' && !decision.question.trim() || decision.kind === 'approval' && !decision.reason.trim()) throw new Error('Explain the request')

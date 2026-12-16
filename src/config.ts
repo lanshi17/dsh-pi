@@ -222,8 +222,8 @@ export const Config: Schemastery<Config> = z.object({
   browser: z.boolean().default(false),
   collab: z.boolean().default(false),
   typesafe: z.boolean().default(false).volatile(),
-  typesafeApprovals: z.boolean().volatile(),
-  typesafeQuestions: z.boolean().volatile(),
+  typesafeApprovals: z.boolean().default(true).volatile(),
+  typesafeQuestions: z.boolean().default(true).volatile(),
   typesafeBaseUrl: z.string().default('').volatile(),
   typesafeModel: z.string().default('').volatile(),
   typesafeApiKeyEnv: z.string().default('TYPESAFE_API_KEY').volatile(),
@@ -349,10 +349,10 @@ export function resolveConfig(input: Config = {}): ResolvedConfig {
       return bool('typesafe', false)
     },
     get typesafeApprovals() {
-      return bool('typesafeApprovals', bool('typesafe', false))
+      return bool('typesafeApprovals', true)
     },
     get typesafeQuestions() {
-      return bool('typesafeQuestions', bool('typesafe', false))
+      return bool('typesafeQuestions', true)
     },
     get typesafeBaseUrl() {
       const value = unwrap(raw.typesafeBaseUrl)

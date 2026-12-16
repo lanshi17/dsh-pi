@@ -29,8 +29,6 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
   assert.equal(resolved.typesafe, false, 'judge requires explicit opt-in')
-  assert.equal(resolved.typesafeApprovals, false)
-  assert.equal(resolved.typesafeQuestions, false)
   assert.equal(resolved.ruleTool, true)
   assert.equal(resolved.promptCommandPrefix, 'pi-')
 })
@@ -68,7 +66,7 @@ test('hook and trust overrides stay visible in the resolved config', () => {
   assert.deepEqual(resolveConfig({}).hookEvents, ['session-start', 'pre-tool', 'post-tool', 'turn-end'])
 })
 
-test('typesafe sub-switches follow an explicit master opt-in', () => {
+test('typesafe sub-switches preserve opt-outs independently of the runtime master switch', () => {
   const optedIn = resolveConfig({ typesafe: true })
   assert.equal(optedIn.typesafe, true)
   assert.equal(optedIn.typesafeApprovals, true)

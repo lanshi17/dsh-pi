@@ -294,9 +294,7 @@ function judgeCommand(rest: string, options: PiCommandOptions): CommandResultLik
   if (verb === '' || verb === 'status') return success(judge.statusText())
   if (verb === 'on' || verb === 'off') {
     judge.setEnabled(verb === 'on')
-    return success(verb === 'on'
-      ? 'TypeSafe judge: on. Approvals and choice questions it can settle confidently are answered without you; the rest still ask.'
-      : 'TypeSafe judge: off. Every approval and question asks you again.')
+    return success(judge.statusText())
   }
   const suggestions = closestMatches(verb, ['on', 'off', 'status'])
   const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
@@ -442,12 +440,13 @@ function formatBytes(bytes: number): string {
 
 function configText(options: PiCommandOptions, cwd: string): string {
   const config = options.config
+  const judgeEnabled = options.judge?.enabled ?? config.typesafe
   const terminal = contributionState()
   return [
     `dsh-pi ${pluginVersion()} config`,
     `host            persona ${onOff(config.persona)} · rules ${onOff(config.rules)} · memory ${onOff(config.memory)} · commands ${onOff(config.commands)} · skills ${onOff(config.skills)} · keywords ${onOff(config.magicKeywords)}`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /pi advisor on|off`,
-    `judge           ${onOff(options.judge?.enabled ?? config.typesafe)} · TypeSafe · approvals ${onOff(config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /pi judge on|off`,
+    `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /pi judge on|off`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${ruleFilePath('project', config, cwd)} · user ${ruleFilePath('user', config, cwd)}`,
     `memory paths    project ${memoryFilePath('project', config, cwd)} · user ${memoryFilePath('user', config, cwd)}`,
