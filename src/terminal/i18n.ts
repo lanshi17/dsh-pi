@@ -973,7 +973,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       piStats: 'DSH 统计',
       rewind: '回退',
       btw: '旁问',
-      providers: '提供方',
+      providers: '供应商',
       mcp: 'MCP',
       plugins: '插件',
       presets: '预设',

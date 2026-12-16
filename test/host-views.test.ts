@@ -1,5 +1,5 @@
 /**
- * Host status rows: providers, MCP servers, Loader plugins, presets and the
+ * Host status rows: MCP servers, Loader plugins, presets and the
  * terminal-setup guidance.
  * @module dsh-pi/test/host-views
  */
@@ -11,20 +11,9 @@ import {
   mcpRows,
   pluginRows,
   presetRows,
-  providerRows,
   terminalSetupLines,
   workspaceRows,
 } from '../src/terminal/chat/host-views.ts'
-
-test('providers mark the active route', () => {
-  const rows = providerRows([
-    { id: 'opencode-go', name: 'OpenCode Go' },
-    { id: 'deepseek', name: 'DeepSeek' },
-  ], 'deepseek')
-  assert.equal(rows[0]?.text, '  opencode-go · OpenCode Go')
-  assert.equal(rows[1]?.text, '● deepseek · DeepSeek')
-  assert.equal(rows[1]?.tone, 'accent')
-})
 
 test('mcp rows carry state and failure detail', () => {
   const rows = mcpRows([

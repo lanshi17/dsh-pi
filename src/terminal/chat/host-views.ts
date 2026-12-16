@@ -1,17 +1,11 @@
 /**
- * Read-only host status views: providers, MCP servers, Loader plugins, agent
+ * Read-only host status views: MCP servers, Loader plugins, agent
  * presets and terminal-setup guidance. Pure row builders so the commands stay
  * one call each and the formatting is testable.
  * @module dsh-pi/terminal/chat/host-views
  */
 
 import type { PanelRow } from '../pi.ts'
-
-/** Minimal provider projection the panel needs. */
-export interface ProviderLike {
-  readonly id: string
-  readonly name: string
-}
 
 /** One managed MCP server as the manager lists it. */
 export interface McpLike {
@@ -34,20 +28,6 @@ export interface PresetLike {
   readonly name?: string
   readonly description?: string
   readonly broken?: string
-}
-
-/**
- * Provider rows, marking the route the session is currently using.
- * @param providers - registered adapters.
- * @param currentProvider - current route's provider id, when set.
- * @returns panel rows.
- */
-export function providerRows(providers: readonly ProviderLike[], currentProvider?: string): PanelRow[] {
-  return providers.map(provider => ({
-    text: `${provider.id === currentProvider ? '●' : ' '} ${provider.id} · ${provider.name}`,
-    tone: provider.id === currentProvider ? 'accent' : 'dim',
-    selectable: false,
-  }))
 }
 
 /**

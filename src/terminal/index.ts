@@ -43,6 +43,7 @@ import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
 import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
+import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
@@ -254,7 +255,7 @@ import type { ScreenRecorder } from './chat/recorder.ts'
 import type { StatsDashboard } from './chat/stats-server.ts'
 import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
 import type { Finding } from '../security.js'
-import { directoryLines, mcpRows, pluginRows, presetRows, providerRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
+import { directoryLines, mcpRows, pluginRows, presetRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
 import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
 import { createResumeController } from './chat/resume.ts'
@@ -4110,51 +4111,76 @@ export function createTuiChat(
     const providers = ctx.llm.listProviders()
     const current = agent.model.current()
     const profiles = readProviderProfiles(ctx)
-    const names = providers.map(provider => provider.id)
+    const defaults = getService<{ currentSelection(): { provider: string, model: string } | undefined }>(ctx, 'agentDefaultModel')
+      ?.currentSelection()
     const zh = currentLocale() === 'zh'
-    const entries: { readonly row: PanelRow, readonly activate?: () => void }[] = [
-      { row: { text: messages().notices.providerPicker.title, tone: 'accent' }, activate: () => openProviderPicker() },
-    ]
-    for (const [index, row] of providerRows(providers, current?.provider).entries()) {
-      const name = names[index]!
-      const profile = profiles.get(name)
-      entries.push({
-        row: { ...row, selectable: profile !== undefined },
-        activate: profile === undefined ? undefined : () => editProvider(name, profile),
-      })
+    const t = (en: string, cn: string) => zh ? cn : en
+    const configurable = new Set(configuredProviderPresets().map(preset => preset.id))
+    const entries: { readonly row: PanelRow, readonly activate?: () => void }[] = []
+    let initialIndex: number | undefined
+    const push = (row: PanelRow, activate?: () => void, preferred = false) => {
+      const index = entries.length
+      entries.push({ row: activate === undefined ? { ...row, selectable: false } : row, activate })
+      if (preferred && activate !== undefined && initialIndex === undefined) initialIndex = index
+    }
+    const section = (title: string) => {
+      entries.push({ row: providerSectionRow(title) })
+    }
+
+    section(t('Model providers', '模型供应商'))
+    push({ text: `＋ ${t('Add model provider', '添加模型供应商')}…`, tone: 'accent' }, () => openProviderPicker())
+    const listed = new Set<string>()
+    for (const provider of providers) {
+      listed.add(provider.id)
+      const profile = profiles.get(provider.id)
+      const configurableRoute = configurable.has(provider.id)
+      const activate = profile !== undefined
+        ? () => editProvider(provider.id, profile)
+        : configurableRoute ? () => openProviderKeyPrompt(presetForRoute(provider.id, {})) : undefined
+      push(modelProviderRow({
+        name: provider.id,
+        label: provider.name,
+        ...profile === undefined ? {} : { profile },
+        registered: true,
+        current: current?.provider === provider.id,
+        isDefault: defaults?.provider === provider.id,
+        configurable: configurableRoute,
+        actionable: activate !== undefined,
+      }, t), activate, current?.provider === provider.id)
     }
     for (const [name, profile] of profiles) {
-      if (names.includes(name)) continue
-      names.push(name)
-      entries.push({
-        row: { text: name },
-        activate: () => editProvider(name, profile),
-      })
+      if (listed.has(name)) continue
+      listed.add(name)
+      push(modelProviderRow({
+        name,
+        profile,
+        registered: false,
+        current: current?.provider === name,
+        isDefault: defaults?.provider === name,
+        configurable: configurable.has(name),
+        actionable: true,
+      }, t), () => editProvider(name, profile), current?.provider === name)
     }
     const ocr = ctx.bail('dsh-pi/ocr-settings')
     if (ocr) {
-      entries.push({
-        row: {
-          text: `${zh ? 'OCR 供应商' : 'OCR providers'}  ${formatOcrSummary(ocr.values, zh)}  ›`,
-          tone: 'accent',
-        },
-        activate: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
-      })
+      section(t('OCR providers', 'OCR 供应商'))
+      push(
+        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+        () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+      )
     }
     const search = ctx.bail('dsh-pi/web-search-settings')
     if (search) {
-      entries.push({
-        row: {
-          text: `${zh ? 'Web Search 供应商' : 'Web Search providers'}  ${formatWebSearchSummary(search.values, zh)}  ›`,
-          tone: 'accent',
-        },
-        activate: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
-      })
+      section(t('Web Search providers', 'Web Search 供应商'))
+      push(
+        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+        () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+      )
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(names.length)}`, entries.map(entry => entry.row),
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(listed.size)}`, entries.map(entry => entry.row),
       { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 }, {
         actionLabel: messages().notices.providerOpenAction,
-        initialIndex: current !== undefined && profiles.has(current.provider) ? names.indexOf(current.provider) + 1 : 0,
+        initialIndex: initialIndex ?? 0,
         activate: controller => {
           const entry = entries[controller.index]
           controller.close()

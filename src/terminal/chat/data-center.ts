@@ -16,6 +16,7 @@ import { displayInlineText } from '../components/text.js'
 import { currentLocale } from '../i18n.js'
 import { openRowsPanel, shortSession, type PanelRow, type PiPanelDeps } from '../pi.js'
 import { handoffFileFromEnv } from './handoff.js'
+import { modelProviderRow, providerSectionRow } from './provider-view.js'
 
 type Action = () => void | Promise<void>
 type Choice = PanelRow & { run?: Action }
@@ -140,10 +141,28 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
   }
   const providers = () => {
     const profiles = readProviderProfiles(ctx)
-    const rows: Choice[] = [action(t('Add provider', '添加供应商'), actions.addProvider, 'accent')]
+    const registered = ctx.llm.listProviders()
+    const registeredIds = new Set(registered.map(provider => provider.id))
+    const registeredNames = new Map(registered.map(provider => [provider.id, provider.name]))
+    const current = agent.model.current()
+    const defaultRoute = defaults?.currentSelection()
+    const rows: Choice[] = [
+      providerSectionRow(t('Configured routes', '已配置路由')),
+      action(t('Add provider', '添加供应商'), actions.addProvider, 'accent'),
+    ]
     for (const [name, profile] of profiles) {
       const source = String(profile.baseURL ?? profile.api ?? '')
-      rows.push(action(`${name} · ${source}`, () => {
+      const row = modelProviderRow({
+        name,
+        label: registeredNames.get(name),
+        profile,
+        registered: registeredIds.has(name),
+        current: current?.provider === name,
+        isDefault: defaultRoute?.provider === name,
+        configurable: true,
+        actionable: true,
+      }, t)
+      rows.push(action(row.text, () => {
         const ref = typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : undefined
         const choices = [detail(source), action(t('Edit provider', '编辑供应商'), () => actions.editProvider(name, profile)),
           action(t('Manage models', '管理模型'), () => models(name))]
@@ -154,12 +173,24 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
             providers()
           }, providers), 'warning'))
         panel(name, [...choices, back(providers)])
-      }))
+      }, row.tone))
     }
-    for (const { id } of ctx.llm.listProviders()) {
-      if (!profiles.has(id)) rows.push(detail(`${id} · ${t('Built-in', '内置')}`))
+    const builtins = registered.filter(provider => !profiles.has(provider.id))
+    if (builtins.length > 0) {
+      rows.push(providerSectionRow(t('Built-in adapters', '内置适配器')))
+      for (const provider of builtins) {
+        rows.push(modelProviderRow({
+          name: provider.id,
+          label: provider.name,
+          registered: true,
+          current: current?.provider === provider.id,
+          isDefault: defaultRoute?.provider === provider.id,
+          configurable: false,
+          actionable: false,
+        }, t))
+      }
     }
-    panel(t('Providers', '供应商'), [...rows, back(home)])
+    panel(`${t('Providers', '供应商')} · ${String(profiles.size + builtins.length)}`, [...rows, back(home)])
   }
   const models = (filter?: string) => {
     const profiles = readProviderProfiles(ctx)
