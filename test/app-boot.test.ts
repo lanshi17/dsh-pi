@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
-import { installedHome, installedLauncher } from './installed-launcher.ts'
+import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
@@ -296,6 +296,7 @@ function startApp(home: string, command = 'dsh --profile dsh-pi-test', extraEnv:
       LANG: 'en_US.UTF-8',
       LC_ALL: 'en_US.UTF-8',
       FAKE_KEY: 'test-key',
+      ...isolatedDshEnv(home),
       ...extraEnv,
     },
     stdio: ['pipe', 'pipe', 'pipe'],

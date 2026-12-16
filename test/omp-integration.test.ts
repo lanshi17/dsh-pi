@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
-import { installedHome, installedLauncher } from './installed-launcher.ts'
+import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 const repo = fileURLToPath(new URL('..', import.meta.url))
 
 /** Drop SGR/OSC sequences so rendered text can be matched. */
@@ -227,6 +227,7 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
     LANG: 'en_US.UTF-8',
     LC_ALL: 'en_US.UTF-8',
     FAKE_KEY: 'test-key',
+    ...isolatedDshEnv(home),
     ...extraEnv,
   }
 }
