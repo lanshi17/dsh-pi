@@ -150,51 +150,66 @@ function updateUsage(target: Wire, raw: unknown): void {
 }
 
 function indexOf(event: Wire): number {
-  if (!Number.isSafeInteger(event.index) || (event.index as number) < 0) malformed('invalid block index')
-  return event.index as number
+  const index = event.index
+  if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0) malformed('invalid block index')
+  return index
 }
 
 type TextContent = { type: 'text', text: string }
 type ReasoningContent = { type: 'reasoning', text: string }
 type ToolCallContent = { type: 'tool-call', id: ReturnType<typeof ToolCallId>, name: string, arguments: string }
 
-interface Block {
-  dshIndex?: number
-  content?: TextContent | ReasoningContent | ToolCallContent
-  raw: Wire
+interface EmittedBlock {
+  readonly kind: 'emitted'
+  readonly dshIndex: number
+  readonly content: TextContent | ReasoningContent | ToolCallContent
+  readonly raw: Wire
   rawJson: string
   closed: boolean
 }
 
-function startBlock(block: Block, native: Wire): { block: Block, chunks: StreamChunk[] } {
+interface ServerBlock {
+  readonly kind: 'server'
+  readonly raw: Wire
+  closed: boolean
+}
+
+type Block = EmittedBlock | ServerBlock
+
+const SERVER_BLOCK_TYPES = new Set(['server_tool_use', 'web_search_tool_result', 'web_fetch_tool_result'])
+
+function startBlock(native: Wire, allocateIndex: () => number): { readonly block: Block, readonly chunks: StreamChunk[] } {
   const type = native.type
   if (typeof type !== 'string') malformed('missing content block type')
   if (type === 'text') {
+    const dshIndex = allocateIndex()
     const text = string(native.text, 'text')
     const raw: Wire = { type: 'text', text, ...Array.isArray(native.citations) ? { citations: structuredClone(native.citations) } : {} }
     const content: TextContent = { type: 'text', text }
     return {
-      block: { ...block, content, raw, rawJson: '', closed: false },
+      block: { kind: 'emitted', dshIndex, content, raw, rawJson: '', closed: false },
       chunks: [
-        { type: 'block-start', index: block.dshIndex!, blockType: 'text' },
-        ...(text ? [{ type: 'text-delta' as const, index: block.dshIndex!, text }] : []),
+        { type: 'block-start', index: dshIndex, blockType: 'text' },
+        ...(text ? [{ type: 'text-delta' as const, index: dshIndex, text }] : []),
       ],
     }
   }
   if (type === 'thinking') {
+    const dshIndex = allocateIndex()
     const thinking = string(native.thinking, 'thinking')
     const signature = native.signature === undefined ? undefined : string(native.signature, 'signature')
     const raw: Wire = { type: 'thinking', thinking, ...signature === undefined ? {} : { signature } }
     const content: ReasoningContent = { type: 'reasoning', text: thinking }
     return {
-      block: { ...block, content, raw, rawJson: '', closed: false },
+      block: { kind: 'emitted', dshIndex, content, raw, rawJson: '', closed: false },
       chunks: [
-        { type: 'block-start', index: block.dshIndex!, blockType: 'reasoning' },
-        ...(thinking ? [{ type: 'reasoning-delta' as const, index: block.dshIndex!, text: thinking }] : []),
+        { type: 'block-start', index: dshIndex, blockType: 'reasoning' },
+        ...(thinking ? [{ type: 'reasoning-delta' as const, index: dshIndex, text: thinking }] : []),
       ],
     }
   }
   if (type === 'tool_use') {
+    const dshIndex = allocateIndex()
     const id = string(native.id, 'tool_use.id')
     const name = string(native.name, 'tool_use.name')
     if (!id || !name) malformed('empty tool identity')
@@ -202,16 +217,16 @@ function startBlock(block: Block, native: Wire): { block: Block, chunks: StreamC
     const content: ToolCallContent = { type: 'tool-call', id: ToolCallId(id), name, arguments: JSON.stringify(input) }
     const raw: Wire = { type: 'tool_use', id, name, input: structuredClone(input) }
     return {
-      block: { ...block, content, raw, rawJson: '', closed: false },
+      block: { kind: 'emitted', dshIndex, content, raw, rawJson: '', closed: false },
       chunks: [
-        { type: 'block-start', index: block.dshIndex!, blockType: 'tool-call' },
-        { type: 'tool-call-delta', index: block.dshIndex!, id: ToolCallId(id), name, argumentsDelta: '' },
+        { type: 'block-start', index: dshIndex, blockType: 'tool-call' },
+        { type: 'tool-call-delta', index: dshIndex, id: ToolCallId(id), name, argumentsDelta: '' },
       ],
     }
   }
-  if (type === 'server_tool_use' || type === 'web_search_tool_result' || type === 'web_fetch_tool_result') {
+  if (SERVER_BLOCK_TYPES.has(type)) {
     return {
-      block: { ...block, raw: structuredClone(native), rawJson: '', closed: false },
+      block: { kind: 'server', raw: structuredClone(native), closed: false },
       chunks: [],
     }
   }
@@ -220,13 +235,13 @@ function startBlock(block: Block, native: Wire): { block: Block, chunks: StreamC
 
 function deltaChunk(block: Block, raw: unknown): StreamChunk | undefined {
   const delta = objectValue(raw, 'invalid content delta')
-  const content = block.content
-  if (content === undefined) malformed(`unexpected delta ${String(delta.type)} for un-emitted block`)
+  if (block.kind === 'server') malformed(`unexpected delta ${String(delta.type)} for un-emitted block`)
+  const { content, dshIndex } = block
   if (delta.type === 'text_delta' && content.type === 'text') {
     const text = string(delta.text, 'text_delta.text')
     content.text += text
     block.raw.text = content.text
-    return { type: 'text-delta', index: block.dshIndex!, text }
+    return { type: 'text-delta', index: dshIndex, text }
   }
   if (delta.type === 'citations_delta' && content.type === 'text') {
     const citation = objectValue(delta.citation, 'citations_delta.citation')
@@ -239,7 +254,7 @@ function deltaChunk(block: Block, raw: unknown): StreamChunk | undefined {
     const text = string(delta.thinking, 'thinking_delta.thinking')
     content.text += text
     block.raw.thinking = content.text
-    return { type: 'reasoning-delta', index: block.dshIndex!, text }
+    return { type: 'reasoning-delta', index: dshIndex, text }
   }
   if (delta.type === 'signature_delta' && content.type === 'reasoning') {
     const signature = string(delta.signature, 'signature_delta.signature')
@@ -249,7 +264,7 @@ function deltaChunk(block: Block, raw: unknown): StreamChunk | undefined {
   if (delta.type === 'input_json_delta' && content.type === 'tool-call') {
     const partial = string(delta.partial_json, 'input_json_delta.partial_json')
     block.rawJson += partial
-    return { type: 'tool-call-delta', index: block.dshIndex!, id: content.id, argumentsDelta: partial }
+    return { type: 'tool-call-delta', index: dshIndex, id: content.id, argumentsDelta: partial }
   }
   return malformed(`unsupported delta ${String(delta.type)} for ${content.type}`)
 }
@@ -281,109 +296,118 @@ function replayState(model: string, content: Wire[], title: string | undefined) 
   }
 }
 
+interface StreamState {
+  readonly blocks: Map<number, Block>
+  readonly content: Wire[]
+  readonly usage: Wire
+  started: boolean
+  settled: boolean
+  reason?: FinishReason
+  refusal?: string
+  title?: string
+  emitted: number
+}
+
+const STREAM_EVENT_TYPES = new Set([
+  'content_block_start', 'content_block_delta', 'content_block_stop', 'message_delta', 'message_stop',
+])
+
+function handleBlockStart(state: StreamState, event: Wire): StreamChunk[] {
+  const wireIndex = indexOf(event)
+  if (state.blocks.has(wireIndex) || state.settled) malformed('block starts after settlement or repeats an index')
+  const native = objectValue(event.content_block, 'content_block_start without content_block')
+  const startedBlock = startBlock(native, () => state.emitted++)
+  state.blocks.set(wireIndex, startedBlock.block)
+  state.content.push(startedBlock.block.raw)
+  return startedBlock.chunks
+}
+
+function handleBlockUpdate(state: StreamState, event: Wire, isDelta: boolean): StreamChunk | undefined {
+  const block = state.blocks.get(indexOf(event))
+  if (block === undefined || block.closed) malformed('delta/stop without an open block')
+  if (isDelta) return deltaChunk(block, event.delta)
+  block.closed = true
+  if (block.kind === 'server') return undefined
+  if (block.content.type === 'tool-call' && block.rawJson.length > 0) block.content.arguments = block.rawJson
+  return { type: 'block-end', index: block.dshIndex, block: { ...block.content } as ContentBlock }
+}
+
+function handleMessageDelta(state: StreamState, event: Wire): void {
+  if (state.settled) malformed('message_delta after settlement')
+  const delta = objectValue(event.delta, 'message_delta without delta')
+  if (delta.stop_reason !== undefined && delta.stop_reason !== null) {
+    if (delta.stop_reason === 'refusal') state.refusal = refusalMessage(delta.stop_details)
+    else state.reason = stopReason(delta.stop_reason)
+    state.settled = true
+  }
+  if (typeof delta.title === 'string') state.title = delta.title
+  if (event.usage !== undefined) updateUsage(state.usage, event.usage)
+}
+
+function finalizeToolInputs(blocks: Iterable<Block>): void {
+  for (const block of blocks) {
+    if (block.kind !== 'emitted' || block.content.type !== 'tool-call') continue
+    let parsedInput: unknown
+    try {
+      parsedInput = JSON.parse(block.content.arguments)
+    } catch (_invalidProviderToolJson) {
+      malformed('tool input is invalid JSON')
+    }
+    if (!isRecord(parsedInput)) malformed('tool input is not a JSON object')
+    block.raw.input = parsedInput
+  }
+}
+
+function* finishStream(state: StreamState, model: string): Generator<StreamChunk> {
+  if ([...state.blocks.values()].some(block => !block.closed)) malformed('message_stop without settled blocks')
+  if (state.refusal === undefined && state.reason === undefined) malformed('message_stop without stop reason')
+  const parsed = parseAnthropicUsage(state.usage)
+  if (state.refusal !== undefined) {
+    yield { type: 'usage', usage: parsed }
+    throw new LlmError(state.refusal, 'CONTENT_REFUSED')
+  }
+  const reason = state.reason
+  if (reason === undefined) malformed('message_stop without stop reason')
+  if (state.emitted === 0 && reason.kind === 'stop') throw new LlmError('Anthropic Messages returned no content', 'EMPTY_RESPONSE')
+  if (reason.kind !== 'max-tokens') finalizeToolInputs(state.blocks.values())
+  yield { type: 'usage', usage: parsed }
+  yield { type: 'finish', reason, replayState: replayState(model, state.content, state.title) }
+}
+
 /** Translate one streaming or non-streaming Messages response into DSH chunks. */
 export async function* anthropicChunks(response: Response, model: string): AsyncGenerator<StreamChunk> {
   const contentType = response.headers.get('content-type') ?? ''
   const events = contentType.includes('json') ? jsonEvents(response) : sseEvents(response)
-  const blocks = new Map<number, Block>()
-  const content: Wire[] = []
-  const usage: Wire = {}
-  let started = false
-  let settled = false
-  let reason: FinishReason | undefined
-  let refusal: string | undefined
-  let title: string | undefined
-  let emitted = 0
+  const state: StreamState = { blocks: new Map(), content: [], usage: {}, started: false, settled: false, emitted: 0 }
 
   for await (const event of events) {
     const type = event.type
     if (type === 'message_start') {
-      if (started) malformed('duplicate message_start')
+      if (state.started) malformed('duplicate message_start')
       const message = objectValue(event.message, 'message_start without a message object')
-      if (message.usage !== undefined) updateUsage(usage, message.usage)
-      started = true
+      if (message.usage !== undefined) updateUsage(state.usage, message.usage)
+      state.started = true
       continue
     }
     if (type === 'ping') continue
     if (type === 'error') {
       if (event.usage !== undefined) {
-        updateUsage(usage, event.usage)
-        yield { type: 'usage', usage: parseAnthropicUsage(usage) }
+        updateUsage(state.usage, event.usage)
+        yield { type: 'usage', usage: parseAnthropicUsage(state.usage) }
       }
       throw providerError(event)
     }
-    if (type !== 'content_block_start' && type !== 'content_block_delta' && type !== 'content_block_stop'
-      && type !== 'message_delta' && type !== 'message_stop') {
-      continue
-    }
-    if (!started) malformed('event precedes message_start')
+    if (typeof type !== 'string' || !STREAM_EVENT_TYPES.has(type)) continue
+    if (!state.started) malformed('event precedes message_start')
     if (type === 'content_block_start') {
-      const wireIndex = indexOf(event)
-      if (blocks.has(wireIndex) || settled) malformed('block starts after settlement or repeats an index')
-      const native = objectValue(event.content_block, 'content_block_start without content_block')
-      const next: Block = { dshIndex: undefined, raw: {}, rawJson: '', closed: false }
-      if (native.type !== 'server_tool_use' && native.type !== 'web_search_tool_result' && native.type !== 'web_fetch_tool_result') {
-        next.dshIndex = emitted++
-      }
-      const startedBlock = startBlock(next, native)
-      blocks.set(wireIndex, startedBlock.block)
-      content.push(startedBlock.block.raw)
-      for (const chunk of startedBlock.chunks) yield chunk
-      continue
-    }
-    if (type === 'content_block_delta' || type === 'content_block_stop') {
-      const wireIndex = indexOf(event)
-      const block = blocks.get(wireIndex)
-      if (block === undefined || block.closed) malformed('delta/stop without an open block')
-      if (type === 'content_block_delta') {
-        const chunk = deltaChunk(block, event.delta)
-        if (chunk !== undefined) yield chunk
-      } else {
-        block.closed = true
-        if (block.content === undefined) continue
-        if (block.content.type === 'tool-call' && block.rawJson.length > 0) block.content.arguments = block.rawJson
-        yield { type: 'block-end', index: block.dshIndex!, block: { ...block.content } as ContentBlock }
-      }
-      continue
-    }
-    if (type === 'message_delta') {
-      if (settled) malformed('message_delta after settlement')
-      const delta = objectValue(event.delta, 'message_delta without delta')
-      if (delta.stop_reason !== undefined && delta.stop_reason !== null) {
-        if (delta.stop_reason === 'refusal') refusal = refusalMessage(delta.stop_details)
-        else reason = stopReason(delta.stop_reason)
-        settled = true
-      }
-      if (typeof delta.title === 'string') title = delta.title
-      if (event.usage !== undefined) updateUsage(usage, event.usage)
-      continue
-    }
-    if (type === 'message_stop') {
-      if (!started) malformed('message_stop before message_start')
-      if ([...blocks.values()].some(block => !block.closed)) malformed('message_stop without settled blocks')
-      if (refusal === undefined && reason === undefined) malformed('message_stop without stop reason')
-      const parsed = parseAnthropicUsage(usage)
-      if (refusal !== undefined) {
-        yield { type: 'usage', usage: parsed }
-        throw new LlmError(refusal, 'CONTENT_REFUSED')
-      }
-      if (reason === undefined) malformed('message_stop without stop reason')
-      if (emitted === 0 && reason.kind === 'stop') throw new LlmError('Anthropic Messages returned no content', 'EMPTY_RESPONSE')
-      if (reason.kind !== 'max-tokens') {
-        for (const block of blocks.values()) {
-          if (block.content?.type !== 'tool-call') continue
-          let parsedInput: unknown
-          try {
-            parsedInput = JSON.parse(block.content.arguments)
-          } catch (_invalidProviderToolJson) {
-            malformed('tool input is invalid JSON')
-          }
-          if (!isRecord(parsedInput)) malformed('tool input is not a JSON object')
-          block.raw.input = parsedInput
-        }
-      }
-      yield { type: 'usage', usage: parsed }
-      yield { type: 'finish', reason, replayState: replayState(model, content, title) }
+      for (const chunk of handleBlockStart(state, event)) yield chunk
+    } else if (type === 'content_block_delta' || type === 'content_block_stop') {
+      const chunk = handleBlockUpdate(state, event, type === 'content_block_delta')
+      if (chunk !== undefined) yield chunk
+    } else if (type === 'message_delta') {
+      handleMessageDelta(state, event)
+    } else {
+      yield* finishStream(state, model)
       return
     }
   }
