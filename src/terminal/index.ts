@@ -7,11 +7,13 @@
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { workspaceDataDir, workspaceDataPath, writeAtomic } from '../data-paths.js'
+import { workspaceDataDir, workspaceDataPath } from '../data-paths.js'
+import { getService } from '../services.js'
+import { executeSaveCommand } from './chat/save-command.ts'
 import {
   CombinedAutocompleteProvider,
   Container,
@@ -2455,122 +2457,22 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
-  const runSave = async (rawInput: string): Promise<CommandResult> => {
-    const { parseSaveRequest } = await saveRequestModule()
-    const request = parseSaveRequest(rawInput)
-    if ('error' in request) return { kind: 'error', text: request.error }
-    const selectedCode = request.code === true
-      ? selectCodeBlock(assistantAnswers, request.codeSelector ?? '')
-      : undefined
-    const codeBlock = selectedCode?.block
-    if (request.code === true && codeBlock === undefined) {
-      const languages = codeLanguages(assistantAnswers)
-      const selector = request.codeSelector ?? ''
-      return {
-        kind: 'error',
-        text: `No ${selector === '' ? 'code' : selector} code block to save${languages.length === 0 ? '' : ` (have ${languages.join(', ')})`}.`,
-      }
-    }
-    const snapshot = agent.session.snapshotEvents()
-    let events = snapshot
-    let title = sessionTitle ?? ''
-    let scope = ''
-    const range = request.turn !== undefined
-      ? turnViewRange(snapshot, request.turn)
-      : request.view === true ? submittedViewRange : undefined
-    if (request.turn !== undefined && range === undefined) {
-      return { kind: 'error', text: `No turn ${String(request.turn)} in this session.` }
-    }
-    if (request.view === true && range === undefined) {
-      return { kind: 'error', text: 'No single-turn view is active; /view <turn> first or use --turn <n>.' }
-    }
-    if (range !== undefined) {
-      events = snapshot.filter(event => withinTurnView(event, range))
-      title = `${title === '' ? `Session ${String(agent.session.id)}` : title} · turn ${String(range.turn)}`
-      scope = `-turn-${String(range.turn)}`
-    }
-    const format = request.format ?? 'markdown'
-    const extension = request.code === true && codeBlock !== undefined
-      ? `.${codeExtension(codeBlock.language)}`
-      : format === 'jsonl' ? '.jsonl' : format === 'json' ? '.json' : '.md'
-    const stamp = new Date(now()).toISOString().replace(/[-:]/gu, '').replace(/\..+$/u, '').replace('T', '-')
-    const sessionSlug = String(agent.session.id).replace(/[^a-zA-Z0-9._-]/gu, '_')
-    const codeLanguage = request.code === true && codeBlock !== undefined
-      ? normalizeLanguage(codeBlock.language) || 'txt'
-      : ''
-    const label = request.code === true ? `-code-${codeLanguage.replace(/[^a-zA-Z0-9._-]/gu, '_')}` : scope
-    const base = join('exports', `${sessionSlug}${label}-${stamp}`)
-    let target: string
-    try {
-      target = workspaceDataPath(cwd, request.path || `${base}${extension}`)
-      if (!request.path) {
-        for (let suffix = 1; existsSync(target); suffix += 1) {
-          target = workspaceDataPath(cwd, `${base}-${String(suffix)}${extension}`)
-        }
-      }
-    } catch (error) {
-      return { kind: 'error', text: errorChain(error) }
-    }
-    const existed = existsSync(target)
-    if (request.path !== '' && existed) {
-      if (statSync(target, { throwIfNoEntry: false })?.isDirectory() === true) {
-        return { kind: 'error', text: `${displayText(target)} is a directory; include a file name.` }
-      }
-      if (request.force !== true) {
-        openConfirm(
-          'Overwrite existing file?',
-          displayText(target),
-          () => {
-            void (async () => {
-              const result = await runSave(`--force ${rawInput}`)
-              if (result.kind === 'error' && result.text !== undefined && result.text !== '') {
-                appendNotice(result.text, 'error')
-              }
-            })()
-          },
-          () => appendNotice(messages().notices.saveCancelled),
-        )
-        return { kind: 'success' }
-      }
-    }
-    try {
-      const meta = {
-        sessionId: String(agent.session.id),
-        title,
-        cwd,
-        createdAt: agent.session.header.createdAt,
-        exportedAt: now(),
-      }
-      const body = request.code === true && codeBlock !== undefined
-        ? `${codeBlock.body}\n`
-        : format === 'jsonl'
-          ? (await sessionJsonlModule()).renderSessionJsonl(events)
-          : format === 'json'
-            ? (await sessionJsonModule()).renderSessionJson(events, meta)
-            : (await sessionMarkdownModule()).renderSessionMarkdown(events, meta)
-      workspaceDataPath(cwd, target)
-      if (existed && request.force) writeAtomic(target, body)
-      else {
-        mkdirSync(dirname(target), { recursive: true, mode: 0o700 })
-        writeFileSync(target, body, { flag: 'wx', mode: 0o600 })
-      }
-      const verb = request.path !== '' && existed && request.force === true ? messages().notices.saveVerbOverwrote : messages().notices.saveVerbSaved
-      if (request.code === true && codeBlock !== undefined) {
-        const language = normalizeLanguage(codeBlock.language) || 'txt'
-        appendNotice(messages().notices.saveCode(verb, selectedCode?.label ?? messages().notices.saveLast, language, displayText(target), Buffer.byteLength(body, 'utf8')))
-        return { kind: 'success' }
-      }
-      const scopeLabel = range === undefined ? messages().notices.saveScopeSession : messages().notices.saveScopeTurn(range.turn)
-      const formatLabel = format === 'jsonl' ? ' (JSONL)' : format === 'json' ? ' (JSON)' : ''
-      appendNotice(messages().notices.saveSession(verb, scopeLabel, formatLabel, events.length, displayText(target), Buffer.byteLength(body, 'utf8')))
-      return { kind: 'success' }
-    } catch (error: unknown) {
-      return {
-        kind: 'error',
-        text: messages().notices.saveError(request.code === true ? messages().notices.saveWhatCode : messages().notices.saveWhatTranscript, errorChain(error)),
-      }
-    }
-  }
+  const runSave = (rawInput: string): Promise<CommandResult> => executeSaveCommand(rawInput, {
+    cwd,
+    sessionId: String(agent.session.id),
+    sessionTitle,
+    createdAt: agent.session.header.createdAt,
+    assistantAnswers,
+    submittedViewRange,
+    snapshotEvents: () => agent.session.snapshotEvents(),
+    now,
+    parseSaveRequest: async raw => (await saveRequestModule()).parseSaveRequest(raw),
+    renderMarkdown: async (events, meta) => (await sessionMarkdownModule()).renderSessionMarkdown(events, meta),
+    renderJson: async (events, meta) => (await sessionJsonModule()).renderSessionJson(events, meta),
+    renderJsonl: async events => (await sessionJsonlModule()).renderSessionJsonl(events),
+    openConfirm,
+    appendNotice,
+  })
 
   const runTitle = (rawInput: string): CommandResult => {
     const title = rawInput.trim()
@@ -3027,9 +2929,9 @@ export function createTuiChat(
     const verb = rawInput.trim().toLowerCase()
     const { customToolsStatus, customToolsStatusText, reloadCustomTools, trustCustomTools, untrustCustomTools } = await customToolsModule()
     if (verb === 'list') {
-      const catalog = ctx.get('tools', false) as unknown as {
+      const catalog = getService<{
         getAll(scope?: unknown): readonly { readonly name?: string, readonly description?: string }[]
-      } | undefined
+      }>(ctx, 'tools')
       if (catalog === undefined) return { kind: 'error', text: 'The tools service is not mounted in this profile.' }
       const custom = new Set(customToolsStatus(cwd).registered)
       const rows = catalog.getAll(agent).flatMap((schema) => {
@@ -3101,10 +3003,10 @@ export function createTuiChat(
       return { kind: 'success' }
     }
     if (request.verb === 'indexes' || request.verb === 'add-index' || request.verb === 'remove-index') {
-      const market = ctx.get('pluginMarket', false) as unknown as {
+      const market = getService<{
         listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
         setIndexes(urls: string[]): Promise<void>
-      } | undefined
+      }>(ctx, 'pluginMarket')
       if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
       const indexes = market.listIndexes()
       if (request.verb === 'indexes') {
@@ -3138,10 +3040,10 @@ export function createTuiChat(
       }
     }
     if (request.verb === 'search') {
-      const market = ctx.get('pluginMarket', false) as unknown as {
+      const market = getService<{
         listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
         search(url: string, query: unknown): Promise<{ url: string, title?: Record<string, string>, entries: { name: string, defaultVersion?: string, installation?: { status?: string } }[] }>
-      } | undefined
+      }>(ctx, 'pluginMarket')
       if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
       const indexes = market.listIndexes().filter(index => index.error === undefined)
       if (indexes.length === 0) return { kind: 'success', text: messages().notices.marketNoIndexes }
@@ -3927,9 +3829,9 @@ export function createTuiChat(
       const { parseProviderRemove } = await providerAddModule()
       const target = parseProviderRemove(rest)
       if ('error' in target) return { kind: 'error', text: target.error }
-      const settings = ctx.get('settings', false) as unknown as {
+      const settings = getService<{
         mutate(ns: string, ops: readonly { op: 'unset', path: string[] }[]): Promise<void>
-      } | undefined
+      }>(ctx, 'settings')
       if (settings === undefined) return { kind: 'error', text: messages().notices.providerAddNoSettings }
       openConfirm(
         messages().notices.providerRemoveTitle(target.name),
@@ -3938,9 +3840,9 @@ export function createTuiChat(
           void (async () => {
             try {
               await settings.mutate(PI_AI_NAMESPACE, [{ op: 'unset', path: ['providers', target.name] }])
-              const defaults = ctx.get('agentDefaultModel', false) as unknown as {
+              const defaults = getService<{
                 currentSelection(): { provider: string }
-              } | undefined
+              }>(ctx, 'agentDefaultModel')
               const wasDefault = defaults?.currentSelection().provider === target.name
               appendNotice(wasDefault
                 ? messages().notices.providerRemovedDefault(target.name)
@@ -3964,9 +3866,9 @@ export function createTuiChat(
     const { parseProviderAdd, providerSettingsValue } = await providerAddModule()
     const parsed = parseProviderAdd(rest)
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
-    const settings = ctx.get('settings', false) as unknown as {
+    const settings = getService<{
       mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
-    } | undefined
+    }>(ctx, 'settings')
     if (settings === undefined) {
       return { kind: 'error', text: messages().notices.providerAddNoSettings }
     }
@@ -3988,9 +3890,9 @@ export function createTuiChat(
 
   /** Persist one route through the settings service; shared by the flag form and the wizard. */
   const saveProviderRoute = async (profile: ProviderAddProfile, apiKey?: string): Promise<string | undefined> => {
-    const settings = ctx.get('settings', false) as unknown as {
+    const settings = getService<{
       mutate(ns: string, ops: readonly ({ op: 'set', path: string[], value: unknown } | { op: 'unset', path: string[] })[]): Promise<void>
-    } | undefined
+    }>(ctx, 'settings')
     if (settings === undefined) return messages().notices.providerAddNoSettings
     try {
       const credentials = ctx.get('credentials', false)
@@ -4235,11 +4137,11 @@ export function createTuiChat(
   /** `/team`: the root session's durable task board and Team mode. */
   const showTeam = async (rawInput: string): Promise<CommandResult> => {
     const { teamRows } = await teamAccountModule()
-    const teams = ctx.get('agentTeams', false) as unknown as {
+    const teams = getService<{
       isEnabled(agent: unknown): boolean
       setEnabled(agent: unknown, enabled: boolean): Promise<void>
       listTasks(agent: unknown): { id: string, subject: string, status: 'pending' | 'in_progress' | 'completed' | 'deleted', ownerName?: string }[]
-    } | undefined
+    }>(ctx, 'agentTeams')
     if (teams === undefined) return { kind: 'success', text: messages().notices.teamNotMounted }
     const argument = rawInput.trim().toLowerCase()
     if (argument === 'on' || argument === 'off') {
@@ -4266,10 +4168,10 @@ export function createTuiChat(
 
   /** `/balance`: account state and, when signed in, the wallet balances. */
   const showBalance = async (): Promise<void> => {
-    const account = ctx.get('deepseekAccount', false) as unknown as {
+    const account = getService<{
       getState(): Promise<AccountStateLike>
       getBalance(client: { version: string, locale: string, timezoneOffsetSeconds: number }): Promise<{ value: readonly WalletLike[], bonusWallets: readonly WalletLike[] } | null>
-    } | undefined
+    }>(ctx, 'deepseekAccount')
     if (account === undefined) {
       appendNotice(messages().notices.balanceNotMounted)
       return
@@ -4332,7 +4234,7 @@ export function createTuiChat(
 
   /** `/mcp`: managed Model Context Protocol servers and their state. */
   const showMcp = (): CommandResult => {
-    const manager = ctx.get('mcpManager', false) as unknown as McpManagerLike | undefined
+    const manager = getService<McpManagerLike>(ctx, 'mcpManager')
     if (manager === undefined) return { kind: 'success', text: 'The MCP manager is not mounted in this profile.' }
     const servers = manager.list()
     const rows: PanelRow[] = servers.length === 0
@@ -4344,7 +4246,7 @@ export function createTuiChat(
 
   /** `/plugin`: Loader entries in this profile with their effective state. */
   const showPlugins = async (): Promise<CommandResult> => {
-    const inventory = ctx.get('pluginInventory', false) as unknown as PluginInventoryLike | undefined
+    const inventory = getService<PluginInventoryLike>(ctx, 'pluginInventory')
     if (inventory === undefined) return { kind: 'success', text: 'The plugin inventory is not mounted in this profile.' }
     try {
       const snapshot = await inventory.list()
@@ -4360,7 +4262,7 @@ export function createTuiChat(
 
   /** `/preset`: agent presets declared by this profile (read-only). */
   const showPresets = async (): Promise<CommandResult> => {
-    const registry = ctx.get('agentPresets', false) as unknown as PresetRegistryLike | undefined
+    const registry = getService<PresetRegistryLike>(ctx, 'agentPresets')
     if (registry === undefined) return { kind: 'success', text: 'No agent-preset registry is mounted in this profile.' }
     try {
       const presets = await registry.list()
@@ -4403,14 +4305,12 @@ export function createTuiChat(
     | { readonly kind: 'mounted', readonly scope: WorkspaceScope, readonly defaultMode: string }
     | { readonly kind: 'missing' }
     | { readonly kind: 'error', readonly message: string } => {
-    const policy = ctx.get('sandboxPolicy', false) as unknown as
-      | {
-        defaultMode: string
-        workspaceRoot: string
-        additionalWritableRoots?: readonly string[]
-        resolve(request?: { session?: unknown }): { mode: string; workspaceRoot: string }
-      }
-      | undefined
+    const policy = getService<{
+      defaultMode: string
+      workspaceRoot: string
+      additionalWritableRoots?: readonly string[]
+      resolve(request?: { session?: unknown }): { mode: string; workspaceRoot: string }
+    }>(ctx, 'sandboxPolicy')
     if (policy === undefined) return { kind: 'missing' }
     try {
       const resolved = policy.resolve({ session: agent.session })
