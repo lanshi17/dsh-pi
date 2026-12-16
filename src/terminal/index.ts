@@ -752,13 +752,14 @@ export function createTuiChat(
     ctx.tuiPrompt.register('model'),
     ctx.tuiPrompt.register('context'),
     ctx.tuiPrompt.register('queued'),
+    ctx.tuiPrompt.register('vim'),
     ctx.tuiPrompt.register('symbol', palette.bold(palette.accent('dsh'))),
     ctx.tuiPrompt.register('indicator', palette.dim('> ')),
   ]
-  const [cwdValue, gitValue, tokenValue, modelValue, contextValue, queuedValue, symbolValue, indicatorValue] = promptValues
+  const [cwdValue, gitValue, tokenValue, modelValue, contextValue, queuedValue, vimValue, symbolValue, indicatorValue] = promptValues
   /* v8 ignore next -- the fixed built-in registration list always supplies each handle. */
   if (cwdValue === undefined || gitValue === undefined || tokenValue === undefined || modelValue === undefined
-    || contextValue === undefined || queuedValue === undefined || symbolValue === undefined || indicatorValue === undefined) {
+    || contextValue === undefined || queuedValue === undefined || vimValue === undefined || symbolValue === undefined || indicatorValue === undefined) {
     throw new Error('TUI prompt built-ins failed to initialize')
   }
   const defaultLayout = resolved.theme.leftPrompt === DEFAULT_LEFT_PROMPT && resolved.theme.rightPrompt === DEFAULT_RIGHT_PROMPT
@@ -780,6 +781,8 @@ export function createTuiChat(
       : `  ${(contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}% ${t.context}`)}`)
     const queued = runningStatus === undefined ? undefined : formatQueuedStatus(pendingSteering.size)
     queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
+    vimValue.set(!editor.vimEnabled ? undefined
+      : editor.vimMode === 'normal' ? palette.warning('[NORMAL]') : palette.dim('[INSERT]'))
     symbolValue.set(palette.bold(palette.accent('dsh')))
     compactionStatusLine.setText(pause.paused ? palette.warning(messages().controls.pauseBadge)
       : interview.active ? palette.accent(messages().controls.guided)
@@ -980,12 +983,19 @@ export function createTuiChat(
       if (resolved.theme.inputPlaceholder !== DEFAULT_INPUT_PLACEHOLDER) {
         return palette.dim(displayInlineText(resolved.theme.inputPlaceholder))
       }
-      return actionHints(width, palette, [['Esc', t.cancel], ['Enter', t.steer]])
+      const elapsed = now() - runningStatus.startedAt
+      const hints: [string, string][] = [['Esc', t.cancel], ['Enter', t.steer]]
+      if (elapsed >= 1_000) hints.push(['', formatStatusDuration(elapsed)])
+      return actionHints(width, palette, hints)
     }
     if (editor.vimMode === 'normal') return `${palette.accent('NORMAL')} · ${palette.dim(t.insert)}`
     const shortcuts: [string, string][] = [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]
     if (visibleWidth(t.task) + visibleWidth(t.commands) + 5 <= width) shortcuts.unshift(['', t.task])
     return actionHints(width, palette, shortcuts)
+  }
+  editor.onVimModeChange = () => {
+    updatePromptValues()
+    ui.requestRender()
   }
   /** Pending settle of a confirming Ctrl+C, cancelled by the next press. */
   let exitSettleTimer: ReturnType<typeof setTimeout> | undefined

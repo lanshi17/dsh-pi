@@ -65,6 +65,8 @@ export class HintEditor extends Editor {
   private prompt: HintEditorPrompt | undefined
   /** Whether normal/insert handling is active; toggled by `/vim`. */
   vimEnabled: boolean
+  /** Fired whenever `vimEnabled` or `vimMode` changes. */
+  onVimModeChange?: () => void
   private vimState = createVimState()
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
@@ -89,9 +91,11 @@ export class HintEditor extends Editor {
    */
   enterInsertModeAfterPaste(): void {
     if (!this.vimEnabled) return
+    const changed = this.vimState.mode !== 'insert'
     this.vimState.mode = 'insert'
     this.vimState.count = 0
     this.vimState.pending = ''
+    if (changed) this.onVimModeChange?.()
   }
 
   /**
@@ -103,6 +107,7 @@ export class HintEditor extends Editor {
     this.vimEnabled = enabled
     this.vimState = createVimState()
     this.invalidate()
+    this.onVimModeChange?.()
   }
 
   override handleInput(data: string): void {
@@ -121,12 +126,16 @@ export class HintEditor extends Editor {
       this.vimState.mode = 'insert'
       super.handleInput(data)
       this.invalidate()
+      this.onVimModeChange?.()
       return
     }
     const decision = vimKey(this.vimState, data)
     for (const key of decision.keys ?? []) super.handleInput(key)
     if (!decision.handled) super.handleInput(data)
-    if (decision.mode !== undefined) this.invalidate()
+    if (decision.mode !== undefined) {
+      this.invalidate()
+      this.onVimModeChange?.()
+    }
   }
 
   /**

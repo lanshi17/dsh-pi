@@ -180,6 +180,11 @@ export class PromptContextComponent implements Component {
       const status = this.status()
       let right = truncateToWidth(this.resolve('queued') ?? '', width, '…')
       let available = width - visibleWidth(right) - (right === '' ? 0 : 2)
+      const vim = this.resolve('vim') ?? ''
+      if (vim !== '' && visibleWidth(vim) + 8 <= available) {
+        right = right === '' ? vim : `${vim}  ${right}`
+        available -= visibleWidth(vim) + 2
+      }
       if (status.context !== undefined && visibleWidth(status.context) + 8 <= available) {
         const full = this.resolve('context')?.trimStart() ?? status.context
         const context = visibleWidth(full) + 32 <= available ? full : status.context

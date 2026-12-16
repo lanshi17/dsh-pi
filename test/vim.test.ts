@@ -7,6 +7,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createVimState, vimKey } from '../src/terminal/chat/vim.ts'
+import { HintEditor } from '../src/terminal/chat/helpers.ts'
+import { PromptContextComponent } from '../src/terminal/components/dialogs.ts'
+import { DEFAULT_LEFT_PROMPT, DEFAULT_RIGHT_PROMPT } from '../src/terminal/config.ts'
+import { parseTuiPromptTemplate } from '../src/terminal/prompt.ts'
 
 test('insert mode forwards text and Esc returns to normal', () => {
   const state = createVimState()
@@ -62,4 +66,33 @@ test('a bracketed paste switches to insert and passes through', () => {
   const decision = vimKey(state, '\x1b[200~hello\x1b[201~')
   assert.equal(decision.handled, false)
   assert.equal(state.mode, 'insert')
+})
+
+test('HintEditor notifies onVimModeChange across toggle, insert, Esc, and paste', () => {
+  const editor = new HintEditor({ terminal: { rows: 24, cols: 80 } } as never, {} as never)
+  const observed: string[] = []
+  editor.onVimModeChange = () => observed.push(editor.vimEnabled ? editor.vimMode : 'off')
+  editor.setVimEnabled(true)
+  editor.handleInput('i')
+  editor.handleInput('\x1b')
+  editor.enterInsertModeAfterPaste()
+  editor.setVimEnabled(false)
+  assert.deepEqual(observed, ['normal', 'insert', 'normal', 'insert', 'off'])
+})
+
+test('PromptContextComponent renders the vim mode badge in the default status line', () => {
+  const values: Record<string, string | undefined> = {
+    model: '◆ deepseek',
+    vim: '[NORMAL]',
+    context: '  1% context',
+  }
+  const line = new PromptContextComponent(
+    parseTuiPromptTemplate(DEFAULT_LEFT_PROMPT),
+    parseTuiPromptTemplate(DEFAULT_RIGHT_PROMPT),
+    name => values[name],
+    () => '  /repo',
+    () => ({ usage: false, context: '1%' }),
+  ).render(80)[0] ?? ''
+  assert.match(line, /\[NORMAL\]/u)
+  assert.match(line, /1% context/u)
 })
