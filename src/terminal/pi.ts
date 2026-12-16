@@ -28,16 +28,8 @@ import type { Palette } from './components/theme.ts'
 import type { TuiOverlayManager } from './extension/overlay-manager.ts'
 import type { TuiComponent, TuiOverlayHost } from './extension/types.ts'
 
-/** One rendered panel row: text plus the palette role that paints it. */
-export interface PanelRow {
-  readonly text: string
-  readonly tone?: 'accent' | 'success' | 'warning' | 'error' | 'dim'
-  readonly bold?: boolean
-  /** Case-insensitive text to underline inside the row (search hits). */
-  readonly highlight?: string
-  /** Whether interactive navigation may land on this row. Defaults to true. */
-  readonly selectable?: boolean
-}
+import type { PanelRow } from '../contracts.js'
+export type { PanelRow } from '../contracts.js'
 
 /** Collaborators the Pi panels read at open time. */
 export interface PiPanelDeps {

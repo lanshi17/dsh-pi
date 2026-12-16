@@ -2,7 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import { whenService } from './services.js'
-import { decodeAttachmentUri } from './terminal/chat/paste-attachments.js'
+import { decodeAttachmentUri } from './attachment-uri.js'
 import { attributionHeaders, LlmError } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { ResolvedConfig } from './config.js'

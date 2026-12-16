@@ -1,7 +1,7 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import { openDatabase } from './database.js'
 import { redactSecrets } from './memory.js'
-import { sanitizePastedText } from './terminal/components/text.js'
+import { sanitizePastedText } from './text-sanitize.js'
 import { isProcessAlive } from './utils.js'
 
 export interface HistoryItem {

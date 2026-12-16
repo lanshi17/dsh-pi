@@ -242,3 +242,14 @@ export interface LoggerLike {
   warn?(...args: unknown[]): void
   error?(...args: unknown[]): void
 }
+
+/** One rendered panel row: text plus the semantic role used by UI surfaces. */
+export interface PanelRow {
+  readonly text: string
+  readonly tone?: 'accent' | 'success' | 'warning' | 'error' | 'dim'
+  readonly bold?: boolean
+  /** Case-insensitive text to underline inside the row (search hits). */
+  readonly highlight?: string
+  /** Whether interactive navigation may land on this row. Defaults to true. */
+  readonly selectable?: boolean
+}

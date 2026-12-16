@@ -4,7 +4,7 @@ import { archiveHistory, labelHistory, listHistory, previewHistory } from './dat
 import { createBackup, deleteBackup, listBackups, restoreBackup, verifyBackup } from './data-backups.js'
 import { editCatalog, prepareCatalog } from './sqlite-catalog.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from './sqlite-credentials.js'
-import { parseProviderAdd, providerSettingsValue } from './terminal/chat/provider-add.js'
+import { parseProviderAdd, providerSettingsValue } from './provider-add.js'
 import { DEFAULT_MODEL_NAMESPACE, PI_AI_NAMESPACE } from './provider-namespaces.js'
 
 const help = `dsh-pi data [command]   ·   /data opens the terminal data center

@@ -17,7 +17,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { checkedDataPath, workspaceDataPath } from './data-paths.js'
-import type { PanelRow } from './terminal/pi.ts'
+import type { PanelRow } from './contracts.js'
 
 /** Longest one scanner run may take. */
 export const SECURITY_SCAN_TIMEOUT_MS = 300_000
