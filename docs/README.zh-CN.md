@@ -2,7 +2,22 @@
 
 [English](../README.md) · 中文
 
+![dsh-pi 终端演示](assets/demo-welcome.png)
+
 `dsh-pi` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的终端与插件。默认终端（`dsh-pi`）直接运行在 DSH 中；DSH 管理代理、模型、凭据、权限、工具与会话，也原生执行非交互命令。dsh-pi 提供终端前端，以及持久规则、精选记忆、内置技能、魔法关键词、Prompt 命令和 `/dsh` 控制面。
+
+## 亮点
+
+- **原生 DSH 内核**：交互终端、print/JSON、RPC、SDK、ACP 共用同一代理循环、会话、工具、权限与模型目录。
+- **终端体验**：固定输入框、转录搜索与历史、Vim 键位、主题、SSH 剪贴板/图片附件、导出与滚动回看。
+- **零门槛供应商**：可搜索的内置目录、掩码密钥单字段接入、自动选择模型并继承宿主模型目录；自定义路由自动生成密钥引用名。
+- **持久控制面**：项目/用户规则与记忆、可复用技能、Prompt 命令、魔法关键词、hooks、自定义工具和 `/dsh`。
+- **委派与审阅**：`dsh_decide` / `dsh_dispatch` / `dsh_assess`、`/supervisor`、`/team`、TypeSafe judge 与本地加密凭据。
+- **本地优先数据**：SQLite 会话与目录、加密凭据、离线数据/备份命令及整目录备份说明。
+
+![内置供应商接入：搜索、掩码密钥、自动选择模型](assets/demo-provider.gif)
+
+搜索并选择内置供应商后只需输入掩码 API 密钥，dsh-pi 会自动解析模型、切换并设为新会话默认；在密钥输入页按 `Tab` 可打开完整表单修改地址、协议或模型。
 
 ## 数据中心
 
@@ -71,7 +86,7 @@ dsh-pi setup
 
 ### 凭据
 
-使用 `/provider add`，选择供应商后按 `Ctrl+K` 输入密钥。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
+使用 `/provider add`，选择内置供应商后只需输入 API 密钥：Enter 保存路由、自动选择默认模型或接口返回的首个模型并设为默认；按 `Tab` 可打开完整表单修改地址、协议或模型。内置 pi-ai 目录路由只保存密钥引用，端点、协议与完整模型目录由宿主继承。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 TypeSafe 默认关闭。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 

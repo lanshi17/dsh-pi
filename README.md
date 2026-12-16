@@ -2,7 +2,24 @@
 
 **English** · [中文](docs/README.zh-CN.md)
 
+![dsh-pi terminal demo](docs/assets/demo-welcome.png)
+
 Terminal front end and plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). DSH owns agents, models, tools, permissions and sessions; dsh-pi adds an interactive terminal, durable rules, memory, skills, prompt commands and `/dsh` controls.
+
+## Highlights
+
+- **Native DSH core** — same agent loop, sessions, tools, permissions and model catalog across interactive, print/JSON, RPC, SDK and ACP surfaces.
+- **Fast terminal UX** — pinned prompt, full transcript search and history, vim bindings, themes, SSH clipboard/image attachments, synced output and export.
+- **Zero-friction providers** — searchable built-in catalog, masked key-only onboarding, automatic model selection and catalog inheritance; custom routes derive their credential reference automatically.
+- **Durable control plane** — project/user rules and memory, reusable skills, prompt commands, magic keywords, hooks, custom tools and `/dsh` management.
+- **Delegation and review** — `dsh_decide` / `dsh_dispatch` / `dsh_assess`, `/supervisor`, `/team`, TypeSafe judge and encrypted local credentials.
+- **Local-first data** — SQLite sessions and catalog, encrypted credentials, offline data/backup commands and whole-directory restore guidance.
+
+## Demo
+
+![Built-in provider onboarding: search, masked API key, auto-selected model](docs/assets/demo-provider.gif)
+
+Search a built-in provider, enter only its masked API key, and dsh-pi resolves the model, selects it and sets the new-session default. Press `Tab` on the key prompt for the full editable form.
 
 ## Install
 
@@ -25,7 +42,7 @@ dsh-pi -c                            # continue the latest available chat here, 
 dsh-pi --resume <session-id>         # resume a session
 ```
 
-Highlights: `/provider add` (`Ctrl+K` masked key), `/model`, `/provider`, `/effort`; `/new`, `/resume`, `/fork`, `/rewind`; `/find`, `/history`; `!<command>` shell lines and `/bg`; `/dsh` for rules, memory, skills, keywords and workflows; `/commit`, `/export`, `/shake`, `/retry`, `/reload-plugins`.
+Highlights: `/provider add` (pick a built-in provider, enter only its masked API key), `/model`, `/provider`, `/effort`; `/new`, `/resume`, `/fork`, `/rewind`; `/find`, `/history`; `!<command>` shell lines and `/bg`; `/dsh` for rules, memory, skills, keywords and workflows; `/commit`, `/export`, `/shake`, `/retry`, `/reload-plugins`.
 
 ## Data and backups
 

@@ -2,9 +2,10 @@
  * `/provider add` with no flags: a keyboard-driven form for declaring one
  * llm-pi-ai route, instead of memorizing seven flags in one command line.
  *
- * The form has seven rows (name, base URL, protocol, credential env var,
- * model, context window, default toggle). `Tab`/`Shift+Tab` move between
- * rows, `Enter` accepts a row and advances, `Ctrl+T` fetches the gateway's
+ * The form has six rows (name, base URL, protocol, model, context window,
+ * default toggle). The credential env var is derived from the route name, so
+ * it is never a row to fill. `Tab`/`Shift+Tab` move between rows, `Enter`
+ * accepts a row and advances, `Ctrl+T` fetches the gateway's
  * model list so the model row becomes a picker, and `Esc` cancels. The
  * component renders and edits only; probing and persistence are injected.
  *
@@ -47,15 +48,12 @@ export interface ProviderWizardStrings {
     readonly name: string
     readonly baseUrl: string
     readonly api: string
-    readonly apiKeyEnv: string
     readonly model: string
     readonly context: string
     readonly asDefault: string
   }
   readonly navHint: string
   readonly probeHint: string
-  readonly envPresent: string
-  readonly envMissing: (variable: string) => string
   readonly probing: string
   readonly saving: string
   readonly saveFailed: string
@@ -71,7 +69,6 @@ export interface ProviderWizardStrings {
   readonly errors: {
     readonly name: string
     readonly baseUrl: string
-    readonly apiKeyEnv: string
     readonly model: string
     readonly context: string
   }
@@ -97,7 +94,7 @@ export interface ProviderWizardDeps {
   readonly editing?: boolean
 }
 
-type RowKey = 'name' | 'baseUrl' | 'api' | 'apiKeyEnv' | 'model' | 'context' | 'asDefault'
+type RowKey = 'name' | 'baseUrl' | 'api' | 'model' | 'context' | 'asDefault'
 
 export { PROVIDER_PROTOCOLS }
 
@@ -142,12 +139,11 @@ type ProblemRow = keyof ProviderWizardStrings['errors']
  * @returns the first offending row, if any.
  */
 function validate(
-  draft: { name: string, baseUrl: string, apiKeyEnv: string, model: string, context: string },
+  draft: { name: string, baseUrl: string, model: string, context: string },
   modelRequired: boolean,
 ): ProblemRow | undefined {
   if (!/^[a-z0-9][a-z0-9-]*$/u.test(draft.name.trim())) return 'name'
   if (!validProviderUrl(draft.baseUrl.trim())) return 'baseUrl'
-  if (draft.apiKeyEnv.trim() !== '' && !/^[A-Z_][A-Z0-9_]*$/u.test(draft.apiKeyEnv.trim())) return 'apiKeyEnv'
   if (draft.context.trim() !== '' && !/^\d+$/u.test(draft.context.trim())) return 'context'
   if (modelRequired && draft.model.trim() === '') return 'model'
   return undefined
@@ -158,8 +154,8 @@ export class ProviderWizard implements Component, Focusable {
   private readonly secret = new Input()
   private editingSecret = false
   focused = false
-  private readonly texts: Record<'name' | 'baseUrl' | 'apiKeyEnv' | 'model' | 'context', Input>
-  private readonly rows: readonly RowKey[] = ['name', 'baseUrl', 'api', 'apiKeyEnv', 'model', 'context', 'asDefault']
+  private readonly texts: Record<'name' | 'baseUrl' | 'model' | 'context', Input>
+  private readonly rows: readonly RowKey[] = ['name', 'baseUrl', 'api', 'model', 'context', 'asDefault']
   private row = 0
   private readonly protocols: readonly string[]
   private apiIndex: number
@@ -173,8 +169,8 @@ export class ProviderWizard implements Component, Focusable {
   private saving = false
   /** The probe currently in flight, for callers that must wait for it. */
   probeDone: Promise<void> | undefined
-  /** Set once the credential variable was edited by hand, so the name stops rewriting it. */
-  private credentialTouched: boolean
+  /** Credential reference fixed by a preset or an edited route; absent for a new custom route. */
+  private readonly fixedApiKeyEnv: string | undefined
 
   constructor(private readonly deps: ProviderWizardDeps) {
     const initial = deps.initial ?? {}
@@ -187,11 +183,10 @@ export class ProviderWizard implements Component, Focusable {
     this.texts = {
       name: text(initial.name ?? ''),
       baseUrl: text(initial.baseUrl ?? ''),
-      apiKeyEnv: text(initial.apiKeyEnv ?? ''),
       model: text(initial.model ?? ''),
       context: text(initial.context === undefined ? '' : String(initial.context)),
     }
-    this.credentialTouched = initial.apiKeyEnv !== undefined
+    this.fixedApiKeyEnv = initial.apiKeyEnv
     // A stored route may use a protocol this form does not offer; keep it
     // selectable instead of silently rewriting it to the first one.
     const protocol = initial.api ?? 'openai-responses'
@@ -221,16 +216,21 @@ export class ProviderWizard implements Component, Focusable {
 
   private draft(): ProviderDraft {
     const context = this.texts.context.getValue().trim()
-    const apiKeyEnv = this.texts.apiKeyEnv.getValue().trim()
+    const name = this.texts.name.getValue().trim()
     return {
-      name: this.texts.name.getValue().trim(),
+      name,
       baseUrl: normalizeBaseUrl(this.texts.baseUrl.getValue()),
       api: this.protocols[this.apiIndex] ?? PROVIDER_PROTOCOLS[0],
-      apiKeyEnv,
+      apiKeyEnv: this.credentialVariable(),
       model: this.texts.model.getValue().trim(),
       ...context === '' ? {} : { context: Number(context) },
       asDefault: this.asDefault,
     }
+  }
+
+  /** The credential reference a preset or edited route keeps, or one derived from the custom route name. */
+  private credentialVariable(): string {
+    return this.fixedApiKeyEnv ?? suggestCredentialVariable(this.texts.name.getValue())
   }
 
   private submit(): void {
@@ -239,7 +239,6 @@ export class ProviderWizard implements Component, Focusable {
     const invalid = validate({
       name: draft.name,
       baseUrl: draft.baseUrl,
-      apiKeyEnv: draft.apiKeyEnv,
       model: draft.model,
       context: this.texts.context.getValue(),
     }, apiKey === undefined)
@@ -300,7 +299,7 @@ export class ProviderWizard implements Component, Focusable {
   private async probe(): Promise<void> {
     if (this.probing) return
     const baseUrl = normalizeBaseUrl(this.texts.baseUrl.getValue())
-    const apiKeyEnv = this.texts.apiKeyEnv.getValue().trim()
+    const apiKeyEnv = this.credentialVariable()
     if (!validProviderUrl(baseUrl)) {
       this.problem = { row: 'baseUrl', text: this.deps.strings.errors.baseUrl }
       this.row = this.rows.indexOf('baseUrl')
@@ -394,7 +393,6 @@ export class ProviderWizard implements Component, Focusable {
       return
     }
     if (matchesKey(data, Key.shift(Key.tab))) {
-      if (this.rowKey === 'apiKeyEnv' && !this.credentialTouched) this.credentialTouched = true
       this.back()
       this.invalidate()
       return
@@ -438,19 +436,12 @@ export class ProviderWizard implements Component, Focusable {
     }
     if (key === 'name') {
       if (this.deps.editing) return
-      const before = this.texts.name.getValue()
       this.texts.name.handleInput(data)
-      const after = this.texts.name.getValue()
-      if (after !== before && !this.credentialTouched) {
-        this.texts.apiKeyEnv.setValue(suggestCredentialVariable(after))
-        this.texts.apiKeyEnv.handleInput(END_OF_LINE)
-      }
       this.catalog = []
       this.invalidate()
       return
     }
     if (key === 'baseUrl') { this.catalog = []; this.status = '' }
-    if (key === 'apiKeyEnv') this.credentialTouched = true
     if (key === 'model' && this.catalog.length > 0) this.suggestion = 0
     this.texts[key].handleInput(data)
     this.invalidate()
@@ -479,7 +470,7 @@ export class ProviderWizard implements Component, Focusable {
       const trailing = note === undefined ? '' : `  ${palette.dim(note)}`
       return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(padded) - visibleWidth(trailing)))}${trailing}`
     }
-    const textRow = (key: 'name' | 'baseUrl' | 'apiKeyEnv' | 'model' | 'context', label: string, note?: string): string => {
+    const textRow = (key: 'name' | 'baseUrl' | 'model' | 'context', label: string, note?: string): string => {
       const input = this.texts[key]
       input.focused = key === this.rowKey
       // The note never squeezes the field: it gets at most a third of the row.
@@ -490,15 +481,10 @@ export class ProviderWizard implements Component, Focusable {
       const clipped = `${marker(key)}${label.padEnd(14)}${rendered}`
       return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(clipped) - visibleWidth(trailing)))}${trailing}`
     }
-    const credential = this.texts.apiKeyEnv.getValue().trim()
-    const credentialNote = credential === ''
-      ? undefined
-      : this.deps.envPresent(credential) ? strings.envPresent : strings.envMissing(credential)
     const body: string[] = [
       this.deps.editing ? row('name', strings.labels.name, this.texts.name.getValue()) : textRow('name', strings.labels.name),
       textRow('baseUrl', strings.labels.baseUrl),
       row('api', strings.labels.api, this.protocols[this.apiIndex] ?? '', 'space cycles'),
-      textRow('apiKeyEnv', strings.labels.apiKeyEnv, credentialNote),
       textRow('model', strings.labels.model, this.catalog.length > 0 ? `${String(this.catalog.length)} from gateway` : undefined),
     ]
     if (this.rowKey === 'model' && this.catalog.length > 0) {
@@ -517,6 +503,160 @@ export class ProviderWizard implements Component, Focusable {
     if (this.status !== '') body.push(palette[this.statusTone](this.status))
     body.push('', palette.dim(`${strings.secret.openHint} · ${strings.probeHint}`), palette.dim(strings.navHint))
     return renderDialog(strings.title, body, width, palette)
+  }
+}
+
+/** Localized labels and hints for the key-only built-in onboarding. */
+export interface ProviderKeyPromptStrings {
+  readonly title: (label: string) => string
+  readonly endpoint: (baseUrl: string, api: string) => string
+  readonly defaultModel: (model: string) => string
+  readonly keyLabel: string
+  readonly hint: string
+  readonly existingKey: (variable: string) => string
+  readonly needKey: (variable: string) => string
+  readonly saving: string
+  readonly saveFailed: string
+}
+
+/** The built-in route a key-only prompt collects one credential for. */
+export interface ProviderKeyPreset {
+  readonly id: string
+  readonly label: string
+  readonly baseUrl: string
+  readonly api: string
+  readonly apiKeyEnv: string
+  readonly defaultModel?: string
+}
+
+/** Collaborators the key-only prompt calls. */
+export interface ProviderKeyPromptDeps {
+  readonly palette: Palette
+  readonly strings: ProviderKeyPromptStrings
+  readonly preset: ProviderKeyPreset
+  /** Whether the credential reference is present in the launch environment. */
+  envPresent(variable: string): boolean
+  /** Whether the credential store already holds a key for this reference. */
+  hasStoredKey(variable: string): Promise<boolean>
+  /** Save the route with a typed key, or `undefined` when reusing an existing one. */
+  submit(apiKey: string | undefined): void | Promise<string | undefined>
+  /** Open the full editable form instead. */
+  advanced(): void
+  cancel(): void
+  /** Ask the host to repaint; required for state that settles off the input path. */
+  render(): void
+  readonly editing?: boolean
+}
+
+/**
+ * Built-in provider onboarding: one masked API-key field, Enter saves and
+ * selects a model. Endpoint, protocol, credential reference and default model
+ * come from the registry; Tab opens the full editable form when an override is
+ * needed. The component owns only input and masked rendering.
+ */
+export class ProviderKeyPrompt implements Component, Focusable {
+  focused = true
+  private readonly input = new Input()
+  private stored = false
+  private saving = false
+  private status = ''
+  private statusTone: 'dim' | 'error' = 'dim'
+
+  constructor(private readonly deps: ProviderKeyPromptDeps) {
+    const variable = deps.preset.apiKeyEnv
+    if (variable !== '') {
+      void deps.hasStoredKey(variable).then((stored) => {
+        this.stored = stored
+        deps.render()
+      }, () => { /* A locked store is reported by submit, not as an opening error. */ })
+    }
+  }
+
+  invalidate(): void {
+    this.input.invalidate()
+  }
+
+  /** Whether a credential is available without typing a new one. */
+  private reuseAvailable(): boolean {
+    const variable = this.deps.preset.apiKeyEnv
+    return variable !== '' && (this.stored || this.deps.envPresent(variable))
+  }
+
+  private save(): void {
+    const variable = this.deps.preset.apiKeyEnv
+    const key = this.input.getValue().trim()
+    if (variable !== '' && key === '' && !this.reuseAvailable()) {
+      this.status = this.deps.strings.needKey(variable)
+      this.statusTone = 'error'
+      return
+    }
+    this.saving = true
+    this.status = this.deps.strings.saving
+    this.statusTone = 'dim'
+    const apiKey = key === '' ? undefined : key
+    let result: void | Promise<string | undefined>
+    try {
+      result = this.deps.submit(apiKey)
+    } catch (error: unknown) {
+      this.status = error instanceof Error ? error.message : String(error)
+      this.statusTone = 'error'
+      this.saving = false
+      return
+    }
+    if (result === undefined) {
+      this.input.setValue('')
+      this.saving = false
+      return
+    }
+    void result.then((message) => {
+      if (message === undefined) return
+      this.status = message
+      this.statusTone = 'error'
+    }, () => {
+      this.status = this.deps.strings.saveFailed
+      this.statusTone = 'error'
+    }).finally(() => {
+      this.saving = false
+      if (this.statusTone === 'error') this.input.setValue('')
+      this.deps.render()
+    })
+    this.deps.render()
+  }
+
+  handleInput(data: string): void {
+    if (this.saving) return
+    if (matchesKey(data, Key.escape)) {
+      this.deps.cancel()
+      return
+    }
+    if (matchesKey(data, Key.tab)) {
+      this.deps.advanced()
+      return
+    }
+    if (matchesKey(data, Key.enter)) {
+      this.save()
+      this.invalidate()
+      return
+    }
+    this.input.handleInput(data)
+    this.status = ''
+    this.invalidate()
+  }
+
+  render(width: number): string[] {
+    const { preset, strings, palette } = this.deps
+    const inner = Math.max(1, width - 4)
+    const body: string[] = []
+    if (preset.baseUrl !== '') body.push(palette.dim(truncateToWidth(strings.endpoint(preset.baseUrl, preset.api), inner, '…')))
+    if (preset.defaultModel !== undefined) body.push(palette.dim(truncateToWidth(strings.defaultModel(preset.defaultModel), inner, '…')))
+    if (this.reuseAvailable() && preset.apiKeyEnv !== '') {
+      body.push(palette.dim(truncateToWidth(strings.existingKey(preset.apiKeyEnv), inner, '…')))
+    }
+    const masked = '•'.repeat(this.input.getValue().length)
+    body.push(`${palette.accent(strings.keyLabel)}: ${masked}▏`)
+    if (this.status !== '') body.push(palette[this.statusTone](truncateToWidth(this.status, inner, '…')))
+    body.push('', palette.dim(strings.hint))
+    return renderDialog(strings.title(preset.label), body, width, palette)
   }
 }
 
@@ -577,11 +717,15 @@ export class ProviderPresetPicker implements Component, Focusable {
       label: displayText(this.deps.strings.custom),
       description: displayText(this.deps.strings.customHint),
     }
-    const presetItems: SelectItem[] = matched.map(preset => ({
-      value: preset.id,
-      label: displayText(`${preset.label} · ${new URL(preset.baseUrl).host}`),
-      description: displayText(preset.apiKeyEnv === '' ? preset.api : `${preset.api} · ${preset.apiKeyEnv}`),
-    }))
+    const presetItems: SelectItem[] = matched.map(preset => {
+      const host = providerHost(preset.baseUrl)
+      const transport = preset.api === '' ? 'built-in catalog' : preset.api
+      return {
+        value: preset.id,
+        label: displayText(host === '' ? preset.label : `${preset.label} · ${host}`),
+        description: displayText(preset.apiKeyEnv === '' ? transport : `${transport} · ${preset.apiKeyEnv}`),
+      }
+    })
     // A long catalog would scroll the custom row out of the first frame when
     // nothing is typed; keep it at the top until the user narrows the search.
     const items = this.filter.getValue().trim() === ''
@@ -634,5 +778,14 @@ export class ProviderPresetPicker implements Component, Focusable {
       '',
       this.deps.palette.dim(this.deps.strings.footer),
     ], width, this.deps.palette)
+  }
+}
+
+/** Host portion of a preset endpoint, or empty for a keyless/catalog-only entry. */
+export function providerHost(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).host
+  } catch {
+    return ''
   }
 }

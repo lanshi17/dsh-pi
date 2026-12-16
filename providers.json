@@ -22,7 +22,8 @@
     "apiKeyEnv": "ANTHROPIC_API_KEY",
     "keywords": [
       "claude"
-    ]
+    ],
+    "defaultModel": "claude-opus-5-5"
   },
   {
     "id": "openai",
@@ -34,7 +35,8 @@
     "keywords": [
       "gpt",
       "chatgpt"
-    ]
+    ],
+    "defaultModel": "gpt-5.5"
   },
   {
     "id": "google",
@@ -45,7 +47,8 @@
     "apiKeyEnv": "GEMINI_API_KEY",
     "keywords": [
       "gemini"
-    ]
+    ],
+    "defaultModel": "gemini-4-neon"
   },
   {
     "id": "deepseek",
@@ -56,7 +59,8 @@
     "apiKeyEnv": "DEEPSEEK_API_KEY",
     "keywords": [
       "深度求索"
-    ]
+    ],
+    "defaultModel": "deepseek-v4-pro"
   },
   {
     "id": "groq",
@@ -65,7 +69,8 @@
     "baseUrl": "https://api.groq.com/openai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "GROQ_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "openai/gpt-oss-120b"
   },
   {
     "id": "mistral",
@@ -74,7 +79,8 @@
     "baseUrl": "https://api.mistral.ai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "MISTRAL_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "codestral-2508"
   },
   {
     "id": "openrouter",
@@ -86,7 +92,8 @@
     "keywords": [
       "router",
       "聚合"
-    ]
+    ],
+    "defaultModel": "openai/gpt-5.5"
   },
   {
     "id": "xai",
@@ -97,7 +104,8 @@
     "apiKeyEnv": "XAI_API_KEY",
     "keywords": [
       "grok"
-    ]
+    ],
+    "defaultModel": "grok-4.6"
   },
   {
     "id": "openai-codex",
@@ -109,7 +117,8 @@
     "keywords": [
       "chatgpt",
       "codex"
-    ]
+    ],
+    "defaultModel": "gpt-5.6-luna"
   },
   {
     "id": "google-ai-ultra",
@@ -121,7 +130,8 @@
     "keywords": [
       "gemini",
       "ultra"
-    ]
+    ],
+    "defaultModel": "gemini-4-neon"
   },
   {
     "id": "antigravity-cli",
@@ -134,7 +144,8 @@
       "gemini",
       "claude",
       "gpt-oss"
-    ]
+    ],
+    "defaultModel": "gemini-4-carbon"
   },
   {
     "id": "github-copilot",
@@ -145,7 +156,8 @@
     "apiKeyEnv": "COPILOT_GITHUB_TOKEN",
     "keywords": [
       "copilot"
-    ]
+    ],
+    "defaultModel": "gpt-6.1-sol"
   },
   {
     "id": "cursor",
@@ -154,7 +166,8 @@
     "baseUrl": "https://api2.cursor.sh",
     "api": "cursor-agent",
     "apiKeyEnv": "CURSOR_ACCESS_TOKEN",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "claude-opus-5-high"
   },
   {
     "id": "kiro",
@@ -163,7 +176,8 @@
     "baseUrl": "https://runtime.us-east-1.kiro.dev",
     "api": "kiro-api",
     "apiKeyEnv": "KIRO_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "auto"
   },
   {
     "id": "devin",
@@ -174,7 +188,8 @@
     "apiKeyEnv": "DEVIN_API_KEY",
     "keywords": [
       "codeium"
-    ]
+    ],
+    "defaultModel": "swe-1-6"
   },
   {
     "id": "factory-droid",
@@ -185,7 +200,8 @@
     "apiKeyEnv": "FACTORY_API_KEY",
     "keywords": [
       "droid"
-    ]
+    ],
+    "defaultModel": "kimi-k3"
   },
   {
     "id": "cline-pass",
@@ -196,7 +212,8 @@
     "apiKeyEnv": "CLINE_API_KEY",
     "keywords": [
       "cline"
-    ]
+    ],
+    "defaultModel": "kimi-k3"
   },
   {
     "id": "commandcode",
@@ -204,10 +221,11 @@
     "category": "subscription-oauth",
     "baseUrl": "https://api.commandcode.ai/provider/v1",
     "api": "openai-responses",
-    "apiKeyEnv": "COMMANDCODE_API_KEY",
+    "apiKeyEnv": "COMMAND_CODE_API_KEY",
     "keywords": [
       "command code"
-    ]
+    ],
+    "defaultModel": "claude-sonnet-5"
   },
   {
     "id": "firepass",
@@ -218,7 +236,8 @@
     "apiKeyEnv": "FIREPASS_API_KEY",
     "keywords": [
       "fireworks"
-    ]
+    ],
+    "defaultModel": "glm-5.2-fast"
   },
   {
     "id": "kimi-code-global",
@@ -230,7 +249,8 @@
     "keywords": [
       "kimi",
       "moonshot"
-    ]
+    ],
+    "defaultModel": "kimi-for-coding"
   },
   {
     "id": "kimi-code",
@@ -243,7 +263,8 @@
       "kimi",
       "moonshot",
       "月之暗面"
-    ]
+    ],
+    "defaultModel": "kimi-for-coding"
   },
   {
     "id": "muse-code",
@@ -255,7 +276,8 @@
     "keywords": [
       "meta",
       "muse"
-    ]
+    ],
+    "defaultModel": "muse-spark-1.3"
   },
   {
     "id": "ollama-cloud",
@@ -266,7 +288,8 @@
     "apiKeyEnv": "OLLAMA_CLOUD_API_KEY",
     "keywords": [
       "ollama"
-    ]
+    ],
+    "defaultModel": "gpt-oss:120b"
   },
   {
     "id": "qwen-portal",
@@ -278,7 +301,8 @@
     "keywords": [
       "qwen",
       "通义"
-    ]
+    ],
+    "defaultModel": "coder-model"
   },
   {
     "id": "xai-oauth",
@@ -290,7 +314,8 @@
     "keywords": [
       "grok",
       "supergrok"
-    ]
+    ],
+    "defaultModel": "grok-4.6"
   },
   {
     "id": "aiand",
@@ -299,7 +324,8 @@
     "baseUrl": "https://api.aiand.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "AIAND_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "moonshotai/kimi-k3"
   },
   {
     "id": "alibaba-coding-plan",
@@ -312,7 +338,8 @@
       "qwen",
       "bailian",
       "通义"
-    ]
+    ],
+    "defaultModel": "qwen3.7-plus"
   },
   {
     "id": "alibaba-token-plan",
@@ -325,7 +352,8 @@
       "qwen",
       "bailian",
       "qwencloud"
-    ]
+    ],
+    "defaultModel": "qwen3.7-plus"
   },
   {
     "id": "minimax-code",
@@ -356,7 +384,8 @@
     "baseUrl": "https://api.code.umans.ai",
     "api": "anthropic-messages",
     "apiKeyEnv": "UMANS_AI_CODING_PLAN_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "umans-coder"
   },
   {
     "id": "xiaomi",
@@ -367,7 +396,8 @@
     "apiKeyEnv": "XIAOMI_API_KEY",
     "keywords": [
       "mimo"
-    ]
+    ],
+    "defaultModel": "mimo-v2.6-flash"
   },
   {
     "id": "xiaomi-token-plan-ams",
@@ -379,7 +409,8 @@
     "keywords": [
       "mimo",
       "europe"
-    ]
+    ],
+    "defaultModel": "mimo-v2.6-flash"
   },
   {
     "id": "xiaomi-token-plan-cn",
@@ -391,7 +422,8 @@
     "keywords": [
       "mimo",
       "china"
-    ]
+    ],
+    "defaultModel": "mimo-v2.6-flash"
   },
   {
     "id": "xiaomi-token-plan-sgp",
@@ -403,7 +435,8 @@
     "keywords": [
       "mimo",
       "singapore"
-    ]
+    ],
+    "defaultModel": "mimo-v2.6-flash"
   },
   {
     "id": "zai",
@@ -415,7 +448,8 @@
     "keywords": [
       "glm",
       "z.ai"
-    ]
+    ],
+    "defaultModel": "glm-5.3"
   },
   {
     "id": "zhipu",
@@ -441,7 +475,8 @@
       "glm",
       "智谱",
       "bigmodel"
-    ]
+    ],
+    "defaultModel": "glm-5.1"
   },
   {
     "id": "coralbricks-subscription",
@@ -449,11 +484,12 @@
     "category": "coding-plan",
     "baseUrl": "https://inference.coralbricks.ai/v1",
     "api": "openai-completions",
-    "apiKeyEnv": "CORALBRICKS_SUBSCRIPTION_KEY",
+    "apiKeyEnv": "CORAL_SUBSCRIPTION_KEY",
     "keywords": [
       "coral",
       "subscription"
-    ]
+    ],
+    "defaultModel": "deepseek-v4.1-flash-value"
   },
   {
     "id": "gitlab-duo",
@@ -464,7 +500,8 @@
     "apiKeyEnv": "GITLAB_TOKEN",
     "keywords": [
       "gitlab"
-    ]
+    ],
+    "defaultModel": "duo-chat-opus-4-6"
   },
   {
     "id": "gitlab-duo-agent",
@@ -475,7 +512,8 @@
     "apiKeyEnv": "GITLAB_TOKEN",
     "keywords": [
       "gitlab"
-    ]
+    ],
+    "defaultModel": "claude_sonnet_4_6_vertex"
   },
   {
     "id": "abliteration",
@@ -484,7 +522,8 @@
     "baseUrl": "https://api.abliteration.ai/v1",
     "api": "openai-responses",
     "apiKeyEnv": "ABLITERATION_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "abliterated-model"
   },
   {
     "id": "aimlapi",
@@ -495,7 +534,8 @@
     "apiKeyEnv": "AIMLAPI_API_KEY",
     "keywords": [
       "aiml"
-    ]
+    ],
+    "defaultModel": "gpt-5.5-2026-04-23"
   },
   {
     "id": "arkanecloud",
@@ -504,7 +544,8 @@
     "baseUrl": "https://console.arkanecloud.com/api/v2",
     "api": "openai-completions",
     "apiKeyEnv": "ARKANECLOUD_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Flash"
   },
   {
     "id": "baseten",
@@ -513,7 +554,8 @@
     "baseUrl": "https://inference.baseten.co/v1",
     "api": "openai-completions",
     "apiKeyEnv": "BASETEN_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Pro-0813"
   },
   {
     "id": "cerebras",
@@ -522,7 +564,8 @@
     "baseUrl": "https://api.cerebras.ai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "CEREBRAS_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "gpt-oss-120b"
   },
   {
     "id": "charm-hyper",
@@ -533,7 +576,8 @@
     "apiKeyEnv": "CHARM_HYPER_API_KEY",
     "keywords": [
       "hyper"
-    ]
+    ],
+    "defaultModel": "glm-5.3"
   },
   {
     "id": "chutes",
@@ -542,7 +586,8 @@
     "baseUrl": "https://llm.chutes.ai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "CHUTES_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Flash-0731-TEE"
   },
   {
     "id": "coralbricks",
@@ -553,7 +598,8 @@
     "apiKeyEnv": "CORAL_API_KEY",
     "keywords": [
       "coral"
-    ]
+    ],
+    "defaultModel": "glm-5.3-fast"
   },
   {
     "id": "coreweave",
@@ -564,7 +610,8 @@
     "apiKeyEnv": "COREWEAVE_API_KEY",
     "keywords": [
       "wandb"
-    ]
+    ],
+    "defaultModel": "openai/gpt-oss-120b"
   },
   {
     "id": "deepinfra",
@@ -573,7 +620,8 @@
     "baseUrl": "https://api.deepinfra.com/v1/openai",
     "api": "openai-completions",
     "apiKeyEnv": "DEEPINFRA_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Flash-0731"
   },
   {
     "id": "fireworks",
@@ -582,7 +630,8 @@
     "baseUrl": "https://api.fireworks.ai/inference/v1",
     "api": "openai-completions",
     "apiKeyEnv": "FIREWORKS_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "accounts/fireworks/models/deepseek-v4p1-flash"
   },
   {
     "id": "gmi-cloud",
@@ -591,7 +640,8 @@
     "baseUrl": "https://api.gmi-serving.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "GMI_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Flash"
   },
   {
     "id": "helmcode",
@@ -600,7 +650,8 @@
     "baseUrl": "https://api.helmcode.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "HELMCODE_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-v4-flash"
   },
   {
     "id": "huggingface",
@@ -611,7 +662,8 @@
     "apiKeyEnv": "HUGGINGFACE_HUB_TOKEN",
     "keywords": [
       "hf"
-    ]
+    ],
+    "defaultModel": "Amazon-FMR/Ergo"
   },
   {
     "id": "inception",
@@ -622,7 +674,8 @@
     "apiKeyEnv": "INCEPTION_API_KEY",
     "keywords": [
       "mercury"
-    ]
+    ],
+    "defaultModel": "mercury-3"
   },
   {
     "id": "meta",
@@ -630,10 +683,11 @@
     "category": "hosted-inference",
     "baseUrl": "https://api.meta.ai/v1",
     "api": "openai-responses",
-    "apiKeyEnv": "META_API_KEY",
+    "apiKeyEnv": "MODEL_API_KEY",
     "keywords": [
       "muse"
-    ]
+    ],
+    "defaultModel": "muse-spark-1.3"
   },
   {
     "id": "minimax",
@@ -642,7 +696,8 @@
     "baseUrl": "https://api.minimax.io/anthropic",
     "api": "anthropic-messages",
     "apiKeyEnv": "MINIMAX_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "MiniMax-M2.7"
   },
   {
     "id": "minimax-cn",
@@ -653,7 +708,8 @@
     "apiKeyEnv": "MINIMAX_CN_API_KEY",
     "keywords": [
       "minimax"
-    ]
+    ],
+    "defaultModel": "MiniMax-M2.7"
   },
   {
     "id": "modal",
@@ -662,7 +718,8 @@
     "baseUrl": "https://inference.us-west.modal.direct/v1",
     "api": "openai-completions",
     "apiKeyEnv": "MODAL_PROXY_TOKEN",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "modal-labs--ep-kimi-k3-1-server.us-west.modal.direct"
   },
   {
     "id": "modular",
@@ -671,7 +728,8 @@
     "baseUrl": "https://api.modular.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "MODULAR_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "google/gemma-4-31b-it"
   },
   {
     "id": "moonshot",
@@ -683,7 +741,8 @@
     "keywords": [
       "kimi",
       "月之暗面"
-    ]
+    ],
+    "defaultModel": "kimi-k2.7-code"
   },
   {
     "id": "nanogpt",
@@ -694,7 +753,8 @@
     "apiKeyEnv": "NANO_GPT_API_KEY",
     "keywords": [
       "nano-gpt"
-    ]
+    ],
+    "defaultModel": "openai/gpt-5.5"
   },
   {
     "id": "novita",
@@ -703,7 +763,8 @@
     "baseUrl": "https://api.novita.ai/openai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "NOVITA_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "moonshotai/kimi-k2.7-code"
   },
   {
     "id": "nvidia",
@@ -714,7 +775,8 @@
     "apiKeyEnv": "NVIDIA_API_KEY",
     "keywords": [
       "nvidia nim"
-    ]
+    ],
+    "defaultModel": "minimaxai/minimax-m3.1-flash"
   },
   {
     "id": "otari",
@@ -723,7 +785,8 @@
     "baseUrl": "https://api.otari.ai/api/v1",
     "api": "openai-completions",
     "apiKeyEnv": "OTARI_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek/deepseek-v4.1-flash"
   },
   {
     "id": "qianfan",
@@ -735,7 +798,8 @@
     "keywords": [
       "baidu",
       "文心"
-    ]
+    ],
+    "defaultModel": "deepseek-v3.2"
   },
   {
     "id": "refuseless",
@@ -744,7 +808,8 @@
     "baseUrl": "https://api.refuseless.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "REFUSELESS_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "glm-5.3-abliterated"
   },
   {
     "id": "sakana",
@@ -755,7 +820,8 @@
     "apiKeyEnv": "SAKANA_API_KEY",
     "keywords": [
       "fugu"
-    ]
+    ],
+    "defaultModel": "fugu"
   },
   {
     "id": "sambanova",
@@ -764,7 +830,8 @@
     "baseUrl": "https://api.sambanova.ai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "SAMBANOVA_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "gpt-oss-120b"
   },
   {
     "id": "scaleway",
@@ -775,7 +842,8 @@
     "apiKeyEnv": "SCW_SECRET_KEY",
     "keywords": [
       "scw"
-    ]
+    ],
+    "defaultModel": "glm-5.3"
   },
   {
     "id": "siliconflow",
@@ -786,7 +854,8 @@
     "apiKeyEnv": "SILICONFLOW_API_KEY",
     "keywords": [
       "硅基流动"
-    ]
+    ],
+    "defaultModel": "zai-org/GLM-5.1"
   },
   {
     "id": "siliconflow-cn",
@@ -798,7 +867,8 @@
     "keywords": [
       "硅基流动",
       "china"
-    ]
+    ],
+    "defaultModel": "deepseek-ai/DeepSeek-V4-Pro"
   },
   {
     "id": "singularityapi-dev",
@@ -809,7 +879,8 @@
     "apiKeyEnv": "SINGULARITYAPI_DEV_API_KEY",
     "keywords": [
       "singularity"
-    ]
+    ],
+    "defaultModel": "deepseek-v4-flash"
   },
   {
     "id": "singularityapi-tech",
@@ -820,7 +891,8 @@
     "apiKeyEnv": "SINGULARITYAPI_TECH_API_KEY",
     "keywords": [
       "singularity"
-    ]
+    ],
+    "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   {
     "id": "snowflake",
@@ -831,7 +903,8 @@
     "apiKeyEnv": "SNOWFLAKE_PAT",
     "keywords": [
       "cortex"
-    ]
+    ],
+    "defaultModel": "claude-opus-5-5"
   },
   {
     "id": "stepfun",
@@ -842,7 +915,8 @@
     "apiKeyEnv": "STEPFUN_API_KEY",
     "keywords": [
       "阶跃星辰"
-    ]
+    ],
+    "defaultModel": "step-5-preview"
   },
   {
     "id": "synthetic",
@@ -851,7 +925,8 @@
     "baseUrl": "https://api.synthetic.new/openai/v1",
     "api": "openai-completions",
     "apiKeyEnv": "SYNTHETIC_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "hf:zai-org/GLM-5.3-Flash"
   },
   {
     "id": "together",
@@ -860,7 +935,8 @@
     "baseUrl": "https://api.together.xyz/v1",
     "api": "openai-completions",
     "apiKeyEnv": "TOGETHER_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   {
     "id": "venice",
@@ -869,7 +945,8 @@
     "baseUrl": "https://api.venice.ai/api/v1",
     "api": "openai-completions",
     "apiKeyEnv": "VENICE_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "llama-3.3-70b"
   },
   {
     "id": "verda",
@@ -878,7 +955,8 @@
     "baseUrl": "https://inference.verda.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "VERDA_INFERENCE_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "kimi-k3-1-pro"
   },
   {
     "id": "wafer-serverless",
@@ -889,7 +967,8 @@
     "apiKeyEnv": "WAFER_SERVERLESS_API_KEY",
     "keywords": [
       "wafer"
-    ]
+    ],
+    "defaultModel": "GLM-5.1"
   },
   {
     "id": "yolo-auto",
@@ -898,7 +977,8 @@
     "baseUrl": "https://yolo-auto.com/v1",
     "api": "openai-completions",
     "apiKeyEnv": "YOLO_AUTO_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "qwen3.8-27b"
   },
   {
     "id": "cloudflare-workers-ai",
@@ -910,7 +990,8 @@
     "keywords": [
       "workers ai",
       "clef"
-    ]
+    ],
+    "defaultModel": "@cf/daily-co/phonellm-mini-alpha-2"
   },
   {
     "id": "liquid",
@@ -921,7 +1002,8 @@
     "apiKeyEnv": "LIQUID_API_KEY",
     "keywords": [
       "drex"
-    ]
+    ],
+    "defaultModel": "d1.2"
   },
   {
     "id": "nace",
@@ -932,7 +1014,8 @@
     "apiKeyEnv": "NACE_API_KEY",
     "keywords": [
       "drex"
-    ]
+    ],
+    "defaultModel": "drex-max-v1.1"
   },
   {
     "id": "typesafe",
@@ -955,7 +1038,8 @@
     "keywords": [
       "search",
       "搜索"
-    ]
+    ],
+    "defaultModel": "public"
   },
   {
     "id": "bifrost",
@@ -964,7 +1048,8 @@
     "baseUrl": "http://localhost:8080/v1",
     "api": "openai-completions",
     "apiKeyEnv": "BIFROST_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "anthropic/claude-opus-5-5"
   },
   {
     "id": "cloudflare-ai-gateway",
@@ -975,7 +1060,8 @@
     "apiKeyEnv": "CLOUDFLARE_AI_GATEWAY_API_KEY",
     "keywords": [
       "cloudflare"
-    ]
+    ],
+    "defaultModel": "claude-fable-5"
   },
   {
     "id": "kilo",
@@ -986,7 +1072,8 @@
     "apiKeyEnv": "KILO_API_KEY",
     "keywords": [
       "kilo gateway"
-    ]
+    ],
+    "defaultModel": "anthropic/claude-opus-5"
   },
   {
     "id": "litellm",
@@ -997,7 +1084,8 @@
     "apiKeyEnv": "LITELLM_API_KEY",
     "keywords": [
       "proxy"
-    ]
+    ],
+    "defaultModel": "claude-opus-5-5"
   },
   {
     "id": "opencode-go",
@@ -1008,7 +1096,8 @@
     "apiKeyEnv": "OPENCODE_API_KEY",
     "keywords": [
       "opencode"
-    ]
+    ],
+    "defaultModel": "claude-haiku-5-5"
   },
   {
     "id": "opencode-zen",
@@ -1019,7 +1108,8 @@
     "apiKeyEnv": "OPENCODE_API_KEY",
     "keywords": [
       "opencode"
-    ]
+    ],
+    "defaultModel": "claude-opus-5"
   },
   {
     "id": "vercel-ai-gateway",
@@ -1030,7 +1120,8 @@
     "apiKeyEnv": "AI_GATEWAY_API_KEY",
     "keywords": [
       "vercel"
-    ]
+    ],
+    "defaultModel": "anthropic/claude-opus-5"
   },
   {
     "id": "zenmux",
@@ -1039,7 +1130,8 @@
     "baseUrl": "https://zenmux.ai/api/v1",
     "api": "openai-completions",
     "apiKeyEnv": "ZENMUX_API_KEY",
-    "keywords": []
+    "keywords": [],
+    "defaultModel": "anthropic/claude-opus-5"
   },
   {
     "id": "amazon-bedrock",
@@ -1051,7 +1143,8 @@
     "keywords": [
       "aws",
       "bedrock"
-    ]
+    ],
+    "defaultModel": "amazon.nova-2-lite-v1:0"
   },
   {
     "id": "bedrock-mantle",
@@ -1063,7 +1156,8 @@
     "keywords": [
       "aws",
       "bedrock"
-    ]
+    ],
+    "defaultModel": "openai.gpt-5.6-terra"
   },
   {
     "id": "azure",
@@ -1074,7 +1168,8 @@
     "apiKeyEnv": "AZURE_OPENAI_API_KEY",
     "keywords": [
       "azure openai"
-    ]
+    ],
+    "defaultModel": "gpt-5.5"
   },
   {
     "id": "google-vertex",
@@ -1086,7 +1181,8 @@
     "keywords": [
       "vertex",
       "gcp"
-    ]
+    ],
+    "defaultModel": "gemini-4-neon"
   },
   {
     "id": "apple",
@@ -1098,7 +1194,8 @@
     "keywords": [
       "on-device",
       "foundation models"
-    ]
+    ],
+    "defaultModel": "on-device"
   },
   {
     "id": "llama.cpp",
@@ -1121,7 +1218,8 @@
     "apiKeyEnv": "LM_STUDIO_API_KEY",
     "keywords": [
       "local"
-    ]
+    ],
+    "defaultModel": "llama-3-8b"
   },
   {
     "id": "ollama",
@@ -1143,7 +1241,8 @@
     "apiKeyEnv": "VLLM_API_KEY",
     "keywords": [
       "local"
-    ]
+    ],
+    "defaultModel": "gpt-oss-20b"
   },
   {
     "id": "local",
@@ -1155,6 +1254,155 @@
     "keywords": [
       "device",
       "on-device"
-    ]
+    ],
+    "defaultModel": "lfm2.5-230m"
+  },
+  {
+    "id": "ant-ling",
+    "label": "Ant Ling",
+    "category": "hosted-inference",
+    "baseUrl": "https://api.ant-ling.com/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "ANT_LING_API_KEY",
+    "keywords": [
+      "ling",
+      "蚂蚁"
+    ],
+    "defaultModel": "Ling-3.0-flash"
+  },
+  {
+    "id": "kimi-coding",
+    "label": "Kimi For Coding",
+    "category": "coding-plan",
+    "baseUrl": "https://api.kimi.com/coding/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "KIMI_API_KEY",
+    "keywords": [
+      "kimi",
+      "k3",
+      "月之暗面"
+    ],
+    "defaultModel": "k3"
+  },
+  {
+    "id": "moonshotai",
+    "label": "Moonshot AI",
+    "category": "hosted-inference",
+    "baseUrl": "https://api.moonshot.ai/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "MOONSHOT_API_KEY",
+    "keywords": [
+      "kimi",
+      "moonshot"
+    ],
+    "defaultModel": "kimi-k2.6"
+  },
+  {
+    "id": "moonshotai-cn",
+    "label": "Moonshot AI (China)",
+    "category": "hosted-inference",
+    "baseUrl": "https://api.moonshot.cn/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "MOONSHOT_API_KEY",
+    "keywords": [
+      "kimi",
+      "moonshot",
+      "月之暗面"
+    ],
+    "defaultModel": "kimi-k2.6"
+  },
+  {
+    "id": "opencode",
+    "label": "OpenCode Zen",
+    "category": "gateway",
+    "baseUrl": "https://opencode.ai/inference/openai/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "OPENCODE_API_KEY",
+    "keywords": [
+      "opencode"
+    ],
+    "defaultModel": "claude-fable-5"
+  },
+  {
+    "id": "qwen-token-plan",
+    "label": "Qwen Token Plan Team",
+    "category": "coding-plan",
+    "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "QWEN_TOKEN_PLAN_TEAM_API_KEY",
+    "keywords": [
+      "qwen",
+      "bailian",
+      "通义"
+    ],
+    "defaultModel": "deepseek-v4-flash-0731"
+  },
+  {
+    "id": "qwen-token-plan-cn",
+    "label": "Qwen Token Plan Team (China)",
+    "category": "coding-plan",
+    "baseUrl": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY",
+    "keywords": [
+      "qwen",
+      "bailian",
+      "通义"
+    ],
+    "defaultModel": "deepseek-v4-flash-0731"
+  },
+  {
+    "id": "qwen-token-plan-individual",
+    "label": "Qwen Token Plan Individual",
+    "category": "coding-plan",
+    "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY",
+    "keywords": [
+      "qwen",
+      "bailian",
+      "通义"
+    ],
+    "defaultModel": "deepseek-v4-flash-0731"
+  },
+  {
+    "id": "qwen-token-plan-individual-cn",
+    "label": "Qwen Token Plan Individual (China)",
+    "category": "coding-plan",
+    "baseUrl": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY",
+    "keywords": [
+      "qwen",
+      "bailian",
+      "通义"
+    ],
+    "defaultModel": "deepseek-v4-flash-0731"
+  },
+  {
+    "id": "radius",
+    "label": "Radius",
+    "category": "gateway",
+    "baseUrl": "https://radius.pi.dev/v1",
+    "api": "openai-responses",
+    "apiKeyEnv": "RADIUS_API_KEY",
+    "keywords": [
+      "pi"
+    ],
+    "defaultModel": "claude-fable-5"
+  },
+  {
+    "id": "zai-coding-cn",
+    "label": "Z.AI Coding (China)",
+    "category": "coding-plan",
+    "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4",
+    "api": "openai-completions",
+    "apiKeyEnv": "ZAI_CODING_CN_API_KEY",
+    "keywords": [
+      "zai",
+      "glm",
+      "智谱"
+    ],
+    "defaultModel": "glm-5.3"
   }
 ]

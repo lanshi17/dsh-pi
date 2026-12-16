@@ -24,6 +24,12 @@ export interface ProviderAddProfile {
   readonly api: string
   readonly baseURL: string
   readonly model: string
+  /**
+   * Route a pi-ai catalog provider already ships: persist only the credential
+   * reference (and optional display name) so DSH inherits the installed
+   * endpoint, protocol and full model catalog instead of narrowing them.
+   */
+  readonly catalog?: boolean
   readonly contextWindow?: number
   readonly maxTokens?: number
   /** Also make this route the default model for new sessions. */
@@ -146,6 +152,12 @@ export function parseProviderAdd(raw: string | readonly string[]): ProviderAddRe
  * @returns the provider object stored under `providers.<name>`.
  */
 export function providerSettingsValue(profile: ProviderAddProfile): Record<string, unknown> {
+  if (profile.catalog === true) {
+    return {
+      ...profile.displayName === undefined ? {} : { displayName: profile.displayName },
+      ...profile.apiKeyEnv === undefined ? {} : { apiKeyEnv: profile.apiKeyEnv },
+    }
+  }
   return {
     ...profile.displayName === undefined ? {} : { displayName: profile.displayName },
     ...profile.apiKeyEnv === undefined ? {} : { apiKeyEnv: profile.apiKeyEnv },

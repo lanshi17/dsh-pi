@@ -3,30 +3,44 @@ import { test } from 'node:test'
 import { Key } from '@earendil-works/pi-tui'
 import {
   normalizeBaseUrl,
+  ProviderKeyPrompt,
   ProviderPresetPicker,
   ProviderWizard,
   PROVIDER_PROTOCOLS,
   suggestCredentialVariable,
   type ProviderDraft,
+  type ProviderKeyPromptStrings,
   type ProviderWizardStrings,
 } from '../src/terminal/components/provider-wizard.ts'
-import { PROVIDER_PRESETS, searchProviderPresets } from '../src/terminal/chat/provider-presets.ts'
+import { mergeProviderDirectory, PROVIDER_PRESETS, searchProviderPresets, selectPresetModel } from '../src/terminal/chat/provider-presets.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 
 const strings: ProviderWizardStrings = {
   title: 'Add a model provider',
   labels: {
-    name: 'Name', baseUrl: 'Base URL', api: 'Protocol', apiKeyEnv: 'API key env',
+    name: 'Name', baseUrl: 'Base URL', api: 'Protocol',
     model: 'Model', context: 'Context window', asDefault: 'Default route',
   },
-  navHint: 'Tab moves', probeHint: 'Ctrl+T fetches', envPresent: '· set', envMissing: variable => `· missing ${variable}`,
+  navHint: 'Tab moves', probeHint: 'Ctrl+T fetches',
   probing: 'fetching', probeOk: count => `ok ${String(count)}`, probeFailed: message => `failed ${message}`,
   saving: 'saving', saveFailed: 'save failed',
   secret: { label: 'API key', dialogHint: 'Enter accepts · Esc clears', openHint: 'Ctrl+K API key' },
   probeNoKey: variable => `no key ${variable}`,
   errors: {
-    name: 'bad name', baseUrl: 'bad url', apiKeyEnv: 'bad env', model: 'bad model', context: 'bad context',
+    name: 'bad name', baseUrl: 'bad url', model: 'bad model', context: 'bad context',
   },
+}
+
+const keyStrings: ProviderKeyPromptStrings = {
+  title: label => `Add provider · ${label}`,
+  endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
+  defaultModel: model => `Default model  ${model}`,
+  keyLabel: 'API key',
+  hint: 'Enter saves and selects a model · Tab opens the full form · Esc cancels',
+  existingKey: variable => `Key for ${variable} is already set; leave blank to reuse`,
+  needKey: variable => `Enter the API key for ${variable}`,
+  saving: 'Saving and selecting a model…',
+  saveFailed: 'Could not save the provider.',
 }
 
 /** Raw terminal bytes for the key ids the form understands. */
@@ -111,19 +125,20 @@ test('a pasted endpoint collapses to the base URL the route needs', () => {
   assert.equal(normalizeBaseUrl(' https://api.tokenplus.cn/v1/ '), 'https://api.tokenplus.cn/v1')
 })
 
-test('typing a name fills the credential variable until it is edited by hand', () => {
+test('a custom route derives its credential variable from the name', () => {
   const h = harness()
   h.type('tokensplus')
-  assert.match(h.text(), /TOKENSPLUS_API_KEY/u)
+  assert.doesNotMatch(h.text(), /API key env/u, 'the credential variable is not a form row')
   h.key(Key.tab) // baseUrl
+  h.type('https://api.tokenplus.cn/v1')
   h.key(Key.tab) // api
-  h.key(Key.tab) // apiKeyEnv
-  h.type('-x')
-  assert.match(h.text(), /TOKENSPLUS_API_KEY-x/u)
-  // The name no longer rewrites the edited variable.
-  h.key(Key.shift(Key.tab), Key.shift(Key.tab), Key.shift(Key.tab), Key.shift(Key.tab)) // back to name
-  h.type('z')
-  assert.match(h.text(), /TOKENSPLUS_API_KEY-x/u)
+  h.key(Key.tab) // model
+  h.type('some/model')
+  h.key(Key.tab) // context
+  h.key(Key.tab) // default
+  h.key(Key.enter)
+  assert.equal(h.submitted.length, 1)
+  assert.equal(h.submitted[0]?.apiKeyEnv, 'TOKENSPLUS_API_KEY')
 })
 
 test('a complete form submits the route, protocol cycle and default toggle included', () => {
@@ -133,7 +148,6 @@ test('a complete form submits the route, protocol cycle and default toggle inclu
   h.type('https://api.tokenplus.cn/v1')
   h.key(Key.tab) // api
   h.key(Key.space) // cycles openai-responses -> openai-completions
-  h.key(Key.tab)
   h.key(Key.tab) // model
   h.type('teleai/xing4.1-preview:free')
   h.key(Key.tab) // context
@@ -159,7 +173,6 @@ test('invalid fields block submission and name the offending row', () => {
   h.key(Key.tab)
   h.type('ftp://nope')
   h.key(Key.tab) // api
-  h.key(Key.tab) // apiKeyEnv
   h.key(Key.tab) // model
   h.type('some/model')
   h.key(Key.tab) // context
@@ -174,7 +187,7 @@ test('a credential store failure reports probeFailed instead of rejecting', asyn
   h.type('tokensplus')
   h.key(Key.tab)
   h.type('https://api.tokenplus.cn/v1')
-  h.key(Key.tab, Key.tab, Key.tab) // api, env, model
+  h.key(Key.tab, Key.tab) // api, model
   h.key(Key.ctrl('t'))
   await h.wizard.probeDone
   assert.match(h.text(), /failed store offline/u)
@@ -186,7 +199,7 @@ test('Ctrl+T probes the gateway and Enter picks a suggested model', async () => 
   h.type('tokensplus')
   h.key(Key.tab)
   h.type('https://api.tokenplus.cn/v1')
-  h.key(Key.tab, Key.tab, Key.tab) // api, env, model
+  h.key(Key.tab, Key.tab) // api, model
   h.key(Key.ctrl('t'))
   await h.wizard.probeDone
   assert.deepEqual(h.probeCalls, [{ baseUrl: 'https://api.tokenplus.cn/v1', apiKeyEnv: 'TOKENSPLUS_API_KEY' }])
@@ -204,7 +217,7 @@ test('a probe without the credential variable set reports it instead of calling 
   h.type('tokensplus')
   h.key(Key.tab)
   h.type('https://api.tokenplus.cn/v1')
-  h.key(Key.tab, Key.tab, Key.tab)
+  h.key(Key.tab, Key.tab)
   h.key(Key.ctrl('t'))
   await h.wizard.probeDone
   assert.equal(h.probeCalls.length, 0)
@@ -216,7 +229,7 @@ test('Esc cancels the form, and a second Esc after the catalog closes the picker
   h.type('tokensplus')
   h.key(Key.tab)
   h.type('https://api.tokenplus.cn/v1')
-  h.key(Key.tab, Key.tab, Key.tab)
+  h.key(Key.tab, Key.tab)
   h.key(Key.ctrl('t'))
   await h.wizard.probeDone
   h.key(Key.escape)
@@ -227,7 +240,7 @@ test('Esc cancels the form, and a second Esc after the catalog closes the picker
 
 test('every row is reachable and the footer advertises the shortcuts', () => {
   const h = harness()
-  const labels = ['Name', 'Base URL', 'Protocol', 'API key env', 'Model', 'Context window', 'Default route']
+  const labels = ['Name', 'Base URL', 'Protocol', 'Model', 'Context window', 'Default route']
   const seen = new Set<string>()
   for (let index = 0; index < labels.length; index += 1) {
     const marker = h.text().split('\n').find(line => line.includes('❯'))
@@ -318,7 +331,7 @@ test('a chosen preset prefills the form', () => {
   const frame = wizard.render(76).join('\n')
   assert.match(frame, /tokensplus/u)
   assert.match(frame, /https:\/\/api\.tokenplus\.cn\/v1/u)
-  assert.match(frame, /TOKENSPLUS_API_KEY/u)
+  assert.doesNotMatch(frame, /API key env/u)
   // Model is the only missing field; fill it and submit.
   for (const char of 'teleai/xing4.1-preview:free') wizard.handleInput(char)
   wizard.handleInput('\r')
@@ -359,9 +372,124 @@ test('editing starts on Base URL, locks the name, and submits the existing route
   assert.match(wizard.render(76).join('\n'), /provider\/v1x/u)
   assert.doesNotMatch(wizard.render(76).join('\n'), /xcommandcode/u, 'the locked provider name cannot be edited')
   wizard.handleInput('\x7f')
-  for (let index = 0; index < 5; index += 1) wizard.handleInput('\t')
+  for (let index = 0; index < 4; index += 1) wizard.handleInput('\t')
   wizard.handleInput('\r')
   assert.equal(submitted[0]?.name, 'commandcode')
   assert.equal(submitted[0]?.model, 'deepseek/deepseek-v4.1-flash')
   assert.equal(submitted[0]?.context, 1000000)
+})
+
+test('merges installed provider metadata over packaged presets and appends unknown routes', () => {
+  const preset = PROVIDER_PRESETS.find(entry => entry.id === 'openai')
+  assert.ok(preset !== undefined)
+  const merged = mergeProviderDirectory(PROVIDER_PRESETS, [
+    { provider: 'openai', displayName: 'OpenAI (new)', declared: false, defaultBaseURL: 'https://new.example/v1', nativeAuth: { env: ['NEW_OPENAI_KEY'] } },
+    { provider: 'future-builtin', displayName: 'Future Builtin', declared: false, defaultBaseURL: 'https://future.example/v1', nativeAuth: { env: ['FUTURE_KEY'] } },
+    { provider: 'declared-route', displayName: 'Declared', declared: true, defaultBaseURL: 'https://declared.example/v1' },
+  ])
+  const openai = merged.find(entry => entry.id === 'openai')
+  assert.equal(openai?.label, 'OpenAI')
+  assert.equal(openai?.baseUrl, 'https://new.example/v1')
+  assert.equal(openai?.apiKeyEnv, 'NEW_OPENAI_KEY')
+  const future = merged.find(entry => entry.id === 'future-builtin')
+  assert.equal(future?.label, 'Future Builtin')
+  assert.equal(future?.apiKeyEnv, 'FUTURE_KEY')
+  assert.equal(merged.some(entry => entry.id === 'declared-route'), false)
+  assert.equal(merged.filter(entry => entry.id === 'tokensplus').length, 1)
+})
+
+test('selects the packaged default model, else the first advertised model', () => {
+  assert.equal(selectPresetModel({ defaultModel: 'gpt-5.5' }, ['gpt-6', 'gpt-5.5']), 'gpt-5.5')
+  assert.equal(selectPresetModel({ defaultModel: 'gpt-5.5' }, ['gpt-6']), 'gpt-6')
+  assert.equal(selectPresetModel({ defaultModel: 'gpt-5.5' }, []), 'gpt-5.5')
+  assert.equal(selectPresetModel({}, ['first', 'second']), 'first')
+  assert.equal(selectPresetModel({}, []), undefined)
+})
+
+test('key prompt masks input, saves one key and opens the full form on Tab', async () => {
+  const submitted: (string | undefined)[] = []
+  let advanced = 0
+  let cancelled = 0
+  let renders = 0
+  const prompt = new ProviderKeyPrompt({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: keyStrings,
+    preset: {
+      id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', api: 'openai-responses',
+      apiKeyEnv: 'OPENAI_API_KEY', defaultModel: 'gpt-5.5',
+    },
+    envPresent: () => false,
+    hasStoredKey: async () => false,
+    render: () => { renders += 1 },
+    submit: async (apiKey): Promise<string | undefined> => { submitted.push(apiKey); return undefined },
+    advanced: () => { advanced += 1 },
+    cancel: () => { cancelled += 1 },
+  })
+  for (const char of 'sk-secret-value') prompt.handleInput(char)
+  const frame = prompt.render(76).join('\n')
+  assert.match(frame, /Endpoint\s+https:\/\/api\.openai\.com\/v1 · openai-responses/u)
+  assert.match(frame, /Default model\s+gpt-5\.5/u)
+  assert.doesNotMatch(frame, /sk-secret-value/u)
+  assert.match(frame, /•{15}▏/u)
+  prompt.handleInput('\r')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.deepEqual(submitted, ['sk-secret-value'])
+  assert.ok(renders >= 1)
+  prompt.handleInput('\t')
+  assert.equal(advanced, 1)
+  prompt.handleInput('\x1b')
+  assert.equal(cancelled, 1)
+})
+
+test('key prompt requires a key unless a credential already exists, and reports save errors', async () => {
+  let stored = false
+  const submitted: (string | undefined)[] = []
+  let failure: string | undefined
+  const prompt = new ProviderKeyPrompt({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: keyStrings,
+    preset: {
+      id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', api: 'openai-completions',
+      apiKeyEnv: 'DEEPSEEK_API_KEY', defaultModel: 'deepseek-v4-pro',
+    },
+    envPresent: () => false,
+    hasStoredKey: async () => stored,
+    render: () => {},
+    submit: async (apiKey) => {
+      submitted.push(apiKey)
+      return failure
+    },
+    advanced: () => {},
+    cancel: () => {},
+  })
+  await Promise.resolve()
+  prompt.handleInput('\r')
+  assert.match(prompt.render(76).join('\n'), /Enter the API key for DEEPSEEK_API_KEY/u)
+  stored = true
+  // The constructor already read `false`; wait for the next stored-key read only after re-render cycle.
+  let reused = false
+  const reusePrompt = new ProviderKeyPrompt({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: keyStrings,
+    preset: {
+      id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', api: 'openai-completions',
+      apiKeyEnv: 'DEEPSEEK_API_KEY',
+    },
+    envPresent: () => false,
+    hasStoredKey: async () => true,
+    render: () => {},
+    submit: (apiKey) => { reused = apiKey === undefined; submitted.push(apiKey) },
+    advanced: () => {},
+    cancel: () => {},
+  })
+  await Promise.resolve()
+  reusePrompt.handleInput('\r')
+  assert.equal(reused, true)
+  failure = 'quota exceeded'
+  for (const char of 'sk-new') prompt.handleInput(char)
+  prompt.handleInput('\r')
+  await Promise.resolve()
+  await Promise.resolve()
+  assert.match(prompt.render(76).join('\n'), /quota exceeded/u)
+  assert.ok(submitted.length >= 2)
 })

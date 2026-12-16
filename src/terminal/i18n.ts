@@ -261,22 +261,31 @@ export interface Messages {
       readonly noMatch: string
       readonly footer: string
     }
-    /** `/provider add` wizard: labels, hints and validation. */
+    /** `/provider add` built-in key-only onboarding. */
+    readonly providerKey: {
+      readonly title: (label: string) => string
+      readonly endpoint: (baseUrl: string, api: string) => string
+      readonly defaultModel: (model: string) => string
+      readonly keyLabel: string
+      readonly hint: string
+      readonly existingKey: (variable: string) => string
+      readonly needKey: (variable: string) => string
+      readonly saving: string
+      readonly saveFailed: string
+    }
+    /** `/provider add` advanced/custom wizard: labels, hints and validation. */
     readonly providerWizard: {
       readonly title: string
       readonly labels: {
         readonly name: string
         readonly baseUrl: string
         readonly api: string
-        readonly apiKeyEnv: string
         readonly model: string
         readonly context: string
         readonly asDefault: string
       }
       readonly navHint: string
       readonly probeHint: string
-      readonly envPresent: string
-      readonly envMissing: (variable: string) => string
       readonly probing: string
       readonly saving: string
       readonly saveFailed: string
@@ -292,7 +301,6 @@ export interface Messages {
       readonly errors: {
         readonly name: string
         readonly baseUrl: string
-        readonly apiKeyEnv: string
         readonly model: string
         readonly context: string
       }
@@ -636,16 +644,25 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: 'No preset matches; use the custom route.',
         footer: 'Type to search · ↑/↓ choose · Enter opens · Esc clears search or closes',
       },
+      providerKey: {
+        title: label => `Add provider · ${label}`,
+        endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
+        defaultModel: model => `Default model  ${model}`,
+        keyLabel: 'API key',
+        hint: 'Enter saves and selects a model · Tab opens the full form · Esc cancels',
+        existingKey: variable => `Key for ${variable} is already set; leave blank to reuse`,
+        needKey: variable => `Enter the API key for ${variable}`,
+        saving: 'Saving and selecting a model…',
+        saveFailed: 'Could not save the provider.',
+      },
       providerWizard: {
         title: 'Add a model provider',
         labels: {
-          name: 'Name', baseUrl: 'Base URL', api: 'Protocol', apiKeyEnv: 'API key env',
+          name: 'Name', baseUrl: 'Base URL', api: 'Protocol',
           model: 'Model', context: 'Context window', asDefault: 'Default route',
         },
         navHint: 'Tab/Shift+Tab move · Enter on the last row saves · Esc cancels',
         probeHint: 'Ctrl+T fetches the model list',
-        envPresent: '· set in this shell',
-        envMissing: () => '· Ctrl+K to enter or replace the key',
         probing: 'fetching models…',
         saving: 'Saving provider…',
         saveFailed: 'Could not save the provider.',
@@ -660,7 +677,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         errors: {
           name: 'Name must be lower-case letters, digits and dashes.',
           baseUrl: 'Base URL must start with http:// or https://.',
-          apiKeyEnv: 'The key env must be upper-case letters, digits and underscores.',
           model: 'Pick or type a model id.',
           context: 'Context window must be a positive integer.',
         },
@@ -1050,16 +1066,25 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: '没有匹配的预置，请使用自定义路由。',
         footer: '输入搜索 · ↑/↓ 选择 · Enter 打开 · Esc 清空搜索或关闭',
       },
+      providerKey: {
+        title: label => `添加供应商 · ${label}`,
+        endpoint: (baseUrl, api) => `接口地址  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
+        defaultModel: model => `默认模型  ${model}`,
+        keyLabel: 'API 密钥',
+        hint: 'Enter 保存并自动选择模型 · Tab 打开完整表单 · Esc 取消',
+        existingKey: variable => `已设置 ${variable} 的密钥，可留空复用`,
+        needKey: variable => `请输入 ${variable} 的 API 密钥`,
+        saving: '正在保存并选择模型…',
+        saveFailed: '无法保存供应商。',
+      },
       providerWizard: {
         title: '添加模型供应商',
         labels: {
-          name: '名称', baseUrl: '接口地址', api: '协议', apiKeyEnv: '密钥变量',
+          name: '名称', baseUrl: '接口地址', api: '协议',
           model: '模型', context: '上下文窗口', asDefault: '设为默认',
         },
         navHint: 'Tab/Shift+Tab 切换 · 最后一行按 Enter 保存 · Esc 取消',
         probeHint: 'Ctrl+T 获取模型列表',
-        envPresent: '· 当前 shell 已设置',
-        envMissing: () => '· Ctrl+K 输入或更换密钥',
         probing: '正在获取模型…',
         saving: '正在保存供应商…',
         saveFailed: '无法保存供应商。',
@@ -1074,7 +1099,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         errors: {
           name: '名称只能包含小写字母、数字和短横线。',
           baseUrl: '接口地址必须以 http:// 或 https:// 开头。',
-          apiKeyEnv: '密钥变量只能包含大写字母、数字和下划线。',
           model: '请选择或输入模型 ID。',
           context: '上下文窗口必须是正整数。',
         },

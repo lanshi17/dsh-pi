@@ -1576,6 +1576,44 @@ test('provider add writes the route into the profile patch', { skip: !canBoot() 
   }
 })
 
+test('built-in provider onboarding only asks for the API key', { skip: !canBoot() }, async (t) => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  const app = startApp(home, undefined, { DEEPSEEK_API_KEY: undefined })
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
+    app.write('deepseek\r')
+    await app.waitFor(text => {
+      const rendered = stripAnsi(text)
+      return rendered.includes('Add provider · DeepSeek') && rendered.includes('Default model  deepseek-v4-pro')
+    })
+    const quickKey = 'quick-fixture-key'
+    app.write(`${quickKey}\r`)
+    await app.waitFor(text => stripAnsi(text).includes('Provider "deepseek" saved and set as the default (deepseek/deepseek-v4-pro).'))
+    const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const route = patch.slice(patch.indexOf('deepseek:'))
+    assert.match(route, /apiKeyEnv: DEEPSEEK_API_KEY/u)
+    assert.doesNotMatch(route, /baseURL:|models:/u, 'the catalog route inherits endpoint and models from pi-ai')
+    assert.doesNotMatch(patch + stripAnsi(app.output()), new RegExp(quickKey, 'u'))
+    const sql = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
+    sql.close()
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
 test('provider search prefills an editable route and saves the selected discovered model', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider({ listModels: true })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
@@ -1593,15 +1631,16 @@ test('provider search prefills an editable route and saves the selected discover
     app.write('token\r')
     await app.waitFor(text => {
       const rendered = stripAnsi(text)
-      return rendered.includes('Add a model provider') && rendered.includes('https://api.tokenplus.cn/v1')
-        && rendered.includes('TOKENSPLUS_API_KEY')
+      return rendered.includes('Add provider · TokenPlus') && rendered.includes('https://api.tokenplus.cn/v1')
     })
+    // Tab opens the full editable form; from Model, move back to Base URL and direct discovery at the test server.
+    app.write('\t')
+    await app.waitFor(text => stripAnsi(text).includes('Add a model provider'))
 
-    // From Model, move back to Base URL and direct discovery at the test server.
     const base = `http://127.0.0.1:${String(provider.port)}/v1`
-    app.write(`\x1b[Z\x1b[Z\x1b[Z\x15${base}\x0b`)
+    app.write(`\x1b[Z\x1b[Z\x15${base}\x0b`)
     await app.waitFor(text => stripAnsi(text).includes('Enter accepts'))
-    app.write('wrong-key\r\t\t\t\t\t\r')
+    app.write('wrong-key\r\t\t\t\t\r')
     await app.waitFor(text => stripAnsi(text).includes('No models discovered'))
     const beforeRetry = app.output().length
     app.write('\x0b')
@@ -1631,7 +1670,7 @@ test('provider search prefills an editable route and saves the selected discover
     await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Enter accepts'))
     const beforeSave = app.output().length
     // Switch to Chat Completions for the fixture and keep the existing model selection.
-    app.write('rotated-key\r\t \t\t\t\t\r')
+    app.write('rotated-key\r\t \t\t\t\r')
     await app.waitFor(text => stripAnsi(text.slice(beforeSave)).includes('Provider "tokensplus" saved'))
     const edited = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
     assert.match(edited.slice(edited.indexOf('tokensplus:')), /api: openai-completions/u)

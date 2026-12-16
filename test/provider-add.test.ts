@@ -76,3 +76,22 @@ test('--default marks the route as the default selection', () => {
   assert.equal(without.profile.asDefault, undefined)
   assert.match((parseProviderAdd('acme --base-url https://x.test/v1 --model big --default --default') as { error: string }).error, /--default appears twice/u)
 })
+
+test('a catalog route persists only its credential reference', () => {
+  assert.deepEqual(providerSettingsValue({
+    name: 'deepseek',
+    apiKeyEnv: 'DEEPSEEK_API_KEY',
+    api: 'openai-completions',
+    baseURL: 'https://api.deepseek.com/v1',
+    model: 'deepseek-v4-pro',
+    catalog: true,
+  }), { apiKeyEnv: 'DEEPSEEK_API_KEY' })
+  assert.deepEqual(providerSettingsValue({
+    name: 'openai',
+    displayName: 'OpenAI',
+    api: 'openai-responses',
+    baseURL: 'https://api.openai.com/v1',
+    model: 'gpt-5.5',
+    catalog: true,
+  }), { displayName: 'OpenAI' })
+})

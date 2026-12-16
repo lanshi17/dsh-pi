@@ -43,6 +43,8 @@ export interface ModelController {
   runModelOption(name: ModelOptionName, raw: string): Promise<CommandResult>
   /** Complete a typed `/model` route from the cached provider catalog. */
   argumentCompletions(prefix: string): Promise<AutocompleteItem[]>
+  /** Select one known route and persist it as the default model. */
+  selectRoute(provider: string, model: string): Promise<void>
   /** Drop the pending context-window resolution (shutdown). */
   resetContextResolution(): void
   /** Forget the tracked selector overlay (shutdown). */
@@ -339,6 +341,17 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
       } catch {
         // Completion is advisory: an unavailable catalog leaves the typed text alone.
         return []
+      }
+    },
+    async selectRoute(provider: string, model: string): Promise<void> {
+      const selection: ModelSelection = { provider, model }
+      applySelection(selection, false)
+      const store = defaultModel()
+      if (store === undefined) return
+      try {
+        await store.saveSelection(selection)
+      } catch (error: unknown) {
+        if (!deps.isDisposed()) deps.appendNotice(`Could not save the default model: ${errorChain(error)}`, 'warning')
       }
     },
     queueModelCommand(raw: string): void {
