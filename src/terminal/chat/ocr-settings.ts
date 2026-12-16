@@ -52,6 +52,25 @@ function describeSource(
   return { label: t('Not set', '未配置'), tone: 'warning' }
 }
 
+/** Format the API key status row text for an external OCR service. */
+export function formatOcrKeyRow(
+  spec: Pick<OcrServiceSpec, 'title' | 'defaultApiKeyEnv'>,
+  keyRef: string,
+  info: { readonly configured?: boolean, readonly source?: string } | undefined,
+  hasStore: boolean,
+  zh: boolean,
+): { readonly text: string, readonly tone?: PanelRow['tone'] } {
+  const t = (en: string, cn: string) => zh ? cn : en
+  const status = describeSource(keyRef, info, hasStore, t)
+  const detail = keyRef
+    ? displayInlineText(keyRef)
+    : `${t('default', '默认')} ${spec.defaultApiKeyEnv}`
+  return {
+    text: `${spec.title} API key  ${status.label} · ${detail}`,
+    tone: status.tone,
+  }
+}
+
 /** Interactive OCR & provider-media configuration panel backed by `dsh-pi/ocr-settings`. */
 export async function openOcrSettings(
   deps: PiPanelDeps,
@@ -168,11 +187,10 @@ export async function openOcrSettings(
       },
     })
 
-    const status = describeSource(keyRef, info, Boolean(store), t)
-    const displayRef = keyRef || `${t('keyless', '无密钥')} · ${t('default', '默认')} ${spec.defaultApiKeyEnv}`
+    const keyRow = formatOcrKeyRow(spec, keyRef, info, Boolean(store), zh)
     rows.push({
-      text: `${spec.title} API key  ${status.label} · ${displayInlineText(displayRef)}`,
-      tone: status.tone,
+      text: keyRow.text,
+      tone: keyRow.tone,
       activate() {
         const currentIndex = selected
         const targetRef = keyRef || spec.defaultApiKeyEnv

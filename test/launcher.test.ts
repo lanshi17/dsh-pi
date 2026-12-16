@@ -21,7 +21,7 @@ function runTerminal(env: NodeJS.ProcessEnv) {
   return spawnSync('script', process.platform === 'darwin'
     ? ['-q', '/dev/null', process.execPath, launcher]
     : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}"`, '/dev/null'], {
-    encoding: 'utf8', input: '', timeout: 5000, env,
+    encoding: 'utf8', input: '', timeout: 5000, env: { ...env, SHELL: '/bin/sh' },
   })
 }
 

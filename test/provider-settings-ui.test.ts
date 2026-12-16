@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { DEFAULT_WEB_SEARCH_ENDPOINT, WEB_SEARCH_ENGINES } from '../src/config.js'
 import type { OcrSettingsValues } from '../src/ocr.js'
 import type { WebSearchSettingsValues } from '../src/web-search.js'
-import { formatOcrSummary, openOcrSettings } from '../src/terminal/chat/ocr-settings.js'
+import { formatOcrKeyRow, formatOcrSummary, openOcrSettings } from '../src/terminal/chat/ocr-settings.js'
 import { formatWebSearchSummary, openWebSearchSettings } from '../src/terminal/chat/web-search-settings.js'
 import { createPalette } from '../src/terminal/components/theme.js'
 import { setLocale } from '../src/terminal/i18n.js'
@@ -253,4 +253,19 @@ test('openWebSearchSettings switches DSH provider, manages engine priority, and 
   h.confirms[0]!.accept()
   await h.tick()
   assert.equal(h.stored.has('TAVILY_API_KEY'), false)
+})
+
+test('formatOcrKeyRow avoids duplicating keyless label in English and Chinese', () => {
+  const spec = { title: 'MinerU', defaultApiKeyEnv: 'MINERU_API_KEY' }
+  const enKeyless = formatOcrKeyRow(spec, '', undefined, true, false)
+  assert.equal(enKeyless.text, 'MinerU API key  Keyless · default MINERU_API_KEY')
+  assert.equal(enKeyless.tone, 'dim')
+
+  const zhKeyless = formatOcrKeyRow(spec, '', undefined, true, true)
+  assert.equal(zhKeyless.text, 'MinerU API key  无密钥 · 默认 MINERU_API_KEY')
+  assert.equal(zhKeyless.tone, 'dim')
+
+  const zhEncrypted = formatOcrKeyRow(spec, 'MINERU_API_KEY', { configured: true, source: 'file' }, true, true)
+  assert.equal(zhEncrypted.text, 'MinerU API key  已加密 · MINERU_API_KEY')
+  assert.equal(zhEncrypted.tone, 'success')
 })

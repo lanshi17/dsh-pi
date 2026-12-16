@@ -276,6 +276,7 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
     DSH_HOME: home,
     DSH_PI_AUTO_UPDATE: '0',
     HOME: home,
+    SHELL: '/bin/sh',
     TMPDIR: join(home, 'tmp'),
     TERM: 'xterm-256color',
     LANG: 'en_US.UTF-8',
@@ -2030,7 +2031,8 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
     await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
-    setup.write('\x1b[F\r')
+    // TypeSafe sits two rows above the bottom (followed by OCR providers and Web Search providers).
+    setup.write('\x1b[F\x1b[A\x1b[A\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')
     await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)
