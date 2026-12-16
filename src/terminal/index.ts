@@ -14,6 +14,8 @@ import { dirname, join } from 'node:path'
 import { workspaceDataDir, workspaceDataPath } from '../data-paths.js'
 import { getService } from '../services.js'
 import { executeSaveCommand } from './chat/save-command.ts'
+import { executeSecurityCommand } from './chat/security-command.ts'
+import { executeWorktreeCommand } from './chat/worktree-command.ts'
 import {
   CombinedAutocompleteProvider,
   Container,
@@ -2735,110 +2737,30 @@ export function createTuiChat(
   }
 
   /** `/wt`: create, list, switch or remove managed git worktrees. */
-  const runWorktree = async (rawInput: string): Promise<CommandResult> => {
-    const {
-      addWorktree,
-      defaultWorktreeBranch,
-      isValidWorktreeBranch,
-      listWorktrees,
-      removeWorktree,
-      repositoryRoot,
-      resolveWorktreeTarget,
-      worktreePathFor,
-      worktreeRows,
-      worktreesHome,
-    } = await worktreeModule()
-    const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
-    const verb = (tokens[0] ?? '').toLowerCase()
-    const rest = tokens.slice(1).join(' ')
-    const newSessionDeps = {
-      ctx,
-      agent,
-      runtime,
-      resolved,
-      palette,
-      overlayManager,
-      requestRender,
-      isDisposed,
-      appendNotice,
-      ui,
-      editor,
-      screen,
-    }
-    const switchTo = async (path: string): Promise<void> => {
-      await startNewSession(newSessionDeps, { cwd: path })
-    }
-    try {
-      if (verb === '' || verb === 'list') {
-        const entries = await listWorktrees(gitRunner, cwd)
-        if (entries.length === 0) return { kind: 'error', text: 'git reported no worktrees for this repository.' }
-        openRowsPanel(piPanelDeps, `⬢ ${panelName('worktrees')} · ${String(entries.length)}`, worktreeRows(entries, cwd), {
-          anchor: 'center', width: '88%', minWidth: 56, maxHeight: '80%', margin: 1,
-        }, {
-          actionLabel: 'open',
-          activate: controller => {
-            const entry = entries[controller.index]
-            controller.close()
-            if (entry === undefined) return
-            if (entry.path === cwd) {
-              appendNotice(messages().notices.alreadyInWorktree)
-              return
-            }
-            void switchTo(entry.path)
-          },
-        })
-        return { kind: 'success' }
-      }
-      if (verb === 'add') {
-        if (agent.status !== 'idle') {
-          return { kind: 'error', text: `Worktree creation requires an idle agent (status: ${agent.status}).` }
-        }
-        const branch = rest.trim() === '' ? defaultWorktreeBranch() : rest.trim()
-        if (!isValidWorktreeBranch(branch)) return { kind: 'error', text: `Invalid branch name "${branch}".` }
-        const root = await repositoryRoot(gitRunner, cwd)
-        const path = worktreePathFor(worktreesHome(), root, branch)
-        await addWorktree(gitRunner, cwd, branch, path)
-        appendNotice(`Created worktree ${path} on ${branch}.`)
-        await switchTo(path)
-        return { kind: 'success' }
-      }
-      if (verb === 'switch' || verb === 'open') {
-        if (rest.trim() === '') return { kind: 'error', text: 'Usage: /wt switch <path|branch>' }
-        const entries = await listWorktrees(gitRunner, cwd)
-        const entry = resolveWorktreeTarget(entries, rest)
-        if (entry === undefined) return { kind: 'error', text: `No worktree matches "${rest}".` }
-        if (entry.path === cwd) return { kind: 'success', text: messages().notices.alreadyInWorktree }
-        await switchTo(entry.path)
-        return { kind: 'success' }
-      }
-      if (verb === 'remove' || verb === 'rm') {
-        if (rest.trim() === '') return { kind: 'error', text: 'Usage: /wt remove <path|branch>' }
-        const entries = await listWorktrees(gitRunner, cwd)
-        const entry = resolveWorktreeTarget(entries, rest)
-        if (entry === undefined) return { kind: 'error', text: `No worktree matches "${rest}".` }
-        if (entry.path === cwd) return { kind: 'error', text: 'Cannot remove the worktree this session runs in.' }
-        openConfirm('Remove this worktree?', entry.path, () => {
-          void (async () => {
-            try {
-              await removeWorktree(gitRunner, cwd, entry.path)
-              appendNotice(`Removed worktree ${entry.path}.`)
-            } catch (error: unknown) {
-              appendNotice(error instanceof GitError ? error.message : `Could not remove the worktree: ${errorChain(error)}`, 'error')
-            }
-          })()
-        }, () => appendNotice(messages().notices.worktreeRemovalCancelled))
-        return { kind: 'success' }
-      }
-    } catch (error: unknown) {
-      return {
-        kind: 'error',
-        text: error instanceof GitError ? error.message : `Worktree command failed: ${errorChain(error)}`,
-      }
-    }
-    const suggestions = closestMatches(verb, ['list', 'add', 'switch', 'remove'])
-    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-    return { kind: 'error', text: `Unknown /wt subcommand "${verb}".${hint} Usage: /wt [list|add [branch]|switch <target>|remove <target>]` }
-  }
+  const runWorktree = (rawInput: string): Promise<CommandResult> => executeWorktreeCommand(rawInput, {
+    cwd,
+    agentStatus: agent.status,
+    gitRunner,
+    switchTo: async path => {
+      await startNewSession({
+        ctx, agent, runtime, resolved, palette, overlayManager, requestRender, isDisposed, appendNotice, ui, editor, screen,
+      }, { cwd: path })
+    },
+    openPanel: (title, rows, action) => {
+      openRowsPanel(piPanelDeps, title, rows, {
+        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '80%', margin: 1,
+      }, {
+        actionLabel: action.actionLabel,
+        activate: controller => {
+          const index = controller.index
+          controller.close()
+          action.onSelect(index)
+        },
+      })
+    },
+    openConfirm,
+    appendNotice,
+  })
 
   /** `/setup`: readiness checklist for this session. */
   const runSetup = async (): Promise<CommandResult> => {
@@ -3077,90 +2999,27 @@ export function createTuiChat(
   }
 
   /** `/security`: plan, run, list or show local scanner runs. */
-  const runSecurity = async (rawInput: string): Promise<CommandResult> => {
-    const {
-      createScannerRunner,
-      isSecurityEnabled,
-      listScans,
-      planLines,
-      readScan,
-      readSecurityConfig,
-      runScanner,
-      saveScan,
-      scanPlan,
-      scanRows,
-    } = await securityModule()
-    const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
-    const verb = (tokens[0] ?? 'plan').toLowerCase()
-    if (!isSecurityEnabled()) {
-      return { kind: 'success', text: messages().notices.securityDisabled }
-    }
-    const config = readSecurityConfig()
-    const runner = createScannerRunner()
-    if (verb === 'plan') {
-      const entries = await scanPlan(config, cwd, runner)
-      return { kind: 'success', text: planLines(entries).join('\n\n') }
-    }
-    if (verb === 'scan') {
-      const only = tokens[1]
-      const selected = only === undefined
-        ? Object.entries(config.scanners)
-        : [[only, config.scanners[only]]] as [string, typeof config.scanners[string] | undefined][]
-      if (only !== undefined && config.scanners[only] === undefined) {
-        return { kind: 'error', text: `Unknown scanner "${only}". Configured: ${Object.keys(config.scanners).join(', ') || 'none'}.` }
-      }
-      appendNotice(messages().notices.securityScanning(selected.map(([name]) => name).join(', ')))
-      const findings: Finding[] = []
-      const errors: string[] = []
-      for (const [name, scanner] of selected) {
-        if (scanner === undefined) continue
-        const result = await runScanner(name, scanner, cwd, runner)
-        findings.push(...result.findings)
-        errors.push(...result.errors)
-      }
-      const scan = saveScan(cwd, findings, errors)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${String(scan.findings.length)}`, scanRows(scan), {
+  const runSecurity = (rawInput: string): Promise<CommandResult> => executeSecurityCommand(rawInput, {
+    cwd,
+    openScanPanel: (title, rows) => {
+      openRowsPanel(piPanelDeps, title, rows, {
         anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
       })
-      return { kind: 'success' }
-    }
-    if (verb === 'list') {
-      const ids = listScans(cwd)
-      if (ids.length === 0) return { kind: 'success', text: messages().notices.securityNoScans }
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('securityScans')} · ${String(ids.length)}`, ids.map(id => ({ text: id })), {
+    },
+    openScanListPanel: (title, rows, onSelect) => {
+      openRowsPanel(piPanelDeps, title, rows, {
         anchor: 'center', width: '60%', minWidth: 40, maxHeight: '80%', margin: 1,
       }, {
         actionLabel: 'show',
         activate: controller => {
-          const id = ids[controller.index]
+          const index = controller.index
           controller.close()
-          if (id === undefined) return
-          const scan = readScan(cwd, id)
-          if (scan === undefined) {
-            appendNotice(`Scan ${id} could not be read.`, 'error')
-            return
-          }
-          openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${id}`, scanRows(scan), {
-            anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
-          })
+          onSelect(index)
         },
       })
-      return { kind: 'success' }
-    }
-    if (verb === 'show') {
-      const id = tokens[1] ?? listScans(cwd)[0]
-      if (id === undefined) return { kind: 'success', text: messages().notices.securityNoScans }
-      const scan = readScan(cwd, id)
-      if (scan === undefined) return { kind: 'error', text: `No stored scan "${id}".` }
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('security')} · ${id}`, scanRows(scan), {
-        anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
-      })
-      return { kind: 'success' }
-    }
-    const suggestions = closestMatches(verb, ['plan', 'scan', 'list', 'show'])
-    const hint = suggestions.length === 0 ? '' : ` Did you mean ${joinChoices(suggestions.map(name => `"${name}"`))}?`
-    return { kind: 'error', text: `Unknown /security subcommand "${verb}".${hint} Usage: /security [plan|scan [scanner]|list|show [id]]` }
-  }
+    },
+    appendNotice,
+  })
 
   /** `/lang`: switch the terminal interface language and persist it. */
   const runLang = (rawInput: string): CommandResult => {
