@@ -13,6 +13,7 @@
 import { cwdFromExec } from './data-paths.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
 import { BrowserError, type BrowserManager } from './browser.js'
+import { registerOptionalTool } from './tool-helpers.js'
 
 /** Tool name shown to the model. */
 export const BROWSER_TOOL_NAME = 'browser'
@@ -119,15 +120,5 @@ export function registerBrowserTool(
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
 ): (() => void) | undefined {
-  const catalog = tools as unknown as { getAll?: (scope?: unknown) => readonly { name?: string }[] }
-  try {
-    if (catalog.getAll?.().some(schema => schema.name === BROWSER_TOOL_NAME) === true) {
-      logger.info?.('dsh-pi: the host already provides a "browser" tool; not registering a duplicate')
-      return undefined
-    }
-    return tools.register(createBrowserTool(manager, cwd))
-  } catch (error: unknown) {
-    logger.warn?.(`dsh-pi: browser tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
-    return undefined
-  }
+  return registerOptionalTool(tools, createBrowserTool(manager, cwd), logger, { deferIfPresent: true, article: 'a' })
 }

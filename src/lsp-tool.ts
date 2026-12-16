@@ -10,7 +10,9 @@
 
 import { isAbsolute, resolve } from 'node:path'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
+import { cwdFromExec } from './data-paths.js'
 import { LspError, type LspManager } from './lsp.js'
+import { registerOptionalTool } from './tool-helpers.js'
 
 /** Tool name shown to the model. */
 export const LSP_TOOL_NAME = 'lsp'
@@ -65,7 +67,7 @@ export function createLspTool(manager: LspManager, cwd: () => string = () => pro
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: String(value) }],
     },
-    async execute(args) {
+    async execute(args, exec) {
       const record = typeof args === 'object' && args !== null ? args as Record<string, unknown> : {}
       const action = typeof record['action'] === 'string' ? record['action'] : ''
       const file = typeof record['file'] === 'string' ? record['file'].trim() : ''
@@ -81,7 +83,7 @@ export function createLspTool(manager: LspManager, cwd: () => string = () => pro
         throw new TypeError(`lsp: action=${action} needs 1-based integer "line" and "column".`)
       }
       try {
-        const workspace = cwd()
+        const workspace = cwdFromExec(exec) ?? cwd()
         const absolute = isAbsolute(file) ? file : resolve(workspace, file)
         const managed = await manager.clientFor(workspace, file)
         switch (action as LspAction) {
@@ -116,17 +118,5 @@ export function registerLspTool(
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
 ): (() => void) | undefined {
-  // A deployment that mounts the host's own `lsp` tool wins; a duplicate name
-  // would throw and take the registration path down with it.
-  const catalog = tools as unknown as { getAll?: (scope?: unknown) => readonly { name?: string }[] }
-  try {
-    if (catalog.getAll?.().some(schema => schema.name === LSP_TOOL_NAME) === true) {
-      logger.info?.('dsh-pi: the host already provides an "lsp" tool; not registering a duplicate')
-      return undefined
-    }
-    return tools.register(createLspTool(manager, cwd))
-  } catch (error: unknown) {
-    logger.warn?.(`dsh-pi: lsp tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
-    return undefined
-  }
+  return registerOptionalTool(tools, createLspTool(manager, cwd), logger, { deferIfPresent: true, article: 'an' })
 }

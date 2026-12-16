@@ -12,17 +12,11 @@
 
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
-import { cwdFromExec } from './data-paths.js'
-import { addRule, clearRules, editRule, formatRuleList, loadRules, removeRule, type RuleScope } from './rules.js'
+import { addRule, clearRules, editRule, formatRuleList, loadRules, removeRule } from './rules.js'
+import { createScopedCrudTool, registerOptionalTool } from './tool-helpers.js'
 
 /** Tool name shown to the model. */
 export const RULE_TOOL_NAME = 'dsh_rule'
-
-const ACTIONS = ['add', 'list', 'remove', 'edit', 'clear'] as const
-const SCOPES = ['project', 'user', 'all'] as const
-
-type RuleToolAction = (typeof ACTIONS)[number]
-type RuleToolScope = (typeof SCOPES)[number]
 
 /**
  * Build the `dsh_rule` definition.
@@ -31,91 +25,38 @@ type RuleToolScope = (typeof SCOPES)[number]
  * @returns a registry-ready tool definition.
  */
 export function createRuleTool(config: ResolvedConfig, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
-  return {
+  return createScopedCrudTool({
     name: RULE_TOOL_NAME,
+    singular: 'rule',
+    plural: 'rules',
+    supportsSearch: false,
     description:
       'Manage dsh-pi durable rules. action=add appends a rule to the project or user rule file; '
       + 'action=list returns the current rules; action=remove deletes one rule by index; '
       + 'action=edit replaces one rule by index; action=clear removes every rule from one scope or all scopes. '
       + 'A rule text starting with [when: term|term] is conditional: it is injected only when the user prompt contains one of the terms.',
-    parameters: {
-      type: 'object',
-      properties: {
-        action: {
-          type: 'string',
-          enum: [...ACTIONS],
-          description: 'add, list, remove, edit, or clear',
-        },
-        text: {
-          type: 'string',
-          description: 'Rule text for action=add or action=edit. One line; max 500 characters.',
-        },
-        scope: {
-          type: 'string',
-          enum: [...SCOPES],
-          description: 'add/remove/edit: project (default) or user. clear: project (default), user, or all.',
-        },
-        index: {
-          type: 'integer',
-          minimum: 1,
-          description: '1-based rule index for action=remove or action=edit, as listed by action=list.',
-        },
-      },
-      required: ['action'],
-      additionalProperties: false,
+    textDescription: 'Rule text for action=add or action=edit. One line; max 500 characters.',
+    scopeDescription: 'add/remove/edit: project (default) or user. clear: project (default), user, or all.',
+    indexDescription: '1-based rule index for action=remove or action=edit, as listed by action=list.',
+    add(target, text, directory) {
+      const result = addRule(target, text, config, directory)
+      return { added: result.added, index: result.index, text: result.rule.text }
     },
-    output: {
-      schema: { type: 'string' },
-      render: (_args, value) => [{ type: 'text', text: typeof value === 'string' ? value : String(value) }],
+    list(_scope, directory) {
+      return formatRuleList(loadRules(config, directory))
     },
-    async execute(args, exec) {
-      const input = recordOf(args)
-      if (input === undefined) throw new TypeError('dsh_rule: arguments must be an object')
-      const action = actionOf(input.action)
-      const scope = scopeOf(input.scope)
-      const directory = cwdFromExec(exec) ?? cwd()
-      switch (action) {
-        case 'add': {
-          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
-          const text = textOf(input.text)
-          if (text === undefined) throw new TypeError('dsh_rule: action=add requires text')
-          const target: RuleScope = scope === 'user' ? 'user' : 'project'
-          const result = addRule(target, text, config, directory)
-          return result.added
-            ? `Added ${target} rule #${String(result.index)}: ${result.rule.text}`
-            : `Already present as ${target} rule #${String(result.index)}: ${result.rule.text}`
-        }
-        case 'list':
-          return formatRuleList(loadRules(config, directory))
-        case 'remove': {
-          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
-          const index = indexOf(input.index)
-          const target: RuleScope = scope === 'user' ? 'user' : 'project'
-          const result = removeRule(target, index, config, directory)
-          if (!result.removed) throw new Error(`No ${target} rule #${String(index)}.`)
-          return `Removed ${target} rule #${String(result.index)}: ${result.rule?.text ?? ''}`
-        }
-        case 'edit': {
-          if (scope === 'all') throw new TypeError('dsh_rule: scope=all is only valid for clear')
-          const index = indexOf(input.index)
-          const text = textOf(input.text)
-          if (text === undefined || text.trim() === '') throw new TypeError('dsh_rule: action=edit requires text')
-          const target: RuleScope = scope === 'user' ? 'user' : 'project'
-          const result = editRule(target, index, text, config, directory)
-          if (!result.updated) {
-            if (result.previous === undefined) throw new Error(`No ${target} rule #${String(index)}.`)
-            return `${target} rule #${String(result.index)} already says: ${result.previous.text}`
-          }
-          return `Updated ${target} rule #${String(result.index)}: ${result.previous?.text ?? ''} → ${result.rule?.text ?? ''}`
-        }
-        case 'clear': {
-          const targets: RuleScope[] = scope === 'all' ? ['project', 'user'] : [scope === 'user' ? 'user' : 'project']
-          const removed = targets.reduce((total, target) => total + clearRules(target, config, directory), 0)
-          return `Cleared ${String(removed)} rule${removed === 1 ? '' : 's'} (${targets.join(', ')}).`
-        }
-      }
+    remove(target, index, directory) {
+      const result = removeRule(target, index, config, directory)
+      return { removed: result.removed, index: result.index, text: result.rule?.text }
     },
-  }
+    edit(target, index, text, directory) {
+      const result = editRule(target, index, text, config, directory)
+      return { updated: result.updated, index: result.index, previous: result.previous?.text, text: result.rule?.text }
+    },
+    clear(target, directory) {
+      return clearRules(target, config, directory)
+    },
+  }, cwd)
 }
 
 /**
@@ -132,40 +73,5 @@ export function registerRuleTool(
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
 ): (() => void) | undefined {
-  try {
-    return tools.register(createRuleTool(config, cwd))
-  } catch (error) {
-    logger.warn?.(`dsh-pi: dsh_rule tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
-    return undefined
-  }
-}
-
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
-}
-
-function actionOf(value: unknown): RuleToolAction {
-  if (typeof value === 'string' && (ACTIONS as readonly string[]).includes(value)) return value as RuleToolAction
-  throw new TypeError('dsh_rule: action must be add, list, remove, edit, or clear')
-}
-
-function scopeOf(value: unknown): RuleToolScope {
-  if (value === undefined) return 'project'
-  if (typeof value === 'string' && (SCOPES as readonly string[]).includes(value)) return value as RuleToolScope
-  throw new TypeError('dsh_rule: scope must be project, user, or all')
-}
-
-function textOf(value: unknown): string | undefined {
-  if (value === undefined) return undefined
-  if (typeof value !== 'string') throw new TypeError('dsh_rule: text must be a string')
-  return value
-}
-
-function indexOf(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
-    throw new TypeError('dsh_rule: action=remove requires a positive integer index')
-  }
-  return value
+  return registerOptionalTool(tools, createRuleTool(config, cwd), logger)
 }

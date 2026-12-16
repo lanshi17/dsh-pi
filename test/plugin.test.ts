@@ -228,6 +228,7 @@ test('dsh_rule adds, lists and clears the same files as /dsh', async t => {
   assert.equal(listed, '[project #1] Prefer the focused test\n[user #1] Keep answers terse')
 
   await assert.rejects(() => tool.execute({ action: 'remove' }), /positive integer index/u)
+  await assert.rejects(() => tool.execute({ action: 'edit', text: 'x' }), /remove and edit require a positive integer index/u)
   const edited = await tool.execute({ action: 'edit', index: 1, text: 'Keep answers very terse' })
   assert.equal(edited, 'Updated project rule #1: Prefer the focused test → Keep answers very terse')
 

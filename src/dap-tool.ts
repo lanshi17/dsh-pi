@@ -12,6 +12,7 @@
 
 import { isAbsolute, resolve } from 'node:path'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
+import { cwdFromExec } from './data-paths.js'
 import {
   DapError,
   formatBreakpoints,
@@ -22,6 +23,7 @@ import {
   formatVariables,
   type DapManager,
 } from './dap.js'
+import { registerOptionalTool } from './tool-helpers.js'
 
 /** Tool name shown to the model. */
 export const DAP_TOOL_NAME = 'dap'
@@ -92,13 +94,13 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
       schema: { type: 'string' },
       render: (_args, value) => [{ type: 'text', text: String(value) }],
     },
-    async execute(args) {
+    async execute(args, exec) {
       const record = typeof args === 'object' && args !== null ? args as Record<string, unknown> : {}
       const action = typeof record['action'] === 'string' ? record['action'] : ''
       if (!(DAP_ACTIONS as readonly string[]).includes(action)) {
         throw new TypeError(`dap: unknown action "${action}". Use one of: ${DAP_ACTIONS.join(', ')}.`)
       }
-      const workspace = cwd()
+      const workspace = cwdFromExec(exec) ?? cwd()
       const adapter = typeof record['adapter'] === 'string' && record['adapter'].trim() !== '' ? record['adapter'].trim() : undefined
       const threadId = typeof record['threadId'] === 'number' && record['threadId'] > 0 ? record['threadId'] : 1
       try {
@@ -220,15 +222,5 @@ export function registerDapTool(
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
 ): (() => void) | undefined {
-  const catalog = tools as unknown as { getAll?: (scope?: unknown) => readonly { name?: string }[] }
-  try {
-    if (catalog.getAll?.().some(schema => schema.name === DAP_TOOL_NAME) === true) {
-      logger.info?.('dsh-pi: the host already provides a "dap" tool; not registering a duplicate')
-      return undefined
-    }
-    return tools.register(createDapTool(manager, cwd))
-  } catch (error: unknown) {
-    logger.warn?.(`dsh-pi: dap tool could not be registered: ${error instanceof Error ? error.message : String(error)}`)
-    return undefined
-  }
+  return registerOptionalTool(tools, createDapTool(manager, cwd), logger, { deferIfPresent: true, article: 'a' })
 }

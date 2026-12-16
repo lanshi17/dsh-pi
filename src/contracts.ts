@@ -183,6 +183,8 @@ export interface ToolDefinitionLike {
 /** `ctx.tools` surface used by dsh-pi. */
 export interface ToolsLike {
   register(definition: ToolDefinitionLike): () => void
+  /** Optional catalog inspection; lets bundled tools defer to a host-provided tool of the same name. */
+  getAll?(scope?: unknown): readonly ToolSchemaLike[]
 }
 
 /** One normalized search source returned by the web seam. */
