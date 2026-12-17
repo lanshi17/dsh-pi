@@ -17,7 +17,7 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
-import { settingsFilePath, writeTuiSettings } from '../src/terminal/settings-file.ts'
+import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
 
@@ -2309,6 +2309,48 @@ test('the real app applies and resets a session accent color', { skip: !canBoot(
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('settings defaults to English on a Chinese system and switches language live across launches', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-lang-'))
+  t.after(() => {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  const file = settingsFilePath(home)
+  const languageIndex = settingsRows(settingsSnapshot({})).findIndex(row => row.key === 'lang')
+  assert.ok(languageIndex >= 0)
+  const down = '\x1b[B'.repeat(languageIndex)
+  const launch = async (env: NodeJS.ProcessEnv): Promise<AppRun> => {
+    const app = startApp(home, 'stty rows 32 cols 110 && dsh --profile dsh-pi-test', env)
+    t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+    app.write('/settings\r')
+    return app
+  }
+  const close = async (app: AppRun) => {
+    const exit = app.waitExit()
+    app.write('q/q\r')
+    assert.equal(await exit, 0)
+  }
+  const english = (text: string) => /⬢ Settings/u.test(text) && /Language\s+English/u.test(text) && text.includes('OCR providers')
+  const chinese = (text: string) => /⬢ 设置/u.test(text) && /语言\s+中文/u.test(text) && text.includes('OCR 供应商')
+  const app = await launch({ LANG: 'zh_CN.UTF-8', LC_ALL: 'zh_CN.UTF-8', LC_MESSAGES: 'zh_CN.UTF-8' })
+  await app.waitFor(text => english(stripAnsi(text)))
+  assert.equal(readTuiSettings(file).lang, undefined)
+  app.write(down + '\r')
+  await app.waitFor(text => chinese(stripAnsi(text)))
+  assert.equal(readTuiSettings(file).lang, 'zh')
+  await close(app)
+
+  const reopened = await launch({})
+  await reopened.waitFor(text => chinese(stripAnsi(text)))
+  reopened.write(down + '\r')
+  await reopened.waitFor(text => english(stripAnsi(text)))
+  assert.equal(readTuiSettings(file).lang, 'en')
+  await close(reopened)
 })
 
 test('the real app toggles a setting and persists it', { skip: !canBoot() }, async () => {

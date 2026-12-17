@@ -71,12 +71,15 @@ dsh-pi
 
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Set `DSH_PI_AUTO_UPDATE=0` to disable the 6-hour DSH update check or run `dsh-pi update-dsh` manually.
 
+Launching `dsh-pi` at a Git repository root starts new sessions in `<root>/tmp/` (created on demand). Pass `--cwd <root>` to keep the repository root itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
+
 ---
 
 ## Work in the Terminal
 
 | When you want to… | Try this |
 | --- | --- |
+| Change the interface language | Open `/settings`, select **Language** and press `Enter` to switch between English (default) and 中文. The change takes effect immediately and is saved for future sessions. |
 | Accept a predicted follow-up | Press `Tab` or `→` at the end of the prompt; press `Esc` to dismiss or toggle in `/settings`. |
 | Compare two approaches | Use `/fork` to branch the conversation and `/tree` to inspect session lineage. |
 | Find an earlier decision | Search transcripts with `Ctrl+F` / `/find`, or reuse past prompts via `Ctrl+P` / `/history`. |

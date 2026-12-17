@@ -13,7 +13,7 @@ import {
   parseHexColor,
   setAccentOverride,
 } from '../src/terminal/components/theme.ts'
-import { readTuiSettings, toggleSetting, writeTuiSettings } from '../src/terminal/settings-file.ts'
+import { readTuiSettings, settingsSnapshot, toggleSetting, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -72,10 +72,7 @@ test('settings accept named palettes and cycle through the catalog', t => {
   writeFileSync(file, JSON.stringify({ palette: 'bogus' }), 'utf8')
   assert.equal(readTuiSettings(file).palette, undefined)
 
-  const snapshot = {
-    fullscreen: true, fullscreenExitTranscript: true, showReasoning: true, showHardwareCursor: false,
-    vim: false, promptPrediction: true, notify: 'off' as const, activity: 'ohm' as const, palette: 'violet' as const,
-  }
+  const snapshot = settingsSnapshot({ theme: { palette: 'violet' } })
   assert.equal(toggleSetting(snapshot, 'palette').palette, 'ansi')
   assert.equal(toggleSetting({ ...snapshot, palette: 'gruvbox' }, 'palette').palette, 'violet')
 })

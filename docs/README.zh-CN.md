@@ -65,6 +65,7 @@ dsh-pi
 
 | 想做什么 | 在终端里怎么做 |
 | --- | --- |
+| 切换界面语言 | 界面默认使用英文。输入 `/settings`，选中 **Language（语言）**，按 `Enter` 在英文和中文之间切换。选择立即生效并自动保存。也可以直接输入 `/lang zh` 或 `/lang en`。 |
 | 采用模型预测的下一句 | 在输入框直接按 `Tab` 或行尾 `→` 填充；`Esc` 忽略，或在 `/settings` 中开关「输入预测补全」。 |
 | 尝试另一种实现 | 用 `/fork` 分出一条新对话，保留原会话。用 `/tree` 查看分支关系。 |
 | 找回之前的决定 | 用 `Ctrl+F` / `/find` 搜索会话内容，用 `Ctrl+P` / `/history` 找回并复用提问。 |
@@ -168,6 +169,8 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 ```
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
+
+在 Git 仓库根目录（包含 `.git` 目录或 worktree 的 `.git` 文件）启动 `dsh-pi` 时，新会话默认在 `<根目录>/tmp/` 下创建并执行，目录按需自动创建，避免把临时文件混进仓库根目录。显式工作区（`--cwd`、`/move`、worktree 切换）和恢复已有会话（`--resume`、`/resume`）仍使用指定的目录；从根目录运行 `-c` 时会在默认的 `tmp/` 工作区查找最近会话。
 
 `-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`dsh_rule`/`dsh_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 

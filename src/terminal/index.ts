@@ -254,7 +254,7 @@ import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
 import type { StatsDashboard } from './chat/stats-server.ts'
-import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
+import { currentLocale, isLocale, LOCALES, messages, panelName, resolveLocale, setLocale, type Locale } from './i18n.ts'
 import type { Finding } from '../security.js'
 import { directoryLines, mcpRows, pluginRows, presetRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
@@ -1377,7 +1377,7 @@ export function createTuiChat(
     const text = displayText(transcriptUserText(message.content).trim())
     if (text === '') return
     const spacer = new Spacer(1)
-    const card = new UserMessageComponent(text, palette, mdTheme, currentLocale() === 'zh' ? '引导' : 'Steering', cwd)
+    const card = new UserMessageComponent(text, palette, mdTheme, () => messages().transcript.steering, cwd)
     steeringCards.set(message.id, { spacer, card })
     chat.addChild(spacer)
     chat.addChild(card)
@@ -3131,24 +3131,32 @@ export function createTuiChat(
     appendNotice,
   })
 
+  /** Apply the same live preference from the settings panel and `/lang`. */
+  const switchLanguage = (language: Locale): CommandResult => {
+    if (language !== currentLocale()) {
+      setLocale(language)
+      ui.invalidate()
+      requestRender()
+      ui.requestRender(true)
+    }
+    try {
+      writeTuiSettings(settingsFilePath(), { lang: language })
+    } catch (error: unknown) {
+      return { kind: 'error', text: messages().languageSaveFailed(errorChain(error)) }
+    }
+    return { kind: 'success', text: messages().languageSet }
+  }
+
   /** `/lang`: switch the terminal interface language and persist it. */
   const runLang = (rawInput: string): CommandResult => {
     const argument = rawInput.trim().toLowerCase()
     if (argument === '') return { kind: 'success', text: messages().languageUsage }
     if (!isLocale(argument)) {
-      const suggestions = closestMatches(argument, ['en', 'zh'])
+      const suggestions = closestMatches(argument, LOCALES)
       const hint = suggestions.length === 0 ? '' : ` Did you mean "${suggestions[0]!}"?`
       return { kind: 'error', text: `Unknown language "${rawInput.trim()}".${hint} Usage: /lang en|zh` }
     }
-    setLocale(argument)
-    try {
-      writeTuiSettings(settingsFilePath(), { lang: argument })
-    } catch (error: unknown) {
-      ui.requestRender(true)
-      return { kind: 'error', text: `Language switched to ${argument} for this session, but saving failed: ${errorChain(error)}` }
-    }
-    ui.requestRender(true)
-    return { kind: 'success', text: messages().languageSet }
+    return switchLanguage(argument)
   }
 
   /** `/move`: reopen this conversation in another workspace. */
@@ -3696,8 +3704,8 @@ export function createTuiChat(
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
     })
-    const zh = currentLocale() === 'zh'
     const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
+      const zh = currentLocale() === 'zh'
       const extras: { readonly entry: SettingsExtraRow, readonly open: () => void }[] = []
       const judge = ctx.bail('dsh-pi/judge-settings')
       if (judge) {
@@ -3726,7 +3734,8 @@ export function createTuiChat(
       settingsRows(state),
       buildExtras().map(extra => extra.entry),
     )
-    openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
+    const title = (): string => `⬢ ${messages().settings.title}`
+    openRowsPanel(piPanelDeps, title(), renderRows(), {
       anchor: 'center',
       width: '76%',
       minWidth: 44,
@@ -3746,6 +3755,14 @@ export function createTuiChat(
           return
         }
         const patch = toggleSetting(state, row.key)
+        if (patch.lang !== undefined) {
+          const result = switchLanguage(patch.lang)
+          state = { ...state, lang: patch.lang }
+          controller.setTitle(title())
+          controller.setRows(renderRows())
+          if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+          return
+        }
         try {
           writeTuiSettings(file, patch)
         } catch (error: unknown) {
@@ -6972,7 +6989,7 @@ export function apply(ctx: Context, config: Config): void {
   const initialSkill = config.initialSkill ?? ctx.get('tuiInitialSkill')
   // The person's own `/settings` choices layer over the profile row.
   const settings: TuiSettings = readTuiSettings(settingsFilePath())
-  setLocale(resolveLocale(settings.lang, process.env))
+  setLocale(resolveLocale(settings.lang))
   const layered = mergeTuiSettings(config, settings)
   const initialPrompt = process.env.DSH_PI_INITIAL_PROMPT
   delete process.env.DSH_PI_INITIAL_PROMPT

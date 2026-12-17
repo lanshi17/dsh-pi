@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path'
 import { visibleWidth } from '@earendil-works/pi-tui'
 import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
-import { messages } from './i18n.ts'
+import { currentLocale, isLocale, LOCALES, MESSAGES, messages, type Locale } from './i18n.ts'
 import type { PanelRow } from '../contracts.js'
 
 /** Presentation settings `/settings` owns. */
@@ -27,12 +27,13 @@ export interface TuiSettings {
   readonly promptPrediction?: boolean
   readonly notify?: 'off' | 'osc9' | 'bell'
   readonly activity?: 'ohm' | 'dots' | 'braille'
-  readonly lang?: 'en' | 'zh'
+  readonly lang?: Locale
   readonly palette?: PaletteFlavor
 }
 
 /** Current values the picker renders. */
 export interface SettingsSnapshot {
+  readonly lang: Locale
   readonly fullscreen: boolean
   readonly fullscreenExitTranscript: boolean
   readonly showReasoning: boolean
@@ -85,7 +86,7 @@ export function readTuiSettings(file: string): TuiSettings {
   for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
-  if (record['lang'] === 'en' || record['lang'] === 'zh') settings.lang = record['lang']
+  if (isLocale(record.lang)) settings.lang = record.lang
   if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
   if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
   if (typeof record.palette === 'string' && (PALETTE_FLAVORS as readonly string[]).includes(record.palette)) {
@@ -144,6 +145,7 @@ function readFileRaw(file: string): Record<string, unknown> {
  */
 export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
+    lang: currentLocale(),
     fullscreen: config.fullscreen ?? DEFAULT_FULLSCREEN,
     fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
     showReasoning: config.showReasoning ?? true,
@@ -164,6 +166,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
  */
 export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSnapshot): TuiSettings {
   switch (key) {
+    case 'lang': return { lang: LOCALES[(LOCALES.indexOf(snapshot.lang) + 1) % LOCALES.length]! }
     case 'fullscreen': return { fullscreen: !snapshot.fullscreen }
     case 'fullscreenExitTranscript': return { fullscreenExitTranscript: !snapshot.fullscreenExitTranscript }
     case 'showReasoning': return { showReasoning: !snapshot.showReasoning }
@@ -191,6 +194,7 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
     { key: 'fullscreen', label: labels.fullscreen, value: snapshot.fullscreen ? values.on : values.off, live: false },
     { key: 'fullscreenExitTranscript', label: labels.fullscreenExitTranscript, value: snapshot.fullscreenExitTranscript ? values.on : values.off, live: false },
     { key: 'showReasoning', label: labels.showReasoning, value: snapshot.showReasoning ? values.shown : values.hidden, live: true },
+    { key: 'lang', label: labels.lang, value: MESSAGES[snapshot.lang].settings.languageName, live: true },
     { key: 'palette', label: labels.palette, value: snapshot.palette, live: true },
     { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },
     { key: 'vim', label: labels.vim, value: snapshot.vim ? values.on : values.off, live: true },

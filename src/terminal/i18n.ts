@@ -1,23 +1,26 @@
 /**
  * Terminal interface language.
  *
- * oh-my-pi ships en/zh; dsh-pi starts with the surfaces a language switch can
- * reach without touching command descriptions (those are registry strings the
- * model and `/help` share): the help dialog's title, hint and section names.
- * The catalog is the seam — every later string joins it here rather than
- * growing per-component literals.
+ * The terminal starts in English unless the user has chosen another language
+ * through `/settings` or `/lang`. This preference only affects the interface.
  *
  * @module dsh-pi/terminal/i18n
  */
 
-/** Supported interface languages. */
-export type Locale = 'en' | 'zh'
-
 /** Every supported language, in picker order. */
-export const LOCALES: readonly Locale[] = ['en', 'zh']
+export const LOCALES = ['en', 'zh'] as const
+export type Locale = typeof LOCALES[number]
+const DEFAULT_LOCALE: Locale = 'en'
 
 /** One language's strings. */
 export interface Messages {
+  readonly transcript: {
+    readonly you: string
+    readonly steering: string
+    readonly result: (outcome: string) => string
+    readonly completed: string
+    readonly ended: string
+  }
   readonly usage: {
     readonly tokens: (input: string, output: string, reasoning: string) => string
     readonly cache: (read: string, write: string, hit?: number) => string
@@ -111,6 +114,7 @@ export interface Messages {
   readonly languageUsage: string
   /** `/lang` confirmation after a successful switch. */
   readonly languageSet: string
+  readonly languageSaveFailed: (reason: string) => string
   /** `/setup` panel strings. */
   readonly setup: {
     readonly title: string
@@ -417,8 +421,9 @@ export interface Messages {
   /** `/settings` panel strings. */
   readonly settings: {
     readonly title: string
+    readonly languageName: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
   }
 }
 
@@ -426,6 +431,11 @@ export interface Messages {
 export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   en: {
     commands: 'Commands',
+    transcript: {
+      you: 'You', steering: 'Steering',
+      result: outcome => outcome === 'completed' ? 'Final result · Completed' : `Final result · Stopped: ${outcome}`,
+      completed: 'Completed', ended: 'Ended',
+    },
     usage: {
       tokens: (input, output, reasoning) => `Tokens   input ${input} · output ${output} (reasoning ${reasoning})`,
       cache: (read, write, hit) => `Cache    read ${read} · write ${write}${hit === undefined ? '' : ` · hit ${hit}%`}`,
@@ -502,6 +512,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     sections: { Terminal: 'Terminal', 'dsh-pi': 'dsh-pi', Skills: 'Skills', Host: 'Host' },
     languageUsage: 'Language: en · /lang en|zh',
     languageSet: 'Language: en (saved).',
+    languageSaveFailed: reason => `Switched to English for this session. Could not save the language preference: ${reason}`,
     setup: {
       title: 'Setup',
       providers: 'Providers',
@@ -853,8 +864,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     settings: {
       title: 'Settings',
+      languageName: 'English',
       nextLaunch: 'next launch',
       labels: {
+        lang: 'Language',
         fullscreen: 'Full screen (alternate buffer)',
         fullscreenExitTranscript: 'Replay transcript on exit',
         showReasoning: 'Reasoning phase indicator',
@@ -869,6 +882,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
   zh: {
     commands: '命令',
+    transcript: {
+      you: '你', steering: '引导',
+      result: outcome => outcome === 'completed' ? '最终结果 · 已完成' : `最终结果 · 已停止：${outcome}`,
+      completed: '完成于', ended: '结束于',
+    },
     usage: {
       tokens: (input, output, reasoning) => `用量     输入 ${input} · 输出 ${output}（含推理 ${reasoning}）`,
       cache: (read, write, hit) => `缓存     读取 ${read} · 写入 ${write}${hit === undefined ? '' : ` · 命中率 ${hit}%`}`,
@@ -945,6 +963,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     sections: { Terminal: '终端', 'dsh-pi': 'dsh-pi', Skills: '技能', Host: '宿主' },
     languageUsage: '语言：zh · /lang en|zh',
     languageSet: '语言：中文（已保存）。',
+    languageSaveFailed: reason => `本次会话已切换为中文。无法保存语言设置：${reason}`,
     setup: {
       title: '就绪检查',
       providers: '供应商',
@@ -1296,8 +1315,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     settings: {
       title: '设置',
+      languageName: '中文',
       nextLaunch: '下次启动',
       labels: {
+        lang: '语言',
         fullscreen: '全屏（备用屏幕）',
         fullscreenExitTranscript: '退出时回放会话',
         showReasoning: '推理阶段提示',
@@ -1312,31 +1333,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
 })
 
-let current: Locale = 'en'
+let current: Locale = DEFAULT_LOCALE
 
 /** Whether a value names a supported language. */
 export function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'zh'
+  return LOCALES.some(locale => locale === value)
 }
 
-/**
- * Infer the language from the process environment.
- * @param env - process environment.
- * @returns `zh` for a Chinese locale, otherwise `en`.
- */
-export function localeFromEnv(env: NodeJS.ProcessEnv): Locale {
-  const raw = env['LC_ALL'] ?? env['LC_MESSAGES'] ?? env['LANG'] ?? ''
-  return /^zh/iu.test(raw) ? 'zh' : 'en'
-}
-
-/**
- * Resolve the effective language: stored setting, then environment, then `en`.
- * @param stored - the `lang` value from `~/.dsh-pi/settings.json`.
- * @param env - process environment.
- * @returns the language to use.
- */
-export function resolveLocale(stored: unknown, env: NodeJS.ProcessEnv): Locale {
-  return isLocale(stored) ? stored : localeFromEnv(env)
+/** Use the saved preference or English, independently of the system locale. */
+export function resolveLocale(stored: unknown): Locale {
+  return isLocale(stored) ? stored : DEFAULT_LOCALE
 }
 
 /** The active language. */

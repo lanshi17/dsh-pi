@@ -128,6 +128,15 @@ function messageHeader(label: string, color: (text: string) => string, palette: 
   return palette.bold(palette.underline(color(displayText(label))))
 }
 
+/** Refresh labels on language changes without replaying turns or replacing message bodies. */
+function localizedText(value: () => string): Component {
+  const text = new Text(value(), 0, 0)
+  return {
+    invalidate: () => text.setText(value()),
+    render: width => text.render(width),
+  }
+}
+
 /**
  * The dsh-pi welcome mark: a `>` chevron dissolving into a `_` prompt
  * cursor, painted with the DeepSeek brand gradient. Terminal iconography,
@@ -310,10 +319,12 @@ function markdownBody(
  * no prefix or indent, so a terminal drag-select copies the prompt verbatim.
  */
 export class UserMessageComponent extends Container {
-  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label?: string, cwd = '') {
+  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label?: string | (() => string), cwd = '') {
     super()
-    const resolvedLabel = label ?? (currentLocale() === 'zh' ? '你' : 'You')
-    this.addChild(new Text(messageHeader(resolvedLabel, palette.accent, palette), 0, 0))
+    this.addChild(localizedText(() => {
+      const name = typeof label === 'function' ? label() : label ?? messages().transcript.you
+      return messageHeader(name, palette.accent, palette)
+    }))
     for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
       this.addChild(child)
     }
@@ -331,20 +342,18 @@ export class UserMessageComponent extends Container {
 export class AssistantReportComponent extends Container {
   constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activities: readonly ToolActivityComponent[]) {
     super()
-    const zh = currentLocale() === 'zh'
     const text = mathToUnicode(displayText(textBlocks(content).trim()))
     this.addChild(new Spacer(1))
-    const status = outcome === 'completed'
-      ? (zh ? '已完成' : 'Completed')
-      : (zh ? `已停止：${outcome}` : `Stopped: ${outcome}`)
-    const heading = zh ? `最终结果 · ${status}` : `Final result · ${status}`
-    this.addChild(new Text(messageHeader(heading, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
+    const completed = outcome === 'completed'
+    this.addChild(localizedText(() => messageHeader(
+      messages().transcript.result(outcome), completed ? palette.success : palette.warning, palette,
+    )))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
     for (const activity of activities) activity.appendResultFacts(this)
-    const timeLabel = outcome === 'completed'
-      ? (zh ? '完成于' : 'Completed')
-      : (zh ? '结束于' : 'Ended')
-    this.addChild(new Text(palette.dim(`${timeLabel} ${formatCompletionTime(completedAt)}`), 0, 0))
+    this.addChild(localizedText(() => {
+      const t = messages().transcript
+      return palette.dim(`${completed ? t.completed : t.ended} ${formatCompletionTime(completedAt)}`)
+    }))
   }
 }
 

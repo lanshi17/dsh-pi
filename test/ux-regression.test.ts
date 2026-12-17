@@ -160,6 +160,14 @@ test('transcript lifecycle headings localize cleanly in Chinese while preserving
     const contextCard = new ContextCardComponent('skill-catalog', 'body text', palette)
     assert.match(contextCard.render(80)[0] ?? '', /上下文 · skill-catalog · Ctrl\+O 展开/u)
 
+    setLocale('en')
+    user.invalidate()
+    report.invalidate()
+    contextCard.invalidate()
+    assert.match(user.render(80).join('\n'), /^You\s+检查一下状态/u)
+    assert.match(report.render(80).join('\n'), /Final result · Completed\s+一切正常\s+Completed \d{2}:/u)
+    assert.match(contextCard.render(80)[0] ?? '', /Context · skill-catalog · Ctrl\+O to expand/u)
+
     const failedCard = new ToolCardComponent('read', { valid: true, value: { file_path: 'missing.ts' } }, undefined, 6, 40, palette, md)
     failedCard.updateResult({
       callId: 'c1',

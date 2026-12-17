@@ -157,8 +157,22 @@ function sessionWorkspace(id) {
   return JSON.parse(result.stdout)
 }
 
-async function runHeadless(argv, latest = false) {
+function headlessStartsNewSession(argv) {
+  if (argv.some(arg => arg === '--version' || arg === '-V' || arg === '--help' || arg === '-h')) return false
+  return !argv.some(arg => arg === '--session-id' || arg.startsWith('--session-id=')
+    || arg === '--resume' || arg.startsWith('--resume=') || arg === '-r')
+}
+
+/** Move a fresh launch at a repository root into its `tmp/` workspace. */
+async function applyDefaultWorkspace() {
+  const { prepareSessionWorkspace } = await import('../lib/types/workspace-default.js')
+  const workspace = prepareSessionWorkspace(process.cwd())
+  if (workspace !== process.cwd()) process.chdir(workspace)
+}
+
+async function runHeadless(argv, { latest = false, defaultWorkspace = false } = {}) {
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  if (defaultWorkspace) await applyDefaultWorkspace()
   if (latest) {
     const id = await latestSession()
     if (id) argv.unshift('--session-id', id)
@@ -903,7 +917,10 @@ try {
   if (command === 'omp' || command === 'legacy') {
     throw new Error(`\`dsh-pi ${command}\` is not a command; run plain dsh-pi`)
   }
-  if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
+  if (command === 'headless') {
+    const headlessArgs = args.slice(1)
+    process.exit(await runHeadless(headlessArgs, { defaultWorkspace: headlessStartsNewSession(headlessArgs) }))
+  }
   const invocation = parseInvocation(args)
   // `--cwd` reaches any child — headless or terminal — through the launcher's
   // own working directory. In the headless shape `resume` is already encoded
@@ -917,7 +934,12 @@ try {
       throw new Error(`cannot start in ${invocation.cwd}: ${error.message}`)
     }
   }
-  if (invocation.headless) process.exit(await runHeadless(invocation.forward, invocation.latest))
+  if (invocation.headless) {
+    process.exit(await runHeadless(invocation.forward, {
+      latest: invocation.latest,
+      defaultWorkspace: invocation.cwd === undefined && headlessStartsNewSession(invocation.forward),
+    }))
+  }
   adoptProfilePackage()
   ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
@@ -928,6 +950,7 @@ try {
     }
     process.chdir(workspace)
   }
+  if (invocation.resume === undefined && invocation.cwd === undefined) await applyDefaultWorkspace()
   if (invocation.latest) invocation.resume = await latestSession()
   const separator = invocation.forward.indexOf('--')
   if (separator !== -1) invocation.forward.splice(separator, 1)

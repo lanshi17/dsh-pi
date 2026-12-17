@@ -16,12 +16,12 @@ function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: nu
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-function runTerminal(env: NodeJS.ProcessEnv) {
+function runTerminal(env: NodeJS.ProcessEnv, cwd = env.TEST_INSTALL ?? process.cwd()) {
   const launcher = installedLauncher(env.TEST_INSTALL!)
   return spawnSync('script', process.platform === 'darwin'
     ? ['-q', '/dev/null', process.execPath, launcher]
     : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}"`, '/dev/null'], {
-    encoding: 'utf8', input: '', timeout: 5000, env: { ...env, SHELL: '/bin/sh' },
+    encoding: 'utf8', input: '', timeout: 5000, cwd, env: { ...env, SHELL: '/bin/sh' },
   })
 }
 
@@ -338,9 +338,10 @@ test('non-interactive runs inherit native argv, streams and exit status', { skip
       [['--mode=json', '--', '--model literal'], ['--json', '--', '--model literal']],
       [['headless', '--permission-mode', 'workspace-write', '-'], ['--permission-mode', 'workspace-write', '-']],
     ]
-    for (const [args, expected, cwd = process.cwd()] of cases) {
+    for (const [args, expected, cwd = dir] of cases) {
       const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
         encoding: 'utf8', input: 'piped task\n', timeout: 5000,
+        cwd: dir,
         env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh },
       })
       assert.equal(result.status, 7, result.stderr)
@@ -363,6 +364,7 @@ test('launcher passes the host general skill library to DSH while isolating data
     writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ general: process.env.DSH_PI_GENERAL_SKILLS_DIR, home: process.env.HOME, agents: process.env.DSH_AGENTS_HOME }));\n`, { mode: 0o755 })
     const launch = (overrides: NodeJS.ProcessEnv = {}) => JSON.parse(spawnSync(process.execPath, [installedLauncher(dir), 'headless'], {
       encoding: 'utf8', input: '', timeout: 5000,
+      cwd: dir,
       env: {
         ...process.env,
         HOME: host,
@@ -484,4 +486,68 @@ exit 0
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('launches in a repository root use its tmp workspace unless the workspace is explicit or resumed', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-root-workspace-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const repo = join(dir, 'repo')
+  mkdirSync(join(repo, '.git'), { recursive: true })
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ cwd: process.cwd() }));\n`, { mode: 0o755 })
+  const baseEnv: NodeJS.ProcessEnv = {
+    ...process.env, DSH_HOME: join(dir, 'home'), DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', TEST_INSTALL: dir,
+  }
+  const invoke = (args: string[]) => {
+    const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
+      cwd: repo, encoding: 'utf8', input: '', timeout: 5000, env: baseEnv,
+    })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout) as { cwd: string }
+  }
+
+  assert.equal(invoke(['-p', 'task']).cwd, join(repo, 'tmp'))
+  assert.equal(existsSync(join(repo, 'tmp')), true)
+
+  rmSync(join(repo, 'tmp'), { recursive: true, force: true })
+  assert.equal(invoke(['-p', '--cwd', repo, 'task']).cwd, repo, '--cwd keeps an explicit workspace')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
+
+  assert.equal(invoke(['headless', '--session-id', 'main-session-1', 'task']).cwd, repo, 'resume keeps its recorded workspace')
+  assert.equal(invoke(['headless', '--version']).cwd, repo, 'non-session headless commands keep the launch directory')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
+})
+
+test('interactive launch at a repository root runs in its tmp workspace', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-root-tui-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  const repo = join(dir, 'repo')
+  const bin = join(dir, 'fake-bin')
+  mkdirSync(repo, { recursive: true })
+  mkdirSync(join(repo, '.git'))
+  mkdirSync(profile, { recursive: true })
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  mkdirSync(bin, { recursive: true })
+  symlinkSync(ROOT, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${ROOT}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const log = join(dir, 'launches.txt')
+  writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then exit 0; fi
+printf '%s\\n' "$PWD" >> "$FAKE_LOG"
+exit 0
+`, { mode: 0o755 })
+  chmodSync(join(bin, 'dsh'), 0o755)
+  const result = runTerminal({
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    DSH_HOME: home, TEST_INSTALL: dir, DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
+  }, repo)
+  assert.equal(result.status, 0, result.error?.message ?? result.stdout)
+  assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${repo.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
 })

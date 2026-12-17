@@ -30,6 +30,7 @@ const REQUIRED = [
   'bin/headless.patch.yml',
   'lib/types/terminal/index.js',
   'lib/types/session-workspace.js',
+  'lib/types/workspace-default.js',
   'lib/types/memory.js',
   'lib/types/memory-tool.js',
   'lib/types/custom-commands.js',

@@ -6,7 +6,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -31,13 +31,14 @@ function harness(options: {
   status?: 'idle' | 'running'
   cache?: { write(session: Session): Promise<void> }
   newSession?: () => Promise<void>
+  cwd?: string
 } = {}): Harness {
   const notices: [string, string | undefined][] = []
   const exits: number[] = []
   const writes: unknown[] = []
   const screenCalls: string[] = []
   const uiCalls: string[] = []
-  const session = { id: 'main-session-1', header: { cwd: '/workspace' } } as unknown as Session
+  const session = { id: 'main-session-1', header: { cwd: options.cwd ?? '/workspace' } } as unknown as Session
   const agent = { status: options.status ?? 'idle', session } as unknown as Agent
   const cache = options.cache ?? { write: async (value: Session) => { writes.push(value) } }
   const deps = {
@@ -145,6 +146,38 @@ test('a failed checkpoint still starts the new conversation', async () => {
     await withHandoff(file, () => startNewSession(run.deps))
     assert.deepEqual(run.exits, [0])
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).kind, 'new')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an idle /new at a repository root hands off to its tmp workspace', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  try {
+    const repo = join(dir, 'repo')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    const file = join(dir, 'handoff.json')
+    const run = harness({ cwd: repo })
+    await withHandoff(file, () => startNewSession(run.deps))
+    assert.deepEqual(run.writes.map(value => (value as { id: string }).id), ['main-session-1'])
+    assert.deepEqual(run.exits, [0])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, join(repo, 'tmp'))
+    assert.equal(existsSync(join(repo, 'tmp')), true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an explicit workspace at a repository root is not redirected', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  try {
+    const repo = join(dir, 'repo')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    const file = join(dir, 'handoff.json')
+    const run = harness()
+    await withHandoff(file, () => startNewSession(run.deps, { cwd: repo }))
+    assert.deepEqual(run.exits, [0])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, repo)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

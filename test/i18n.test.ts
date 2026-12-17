@@ -15,14 +15,13 @@ import {
   LOCALES,
   MESSAGES,
   isLocale,
-  localeFromEnv,
   messages,
   panelName,
   resolveLocale,
   sectionTitle,
   setLocale,
 } from '../src/terminal/i18n.ts'
-import { readTuiSettings, settingsRows, writeTuiSettings, type SettingsSnapshot } from '../src/terminal/settings-file.ts'
+import { readTuiSettings, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { setupRows } from '../src/terminal/chat/setup.ts'
 
 test('both catalogs carry the same non-empty keys', () => {
@@ -39,18 +38,15 @@ test('both catalogs carry the same non-empty keys', () => {
   assert.notEqual(MESSAGES.en.commands, MESSAGES.zh.commands)
 })
 
-test('isLocale, the environment and stored settings resolve the language', () => {
+test('only a supported saved language overrides the English default', () => {
   assert.equal(isLocale('en'), true)
   assert.equal(isLocale('zh'), true)
   assert.equal(isLocale('fr'), false)
   assert.equal(isLocale(undefined), false)
-  assert.equal(localeFromEnv({}), 'en')
-  assert.equal(localeFromEnv({ LANG: 'zh_CN.UTF-8' }), 'zh')
-  assert.equal(localeFromEnv({ LANG: 'en_US.UTF-8' }), 'en')
-  assert.equal(localeFromEnv({ LANG: 'en_US.UTF-8', LC_ALL: 'zh_TW.UTF-8' }), 'zh')
-  assert.equal(resolveLocale('zh', { LANG: 'en_US.UTF-8' }), 'zh')
-  assert.equal(resolveLocale(undefined, { LANG: 'zh_CN.UTF-8' }), 'zh')
-  assert.equal(resolveLocale('fr', {}), 'en')
+  assert.equal(resolveLocale(undefined), 'en')
+  assert.equal(resolveLocale('fr'), 'en')
+  assert.equal(resolveLocale('en'), 'en')
+  assert.equal(resolveLocale('zh'), 'zh')
 })
 
 test('setLocale switches the strings and section titles', () => {
@@ -114,17 +110,6 @@ test('setup and settings labels follow the active language', () => {
     sessionStore: false,
     planMode: false,
   }
-  const snapshot: SettingsSnapshot = {
-    fullscreen: true,
-    fullscreenExitTranscript: true,
-    showReasoning: true,
-    showHardwareCursor: false,
-    vim: false,
-    promptPrediction: true,
-    notify: 'off',
-    activity: 'ohm',
-    palette: 'violet',
-  }
   try {
     setLocale('zh')
     const setup = setupRows(facts).map(row => row.text).join('\n')
@@ -135,7 +120,7 @@ test('setup and settings labels follow the active language', () => {
     assert.match(setup, /未注册/u)
     assert.match(setup, /未选择路由/u)
     assert.match(setup, /设置 \$VISUAL 或 \$EDITOR 以使用 \/local/u)
-    const settings = settingsRows(snapshot).map(row => row.label)
+    const settings = settingsRows(settingsSnapshot({})).map(row => row.label)
     assert.ok(settings.includes('全屏（备用屏幕）'))
     assert.ok(settings.includes('调色板'))
     setLocale('en')
