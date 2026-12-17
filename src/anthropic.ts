@@ -13,6 +13,7 @@ import {
 } from './anthropic-input.js'
 import { AnthropicMedia } from './anthropic-media.js'
 import { anthropicChunks, providerError } from './anthropic-stream.js'
+import { classifyProviderFailure } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
 /** Resolve the API root without duplicating an explicit `/v1` segment. */
@@ -119,11 +120,8 @@ export function registerAnthropic(ctx: Context, config: ResolvedConfig): void {
         effort,
       })
     } catch (error) {
-      const aborted = options.signal?.aborted
-      const failure = error instanceof LlmError ? error.failure : {
-        code: aborted ? 'ABORTED' : 'INVALID_RESPONSE',
-        message: error instanceof Error ? error.message : String(error),
-      }
+      const aborted = options.signal?.aborted === true
+      const failure = classifyProviderFailure(error, aborted)
       yield { type: 'finish', reason: { kind: aborted ? 'aborted' : 'error', failure } }
     }
   })

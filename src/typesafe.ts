@@ -15,8 +15,12 @@
  * @module dsh-pi/typesafe
  */
 
+import { errorChain } from '@deepseek-ai/dsh-llm'
+
 /** Public TypeSafe API root. */
 export const TYPESAFE_DEFAULT_BASE_URL = 'https://api.typesafe.ai'
+/** Upper bound on one TypeSafe response body (2 MiB). */
+const MAX_TYPESAFE_RESPONSE_BYTES = 2 * 1024 * 1024
 /** Judge model the public alias resolves to. */
 export const TYPESAFE_DEFAULT_MODEL = 'jev-latest'
 /** Every model id the provider documents; any id the endpoint accepts still works. */
@@ -192,7 +196,7 @@ export async function judgeTypesafe(
   request: TypesafeRequest,
 ): Promise<TypesafeJudgment> {
   const fetchFn = connection.fetch ?? globalThis.fetch
-  const sleep = connection.sleep ?? defaultSleep
+  const sleep = connection.sleep ?? ((ms: number) => defaultSleep(ms, request.signal))
   const attempts = Math.max(1, connection.attempts ?? MAX_ATTEMPTS)
   const url = `${connection.baseURL}${SYSTEMONE_PATH}`
   const body = JSON.stringify({ state: request.state, model: connection.model, questions: request.questions })
@@ -208,7 +212,7 @@ export async function judgeTypesafe(
     const signal = request.signal === undefined ? timeout : AbortSignal.any([request.signal, timeout])
     let response: Response
     try {
-      response = await fetchFn(url, { method: 'POST', headers, body, signal })
+      response = await fetchFn(url, { method: 'POST', headers, body, redirect: 'error', signal })
     } catch (error: unknown) {
       request.signal?.throwIfAborted()
       // A timed-out attempt is terminal: the human is waiting on the approval
@@ -219,7 +223,7 @@ export async function judgeTypesafe(
       continue
     }
     if (!response.ok) {
-      const text = await response.text().catch(() => '')
+      const text = await readBoundedBody(response, MAX_ERROR_CHARS * 4).catch(() => '')
       const failure = new TypesafeError(
         `typesafe ${String(response.status)}${text === '' ? '' : `: ${truncate(text, MAX_ERROR_CHARS)}`}`,
         response.status,
@@ -231,7 +235,7 @@ export async function judgeTypesafe(
     }
     let payload: unknown
     try {
-      payload = await response.json()
+      payload = JSON.parse(await readBoundedBody(response, MAX_TYPESAFE_RESPONSE_BYTES))
     } catch (error: unknown) {
       throw new TypesafeError('typesafe returned a body that is not JSON', response.status, { cause: error })
     }
@@ -365,17 +369,53 @@ function retryAfterMs(value: string | null): number | undefined {
   return Math.max(0, date - Date.now())
 }
 
+/** Read a bounded UTF-8 response body and cancel the stream on cap overflow. */
+async function readBoundedBody(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) {
+    const text = await response.text()
+    if (Buffer.byteLength(text) > maxBytes) throw new Error(`response exceeds ${maxBytes} bytes`)
+    return text
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let received = 0
+  let text = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      received += value.byteLength
+      if (received > maxBytes) throw new Error(`response exceeds ${maxBytes} bytes`)
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}
+
 /** A transport failure that names what it was talking to. */
 function transportError(error: unknown, connection: TypesafeConnection): TypesafeError {
   if (error instanceof TypesafeError) return error
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorChain(error)
   return new TypesafeError(`typesafe ${connection.baseURL} did not answer: ${message}`, undefined, { cause: error })
 }
 
-/** Default retry wait. */
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, ms)
+/** Default retry wait, abort-aware so cancellation settles immediately. */
+function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(signal.reason)
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    timer.unref()
+    function onAbort(): void {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 

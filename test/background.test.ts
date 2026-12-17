@@ -88,3 +88,12 @@ test('restart runs the same command under a fresh id', async t => {
   assert.equal(readFileSync(second.logPath, 'utf8'), 'again')
   assert.throws(() => jobs.restart('bg-404'), /No background command/u)
 })
+
+test('tail bounds reads on large logs and still returns trailing lines', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-bg-'))
+  t.after(() => { rmSync(dir, { recursive: true, force: true }) })
+  const jobs = new BackgroundJobs({ dir, cwd: dir, onExit: () => {} })
+  const task = jobs.start('node -e "process.stdout.write(\'x\'.repeat(300000) + \'\\nline-a\\nline-b\\n\')"')
+  await waitFor(() => jobs.list()[0]?.status === 'exited')
+  assert.deepEqual(jobs.tail(task.id, 2), ['line-a', 'line-b'])
+})

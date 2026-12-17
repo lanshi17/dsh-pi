@@ -768,6 +768,16 @@ export function createTuiChat(
   }
   const defaultLayout = resolved.theme.leftPrompt === DEFAULT_LEFT_PROMPT && resolved.theme.rightPrompt === DEFAULT_RIGHT_PROMPT
   let contextPercent: number | undefined
+  let cachedStatusEvents: readonly SessionEvent[] | undefined
+  let sessionEventsDirty = true
+  const markSessionEventsDirty = (): void => { sessionEventsDirty = true }
+  const snapshotStatusEvents = (): readonly SessionEvent[] => {
+    if (sessionEventsDirty || cachedStatusEvents === undefined) {
+      cachedStatusEvents = agent.session.snapshotEvents()
+      sessionEventsDirty = false
+    }
+    return cachedStatusEvents
+  }
   const updatePromptValues = (): void => {
     const renderTime = now()
     cwdValue.set(`  ${palette.bold(palette.accent(formattedCwd))}`)
@@ -796,7 +806,7 @@ export function createTuiChat(
     // width every frame — fading in when work starts, throbbing while it runs,
     // and fading out after it ends before the plain `>` returns. Only the gray
     // brightness changes, so the cursor never shifts.
-    const events = agent.session.snapshotEvents()
+    const events = snapshotStatusEvents()
     const statusGlyph = runningPhaseGlyph(
       events,
       runningStatus !== undefined,
@@ -1166,8 +1176,9 @@ export function createTuiChat(
 
   /** Active `/record` session; the terminal write below tees into it. */
   let recorder: ScreenRecorder | undefined
+  const originalWriteDescriptor = Object.getOwnPropertyDescriptor(runtime.terminal, 'write')
   const terminalWrite = runtime.terminal.write.bind(runtime.terminal)
-  runtime.terminal.write = (data: string): void => {
+  const wrappedTerminalWrite = (data: string): void => {
     try {
       recorder?.write(data)
     } catch {
@@ -1182,6 +1193,12 @@ export function createTuiChat(
       }
     }
     terminalWrite(data)
+  }
+  runtime.terminal.write = wrappedTerminalWrite
+  const restoreTerminalWrite = (): void => {
+    if (runtime.terminal.write !== wrappedTerminalWrite) return
+    if (originalWriteDescriptor !== undefined) Object.defineProperty(runtime.terminal, 'write', originalWriteDescriptor)
+    else Reflect.deleteProperty(runtime.terminal, 'write')
   }
 
   /**
@@ -1216,6 +1233,7 @@ export function createTuiChat(
       child.on('error', () => {})
       child.stdin?.on('error', () => {})
       child.stdin?.end(text, 'utf8')
+      child.unref()
     } catch {
       // Same contract: the terminal sequence already carried the payload.
     }
@@ -1300,7 +1318,8 @@ export function createTuiChat(
     else clearTurnStatus()
     editor.borderColor = status === 'running' ? text => palette.accent(text) : text => palette.dim(text)
     if (status === 'running') {
-      const events = agent.session.snapshotEvents()
+      markSessionEventsDirty()
+      const events = snapshotStatusEvents()
       const turn = priorTurn ?? openTurn(events)
       const running: RunningStatus = {
         turn,
@@ -1463,7 +1482,7 @@ export function createTuiChat(
         pendingReport = undefined
         const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
         appendNotice(
-          `Retrying model request (${event.data.retry}/${retryLimit}) in ${event.data.delayMs}ms: ${event.data.failure.message}`,
+          `Retrying model request (${event.data.retry}/${retryLimit}) in ${Math.round(event.data.delayMs)}ms: ${event.data.failure.message}`,
           'warning',
         )
         break
@@ -1586,12 +1605,14 @@ export function createTuiChat(
   let clearedThroughSeq: SessionEvent['seq'] | undefined
 
   const rebuildTranscript = (populateHistory: boolean): void => {
+    markSessionEventsDirty()
     chat.clear()
     children = new ChildActivity(palette, row => chat.addChild(row))
     toolCards.clear()
     allToolCards.clear()
     toolCardInfo.clear()
     contextCards.clear()
+    liveErrors.clear()
     assistantAnswers = []
     steeringCards.clear()
     activity = undefined
@@ -3182,13 +3203,17 @@ export function createTuiChat(
   /** `/collab`: a read-only viewer link for this session. */
   let collab: CollabServer | undefined
   let collabTimer: NodeJS.Timeout | undefined
+  let collabStarting = false
   const publishCollab = (): void => {
     if (collab === undefined) return
     try {
+      // Render at the active terminal width so publishing reuses each card's
+      // single-width cache instead of thrashing the whole transcript every second.
+      const width = Math.max(40, runtime.terminal.columns || 120)
       collab.publish({
         title: sessionTitle ?? `${displayText(cwd)} · dsh-pi`,
         status: `${agent.status}${planActive ? ' · plan mode' : ''} · ${displayText(cwd)}`,
-        lines: chat.render(120).slice(-400),
+        lines: chat.render(width).slice(-400),
       })
     } catch (error: unknown) {
       ctx.logger.warn(`ui-tui: collab publish failed: ${errorChain(error)}`)
@@ -3221,11 +3246,15 @@ export function createTuiChat(
     }
     if (verb === 'view' || verb === 'start') {
       if (collab !== undefined) return { kind: 'success', text: messages().notices.collabAlready(collab.url) }
+      if (collabStarting) return { kind: 'error', text: 'Collaboration server is already starting.' }
+      collabStarting = true
       try {
         collab = await CollabServer.start()
       } catch (error: unknown) {
         collab = undefined
         return { kind: 'error', text: `Could not start collaboration: ${errorChain(error)}` }
+      } finally {
+        collabStarting = false
       }
       if (disposed) {
         await stopCollab()
@@ -3507,6 +3536,7 @@ export function createTuiChat(
     const { computeStats } = await statsModule()
     dashboard.publish(computeStats(agent.session.snapshotEvents(), tokens))
   }
+  let statsStarting = false
   const runStats = async (rawInput: string): Promise<CommandResult> => {
     const argument = rawInput.trim().toLowerCase()
     if (argument === 'stop') {
@@ -3516,12 +3546,16 @@ export function createTuiChat(
     }
     if (argument === 'view' || argument === 'start') {
       if (statsDashboard !== undefined) return { kind: 'success', text: messages().notices.statsViewAlready(statsDashboard.url) }
+      if (statsStarting) return { kind: 'error', text: 'Stats dashboard is already starting.' }
+      statsStarting = true
       try {
         const { startStatsDashboard } = await statsServerModule()
         statsDashboard = await startStatsDashboard()
       } catch (error: unknown) {
         statsDashboard = undefined
         return { kind: 'error', text: errorChain(error) }
+      } finally {
+        statsStarting = false
       }
       if (disposed) {
         await stopStatsDashboard()
@@ -4094,8 +4128,14 @@ export function createTuiChat(
         render: requestRender,
         probe: async (baseURL, apiKeyEnv, api, enteredKey) => {
           const apiKey = enteredKey ?? (apiKeyEnv === '' ? undefined : await resolveRouteKey(ctx, apiKeyEnv))
-          const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
-          return { models: models.map(model => model.id) }
+          try {
+            const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
+            return { models: models.map(model => model.id) }
+          } catch (error: unknown) {
+            const raw = error instanceof Error ? error.message : String(error)
+            const redacted = apiKey && apiKey.length > 0 ? raw.replaceAll(apiKey, '[redacted]') : raw
+            return { error: redacted }
+          }
         },
         submit: async (draft, apiKey) => {
           let model = draft.model
@@ -4179,10 +4219,16 @@ export function createTuiChat(
         appendNotice(messages().notices.balanceSignedOut)
         return
       }
+      let balanceTimer: NodeJS.Timeout | undefined
       const balance = await Promise.race([
         account.getBalance({ version: '0', locale: currentLocale(), timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60 }),
-        new Promise<undefined>(resolve => setTimeout(() => resolve(undefined), 5_000)),
-      ])
+        new Promise<undefined>(resolve => {
+          balanceTimer = setTimeout(() => resolve(undefined), 5_000)
+          balanceTimer.unref()
+        }),
+      ]).finally(() => {
+        clearTimeout(balanceTimer)
+      })
       if (isDisposed()) return
       const { balanceRows } = await teamAccountModule()
       const rows = balance === undefined
@@ -5656,9 +5702,11 @@ export function createTuiChat(
       /* v8 ignore next -- unreachable idempotence guard, see above */
       if (cleanedUp) return
       cleanedUp = true
+      pendingAttachmentCleanups.delete(cleanup)
       detachPreStep()
       detachDiscard()
     }
+    pendingAttachmentCleanups.add(cleanup)
     // Prepended so this wrapper is outermost: it observes the exact admitted
     // message identity whether a downstream hook enters or rejects the step,
     // then detaches. An entered step carries the snapshot beside the prompt.
@@ -5687,6 +5735,13 @@ export function createTuiChat(
       throw error
     }
     /* v8 ignore stop */
+  }
+
+  /** Active pre-step attachment listeners waiting for queued followups; released on dispose. */
+  const pendingAttachmentCleanups = new Set<() => void>()
+  const clearPendingAttachments = (): void => {
+    for (const cleanup of [...pendingAttachmentCleanups]) cleanup()
+    pendingAttachmentCleanups.clear()
   }
 
   /** Deliver a user turn to the agent: steer while running, send while idle, or report a disposed agent. */
@@ -6373,6 +6428,7 @@ export function createTuiChat(
 
   const disposeSessionEvents = ctx.on('session/event', (session, event) => {
     if (session !== agent.session) return
+    markSessionEventsDirty()
     if (event.type === 'tool/result') fileSearch.invalidate()
     recordEventUsage(tokens, event)
     automation.observe(event)
@@ -6385,6 +6441,9 @@ export function createTuiChat(
     } else if (event.type === 'todo/write') {
       menuTodos = latestTodos([event])
     } else if (event.type === 'turn/end') {
+      for (const [callId, card] of toolCards) {
+        if (toolCardInfo.get(card)?.turn === event.data.turn) toolCards.delete(callId)
+      }
       const reason = event.data.reason.kind
       if (reason === 'completed') completedTurnForPrediction = true
       if (reason === 'error' || reason === 'interrupted') {
@@ -6469,6 +6528,13 @@ export function createTuiChat(
     // actionable transport detail on `cause`.
     appendNotice(errorChain(error), 'error')
   })
+  const disposeTransportRecovery = ctx.on('dsh-pi/transport-recovery', (notice) => {
+    if (notice.agent !== agent) return
+    appendNotice(
+      `Connection interrupted — retrying (recovery ${notice.attempt}/${notice.maxAttempts}) in ${Math.round(notice.delayMs)}ms: ${notice.message}`,
+      'warning',
+    )
+  })
   const disposeAgent = ctx.on('agent/disposed', ({ agent: subject }) => {
     if (subject !== agent) return
     // The agent left the registry (e.g. an agent-loop-only reload) while the
@@ -6486,6 +6552,8 @@ export function createTuiChat(
   })
 
   const detachListeners = (): void => {
+    restoreTerminalWrite()
+    clearPendingAttachments()
     automation.dispose()
     interview.cancel()
     pause.dispose()
@@ -6513,6 +6581,7 @@ export function createTuiChat(
     disposeDiscarded()
     disposeStatus()
     disposeError()
+    disposeTransportRecovery()
     disposeAgent()
     disposeSchemeListener()
     for (const dispose of disposePiPanels) dispose()
@@ -6830,8 +6899,12 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
     mountedAgent = undefined
     mountedHandle = undefined
     resetContributionState()
-    void controller?.dispose()
-    void handle?.dispose()
+    void controller?.dispose().catch((error: unknown) => {
+      ctx.logger.warn(`ui-tui: terminal dispose failed: ${errorChain(error)}`)
+    })
+    void handle?.dispose().catch((error: unknown) => {
+      ctx.logger.warn(`ui-tui: agent handle dispose failed: ${errorChain(error)}`)
+    })
   }, 'ui-tui')
 
   const boot = async (): Promise<void> => {

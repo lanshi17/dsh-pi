@@ -18,7 +18,12 @@ test('the dashboard requires the token and serves the snapshot', async () => {
   try {
     const page = await fetch(dashboard.url)
     assert.equal(page.status, 200)
-    assert.match(await page.text(), /session stats/u)
+    const html = await page.text()
+    assert.match(html, /session stats/u)
+    assert.doesNotMatch(html, /innerHTML/u)
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
+    assert.match(page.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/u)
+    assert.equal((await fetch(dashboard.url, { method: 'POST' })).status, 405)
     assert.equal((await fetch(dashboard.url.replace('?t=test-token', ''))).status, 401)
     const jsonUrl = dashboard.url.replace('/?t=', '/stats.json?t=')
     const empty = await fetch(jsonUrl)

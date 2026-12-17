@@ -11,11 +11,12 @@ import { extname } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { AttachmentStore } from '@deepseek-ai/dsh-attachment'
 import {
-  fileHandleText, offloadedImageText, resolveImageAttachmentAccess, textOnlyImageText,
+  fileHandleText, LlmError, offloadedImageText, resolveImageAttachmentAccess, textOnlyImageText,
   type FileBlock, type ImageBlock, type LlmRuntime,
 } from '@deepseek-ai/dsh-llm'
 import type { ResolvedConfig } from './config.js'
 import { ocrDocument, recognize, type OcrTarget } from './ocr.js'
+import { classifyHttpFailure } from './provider-stream.js'
 import { getService } from './services.js'
 import { isRecord } from './typesafe.js'
 
@@ -148,7 +149,11 @@ async function uploadFile(
   }
   if (!isRecord(data) || !response.ok || data.error != null || typeof data.id !== 'string' || !data.id.trim()) {
     const message = isRecord(data) && isRecord(data.error) && data.error.message
-    throw new Error(`${status}: ${typeof message === 'string' ? message : 'upload failed or missing file id'}`)
+    const detail = typeof message === 'string' ? message : 'upload failed or missing file id'
+    if (!response.ok) {
+      throw LlmError.fromFailure(classifyHttpFailure(response.status, `${status}: ${detail}`, detail, response.headers))
+    }
+    throw new Error(`${status}: ${detail}`)
   }
   return { value: data.id, expiresAt: expiresAtOf(data, defaultExpiry) }
 }

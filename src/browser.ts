@@ -99,13 +99,21 @@ export interface CdpTransport {
 }
 
 /** The production transport: Node's global WebSocket. */
-export function createWebSocketTransport(): CdpTransport {
+export function createWebSocketTransport(connectTimeoutMs = CDP_REQUEST_TIMEOUT_MS): CdpTransport {
   return {
     connect(url) {
       return new Promise<CdpSocket>((resolve, reject) => {
+        let settled = false
         const socket = new WebSocket(url)
         const messageHandlers = new Set<(data: string) => void>()
         const closeHandlers = new Set<() => void>()
+        const timer = setTimeout(() => {
+          if (settled) return
+          settled = true
+          try { socket.close() } catch {}
+          reject(new BrowserError(`Timed out connecting to ${url} after ${String(connectTimeoutMs)} ms.`))
+        }, connectTimeoutMs)
+        timer.unref()
         socket.addEventListener('message', event => {
           const data = typeof event.data === 'string' ? event.data : ''
           for (const handler of messageHandlers) handler(data)
@@ -114,6 +122,12 @@ export function createWebSocketTransport(): CdpTransport {
           for (const handler of closeHandlers) handler()
         })
         socket.addEventListener('open', () => {
+          if (settled) {
+            try { socket.close() } catch {}
+            return
+          }
+          settled = true
+          clearTimeout(timer)
           resolve({
             send: data => { socket.send(data) },
             close: () => { socket.close() },
@@ -128,6 +142,9 @@ export function createWebSocketTransport(): CdpTransport {
           })
         })
         socket.addEventListener('error', () => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
           reject(new BrowserError(`Could not connect to ${url}. Start Chrome with --remote-debugging-port and check the endpoint.`))
         })
       })
@@ -135,19 +152,42 @@ export function createWebSocketTransport(): CdpTransport {
   }
 }
 
+function isLoopbackName(hostname: string): boolean {
+  const lower = hostname.toLowerCase()
+  return lower === '127.0.0.1' || lower === 'localhost' || lower === '[::1]'
+}
+
 /** Discover the browser WebSocket URL from an HTTP DevTools endpoint. */
 export async function discoverWebSocketUrl(endpoint: string): Promise<string> {
   const base = endpoint.replace(/\/+$/u, '')
+  const endpointUrl = URL.parse(base)
   let response: Response
   try {
-    response = await fetch(`${base}/json/version`)
+    response = await fetch(`${base}/json/version`, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(CDP_REQUEST_TIMEOUT_MS),
+    })
   } catch (error: unknown) {
     throw new BrowserError(`No DevTools endpoint at ${base}: ${messageOf(error)}`)
   }
-  if (!response.ok) throw new BrowserError(`DevTools endpoint ${base} answered HTTP ${String(response.status)}.`)
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    throw new BrowserError(`DevTools endpoint ${base} answered HTTP ${String(response.status)}.`)
+  }
   const body = await response.json() as { webSocketDebuggerUrl?: unknown }
   if (typeof body.webSocketDebuggerUrl !== 'string' || body.webSocketDebuggerUrl === '') {
     throw new BrowserError(`DevTools endpoint ${base} did not report a webSocketDebuggerUrl.`)
+  }
+  const wsUrl = URL.parse(body.webSocketDebuggerUrl)
+  if (wsUrl === null || (wsUrl.protocol !== 'ws:' && wsUrl.protocol !== 'wss:')) {
+    throw new BrowserError(`DevTools endpoint ${base} returned an invalid WebSocket URL.`)
+  }
+  if (endpointUrl !== null) {
+    const sameHost = wsUrl.hostname.toLowerCase() === endpointUrl.hostname.toLowerCase()
+    const bothLoopback = isLoopbackName(wsUrl.hostname) && isLoopbackName(endpointUrl.hostname)
+    if (!sameHost && !bothLoopback) {
+      throw new BrowserError(`DevTools endpoint ${base} redirected WebSocket to unexpected host "${wsUrl.hostname}".`)
+    }
   }
   return body.webSocketDebuggerUrl
 }
@@ -161,11 +201,27 @@ export class CdpConnection {
     readonly timer: NodeJS.Timeout
   }>()
   private readonly eventHandlers = new Set<(method: string, params: unknown, sessionId: string | undefined) => void>()
+  private readonly closeListeners = new Set<() => void>()
   private closed = false
 
   private constructor(private readonly socket: CdpSocket, private readonly logger?: LoggerLike) {
     socket.onMessage(data => { this.dispatch(data) })
-    socket.onClose(() => { this.failAll(new BrowserError('the browser connection closed')) })
+    socket.onClose(() => {
+      this.closed = true
+      this.failAll(new BrowserError('the browser connection closed'))
+      for (const listener of [...this.closeListeners]) listener()
+      this.closeListeners.clear()
+    })
+  }
+
+  /** Subscribe to socket closure so owners can reset cached sessions. */
+  onClose(listener: () => void): () => void {
+    if (this.closed) {
+      listener()
+      return () => {}
+    }
+    this.closeListeners.add(listener)
+    return () => { this.closeListeners.delete(listener) }
   }
 
   /** Connect one transport and wrap it. */
@@ -183,7 +239,13 @@ export class CdpConnection {
         reject(new BrowserError(`the browser did not answer ${method} within ${String(timeoutMs)} ms`))
       }, timeoutMs)
       this.pending.set(id, { resolve, reject, timer })
-      this.socket.send(JSON.stringify({ id, method, params, ...sessionId === undefined ? {} : { sessionId } }))
+      try {
+        this.socket.send(JSON.stringify({ id, method, params, ...sessionId === undefined ? {} : { sessionId } }))
+      } catch (error: unknown) {
+        clearTimeout(timer)
+        this.pending.delete(id)
+        reject(error instanceof Error ? error : new BrowserError(String(error)))
+      }
     })
   }
 
@@ -434,12 +496,23 @@ export class BrowserManager {
   /** The shared session, opening it on first use. */
   sessionFor(): Promise<BrowserSession> {
     if (this.session === undefined) {
-      this.session = (async () => {
+      const opening = (async () => {
         const url = this.options.webSocketUrl ?? await discoverWebSocketUrl(this.config.endpoint)
         const connection = await CdpConnection.connect(this.transport, url, this.logger)
-        return BrowserSession.open(connection)
+        connection.onClose(() => {
+          if (this.session === opening) this.session = undefined
+        })
+        try {
+          return await BrowserSession.open(connection)
+        } catch (error: unknown) {
+          connection.close()
+          throw error
+        }
       })()
-      this.session.catch(() => { this.session = undefined })
+      this.session = opening
+      opening.catch(() => {
+        if (this.session === opening) this.session = undefined
+      })
     }
     return this.session
   }

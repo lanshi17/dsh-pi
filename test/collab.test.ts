@@ -51,6 +51,9 @@ test('the viewer page and events require the token', async () => {
     assert.equal((await fetch(server.url.replace('?t=test-token', ''))).status, 401)
     assert.equal((await fetch(server.url.replace('?t=test-token', '?t=wrong'))).status, 401)
     assert.equal((await fetch(`${server.url.replace('/?t=', '/nope?t=')}`)).status, 404)
+    assert.equal((await fetch(server.url, { method: 'POST' })).status, 405)
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
+    assert.match(page.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/u)
     assert.equal(server.status().clients, 0)
   } finally {
     await server.stop()

@@ -11,8 +11,12 @@
  */
 
 import { spawn } from 'node:child_process'
-import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import { closeSync, fstatSync, mkdirSync, openSync, readSync } from 'node:fs'
+import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { checkedDataPath } from '../../data-paths.js'
+
+/** Upper bound on bytes read from the end of a background log during `/bg tail`. */
+export const MAX_BACKGROUND_TAIL_BYTES = 256 * 1024
 
 /** One tracked command. */
 export interface BackgroundTask {
@@ -74,12 +78,17 @@ export class BackgroundJobs {
     }
     this.tasks.push(task)
     const fd = openSync(logPath, 'a', 0o600)
-    const child = spawn('sh', ['-c', command], {
-      cwd: this.options.cwd,
-      detached: true,
-      stdio: ['ignore', fd, fd],
-    })
-    closeSync(fd)
+    let child: ReturnType<typeof spawn>
+    try {
+      child = spawn('sh', ['-c', command], {
+        cwd: this.options.cwd,
+        env: scrubbedParentEnv(),
+        detached: true,
+        stdio: ['ignore', fd, fd],
+      })
+    } finally {
+      closeSync(fd)
+    }
     task.pid = child.pid
     this.children.set(id, child)
     child.once('exit', (code) => {
@@ -141,10 +150,26 @@ export class BackgroundJobs {
     const task = this.tasks.find(entry => entry.id === id)
     if (task === undefined) throw new Error(`No background command ${id}.`)
     let text = ''
+    let fd: number | undefined
     try {
-      text = readFileSync(task.logPath, 'utf8')
+      fd = openSync(task.logPath, 'r')
+      const size = fstatSync(fd).size
+      const start = Math.max(0, size - MAX_BACKGROUND_TAIL_BYTES)
+      const length = size - start
+      if (length > 0) {
+        const buffer = Buffer.allocUnsafe(length)
+        const bytesRead = readSync(fd, buffer, 0, length, start)
+        text = buffer.subarray(0, bytesRead).toString('utf8')
+        // Drop a potentially split leading line when we skipped past the file start.
+        if (start > 0) {
+          const newline = text.indexOf('\n')
+          text = newline >= 0 ? text.slice(newline + 1) : ''
+        }
+      }
     } catch {
       return []
+    } finally {
+      if (fd !== undefined) closeSync(fd)
     }
     const all = text.split('\n')
     if (all.at(-1) === '') all.pop()
@@ -153,6 +178,10 @@ export class BackgroundJobs {
 
   /** Stop tracking; children keep running because they are detached. */
   dispose(): void {
+    for (const child of this.children.values()) {
+      child.removeAllListeners('exit')
+      child.removeAllListeners('error')
+    }
     this.children.clear()
   }
 }

@@ -13,6 +13,7 @@ test('parseJoinUrl accepts http(s) and rejects everything else', () => {
   assert.match((parseJoinUrl('') as { error: string }).error, /Usage: \/join/u)
   assert.match((parseJoinUrl('example.com') as { error: string }).error, /Not a URL/u)
   assert.match((parseJoinUrl('file:///etc/passwd') as { error: string }).error, /http\(s\)/u)
+  assert.match((parseJoinUrl('https://user:pass@example.com/') as { error: string }).error, /credentials/u)
 })
 
 test('looksLikeCollabViewer requires the viewer markup', () => {

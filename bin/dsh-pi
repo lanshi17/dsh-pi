@@ -459,11 +459,29 @@ async function runApp({ forward, resume, prompt, hideThinking }) {
     const { command, args, ...options } = dshInvocation(['--profile', PROFILE, ...skillRoots, ...forward], env)
     const code = await new Promise((resolveExit) => {
       const child = spawn(command, args, { ...options, stdio: 'inherit' })
-      child.on('error', (error) => {
+      // Keep the launcher alive on Ctrl+C / termination signals while the child
+      // finishes restoring raw mode and the alternate screen; otherwise the
+      // shell regains the TTY early and the child's tcsetattr fails with EIO.
+      const onInt = () => { if (WINDOWS) child.kill('SIGINT') }
+      const onTerm = () => child.kill('SIGTERM')
+      const onHup = () => child.kill('SIGHUP')
+      process.on('SIGINT', onInt)
+      process.on('SIGTERM', onTerm)
+      process.on('SIGHUP', onHup)
+      const release = () => {
+        process.off('SIGINT', onInt)
+        process.off('SIGTERM', onTerm)
+        process.off('SIGHUP', onHup)
+      }
+      child.once('error', (error) => {
+        release()
         process.stderr.write(`dsh-pi: could not start dsh: ${error.message}\n`)
         resolveExit(1)
       })
-      child.on('exit', (exitCode, signal) => resolveExit(exitCode ?? (signal === null ? 0 : 1)))
+      child.once('exit', (exitCode, signal) => {
+        release()
+        resolveExit(exitCode ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : signal === 'SIGHUP' ? 129 : signal === null ? 0 : 1))
+      })
     })
     const next = readHandoff(handoff)
     rmSync(handoff, { force: true })

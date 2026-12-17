@@ -196,17 +196,32 @@ export class LspClient {
   private readonly notificationHandlers = new Set<(method: string, params: unknown) => void>()
   private closed = false
 
+  /** Whether the underlying language server process has closed or exited. */
+  get isClosed(): boolean {
+    return this.closed
+  }
+
   private constructor(
     private readonly child: ChildProcessWithoutNullStreams,
     private readonly timeoutMs: number,
     private readonly logger?: LoggerLike,
   ) {
     const read = createJsonRpcFrameReader(message => { this.dispatch(message) })
+    child.stdin.on('error', (error: Error) => {
+      this.closed = true
+      this.failAll(new LspError(`language server stdin failed: ${error.message}`))
+    })
     child.stdout.on('data', (chunk: Buffer) => { read(chunk) })
     child.stderr.setEncoding('utf8')
     child.stderr.on('data', (chunk: string) => { this.logger?.debug?.(`dsh-pi lsp stderr: ${chunk.trim()}`) })
-    child.on('exit', (code, signal) => { this.failAll(new LspError(`language server exited (${String(code ?? signal)})`)) })
-    child.on('error', (error: Error) => { this.failAll(error) })
+    child.on('exit', (code, signal) => {
+      this.closed = true
+      this.failAll(new LspError(`language server exited (${String(code ?? signal)})`))
+    })
+    child.on('error', (error: Error) => {
+      this.closed = true
+      this.failAll(error)
+    })
   }
 
   /**
@@ -279,16 +294,32 @@ export class LspClient {
     return () => { this.notificationHandlers.delete(handler) }
   }
 
-  /** Open one document once; later calls are no-ops. */
+  /** Track one opened document in LRU order and close the oldest past 128 open files. */
+  private rememberDocument(uri: string, version: number): void {
+    this.documentVersions.delete(uri)
+    this.documentVersions.set(uri, version)
+    while (this.documentVersions.size > 128) {
+      const oldest = this.documentVersions.keys().next().value
+      if (oldest === undefined) break
+      this.documentVersions.delete(oldest)
+      this.notify('textDocument/didClose', { textDocument: { uri: oldest } })
+    }
+  }
+
+  /** Open one document once; later calls refresh its LRU position. */
   async openDocument(path: string, languageId: string): Promise<string> {
     const absolute = resolve(path)
     const uri = pathToFileURL(absolute).href
-    if (this.documentVersions.has(uri)) return uri
+    const existing = this.documentVersions.get(uri)
+    if (existing !== undefined) {
+      this.rememberDocument(uri, existing)
+      return uri
+    }
     const text = readFileSync(absolute, 'utf8')
     this.notify('textDocument/didOpen', {
       textDocument: { uri, languageId, version: 1, text },
     })
-    this.documentVersions.set(uri, 1)
+    this.rememberDocument(uri, 1)
     return uri
   }
 
@@ -353,7 +384,7 @@ export class LspClient {
         return
       }
       this.notify('textDocument/didOpen', { textDocument: { uri, languageId, version: 1, text } })
-      this.documentVersions.set(uri, 1)
+      this.rememberDocument(uri, 1)
     })
   }
 
@@ -370,6 +401,7 @@ export class LspClient {
     const child = this.child
     if (child.exitCode === null && child.signalCode === null) {
       const timer = setTimeout(() => { child.kill('SIGKILL') }, 1_000)
+      timer.unref()
       child.once('exit', () => { clearTimeout(timer) })
     }
     this.failAll(new LspError('language server stopped'))
@@ -377,6 +409,7 @@ export class LspClient {
 
   /** Write one JSON-RPC frame. */
   private send(message: unknown): void {
+    if (this.child.stdin.destroyed || !this.child.stdin.writable) return
     this.child.stdin.write(encodeJsonRpcFrame(message))
   }
 
@@ -518,6 +551,13 @@ export class LspManager {
     }
     const key = `${cwd}\u0000${found.name}`
     let pending = this.clients.get(key)
+    if (pending !== undefined) {
+      const existing = await pending.catch(() => undefined)
+      if (existing === undefined || existing.client.isClosed) {
+        if (this.clients.get(key) === pending) this.clients.delete(key)
+        pending = undefined
+      }
+    }
     if (pending === undefined) {
       pending = LspClient.start({
         command: found.server.command,

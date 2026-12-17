@@ -249,12 +249,16 @@ class Handle implements SessionHandle {
     else this.cursor()
   }
 
+  private drainScheduled = false
+
   enqueue(event: SessionEvent, ctx: Context): void {
     // Session publishes deeply frozen events. Keep one synchronous publication batch together
-    // without doing I/O on the observer stack. Failed writes stay queued for the next barrier.
+    // without doing I/O on the observer stack. Failed writes stay queued and retry on the next enqueue.
     this.pending.push(event)
-    if (this.pending.length !== 1) return
+    if (this.drainScheduled) return
+    this.drainScheduled = true
     queueMicrotask(() => {
+      this.drainScheduled = false
       if (this.closed) return
       try { this.drain() } catch (error) {
         ctx.logger.warn(`Session "${this.id}" write failed (events retained): ${String(error)}`)

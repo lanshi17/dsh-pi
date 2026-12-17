@@ -82,13 +82,16 @@ function textBlock(text: string, depth: number, body: (text: string) => string):
     .map(line => line === '' ? line : `${'  '.repeat(depth)}${body(line)}`)
 }
 
+const MAX_XML_TREE_DEPTH = 64
+
 function treeLines(
   element: XmlElement,
   depth: number,
   label: (text: string) => string,
   body: (text: string) => string,
 ): string[] {
-  const indent = '  '.repeat(depth)
+  const indent = '  '.repeat(Math.min(depth, MAX_XML_TREE_DEPTH))
+  if (depth >= MAX_XML_TREE_DEPTH) return [`${indent}${label(elementLabel(element))} ${body('…')}`]
   const children = meaningfulChildren(element)
   if (children.length === 0) return [`${indent}${label(elementLabel(element))}`]
   if (children.length === 1 && typeof children[0] === 'string' && !children[0].includes('\n')) {

@@ -12,6 +12,7 @@
  */
 
 import { execFile } from 'node:child_process'
+import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 
 /** Longest URL accepted from transcript text. */
@@ -75,6 +76,7 @@ export function extractLinks(text: string): string[] {
  */
 export function isOpenableUrl(value: string): boolean {
   if (value.length === 0 || value.length > MAX_OPEN_URL_CHARS) return false
+  if (/[\u0000-\u001f\u007f]/u.test(value)) return false
   let parsed: URL
   try {
     parsed = new URL(value)
@@ -135,7 +137,9 @@ export function lastSessionLink(events: readonly SessionEvent[]): string | undef
  */
 export function openerCommandFor(platform: NodeJS.Platform, url: string): { readonly command: string, readonly args: readonly string[] } {
   if (platform === 'darwin') return { command: 'open', args: [url] }
-  if (platform === 'win32') return { command: 'cmd', args: ['/c', 'start', '', url] }
+  // Avoid `cmd /c start` so shell metacharacters (&, |, ^, %VAR%) in untrusted
+  // URLs are never parsed or expanded by cmd.exe.
+  if (platform === 'win32') return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url] }
   return { command: 'xdg-open', args: [url] }
 }
 
@@ -151,7 +155,7 @@ export function createUrlOpener(): UrlOpener {
       return
     }
     const { command, args } = openerCommandFor(process.platform, url)
-    execFile(command, [...args], { timeout: 10_000, windowsHide: true }, (error) => {
+    execFile(command, [...args], { timeout: 10_000, windowsHide: true, env: scrubbedParentEnv() }, (error) => {
       if (error === null) {
         resolve()
         return

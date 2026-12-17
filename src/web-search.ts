@@ -136,10 +136,17 @@ interface EngineResult {
   readonly url: string
 }
 
+/** Maximum response bytes read from one web search engine (4 MiB). */
+const MAX_WEB_SEARCH_BYTES = 4 * 1024 * 1024
+
+function safeCodePoint(code: number, fallback: string): string {
+  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : fallback
+}
+
 function decodeEntities(text: string): string {
   return text
-    .replace(/&#x([0-9a-f]+);/giu, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
-    .replace(/&#(\d+);/gu, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/giu, (whole, code: string) => safeCodePoint(Number.parseInt(code, 16), whole))
+    .replace(/&#(\d+);/gu, (whole, code: string) => safeCodePoint(Number(code), whole))
     .replace(/&nbsp;/giu, ' ')
     .replace(/&amp;/giu, '&')
     .replace(/&lt;/giu, '<')
@@ -196,6 +203,31 @@ function requestSignal(signal: AbortSignal | undefined, timeoutMs: number): Abor
   return signal === undefined ? timeout : AbortSignal.any([signal, timeout])
 }
 
+async function readBoundedResponseText(response: Response, label: string, maxBytes = MAX_WEB_SEARCH_BYTES): Promise<string> {
+  if (!response.body) {
+    const text = await response.text()
+    if (Buffer.byteLength(text) > maxBytes) throw new Error(`${label} response exceeds ${maxBytes} bytes`)
+    return text
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let received = 0
+  let text = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      received += value.byteLength
+      if (received > maxBytes) throw new Error(`${label} response exceeds ${maxBytes} bytes`)
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}
+
 async function fetchPage(
   label: string,
   ctx: SearchContext,
@@ -204,8 +236,11 @@ async function fetchPage(
   signal: AbortSignal | undefined,
 ): Promise<EngineResult> {
   const response = await ctx.fetch(url, { ...init, signal: requestSignal(signal, ctx.timeoutMs) })
-  if (!response.ok) throw new Error(`${label} HTML error (${response.status})`)
-  return { html: await response.text(), url: response.url || String(url) }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error(`${label} HTML error (${response.status})`)
+  }
+  return { html: await readBoundedResponseText(response, label), url: response.url || String(url) }
 }
 
 function browserHeaders(referer?: string, extra: Readonly<Record<string, string>> = {}): Record<string, string> {
@@ -223,9 +258,14 @@ async function fetchJson(
   init: RequestInit,
   signal: AbortSignal | undefined,
 ): Promise<Record<string, unknown>> {
-  const response = await ctx.fetch(url, { ...init, signal: requestSignal(signal, ctx.timeoutMs) })
-  if (!response.ok) throw new Error(`${label} API error (${response.status})`)
-  const payload: unknown = await response.json()
+  // Refuse redirects on API-key requests so non-standard headers (`x-api-key`)
+  // and query credentials can never be forwarded cross-origin.
+  const response = await ctx.fetch(url, { ...init, redirect: 'error', signal: requestSignal(signal, ctx.timeoutMs) })
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error(`${label} API error (${response.status})`)
+  }
+  const payload: unknown = JSON.parse(await readBoundedResponseText(response, label))
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
     throw new Error(`${label} API returned an unexpected response body`)
   }
@@ -710,8 +750,11 @@ async function searchBing(query: string, ctx: SearchContext, signal?: AbortSigna
     },
     signal: requestSignal(signal, ctx.timeoutMs),
   })
-  if (!response.ok) throw new Error(`Bing RSS search failed with HTTP ${response.status}`)
-  return parseBingRss(await response.text(), ctx.maxResults).slice(0, ctx.maxResults)
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error(`Bing RSS search failed with HTTP ${response.status}`)
+  }
+  return parseBingRss(await readBoundedResponseText(response, 'Bing RSS'), ctx.maxResults).slice(0, ctx.maxResults)
 }
 
 const SEARCHERS: Readonly<Record<WebSearchEngineId, (query: string, ctx: SearchContext, signal?: AbortSignal) => Promise<WebSearchSourceLike[]>>> = {

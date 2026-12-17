@@ -60,7 +60,7 @@ test('isValidPackageSpec accepts names, scopes and ranges', () => {
   for (const spec of ['dsh-plugin', '@scope/pkg', 'pkg@1.2.3', '@scope/pkg@^2.0.0', 'pkg@>=1 <2']) {
     assert.equal(isValidPackageSpec(spec), true, spec)
   }
-  for (const spec of ['', 'pkg;rm -rf /', 'pkg`x`', 'pkg$(x)', 'pkg|other', 'pkg\u0000', 'x'.repeat(MAX_PACKAGE_SPEC_CHARS + 1)]) {
+  for (const spec of ['', '-flag', '--registry=https://evil.test', '../escape', '.hidden', 'pkg;rm -rf /', 'pkg`x`', 'pkg$(x)', 'pkg|other', 'pkg\u0000', 'x'.repeat(MAX_PACKAGE_SPEC_CHARS + 1)]) {
     assert.equal(isValidPackageSpec(spec), false, spec)
   }
 })
@@ -124,8 +124,10 @@ test('index verbs parse and validate URLs', () => {
   assert.deepEqual(parseMarketplaceRequest('indexes'), { verb: 'indexes' })
   assert.deepEqual(parseMarketplaceRequest('sources'), { verb: 'indexes' })
   assert.deepEqual(parseMarketplaceRequest('add https://x.test/index.json'), { verb: 'add-index', url: 'https://x.test/index.json' })
+  assert.deepEqual(parseMarketplaceRequest('add http://127.0.0.1:8080/index.json'), { verb: 'add-index', url: 'http://127.0.0.1:8080/index.json' })
+  assert.match((parseMarketplaceRequest('add http://y.test/i.json') as { error: string }).error, /https/u)
   assert.deepEqual(parseMarketplaceRequest('remove http://y.test/i.json'), { verb: 'remove-index', url: 'http://y.test/i.json' })
   assert.match((parseMarketplaceRequest('add') as { error: string }).error, /Usage: \/marketplace install/u)
-  assert.match((parseMarketplaceRequest('add ftp://x/i.json') as { error: string }).error, /http\(s\)/u)
+  assert.match((parseMarketplaceRequest('add ftp://x/i.json') as { error: string }).error, /https/u)
   assert.match((parseMarketplaceRequest('remove ftp://x/i.json') as { error: string }).error, /http\(s\)/u)
 })

@@ -67,7 +67,12 @@ export class ScreenRecorder {
     const clock = options.now ?? Date.now
     const recorder = new ScreenRecorder(path, clock)
     recorder.fd = openSync(path, 'wx', 0o600)
-    writeSync(recorder.fd, castHeader(options.columns, options.rows, options.shell, options.term, clock()))
+    try {
+      writeSync(recorder.fd, castHeader(options.columns, options.rows, options.shell, options.term, clock()))
+    } catch (error) {
+      recorder.stop()
+      throw error
+    }
     return recorder
   }
 

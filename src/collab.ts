@@ -13,8 +13,28 @@
  * @module dsh-pi/collab
  */
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+
+const MAX_COLLAB_CLIENTS = 32
+const MAX_CLIENT_BUFFER_BYTES = 2 * 1024 * 1024
+const COLLAB_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+function tokenEquals(provided: string | null, expected: string): boolean {
+  if (provided === null) return false
+  const a = createHash('sha256').update(provided).digest()
+  const b = createHash('sha256').update(expected).digest()
+  return timingSafeEqual(a, b)
+}
+
+function isAllowedHostHeader(hostHeader: string | undefined, boundHost: string): boolean {
+  if (hostHeader === undefined || hostHeader === '') return true
+  const parsed = URL.parse(`http://${hostHeader}`)
+  if (parsed === null) return false
+  const hostname = parsed.hostname.toLowerCase()
+  const expected = boundHost.toLowerCase()
+  return hostname === expected || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
+}
 
 /** One rendered snapshot pushed to viewers. */
 export interface CollabSnapshot {
@@ -93,7 +113,7 @@ const PAGE = `<!doctype html>
 /** One loopback collaboration server. */
 export class CollabServer {
   private readonly clients = new Set<ServerResponse>()
-  private readonly keepAlive: NodeJS.Timeout
+  private keepAlive: NodeJS.Timeout | undefined
   private snapshot: CollabSnapshot | undefined
   private port = 0
   private stopped = false
@@ -102,11 +122,37 @@ export class CollabServer {
     private readonly server: Server,
     private readonly token: string,
     private readonly host: string,
-  ) {
+  ) {}
+
+  private startKeepAlive(): void {
     this.keepAlive = setInterval(() => {
-      for (const client of this.clients) client.write(': keep-alive\n\n')
+      this.writeAll(': keep-alive\n\n')
     }, 15_000)
     this.keepAlive.unref()
+  }
+
+  private dropClient(client: ServerResponse): void {
+    this.clients.delete(client)
+  }
+
+  private writeAll(payload: string): void {
+    for (const client of [...this.clients]) {
+      if (client.destroyed || client.writableEnded) {
+        this.dropClient(client)
+        continue
+      }
+      if (client.writableLength > MAX_CLIENT_BUFFER_BYTES) {
+        this.dropClient(client)
+        client.destroy()
+        continue
+      }
+      try {
+        client.write(payload)
+      } catch {
+        this.dropClient(client)
+        client.destroy()
+      }
+    }
   }
 
   /**
@@ -131,6 +177,7 @@ export class CollabServer {
     })
     const address = server.address()
     instance.port = typeof address === 'object' && address !== null ? address.port : 0
+    instance.startKeepAlive()
     return instance
   }
 
@@ -155,14 +202,17 @@ export class CollabServer {
       lines: snapshot.lines.map(stripTerminalControls),
     }
     const payload = `event: snapshot\ndata: ${JSON.stringify(this.snapshot)}\n\n`
-    for (const client of this.clients) client.write(payload)
+    this.writeAll(payload)
   }
 
   /** Stop the server and drop every viewer. */
   async stop(): Promise<void> {
     if (this.stopped) return
     this.stopped = true
-    clearInterval(this.keepAlive)
+    if (this.keepAlive !== undefined) {
+      clearInterval(this.keepAlive)
+      this.keepAlive = undefined
+    }
     for (const client of this.clients) client.end()
     this.clients.clear()
     await new Promise<void>(resolve => {
@@ -175,9 +225,25 @@ export class CollabServer {
 
   /** Route one request; anything without the token is refused. */
   private handle(request: IncomingMessage, response: ServerResponse): void {
-    const url = new URL(request.url ?? '/', `http://${this.host}`)
-    if (url.searchParams.get('t') !== this.token) {
-      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+    const method = request.method ?? 'GET'
+    if (method !== 'GET' && method !== 'HEAD') {
+      response.writeHead(405, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', allow: 'GET, HEAD' })
+      response.end('method not allowed\n')
+      return
+    }
+    if (!isAllowedHostHeader(request.headers.host, this.host)) {
+      response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+      response.end('forbidden host\n')
+      return
+    }
+    const url = URL.parse(request.url ?? '/', `http://${this.host}`)
+    if (url === null) {
+      response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+      response.end('bad request\n')
+      return
+    }
+    if (!tokenEquals(url.searchParams.get('t'), this.token)) {
+      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' })
       response.end('dsh-pi: missing or invalid share token\n')
       return
     }
@@ -186,26 +252,41 @@ export class CollabServer {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
+        'content-security-policy': COLLAB_CSP,
       })
-      response.end(PAGE)
+      response.end(method === 'HEAD' ? undefined : PAGE)
       return
     }
     if (url.pathname === '/events') {
+      if (this.clients.size >= MAX_COLLAB_CLIENTS) {
+        response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        response.end('too many viewers\n')
+        return
+      }
       response.writeHead(200, {
         'content-type': 'text/event-stream; charset=utf-8',
         'cache-control': 'no-store',
         connection: 'keep-alive',
         'x-content-type-options': 'nosniff',
+        'referrer-policy': 'no-referrer',
       })
+      if (method === 'HEAD') {
+        response.end()
+        return
+      }
+      const drop = (): void => { this.dropClient(response) }
+      request.on('close', drop)
+      response.on('close', drop)
+      response.on('error', drop)
       response.write('retry: 2000\n\n')
       if (this.snapshot !== undefined) {
         response.write(`event: snapshot\ndata: ${JSON.stringify(this.snapshot)}\n\n`)
       }
       this.clients.add(response)
-      request.on('close', () => { this.clients.delete(response) })
       return
     }
-    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
     response.end('not found\n')
   }
 }

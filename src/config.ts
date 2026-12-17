@@ -192,6 +192,10 @@ export interface Config {
   projectCommandsDir?: string
   /** User prompt-command directory; a leading `~` expands to the home directory. */
   userCommandsDir?: string
+  /** Extra slow-backoff recovery attempts for transient TLS/socket transport drops (0 disables). */
+  transportRecoveryRetries?: number
+  /** Base wait in milliseconds between extended transport recovery attempts. */
+  transportRecoveryDelayMs?: number
 }
 
 /** Fully resolved config; all defaults applied. */
@@ -210,6 +214,7 @@ type FieldSpec =
   | { readonly kind: 'path', readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'enum', readonly values: readonly string[], readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'positive', readonly fallback: number, readonly volatile: boolean, readonly min?: number, readonly max?: number }
+  | { readonly kind: 'nonNegative', readonly fallback: number, readonly volatile: boolean, readonly max?: number }
   | { readonly kind: 'ratio', readonly fallback: number, readonly volatile: boolean }
   | { readonly kind: 'hookEvents', readonly fallback: readonly HookEventName[], readonly volatile: boolean }
   | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
@@ -221,6 +226,9 @@ const pathSpec = (fallback: string, volatile = true): FieldSpec => ({ kind: 'pat
 const oneOf = (values: readonly string[], fallback: string, volatile = false): FieldSpec => ({ kind: 'enum', values, fallback, volatile })
 const pos = (fallback: number, volatile = true, bounds?: { readonly min?: number, readonly max?: number }): FieldSpec => (
   { kind: 'positive', fallback, volatile, ...bounds }
+)
+const nonNeg = (fallback: number, volatile = true, max?: number): FieldSpec => (
+  { kind: 'nonNegative', fallback, volatile, ...max === undefined ? {} : { max } }
 )
 const ratio = (fallback: number, volatile = true): FieldSpec => ({ kind: 'ratio', fallback, volatile })
 
@@ -301,6 +309,8 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   userMemoryPath: pathSpec(DEFAULT_USER_MEMORY),
   projectCommandsDir: pathSpec(DEFAULT_PROJECT_COMMANDS),
   userCommandsDir: pathSpec(DEFAULT_USER_COMMANDS),
+  transportRecoveryRetries: nonNeg(3, true, 10),
+  transportRecoveryDelayMs: pos(12_000, true, { min: 1_000, max: 60_000 }),
 }
 
 function buildFieldSchema(spec: FieldSpec) {
@@ -316,6 +326,11 @@ function buildFieldSchema(spec: FieldSpec) {
       return apply(z.union([...spec.values]).default(spec.fallback))
     case 'positive': {
       let num = z.number().min(spec.min ?? 1).step(1)
+      if (spec.max !== undefined) num = num.max(spec.max)
+      return apply(num.default(spec.fallback))
+    }
+    case 'nonNegative': {
+      let num = z.number().min(0).step(1)
       if (spec.max !== undefined) num = num.max(spec.max)
       return apply(num.default(spec.fallback))
     }
@@ -348,6 +363,12 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
       if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return spec.fallback
       let rounded = Math.round(value)
       if (spec.min !== undefined) rounded = Math.max(spec.min, rounded)
+      if (spec.max !== undefined) rounded = Math.min(spec.max, rounded)
+      return rounded
+    }
+    case 'nonNegative': {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return spec.fallback
+      let rounded = Math.round(value)
       if (spec.max !== undefined) rounded = Math.min(spec.max, rounded)
       return rounded
     }

@@ -168,11 +168,21 @@ export class DapClient {
     private readonly logger?: LoggerLike,
   ) {
     const read = createJsonRpcFrameReader(message => { this.dispatch(message) })
+    child.stdin.on('error', (error: Error) => {
+      this.closed = true
+      this.failAll(new DapError(`debug adapter stdin failed: ${error.message}`))
+    })
     child.stdout.on('data', (chunk: Buffer) => { read(chunk) })
     child.stderr.setEncoding('utf8')
     child.stderr.on('data', (chunk: string) => { this.logger?.debug?.(`dsh-pi dap stderr: ${chunk.trim()}`) })
-    child.on('exit', (code, signal) => { this.failAll(new DapError(`debug adapter exited (${String(code ?? signal)})`)) })
-    child.on('error', (error: Error) => { this.failAll(error) })
+    child.on('exit', (code, signal) => {
+      this.closed = true
+      this.failAll(new DapError(`debug adapter exited (${String(code ?? signal)})`))
+    })
+    child.on('error', (error: Error) => {
+      this.closed = true
+      this.failAll(error)
+    })
   }
 
   /**
@@ -298,6 +308,7 @@ export class DapClient {
     const child = this.child
     if (child.exitCode === null && child.signalCode === null) {
       const timer = setTimeout(() => { child.kill('SIGKILL') }, 1_000)
+      timer.unref()
       child.once('exit', () => { clearTimeout(timer) })
     }
     this.failAll(new DapError('debug adapter stopped'))
@@ -305,6 +316,7 @@ export class DapClient {
 
   /** Write one frame. */
   private send(message: unknown): void {
+    if (this.child.stdin.destroyed || !this.child.stdin.writable) return
     this.child.stdin.write(encodeJsonRpcFrame(message))
   }
 

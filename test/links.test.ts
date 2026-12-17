@@ -101,11 +101,11 @@ test('lastSessionLink ignores reasoning blocks', () => {
   assert.equal(lastSessionLink(events), undefined)
 })
 
-test('openerCommandFor names the platform command', () => {
+test('openerCommandFor names the platform command without invoking a shell on Windows', () => {
   assert.deepEqual(openerCommandFor('darwin', 'https://a.test'), { command: 'open', args: ['https://a.test'] })
-  assert.deepEqual(openerCommandFor('win32', 'https://a.test'), {
-    command: 'cmd',
-    args: ['/c', 'start', '', 'https://a.test'],
+  assert.deepEqual(openerCommandFor('win32', 'https://a.test/?a=1&b=%TEMP%'), {
+    command: 'rundll32.exe',
+    args: ['url.dll,FileProtocolHandler', 'https://a.test/?a=1&b=%TEMP%'],
   })
   assert.deepEqual(openerCommandFor('linux', 'https://a.test'), { command: 'xdg-open', args: ['https://a.test'] })
 })

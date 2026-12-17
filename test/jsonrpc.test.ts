@@ -46,3 +46,11 @@ test('the reader skips malformed frames without losing later ones', () => {
   read(encodeJsonRpcFrame({ after: true }))
   assert.deepEqual(messages, [{ ok: true }, { after: true }])
 })
+
+test('the reader drops oversized frames safely without retaining runaway buffers', () => {
+  const messages: unknown[] = []
+  const read = createJsonRpcFrameReader(message => messages.push(message))
+  read('Content-Length: 999999999\r\n\r\npartial')
+  read(encodeJsonRpcFrame({ recovered: true }))
+  assert.deepEqual(messages, [{ recovered: true }])
+})

@@ -90,7 +90,10 @@ function script(body: string, table: Record<string, string>, marker: '^' | '_'):
  * @param expression - LaTeX source.
  * @returns Unicode text, or the input when it cannot be mapped.
  */
-export function convertExpression(expression: string): string {
+const MAX_MATH_DEPTH = 32
+
+export function convertExpression(expression: string, depth = 0): string {
+  if (depth >= MAX_MATH_DEPTH) return expression.trim()
   let output = ''
   let index = 0
   while (index < expression.length) {
@@ -102,8 +105,8 @@ export function convertExpression(expression: string): string {
         const numerator = group(expression, index)
         const denominator = numerator === undefined ? undefined : group(expression, numerator.next)
         if (numerator === undefined || denominator === undefined) return expression
-        const top = convertExpression(numerator.body)
-        const bottom = convertExpression(denominator.body)
+        const top = convertExpression(numerator.body, depth + 1)
+        const bottom = convertExpression(denominator.body, depth + 1)
         output += `${needsParens(top) ? `(${top})` : top}/${needsParens(bottom) ? `(${bottom})` : bottom}`
         index = denominator.next
         continue
@@ -111,7 +114,7 @@ export function convertExpression(expression: string): string {
       if (name === 'sqrt') {
         const body = group(expression, index)
         if (body === undefined) return expression
-        output += `√(${convertExpression(body.body)})`
+        output += `√(${convertExpression(body.body, depth + 1)})`
         index = body.next
         continue
       }
@@ -128,7 +131,7 @@ export function convertExpression(expression: string): string {
     if (char === '^' || char === '_') {
       const body = group(expression, index + 1)
       if (body !== undefined) {
-        output += script(convertExpression(body.body), char === '^' ? SUPERSCRIPT : SUBSCRIPT, char)
+        output += script(convertExpression(body.body, depth + 1), char === '^' ? SUPERSCRIPT : SUBSCRIPT, char)
         index = body.next
         continue
       }
@@ -144,7 +147,7 @@ export function convertExpression(expression: string): string {
     if (char === '{') {
       const body = group(expression, index)
       if (body !== undefined) {
-        output += convertExpression(body.body)
+        output += convertExpression(body.body, depth + 1)
         index = body.next
         continue
       }

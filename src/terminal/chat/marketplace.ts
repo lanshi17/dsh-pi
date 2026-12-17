@@ -100,13 +100,27 @@ export function readProfilePackages(path: string): ProfilePackages {
   return { path, dependencies, bundles }
 }
 
-/** Whether one string looks like an npm package spec. */
+/** Whether one string is a safe marketplace index URL (`add` requires HTTPS or loopback HTTP). */
+function isValidIndexUrl(value: string, allowRemoteHttp = false): boolean {
+  const parsed = URL.parse(value)
+  if (parsed === null || parsed.username !== '' || parsed.password !== '' || parsed.hash !== '') return false
+  if (parsed.protocol === 'https:') return true
+  if (parsed.protocol === 'http:') {
+    if (allowRemoteHttp) return true
+    return ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname.toLowerCase())
+  }
+  return false
+}
+
+/** Whether one string looks like an npm package spec without CLI flag or traversal prefixes. */
 export function isValidPackageSpec(value: string): boolean {
   if (value.length === 0 || value.length > MAX_PACKAGE_SPEC_CHARS) return false
   if (/[\u0000-\u001f\u007f]/u.test(value)) return false
-  // Shell-free execFile, but keep the spec unambiguous: no shell operators.
+  // Shell-free execFile, but keep the spec unambiguous: no shell operators,
+  // leading option dashes, or relative traversal segments.
   if (/[;&|`$(){}'"\\]/u.test(value)) return false
-  return /^@?[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)?(?:@[A-Za-z0-9.^~<>=* -]+)?$/u.test(value)
+  if (value.startsWith('-') || value.startsWith('.') || value.includes('..')) return false
+  return /^(?:@[A-Za-z0-9][A-Za-z0-9._~-]*\/)?[A-Za-z0-9][A-Za-z0-9._~-]*(?:@[A-Za-z0-9.^~<>=* -]+)?$/u.test(value)
 }
 
 /**
@@ -124,7 +138,7 @@ export function parseMarketplaceRequest(rawInput: string): MarketplaceRequest {
   if (verb === 'install' || verb === 'add') {
     const spec = tokens.slice(1).join(' ')
     if (verb === 'add' && spec.includes('://')) {
-      return /^https?:\/\//u.test(spec) ? { verb: 'add-index', url: spec } : { error: `Not an http(s) index URL: "${spec}".` }
+      return isValidIndexUrl(spec, false) ? { verb: 'add-index', url: spec } : { error: `Not a valid https (or loopback http) index URL: "${spec}".` }
     }
     if (spec === '') return { error: 'Usage: /marketplace install <package>' }
     if (!isValidPackageSpec(spec)) return { error: `Not an npm package spec: "${spec}".` }
@@ -133,7 +147,7 @@ export function parseMarketplaceRequest(rawInput: string): MarketplaceRequest {
   if (verb === 'remove' || verb === 'uninstall') {
     const spec = tokens.slice(1).join(' ')
     if (verb === 'remove' && spec.includes('://')) {
-      return /^https?:\/\//u.test(spec) ? { verb: 'remove-index', url: spec } : { error: `Not an http(s) index URL: "${spec}".` }
+      return isValidIndexUrl(spec, true) ? { verb: 'remove-index', url: spec } : { error: `Not an http(s) index URL: "${spec}".` }
     }
     if (spec === '') return { error: 'Usage: /marketplace remove <package>' }
     if (!isValidPackageSpec(spec)) return { error: `Not an npm package spec: "${spec}".` }

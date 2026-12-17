@@ -1,5 +1,5 @@
 /** Stateless Responses wire events → DSH blocks. The adapter owns usage and finish. */
-import { ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { LlmError, ToolCallId, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { sseLines } from './provider-stream.js'
 import { isRecord } from './typesafe.js'
 
@@ -236,5 +236,5 @@ export async function* responseChunks(response: Response, offset = 0): AsyncGene
       default: yield* output.event(event)
     }
   }
-  throw new Error('Unexpected EOF before a Responses API terminal event')
+  throw new LlmError('Unexpected EOF before a Responses API terminal event', 'STREAM_CLOSED')
 }

@@ -128,10 +128,38 @@ function belongsTo(ctx: Context, actor: Session, root: Session): boolean {
   return true
 }
 
+/** Upper bound on retained full-file edit snapshots per chat journal (32 MiB). */
+export const MAX_COMMIT_JOURNAL_BYTES = 32 * 1024 * 1024
+/** Upper bound on retained edit entries per chat journal. */
+export const MAX_COMMIT_JOURNAL_ENTRIES = 1_000
+
 interface Journal {
   readonly changes: FileChange[]
   /** Only entries after the latest preview may still be coalesced in place. */
   readonly pending: Map<string, number>
+  bytes: number
+}
+
+function changeBytes(change: FileChange): number {
+  return (change.path.length + (change.before?.length ?? 0) + (change.after?.length ?? 0)) * 2
+}
+
+function evictOverflow(journal: Journal): void {
+  let dropped = 0
+  while (
+    journal.changes.length - dropped > 1
+    && (journal.bytes > MAX_COMMIT_JOURNAL_BYTES || journal.changes.length - dropped > MAX_COMMIT_JOURNAL_ENTRIES)
+  ) {
+    const oldest = journal.changes[dropped]
+    if (oldest !== undefined) journal.bytes = Math.max(0, journal.bytes - changeBytes(oldest))
+    dropped += 1
+  }
+  if (dropped === 0) return
+  journal.changes.splice(0, dropped)
+  for (const [path, idx] of journal.pending) {
+    if (idx < dropped) journal.pending.delete(path)
+    else journal.pending.set(path, idx - dropped)
+  }
 }
 
 /** Observe the final live execution, including native calls inside a PTC dispatch. */
@@ -145,19 +173,23 @@ export function registerCommitRecorder(ctx: Context, current: () => Session): Co
     if (!belongsTo(ctx, exec.agent.session, root)) return
     let journal = journals.get(root.id)
     if (journal === undefined) {
-      journal = { changes: [], pending: new Map() }
+      journal = { changes: [], pending: new Map(), bytes: 0 }
       journals.set(root.id, journal)
     }
     for (const change of changes) {
       const index = journal.pending.get(change.path)
       const prior = index === undefined ? undefined : journal.changes[index]
       if (index !== undefined && prior && prior.after === change.before) {
-        journal.changes[index] = { path: change.path, before: prior.before, after: change.after }
+        const merged: FileChange = { path: change.path, before: prior.before, after: change.after }
+        journal.bytes = Math.max(0, journal.bytes - changeBytes(prior)) + changeBytes(merged)
+        journal.changes[index] = merged
       } else {
         journal.pending.set(change.path, journal.changes.length)
         journal.changes.push(change)
+        journal.bytes += changeBytes(change)
       }
     }
+    evictOverflow(journal)
   })
   return {
     async preview(cwd) {
@@ -173,7 +205,8 @@ export function registerCommitRecorder(ctx: Context, current: () => Session): Co
           throw new CommitError('Chat or edits changed since preview. Run /commit again.')
         }
       }, () => {
-        journal.changes.splice(0, count)
+        const removed = journal.changes.splice(0, count)
+        for (const item of removed) journal.bytes = Math.max(0, journal.bytes - changeBytes(item))
         journal.pending.clear()
       })
     },

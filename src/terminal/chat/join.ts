@@ -13,6 +13,9 @@
 /** Parse outcome. */
 export type JoinTarget = { readonly url: string } | { readonly error: string }
 
+/** Upper bound on bytes read while probing a candidate collaboration viewer. */
+const MAX_PROBE_BYTES = 64 * 1024
+
 /**
  * Validate one `/join` argument.
  * @param raw - typed URL.
@@ -30,6 +33,9 @@ export function parseJoinUrl(raw: string): JoinTarget {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return { error: `Only http(s) links can be joined: "${value}".` }
   }
+  if (parsed.username !== '' || parsed.password !== '') {
+    return { error: 'Viewer URLs cannot contain embedded credentials.' }
+  }
   return { url: parsed.toString() }
 }
 
@@ -45,6 +51,31 @@ export function looksLikeCollabViewer(html: string): boolean {
 /** Probe outcome. */
 export type JoinProbe = 'ok' | 'unreachable' | 'not-viewer'
 
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) return (await response.text()).slice(0, maxBytes)
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let received = 0
+  let text = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      const remaining = maxBytes - received
+      if (value.byteLength >= remaining) {
+        text += decoder.decode(value.subarray(0, remaining), { stream: false })
+        return text
+      }
+      received += value.byteLength
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}
+
 /**
  * Fetch a candidate viewer with a short bound.
  * @param url - viewer URL.
@@ -59,10 +90,14 @@ export async function probeViewer(
 ): Promise<JoinProbe> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  timer.unref()
   try {
-    const response = await fetchImpl(url, { signal: controller.signal })
-    if (!response.ok) return 'unreachable'
-    const text = await response.text()
+    const response = await fetchImpl(url, { signal: controller.signal, redirect: 'error' })
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {})
+      return 'unreachable'
+    }
+    const text = await readBoundedText(response, MAX_PROBE_BYTES)
     return looksLikeCollabViewer(text) ? 'ok' : 'not-viewer'
   } catch {
     return 'unreachable'

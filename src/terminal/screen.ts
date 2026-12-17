@@ -33,6 +33,15 @@ const TERMINATION_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 type TerminationSignal = (typeof TERMINATION_SIGNALS)[number]
 /** Shell convention for "the process died of signal N". */
 const SIGNAL_EXIT_CODE: Record<TerminationSignal, number> = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 }
+/** Error codes thrown by TTY teardown when the controlling terminal detached or hung up. */
+const DETACHED_TTY_CODES = new Set(['EIO', 'EBADF', 'ENOTTY', 'EPIPE', 'ERR_TTY_INIT_FAILED'])
+
+/** Whether an error indicates the controlling TTY is already detached or closed. */
+export function isDetachedTtyError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const code = (error as { readonly code?: unknown }).code
+  return typeof code === 'string' && DETACHED_TTY_CODES.has(code)
+}
 
 /** Terminal surface the controller writes through. */
 export type ScreenTerminal = Pick<Terminal, 'write'>
@@ -98,6 +107,8 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
   onRemoteFailure?: () => void
 
   override start(onInput: (data: string) => void, onResize: () => void): void {
+    // Re-starting without an intervening stop must not leak the prior clipboard or exit listener.
+    this.stopClipboard()
     const clipboard = new RemoteClipboard(data => this.write(data), onInput, payload => {
       if (this.onRemotePaste?.(payload)) return
       // Dialogs still receive ordinary text through their bracketed paste path.
@@ -115,13 +126,29 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
 
   private readonly stopClipboard = (): void => {
     process.off('exit', this.stopClipboard)
-    this.clipboard?.stop()
-    this.clipboard = undefined
+    try {
+      this.clipboard?.stop()
+    } catch (error: unknown) {
+      if (!isDetachedTtyError(error)) throw error
+    } finally {
+      this.clipboard = undefined
+    }
   }
 
   override stop(): void {
     this.stopClipboard()
-    super.stop()
+    try {
+      super.stop()
+    } catch (error: unknown) {
+      // A backgrounded process group or detached PTY refuses `tcsetattr` with
+      // `setRawMode EIO` (or `EBADF`/`ENOTTY`). Teardown must stay best-effort.
+      if (!isDetachedTtyError(error)) throw error
+      try {
+        process.stdin.pause()
+      } catch {
+        // Ignore secondary teardown failures once the TTY is gone.
+      }
+    }
   }
 
   override write(data: string): void {
@@ -178,11 +205,19 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     for (const [signal, handler] of signalRestores) process.removeListener(signal, handler)
   }
 
+  const safeWrite = (data: string): void => {
+    try {
+      terminal.write(data)
+    } catch (error: unknown) {
+      if (!isDetachedTtyError(error)) throw error
+    }
+  }
+
   const restore = (): boolean => {
     if (!active) return false
     active = false
     removeRestoreHandlers()
-    terminal.write(`${EXIT_POINTER}${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
+    safeWrite(`${EXIT_POINTER}${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
     return true
   }
 
@@ -204,7 +239,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
       if (!options.exitTranscript || transcript === undefined) return
       const lines = trimmedTranscript(transcript).map(line => `${line}${RESET_ATTRIBUTES}`)
       if (lines.length === 0) return
-      terminal.write(`${lines.join('\n')}\n`)
+      safeWrite(`${lines.join('\n')}\n`)
     },
   }
 }

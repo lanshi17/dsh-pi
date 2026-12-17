@@ -12,6 +12,7 @@ import { DEEPSEEK_API_KEY_REF } from './provider-namespaces.js'
 import { responsesInput, ResponsesTools } from './responses-input.js'
 import type { Item, ResponsesCapabilities } from './responses-input.js'
 import { ResponsesMedia } from './responses-media.js'
+import { classifyHttpFailure, classifyProviderFailure } from './provider-stream.js'
 import { responseChunks } from './responses-stream.js'
 import { parseResponsesUsage } from './responses-usage.js'
 import type { ResponsesUsage } from './responses-usage.js'
@@ -45,7 +46,7 @@ async function post(baseURL: string, body: Item, headers: Record<string, string>
     const { status } = response
     const data: unknown = await response.json().catch(() => undefined)
     const detail = isRecord(data) && isRecord(data.error) && typeof data.error.message === 'string' ? data.error.message : response.statusText
-    throw new LlmError(`DeepSeek Responses HTTP ${status}: ${detail}`, status === 401 ? 'AUTH' : status === 429 ? 'RATE_LIMIT' : `HTTP_${status}`, { status })
+    throw LlmError.fromFailure(classifyHttpFailure(status, `DeepSeek Responses HTTP ${status}: ${detail}`, detail, response.headers))
   }
   return response
 }
@@ -149,10 +150,8 @@ export function registerResponses(ctx: Context, config: ResolvedConfig): void {
     try {
       yield* stream(ctx, config, media, options, { baseURL, reference, capabilities, effort })
     } catch (error) {
-      const aborted = options.signal?.aborted
-      const failure = error instanceof LlmError ? error.failure : {
-        code: aborted ? 'ABORTED' : 'INVALID_RESPONSE', message: error instanceof Error ? error.message : String(error),
-      }
+      const aborted = options.signal?.aborted === true
+      const failure = classifyProviderFailure(error, aborted)
       yield { type: 'finish', reason: { kind: aborted ? 'aborted' : 'error', failure } }
     }
   })

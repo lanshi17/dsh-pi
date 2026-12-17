@@ -11,7 +11,9 @@ import {
   ENTER_ALT_SCREEN,
   EXIT_ALT_SCREEN,
   HOME_ALT_SCREEN,
+  ScrollbackSafeTerminal,
   createScreenController,
+  isDetachedTtyError,
   stripScrollbackClear,
 } from '../src/terminal/screen.ts'
 import { resolveTuiConfig } from '../src/terminal/config.ts'
@@ -100,4 +102,37 @@ test('stripScrollbackClear drops only the renderer scrollback clear', () => {
   assert.equal(stripScrollbackClear('\x1b[2J\x1b[H\x1b[3Jbody'), '\x1b[2J\x1b[Hbody')
   assert.equal(stripScrollbackClear('plain'), 'plain')
   assert.equal(stripScrollbackClear('\x1b[3J\x1b[3J'), '')
+})
+
+test('teardown tolerates detached TTY EIO/EPIPE errors without crashing', () => {
+  const eio = Object.assign(new Error('setRawMode EIO'), { code: 'EIO' })
+  assert.equal(isDetachedTtyError(eio), true)
+  assert.equal(isDetachedTtyError(Object.assign(new Error('closed'), { code: 'EPIPE' })), true)
+  assert.equal(isDetachedTtyError(new Error('other')), false)
+
+  let writes = 0
+  const failingTerminal = {
+    write(): void {
+      writes += 1
+      if (writes > 1) throw eio
+    },
+  }
+  const screen = createScreenController(failingTerminal, { fullscreen: true, exitTranscript: true })
+  screen.enter()
+  assert.doesNotThrow(() => { screen.leave(['line']) })
+  assert.equal(screen.isActive(), false)
+
+  const terminal = new ScrollbackSafeTerminal()
+  const original = process.stdin.setRawMode
+  Object.defineProperty(process.stdin, 'setRawMode', {
+    configurable: true,
+    writable: true,
+    value: () => { throw eio },
+  })
+  try {
+    assert.doesNotThrow(() => { terminal.stop() })
+  } finally {
+    if (original === undefined) Reflect.deleteProperty(process.stdin, 'setRawMode')
+    else Object.defineProperty(process.stdin, 'setRawMode', { configurable: true, writable: true, value: original })
+  }
 })
