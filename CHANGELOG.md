@@ -2,6 +2,30 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0] — 2026-12-17
+
+Adds model-generated prompt prediction in the chat composer with Tab and
+Right-Arrow ghost completion, alongside a full terminal UI & UX polish pass
+covering panel geometry, visual hierarchy, CJK column alignment, non-color
+status glyphs, and unified Chinese localization across dialogs and panels.
+
+### Added
+
+- **Model-generated prompt prediction (ghost text completion)**: after a turn completes—or when you pause typing a prompt—the composer predicts your likely next follow-up or inline sentence continuation using a lightweight, cancellable one-shot LLM call (`prompts/prompt-predict.md`). Accept the prediction with `Tab` or `Right Arrow` at the end of the line, narrow it seamlessly by typing its prefix, or dismiss it with `Esc`. Toggle live anytime via `/settings` (`Prompt prediction` / `输入预测补全`) or `tui.promptPrediction`.
+- Thin dim horizontal divider (`─`) separating the scrolling transcript from the pinned status line and composer, plus a matching horizontal hairline above the stacked side panel on narrow terminals (`< 62` columns).
+- Optical vertical centering (~35% offset) for the full welcome screen in tall viewports, gracefully falling back to top-aligned layout on short terminals.
+
+### Changed
+
+- **Unified Chinese localization & CJK alignment**: localized `/status`, `/context`, `/dsh hub`, `/dsh stats`, `/theme`, `/tool`, `/resume` status tags, `/help` shortcut footer, `Ctrl+O` notices, and transcript lifecycle labels (`你`, `引导`, `Agent · N 项操作`, `最终结果 · 已完成`, `完成于`, `上下文`), with `visibleWidth`-based column alignment across `/settings`, `/status`, `/context`, `/hotkeys`, `/dsh hub`, `/dsh stats`, `/theme`, and the right-hand session panel.
+- **Improved transcript hierarchy**: added breathing space after user messages without adding per-line prefixes (preserving verbatim terminal drag-copy), collapsed redundant consecutive blank lines after fenced Markdown code blocks, and unified modal footer & picker separators on `·`.
+- **Non-color-only error semantics**: failed tool cards now render a distinct `× Tool / <name>` glyph in expanded view as well as compact view so errors never rely on color alone.
+
+### Fixed
+
+- Fixed tall `PiPanel` overlays (such as `/status` and `/git diff`) losing their rounded bottom border and pagination footer when clamped by `pi-tui`'s `maxHeight` and `margin`.
+- Removed duplicate inner headers in `/dsh hub` and `/dsh stats`, localized `notify: off` (`关`) in `/settings`, and prevented `/keys` mouse-selection descriptions from wrapping back under the key column.
+
 ## [0.16.1] — 2026-12-17
 
 Brings fullscreen back with a pinned prompt, app-managed transcript scrolling
