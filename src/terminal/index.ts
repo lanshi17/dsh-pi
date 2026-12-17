@@ -260,6 +260,7 @@ import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
 import { isPinnableId, pinSession, pinsFilePath, unpinSession } from './chat/pins.ts'
 import { createResumeController } from './chat/resume.ts'
 import {
+  formatSettingsPanelRows,
   mergeTuiSettings,
   readTuiSettings,
   settingsFilePath,
@@ -267,6 +268,7 @@ import {
   settingsSnapshot,
   toggleSetting,
   writeTuiSettings,
+  type SettingsExtraRow,
   type TuiSettings,
 } from './settings-file.ts'
 import type { TuiResumeHost, TuiRuntime } from './runtime.ts'
@@ -3586,38 +3588,35 @@ export function createTuiChat(
       theme: { palette: resolved.theme.palette },
     })
     const zh = currentLocale() === 'zh'
-    const buildExtras = (): readonly { readonly row: PanelRow, readonly open: () => void }[] => {
-      const extras: { readonly row: PanelRow, readonly open: () => void }[] = []
+    const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
+      const extras: { readonly entry: SettingsExtraRow, readonly open: () => void }[] = []
       const judge = ctx.bail('dsh-pi/judge-settings')
       if (judge) {
         extras.push({
-          row: { text: `TypeSafe  ${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' },
+          entry: { label: 'TypeSafe', value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' },
           open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
       const ocr = ctx.bail('dsh-pi/ocr-settings')
       if (ocr) {
         extras.push({
-          row: { text: `${zh ? 'OCR 供应商' : 'OCR providers'}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+          entry: { label: zh ? 'OCR 供应商' : 'OCR providers', value: `${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
           open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
       const search = ctx.bail('dsh-pi/web-search-settings')
       if (search) {
         extras.push({
-          row: { text: `${zh ? 'Web Search 供应商' : 'Web Search providers'}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+          entry: { label: zh ? 'Web Search 供应商' : 'Web Search providers', value: `${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
           open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
       return extras
     }
-    const renderRows = (): PanelRow[] => {
-      const rows: PanelRow[] = settingsRows(state).map(row => ({
-        text: `${row.label}  ${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
-      }))
-      for (const extra of buildExtras()) rows.push(extra.row)
-      return rows
-    }
+    const renderRows = (): PanelRow[] => formatSettingsPanelRows(
+      settingsRows(state),
+      buildExtras().map(extra => extra.entry),
+    )
     openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
       anchor: 'center',
       width: '76%',

@@ -17,7 +17,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import type {} from '@deepseek-ai/dsh-tool-todo'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
+import { Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui'
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
@@ -26,7 +26,7 @@ import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
 import type { TuiOverlayManager } from './extension/overlay-manager.ts'
-import type { TuiComponent, TuiOverlayHost } from './extension/types.ts'
+import type { TuiComponent, TuiOverlayHost, TuiOverlayOptions } from './extension/types.ts'
 
 import type { PanelRow } from '../contracts.js'
 export type { PanelRow } from '../contracts.js'
@@ -163,30 +163,41 @@ function jobRows(ctx: Context, agent: Agent): { rows: PanelRow[], count: number 
   }
 }
 
+/** Format one aligned key/value row using visible display width (handles CJK cleanly). */
+function fieldRow(label: string, value: string, width: number, tone?: PanelRow['tone']): PanelRow {
+  const pad = ' '.repeat(Math.max(0, width - visibleWidth(label)) + 2)
+  return { text: `${label}${pad}${value}`, ...tone === undefined ? {} : { tone } }
+}
+
 /** Assemble the DSH Hub rows. */
 async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
-  const { ctx, agent, palette } = deps
+  const { ctx, agent } = deps
+  const zh = currentLocale() === 'zh'
+  const t = (en: string, cn: string) => zh ? cn : en
   const events = agent.session.snapshotEvents()
   const agents = await agentRows(deps)
   const jobs = jobRows(ctx, agent)
+  const statusText = agent.status === 'running' ? t('working', '运行中') : t('idle', '空闲')
+  const livePart = agents.live === 0 ? '' : zh ? `（${String(agents.live)} 运行中）` : ` (${String(agents.live)} live)`
+  const summary = zh
+    ? `${statusText} · ${String(agents.count)} 个子代理${livePart} · ${String(jobs.count)} 个任务`
+    : `${statusText} · ${String(agents.count)} agent(s)${livePart} · ${String(jobs.count)} job(s)`
+  const labels = { session: t('Session', '会话'), mode: t('Mode', '模式') }
+  const colWidth = Math.max(visibleWidth(labels.session), visibleWidth(labels.mode))
   const rows: PanelRow[] = [
-    { text: '⬢ DSH Hub', tone: 'accent', bold: true },
-    {
-      text: `${agent.status === 'running' ? 'working' : 'idle'} · ${String(agents.count)} agent(s)`
-        + `${agents.live === 0 ? '' : ` (${String(agents.live)} live)`} · ${String(jobs.count)} job(s)`,
-      tone: 'dim',
-    },
-    { text: `Session  ${shortSession(String(agent.session.id))} · ${modelLabel(agent)}`, tone: 'dim' },
-    { text: `Mode     ${planModeActive(events) ? 'plan (approval pending)' : 'execute'}`, tone: 'dim' },
+    { text: summary, tone: 'dim' },
+    fieldRow(labels.session, `${shortSession(String(agent.session.id))} · ${modelLabel(agent)}`, colWidth, 'dim'),
+    fieldRow(labels.mode, planModeActive(events) ? t('plan (approval pending)', '规划模式（待审批）') : t('execute', '执行模式'), colWidth, 'dim'),
     ...goalRows(ctx, agent),
   ]
-  rows.push({ text: 'Agents', tone: 'accent', bold: true })
-  rows.push(...agents.rows.length === 0 ? [{ text: '  none', tone: 'dim' } as PanelRow] : agents.rows)
-  rows.push({ text: 'Jobs', tone: 'accent', bold: true })
-  rows.push(...jobs.rows.length === 0 ? [{ text: '  none', tone: 'dim' } as PanelRow] : jobs.rows)
+  rows.push({ text: '', selectable: false })
+  rows.push({ text: t('Agents', '子代理'), tone: 'accent', bold: true })
+  rows.push(...agents.rows.length === 0 ? [{ text: `  ${t('none', '无')}`, tone: 'dim' } as PanelRow] : agents.rows)
+  rows.push({ text: t('Jobs', '后台任务'), tone: 'accent', bold: true })
+  rows.push(...jobs.rows.length === 0 ? [{ text: `  ${t('none', '无')}`, tone: 'dim' } as PanelRow] : jobs.rows)
   const todos = todoRows(events)
   if (todos.length > 0) {
-    rows.push({ text: 'Plan', tone: 'accent', bold: true })
+    rows.push({ text: t('Plan', '计划'), tone: 'accent', bold: true })
     rows.push(...todos)
   }
   return rows
@@ -194,7 +205,9 @@ async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
 
 /** Assemble the DSH stats rows. */
 function statsRows(deps: PiPanelDeps): PanelRow[] {
-  const { ctx, agent, palette } = deps
+  const { ctx, agent } = deps
+  const zh = currentLocale() === 'zh'
+  const t = (en: string, cn: string) => zh ? cn : en
   const events = agent.session.snapshotEvents()
   const counts = eventCounts(events)
   const totals = deps.tokens()
@@ -202,27 +215,50 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
   const contextWindow = deps.contextWindow()
   const contextUsed = ctx.tokenMeter.measure(agent.session).totalTokens
   const context = contextWindow === undefined
-    ? `${formatTokens(contextUsed)} (capacity unknown)`
+    ? `${formatTokens(contextUsed)} (${t('capacity unknown', '容量未知')})`
     : `${formatTokens(contextUsed)} / ${formatTokens(contextWindow)} (${String(Math.min(100, Math.round(contextUsed / contextWindow * 100)))}%)`
   const lastEvent = events.at(-1)
   const goal = goalRows(ctx, agent)[0]
   const todos = latestTodos(events)
   const done = todos.filter(todo => todo.status === 'completed').length
-  return [
-    { text: '⬢ DSH stats', tone: 'accent', bold: true },
-    { text: `Session   ${shortSession(String(agent.session.id))}`, tone: 'dim' },
-    { text: `Agent     ${agent.status} · ${modelLabel(agent)}` },
-    { text: `Workspace ${displayText(deps.cwd)}${deps.branch === undefined ? '' : ` (${displayText(deps.branch)})`}` },
-    ...usageLines(totals).map(text => ({ text })),
-    { text: `Billed    ${formatTokens(billed)} prompt tokens` },
-    { text: `Context   ${context}` },
-    { text: `Events    ${String(events.length)} · turns ${String(counts.turns)} · steps ${String(counts.steps)} · tool calls ${String(counts.toolCalls)} · messages ${String(counts.assistant)}` },
-    { text: `Created   ${clockTime(agent.session.header.createdAt)}` },
-    { text: `Last      ${clockTime(lastEvent?.time)}` },
-    ...goal === undefined ? [] : [goal],
-    { text: `Mode      ${planModeActive(events) ? 'plan (approval pending)' : 'execute'}`, tone: 'dim' },
-    { text: `Plan      ${todos.length === 0 ? 'none' : `${String(done)}/${String(todos.length)} done`}`, tone: 'dim' },
+  const statusText = agent.status === 'running' ? t('running', '运行中') : t('idle', '空闲')
+  const entries: { readonly label: string, readonly value: string, readonly tone?: PanelRow['tone'] }[] = [
+    { label: t('Session', '会话'), value: shortSession(String(agent.session.id)), tone: 'dim' },
+    { label: t('Agent', '代理'), value: `${statusText} · ${modelLabel(agent)}` },
+    { label: t('Workspace', '工作区'), value: `${displayText(deps.cwd)}${deps.branch === undefined ? '' : ` (${displayText(deps.branch)})`}` },
   ]
+  const usageEntries = usageLines(totals).map(line => {
+    const match = /^(\S+)\s+(.+)$/u.exec(line)
+    return match ? { label: match[1]!, value: match[2]! } : { label: '', value: line }
+  })
+  const tailEntries: { readonly label: string, readonly value: string, readonly tone?: PanelRow['tone'] }[] = [
+    { label: t('Billed', '计费输入'), value: zh ? `${formatTokens(billed)} tokens` : `${formatTokens(billed)} prompt tokens` },
+    { label: t('Context', '上下文'), value: context },
+    {
+      label: t('Events', '事件'),
+      value: zh
+        ? `${String(events.length)} · 轮次 ${String(counts.turns)} · 步骤 ${String(counts.steps)} · 工具 ${String(counts.toolCalls)} · 回复 ${String(counts.assistant)}`
+        : `${String(events.length)} · turns ${String(counts.turns)} · steps ${String(counts.steps)} · tool calls ${String(counts.toolCalls)} · messages ${String(counts.assistant)}`,
+    },
+    { label: t('Created', '创建于'), value: clockTime(agent.session.header.createdAt) },
+    { label: t('Last', '最近活跃'), value: clockTime(lastEvent?.time) },
+    { label: t('Mode', '模式'), value: planModeActive(events) ? t('plan (approval pending)', '规划模式（待审批）') : t('execute', '执行模式'), tone: 'dim' },
+    {
+      label: t('Plan', '计划'),
+      value: todos.length === 0 ? t('none', '无') : zh ? `${String(done)}/${String(todos.length)} 已完成` : `${String(done)}/${String(todos.length)} done`,
+      tone: 'dim',
+    },
+  ]
+  const all = [...entries, ...usageEntries, ...tailEntries]
+  const colWidth = Math.max(...all.map(entry => visibleWidth(entry.label)))
+  const rows: PanelRow[] = [
+    ...entries.map(entry => fieldRow(entry.label, entry.value, colWidth, entry.tone)),
+    ...usageEntries.map(entry => entry.label === '' ? { text: entry.value } : fieldRow(entry.label, entry.value, colWidth)),
+    ...tailEntries.slice(0, 5).map(entry => fieldRow(entry.label, entry.value, colWidth, entry.tone)),
+    ...goal === undefined ? [] : [goal],
+    ...tailEntries.slice(5).map(entry => fieldRow(entry.label, entry.value, colWidth, entry.tone)),
+  ]
+  return rows
 }
 
 /** Actions an interactive panel row callback can perform. */
@@ -253,6 +289,31 @@ export interface PiPanelActions {
   readonly initialIndex?: number
 }
 
+/**
+ * Compute how many body rows fit inside a framed `PiPanel` without exceeding
+ * pi-tui's overlay height clamp (`maxHeight` and vertical `margin`).
+ */
+export function panelViewportRows(
+  termRows: number,
+  options?: Pick<TuiOverlayOptions, 'maxHeight' | 'margin'>,
+): number {
+  const margin = options?.margin
+  const top = typeof margin === 'number' ? Math.max(0, margin) : Math.max(0, margin?.top ?? 0)
+  const bottom = typeof margin === 'number' ? Math.max(0, margin) : Math.max(0, margin?.bottom ?? 0)
+  const availHeight = Math.max(1, termRows - top - bottom)
+  let maxHeight: number | undefined
+  const rawMax = options?.maxHeight
+  if (typeof rawMax === 'number' && Number.isFinite(rawMax)) {
+    maxHeight = Math.floor(rawMax)
+  } else if (typeof rawMax === 'string') {
+    const match = /^(\d+(?:\.\d+)?)%$/u.exec(rawMax.trim())
+    if (match !== null) maxHeight = Math.floor(termRows * Number(match[1]) / 100)
+  }
+  const budget = maxHeight === undefined ? availHeight : Math.max(1, Math.min(maxHeight, availHeight))
+  // 4 chrome rows: top border, blank separator, footer hint, bottom border.
+  return Math.max(options === undefined ? 4 : 1, budget - 4)
+}
+
 /** One scrollable panel overlay. */
 export class PiPanel implements TuiComponent {
   private offset = 0
@@ -266,11 +327,16 @@ export class PiPanel implements TuiComponent {
     private readonly host: TuiOverlayHost,
     private title: string,
     private readonly actions?: PiPanelActions,
+    private readonly layout?: Pick<TuiOverlayOptions, 'maxHeight' | 'margin'>,
   ) {
     this.rows = rows
     this.selected = actions?.initialIndex === undefined
       ? this.firstSelectable()
       : this.clampSelectable(actions.initialIndex)
+  }
+
+  private viewportRows(): number {
+    return panelViewportRows(this.host.viewport.rows, this.layout)
   }
 
   /** Replace the title after an in-place mutation. */
@@ -291,7 +357,7 @@ export class PiPanel implements TuiComponent {
   render(width: number): string[] {
     const usable = Math.max(10, width)
     const innerWidth = Math.max(6, usable - 4)
-    const viewport = Math.max(4, this.host.viewport.rows - 4)
+    const viewport = this.viewportRows()
     const interactive = this.actions?.activate !== undefined
     const contentWidth = Math.max(4, innerWidth - (interactive ? 2 : 0))
     // Rows wrap to the panel width before scrolling: a long goal, session title
@@ -351,7 +417,7 @@ export class PiPanel implements TuiComponent {
   }
 
   handleInput(data: string): void {
-    const viewport = Math.max(4, this.host.viewport.rows - 4)
+    const viewport = this.viewportRows()
     if (matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl('c')) || data === 'q') {
       this.host.close()
       return
@@ -529,7 +595,7 @@ function openPanel(
 ): void {
   if (deps.isDisposed()) return
   deps.overlayManager.open({
-    create: host => new PiPanel(rows, deps.palette, host, title, actions),
+    create: host => new PiPanel(rows, deps.palette, host, title, actions, options),
     options: options ?? {},
   }, 'overlay')
   deps.requestRender()

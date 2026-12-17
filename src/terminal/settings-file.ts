@@ -11,9 +11,11 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
 import { messages } from './i18n.ts'
+import type { PanelRow } from '../contracts.js'
 
 /** Presentation settings `/settings` owns. */
 export interface TuiSettings {
@@ -187,7 +189,37 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
     { key: 'palette', label: labels.palette, value: snapshot.palette, live: true },
     { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },
     { key: 'vim', label: labels.vim, value: snapshot.vim ? values.on : values.off, live: true },
-    { key: 'notify', label: labels.notify, value: snapshot.notify, live: true },
+    { key: 'notify', label: labels.notify, value: snapshot.notify === 'off' ? values.off : snapshot.notify, live: true },
     { key: 'activity', label: labels.activity, value: snapshot.activity, live: true },
+  ]
+}
+
+/** One extra sub-panel row appended to `/settings` (TypeSafe, OCR, Web Search). */
+export interface SettingsExtraRow {
+  readonly label: string
+  readonly value: string
+  readonly tone?: PanelRow['tone']
+}
+
+/** Format `/settings` base rows and extra sub-panel entries into one visible-width-aligned column. */
+export function formatSettingsPanelRows(
+  rows: readonly SettingsRow[],
+  extras: readonly SettingsExtraRow[],
+): PanelRow[] {
+  const colWidth = Math.max(
+    0,
+    ...rows.map(row => visibleWidth(row.label)),
+    ...extras.map(extra => visibleWidth(extra.label)),
+  )
+  const pad = (label: string): string => ' '.repeat(Math.max(0, colWidth - visibleWidth(label)) + 2)
+  const nextLaunch = messages().settings.nextLaunch
+  return [
+    ...rows.map(row => ({
+      text: `${row.label}${pad(row.label)}${row.value}${row.live ? '' : `  (${nextLaunch})`}`,
+    })),
+    ...extras.map(extra => ({
+      text: `${extra.label}${pad(extra.label)}${extra.value}`,
+      ...extra.tone === undefined ? {} : { tone: extra.tone },
+    })),
   ]
 }

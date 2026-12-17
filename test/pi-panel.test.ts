@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '@earendil-works/pi-tui'
-import { PiPanel, type PanelRow } from '../src/terminal/pi.ts'
+import { panelViewportRows, PiPanel, type PanelRow } from '../src/terminal/pi.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 import type { TuiOverlayHost } from '../src/terminal/extension/types.ts'
@@ -245,4 +245,21 @@ test('PiPanel reports the visible line range and localizes Chinese footers', () 
   } finally {
     setLocale('en')
   }
+})
+
+test('PiPanel honors overlay maxHeight and margin so bottom border and footer are never clipped', () => {
+  assert.equal(panelViewportRows(34, { maxHeight: '90%', margin: 1 }), 26)
+  assert.equal(panelViewportRows(24, { maxHeight: '95%', margin: 1 }), 18)
+  assert.equal(panelViewportRows(30, { maxHeight: 12, margin: 1 }), 8)
+
+  const rows = Array.from({ length: 80 }, (_, index) => ({ text: `line ${String(index)}` }))
+  const component = new PiPanel(rows, createPalette(false), host(34, 90), '⬢ Status', undefined, {
+    maxHeight: '90%',
+    margin: 1,
+  })
+  const lines = component.render(80)
+  assert.equal(lines.length, 30, 'total rendered lines must fit within floor(34 * 0.90) = 30')
+  assert.ok(lines[0]?.startsWith('╭'), 'top border preserved')
+  assert.match(lines.at(-2) ?? '', /1–26\/80/u, 'footer with scroll range stays visible')
+  assert.ok(lines.at(-1)?.startsWith('╰'), 'bottom border never clipped')
 })

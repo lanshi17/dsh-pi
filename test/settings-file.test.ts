@@ -9,7 +9,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
+import { setLocale } from '../src/terminal/i18n.ts'
 import {
+  formatSettingsPanelRows,
   mergeTuiSettings,
   readTuiSettings,
   settingsFilePath,
@@ -80,4 +83,26 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.equal(rows.find(row => row.key === 'notify')?.value, 'off')
   assert.equal(rows.find(row => row.key === 'activity')?.value, 'ohm')
   assert.equal(rows.find(row => row.key === 'palette')?.value, 'violet')
+})
+
+test('formatSettingsPanelRows aligns CJK and ASCII labels into one column and localizes notify off', () => {
+  const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'violet' }, showReasoning: true })
+  try {
+    setLocale('zh')
+    const base = settingsRows(snapshot)
+    assert.equal(base.find(row => row.key === 'notify')?.value, '关')
+    const panelRows = formatSettingsPanelRows(base, [
+      { label: 'TypeSafe', value: '关  ›', tone: 'accent' },
+      { label: 'Web Search 供应商', value: '自动 · 11 引擎  ›', tone: 'accent' },
+    ])
+    const valueColumns = panelRows.map(row => {
+      const split = row.text.indexOf('  ')
+      assert.ok(split > 0, `expected separator in ${row.text}`)
+      const valueStart = row.text.slice(split).search(/\S/u)
+      return visibleWidth(row.text.slice(0, split + valueStart))
+    })
+    assert.equal(new Set(valueColumns).size, 1, `expected uniform value column, got ${JSON.stringify(valueColumns)}`)
+  } finally {
+    setLocale('en')
+  }
 })
