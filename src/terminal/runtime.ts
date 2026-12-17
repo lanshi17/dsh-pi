@@ -40,7 +40,8 @@ export interface TuiRuntime {
    */
   formatCwd?: (cwd: string | undefined) => string
   /**
-   * Override the Git branch shown in the prompt context line; production resolves it once at mount.
+   * Override the Git branch shown in the prompt context line; production
+   * watches the repository's HEAD so checkouts refresh the prompt live.
    * @param cwd - Operational working directory from the session header.
    * @returns Unescaped branch name, or `undefined` outside a Git worktree.
    */

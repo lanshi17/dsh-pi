@@ -239,7 +239,8 @@ import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
 
-import { createGitRunner, GitError, gitViewRows, parseGitRequest, type GitRunner } from './chat/git.ts'
+import { createGitRunner, GitError, gitViewRows, parseGitRequest } from './chat/git.ts'
+import { watchGitBranch } from './chat/git-branch.ts'
 import { createUrlOpener, lastSessionLink } from './chat/links.ts'
 import { withSuspendedUi } from './chat/suspend.ts'
 import { askSideQuestion, recentConversation, SIDE_QUESTION_TIMEOUT_MS } from './chat/side-question.ts'
@@ -502,29 +503,6 @@ class InlineModalComponent extends Container {
 export interface TuiController {
   /** Stop rendering, restore the terminal, and reject pending questions. */
   dispose(): Promise<void>
-}
-
-/**
- * Read the checked-out branch after the first frame.
- *
- * `/` handlers and the prompt line only need a name, and the mount path must
- * not spend a subprocess on it. A missing repository, a detached HEAD and a
- * spawn failure all resolve to `undefined` — the same answer the synchronous
- * probe gave — so the prompt simply keeps its branch fragment empty.
- *
- * @param runner - git invocation, already bounded and env-scrubbed.
- * @param cwd - operational working directory to query.
- * @returns branch name, or undefined outside a worktree or on any failure.
- */
-async function probeGitBranch(runner: GitRunner, cwd: string): Promise<string | undefined> {
-  try {
-    const output = await runner(['branch', '--show-current'], cwd)
-    if (output.code !== 0) return undefined
-    const name = output.stdout.trim()
-    return name === '' ? undefined : name
-  } catch (_gitUnavailableOrOutsideWorktree) {
-    return undefined
-  }
 }
 
 /**
@@ -6591,6 +6569,7 @@ export function createTuiChat(
     disposePromptChanges()
     for (const value of promptValues) value.dispose()
     stopBannerReveal()
+    disposeGitBranch()
     disposeSessionEvents()
     disposeAssistantStream()
     disposeInboxInserted()
@@ -6610,6 +6589,7 @@ export function createTuiChat(
   // Configured subtitles skip it so deployments (and snapshot fixtures) stay
   // frame-deterministic.
   let revealTimer: ReturnType<typeof setInterval> | undefined
+  let disposeGitBranch = (): void => {}
   const stopBannerReveal = (): void => {
     if (revealTimer === undefined) return
     clearInterval(revealTimer)
@@ -6634,19 +6614,6 @@ export function createTuiChat(
   }
 
   rebuildTranscript(true)
-  // `git branch --show-current` is a subprocess. Probing it on the mount path
-  // would hold the first frame for as long as git takes to start (and up to the
-  // spawn timeout in a wedged checkout), so the prompt line fills in later.
-  if (runtime.gitBranch === undefined) {
-    void probeGitBranch(gitRunner, cwd).then((resolved) => {
-      if (disposed || resolved === undefined) return
-      branch = resolved
-      updatePromptValues()
-      requestRender()
-    }).catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: git branch probe failed: ${errorChain(error)}`)
-    })
-  }
   const restoredEvents = agent.session.snapshotEvents()
   const restoredGoal = foldGoal(restoredEvents).goal
   const retry = retryablePrompt(restoredEvents)
@@ -6686,6 +6653,14 @@ export function createTuiChat(
     new TuiExtensionServiceImpl(serviceCtx, agent, overlayManager, hotkeyRegistry, terminalSlashCommands)
   })
   startBannerReveal()
+  if (runtime.gitBranch === undefined) {
+    disposeGitBranch = watchGitBranch(cwd, (resolved) => {
+      if (disposed || resolved === branch) return
+      branch = resolved
+      updatePromptValues()
+      requestRender()
+    })
+  }
 
   // A launcher-seeded first turn (`dsh migrate`/`dsh upgrade`):
   // invoke the named skill exactly as a typed `/skill:<name>` would, once the
