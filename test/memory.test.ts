@@ -150,6 +150,8 @@ test('redacts common secrets before writing and on read', t => {
   }
   assert.equal(redactSecrets('sk-learn is a library'), 'sk-learn is a library')
   assert.equal(redactSecrets('risk assessment for SK123'), 'risk assessment for SK123')
+  assert.equal(redactSecrets('postgres://user:password@host/db'), 'postgres://user:[redacted]@host/db')
+  assert.equal(redactSecrets('HTTPS://user:password@example.com'), 'HTTPS://user:[redacted]@example.com')
 
   // A hand-edited file is redacted again on read before it reaches the prompt.
   writeFileSync(join(root, 'project-memory.jsonl'), '{"at":"2026-11-29T10:00:00.000Z","text":"token sk-zzzzzzzzzzzzzzzzzzzzzz"}\n', 'utf8')

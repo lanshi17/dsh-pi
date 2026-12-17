@@ -5,7 +5,7 @@ const keys = /\b(?:(?:sk|rk)-[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0
 const tokens = /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36,}|hf_[A-Za-z0-9]{30,}|pypi-[A-Za-z0-9_-]{50,}|ya29\.[0-9A-Za-z_-]{20,}|SG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|xapp-[0-9]-[A-Za-z0-9-]{10,}|whsec_[A-Za-z0-9]{20,}|SK[0-9a-fA-F]{32}|dop_v1_[a-f0-9]{64}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})/u
 const privateKey = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/u
 const bearer = /\b((?:[Bb][Ee][Aa][Rr][Ee][Rr]|[Bb][Aa][Ss][Ii][Cc])[ \t]+)([A-Za-z0-9._~+\/-]{12,}=*)/u
-const urlAuth = /([a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^/\s@]{6,})(?=@)/giu
+const urlAuth = /([A-Za-z][A-Za-z0-9+.-]*:\/\/[^/\s:@]+:)([^/\s@]{6,})(?=@)/gu
 const labeled = /((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|access[ _-]?key|(?:access[ _-]?|refresh[ _-]?)?token|secret|password|passwd)\b|密钥|令牌|密码)["']?[ \t]*[:=：][ \t]*)(?:"((?:[^"\\\r\n]|\\.)+)(?="|\r|\n|$)|'([^'\r\n]+)(?='|\r|\n|$)|(\$\{\w+\}|[^\s,;，。；&"'`<>\[\]{}()]+))/giu
 const recognized = new RegExp(`(${privateKey.source})|${bearer.source}|${urlAuth.source}|(${keys.source})|(${tokens.source})`, 'gu')
 

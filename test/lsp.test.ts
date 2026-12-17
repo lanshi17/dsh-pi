@@ -165,6 +165,22 @@ test('the manager reuses one client and refuses unconfigured extensions', async 
   }
 })
 
+test('the manager restarts a closed server once under concurrent callers', async t => {
+  const cwd = tempDir(t)
+  const file = join(cwd, 'a.fake')
+  writeFileSync(file, 'x\n', 'utf8')
+  const manager = new LspManager(fakeConfig())
+  try {
+    const first = await manager.clientFor(cwd, file)
+    await first.client.stop()
+    const [a, b] = await Promise.all([manager.clientFor(cwd, file), manager.clientFor(cwd, file)])
+    assert.notEqual(a.client, first.client)
+    assert.equal(a.client, b.client, 'concurrent callers share the replacement server')
+  } finally {
+    await manager.dispose()
+  }
+})
+
 test('the lsp tool returns text and explains bad arguments', async t => {
   const cwd = tempDir(t)
   const file = join(cwd, 'a.fake')

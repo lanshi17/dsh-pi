@@ -550,33 +550,31 @@ export class LspManager {
       throw new LspError(`No LSP server is configured for "${extname(absolute) || absolute}". Add one to ${lspConfigPath()}.`)
     }
     const key = `${cwd}\u0000${found.name}`
-    let pending = this.clients.get(key)
-    if (pending !== undefined) {
-      const existing = await pending.catch(() => undefined)
-      if (existing === undefined || existing.client.isClosed) {
-        if (this.clients.get(key) === pending) this.clients.delete(key)
-        pending = undefined
+    for (;;) {
+      const cached = this.clients.get(key)
+      if (cached === undefined) {
+        const started = LspClient.start({
+          command: found.server.command,
+          ...found.server.args === undefined ? {} : { args: found.server.args },
+          cwd,
+          rootUri: pathToFileURL(cwd).href,
+          ...found.server.initializationOptions === undefined ? {} : { initializationOptions: found.server.initializationOptions },
+          ...this.logger === undefined ? {} : { logger: this.logger },
+        }).then(client => ({
+          client,
+          languageId: found.languageId,
+          serverName: found.name,
+        })).catch((error: unknown) => {
+          if (this.clients.get(key) === started) this.clients.delete(key)
+          throw error instanceof LspError ? error : new LspError(`${found.server.command} could not start: ${messageOf(error)}`)
+        })
+        this.clients.set(key, started)
+        return started
       }
+      const existing = await cached.catch(() => undefined)
+      if (existing !== undefined && !existing.client.isClosed) return existing
+      if (this.clients.get(key) === cached) this.clients.delete(key)
     }
-    if (pending === undefined) {
-      pending = LspClient.start({
-        command: found.server.command,
-        ...found.server.args === undefined ? {} : { args: found.server.args },
-        cwd,
-        rootUri: pathToFileURL(cwd).href,
-        ...found.server.initializationOptions === undefined ? {} : { initializationOptions: found.server.initializationOptions },
-        ...this.logger === undefined ? {} : { logger: this.logger },
-      }).then(client => ({
-        client,
-        languageId: found.languageId,
-        serverName: found.name,
-      })).catch((error: unknown) => {
-        this.clients.delete(key)
-        throw error instanceof LspError ? error : new LspError(`${found.server.command} could not start: ${messageOf(error)}`)
-      })
-      this.clients.set(key, pending)
-    }
-    return pending
   }
 
   /** Stop every running server. */
@@ -593,4 +591,3 @@ export class LspManager {
     }))
   }
 }
-
