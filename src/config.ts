@@ -48,6 +48,8 @@ export type MediaMode = typeof MEDIA_MODES[number]
 export type FilePurpose = typeof FILE_PURPOSES[number]
 export type WebSearchMode = typeof WEB_SEARCH_MODES[number]
 export type WebSearchEngineId = typeof WEB_SEARCH_ENGINES[number]
+/** TypeSafe judge master switch: `auto` enables it for configured OpenCode judge routes. */
+export type TypesafeMode = boolean | 'auto'
 type SafetyLevel = typeof SAFETY_LEVELS[number]
 
 /** Raw plugin config as accepted from a Cordis row. */
@@ -120,8 +122,13 @@ export interface Config {
   webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
-  /** Use the TypeSafe judge to answer approvals and choice questions. */
-  typesafe?: boolean
+  /**
+   * Use the TypeSafe judge to answer approvals and choice questions.
+   * `auto` (default) enables it when an OpenCode Zen/Go provider route is
+   * configured; `true` forces the configured TypeSafe endpoint; `false` turns
+   * it off.
+   */
+  typesafe?: TypesafeMode
   /** Let the judge grant or refuse approvals below human attention. */
   typesafeApprovals?: boolean
   /** Let the judge answer `ask_user_question` batches. */
@@ -209,6 +216,7 @@ export type ResolvedConfig = {
 
 type FieldSpec =
   | { readonly kind: 'bool', readonly fallback: boolean, readonly volatile: boolean }
+  | { readonly kind: 'typesafe', readonly fallback: TypesafeMode, readonly volatile: boolean }
   | { readonly kind: 'string', readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'trimmed', readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'path', readonly fallback: string, readonly volatile: boolean }
@@ -273,7 +281,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
-  typesafe: bool(false),
+  typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),
   typesafeBaseUrl: trimmed(''),
@@ -318,6 +326,8 @@ function buildFieldSchema(spec: FieldSpec) {
   switch (spec.kind) {
     case 'bool':
       return apply(z.boolean().default(spec.fallback))
+    case 'typesafe':
+      return apply(z.union([z.boolean(), z.const('auto')]).default(spec.fallback))
     case 'string':
     case 'trimmed':
     case 'path':
@@ -348,6 +358,8 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
   switch (spec.kind) {
     case 'bool':
       return typeof value === 'boolean' ? value : spec.fallback
+    case 'typesafe':
+      return typeof value === 'boolean' || value === 'auto' ? value : spec.fallback
     case 'string':
       return typeof value === 'string' ? value : spec.fallback
     case 'trimmed':

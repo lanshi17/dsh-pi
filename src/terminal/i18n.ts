@@ -690,7 +690,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         custom: '＋ Custom route…',
         customHint: 'start from an empty form',
         noMatch: 'No preset matches; use the custom route.',
-        footer: 'Type to search · ↑/↓ choose · Enter opens · Esc clears search or closes',
+        footer: 'Type to search · ↑/↓ choose · Enter opens/expands · ←/→ collapse/expand · Esc clears search or closes',
       },
       providerKey: {
         title: label => `Add provider · ${label}`,
@@ -1141,7 +1141,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         custom: '＋ 自定义路由…',
         customHint: '从空白表单开始',
         noMatch: '没有匹配的预置，请使用自定义路由。',
-        footer: '输入搜索 · ↑/↓ 选择 · Enter 打开 · Esc 清空搜索或关闭',
+        footer: '输入搜索 · ↑/↓ 选择 · Enter 打开/展开 · ←/→ 折叠/展开 · Esc 清空搜索或关闭',
       },
       providerKey: {
         title: label => `添加供应商 · ${label}`,

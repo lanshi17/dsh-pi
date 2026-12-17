@@ -58,7 +58,7 @@ dsh-pi
 ```
 
 1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
-2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 ## 常见工作流
@@ -139,7 +139,7 @@ dsh-pi setup
 
 通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe 默认关闭。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 默认 `auto`：配置了 `opencode-zen` 或 `opencode-go` 供应商路由时，会自动启用其免费 `jev-1.13-free` System One 判断模型（通过该路由的 `OPENCODE_API_KEY` 鉴权；免费期限可能随时结束）。没有 OpenCode 路由时保持关闭；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 

@@ -28,12 +28,12 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/dsh judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows credential availability, judgment counts and the last error. |
+| `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen` or `opencode-go` provider route is configured, using that route's free `jev-1.13-free` System One endpoint and `OPENCODE_API_KEY` (availability is time-limited). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without an OpenCode route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
-| `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |
-| `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
-| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | DSH credential reference. Store or rotate the key in `/settings typesafe`. A saved key takes precedence over the launch environment. Use `/data` to delete a stored key. |
+| `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | Explicit System One base URL (used with `typesafe: true`; `/v1/systemone` is appended). |
+| `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Explicit judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
+| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | Explicit DSH credential reference. Store or rotate the key in `/settings typesafe`. A saved key takes precedence over the launch environment. Use `/data` to delete a stored key. |
 | `typesafeApprovalThreshold` | `0.9` | Minimum confidence before an approval is settled without you. |
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
@@ -185,6 +185,7 @@ Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to configure OCR providers, 
 | `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
 | `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |
 | `TYPESAFE_DEFAULT_MODEL` | Overrides the judge model id (`typesafeModel` also overrides it). |
+| `OPENCODE_API_KEY` | OpenCode route credential; also authenticates the auto TypeSafe judge on configured `opencode-zen`/`opencode-go` routes. |
 | `DSH_BROWSER_ENDPOINT` | CDP endpoint for the optional `browser` tool (`~/.dsh-pi/browser.json` is the other source). |
 | `EXA_API_KEY` | Exa search provider in the `web_search` service chain. |
 | `TAVILY_API_KEY` | Tavily search provider in the `web_search` service chain. |

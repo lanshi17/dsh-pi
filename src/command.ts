@@ -419,7 +419,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /${options.config.promptCommandPrefix}<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
-    `judge: ${onOff(options.judge?.enabled ?? options.config.typesafe)} · TypeSafe · /dsh judge for provider, model and counters`,
+    `judge: ${onOff(options.judge?.enabled ?? (options.config.typesafe === true))} · TypeSafe · /dsh judge for provider, model and counters`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
@@ -483,7 +483,7 @@ function formatBytes(bytes: number): string {
 
 function configText(options: PiCommandOptions, cwd: string): string {
   const config = options.config
-  const judgeEnabled = options.judge?.enabled ?? config.typesafe
+  const judgeEnabled = options.judge?.enabled ?? (config.typesafe === true)
   const terminal = contributionState()
   return [
     `dsh-pi ${pluginVersion()} config`,
@@ -1148,4 +1148,3 @@ function onOff(value: boolean): string {
 function success(text: string): CommandResultLike {
   return { kind: 'success', text }
 }
-

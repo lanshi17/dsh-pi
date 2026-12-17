@@ -114,7 +114,7 @@ TypeSafe's System One answers small typed decisions over one JSON state, and
 dsh-pi spends its calls on the two places the terminal interrupts a turn:
 permissions and choice questions.
 
-Open `/settings` → **TypeSafe** or run `/settings typesafe`. The judge is off by default. Save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment. The DSH credential store takes precedence. The panel saves switches, endpoint, model, credential reference, confidence thresholds and timeout in the active DSH profile. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
+Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe` defaults to `auto`: when an `opencode-zen` or `opencode-go` provider route is configured, the judge turns on with OpenCode's free `jev-1.13-free` System One model (Zen at `https://opencode.ai/zen/v1/systemone`, Go through the Console endpoint `https://opencode.ai/inference/systemone/v1/systemone`) and that route's `OPENCODE_API_KEY`. Free availability is time-limited; set `typesafe: false` to disable, or `typesafe: true` to use an explicit TypeSafe endpoint. Without an OpenCode route, auto mode stays off. For explicit mode, save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment; the DSH credential store takes precedence. The panel saves switches, endpoint, model, credential reference, confidence thresholds and timeout in the active DSH profile; editing a connection field while auto mode is active materializes the resolved route as explicit settings. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
 
 - **Approvals.** When DSH asks whether a tool call may run, the judge sees the
   tool, its arguments, the asker's reason, the workspace and your last prompt,
@@ -138,7 +138,7 @@ Open `/settings` → **TypeSafe** or run `/settings typesafe`. The judge is off 
   while keeping question answering. The state — the last user prompt, the
   pending tool call and its arguments — is sent to the configured endpoint.
 
-`/dsh judge status` reports the provider (`typesafe`), endpoint, model,
-credential variable and per-process counters (allowed, rejected, escalated,
-failed, answered). The judge lives in the host row, so it runs in both the
+`/dsh judge status` reports the provider (`typesafe`), source (explicit or
+auto OpenCode route), endpoint, model, credential variable and per-process
+counters (allowed, rejected, escalated, failed, answered). The judge lives in the host row, so it runs in both the
 interactive terminal and headless profiles.

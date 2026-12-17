@@ -29,7 +29,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.projectCommandsDir, DEFAULT_PROJECT_COMMANDS)
   assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
-  assert.equal(resolved.typesafe, false, 'judge requires explicit opt-in')
+  assert.equal(resolved.typesafe, 'auto', 'judge auto-enables for configured OpenCode judge routes')
   assert.equal(resolved.ruleTool, true)
   assert.equal(resolved.ocrProvider, 'auto')
   assert.equal(resolved.ocrMineruEndpoint, '')
@@ -86,6 +86,7 @@ test('typesafe sub-switches preserve opt-outs independently of the runtime maste
     { typesafe: false, typesafeApprovals: false },
     { typesafe: true },
     { typesafe: true, typesafeApprovals: false },
+    { typesafe: 'auto' as const },
   ]) {
     const validated = resolveConfig(standard['~standard'].validate(input).value as Parameters<typeof resolveConfig>[0])
     const direct = resolveConfig(input)

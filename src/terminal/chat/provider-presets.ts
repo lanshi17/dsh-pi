@@ -32,6 +32,8 @@ export interface ProviderPreset {
   readonly label: string
   /** Onboarding section this provider belongs to. */
   readonly category?: ProviderCategory
+  /** Shared vendor/plan family label; entries with the same group nest in the picker tree. */
+  readonly group?: string
   /** Base URL the adapter appends the protocol path to. */
   readonly baseUrl: string
   /** API protocol selected in the route form. */
@@ -63,16 +65,18 @@ function loadPresets(): readonly ProviderPreset[] {
   for (const entry of providerCatalog) {
     if (typeof entry !== 'object' || entry === null) continue
     const record = entry as Record<string, unknown>
-    const { id, label, category, baseUrl, api, apiKeyEnv, defaultModel, keywords } = record
+    const { id, label, category, group, baseUrl, api, apiKeyEnv, defaultModel, keywords } = record
     if (typeof id !== 'string' || typeof label !== 'string' || typeof baseUrl !== 'string'
       || typeof api !== 'string' || typeof apiKeyEnv !== 'string' || !Array.isArray(keywords)
       || !keywords.every(keyword => typeof keyword === 'string')) continue
     if (defaultModel !== undefined && (typeof defaultModel !== 'string' || defaultModel === '')) continue
     if (category !== undefined && (typeof category !== 'string' || !CATEGORIES.includes(category))) continue
+    if (group !== undefined && (typeof group !== 'string' || group === '')) continue
     presets.push({
       id,
       label,
       ...category === undefined ? {} : { category: category as ProviderCategory },
+      ...group === undefined ? {} : { group },
       baseUrl,
       api,
       apiKeyEnv,
@@ -164,6 +168,13 @@ export function searchProviderPresets(
 ): readonly ProviderPreset[] {
   const needle = query.trim().toLowerCase()
   if (needle === '') return presets
-  return presets.filter(preset => [preset.id, preset.label, preset.baseUrl, preset.apiKeyEnv, ...preset.keywords]
+  return presets.filter(preset => [
+    preset.id,
+    preset.label,
+    preset.baseUrl,
+    preset.apiKeyEnv,
+    ...(preset.group === undefined ? [] : [preset.group]),
+    ...preset.keywords,
+  ]
     .some(field => field.toLowerCase().includes(needle)))
 }

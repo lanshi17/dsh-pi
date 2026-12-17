@@ -683,14 +683,19 @@ export interface ProviderPickerDeps {
 
 /** SelectList value of the escape-hatch row; a route name never starts with `_`. */
 const CUSTOM_ROUTE_ITEM = '__custom__'
+/** SelectList value prefix of a vendor/plan family row; route ids start with a letter. */
+const GROUP_ROUTE_ITEM_PREFIX = '__group__:'
 
 /**
  * Searchable list of pre-registered routes. The first match is selected by
  * default; the custom route remains available even when nothing matches.
+ * With an empty filter, presets that share a vendor/plan family collapse
+ * into expandable tree branches; typing a query searches the flat catalog.
  */
 export class ProviderPresetPicker implements Component, Focusable {
   focused = false
   private readonly filter = new Input()
+  private readonly expanded = new Set<string>()
   private list: SelectList
   private hasMatches = false
 
@@ -705,37 +710,87 @@ export class ProviderPresetPicker implements Component, Focusable {
   }
 
   /** Re-run the search and replace the list for the current filter text. */
-  private rebuild(): void {
+  private rebuild(preserveValue?: string): void {
     const matched = searchProviderPresets(this.filter.getValue(), this.deps.presets)
     this.hasMatches = matched.length > 0
-    this.list = this.buildList(matched)
+    this.list = this.buildList(matched, preserveValue)
   }
 
-  private buildList(matched: readonly ProviderPreset[]): SelectList {
+  private buildList(matched: readonly ProviderPreset[], preserveValue?: string): SelectList {
     const customItem: SelectItem = {
       value: CUSTOM_ROUTE_ITEM,
       label: displayText(this.deps.strings.custom),
       description: displayText(this.deps.strings.customHint),
     }
-    const presetItems: SelectItem[] = matched.map(preset => {
+    const presetItem = (preset: ProviderPreset, prefix = ''): SelectItem => {
       const host = providerHost(preset.baseUrl)
       const transport = preset.api === '' ? 'built-in catalog' : preset.api
       return {
         value: preset.id,
-        label: displayText(host === '' ? preset.label : `${preset.label} · ${host}`),
+        label: displayText(`${prefix}${host === '' ? preset.label : `${preset.label} · ${host}`}`),
         description: displayText(preset.apiKeyEnv === '' ? transport : `${transport} · ${preset.apiKeyEnv}`),
       }
-    })
-    // A long catalog would scroll the custom row out of the first frame when
-    // nothing is typed; keep it at the top until the user narrows the search.
-    const items = this.filter.getValue().trim() === ''
-      ? [customItem, ...presetItems]
-      : [...presetItems, customItem]
+    }
+    const searching = this.filter.getValue().trim() !== ''
+    const items: SelectItem[] = []
+    let presetRows = 0
+    if (searching) {
+      for (const preset of matched) {
+        items.push(presetItem(preset))
+        presetRows += 1
+      }
+      items.push(customItem)
+    } else {
+      // A long catalog would scroll the custom row out of the first frame when
+      // nothing is typed; keep it at the top until the user narrows the search.
+      items.push(customItem)
+      const groups = new Map<string, ProviderPreset[]>()
+      for (const preset of matched) {
+        if (preset.group === undefined) continue
+        const members = groups.get(preset.group)
+        if (members === undefined) groups.set(preset.group, [preset])
+        else members.push(preset)
+      }
+      const emitted = new Set<string>()
+      for (const preset of matched) {
+        if (preset.group === undefined) {
+          items.push(presetItem(preset))
+          presetRows += 1
+          continue
+        }
+        if (emitted.has(preset.group)) continue
+        emitted.add(preset.group)
+        const members = groups.get(preset.group) ?? [preset]
+        const expanded = this.expanded.has(preset.group)
+        items.push({
+          value: `${GROUP_ROUTE_ITEM_PREFIX}${preset.group}`,
+          label: displayText(`${expanded ? '▾' : '▸'} ${preset.group} (${String(members.length)})`),
+        })
+        presetRows += 1
+        if (!expanded) continue
+        for (const [index, member] of members.entries()) {
+          items.push(presetItem(member, index === members.length - 1 ? '  └─ ' : '  ├─ '))
+          presetRows += 1
+        }
+      }
+    }
     const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette))
-    if (this.filter.getValue().trim() === '' && presetItems.length > 0) list.setSelectedIndex(1)
+    if (preserveValue !== undefined) {
+      const index = items.findIndex(item => item.value === preserveValue)
+      if (index >= 0) list.setSelectedIndex(index)
+    } else if (!searching && presetRows > 0) {
+      list.setSelectedIndex(1)
+    }
     list.onSelect = (item) => {
       if (item.value === CUSTOM_ROUTE_ITEM) {
         this.deps.chooseCustom()
+        return
+      }
+      if (item.value.startsWith(GROUP_ROUTE_ITEM_PREFIX)) {
+        const group = item.value.slice(GROUP_ROUTE_ITEM_PREFIX.length)
+        if (this.expanded.has(group)) this.expanded.delete(group)
+        else this.expanded.add(group)
+        this.rebuild(item.value)
         return
       }
       const preset = matched.find(candidate => candidate.id === item.value)
@@ -752,6 +807,15 @@ export class ProviderPresetPicker implements Component, Focusable {
         this.rebuild()
       } else {
         this.deps.cancel()
+      }
+    } else if (this.filter.getValue().trim() === '' && (matchesKey(data, Key.left) || matchesKey(data, Key.right))) {
+      const selected = this.list.getSelectedItem()
+      const value = selected?.value
+      if (value !== undefined && value.startsWith(GROUP_ROUTE_ITEM_PREFIX)) {
+        const group = value.slice(GROUP_ROUTE_ITEM_PREFIX.length)
+        if (matchesKey(data, Key.right)) this.expanded.add(group)
+        else this.expanded.delete(group)
+        this.rebuild(value)
       }
     } else if (matchesKey(data, Key.up) || matchesKey(data, Key.down) || matchesKey(data, Key.enter)) {
       this.list.handleInput(data)

@@ -110,6 +110,132 @@ test('settings prefer the config, then the environment, then the public defaults
   assert.equal(typesafeApiKey(typesafeSettings(configured, env), {}), '')
 })
 
+test('auto mode uses the configured OpenCode Zen free Jev judge', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
+  const ctx = createFakeContext({
+    settings: {
+      describe: () => [{
+        ns: 'llm-pi-ai',
+        value: {
+          providers: {
+            'opencode-zen': {
+              api: 'openai-completions',
+              baseURL: 'https://opencode.ai/zen/v1',
+              apiKeyEnv: 'OPENCODE_API_KEY',
+              models: [{ id: 'claude-opus-5' }],
+            },
+          },
+        },
+      }],
+    },
+  })
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+    env: { OPENCODE_API_KEY: 'opencode-key' },
+    fetch,
+  })
+  assert.equal(judge.enabled, true)
+  assert.match(judge.statusText(), /TypeSafe judge: on · provider typesafe · model jev-1\.13-free · https:\/\/opencode\.ai\/zen/u)
+  assert.match(judge.statusText(), /source: auto · opencode-zen/u)
+  assert.equal(await listener<ApprovalListener>(ctx, 'approval/request')(approvalRequest, async () => 'rejected'), 'allowed-once')
+  assert.equal(calls[0]?.url, 'https://opencode.ai/zen/v1/systemone')
+  assert.equal(new Headers(calls[0]?.init.headers).get('Authorization'), 'Bearer opencode-key')
+  const body = JSON.parse(String(calls[0]?.init.body)) as { model: string; state: { tool: string } }
+  assert.equal(body.model, 'jev-1.13-free')
+  assert.equal(body.state.tool, 'bash')
+  judge.dispose()
+})
+
+test('auto mode routes OpenCode Go to the Console System One endpoint and prefers the active route', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
+  const ctx = createFakeContext({
+    settings: {
+      describe: () => [{
+        ns: 'llm-pi-ai',
+        value: {
+          providers: {
+            'opencode-zen': {
+              api: 'openai-completions',
+              baseURL: 'https://opencode.ai/zen/v1',
+              apiKeyEnv: 'OPENCODE_API_KEY',
+            },
+            'opencode-go': {
+              api: 'openai-completions',
+              baseURL: 'https://opencode.ai/inference/go/v1',
+              apiKeyEnv: 'OPENCODE_API_KEY',
+            },
+          },
+        },
+      }],
+    },
+  })
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+    env: { OPENCODE_API_KEY: 'go-key' },
+    fetch,
+  })
+  const request = {
+    ...approvalRequest,
+    agent: { model: { current: () => ({ provider: 'opencode-go', model: 'claude-haiku-5-5' }) }, session: { header: { cwd: '/work' } } },
+  } as ApprovalRequestEvent
+  assert.equal(await listener<ApprovalListener>(ctx, 'approval/request')(request, async () => 'rejected'), 'allowed-once')
+  assert.equal(calls[0]?.url, 'https://opencode.ai/inference/systemone/v1/systemone')
+  assert.equal(new Headers(calls[0]?.init.headers).get('Authorization'), 'Bearer go-key')
+  judge.dispose()
+})
+
+test('auto mode stays off without an OpenCode route, honors explicit off, and fails open without a key', async () => {
+  const bare = createFakeContext({})
+  const off = registerTypesafeJudge(bare.ctx, resolveConfig({}), quietLogger, {
+    env: { OPENCODE_API_KEY: 'opencode-key' },
+    fetch: fetchQueue([]).fetch,
+  })
+  assert.equal(off.enabled, false)
+  assert.match(off.statusText(), /source: auto · no OpenCode Zen\/Go provider route configured/u)
+  assert.equal(await listener<ApprovalListener>(bare, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
+  off.dispose()
+
+  const settings = {
+    describe: () => [{
+      ns: 'llm-pi-ai',
+      value: { providers: { 'opencode-zen': { api: 'openai-completions', baseURL: 'https://opencode.ai/zen/v1', apiKeyEnv: 'OPENCODE_API_KEY' } } },
+    }],
+  }
+  const disabled = createFakeContext({ settings })
+  const forcedOff = registerTypesafeJudge(disabled.ctx, resolveConfig({ typesafe: false }), quietLogger, {
+    env: { OPENCODE_API_KEY: 'opencode-key' },
+    fetch: fetchQueue([]).fetch,
+  })
+  assert.equal(forcedOff.enabled, false)
+  assert.equal(await listener<ApprovalListener>(disabled, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
+  forcedOff.dispose()
+
+  const keyless = createFakeContext({ settings })
+  const noKey = registerTypesafeJudge(keyless.ctx, resolveConfig({}), quietLogger, { env: {}, fetch: fetchQueue([]).fetch })
+  assert.equal(noKey.enabled, true)
+  assert.match(noKey.statusText(), /OPENCODE_API_KEY is not set/u)
+  assert.equal(await listener<ApprovalListener>(keyless, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
+  noKey.dispose()
+})
+
+test('explicit TypeSafe mode keeps its configured endpoint over OpenCode auto mode', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
+  const ctx = createFakeContext({
+    settings: {
+      describe: () => [{
+        ns: 'llm-pi-ai',
+        value: { providers: { 'opencode-zen': { api: 'openai-completions', baseURL: 'https://opencode.ai/zen/v1', apiKeyEnv: 'OPENCODE_API_KEY' } } },
+      }],
+    },
+  })
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({ typesafe: true }), quietLogger, {
+    env: { OPENCODE_API_KEY: 'opencode-key', TYPESAFE_API_KEY: 'typesafe-key' },
+    fetch,
+  })
+  assert.equal(await listener<ApprovalListener>(ctx, 'approval/request')(approvalRequest, async () => 'rejected'), 'allowed-once')
+  assert.equal(calls[0]?.url, 'https://api.typesafe.ai/v1/systemone')
+  assert.equal(new Headers(calls[0]?.init.headers).get('Authorization'), 'Bearer typesafe-key')
+  judge.dispose()
+})
+
 test('a judgment posts the System One body and reads typed answers', async () => {
   const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
   const judgment = await judgeTypesafe(connection(fetch), {
