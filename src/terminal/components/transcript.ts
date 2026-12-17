@@ -245,6 +245,25 @@ export class HeaderComponent implements Component {
   }
 }
 
+/** Collapse runs of two or more visually blank lines produced by Markdown block spacing. */
+export function collapseBlankLines(lines: readonly string[]): string[] {
+  const result: string[] = []
+  let prevBlank = false
+  for (const line of lines) {
+    const blank = visibleWidth(line.trim()) === 0
+    if (blank && prevBlank) continue
+    result.push(line)
+    prevBlank = blank
+  }
+  return result
+}
+
+class CompactMarkdown implements Component {
+  constructor(private readonly inner: Markdown) {}
+  invalidate(): void { this.inner.invalidate() }
+  render(width: number): string[] { return collapseBlankLines(this.inner.render(width)) }
+}
+
 /** Render markdown with mermaid diagrams and local images. */
 function markdownBody(
   text: string,
@@ -270,7 +289,7 @@ function markdownBody(
     for (const segment of markdownSegments(part.text)) {
       children.push(segment.kind === 'mermaid'
         ? new Text(renderMermaid(segment.text).join('\n'), 0, 0)
-        : new Markdown(segment.text, 0, 0, mdTheme, { color }))
+        : new CompactMarkdown(new Markdown(segment.text, 0, 0, mdTheme, { color })))
     }
   }
   return children
@@ -288,6 +307,7 @@ export class UserMessageComponent extends Container {
     for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
       this.addChild(child)
     }
+    this.addChild(new Spacer(1))
   }
 }
 

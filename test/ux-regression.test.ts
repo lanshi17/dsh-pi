@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { visibleWidth } from '@earendil-works/pi-tui'
 import { shortenCwd, HintEditor } from '../src/terminal/chat/helpers.ts'
 import { formatCompletionTime } from '../src/terminal/chat/timing.ts'
-import { ContextCardComponent } from '../src/terminal/components/transcript.ts'
+import { collapseBlankLines, ContextCardComponent } from '../src/terminal/components/transcript.ts'
 import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { CommandHelpComponent } from '../src/terminal/components/help.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
@@ -93,6 +93,13 @@ test('older completion keeps the full date', () => {
 test('resume timestamps render local YYYY-MM-DD HH:MM without UTC milliseconds', () => {
   const sample = new Date(2026, 11, 16, 9, 5, 42, 789).getTime()
   assert.equal(formatResumeTimestamp(sample), '2026-12-16 09:05')
+})
+
+test('collapseBlankLines collapses consecutive blank rows while preserving single paragraph gaps', () => {
+  assert.deepEqual(
+    collapseBlankLines(['code', '', '   ', '\x1b[0m', '- item', '', 'next']),
+    ['code', '', '- item', '', 'next'],
+  )
 })
 
 /* ---------- context card collapse ---------- */

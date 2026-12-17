@@ -852,10 +852,15 @@ export function createTuiChat(
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
+  const composerDivider: Component = {
+    invalidate() {},
+    render: (width: number) => [palette.dim('─'.repeat(Math.max(1, width)))],
+  }
   let transcriptTop = 0
   const fixedTranscriptRows = (width: number): number => {
     transcriptTop = header.render(width).length + viewStatus.render(width).length
-    return transcriptTop + 1 + (resolved.fullscreen ? 0 : scrollIndicator.render(width).length)
+    return transcriptTop + scrollIndicator.render(width).length
+      + composerDivider.render(width).length
       + todoContainer.render(width).length
       + compactionStatusLine.render(width).length
       + promptContext.render(width).length
@@ -920,7 +925,7 @@ export function createTuiChat(
   ui.addChild(viewStatus)
   ui.addChild(splitTranscript)
   ui.addChild(scrollIndicator)
-  if (!resolved.fullscreen) ui.addChild(new Spacer(1))
+  ui.addChild(composerDivider)
   todoContainer.addChild(planModeStrip)
   todoContainer.addChild(todo)
   ui.addChild(todoContainer)
