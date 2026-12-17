@@ -98,6 +98,7 @@ import {
   TuiExtensionServiceImpl,
   TuiOverlayManager,
 } from './extension/overlay-manager.ts'
+import { PromptPredictor } from './chat/prompt-prediction.ts'
 
 import {
   parseTuiPromptTemplate,
@@ -1018,6 +1019,31 @@ export function createTuiChat(
     updatePromptValues()
     ui.requestRender()
   }
+  const promptPredictor = new PromptPredictor({
+    streamer: { stream: options => ctx.llm.stream(options) },
+    route: () => {
+      const selection = agent.model.current()
+      return selection === undefined ? undefined : { provider: selection.provider, model: selection.model }
+    },
+    events: () => agent.session.snapshotEvents(),
+    draft: () => editor.getText(),
+    isBusy: () => agent.status === 'running' || runningStatus !== undefined || compacting !== undefined || overlayManager.hasActiveOverlay() || exitConfirm.isArmed,
+    onUpdate: () => {
+      editor.invalidate()
+      requestRender()
+    },
+  }, resolved.promptPrediction)
+  let completedTurnForPrediction = false
+  editor.ghostText = () => {
+    if (exitConfirm.isArmed || runningStatus !== undefined || compacting !== undefined || overlayManager.hasActiveOverlay()) return undefined
+    return promptPredictor.current(editor.getText())
+  }
+  editor.ghostStyle = text => palette.dim(text)
+  editor.ghostBadge = () => currentLocale() === 'zh' ? 'Tab 填充' : 'Tab'
+  editor.onAcceptGhost = () => {
+    promptPredictor.clear()
+  }
+  editor.onDismissGhost = () => promptPredictor.dismiss()
   /** Pending settle of a confirming Ctrl+C, cancelled by the next press. */
   let exitSettleTimer: ReturnType<typeof setTimeout> | undefined
   const clearExitSettle = (): void => {
@@ -2084,6 +2110,7 @@ export function createTuiChat(
   }
 
   const clearTranscript = (): void => {
+    promptPredictor.clear()
     viewRange = undefined
     lastSearchNeedle = undefined
     transcriptViewport.clearFocus()
@@ -3629,6 +3656,7 @@ export function createTuiChat(
       showReasoning: resolved.showReasoning,
       showHardwareCursor: resolved.showHardwareCursor,
       vim: resolved.vim,
+      promptPrediction: promptPredictor.enabled,
       notify: resolved.notify,
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
@@ -3694,6 +3722,11 @@ export function createTuiChat(
           applyThemeFlavor(patch.palette)
         } else if (row.key === 'showReasoning' && patch.showReasoning !== undefined) {
           appendNotice('Model reasoning is never shown in this terminal.')
+        } else if (row.key === 'promptPrediction' && patch.promptPrediction !== undefined) {
+          promptPredictor.setEnabled(patch.promptPrediction)
+          appendNotice(currentLocale() === 'zh'
+            ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
+            : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
           appendNotice(`Task notifications: ${patch.notify}.`)
@@ -5860,9 +5893,11 @@ export function createTuiChat(
   const changed = editor.onChange
   editor.onChange = text => {
     changed?.(text)
+    promptPredictor.onDraftChanged(text)
     if (!text && automation.pending) queueMicrotask(() => automation.wake())
   }
   editor.onSubmit = (value: string) => {
+    promptPredictor.clear()
     let text = value.trim()
     if (text === '') return
     // A submitted prompt is a jump to the live transcript. The inspection
@@ -6344,10 +6379,13 @@ export function createTuiChat(
       if (runningStatus !== undefined) runningStatus.turn = event.data.turn
       retryTurn = undefined
       menuTodos = []
+      completedTurnForPrediction = false
+      promptPredictor.clear()
     } else if (event.type === 'todo/write') {
       menuTodos = latestTodos([event])
     } else if (event.type === 'turn/end') {
       const reason = event.data.reason.kind
+      if (reason === 'completed') completedTurnForPrediction = true
       if (reason === 'error' || reason === 'interrupted') {
         const latest = retryablePrompt(agent.session.snapshotEvents())
         retryTurn = latest.kind === 'ready' ? latest.turn : undefined
@@ -6415,7 +6453,13 @@ export function createTuiChat(
     // the queue without logging drains, cannot strand a stale count).
     if (status !== 'running') pendingSteering.clear()
     setStatus(status)
-    if (status === 'idle') automation.wake()
+    if (status === 'idle') {
+      automation.wake()
+      if (completedTurnForPrediction) {
+        completedTurnForPrediction = false
+        promptPredictor.scheduleAfterTurn()
+      }
+    }
   })
   const disposeError = ctx.on('agent/error', ({ agent: subject, turn, error }) => {
     if (subject !== agent) return
@@ -6455,6 +6499,7 @@ export function createTuiChat(
       terminal.onRemoteFailure = undefined
     }
     clearExitSettle()
+    promptPredictor.dispose()
     disposeCommandChanges()
     disposeSkillChanges()
     disposePromptChanges()

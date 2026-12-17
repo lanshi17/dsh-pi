@@ -70,6 +70,7 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.deepEqual(toggleSetting(snapshot, 'fullscreen'), { fullscreen: false })
   assert.deepEqual(toggleSetting(snapshot, 'showReasoning'), { showReasoning: false })
   assert.deepEqual(toggleSetting(snapshot, 'vim'), { vim: true })
+  assert.deepEqual(toggleSetting(snapshot, 'promptPrediction'), { promptPrediction: false })
   assert.deepEqual(toggleSetting(snapshot, 'notify'), { notify: 'osc9' })
   assert.deepEqual(toggleSetting(snapshot, 'activity'), { activity: 'dots' })
   assert.deepEqual(toggleSetting({ ...snapshot, activity: 'braille' }, 'activity'), { activity: 'ohm' })

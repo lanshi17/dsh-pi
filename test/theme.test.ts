@@ -74,7 +74,7 @@ test('settings accept named palettes and cycle through the catalog', t => {
 
   const snapshot = {
     fullscreen: true, fullscreenExitTranscript: true, showReasoning: true, showHardwareCursor: false,
-    vim: false, notify: 'off' as const, activity: 'ohm' as const, palette: 'violet' as const,
+    vim: false, promptPrediction: true, notify: 'off' as const, activity: 'ohm' as const, palette: 'violet' as const,
   }
   assert.equal(toggleSetting(snapshot, 'palette').palette, 'ansi')
   assert.equal(toggleSetting({ ...snapshot, palette: 'gruvbox' }, 'palette').palette, 'violet')

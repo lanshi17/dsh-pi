@@ -120,6 +120,7 @@ test('setup and settings labels follow the active language', () => {
     showReasoning: true,
     showHardwareCursor: false,
     vim: false,
+    promptPrediction: true,
     notify: 'off',
     activity: 'ohm',
     palette: 'violet',

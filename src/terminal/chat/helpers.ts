@@ -44,6 +44,16 @@ export interface HintEditorOptions extends EditorOptions {
 
 const ANSI_PATTERN = /\x1b\[[0-9;]*m/gu
 const LITERAL_SUBMISSION = /^\s*[!/]/u
+const END_CURSOR_CELL = '\x1b[7m \x1b[0m'
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** Split a string into its first grapheme and remaining tail. */
+function splitFirstGrapheme(text: string): { first: string; rest: string } {
+  for (const segment of GRAPHEME_SEGMENTER.segment(text)) {
+    return { first: segment.segment, rest: text.slice(segment.segment.length) }
+  }
+  return { first: '', rest: '' }
+}
 
 /** Whether one rendered row is the editor's top/bottom frame or scroll indicator. */
 function isFrameLine(line: string, width: number): boolean {
@@ -61,6 +71,16 @@ export class HintEditor extends Editor {
   /** Render hints at paint time so resize, focus, locale and theme changes stay in sync. */
   hint?: (width: number) => string
   completionHint?: (width: number, literal: boolean) => string
+  /** Optional ghost prediction suffix to display at the cursor when at end of line. */
+  ghostText?: () => string | undefined
+  /** Styling applied to rendered ghost text (defaults to dim palette in the terminal). */
+  ghostStyle?: (text: string) => string
+  /** Compact key badge shown after an empty-prompt ghost prediction (e.g. `Tab`). */
+  ghostBadge?: () => string
+  /** Fired after the user accepts a ghost prediction via Tab or Right Arrow at end of line. */
+  onAcceptGhost?: (suffix: string) => void
+  /** Fired on Esc when an empty prompt carries a ghost prediction; return true if dismissed. */
+  onDismissGhost?: () => boolean
   private readonly frame: 'horizontal' | 'none'
   private prompt: HintEditorPrompt | undefined
   /** Whether normal/insert handling is active; toggled by `/vim`. */
@@ -110,11 +130,48 @@ export class HintEditor extends Editor {
     this.onVimModeChange?.()
   }
 
+  /** Whether the buffer is a single line with the cursor positioned at its very end. */
+  private isCursorAtEndOfSingleLine(): boolean {
+    const lines = this.getLines()
+    if (lines.length !== 1) return false
+    const cursor = this.getCursor()
+    return cursor.line === 0 && cursor.col === (lines[0]?.length ?? 0)
+  }
+
+  /** Active ghost suffix when cursor position, mode, and menu state permit ghost text. */
+  private activeGhostSuffix(): string | undefined {
+    if (this.ghostText === undefined) return undefined
+    if (this.isShowingAutocomplete()) return undefined
+    if (this.vimMode !== 'insert') return undefined
+    if (!this.isCursorAtEndOfSingleLine()) return undefined
+    if (LITERAL_SUBMISSION.test(this.getText())) return undefined
+    const suffix = this.ghostText()
+    return suffix !== undefined && suffix !== '' ? suffix : undefined
+  }
+
   override handleInput(data: string): void {
     // A highlighted slash command is advisory until Tab, including in Vim insert mode.
     if (this.isShowingAutocomplete() && LITERAL_SUBMISSION.test(this.getText())
       && getKeybindings().matches(data, 'tui.input.submit')) {
       super.handleInput('\x1b')
+    }
+    const ghost = this.activeGhostSuffix()
+    if (ghost !== undefined) {
+      const keybindings = getKeybindings()
+      const acceptTab = data === '\t' || keybindings.matches(data, 'tui.input.tab')
+      const acceptRight = data === '\x1b[C' || keybindings.matches(data, 'tui.editor.cursorRight')
+      if (acceptTab || acceptRight) {
+        this.insertTextAtCursor(ghost)
+        this.onAcceptGhost?.(ghost)
+        this.invalidate()
+        return
+      }
+      if (this.getText() === '' && (data === '\x1b' || keybindings.matches(data, 'tui.select.cancel'))) {
+        if (this.onDismissGhost?.() === true) {
+          this.invalidate()
+          return
+        }
+      }
     }
     if (!this.vimEnabled) {
       super.handleInput(data)
@@ -177,12 +234,48 @@ export class HintEditor extends Editor {
     const prefixed = content.map((line, index) => insertAfterPadding(line, padding, pickPrefix(index)))
     // Preserve pi-tui's cursor cell and IME marker. Only replace trailing blank cells.
     const first = prefixed[0]
-    if (first !== undefined && this.focused && this.getText() === '' && autocomplete.length === 0) {
-      const available = Math.max(0, innerWidth - padding - 2)
-      const label = this.hint?.(available) ?? (this.vimMode === 'normal' ? `NORMAL · ${messages().composer.insert}` : '')
-      if (label !== '' && available > 0) {
-        const hint = truncateToWidth(label, available, '…')
-        prefixed[0] = `${first.trimEnd()} ${hint}${' '.repeat(available - visibleWidth(hint))}`
+    if (first !== undefined && this.focused && autocomplete.length === 0) {
+      const ghost = this.activeGhostSuffix()
+      const styleGhost = this.ghostStyle ?? ((value: string) => value)
+      if (this.getText() === '') {
+        const available = Math.max(0, innerWidth - padding - 2)
+        if (ghost !== undefined && available > 0) {
+          const badge = this.ghostBadge?.() ?? ''
+          const badgeWidth = badge === '' ? 0 : visibleWidth(badge) + 3
+          const showBadge = badge !== '' && badgeWidth + 4 <= available
+          const textBudget = showBadge ? available - badgeWidth : available
+          const truncated = truncateToWidth(ghost, textBudget, '…')
+          const rendered = showBadge
+            ? `${styleGhost(truncated)}${styleGhost(` · ${badge}`)}`
+            : styleGhost(truncated)
+          prefixed[0] = `${first.trimEnd()} ${rendered}${' '.repeat(Math.max(0, available - visibleWidth(rendered)))}`
+        } else {
+          const label = this.hint?.(available) ?? (this.vimMode === 'normal' ? `NORMAL · ${messages().composer.insert}` : '')
+          if (label !== '' && available > 0) {
+            const hint = truncateToWidth(label, available, '…')
+            prefixed[0] = `${first.trimEnd()} ${hint}${' '.repeat(Math.max(0, available - visibleWidth(hint)))}`
+          }
+        }
+      } else if (ghost !== undefined && content.length === 1) {
+        const head = first.trimEnd()
+        if (head.endsWith(END_CURSOR_CELL)) {
+          const beforeCursor = head.slice(0, -END_CURSOR_CELL.length)
+          const budget = Math.max(0, width - visibleWidth(beforeCursor))
+          const { first: firstChar, rest } = splitFirstGrapheme(ghost)
+          const firstWidth = visibleWidth(firstChar)
+          if (firstChar !== '' && firstWidth <= budget) {
+            const restBudget = budget - firstWidth
+            const tail = rest === '' || restBudget <= 0 ? '' : styleGhost(truncateToWidth(rest, restBudget, '…'))
+            const pad = ' '.repeat(Math.max(0, budget - firstWidth - visibleWidth(tail)))
+            prefixed[0] = `${beforeCursor}\x1b[7m${firstChar}\x1b[0m${tail}${pad}`
+          }
+        } else {
+          const budget = Math.max(0, width - visibleWidth(head))
+          if (budget > 0) {
+            const rendered = styleGhost(truncateToWidth(ghost, budget, '…'))
+            prefixed[0] = `${head}${rendered}${' '.repeat(Math.max(0, budget - visibleWidth(rendered)))}`
+          }
+        }
       }
     }
     for (const line of autocomplete) {

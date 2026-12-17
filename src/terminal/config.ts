@@ -68,6 +68,8 @@ export interface TuiConfig {
   showHardwareCursor?: boolean
   /** Start the prompt editor in Vim normal mode (Esc leaves insert). */
   vim?: boolean
+  /** Predict the next prompt as ghost text in the composer (accept with Tab or Right Arrow). */
+  promptPrediction?: boolean
   /** Desktop notification when a turn completes: off, OSC 9, or a bell. */
   notify?: 'off' | 'osc9' | 'bell'
   /** Working-indicator glyph preset. */
@@ -117,6 +119,7 @@ const fileSearchMaxEntriesSchema = z.number().step(1).min(1).default(DEFAULT_FIL
 const fileSearchExcludedDirectoriesSchema = z.array(z.string()).default([...DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES])
 const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
+const promptPredictionSchema = z.boolean().default(true)
 const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 export const DEFAULT_FULLSCREEN = true
@@ -162,6 +165,7 @@ const tuiConfigSchemaFields = {
   fileSearchExcludedDirectories: fileSearchExcludedDirectoriesSchema,
   showHardwareCursor: showHardwareCursorSchema,
   vim: vimSchema,
+  promptPrediction: promptPredictionSchema,
   notify: notifySchema,
   activity: activitySchema,
   fullscreen: fullscreenSchema,
@@ -211,6 +215,7 @@ export const Config: z<Config> = z.object({
   fileSearchMaxEntries: tuiConfigSchemaFields.fileSearchMaxEntries,
   fileSearchExcludedDirectories: tuiConfigSchemaFields.fileSearchExcludedDirectories,
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
+  promptPrediction: tuiConfigSchemaFields.promptPrediction,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
   background: tuiConfigSchemaFields.background,
@@ -250,6 +255,7 @@ export interface ResolvedTuiConfig {
   fileSearchExcludedDirectories: string[]
   showHardwareCursor: boolean
   vim: boolean
+  promptPrediction: boolean
   notify: 'off' | 'osc9' | 'bell'
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
@@ -286,6 +292,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     fileSearchExcludedDirectories: [...(config?.fileSearchExcludedDirectories ?? DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES)],
     showHardwareCursor: config?.showHardwareCursor ?? false,
     vim: config?.vim ?? false,
+    promptPrediction: config?.promptPrediction ?? true,
     notify: config?.notify ?? 'off',
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? DEFAULT_FULLSCREEN,

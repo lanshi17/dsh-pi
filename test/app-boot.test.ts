@@ -320,7 +320,7 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test', context
     '          - id: fake-model-2',
     `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
-    ...(headless ? [] : ['- id: dsh-pi', '  config:', '    collab: true', '- id: tui', '  config:', '    background: true']),
+    ...(headless ? [] : ['- id: dsh-pi', '  config:', '    collab: true', '- id: tui', '  config:', '    background: true', '    promptPrediction: false']),
     '- id: agent-default-model',
     '  config:',
     '    provider: fake',
@@ -3203,4 +3203,47 @@ test('native DSH headless reports a failed provider with nonzero exit', { skip: 
   assert.notEqual(result.code, 0)
   assert.equal(result.stdout, '\n')
   assert.match(result.stderr, /DSH route rejected the prompt/u)
+})
+
+test('prompt prediction renders model-generated ghost text and fills on Tab', { skip: !canBoot() }, async () => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    script: async body => {
+      seen.push(body)
+      if (body.includes('Predict the single most likely next user prompt')) {
+        return 'Run the full test suite now'
+      }
+      if (body.includes('Run the full test suite now')) {
+        return 'PREDICTED TURN CONFIRMED'
+      }
+      return 'FIRST TURN COMPLETE'
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-predict-'))
+  try {
+    createProfile(home, provider.port)
+    const patchPath = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+    writeFileSync(patchPath, readFileSync(patchPath, 'utf8').replace('promptPrediction: false', 'promptPrediction: true')
+      + '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('Summarize the diff\r')
+      await app.waitFor(text => stripAnsi(text).includes('FIRST TURN COMPLETE'), 15_000)
+      await app.waitFor(text => stripAnsi(text).includes('Run the full test suite now'), 15_000)
+      // Accept the ghost prediction with Tab, then submit with Enter.
+      app.write('\t')
+      await new Promise(resolve => setTimeout(resolve, 250))
+      app.write('\r')
+      await app.waitFor(text => stripAnsi(text).includes('PREDICTED TURN CONFIRMED'), 15_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
 })

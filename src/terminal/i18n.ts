@@ -418,7 +418,7 @@ export interface Messages {
   readonly settings: {
     readonly title: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
   }
 }
 
@@ -861,6 +861,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         palette: 'Palette flavor',
         showHardwareCursor: 'Hardware cursor',
         vim: 'Vim keybindings',
+        promptPrediction: 'Prompt prediction',
         notify: 'Task notifications',
         activity: 'Working indicator',
       },
@@ -1303,6 +1304,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         palette: '调色板',
         showHardwareCursor: '硬件光标',
         vim: 'Vim 键位',
+        promptPrediction: '输入预测补全',
         notify: '任务通知',
         activity: '工作指示器',
       },
