@@ -151,34 +151,57 @@ test('a failed checkpoint still starts the new conversation', async () => {
   }
 })
 
-test('an idle /new at a repository root hands off to its tmp workspace', async () => {
+test('an idle /new at the user directory hands off to its tmp workspace', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  const previousHome = process.env.DSH_PI_HOST_HOME
+  try {
+    const home = join(dir, 'home')
+    mkdirSync(home)
+    process.env.DSH_PI_HOST_HOME = home
+    const file = join(dir, 'handoff.json')
+    const run = harness({ cwd: home })
+    await withHandoff(file, () => startNewSession(run.deps))
+    assert.deepEqual(run.writes.map(value => (value as { id: string }).id), ['main-session-1'])
+    assert.deepEqual(run.exits, [0])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, join(home, 'tmp'))
+    assert.equal(existsSync(join(home, 'tmp')), true)
+  } finally {
+    if (previousHome === undefined) delete process.env.DSH_PI_HOST_HOME
+    else process.env.DSH_PI_HOST_HOME = previousHome
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an idle /new at a repository root stays in place', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
   try {
     const repo = join(dir, 'repo')
     mkdirSync(join(repo, '.git'), { recursive: true })
-    const file = join(dir, 'handoff.json')
-    const run = harness({ cwd: repo })
-    await withHandoff(file, () => startNewSession(run.deps))
-    assert.deepEqual(run.writes.map(value => (value as { id: string }).id), ['main-session-1'])
-    assert.deepEqual(run.exits, [0])
-    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, join(repo, 'tmp'))
-    assert.equal(existsSync(join(repo, 'tmp')), true)
+    const calls: string[] = []
+    const run = harness({ cwd: repo, newSession: async () => { calls.push('new') } })
+    await withHandoff(undefined, () => startNewSession(run.deps))
+    assert.deepEqual(calls, ['new'])
+    assert.equal(existsSync(join(repo, 'tmp')), false)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
-test('an explicit workspace at a repository root is not redirected', async () => {
+test('an explicit workspace at the user directory is not redirected', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  const previousHome = process.env.DSH_PI_HOST_HOME
   try {
-    const repo = join(dir, 'repo')
-    mkdirSync(join(repo, '.git'), { recursive: true })
+    const home = join(dir, 'home')
+    mkdirSync(home)
+    process.env.DSH_PI_HOST_HOME = home
     const file = join(dir, 'handoff.json')
     const run = harness()
-    await withHandoff(file, () => startNewSession(run.deps, { cwd: repo }))
+    await withHandoff(file, () => startNewSession(run.deps, { cwd: home }))
     assert.deepEqual(run.exits, [0])
-    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, repo)
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, home)
   } finally {
+    if (previousHome === undefined) delete process.env.DSH_PI_HOST_HOME
+    else process.env.DSH_PI_HOST_HOME = previousHome
     rmSync(dir, { recursive: true, force: true })
   }
 })

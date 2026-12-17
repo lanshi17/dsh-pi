@@ -21,6 +21,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { localEnvironment } from './local-data.mjs'
 import { removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
@@ -30,6 +31,7 @@ import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
 
 const LAUNCHER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const HOST_HOME = resolve(process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir())
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
 /**
  * The package this invocation drives. It starts as the launcher's own install
@@ -875,6 +877,7 @@ try {
     process.exit(0)
   }
   localEnvironment(LAUNCHER_ROOT)
+  process.env.DSH_PI_HOST_HOME = HOST_HOME
   if (command === 'data' && args.length === 1) {
     process.stdout.write(`${process.env.HOME}\n`)
     process.exit(0)

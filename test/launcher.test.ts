@@ -488,45 +488,51 @@ exit 0
   }
 })
 
-test('launches in a repository root use its tmp workspace unless the workspace is explicit or resumed', { skip: process.platform === 'win32' }, t => {
+test('launches in a repository root keep it while the user directory uses its tmp workspace', { skip: process.platform === 'win32' }, t => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-root-workspace-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const repo = join(dir, 'repo')
   mkdirSync(join(repo, '.git'), { recursive: true })
+  const userHome = join(dir, 'user-home')
+  mkdirSync(userHome)
   const dsh = join(dir, 'dsh.cjs')
   writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ cwd: process.cwd() }));\n`, { mode: 0o755 })
   const baseEnv: NodeJS.ProcessEnv = {
-    ...process.env, DSH_HOME: join(dir, 'home'), DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', TEST_INSTALL: dir,
+    ...process.env, HOME: userHome, DSH_HOME: join(dir, 'home'), DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', TEST_INSTALL: dir,
   }
-  const invoke = (args: string[]) => {
+  const invoke = (args: string[], cwd = repo) => {
     const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
-      cwd: repo, encoding: 'utf8', input: '', timeout: 5000, env: baseEnv,
+      cwd, encoding: 'utf8', input: '', timeout: 5000, env: baseEnv,
     })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout) as { cwd: string }
   }
 
-  assert.equal(invoke(['-p', 'task']).cwd, join(repo, 'tmp'))
-  assert.equal(existsSync(join(repo, 'tmp')), true)
+  assert.equal(invoke(['-p', 'task']).cwd, repo, 'a repository root keeps its own workspace')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
 
-  rmSync(join(repo, 'tmp'), { recursive: true, force: true })
   assert.equal(invoke(['-p', '--cwd', repo, 'task']).cwd, repo, '--cwd keeps an explicit workspace')
   assert.equal(existsSync(join(repo, 'tmp')), false)
 
   assert.equal(invoke(['headless', '--session-id', 'main-session-1', 'task']).cwd, repo, 'resume keeps its recorded workspace')
   assert.equal(invoke(['headless', '--version']).cwd, repo, 'non-session headless commands keep the launch directory')
   assert.equal(existsSync(join(repo, 'tmp')), false)
+
+  assert.equal(invoke(['-p', 'task'], userHome).cwd, join(userHome, 'tmp'))
+  assert.equal(existsSync(join(userHome, 'tmp')), true)
+  rmSync(join(userHome, 'tmp'), { recursive: true, force: true })
+  assert.equal(invoke(['-p', '--cwd', userHome, 'task'], userHome).cwd, userHome, '--cwd keeps the explicit user directory')
+  assert.equal(existsSync(join(userHome, 'tmp')), false)
 })
 
-test('interactive launch at a repository root runs in its tmp workspace', { skip: process.platform === 'win32' }, t => {
-  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-root-tui-'))
+test('interactive launch at the user directory runs in its tmp workspace', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-home-tui-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const home = installedHome(dir)
   const profile = join(home, 'profiles', 'dsh-pi')
-  const repo = join(dir, 'repo')
+  const userHome = join(dir, 'user-home')
   const bin = join(dir, 'fake-bin')
-  mkdirSync(repo, { recursive: true })
-  mkdirSync(join(repo, '.git'))
+  mkdirSync(userHome, { recursive: true })
   mkdirSync(profile, { recursive: true })
   mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
   mkdirSync(bin, { recursive: true })
@@ -545,9 +551,10 @@ exit 0
   chmodSync(join(bin, 'dsh'), 0o755)
   const result = runTerminal({
     ...process.env,
+    HOME: userHome,
     PATH: `${bin}:${process.env.PATH ?? ''}`,
     DSH_HOME: home, TEST_INSTALL: dir, DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
-  }, repo)
+  }, userHome)
   assert.equal(result.status, 0, result.error?.message ?? result.stdout)
-  assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${repo.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
+  assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${userHome.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
 })

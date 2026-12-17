@@ -71,7 +71,7 @@ dsh-pi
 
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Set `DSH_PI_AUTO_UPDATE=0` to disable the 6-hour DSH update check or run `dsh-pi update-dsh` manually.
 
-Launching `dsh-pi` at a Git repository root starts new sessions in `<root>/tmp/` (created on demand). Pass `--cwd <root>` to keep the repository root itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
+Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem root `/` starts new sessions in `<dir>/tmp/` (created on demand). Other directories, including Git repository roots, keep their own workspace. Pass `--cwd <dir>` to keep any directory itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
 
 ---
 

@@ -66,6 +66,7 @@ framed, responsive terminal overlays.
 
 ### Fixed
 
+- Default `<dir>/tmp/` workspaces now apply only when launched from the user home directory, `/root`, or `/`; Git repository roots keep their own workspace.
 - Fixed duplicate keyless status text in `/provider ocr` (`Keyless · default MINERU_API_KEY`) and isolated `SHELL=/bin/sh` in PTY test runners so `zsh` startup files cannot clobber test `PATH`.
 - Enforced single-writer tokens, atomic catalog/settings writes, exclusive CLI locking, serialized custom-tools reloads, scoped LSP request IDs, and browser waiter / DAP stop cleanup.
 - `dsh-pi setup` clears profile dependencies recorded against an old pnpm store before reinstalling, avoiding `ERR_PNPM_UNEXPECTED_STORE` after moving the installed package.

@@ -76,13 +76,14 @@ data directory, the shared root keeps the absolute host path. Set
 the `skill-filesystem` row's `customSkillDirs` in the profile's
 `cordis.patch.yml` to replace or disable these roots.
 
-When `dsh-pi` starts at a Git repository root (a directory containing `.git`,
-including a worktree `.git` file), new sessions run in `<root>/tmp/` instead
-of the repository root, so scratch work and session state do not look like
-project edits. The launcher creates `tmp/` on demand. Explicit workspaces
-(`--cwd`, `/move`, worktree switches) and resumed sessions (`--resume`, `/resume`)
-keep their chosen directory; `-c` looks for the latest session in the
-effective `tmp/` workspace when launched from the root.
+When `dsh-pi` starts at the user home directory (`~`), `/root`, or the
+filesystem root `/`, new sessions run in `<dir>/tmp/` instead of the launch
+directory, so scratch work and session state do not look like home or dotfile
+edits. The launcher creates `tmp/` on demand. Project directories (including Git
+repository roots), explicit workspaces (`--cwd`, `/move`, worktree switches),
+and resumed sessions (`--resume`, `/resume`) keep their chosen directory; `-c`
+looks for the latest session in the effective `tmp/` workspace when launched
+from one of those root directories.
 
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,

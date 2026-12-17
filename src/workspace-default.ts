@@ -1,38 +1,55 @@
 /**
- * Default workspace for new sessions started from a project root.
+ * Default workspace for new sessions started from a user or root directory.
  *
- * Launching a coding agent directly in a repository root makes scratch files
- * look like project edits. New sessions therefore run in `<root>/tmp/`; an
- * explicit workspace (`--cwd`, `/move`, worktrees) or a resumed session keeps
- * the directory it was given.
+ * Launching a coding agent directly in the user's home directory, `/root`, or
+ * the filesystem root `/` makes scratch files look like home/dotfile edits.
+ * New sessions therefore run in `<dir>/tmp/`; project directories (including
+ * Git repository roots), explicit workspaces (`--cwd`, `/move`, worktrees),
+ * and resumed sessions keep the directory they were given.
  * @module dsh-pi/workspace-default
  */
 
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
+import { homedir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 
-/** Temporary directory created under a repository root for new sessions. */
-export const REPOSITORY_TMP_DIR = 'tmp'
+/** Temporary directory created under a user or root directory for new sessions. */
+export const TMP_WORKSPACE_DIR = 'tmp'
 
-/** Whether `cwd` itself is the root of a Git worktree. */
-export function isRepositoryRoot(cwd: string): boolean {
-  return existsSync(join(resolve(cwd), '.git'))
+/** Host home directory; the launcher records it before isolating HOME. */
+export function userHomeDirectory(): string {
+  const configured = process.env.DSH_PI_HOST_HOME?.trim()
+  if (configured) return resolve(configured)
+  try {
+    return resolve(userInfo().homedir)
+  } catch {
+    return resolve(homedir())
+  }
+}
+
+/** Whether `cwd` is the user's home directory, `/root`, or the filesystem root. */
+export function usesTmpWorkspace(cwd: string, home: string = userHomeDirectory()): boolean {
+  const root = resolve(cwd)
+  if (root === resolve(home)) return true
+  if (process.platform === 'win32') return false
+  return root === '/' || root === '/root'
 }
 
 /**
  * Resolve the workspace a fresh session should use.
  * @param cwd - directory the launcher or session started in.
- * @returns `<cwd>/tmp` at a repository root, otherwise `cwd` itself.
+ * @param home - host user home directory used to recognize the user directory.
+ * @returns `<cwd>/tmp` at the user or root directories, otherwise `cwd` itself.
  */
-export function defaultSessionWorkspace(cwd: string): string {
+export function defaultSessionWorkspace(cwd: string, home: string = userHomeDirectory()): string {
   const root = resolve(cwd)
-  return isRepositoryRoot(root) ? join(root, REPOSITORY_TMP_DIR) : root
+  return usesTmpWorkspace(root, home) ? join(root, TMP_WORKSPACE_DIR) : root
 }
 
 /** Create the default workspace when it differs from the launch directory. */
-export function prepareSessionWorkspace(cwd: string): string {
+export function prepareSessionWorkspace(cwd: string, home: string = userHomeDirectory()): string {
   const root = resolve(cwd)
-  const workspace = defaultSessionWorkspace(root)
+  const workspace = defaultSessionWorkspace(root, home)
   if (workspace !== root) mkdirSync(workspace, { recursive: true })
   return workspace
 }
