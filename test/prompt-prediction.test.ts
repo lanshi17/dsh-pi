@@ -90,9 +90,11 @@ test('predictNextPrompt collects model text deltas and fails silently on stream 
   })
   const predicted = await predictNextPrompt(ok, { provider: 'fake', model: 'fake-model' }, {
     conversation: 'You: 修复一下分页\nAssistant: 已修复分页并补齐单测。',
+    sessionId: 'sess-1' as GenerateOptions['sessionId'],
   })
   assert.equal(predicted, '检查一下测试覆盖率')
-  assert.equal(seen[0]?.maxTokens, 64)
+  assert.equal(seen[0]?.maxTokens, 512)
+  assert.equal(seen[0]?.sessionId, 'sess-1')
 
   const failing = fakeStreamer(async function* () {
     yield { type: 'finish', reason: { kind: 'error', failure: { message: 'network down' } } } as unknown as StreamChunk

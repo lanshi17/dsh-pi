@@ -33,8 +33,8 @@ export const MAX_PREDICTION_CHARS = 120
 /** Minimum draft length before triggering a draft-continuation request. */
 export const MIN_DRAFT_PREDICTION_CHARS = 2
 
-/** Maximum tokens requested from the model for one ghost prediction. */
-const MAX_PREDICTION_TOKENS = 64
+/** Maximum tokens requested from the model for one ghost prediction (leaves room for reasoning models before the 1-line output). */
+const MAX_PREDICTION_TOKENS = 512
 
 /** Static system prompt loaded from `prompts/prompt-predict.md`. */
 export const PROMPT_PREDICTION_SYSTEM = loadPrompt('prompt-predict')
@@ -153,6 +153,7 @@ export async function predictNextPrompt(
   options: {
     readonly conversation?: string
     readonly draft?: string
+    readonly sessionId?: GenerateOptions['sessionId']
     readonly signal?: AbortSignal
     readonly timeoutMs?: number
   } = {},
@@ -178,6 +179,7 @@ export async function predictNextPrompt(
         content: [{ type: 'text', text: buildPromptPredictionInput(conversation, draft) }],
       }],
       maxTokens: MAX_PREDICTION_TOKENS,
+      ...options.sessionId === undefined ? {} : { sessionId: options.sessionId },
       signal: controller.signal,
     }
     const chunks: string[] = []
@@ -213,6 +215,7 @@ export async function predictNextPrompt(
 export interface PromptPredictorDeps {
   readonly streamer: SideQuestionStreamer
   readonly route: () => SideQuestionRoute | undefined
+  readonly sessionId?: () => GenerateOptions['sessionId']
   readonly events: () => readonly SessionEvent[]
   readonly draft: () => string
   readonly isBusy: () => boolean
@@ -357,9 +360,11 @@ export class PromptPredictor {
     const runId = this.generation
     const controller = new AbortController()
     this.inflight = controller
+    const sessionId = this.deps.sessionId?.()
     void predictNextPrompt(this.deps.streamer, route, {
       conversation,
       draft,
+      ...sessionId === undefined ? {} : { sessionId },
       signal: controller.signal,
       ...this.deps.timeoutMs === undefined ? {} : { timeoutMs: this.deps.timeoutMs },
     }).then(result => {

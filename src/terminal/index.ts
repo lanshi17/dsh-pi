@@ -1025,6 +1025,7 @@ export function createTuiChat(
       const selection = agent.model.current()
       return selection === undefined ? undefined : { provider: selection.provider, model: selection.model }
     },
+    sessionId: () => agent.session.id,
     events: () => agent.session.snapshotEvents(),
     draft: () => editor.getText(),
     isBusy: () => agent.status === 'running' || runningStatus !== undefined || compacting !== undefined || overlayManager.hasActiveOverlay() || exitConfirm.isArmed,
