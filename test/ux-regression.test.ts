@@ -3,10 +3,17 @@ import { test } from 'node:test'
 import { visibleWidth } from '@earendil-works/pi-tui'
 import { shortenCwd, HintEditor } from '../src/terminal/chat/helpers.ts'
 import { formatCompletionTime } from '../src/terminal/chat/timing.ts'
-import { collapseBlankLines, ContextCardComponent } from '../src/terminal/components/transcript.ts'
+import {
+  AssistantReportComponent,
+  collapseBlankLines,
+  ContextCardComponent,
+  HeaderComponent,
+  ToolActivityComponent,
+  UserMessageComponent,
+} from '../src/terminal/components/transcript.ts'
 import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { CommandHelpComponent } from '../src/terminal/components/help.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 import { sep } from 'node:path'
 
@@ -100,6 +107,57 @@ test('collapseBlankLines collapses consecutive blank rows while preserving singl
     collapseBlankLines(['code', '', '   ', '\x1b[0m', '- item', '', 'next']),
     ['code', '', '- item', '', 'next'],
   )
+})
+
+test('HeaderComponent optically centers in tall viewports and stays top-aligned on short or compact ones', () => {
+  let rows = 36
+  let compact = false
+  const header = new HeaderComponent(() => undefined, palette, false, () => compact, () => rows)
+  const tall = header.render(100)
+  const firstNonEmptyTall = tall.findIndex(line => line.trim() !== '')
+  assert.ok(firstNonEmptyTall >= 5, `expected optical top padding on tall viewport, got ${firstNonEmptyTall}`)
+
+  rows = 10
+  const short = header.render(100)
+  assert.equal(short.findIndex(line => line.trim() !== ''), 0, 'short viewport must stay top-aligned')
+
+  rows = 36
+  compact = true
+  const compactLines = header.render(100)
+  assert.equal(compactLines.length, 1)
+})
+
+test('transcript lifecycle headings localize cleanly in Chinese while preserving unprefixed body lines', () => {
+  const md = markdownTheme(palette)
+  setLocale('zh')
+  try {
+    const user = new UserMessageComponent('检查一下状态', palette, md)
+    const userLines = user.render(80).map(line => line.trimEnd())
+    assert.equal(userLines[0], '你')
+    assert.ok(userLines.includes('检查一下状态'))
+    assert.equal(userLines.at(-1), '')
+
+    const activity = new ToolActivityComponent(palette, () => true)
+    activity.phase = 'tools'
+    assert.match(activity.render(80).join('\n'), /Agent · 正在执行工具调用…/u)
+    activity.phase = 'settled'
+    assert.match(activity.render(80).join('\n'), /Agent · 无工具调用/u)
+
+    const report = new AssistantReportComponent(
+      [{ type: 'text', text: '一切正常' }],
+      'completed',
+      Date.now(),
+      palette,
+      md,
+      '',
+      [],
+    )
+    const reportText = report.render(80).join('\n')
+    assert.match(reportText, /最终结果 · 已完成/u)
+    assert.match(reportText, /完成于 \d{2}:\d{2}:\d{2}/u)
+  } finally {
+    setLocale('en')
+  }
 })
 
 /* ---------- context card collapse ---------- */

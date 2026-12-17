@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import { statusPanelRows } from '../src/terminal/chat/status.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 
 test('statusPanelRows aligns labels and appends prompt and tools', () => {
   const rows = statusPanelRows(
@@ -27,4 +29,28 @@ test('statusPanelRows marks empty prompt and tool lists', () => {
   const texts = rows.map(row => row.text)
   assert.ok(texts.includes('(empty)'))
   assert.ok(texts.includes('(none)'))
+})
+
+test('statusPanelRows localizes headings and aligns CJK labels by display width', () => {
+  setLocale('zh')
+  try {
+    const rows = statusPanelRows(
+      [
+        { label: '会话', value: 'main' },
+        { label: '推理档位', value: 'high' },
+      ],
+      '',
+      '  ',
+    )
+    const first = rows[0]?.text ?? ''
+    const second = rows[1]?.text ?? ''
+    assert.equal(visibleWidth(first.slice(0, first.indexOf('main'))), visibleWidth(second.slice(0, second.indexOf('high'))))
+    const texts = rows.map(row => row.text)
+    assert.ok(texts.includes('系统提示词'))
+    assert.ok(texts.includes('已注册工具'))
+    assert.ok(texts.includes('（空）'))
+    assert.ok(texts.includes('（无）'))
+  } finally {
+    setLocale('en')
+  }
 })

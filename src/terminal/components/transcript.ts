@@ -37,7 +37,7 @@ import { readLocalImage, splitImages } from '../chat/images.ts'
 import { displayInlineText, displayText } from './text.ts'
 import { gradientText, type Palette } from './theme.ts'
 import { pluginVersion } from '../../version.js'
-import { messages } from '../i18n.ts'
+import { currentLocale, messages } from '../i18n.ts'
 import type { JsonValue, TodoItem } from '../compat.ts'
 import { contentText, type ParsedArguments } from './content.ts'
 import { formatCompletionTime } from '../chat/timing.ts'
@@ -193,6 +193,7 @@ export class HeaderComponent implements Component {
     private readonly palette: Palette,
     private readonly gradient: boolean,
     private readonly compact: () => boolean,
+    private readonly availableRows?: () => number,
   ) {}
 
   /**
@@ -228,7 +229,15 @@ export class HeaderComponent implements Component {
     }
     const padded = lines.map(line => ` ${line}`)
     const clip = this.revealWidth
-    return clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
+    const rendered = clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
+    if (this.availableRows !== undefined) {
+      const avail = this.availableRows()
+      if (avail > rendered.length + 4) {
+        const topPad = Math.max(1, Math.min(avail - rendered.length - 2, Math.floor((avail - rendered.length) * 0.35)))
+        return [...Array.from({ length: topPad }, () => ''), ...rendered]
+      }
+    }
+    return rendered
   }
 
   /** The mark and wordmark block, centered. */
@@ -301,9 +310,10 @@ function markdownBody(
  * no prefix or indent, so a terminal drag-select copies the prompt verbatim.
  */
 export class UserMessageComponent extends Container {
-  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label = 'You', cwd = '') {
+  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label?: string, cwd = '') {
     super()
-    this.addChild(new Text(messageHeader(label, palette.accent, palette), 0, 0))
+    const resolvedLabel = label ?? (currentLocale() === 'zh' ? '你' : 'You')
+    this.addChild(new Text(messageHeader(resolvedLabel, palette.accent, palette), 0, 0))
     for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
       this.addChild(child)
     }
@@ -321,13 +331,20 @@ export class UserMessageComponent extends Container {
 export class AssistantReportComponent extends Container {
   constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activities: readonly ToolActivityComponent[]) {
     super()
+    const zh = currentLocale() === 'zh'
     const text = mathToUnicode(displayText(textBlocks(content).trim()))
     this.addChild(new Spacer(1))
-    const status = outcome === 'completed' ? 'Completed' : `Stopped: ${outcome}`
-    this.addChild(new Text(messageHeader(`Final result · ${status}`, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
+    const status = outcome === 'completed'
+      ? (zh ? '已完成' : 'Completed')
+      : (zh ? `已停止：${outcome}` : `Stopped: ${outcome}`)
+    const heading = zh ? `最终结果 · ${status}` : `Final result · ${status}`
+    this.addChild(new Text(messageHeader(heading, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
     for (const activity of activities) activity.appendResultFacts(this)
-    this.addChild(new Text(palette.dim(`${outcome === 'completed' ? 'Completed' : 'Ended'} ${formatCompletionTime(completedAt)}`), 0, 0))
+    const timeLabel = outcome === 'completed'
+      ? (zh ? '完成于' : 'Completed')
+      : (zh ? '结束于' : 'Ended')
+    this.addChild(new Text(palette.dim(`${timeLabel} ${formatCompletionTime(completedAt)}`), 0, 0))
   }
 }
 
@@ -337,6 +354,14 @@ export const ACTIVITY_INTENTS = {
   tools: 'Executing tool actions.',
   responding: 'Preparing the final result.',
   settled: 'Final result ready.',
+}
+
+const ZH_ACTIVITY_INTENTS: Readonly<Record<keyof typeof ACTIVITY_INTENTS, string>> = {
+  ttft: '正在准备下一步…',
+  thinking: '正在规划下一步操作…',
+  tools: '正在执行工具调用…',
+  responding: '正在整理最终回复…',
+  settled: '最终结果已就绪。',
 }
 
 /**
@@ -369,22 +394,31 @@ export class ToolActivityComponent implements Component {
 
   /** Counted breakdown of the group's cards, for the compact summary line. */
   private summaryLine(width: number): string {
+    const zh = currentLocale() === 'zh'
     const counts = new Map<string, number>()
     for (const card of this.cards) counts.set(card.activityKind, (counts.get(card.activityKind) ?? 0) + 1)
+    const zhKinds: Readonly<Record<string, string>> = { read: '读取', edit: '编辑', command: '命令', other: '其他' }
     const breakdown = ['read', 'edit', 'command', 'other'].flatMap(kind => {
       const count = counts.get(kind) ?? 0
-      return count === 0 ? [] : [`${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`]
-    }).join(', ')
+      if (count === 0) return []
+      return zh ? [`${count} 次${zhKinds[kind]}`] : [`${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`]
+    }).join(zh ? '、' : ', ')
     const failed = this.cards.filter(card => card.isError).length
-    const suffix = failed === 0 ? '' : ` · ${failed} failed`
+    const suffix = failed === 0 ? '' : zh ? ` · ${failed} 项失败` : ` · ${failed} failed`
     const total = this.cards.length
-    return this.palette.dim(truncateToWidth(`Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`, width, '…'))
+    const line = zh
+      ? `Agent · ${total} 项操作（${breakdown}）${suffix} · Ctrl+O 展开`
+      : `Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`
+    return this.palette.dim(truncateToWidth(line, width, '…'))
   }
 
   render(width: number): string[] {
+    const zh = currentLocale() === 'zh'
     // Keep the same head and tail after settlement, including replay.
     if (this.phase === 'settled' && this.compact()) {
-      if (!this.cards.length) return this.sealed ? [] : [this.palette.dim(truncateToWidth('Agent · No tool actions', width, '…'))]
+      if (!this.cards.length) {
+        return this.sealed ? [] : [this.palette.dim(truncateToWidth(zh ? 'Agent · 无工具调用' : 'Agent · No tool actions', width, '…'))]
+      }
       return [this.summaryLine(width), ...this.rowLines(width)]
     }
     if (this.sealed) {
@@ -392,9 +426,10 @@ export class ToolActivityComponent implements Component {
       return this.rowLines(width)
     }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
-    const lines = [dim(`Agent · ${ACTIVITY_INTENTS[this.phase]}`)]
+    const intent = zh ? ZH_ACTIVITY_INTENTS[this.phase] : ACTIVITY_INTENTS[this.phase]
+    const lines = [dim(`Agent · ${intent}`)]
     if (this.cards.length === 0) return lines
-    lines.push(dim('Tool execution'))
+    lines.push(dim(zh ? '工具执行' : 'Tool execution'))
     return [...lines, ...this.rowLines(width)]
   }
 

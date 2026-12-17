@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import {
@@ -15,6 +16,7 @@ import {
   contextTitle,
   type ContextReport,
 } from '../src/terminal/chat/context.ts'
+import { setLocale } from '../src/terminal/i18n.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent
@@ -152,4 +154,26 @@ test('a single surface message is not pluralized', () => {
     events: [event(1, 'user/message', { content: [{ type: 'text', text: 'hello' }] })],
   })))
   assert.match(rows.join('\n'), /^Surface\s+100 tokens · 1 message$/mu)
+})
+
+test('Chinese locale localizes title, summary rows, and aligns CJK labels by display width', () => {
+  setLocale('zh')
+  try {
+    assert.equal(contextTitle(report()), '⬢ 上下文 · 已用 42%')
+    assert.equal(contextTitle(report({ window: undefined })), '⬢ 上下文 · 窗口未知')
+    const rows = texts(contextRows(report()))
+    const windowRow = rows.find(line => line.startsWith('窗口容量')) ?? ''
+    const modelRow = rows.find(line => line.startsWith('模型')) ?? ''
+    assert.ok(windowRow.includes('100k tokens'))
+    assert.ok(modelRow.includes('deepseek/deepseek-chat（推理档位 high）'))
+    assert.equal(
+      visibleWidth(windowRow.slice(0, windowRow.indexOf('100k'))),
+      visibleWidth(modelRow.slice(0, modelRow.indexOf('deepseek'))),
+    )
+    assert.ok(rows.includes('最重消息 · 前 3 / 共 3 条'))
+    const emptyRows = texts(contextRows(report({ measurement: measurement([]), events: [] })))
+    assert.equal(emptyRows.at(-1), '当前暂无表面消息。')
+  } finally {
+    setLocale('en')
+  }
 })

@@ -5,6 +5,8 @@
  * @module dsh-pi/terminal/chat/status
  */
 
+import { visibleWidth } from '@earendil-works/pi-tui'
+import { currentLocale } from '../i18n.ts'
 import type { PanelRow } from '../pi.ts'
 
 /** One labelled status value. */
@@ -25,14 +27,16 @@ export function statusPanelRows(
   systemPrompt: string,
   tools: string,
 ): PanelRow[] {
-  const labelWidth = Math.max(1, ...fields.map(field => field.label.length))
-  const rows: PanelRow[] = fields.map(field => ({
-    text: `${field.label.padEnd(labelWidth)}  ${field.value}`,
-  }))
-  rows.push({ text: '' }, { text: 'System prompt', tone: 'accent', bold: true })
-  const promptLines = systemPrompt.trim() === '' ? ['(empty)'] : systemPrompt.split('\n')
+  const zh = currentLocale() === 'zh'
+  const labelWidth = Math.max(1, ...fields.map(field => visibleWidth(field.label)))
+  const rows: PanelRow[] = fields.map(field => {
+    const pad = ' '.repeat(Math.max(0, labelWidth - visibleWidth(field.label)) + 2)
+    return { text: `${field.label}${pad}${field.value}` }
+  })
+  rows.push({ text: '' }, { text: zh ? '系统提示词' : 'System prompt', tone: 'accent', bold: true })
+  const promptLines = systemPrompt.trim() === '' ? [zh ? '（空）' : '(empty)'] : systemPrompt.split('\n')
   for (const line of promptLines) rows.push({ text: line })
-  rows.push({ text: '' }, { text: 'Registered tools', tone: 'accent', bold: true })
-  rows.push({ text: tools.trim() === '' ? '(none)' : tools, tone: 'dim' })
+  rows.push({ text: '' }, { text: zh ? '已注册工具' : 'Registered tools', tone: 'accent', bold: true })
+  rows.push({ text: tools.trim() === '' ? (zh ? '（无）' : '(none)') : tools, tone: 'dim' })
   return rows
 }

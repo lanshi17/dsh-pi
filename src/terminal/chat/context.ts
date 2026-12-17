@@ -7,9 +7,11 @@
  * @module dsh-pi/terminal/chat/context
  */
 
+import { visibleWidth } from '@earendil-works/pi-tui'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import { displayInlineText } from '../components/text.ts'
+import { currentLocale } from '../i18n.ts'
 import type { PanelRow } from '../pi.ts'
 import type { SessionTokenTotals } from './tokens.ts'
 import { cacheHitRate, formatTokens } from './tokens.ts'
@@ -51,7 +53,9 @@ const ROLE_BY_TYPE: Record<string, string> = {
  * @returns the title rendered above the rows.
  */
 export function contextTitle(report: ContextReport): string {
+  const zh = currentLocale() === 'zh'
   const percent = occupancyPercent(report)
+  if (zh) return percent === undefined ? '⬢ 上下文 · 窗口未知' : `⬢ 上下文 · 已用 ${String(percent)}%`
   return percent === undefined ? '⬢ Context · window unknown' : `⬢ Context · ${String(percent)}% used`
 }
 
@@ -61,6 +65,8 @@ export function contextTitle(report: ContextReport): string {
  * @returns labelled summary fields followed by the heaviest surface messages.
  */
 export function contextRows(report: ContextReport): PanelRow[] {
+  const zh = currentLocale() === 'zh'
+  const t = (en: string, cn: string) => zh ? cn : en
   const nodes = report.measurement.nodes
   const surface = Math.max(0, Math.round(report.measurement.surfaceTokens))
   const used = usedTokens(report)
@@ -75,28 +81,33 @@ export function contextRows(report: ContextReport): PanelRow[] {
   system = Math.min(system, surface)
   const conversation = Math.max(0, surface - system)
   const fields: { readonly label: string, readonly value: string }[] = [
-    { label: 'Window', value: window === undefined ? 'unknown (the route reports no capacity)' : `${formatTokens(window)} tokens` },
-    { label: 'Used', value: `${formatTokens(used)}${percent === undefined ? '' : ` (${String(percent)}%)`}` },
-    { label: 'Remaining', value: window === undefined ? 'unknown' : `${formatTokens(Math.max(0, window - used))} tokens` },
-    { label: 'Surface', value: `${formatTokens(surface)} tokens · ${formatCount(nodes.length, 'message')}` },
-    { label: 'Source', value: baselineLabel(report.measurement.baseline) },
-    { label: 'System', value: `${formatTokens(system)}${shareOf(system, surface)}` },
-    { label: 'Conversation', value: `${formatTokens(conversation)}${shareOf(conversation, surface)}` },
-    { label: 'Cache', value: cacheLabel(report.tokens) },
-    { label: 'Session', value: `input ${formatTokens(report.tokens.input)} · output ${formatTokens(report.tokens.output)}` },
-    { label: 'Model', value: `${report.model} (effort ${report.effort})` },
+    { label: t('Window', '窗口容量'), value: window === undefined ? t('unknown (the route reports no capacity)', '未知（当前路由未报告容量）') : `${formatTokens(window)} tokens` },
+    { label: t('Used', '已使用'), value: `${formatTokens(used)}${percent === undefined ? '' : ` (${String(percent)}%)`}` },
+    { label: t('Remaining', '剩余'), value: window === undefined ? t('unknown', '未知') : `${formatTokens(Math.max(0, window - used))} tokens` },
+    { label: t('Surface', '表面消息'), value: zh ? `${formatTokens(surface)} tokens · ${String(nodes.length)} 条消息` : `${formatTokens(surface)} tokens · ${formatCount(nodes.length, 'message')}` },
+    { label: t('Source', '计量来源'), value: baselineLabel(report.measurement.baseline, zh) },
+    { label: t('System', '系统提示'), value: `${formatTokens(system)}${shareOf(system, surface)}` },
+    { label: t('Conversation', '对话内容'), value: `${formatTokens(conversation)}${shareOf(conversation, surface)}` },
+    { label: t('Cache', '缓存'), value: cacheLabel(report.tokens, zh) },
+    { label: t('Session', '本会话'), value: zh ? `输入 ${formatTokens(report.tokens.input)} · 输出 ${formatTokens(report.tokens.output)}` : `input ${formatTokens(report.tokens.input)} · output ${formatTokens(report.tokens.output)}` },
+    { label: t('Model', '模型'), value: zh ? `${report.model}（推理档位 ${report.effort}）` : `${report.model} (effort ${report.effort})` },
   ]
-  const labelWidth = Math.max(...fields.map(field => field.label.length))
-  const rows: PanelRow[] = fields.map(field => ({ text: `${field.label.padEnd(labelWidth)}  ${field.value}` }))
+  const labelWidth = Math.max(...fields.map(field => visibleWidth(field.label)))
+  const rows: PanelRow[] = fields.map(field => {
+    const pad = ' '.repeat(Math.max(0, labelWidth - visibleWidth(field.label)) + 2)
+    return { text: `${field.label}${pad}${field.value}` }
+  })
   rows.push({ text: '', selectable: false })
   rows.push({
-    text: `Heaviest messages · ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} of ${String(nodes.length)}`,
+    text: zh
+      ? `最重消息 · 前 ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} / 共 ${String(nodes.length)} 条`
+      : `Heaviest messages · ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} of ${String(nodes.length)}`,
     tone: 'accent',
     bold: true,
     selectable: false,
   })
   if (nodes.length === 0) {
-    rows.push({ text: 'No messages on the surface yet.', tone: 'dim', selectable: false })
+    rows.push({ text: t('No messages on the surface yet.', '当前暂无表面消息。'), tone: 'dim', selectable: false })
     return rows
   }
   const heaviest = [...nodes].sort((left, right) => right.tokens - left.tokens).slice(0, CONTEXT_DETAIL_ROWS)
@@ -144,17 +155,20 @@ function formatCount(value: number, noun: string): string {
 }
 
 /** Human phrase for the measurement's anchor. */
-function baselineLabel(baseline: TokenMeasurement['baseline']): string {
-  if (baseline.kind === 'usage') return 'provider usage (reported by the route)'
-  if (baseline.kind === 'estimated') return 'heuristic estimate (no provider usage yet)'
-  return 'no baseline yet'
+function baselineLabel(baseline: TokenMeasurement['baseline'], zh: boolean): string {
+  if (baseline.kind === 'usage') return zh ? '供应商实测用量（路由返回）' : 'provider usage (reported by the route)'
+  if (baseline.kind === 'estimated') return zh ? '启发式估算（尚无供应商用量）' : 'heuristic estimate (no provider usage yet)'
+  return zh ? '尚无基线' : 'no baseline yet'
 }
 
 /** Cache-hit rate plus the disjoint cache buckets. */
-function cacheLabel(totals: SessionTokenTotals): string {
+function cacheLabel(totals: SessionTokenTotals, zh: boolean): string {
   const hit = cacheHitRate(totals)
-  const buckets = `${formatTokens(totals.cacheRead)} read · ${formatTokens(totals.cacheWrite)} write`
-  return hit === undefined ? `n/a (${buckets})` : `${String(hit)}% hit (${buckets})`
+  const buckets = zh
+    ? `读取 ${formatTokens(totals.cacheRead)} · 写入 ${formatTokens(totals.cacheWrite)}`
+    : `${formatTokens(totals.cacheRead)} read · ${formatTokens(totals.cacheWrite)} write`
+  if (hit === undefined) return zh ? `暂无（${buckets}）` : `n/a (${buckets})`
+  return zh ? `命中率 ${String(hit)}%（${buckets}）` : `${String(hit)}% hit (${buckets})`
 }
 
 /** Read one event's payload without assuming the union shape. */

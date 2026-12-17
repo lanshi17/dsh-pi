@@ -744,6 +744,7 @@ export function createTuiChat(
     palette,
     resolved.theme.color && resolved.theme.truecolor,
     compactHeader,
+    () => Math.max(0, runtime.terminal.rows - 4),
   )
   const formattedCwd = displayInlineText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
   let branch = runtime.gitBranch?.(cwd)
@@ -1317,7 +1318,7 @@ export function createTuiChat(
     const text = displayText(transcriptUserText(message.content).trim())
     if (text === '') return
     const spacer = new Spacer(1)
-    const card = new UserMessageComponent(text, palette, mdTheme, 'Steering', cwd)
+    const card = new UserMessageComponent(text, palette, mdTheme, currentLocale() === 'zh' ? '引导' : 'Steering', cwd)
     steeringCards.set(message.id, { spacer, card })
     chat.addChild(spacer)
     chat.addChild(card)
@@ -1402,7 +1403,7 @@ export function createTuiChat(
         sealActivity()
         if (text) {
           chat.addChild(new Spacer(1))
-          chat.addChild(new UserMessageComponent(text, palette, mdTheme, 'You', cwd))
+          chat.addChild(new UserMessageComponent(text, palette, mdTheme, undefined, cwd))
           ensureActivity()
           if (options.addHistory) {
             editor.addToHistory(text)
@@ -4451,39 +4452,67 @@ export function createTuiChat(
     const turns = events.filter(event => event.type === 'turn/start').length
     const steps = events.filter(event => event.type === 'step/start').length
     const toolCalls = events.filter(event => event.type === 'tool/call').length
+    const zh = currentLocale() === 'zh'
+    const t = (en: string, cn: string) => zh ? cn : en
     const selection = currentSelection()
-    const model = selection === undefined ? 'unset' : displayText(targetLabel(selection))
+    const model = selection === undefined ? t('unset', '未设置') : displayText(targetLabel(selection))
     const effort = selection === undefined
-      ? 'unset'
+      ? t('unset', '未设置')
       : selection.reasoningEffort === undefined
-        ? 'default'
+        ? t('default', '默认')
         : displayText(selection.reasoningEffort)
+    const contextText = contextWindow === undefined
+      ? context
+      : zh
+        ? `已用 ${String(Math.round(usedContext / contextWindow * 100))}%（${formatDiagnosticNumber(usedContext)} / ${formatDiagnosticNumber(contextWindow)}）`
+        : context
     const fields: StatusField[] = [
-      { label: 'Session', value: displayText(agent.session.id) },
-      { label: 'Title', value: displayText(sessionTitle ?? 'untitled') },
-      { label: 'Directory', value: displayText(cwd) },
-      { label: 'Model', value: `${model} (effort ${effort}; reasoning phase indicator ${showReasoning ? 'shown' : 'hidden'})` },
-      { label: 'Mode', value: planActive ? 'plan (exit_plan_mode presents the plan for approval)' : 'execute' },
+      { label: t('Session', '会话'), value: displayText(agent.session.id) },
+      { label: t('Title', '标题'), value: displayText(sessionTitle ?? t('untitled', '未命名')) },
+      { label: t('Directory', '工作区'), value: displayText(cwd) },
       {
-        label: 'Agent',
-        value: [
-          agent.status,
-          formatDiagnosticCount(events.length, 'event'),
-          formatDiagnosticCount(turns, 'turn'),
-          formatDiagnosticCount(steps, 'step'),
-          formatDiagnosticCount(toolCalls, 'tool call'),
-        ].join(' · '),
+        label: t('Model', '模型'),
+        value: zh
+          ? `${model}（推理档位 ${effort}；推理阶段提示${showReasoning ? '显示' : '隐藏'}）`
+          : `${model} (effort ${effort}; reasoning phase indicator ${showReasoning ? 'shown' : 'hidden'})`,
       },
-      { label: 'Tokens', value: `${formatDiagnosticNumber(tokens.input)} input + ${formatDiagnosticNumber(tokens.output)} output` },
       {
-        label: 'KV cache',
+        label: t('Mode', '模式'),
+        value: planActive
+          ? t('plan (exit_plan_mode presents the plan for approval)', '规划模式（exit_plan_mode 提交审批）')
+          : t('execute', '执行模式'),
+      },
+      {
+        label: t('Agent', '代理'),
+        value: zh
+          ? `${agent.status === 'running' ? '运行中' : '空闲'} · ${String(events.length)} 事件 · ${String(turns)} 轮次 · ${String(steps)} 步骤 · ${String(toolCalls)} 次工具调用`
+          : [
+            agent.status,
+            formatDiagnosticCount(events.length, 'event'),
+            formatDiagnosticCount(turns, 'turn'),
+            formatDiagnosticCount(steps, 'step'),
+            formatDiagnosticCount(toolCalls, 'tool call'),
+          ].join(' · '),
+      },
+      {
+        label: t('Tokens', '用量'),
+        value: zh
+          ? `输入 ${formatDiagnosticNumber(tokens.input)} + 输出 ${formatDiagnosticNumber(tokens.output)}`
+          : `${formatDiagnosticNumber(tokens.input)} input + ${formatDiagnosticNumber(tokens.output)} output`,
+      },
+      {
+        label: t('KV cache', 'KV 缓存'),
         value: rate === undefined
-          ? `n/a (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`
-          : `${String(rate)}% hit (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`,
+          ? zh
+            ? `暂无（读取 ${formatDiagnosticNumber(tokens.cacheRead)} + 写入 ${formatDiagnosticNumber(tokens.cacheWrite)}）`
+            : `n/a (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`
+          : zh
+            ? `命中率 ${String(rate)}%（读取 ${formatDiagnosticNumber(tokens.cacheRead)} + 写入 ${formatDiagnosticNumber(tokens.cacheWrite)}）`
+            : `${String(rate)}% hit (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`,
       },
-      { label: 'Context', value: context },
-      { label: 'Created', value: formatDiagnosticTime(agent.session.header.createdAt) },
-      { label: 'Active', value: formatDiagnosticTime(latestActivity) },
+      { label: t('Context', '上下文'), value: contextText },
+      { label: t('Created', '创建于'), value: formatDiagnosticTime(agent.session.header.createdAt) },
+      { label: t('Active', '最近活跃'), value: formatDiagnosticTime(latestActivity) },
     ]
     const { statusPanelRows } = await statusRowsModule()
     const rows = statusPanelRows(fields, systemPrompt, registeredTools)
