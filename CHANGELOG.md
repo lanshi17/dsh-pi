@@ -2,24 +2,36 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [0.16.1] — 2026-12-16
+## [0.16.1] — 2026-12-17
 
 Brings fullscreen back with a pinned prompt, app-managed transcript scrolling
-and cross-screen drag selection, alongside DSH-native naming, configurable
-TypeSafe decisions, encrypted secret handling and a built-in provider catalog.
+and cross-screen drag selection, alongside DeepSeek Responses/Anthropic API
+support, live OCR and Web Search configuration, DSH-native naming, configurable
+TypeSafe decisions, encrypted secret handling, a built-in provider catalog, and
+framed, responsive terminal overlays.
 
 ### Added
 
 - Fullscreen is back by default: the prompt stays at the bottom while the wheel scrolls the transcript; arrow keys continue to navigate prompt history. Hold the left button and scroll or drag to an edge to select across screens, then release to copy through the existing clipboard route. Set `fullscreen: false` in `/settings` and restart for inline output with native terminal scrollback and selection.
+- DeepSeek Responses and Anthropic Messages API support, including server-side web search/fetch/image-search usage reporting, document upload/OCR media modes, refusal usage accounting, and reasoning effort mapping.
+- Built-in `web_search` fallback provider chain (`dsh-pi-public`): supports Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex (reading API keys from encrypted DSH credentials or environment variables), followed by keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek) and Bing RSS as a final fallback.
+- Live OCR and Web Search configuration across surfaces: interactive `/provider ocr`, `/provider search`, `/settings ocr` and `/settings search` panels with masked encrypted key entry, plus multi-surface `/dsh ocr` and `/dsh search` commands.
 - `/secrets` opens the encrypted credential manager. Recognized keys, tokens, private-key blocks and labeled credentials are masked in the editor, paste previews, dialogs, history and user bubbles, encrypted into the SQLite credential store as `DSH_CHAT_*` references on submission, and refused in shell command lines that still contain plaintext.
 - `/settings` now includes TypeSafe configuration: switches, endpoint, model, credential reference, confidence thresholds and timeout persist in the active DSH profile, while the API key uses masked input and the encrypted DSH credential store. `/dsh judge on|off` updates the runtime toggle, and `/dsh judge status` reports requested judgments and the last error.
 - DSH-native orchestration: `dsh_decide`, `dsh_dispatch` and `dsh_assess` operate over native DSH tools and subagents, with concrete argument diagnostics, active worker-tool guidance, scoped assignment guards, timeline gating, readiness and recovery reconciliation, plus configurable `orchestration` and `delegationBudget`. The terminal shows delegated child activity and replay, and waits for pending child delivery before publishing a completed report.
 - Shared `~/.agents/skills` and the workspace's `.agents/skills` load by default, with workspace entries taking precedence and `DSH_PI_GENERAL_SKILLS_DIR` as an override. Linked checkouts still mount them when an installed bundle shadows the checkout.
 - A built-in provider catalog covering API, OAuth, plan, hosted, judge, gateway, cloud and local providers, synced with current pi-ai/oh-my-pi endpoints, credential names and default models. Choosing a built-in provider asks only for the API key: the route resolves a default model, selects it, and inherits the installed catalog endpoint, protocol and model list. Custom routes derive their credential reference from the route name instead of asking for a key-variable field.
 - The host row mounts on headless, print and JSON profiles, and tool failures are reported as `isError` results.
+- Live Vim mode badge (`[NORMAL]` / `[INSERT]`, also exposed as `${vim}` on `ctx.tuiPrompt`) in the status line and live elapsed duration in the running prompt hint.
+- Architecture invariant gate (`pnpm run check:arch`) and PR PTY app-boot smoke CI job (`DSH_PI_REQUIRE_APP_BOOT=1`).
 
 ### Changed
 
+- All `PiPanel` overlays (`/provider`, `/data`, `/setup`, `/settings`, `/status`, `/context`, `/git`, `/hotkeys`, `/theme`, `/timeline`, `/find`) now render inside a rounded frame so overlay text never collides with transcript output behind them, with fully localized Chinese footers and action verbs.
+- `/model` opens immediately from the local/declared catalog with a live `Refreshing…` indicator while remote model discovery runs in the background and updates choices in-place without dropping filter input or reasoning effort selection.
+- `/provider` and `/data providers` share one unified provider list row vocabulary showing display name, model count, credential reference, built-in status, and current/default route markers.
+- `/resume` displays local `YYYY-MM-DD HH:MM` timestamps and localized scope/untitled labels; `/setup` aligns Chinese labels by visible column width and omits the redundant inner title inside the framed panel.
+- `@file` autocomplete ranks shallower matches ahead of deeply nested directories with the same prefix (so root files like `package.json` surface first).
 - The renderer protects scrollback from erasure on full redraws and resizes.
 - User-facing controls use DSH names: `/dsh`, `/dsh-agents`, `/dsh-<name>` prompt commands, `dsh_rule`, `dsh_memory`, the `dsh-workflow` skill, and DSH Hub and stats panels. Historical persisted tool records remain readable for recovery.
 - The plugin keeps the `dsh-pi` package, launcher, data paths and `pi-tui` terminal components, drops the legacy OMP bridge and Pi compatibility import surface, and keeps only DSH runtime integrations and origin attribution.
@@ -28,6 +40,8 @@ TypeSafe decisions, encrypted secret handling and a built-in provider catalog.
 
 ### Fixed
 
+- Fixed duplicate keyless status text in `/provider ocr` (`Keyless · default MINERU_API_KEY`) and isolated `SHELL=/bin/sh` in PTY test runners so `zsh` startup files cannot clobber test `PATH`.
+- Enforced single-writer tokens, atomic catalog/settings writes, exclusive CLI locking, serialized custom-tools reloads, scoped LSP request IDs, and browser waiter / DAP stop cleanup.
 - `dsh-pi setup` clears profile dependencies recorded against an old pnpm store before reinstalling, avoiding `ERR_PNPM_UNEXPECTED_STORE` after moving the installed package.
 - Orchestration assessment errors now name the exact missing acceptance criteria, blockers, conflicts and invalid or stale evidence; successful background bash jobs count as evidence by call ID or job ID, read-only `skill` delegation is allowed, and worker scope errors list the permitted tools and files.
 - Disabled config sub-switches retain consistent defaults between schema validation and direct config resolution.
