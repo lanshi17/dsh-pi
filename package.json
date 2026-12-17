@@ -1,14 +1,22 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
   "version": "0.17.0",
-  "description": "A native terminal and plugin for DeepSeek Harness.",
+  "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "deepseek",
     "deepseek-harness",
     "tui",
-    "coding-agent"
+    "cli",
+    "terminal",
+    "coding-agent",
+    "ai-agent",
+    "prompt-prediction",
+    "web-search",
+    "ocr",
+    "mcp",
+    "pi-tui"
   ],
   "type": "module",
   "main": "lib/types/index.js",

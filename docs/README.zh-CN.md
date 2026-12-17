@@ -1,14 +1,52 @@
 # dsh-pi
 
-[English](../README.md) · **中文** · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
+[![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
+[![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](../LICENSE)
+[![node](https://img.shields.io/node/v/%40deepseek-harness-pi%2Fdsh-pi)](https://nodejs.org)
 
-**在同一个终端里看差异、跑测试，直接引用源码提问。**
+[English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
 
-dsh-pi 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的交互终端与插件。回看工具输出时，输入框始终留在底部。你可以随时切换模型，也可以从上次的对话继续工作。
+**面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的原生全屏交互终端与插件。**
 
-![dsh-pi 中文实机演示，查看包邮条件的 Git 差异，验证三种订单金额，再引用源码起草问题](assets/demo-review.zh-CN.gif)
+在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-**刚好 50 美元的订单包邮吗？** 演示中的商城改了一个字符。用 `/git diff` 查看包邮条件如何从 `>` 变成 `>=`，再运行 `!node shipping.test.mjs` 验证 49、50、51 美元三种订单。最后在输入框里用 `@shipping.mjs` 引用源码，写下想追问的细节。
+![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!node 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+
+*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!node shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
+
+## 核心特性
+
+- **全屏固定输入框与跨屏拖选复制**：滚动回看长输出时，输入框与分割线始终锚定在底部；按住左键拖拽至边缘即可跨屏选中并原样复制，也可在 `/settings` 切换回终端原生回滚。
+- **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
+- **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
+- **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
+- **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR / MinerU / PaddleOCR 及多引擎回退搜索链。
+- **数据中心与多智能体编排**：`/data` 与 `/secrets` 集中管理跨工作区会话、快照备份与加密密钥；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
+
+## 实机演示
+
+以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.0` 终端与 `deepseek-v4.1-flash` 的实时对话录制。
+
+### 1. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
+
+首轮解释完 `shipping.mjs` 后，模型自动在输入框预测下一句（`把包邮门槛改成 99。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行读取、打补丁与回归测试全流程。
+
+![dsh-pi v0.17.0 中文实机演示：模型预测下一句、按 Tab 填充并真实执行多步修改与测试](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
+
+### 2. 实时会话侧栏、上下文分析、设置与诊断面板
+
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 实时开关（含「输入预测补全」、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats` 统计与 `/status` 会话诊断。
+
+![dsh-pi v0.17.0 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+
+### 3. 供应商目录引导与遮罩密钥录入
+
+<details>
+<summary>查看供应商接入实机演示 · 目录搜索、掩码密钥录入与自动选模</summary>
+
+![搜索 DeepSeek，在掩码框中输入 API 密钥并自动选择模型](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
+
+</details>
 
 ## 快速上手
 
@@ -19,23 +57,18 @@ npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
-1. **浏览项目。** 输入 `/lang zh` 切换中文界面。键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Esc` 回到输入框。
+1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
 2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
-3. **试着提问。** 在有 README 的仓库中输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O`，可在操作预览、完整工具输出和紧凑日志之间切换。
-
-<details>
-<summary>查看供应商接入演示 · 搜索、掩码输入与自动选模</summary>
-
-![搜索 DeepSeek，在掩码框中输入 API 密钥并自动选择模型](assets/demo-provider.gif)
-
-</details>
+3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 ## 常见工作流
 
 | 想做什么 | 在终端里怎么做 |
 | --- | --- |
+| 采用模型预测的下一句 | 在输入框直接按 `Tab` 或行尾 `→` 填充；`Esc` 忽略，或在 `/settings` 中开关「输入预测补全」。 |
 | 尝试另一种实现 | 用 `/fork` 分出一条新对话，保留原会话。用 `/tree` 查看分支关系。 |
-| 找回之前的决定 | 用 `/find` 搜索会话内容，用 `/history` 找回并复用提问。 |
+| 找回之前的决定 | 用 `Ctrl+F` / `/find` 搜索会话内容，用 `Ctrl+P` / `/history` 找回并复用提问。 |
+| 排查上下文与缓存命中 | 用 `/context` 查看每条消息 Token 占比，或按 `Ctrl+B` 打开右侧实时状态栏。 |
 | 拆分审阅任务 | 输入 `/supervisor --plan 审阅接口和测试` 预览分工。去掉 `--plan` 后执行，用 `/team` 查看团队任务板。 |
 | 复用项目约定 | 在 `/dsh` 管理规则、记忆、技能和提示命令，让新会话沿用项目习惯。 |
 | 在 SSH 中传图 | 本机执行 `dsh-pi attach`，再到远端粘贴。用 `/copy code` 把回答里的代码块复制回来。 |
