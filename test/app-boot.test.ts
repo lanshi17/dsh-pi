@@ -2454,7 +2454,7 @@ test('the real app toggles the right-hand session panel', { skip: !canBoot() }, 
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/panel on\r')
-      await app.waitFor(text => text.includes('model fake/fake-model'), 20_000)
+      await app.waitFor(text => /model\s+fake\/fake-model/.test(stripAnsi(text)), 20_000)
       app.write('/panel off\r')
       await new Promise(resolve => setTimeout(resolve, 1_000))
       const exit = app.waitExit()

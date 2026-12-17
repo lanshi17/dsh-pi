@@ -36,7 +36,9 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
       () => {},
       () => {},
     )
-    assert.match(current.render(80).join('\n'), /当前/u)
+    const currentText = current.render(80).join('\n')
+    assert.match(currentText, /Model M · 当前/u)
+    assert.doesNotMatch(currentText, / — /u)
 
     const find = new FindPrompt(palette, () => {}, () => {})
     text = find.render(80).join('\n')
@@ -76,6 +78,8 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
     const resumeText = resume.render(90).join('\n')
     assert.match(resumeText, /当前工作区 \/repo/u)
     assert.match(resumeText, /全部工作区 \(1\)/u)
+    assert.match(resumeText, /已保存/u)
+    assert.doesNotMatch(resumeText, /persisted/u)
   } finally {
     setLocale('en')
   }

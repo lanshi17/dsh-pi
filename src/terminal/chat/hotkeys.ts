@@ -7,6 +7,7 @@
  * @module dsh-pi/terminal/chat/hotkeys
  */
 
+import { visibleWidth } from '@earendil-works/pi-tui'
 import type { PanelRow } from '../pi.ts'
 
 /** One shortcut group. */
@@ -21,13 +22,14 @@ export interface HotkeyGroup {
  * @returns a heading per group and one aligned row per shortcut.
  */
 export function hotkeyRows(groups: readonly HotkeyGroup[]): PanelRow[] {
-  const width = Math.max(...groups.flatMap(group => group.items.map(item => item.keys.length)), 0)
+  const width = Math.max(...groups.flatMap(group => group.items.map(item => visibleWidth(item.keys))), 0)
   const rows: PanelRow[] = []
   for (const group of groups) {
     if (rows.length > 0) rows.push({ text: '', selectable: false })
     rows.push({ text: group.title, tone: 'accent', bold: true, selectable: false })
     for (const item of group.items) {
-      rows.push({ text: `  ${item.keys.padEnd(width)}  ${item.action}`, selectable: false })
+      const pad = ' '.repeat(Math.max(0, width - visibleWidth(item.keys)) + 2)
+      rows.push({ text: `  ${item.keys}${pad}${item.action}`, selectable: false })
     }
   }
   return rows

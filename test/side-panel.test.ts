@@ -55,6 +55,12 @@ test('the open panel keeps the latest message visible and stacks below narrow co
   const split = new SplitTranscript(transcript, panel, () => 3, text => text, () => true)
   assert.deepEqual(split.render(42), ['recent', 'latest at 42', 'Session'])
   assert.match(split.render(80).at(-1) ?? '', /^latest at 54\s+│/u)
+
+  const tallPanel = new SidePanel(() => ['Session', 'Model'], () => 8)
+  const tallSplit = new SplitTranscript(transcript, tallPanel, () => 8, text => text, () => true)
+  const stacked = tallSplit.render(42)
+  assert.equal(stacked.length, 8)
+  assert.ok(stacked.includes('─'.repeat(42)), 'stacked narrow panel must carry a horizontal hairline divider')
 })
 
 test('every split row fits the terminal width exactly', () => {

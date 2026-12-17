@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '@earendil-works/pi-tui'
 import { hotkeyRows } from '../src/terminal/chat/hotkeys.ts'
 import { HotkeyRegistry } from '../src/terminal/chat/hotkey-registry.ts'
 import { messages, setLocale } from '../src/terminal/i18n.ts'
@@ -20,6 +21,16 @@ test('hotkeyRows aligns keys and keeps one heading per group', () => {
   assert.match(text, /Enter {2,}Submit/u)
   assert.match(text, /PageUp \/ PageDown {2,}Scroll/u)
   assert.match(text, /Ctrl\+D {2,}Exit/u)
+
+  const cjk = hotkeyRows([
+    { title: '扩展', items: [{ keys: '滚轮', action: '滚动' }, { keys: 'Ctrl+Home', action: '顶部' }] },
+  ])
+  const wheelRow = cjk[1]?.text ?? ''
+  const homeRow = cjk[2]?.text ?? ''
+  assert.equal(
+    visibleWidth(wheelRow.slice(0, wheelRow.indexOf('滚动'))),
+    visibleWidth(homeRow.slice(0, homeRow.indexOf('顶部'))),
+  )
 })
 
 test('the shared hotkey table lets extensions override and restore built-ins', () => {

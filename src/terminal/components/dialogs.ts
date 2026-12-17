@@ -18,7 +18,7 @@ import {
   type SelectItem,
 } from '@earendil-works/pi-tui'
 import type { Context } from '@deepseek-ai/cordis'
-import { messages } from '../i18n.ts'
+import { currentLocale, messages } from '../i18n.ts'
 import {
   type Agent,
   type ModelSelection,
@@ -400,7 +400,7 @@ export class ModelDialog implements Component {
       ...choice.description === undefined ? [] : [displayText(choice.description)],
       ...effortLabel === undefined ? [] : [displayText(effortLabel)],
       ...isCurrent ? [messages().pickers.model.current] : [],
-    ].join(' — ')
+    ].join(' · ')
   }
 
   private cycleReasoningEffort(): void {
@@ -556,7 +556,7 @@ export class DetailsDialog implements Component {
     return renderDialog('Transcript details', [
       ...this.list.render(innerWidth),
       '',
-      this.palette.dim('↑/↓ move • Tab toggle • Enter/Esc close'),
+      this.palette.dim('↑/↓ move · Tab toggle · Enter/Esc close'),
     ], width, this.palette)
   }
 }
@@ -1012,10 +1012,11 @@ export class ResumePicker implements Component, Focusable {
     for (let index = start; index < end; index += 1) {
       const candidate = filtered[index] as ResumeCandidate
       const active = index === this.selectedIndex
+      const zh = currentLocale() === 'zh'
       const status = [
-        candidate.disabledReason === 'current session' ? 'current' : undefined,
-        candidate.record.live ? 'live' : undefined,
-        candidate.record.persisted ? 'persisted' : undefined,
+        candidate.disabledReason === 'current session' ? (zh ? '当前' : 'current') : undefined,
+        candidate.record.live ? (zh ? '活跃' : 'live') : undefined,
+        candidate.record.persisted ? (zh ? '已保存' : 'persisted') : undefined,
       ].filter((value): value is string => value !== undefined).join(' · ')
       const lead = `${active ? '❯' : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
       push(active ? this.palette.bold(this.palette.accent(lead)) : lead)
@@ -1058,7 +1059,7 @@ export class ResumePicker implements Component, Focusable {
           messages().resume.footer.enterResume,
           messages().resume.footer.escapeClear,
         ]
-    const footer = `${indent}${this.palette.dim(footerParts.join('  •  '))}`
+    const footer = `${indent}${this.palette.dim(footerParts.join(' · '))}`
     while (lines.length < height - 2) lines.push('')
     lines.push(truncateToWidth(footer, width, '…'), '')
     return lines.slice(0, height)
@@ -1411,7 +1412,7 @@ export class QuestionDialog implements Component, Focusable {
       messages().pickers.question.submit,
       this.options.length > 0 ? messages().pickers.question.escOptions : messages().pickers.question.escCancel,
     ]
-    const customHint = this.palette.dim(customControls.join(' • '))
+    const customHint = this.palette.dim(customControls.join(' · '))
     const footerLines: string[] = []
     if (this.mode === 'custom') {
       for (const line of this.renderAnswer(innerWidth)) footerLines.push(line)
@@ -1424,7 +1425,7 @@ export class QuestionDialog implements Component, Focusable {
         messages().pickers.question.submit,
         messages().pickers.question.interrupt,
       ]
-      const hint = this.palette.dim(controls.join(' • '))
+      const hint = this.palette.dim(controls.join(' · '))
       for (const line of wrapTextWithAnsi(hint, innerWidth)) footerLines.push(line)
     }
     if (this.error) {
@@ -1578,7 +1579,7 @@ export class QuestionDialog implements Component, Focusable {
 
   /** Keep Page Up / Page Down discoverable when a full pager status cannot fit. */
   private pagerStatus(first: number, last: number, total: number, innerWidth: number): string {
-    const full = `… lines ${first}-${last}/${total} • PgUp/PgDn`
+    const full = `… lines ${first}-${last}/${total} · PgUp/PgDn`
     const compact = `PgUp/PgDn ${first}/${total}`
     return this.palette.dim(truncateToWidth(
       visibleWidth(full) <= innerWidth ? full : compact,
@@ -1590,8 +1591,8 @@ export class QuestionDialog implements Component, Focusable {
   /** Render custom-mode controls on one row when the header must compact. */
   private compactCustomControls(innerWidth: number): string {
     const controls = this.options.length > 0
-      ? 'Enter submit • Esc options'
-      : 'Enter submit • Esc cancel'
+      ? 'Enter submit · Esc options'
+      : 'Enter submit · Esc cancel'
     const fallback = this.options.length > 0 ? '↵ Esc options' : 'Enter Esc cancel'
     const line = visibleWidth(controls) <= innerWidth ? controls : fallback
     return this.palette.dim(truncateToWidth(line, innerWidth, '…'))
@@ -1606,7 +1607,7 @@ export class QuestionDialog implements Component, Focusable {
       'Enter',
       'Esc interrupt',
       ...(showPager ? ['PgUp/PgDn'] : []),
-    ].join(' • ')
+    ].join(' · ')
     const optionNavigation = this.options.length > 1 ? '↑↓ ' : ''
     const fallback = showPager
       ? `P↑↓ ${optionNavigation}Tab${this.question.multiSelect ? ' S' : ''}↵Esc`

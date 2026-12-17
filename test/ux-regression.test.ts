@@ -9,6 +9,7 @@ import {
   ContextCardComponent,
   HeaderComponent,
   ToolActivityComponent,
+  ToolCardComponent,
   UserMessageComponent,
 } from '../src/terminal/components/transcript.ts'
 import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
@@ -155,6 +156,17 @@ test('transcript lifecycle headings localize cleanly in Chinese while preserving
     const reportText = report.render(80).join('\n')
     assert.match(reportText, /最终结果 · 已完成/u)
     assert.match(reportText, /完成于 \d{2}:\d{2}:\d{2}/u)
+
+    const contextCard = new ContextCardComponent('skill-catalog', 'body text', palette)
+    assert.match(contextCard.render(80)[0] ?? '', /上下文 · skill-catalog · Ctrl\+O 展开/u)
+
+    const failedCard = new ToolCardComponent('read', { valid: true, value: { file_path: 'missing.ts' } }, undefined, 6, 40, palette, md)
+    failedCard.updateResult({
+      callId: 'c1',
+      message: { content: [{ type: 'text', text: 'Error: not found' }], isError: true },
+    } as never)
+    const failedHeader = failedCard.render(80).find(line => line.includes('Tool / read')) ?? ''
+    assert.ok(failedHeader.startsWith('× Tool / read'), `failed expanded card must use × glyph, got: ${failedHeader}`)
   } finally {
     setLocale('en')
   }

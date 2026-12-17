@@ -830,7 +830,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: '  No models match the filter',
         current: 'current',
         refreshing: 'Refreshing…',
-        footer: 'Type to filter • ↑/↓ move • Shift+Tab reasoning • Enter select • Esc clear/close',
+        footer: 'Type to filter · ↑/↓ move · Shift+Tab reasoning · Enter select · Esc clear/close',
       },
       find: {
         title: 'Search transcript',
@@ -1206,7 +1206,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '滚动会话' },
-          { keys: 'Left drag', action: '全屏下可滚轮跨屏选取，松开复制（Shift+拖选使用终端原生选择）' },
+          { keys: 'Left drag', action: '全屏下可跨屏拖选复制（Shift+拖选走原生）' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
           { keys: 'Ctrl+O', action: '切换工具详情级别' },
@@ -1272,7 +1272,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: '  没有匹配的模型',
         current: '当前',
         refreshing: '正在刷新…',
-        footer: '输入以过滤 • ↑/↓ 移动 • Shift+Tab 推理档位 • Enter 选择 • Esc 清除/关闭',
+        footer: '输入以过滤 · ↑/↓ 移动 · Shift+Tab 推理档位 · Enter 选择 · Esc 清除/关闭',
       },
       find: {
         title: '搜索会话',

@@ -69,9 +69,11 @@ export class SplitTranscript implements Component {
     // Stack a short summary below it, keeping the same follow/scroll anchor.
     if (width < 62) {
       const panelRows = Math.min(7, Math.max(1, Math.floor(height / 2)))
-      const budget = height - panelRows
+      const showDivider = height >= 5 && height - panelRows >= 2
+      const budget = height - panelRows - (showDivider ? 1 : 0)
       const rows = budget === 0 ? [] : this.transcript.renderWindow(width, budget).slice(-budget)
       while (rows.length < budget) rows.push('')
+      if (showDivider) rows.push(this.divider('─'.repeat(width)))
       return rows.concat(this.panel.render(width, panelRows))
     }
     const panelWidth = this.panelWidth(width)

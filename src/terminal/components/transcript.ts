@@ -738,9 +738,9 @@ export class ToolCardComponent extends CachedCardComponent {
       return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width, '…'))]
     }
     const isError = this.result?.isError ?? false
-    // A ring marker: hollow while the call is pending, filled once it settles;
-    // the header color (warning/success/error) tells pending from ok from error.
-    const glyph = this.result === undefined ? '○' : '●'
+    // Distinct shapes for pending / ok / error so status is never colour-only:
+    // hollow ring while pending, filled dot on success, cross on failure.
+    const glyph = this.result === undefined ? '○' : isError ? '×' : '●'
     const rawBody = this.renderBody()
     const view = this.resultView ?? this.callView
     // A generic card's own content, a read card's `content` fallback (the
@@ -763,6 +763,10 @@ export class ToolCardComponent extends CachedCardComponent {
           /* v8 ignore next */
           ? this.result?.content
           : undefined
+    const zh = currentLocale() === 'zh'
+    const moreLines = (count: number): string => zh
+      ? `… 还有 ${count} 行（Ctrl+O 展开）`
+      : `… +${count} lines (Ctrl+O to expand)`
     const unknownXml = this.definition === undefined && markdownContent !== undefined
       ? renderUnknownXml(
         displayText(contentText(markdownContent)),
@@ -772,7 +776,7 @@ export class ToolCardComponent extends CachedCardComponent {
         text => this.palette.dim(text),
         text => this.palette.dim(text),
         /* v8 ignore next -- renderUnknownXml calls the collapsed summary only when hidden XML children exceed this card's limit. */
-        count => this.palette.dim(`  … +${count} lines (Ctrl+O to expand)`),
+        count => this.palette.dim(`  ${moreLines(count)}`),
       )
       : undefined
     // A generic card renders title and result as one Markdown document, so the
@@ -783,7 +787,7 @@ export class ToolCardComponent extends CachedCardComponent {
       : [...rawBody.prelude, ...rawBody.lines])
     const visibleBody = unknownXml !== undefined || this.visibility === 'expanded'
       ? body
-      : preview(body, this.maxOutputLines, count => this.palette.dim(`… +${count} lines (Ctrl+O to expand)`))
+      : preview(body, this.maxOutputLines, count => this.palette.dim(moreLines(count)))
     // The header is a fixed `Tool / <name>` frame in the status color (warning
     // pending / success ok / error), flat — no bold or underline, so one color
     // reads consistently across the whole row. Every tool-specific detail (a
@@ -1013,10 +1017,12 @@ export class ContextCardComponent extends CachedCardComponent {
 
   protected renderLines(width: number): string[] {
     if (this.hidden) return []
+    const zh = currentLocale() === 'zh'
     const stripped = this.summary === undefined ? stripReminderFrame(this.text) : ''
     const suffix = this.summary !== undefined ? ` · ${displayText(this.summary)}`
-      : !this.expanded && stripped !== '' ? ' · Ctrl+O to expand' : ''
-    const header = this.palette.dim(truncateToWidth(`Context · ${displayText(this.label)}${suffix}`, width, '…'))
+      : !this.expanded && stripped !== '' ? (zh ? ' · Ctrl+O 展开' : ' · Ctrl+O to expand') : ''
+    const prefix = zh ? '上下文' : 'Context'
+    const header = this.palette.dim(truncateToWidth(`${prefix} · ${displayText(this.label)}${suffix}`, width, '…'))
     return !this.expanded || stripped === '' ? [header]
       : [header, ...new Text(this.palette.dim(displayText(stripped)), 0, 0).render(width)]
   }

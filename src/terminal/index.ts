@@ -892,17 +892,30 @@ export function createTuiChat(
     const hide = `Ctrl+B ${t.hide}`
     const title = `◆ ${t.session}`
     const gap = width - visibleWidth(title) - visibleWidth(hide)
-    const model = selection === undefined ? composer.unset : `${t.model} ${displayInlineText(targetLabel(selection))}`
-    const stats = `${t.tokens} ↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
+    const labelWidth = Math.max(
+      visibleWidth(t.model),
+      visibleWidth(t.cwd),
+      visibleWidth(t.jobs),
+      visibleWidth(t.goal),
+      visibleWidth(t.tokens),
+    )
+    const row = (label: string, value: string, accent = false): string => {
+      const pad = ' '.repeat(Math.max(0, labelWidth - visibleWidth(label)) + 2)
+      return `${accent ? palette.accent(label) : palette.dim(label)}${pad}${value}`
+    }
+    const model = selection === undefined
+      ? row(t.model, composer.unset)
+      : row(t.model, displayInlineText(targetLabel(selection)))
+    const stats = row(t.tokens, `↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`)
     const usage = [
       hit === undefined ? '' : `${composer.cache} ${hit}%`,
       contextPercent === undefined ? '' : `${composer.context} ${contextPercent}%`,
     ].filter(Boolean).join(' · ')
     const counts = jobs.length === 0 ? t.none : t.counts(jobs.filter(job => job.status === 'running').length, jobs.length)
     const heading = gap < 1 ? palette.accent(hide) : `${palette.bold(palette.accent(title))}${' '.repeat(gap)}${palette.dim(hide)}`
-    const jobLine = `${palette.accent(t.jobs)}  ${counts}`
+    const jobLine = row(t.jobs, counts, true)
     const objective = goal === undefined ? t.none : displayInlineText(`${goal.phase}: ${goal.objective}`)
-    const goalLine = `${palette.accent(t.goal)}  ${objective}`
+    const goalLine = row(t.goal, objective, true)
     // The footer already identifies the workspace. Preserve live work first
     // when the panel has only a few rows above it.
     if (height < 7) {
@@ -912,11 +925,11 @@ export function createTuiChat(
     return [
       heading,
       model,
-      `${t.cwd} ${shortenCwd(formattedCwd, Math.max(1, width - visibleWidth(t.cwd) - 1))}`,
+      row(t.cwd, shortenCwd(formattedCwd, Math.max(1, width - labelWidth - 2))),
       jobLine,
       goalLine,
       stats,
-      ...(usage === '' ? [] : [usage]),
+      ...(usage === '' ? [] : [palette.dim(usage)]),
     ]
   }
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
@@ -1810,7 +1823,12 @@ export function createTuiChat(
       card.setHidden(toolsVisibility === 'hidden')
     }
     redrawTranscript()
-    appendNotice(toolsVisibility === 'hidden' ? 'Compact tool log.' : `Tool and context cards ${toolsVisibility}.`)
+    const zh = currentLocale() === 'zh'
+    appendNotice(toolsVisibility === 'hidden'
+      ? (zh ? '工具日志已精简。' : 'Compact tool log.')
+      : zh
+        ? (toolsVisibility === 'expanded' ? '工具与上下文卡片已展开。' : '工具与上下文卡片已折叠。')
+        : `Tool and context cards ${toolsVisibility}.`)
   }
 
   const toggleTools = (): void => {
@@ -1960,14 +1978,24 @@ export function createTuiChat(
       palette,
     ))
     chat.addChild(new Spacer(1))
-    chat.addChild(new Text([
-      'Enter send • Shift/Alt+Enter newline • ↑/↓ from an empty prompt: history',
-      'PgUp/PgDn scroll • Ctrl+Home/End top/bottom • Esc cancel turn • Ctrl+O cards',
-      'Ctrl+R reasoning phase indicator • Ctrl+F transcript search • F3/Shift+F3 next/prev hit',
-      'Ctrl+T tool cards • Ctrl+P prompt history • Ctrl+L redraw • /hotkeys full list',
-      'Aliases: /search /hist /cls /keys',
-      'Ctrl+C cancel while running; clear input; press twice while idle to exit • Ctrl+D exit',
-    ].map(line => palette.dim(line)).join('\n'), 0, 0))
+    const helpFooter = currentLocale() === 'zh'
+      ? [
+        'Enter 发送 · Shift/Alt+Enter 换行 · 空输入时 ↑/↓ 浏览历史',
+        'PgUp/PgDn 滚动 · Ctrl+Home/End 顶/底 · Esc 取消轮次 · Ctrl+O 切换工具卡片',
+        'Ctrl+R 推理阶段提示 · Ctrl+F 会话查找 · F3/Shift+F3 上下匹配',
+        'Ctrl+T 工具面板 · Ctrl+P 输入历史 · Ctrl+L 重绘 · /keys 全部快捷键',
+        '常用别名：/search /hist /cls /keys',
+        'Ctrl+C 运行中取消；清空输入；空闲连按两次退出 · Ctrl+D 退出',
+      ]
+      : [
+        'Enter send · Shift/Alt+Enter newline · ↑/↓ from an empty prompt: history',
+        'PgUp/PgDn scroll · Ctrl+Home/End top/bottom · Esc cancel turn · Ctrl+O cards',
+        'Ctrl+R reasoning phase indicator · Ctrl+F transcript search · F3/Shift+F3 next/prev hit',
+        'Ctrl+T tool cards · Ctrl+P prompt history · Ctrl+L redraw · /hotkeys full list',
+        'Aliases: /search /hist /cls /keys',
+        'Ctrl+C cancel while running; clear input; press twice while idle to exit · Ctrl+D exit',
+      ]
+    chat.addChild(new Text(helpFooter.map(line => palette.dim(line)).join('\n'), 0, 0))
     requestRender()
   }
 
@@ -2119,13 +2147,16 @@ export function createTuiChat(
       }
       return matchesToolCardFilter(status, filter, query) ? [{ card, ...info }] : []
     })
+    const zh = currentLocale() === 'zh'
     if (entries.length === 0) {
       if (query !== '') {
-        appendNotice(`No tool cards match "${displayInlineText(query)}"${filter === 'all' ? '' : ` among ${filter}`}.`)
+        appendNotice(zh
+          ? `未找到匹配“${displayInlineText(query)}”的工具卡片${filter === 'all' ? '' : `（筛选：${filter}）`}。`
+          : `No tool cards match "${displayInlineText(query)}"${filter === 'all' ? '' : ` among ${filter}`}.`)
       } else {
         appendNotice(filter === 'all'
-          ? 'No tool cards in this view.'
-          : `No ${filter} tool cards in this view.`)
+          ? (zh ? '当前视图暂无工具调用记录（发起任务后将在此显示）。' : 'No tool cards in this view.')
+          : (zh ? `当前视图暂无 ${filter} 状态的工具卡片。` : `No ${filter} tool cards in this view.`))
       }
       return
     }
@@ -2140,7 +2171,11 @@ export function createTuiChat(
       const { card, callId, name, turn } = entry
       const state = card.visibilityState
       const mark = state === 'expanded' ? '▼' : state === 'hidden' ? '·' : '▶'
-      const status = !card.hasResult ? '○ running' : card.isError ? '✗ failed' : '● ok'
+      const status = !card.hasResult
+        ? (zh ? '○ 运行中' : '○ running')
+        : card.isError
+          ? (zh ? '✗ 失败' : '✗ failed')
+          : (zh ? '● 正常' : '● ok')
       const title = displayInlineText(card.title)
       const toolName = displayInlineText(name)
       const label = title === toolName ? title : `${title} [${toolName}]`
@@ -2152,12 +2187,12 @@ export function createTuiChat(
           : card.isError ? { tone: 'error' as const } : {},
       }
     }
-    const titleParts = ['⬢ Tool cards']
+    const titleParts = [zh ? '⬢ 工具卡片' : '⬢ Tool cards']
     if (filter === 'all' && query === '') {
       titleParts.push(String(totalCards))
-      if (runningCards > 0) titleParts.push(`${String(runningCards)} running`)
-      if (failedCards > 0) titleParts.push(`${String(failedCards)} failed`)
-      if (hiddenCards > 0) titleParts.push(`${String(hiddenCards)} hidden`)
+      if (runningCards > 0) titleParts.push(zh ? `${String(runningCards)} 运行中` : `${String(runningCards)} running`)
+      if (failedCards > 0) titleParts.push(zh ? `${String(failedCards)} 失败` : `${String(failedCards)} failed`)
+      if (hiddenCards > 0) titleParts.push(zh ? `${String(hiddenCards)} 已隐藏` : `${String(hiddenCards)} hidden`)
     } else {
       titleParts.push(`${String(entries.length)}/${String(totalCards)}`)
       if (filter !== 'all') titleParts.push(filter)
@@ -2172,7 +2207,12 @@ export function createTuiChat(
       let lastTurn: number | undefined
       for (const entry of entries) {
         if (entry.turn !== lastTurn) {
-          rows.push({ text: `— turn ${String(entry.turn)} —`, tone: 'accent', bold: true, selectable: false })
+          rows.push({
+            text: zh ? `── 第 ${String(entry.turn)} 轮 ──` : `— turn ${String(entry.turn)} —`,
+            tone: 'accent',
+            bold: true,
+            selectable: false,
+          })
           rowEntries.push(undefined)
           lastTurn = entry.turn
         }
@@ -4371,24 +4411,45 @@ export function createTuiChat(
   }
 
   const openThemePicker = (): void => {
-    const descriptions: Record<PaletteFlavor, string> = {
-      violet: 'dsh-pi violet accent/status hues',
-      ansi: "the terminal's 16 colors",
-      nord: 'Nord frost/aurora hues',
-      solarized: 'Solarized accent set',
-      gruvbox: 'Gruvbox warm hues',
-    }
+    const zh = currentLocale() === 'zh'
+    const descriptions: Record<PaletteFlavor, string> = zh
+      ? {
+        violet: 'dsh-pi 紫罗兰主色与状态配色',
+        ansi: '跟随终端原生 16 色主题',
+        nord: 'Nord 极地冷色调配色',
+        solarized: 'Solarized 经典低对比配色',
+        gruvbox: 'Gruvbox 复古暖色调配色',
+      }
+      : {
+        violet: 'dsh-pi violet accent/status hues',
+        ansi: "the terminal's 16 colors",
+        nord: 'Nord frost/aurora hues',
+        solarized: 'Solarized accent set',
+        gruvbox: 'Gruvbox warm hues',
+      }
     const options: { id: PaletteFlavor; label: string; description: string }[] = PALETTE_FLAVORS.map(id => ({
       id,
       label: id,
       description: descriptions[id],
     }))
-    const rows: PanelRow[] = options.map(option => ({
-      text: `${currentFlavor === option.id ? '●' : '○'} ${option.label} · ${option.description}`,
-      ...currentFlavor === option.id ? { tone: 'accent' as const } : {},
-    }))
+    const nameWidth = Math.max(...options.map(option => visibleWidth(option.label)))
+    const rows: PanelRow[] = options.map(option => {
+      const pad = ' '.repeat(Math.max(0, nameWidth - visibleWidth(option.label)) + 2)
+      return {
+        text: `${currentFlavor === option.id ? '●' : '○'} ${option.label}${pad}${option.description}`,
+        ...currentFlavor === option.id ? { tone: 'accent' as const } : {},
+      }
+    })
     if (!resolved.theme.color) {
-      rows.push({ text: '' }, { text: 'color is off in this profile; switching has no visible effect', tone: 'dim' })
+      rows.push(
+        { text: '' },
+        {
+          text: zh
+            ? '当前配置已关闭颜色输出，切换主题不会产生视觉变化'
+            : 'color is off in this profile; switching has no visible effect',
+          tone: 'dim',
+        },
+      )
     }
     openRowsPanel(
       piPanelDeps,
