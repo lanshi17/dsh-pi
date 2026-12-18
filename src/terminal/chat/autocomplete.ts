@@ -41,10 +41,20 @@ export class ReferenceAutocompleteProvider implements AutocompleteProvider {
     cursorCol: number,
     options: { signal: AbortSignal; force?: boolean },
   ): Promise<AutocompleteSuggestions | null> {
-    const basePromise = this.base.getSuggestions(lines, cursorLine, cursorCol, options)
     const currentLine = lines[cursorLine]
     /* v8 ignore next -- Editor always supplies its current state line. */
-    if (currentLine === undefined) return basePromise
+    if (currentLine === undefined) return this.base.getSuggestions(lines, cursorLine, cursorCol, options)
+    const beforeCursor = currentLine.slice(0, cursorCol)
+    // Explicit Tab on `/command <argument>` must ask the command for argument
+    // suggestions. pi-tui passes force=true there, which CombinedAutocomplete
+    // treats as a path-completion request and skips slash argument completion.
+    const slashArgument = /^\/[^\s/]+\s/u.test(beforeCursor)
+    const basePromise = this.base.getSuggestions(
+      lines,
+      cursorLine,
+      cursorCol,
+      options.force === true && slashArgument ? { ...options, force: false } : options,
+    )
     const token = activeAtToken(currentLine, cursorCol)
     if (token === undefined) {
       this.files.invalidate()

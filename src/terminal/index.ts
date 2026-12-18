@@ -178,6 +178,12 @@ import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type Provi
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
+import {
+  currentPermissionPreset,
+  nextPermissionPreset,
+  permissionPresetCompletions,
+  type PermissionPresetsLike,
+} from './chat/permissions.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -641,6 +647,13 @@ export function createTuiChat(
   // rather than declaring an injection that would make the TUI require them.
   let skills = ctx.get('skills')
   const cwd = agent.session.header.cwd ?? process.cwd()
+  const permissionPresetsService = (): PermissionPresetsLike | undefined => {
+    try {
+      return ctx.get('permissionPresets', false) as PermissionPresetsLike | undefined
+    } catch {
+      return undefined
+    }
+  }
   editor.workspaceCwd = cwd
   // Conversion outcomes surface as transcript notices; `appendNotice` is
   // defined below but only ever fires from a paste, never at mount time.
@@ -4747,17 +4760,9 @@ export function createTuiChat(
             return {
               ...completion,
               getArgumentCompletions: (argumentPrefix: string) => {
-                let names: readonly string[] = []
-                try {
-                  names = (ctx.get('permissionPresets', false) as { names?: readonly string[] } | undefined)?.names ?? []
-                } catch {
-                  // The preset service is optional; no suggestions without it.
-                }
-                const needle = argumentPrefix.trim().toLowerCase()
-                if (/\s/u.test(needle)) return null
-                const items = names
-                  .filter(name => name.toLowerCase().startsWith(needle))
-                  .map(name => ({ value: name, label: name, description: 'permission preset' }))
+                const service = permissionPresetsService()
+                const current = currentPermissionPreset(service, agent.session)
+                const items = permissionPresetCompletions(service, current, argumentPrefix)
                 return items.length === 0 ? null : items
               },
             }
@@ -6328,6 +6333,18 @@ export function createTuiChat(
   registerBuiltinHotkey('history.prompt', 'Ctrl+P', 'Browse prompt history',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('p')),
     () => { openHistoryPanel('') })
+  registerBuiltinHotkey('permission.cycle', 'Shift+Tab', 'Cycle the permission preset',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.shift('tab')),
+    () => {
+      const service = permissionPresetsService()
+      const current = currentPermissionPreset(service, agent.session)
+      const next = nextPermissionPreset(service, current)
+      if (next === undefined) {
+        appendNotice(messages().notices.permissionUnavailable, 'warning')
+        return
+      }
+      runCommand(`/permission ${next}`)
+    })
   registerBuiltinHotkey('scroll.top', 'Ctrl+Home', 'Jump to the transcript top',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('home')),
     () => { scrollTranscriptTo('top') })

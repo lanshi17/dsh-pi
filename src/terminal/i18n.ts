@@ -233,6 +233,7 @@ export interface Messages {
     readonly skillsSearchUsage: string
     readonly skillsVerbUnavailable: (verb: string) => string
     readonly noModel: string
+    readonly permissionUnavailable: string
     readonly sessionRefUnavailable: string
     readonly sessionRefNeedsModel: string
     readonly noFindQuery: string
@@ -645,6 +646,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsSearchUsage: 'Usage: /skills search <query>',
       skillsVerbUnavailable: verb => `/skills ${verb} needs a remote skill registry; DSH resolves skills from local roots. Use /skills, /skills search <query> or /skills <name>.`,
       noModel: 'No model is selected for this session. Run /model to choose one.',
+      permissionUnavailable: 'Permission presets are not available in this session.',
       sessionRefUnavailable: 'Session reference capability unavailable.',
       sessionRefNeedsModel: 'Session references need a selected model route; send /model first.',
       noFindQuery: 'No previous /find query; run /find first.',
@@ -773,6 +775,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
           { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
+          { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
         ] },
         { title: 'Transcript', items: [
           { keys: 'Wheel', action: 'Scroll the transcript' },
@@ -1097,6 +1100,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsSearchUsage: '用法：/skills search <查询>',
       skillsVerbUnavailable: verb => `/skills ${verb} 需要远程技能仓库；DSH 只从本地根目录解析技能。请使用 /skills、/skills search <查询> 或 /skills <名称>。`,
       noModel: '本会话未选择模型。运行 /model 选择。',
+      permissionUnavailable: '当前会话没有可用的权限预设。',
       sessionRefUnavailable: '会话引用能力不可用。',
       sessionRefNeedsModel: '会话引用需要已选模型路由；先发送 /model。',
       noFindQuery: '没有上一次 /find 查询；先运行 /find。',
@@ -1225,6 +1229,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
           { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
+          { keys: 'Shift+Tab', action: '切换权限预设' },
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '滚动会话' },
