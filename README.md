@@ -58,7 +58,7 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 ## Quick Start
 
-Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`. Building from source also requires [Bun](https://bun.sh/) ≥1.4.4. The npm package includes the Node build of OMP TUI.
+Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`. The npm release includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [Bun](https://bun.sh/) ≥1.4.4, [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
 
 **Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
 

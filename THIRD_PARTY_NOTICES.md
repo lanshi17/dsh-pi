@@ -35,6 +35,11 @@ The terminal renders through
 The published package includes the licenses of the bundled terminal modules in
 `lib/omp-tui.LICENSE.txt`.
 
+`native/src` adapts `js.rs`, `keys.rs`, `text.rs`, `sixel.rs` and the scoring
+and ranking code in `fd.rs` from [oh-my-pi 17.4.2](https://github.com/can1357/oh-my-pi/tree/7ab849ade53d905c30ba2d1ae2126d92a47d2db8/crates/pi-natives/src)
+under the MIT license below. File discovery uses the `ignore` crate on a
+Node-API worker thread.
+
 The visual identity adapts oh-my-pi's palette values from
 `packages/tui/src/theme/data/{dark,light}.json`, the block mark and gradient
 stops, the welcome-card lockup (gradient mark, wordmark, version, rotating

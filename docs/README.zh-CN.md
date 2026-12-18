@@ -50,7 +50,7 @@
 
 ## 快速上手
 
-需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。首次创建交互配置需要 `pnpm`。从源码构建还需要 [Bun](https://bun.sh/) ≥1.4.4。npm 发布包已包含适用于 Node 的 OMP TUI。在项目目录中运行以下命令。
+需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。首次创建交互配置需要 `pnpm`。npm 发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [Bun](https://bun.sh/) ≥1.4.4、[rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
 
 **从旧版升级时，先退出所有实例，将 `dsh-pi data` 显示的整个目录备份到安装目录之外，再安装新版。** 包管理器可能删除旧目录。详见[升级与维护](#升级与维护)。
 

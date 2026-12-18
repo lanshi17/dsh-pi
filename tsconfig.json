@@ -3,6 +3,7 @@
     "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "customConditions": ["dsh-build"],
     "lib": ["ES2024"],
     "types": ["node"],
     "declaration": true,

@@ -235,6 +235,7 @@ test('a stale checkout builds with the local compiler, never pnpm', { skip: proc
     const checkout = join(dir, 'checkout')
     cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
     cpSync(join(ROOT, 'scripts'), join(checkout, 'scripts'), { recursive: true })
+    symlinkSync(join(ROOT, 'native'), join(checkout, 'native'), 'dir')
     cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
     for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
     mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })

@@ -1,6 +1,8 @@
 import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import './build-native.mjs'
+import './build-tui-types.mjs'
 
 // DSH installs its resolver in Node's V8 context. Compile the public OMP API
 // for that context, leaving the platform-specific N-API binary on disk.
@@ -14,10 +16,8 @@ const { metafile } = await build({
   target: 'node22',
   format: 'esm',
   inject: ['./scripts/tui-runtime.mjs'],
-  banner: { js: `import { createRequire as createNodeRequire, findPackageJSON } from 'node:module';
-import { dirname as packageDir } from 'node:path';
-const require = createNodeRequire(import.meta.url);
-const nativeManifest = findPackageJSON('@oh-my-pi/pi-natives', import.meta.resolve('@oh-my-pi/pi-tui'));` },
+  banner: { js: `import { createRequire as createNodeRequire } from 'node:module';
+const require = createNodeRequire(import.meta.url);` },
   plugins: [{
     name: 'omp-node',
     setup(builder) {
@@ -33,10 +33,8 @@ const nativeManifest = findPackageJSON('@oh-my-pi/pi-natives', import.meta.resol
         loader: 'ts',
         contents: (await readFile(path, 'utf8')).replace(' with { type: "json" }', ''),
       }))
-      builder.onLoad({ filter: /[/\\]loader-state\.js$/ }, async ({ path }) => ({
-        contents: (await readFile(path, 'utf8'))
-          .replaceAll('createRequire(import.meta.url)', 'createRequire(nativeManifest)')
-          .replaceAll('import.meta.dir', 'packageDir(nativeManifest) + "/native"'),
+      builder.onResolve({ filter: /^@oh-my-pi\/pi-natives$/ }, () => ({
+        path: join(import.meta.dirname, 'tui-native.cjs'),
       }))
       // OMP already guards its optional console and ttyname calls. Resolve
       // FFI at the call site so Node can use those built-in fallback paths.

@@ -295,6 +295,7 @@ static LETTERS: [&str; 26] = [
 // Public API
 // =============================================================================
 
+#[cfg(test)]
 fn matches_kitty_sequence_inner(
 	data: &[u8],
 	expected_codepoint: i32,

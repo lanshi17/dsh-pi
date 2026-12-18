@@ -185,9 +185,6 @@ importers:
 
   .:
     dependencies:
-      '@oh-my-pi/pi-tui':
-        specifier: 17.4.2
-        version: 17.4.2
       diff:
         specifier: ^9.0.0
         version: 9.0.0
@@ -295,6 +292,9 @@ importers:
         specifier: ^3.20.1
         version: 3.20.1
       '@oh-my-pi/pi-natives':
+        specifier: 17.4.2
+        version: 17.4.2
+      '@oh-my-pi/pi-tui':
         specifier: 17.4.2
         version: 17.4.2
       '@types/node':

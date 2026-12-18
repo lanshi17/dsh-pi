@@ -17,6 +17,11 @@ const REQUIRED = [
   'lib/types/index.js',
   'lib/omp-tui.js',
   'lib/omp-tui.LICENSE.txt',
+  'lib/omp-types/index.d.ts',
+  'lib/omp-types/native.d.ts',
+  ...(process.argv.includes('--release')
+    ? ['linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64', 'win32-x64']
+    : [`${process.platform}-${process.arch}`]).map(platform => `lib/dsh-tui.${platform}.node`),
   'lib/types/database.js',
   'lib/types/sqlite-sessions.js',
   'lib/types/sqlite-credentials.js',

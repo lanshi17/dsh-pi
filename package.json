@@ -49,8 +49,8 @@
   },
   "imports": {
     "#omp-tui": {
-      "types": "@oh-my-pi/pi-tui",
-      "bun": "@oh-my-pi/pi-tui",
+      "dsh-build": "@oh-my-pi/pi-tui",
+      "types": "./lib/omp-types/index.d.ts",
       "default": "./lib/omp-tui.js"
     }
   },
@@ -62,7 +62,7 @@
     "check:arch": "node scripts/check-architecture.mjs",
     "check:manifest": "node scripts/check-manifest.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "check": "pnpm run build && pnpm run typecheck:test && pnpm run check:arch && pnpm run check:manifest && pnpm run check:package && pnpm run test",
+    "check": "pnpm run build && node scripts/check-native.mjs && pnpm run typecheck:test && pnpm run check:arch && pnpm run check:manifest && pnpm run check:package && pnpm run test",
     "pack:dry": "npm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
@@ -85,7 +85,6 @@
     }
   },
   "dependencies": {
-    "@oh-my-pi/pi-tui": "17.4.2",
     "diff": "^9.0.0",
     "saxes": "6.0.0",
     "yaml": "^2.9.1"
@@ -123,6 +122,7 @@
   },
   "devDependencies": {
     "@oh-my-pi/pi-natives": "17.4.2",
+    "@oh-my-pi/pi-tui": "17.4.2",
     "esbuild": "^0.27.0",
     "tsx": "^4.20.0",
     "color": "^5.0.0",
