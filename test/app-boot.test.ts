@@ -1138,6 +1138,10 @@ test('chat secrets are masked before render, history, persisted inbox and provid
       for (const file of [path, `${path}-wal`]) if (existsSync(file)) assert.ok(!readFileSync(file).includes(value))
     }
   } finally { db.close() }
+  // Let the terminal close its log before the temporary home is removed.
+  const exit = app.waitExit()
+  app.write('q/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('the real app streams a single Agent row before the final Markdown report', { skip: !canBoot() }, async t => {
@@ -1269,7 +1273,7 @@ test('a suggested skill never replaces a typed command on Enter', { skip: !canBo
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
   app.write('/usage')
-  await app.waitFor(text => stripAnsi(text).includes('→ skill:usage-evidence'), 4_000)
+  await app.waitFor(text => stripAnsi(text).includes('❯ skill:usage-evidence'), 4_000)
   app.write('\r')
   await app.waitFor(text => stripAnsi(text).includes('Unknown command "/usage"'), 4_000)
   const before = app.output().length
@@ -2821,28 +2825,43 @@ test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH w
 })
 
 test('fullscreen scrolls and copies through the transcript while the prompt stays live', { skip: !canBoot() }, async t => {
-  const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')}`)
+  const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')} 中文`)
   const provider = await startFakeProvider({ sequence: ['```text\n' + lines.join('\n') + '\n```'] })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
-  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test' })
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', {
+    TERM: 'xterm-ghostty', SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test', SHPOOL_SESSION_NAME: 'fixture', TMUX: '',
+  })
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
   assert.match(app.output(), /\u001B\[\?1006h\u001B\[\?1002h/u)
   app.write('print rows\r')
   await app.waitFor(text => text.includes('ROW-059'))
-  app.write('\x1b[<0;20;7M' + '\x1b[<64;1;4M'.repeat(6))
-  await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)))
-  app.write('\x1b[<0;1;4m\x03')
-  const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
-  const output = await app.waitFor(text => osc.test(text))
-  const copied = Buffer.from(osc.exec(output)![1]!, 'base64').toString('utf8')
-  const rows = copied.match(/ROW-\d+/gu) ?? []
-  assert.ok(rows.length > 16, copied)
-  const start = lines.indexOf(rows[0]!)
-  assert.deepEqual(rows, lines.slice(start, start + rows.length))
-  assert.doesNotMatch(copied, /dsh >|scrolled back|\x1b/u)
+  // A reattached client can lose its modes. Redraw must reassert tracking
+  // without clearing the alternate screen or discarding the transcript.
+  const offset = app.output().length
+  app.write('\x0c')
+  const redraw = await app.waitFor(text => text.slice(offset).includes('\x1b[?1006h\x1b[?1002h'))
+  assert.doesNotMatch(redraw.slice(offset), /\x1b\[\?1049h/u)
+  // Fast drags can leap straight into the pinned header or prompt before the wheel.
+  for (const { from, to, wheel } of [
+    { from: '20;7', to: '1;1', wheel: 64 },
+    { from: '1;5', to: '80;16', wheel: 65 },
+  ]) {
+    const before = app.output().length
+    app.write(`\x1b[<0;${from}M\x1b[<32;${to}M` + `\x1b[<${wheel};${to}M`.repeat(6))
+    if (wheel === 64) await app.waitFor(text => /scrolled back/u.test(stripAnsi(text.slice(before))))
+    app.write(`\x1b[<0;${to}m\x03`)
+    const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
+    const output = await app.waitFor(text => osc.test(text.slice(before)))
+    const copied = Buffer.from(osc.exec(output.slice(before))![1]!, 'base64').toString('utf8')
+    const rows = copied.match(/ROW-\d+ 中文/gu) ?? []
+    assert.ok(rows.length > 16, copied)
+    const start = lines.indexOf(rows[0]!)
+    assert.deepEqual(rows, lines.slice(start, start + rows.length))
+    assert.doesNotMatch(copied, /DeepSeek Harness|dsh >|scrolled back|\x1b/u)
+  }
   const exit = app.waitExit()
   app.write('/q\r')
   assert.equal(await exit, 0)

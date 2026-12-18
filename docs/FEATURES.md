@@ -20,7 +20,7 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Turn view | `/view <turn>` rebuilds the transcript around one past turn (with a `viewing turn N` banner and `/view all` to return live); live output stays out of the frozen view until it is closed. Inspection commands (`/scroll`, `/theme`, `/details`, `/find`, `/save`, `/status`, `/title`, `/help`, `/model`) keep the view; prompts and workflow commands return live. |
 | Diagnostics | `/status` opens a scrollable point-in-time panel (summary fields, system prompt, registered tools); `/status print` appends the same text to the transcript; `/details` controls tool-card visibility. Private reasoning stays hidden. |
 | Tool cards | `/tool [all\|running\|ok\|failed\|hidden] [query]` (or `Ctrl+T` for all) opens a selectable card list grouped under `— turn N —` headers, showing each card's title, running/ok/failed status and (for failures) a one-line cause; the panel title summarizes total/running/failed/hidden counts; a query filters titles, tool names and failure causes (prefix `title:`, `name:`, `error:` or `turn:` narrows the field; `turn:` matches exactly and rejects non-numeric values), and a bare word searches all three. `Enter` expands/collapses the selected card in place (a hidden card reopens expanded), `h` hides/restores it, and the panel stays open for more actions; a title that differs from the tool name is shown as `title [name]`; `Esc` closes. It does not change the global `/details` mode. |
-| Clipboard | Fullscreen copies on release. Inline mode uses the terminal's copy shortcut. Use `/copy` for a full reply and `/copy code` for a code block. Over SSH, the client terminal must allow OSC 52 clipboard writes and any multiplexer must forward them. Local sessions also use an installed clipboard writer. `/copy test` replaces the clipboard with `dsh-pi-copy-test` if allowed. Paste in another window to check. `node scripts/verify-copy.mjs --mode probe` checks what the TUI emitted. |
+| Clipboard | In fullscreen, release to keep the highlight, then press `Ctrl+C` to copy. Inline mode uses the terminal's copy shortcut. Use `/copy` for a full reply and `/copy code` for a code block. Over SSH, the client terminal must allow OSC 52 clipboard writes and any multiplexer must forward them. Local sessions also use an installed clipboard writer. `/copy test` replaces the clipboard with `dsh-pi-copy-test` if allowed. Paste in another window to check. `node scripts/verify-copy.mjs --mode probe` checks what the TUI emitted. |
 | Save | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` writes the complete session, one turn, or the turn currently open through `/view` as Markdown, raw JSONL (`--json`) or one JSON document (`--json-doc`), independent of `/clear`; the default goes to a new `.dsh-pi/exports/<session>-<time>.*` file; explicit paths support `~/`, directories are rejected and an existing file asks for confirmation (`--force` skips the prompt). Tab completes the path argument. |
 | Plan mode | DSH's `dsh-plan-mode` owns the mode: `/plan [message]` enters it, `/plan off` leaves, and `exit_plan_mode` presents the plan for approval through the question panel. The terminal shows a strip above the prompt, and `/status`, DSH Hub and DSH stats report the mode. |
 | LSP | The model-callable `lsp` tool: hover, definition, references and published diagnostics from a language server started per workspace/language and reused; servers come from `~/.dsh-pi/lsp.json` over built-in defaults, never from the repository. |
@@ -38,11 +38,23 @@ The terminal is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
-### Pasting attachments over SSH
+### Selecting and copying over SSH
 
-Inside tmux, `/copy` asks tmux to put the text in its paste buffer and forward
+In Ghostty, enable mouse reporting and drag without Shift. Start in the
+transcript and keep the left button down while scrolling, or hold the pointer
+at the upper or lower edge. You can move past the edge into the header or
+prompt. Release, press `Ctrl+C`, then paste in another Mac window with `Cmd+V`.
+
+If a reattached shpool session ignores the mouse, press `Ctrl+L` to redraw and
+request mouse reports again. If tmux is in copy mode, press `q` to leave it
+first. If highlighting works but pasting fails, run `/copy test` and check for
+`dsh-pi-copy-test` in the local clipboard.
+
+Inside tmux, selection copy and `/copy` ask tmux to put the text in its paste buffer and forward
 it to the attached terminal. If the terminal blocks OSC 52, you can still use
 `prefix` then `]` to paste the buffer in tmux.
+
+### Pasting attachments over SSH
 
 Use your terminal's paste shortcut (`Ctrl+Shift+V` or `Cmd+V`) both locally
 and over SSH. Up to 10 lines and 1000 characters stay editable. Longer pastes
