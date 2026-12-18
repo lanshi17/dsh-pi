@@ -2,6 +2,17 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0-rc.5] — 2026-12-18
+
+### Added
+
+- Agent Swarm design documentation under `docs/planned/agent-swarm/` and the default-off P1 host admission implementation: nested `swarm` config, resource pools and pressure gate, task graph state machine, bounded output and artifact helpers, opt-in `dsh_dispatch` wave admission, and `delegationBudget` range 1–256.
+
+### Changed
+
+- Fullscreen drag selection covers the header, dialogs, side panel and pinned prompt, with cross-page selection by scrolling and clipboard copy through the existing route.
+- Status elapsed time renders at whole-second resolution.
+
 ## [0.17.0-rc.4] — 2026-12-18
 
 ### Added
