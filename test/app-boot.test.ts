@@ -1324,6 +1324,30 @@ test('/retry recovers a failed skill turn and refuses a completed turn', { skip:
   assert.equal(capture.bodies.filter(body => body.includes('Exact retry body')).length, 2)
 })
 
+test('F5 retries the most recent failed turn', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture, failFirst: true })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-retry-f5-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('retry via f5\r')
+  await app.waitFor(text => stripAnsi(text).includes('Use /retry or F5'), 6500)
+  app.write('\x1b[15~')
+  await app.waitFor(text => text.includes('FAKE REPLY 42'), 6000)
+  const requests = capture.bodies.filter(body => body.includes('retry via f5'))
+  assert.equal(requests.length, 2, 'the failed turn and the F5 retry both carry the original prompt')
+  const beforeSecond = app.output().length
+  app.write('\x1b[15~')
+  await app.waitFor(text => stripAnsi(text.slice(beforeSecond)).includes('The last turn completed'), 4000)
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('/btw reopens the previous answer without sending a second question', { skip: !canBoot() }, async t => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ capture })
@@ -2927,6 +2951,9 @@ test('remote clipboard images stay collapsed and persist with their original mes
   const profilePatch = join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml')
   const yaml = readFileSync(profilePatch, 'utf8').replaceAll('            maxTokens: 1024', '            maxTokens: 1024\n            input: [text, image]')
   writeFileSync(profilePatch, yaml)
+  // Title generation shares the fake provider and also answers FAKE REPLY 42;
+  // disable it so only the prompt's image request can satisfy the wait below.
+  appendFileSync(profilePatch, '- id: session-title-llm\n  disabled: true\n')
   const launcher = `node ${JSON.stringify(installedLauncher(home))}`
   const env = { DSH_PI_AUTO_UPDATE: '0', SSH_TTY: '/dev/pts/1', TMUX: '', STY: '', ZELLIJ: '' }
   const app = startApp(home, launcher, env)
@@ -3023,6 +3050,83 @@ test('a steering message keeps the rest of the turn below it', { skip: !canBoot(
       assert.ok(read > steering, `the tool row that ran after the message renders below it:\n${replay}`)
       assert.ok(replay.indexOf('slow step') < steering, 'the command before the message stays above it')
       assert.doesNotMatch(replay.slice(0, steering), /STEER PROBE FILE/u)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Alt+Up re-edits a queued follow-up and keeps its turn boundary', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 5', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-queue-edit-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      app.write('/queue ORIGINAL QUEUED\r')
+      await app.waitFor(text => stripAnsi(text).includes('after turn ORIGINAL QUEUED'), 5000)
+      const beforeRecall = app.output().length
+      app.write('\x1b[1;3A')
+      await app.waitFor(
+        text => stripAnsi(text.slice(beforeRecall)).includes('Restored the queued message to the input for editing.'),
+        5000,
+      )
+      app.write(' EDITED\r')
+      await app.waitFor(() => capture.bodies.some(body => body.includes('ORIGINAL QUEUED EDITED')), 30_000)
+      await app.waitFor(() => capture.bodies.length >= 3, 30_000)
+      assert.equal(capture.bodies.length, 3, 'the edited message runs as its own follow-up turn')
+      assert.ok(capture.bodies.every(body => !/ORIGINAL QUEUED(?! EDITED)/u.test(body)))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('/queue lists pending messages and edits or removes the selected one', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 8', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-queue-panel-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      app.write('/queue ALPHA-REMOVED\r')
+      await app.waitFor(text => stripAnsi(text).includes('Queued for after the current turn.'), 5000)
+      app.write('/queue BETA-TARGET\r')
+      await app.waitFor(text => stripAnsi(text).includes('after turn BETA-TARGET'), 5000)
+      app.write('/queue\r')
+      await app.waitFor(text => stripAnsi(text).includes('Message queue · 2'), 5000)
+      await app.waitFor(text => stripAnsi(text).includes('after turn · BETA-TARGET'), 5000)
+      app.write('d')
+      await app.waitFor(text => stripAnsi(text).includes('Message queue · 1'), 5000)
+      app.write('\r')
+      await app.waitFor(text => stripAnsi(text).includes('Restored the queued message to the input for editing.'), 5000)
+      app.write('-EDITED\r')
+      await app.waitFor(() => capture.bodies.some(body => body.includes('BETA-TARGET-EDITED')), 30_000)
+      await app.waitFor(() => capture.bodies.length >= 3, 30_000)
+      assert.equal(capture.bodies.length, 3, 'only the edited follow-up runs after the current turn')
+      assert.ok(capture.bodies.every(body => !body.includes('ALPHA-REMOVED')))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }

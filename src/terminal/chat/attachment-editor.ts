@@ -590,6 +590,15 @@ export class AttachmentEditor extends HintEditor {
     this.submissionPayloads = { entries, nextId }
   }
 
+  /** Reserve marker ids still present in a recalled queue draft. */
+  reservePasteIds(ids: readonly number[]): void {
+    const max = Math.max(0, ...ids.filter(Number.isSafeInteger))
+    if (max === 0) return
+    this.pasteStore.reserveAbove(max)
+    const stock = this.stock()
+    stock.pasteCounter = Math.max(stock.pasteCounter, max)
+  }
+
   /** Restore the parked submission payloads when a failed handoff restores its draft. */
   restoreSubmissionAttachments(): void {
     if (this.submissionPayloads === undefined) return

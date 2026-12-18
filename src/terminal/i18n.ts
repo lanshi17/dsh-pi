@@ -44,6 +44,10 @@ export interface Messages {
     readonly cache: string
     readonly unset: string
     readonly queued: string
+    readonly queueSteering: string
+    readonly queueNext: string
+    readonly queueAttachment: string
+    readonly queueHint: (key: string) => string
     readonly scrolled: string
     readonly below: (count: number) => string
     readonly latest: string
@@ -158,7 +162,7 @@ export interface Messages {
   readonly panels: Readonly<Record<
     'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
     | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
-    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools',
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue',
     string
   >>
   /** Short values shared by panels. */
@@ -259,6 +263,10 @@ export interface Messages {
     readonly queueUsage: string
     readonly queueQueued: string
     readonly queueDisposed: (agent: string) => string
+    readonly queueEmpty: string
+    readonly queueGone: string
+    readonly queueRecalled: string
+    readonly queueRemoved: string
     readonly recordStarted: (path: string) => string
     readonly recordStopped: (path: string) => string
     readonly recordFailed: (message: string) => string
@@ -449,7 +457,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       task: 'Describe a task', commands: 'commands', files: 'files', shortcuts: 'shortcuts',
       insert: 'press i to insert', complete: 'complete', submit: 'submit typed text', move: 'move',
       steer: 'steer', cancel: 'cancel', exit: 'exit', context: 'context', cache: 'cache', unset: 'model unset',
-      queued: 'queued', scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
+      queued: 'queued', queueSteering: 'steering', queueNext: 'after turn', queueAttachment: '[attachment]',
+      queueHint: key => `${key} to edit`, scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
       quick: {
         model: 'Switch model', resume: 'Resume chat', 'reload-plugins': 'Reload plugins',
         history: 'Reuse prompt', settings: 'Preferences', help: 'All commands', retry: 'Retry failed turn',
@@ -489,7 +498,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       guided: 'Goal interview · /guided-goal cancel',
     },
     retryTurn: {
-      hint: 'Use /retry to resend the original prompt as a new turn.',
+      hint: 'Use /retry or F5 to resend the original prompt as a new turn.',
       busy: 'Wait for the current operation to finish before retrying.',
       queued: turn => `Re-queued the prompt from turn ${turn}.`,
       confirm: 'The failed turn called tools. Retrying may repeat changes. Resend the original prompt?',
@@ -578,6 +587,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       presets: 'Presets',
       workspaces: 'Workspaces',
       credentials: 'Credentials',
+      queue: 'Message queue',
       jobs: 'Background jobs',
       sessionStatus: 'Session status',
       todo: 'Todo',
@@ -669,9 +679,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitNoDraft: 'Could not draft a message; pass one: /commit <message>',
       changelogNotFound: 'No CHANGELOG.md found from this workspace.',
       changelogUsage: 'Usage: /changelog [full|last [N]]',
-      queueUsage: 'Usage: /queue <message>',
+      queueUsage: 'Usage: /queue [message]',
       queueQueued: 'Queued for after the current turn.',
       queueDisposed: agent => `Agent "${agent}" is disposed.`,
+      queueEmpty: 'No queued messages.',
+      queueGone: 'That queued message was already delivered or removed.',
+      queueRecalled: 'Restored the queued message to the input for editing.',
+      queueRemoved: 'Removed the queued message.',
       recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
       recordStopped: path => `Recording stopped: ${path}.`,
       recordFailed: message => `Could not start recording: ${message}`,
@@ -775,7 +789,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
           { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
+          { keys: 'Alt+Up', action: 'Restore the last queued message to the input for editing' },
           { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
+          { keys: 'F5', action: 'Retry the last failed turn' },
         ] },
         { title: 'Transcript', items: [
           { keys: 'Wheel', action: 'Scroll the transcript' },
@@ -903,7 +919,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       task: '描述你的任务', commands: '命令', files: '引用文件', shortcuts: '快捷键',
       insert: '按 i 输入', complete: '补全', submit: '提交原文', move: '选择',
       steer: '追加指令', cancel: '取消', exit: '退出', context: '上下文', cache: '缓存', unset: '未选模型',
-      queued: '条排队中', scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
+      queued: '条排队中', queueSteering: '引导', queueNext: '回合后', queueAttachment: '[附件]',
+      queueHint: key => `${key} 编辑`, scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
       quick: {
         model: '切换模型', resume: '恢复会话', 'reload-plugins': '重载插件',
         history: '复用历史输入', settings: '调整设置', help: '查看全部命令', retry: '重试失败轮次',
@@ -943,7 +960,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       guided: '目标访谈 · /guided-goal cancel',
     },
     retryTurn: {
-      hint: '输入 /retry 可在新一轮中重发原始请求。',
+      hint: '输入 /retry 或按 F5 可在新一轮中重发原始请求。',
       busy: '请等当前操作结束后再重试。',
       queued: turn => `已重新提交第 ${turn} 轮的原始请求。`,
       confirm: '失败的轮次已调用工具，重试可能重复修改。是否重新发送原始请求？',
@@ -1032,6 +1049,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       presets: '预设',
       workspaces: '工作区',
       credentials: '凭据',
+      queue: '消息队列',
       jobs: '后台任务',
       sessionStatus: '会话状态',
       todo: '待办',
@@ -1123,9 +1141,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitNoDraft: '无法生成提交信息；请手动传入：/commit <信息>',
       changelogNotFound: '从当前工作区未找到 CHANGELOG.md。',
       changelogUsage: '用法：/changelog [full|last [N]]',
-      queueUsage: '用法：/queue <消息>',
+      queueUsage: '用法：/queue [消息]',
       queueQueued: '已排队，将在当前轮之后处理。',
       queueDisposed: agent => `Agent "${agent}" 已释放。`,
+      queueEmpty: '没有排队中的消息。',
+      queueGone: '该排队消息已被处理或移除。',
+      queueRecalled: '已将排队消息放回输入框重新编辑。',
+      queueRemoved: '已移除排队消息。',
       recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
       recordStopped: path => `录制已停止：${path}。`,
       recordFailed: message => `无法开始录制：${message}`,
@@ -1229,7 +1251,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
           { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
+          { keys: 'Alt+Up', action: '将最后一条排队消息放回输入框重新编辑' },
           { keys: 'Shift+Tab', action: '切换权限预设' },
+          { keys: 'F5', action: '重试最近一次失败的请求' },
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '滚动会话' },

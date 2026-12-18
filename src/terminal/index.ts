@@ -53,9 +53,21 @@ import {
   type Agent,
   type AgentHandle,
   type AgentStatus,
+  type InboxTarget,
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import { AttachmentEditor } from './chat/attachment-editor.ts'
+import {
+  lastQueuedUserMessage,
+  mergeRecalledBlocks,
+  queuedAttachmentIds,
+  queuedPreviewText,
+  queuedUserMessages,
+  recalledExtraBlocks,
+  recalledMarkerKinds,
+  type QueuedUserMessage,
+} from './chat/queue.ts'
+import { PendingQueueComponent } from './components/queue.ts'
 import { protectChatText } from '../sqlite-credentials.js'
 import { redactSecrets } from '../memory.js'
 import {
@@ -641,6 +653,9 @@ export function createTuiChat(
   // Correlation ids avoid guessing whether a running-state submission actually
   // joined steering or fell back to the queued-turn FIFO during turn close.
   const pendingSteering = new Set<MessageId>()
+  // A queued message pulled back into the editor: its original delivery
+  // boundary and attachment blocks ride along until the edited prompt submits.
+  let recalledQueue: { readonly targets: Set<InboxTarget>; readonly extras: ContentBlock[] } | undefined
   let disposed = false
   let shuttingDown: Promise<void> | undefined
   // Optional: skills mount conditionally, so read the global service store
@@ -784,7 +799,7 @@ export function createTuiChat(
       : Math.min(100, Math.round(ctx.tokenMeter.measure(agent.session).totalTokens / contextWindow * 100))
     contextValue.set(contextPercent === undefined ? undefined
       : `  ${(contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}% ${t.context}`)}`)
-    const queued = runningStatus === undefined ? undefined : formatQueuedStatus(pendingSteering.size)
+    const queued = runningStatus === undefined ? undefined : formatQueuedStatus(queuedUserMessages(agent.inbox).length)
     queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
     vimValue.set(!editor.vimEnabled ? undefined
       : editor.vimMode === 'normal' ? palette.warning('[NORMAL]') : palette.dim('[INSERT]'))
@@ -841,6 +856,13 @@ export function createTuiChat(
         : (contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}%`),
     }) : undefined,
   )
+  const pendingQueue = new PendingQueueComponent(
+    () => queuedUserMessages(agent.inbox).map(entry => ({
+      target: entry.target,
+      text: queuedPreviewText(entry.text),
+    })),
+    palette,
+  )
   // A fixed-height window over the transcript keeps the editor, todo strip and
   // prompt row pinned while older output scrolls inside the app.
   const scrollState = createTranscriptScrollState()
@@ -867,6 +889,7 @@ export function createTuiChat(
       + todoContainer.render(width).length
       + compactionStatusLine.render(width).length
       + promptContext.render(width).length
+      + pendingQueue.render(width).length
       + questionContainer.render(width).length
       + editor.render(width).length
   }
@@ -947,6 +970,7 @@ export function createTuiChat(
   ui.addChild(todoContainer)
   ui.addChild(compactionStatusLine)
   ui.addChild(promptContext)
+  ui.addChild(pendingQueue)
   ui.addChild(questionContainer)
   ui.addChild(editor)
   ui.setFocus(editor)
@@ -986,6 +1010,31 @@ export function createTuiChat(
     chat.addChild(new Spacer(1))
     chat.addChild(new Text(color(displayText(message)), 0, 0))
     requestRender()
+  }
+
+  /**
+   * Pull one pending message out of the inbox and into the editor for editing.
+   * Removing first means the agent cannot claim the old copy while the user
+   * rewrites it; submission then re-delivers it to the same queue boundary.
+   */
+  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => {
+    if (disposed) return false
+    const current = queuedUserMessages(agent.inbox).find(candidate => candidate.id === entry.id)
+    if (current === undefined || !agent.inbox.remove(current.id)) {
+      appendNotice(messages().notices.queueGone, 'warning')
+      return false
+    }
+    const draft = editor.getText()
+    const nextText = draft.trim() === '' ? current.text : `${current.text}\n\n${draft}`
+    const extras = recalledExtraBlocks(current.message.content)
+    recalledQueue ??= { targets: new Set<InboxTarget>(), extras: [] }
+    recalledQueue.targets.add(current.target)
+    recalledQueue.extras.push(...extras)
+    editor.reservePasteIds(queuedAttachmentIds(current.message.content))
+    editor.setText(nextText)
+    requestRender()
+    appendNotice(messages().notices.queueRecalled)
+    return true
   }
 
   // Ctrl+C leaves only on a second press. The first one arms the exit and puts
@@ -3579,11 +3628,45 @@ export function createTuiChat(
 
   /** `/queue`: queue a follow-up turn instead of steering the current one. */
   const runQueue = (rawInput: string): CommandResult => {
-    const text = rawInput.trim()
-    if (text === '') return { kind: 'error', text: messages().notices.queueUsage }
     if (disposed) return { kind: 'error', text: messages().notices.queueDisposed(agent.id) }
-    agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
-    return { kind: 'success', text: messages().notices.queueQueued }
+    const text = rawInput.trim()
+    if (text !== '') {
+      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+      return { kind: 'success', text: messages().notices.queueQueued }
+    }
+    const initial = queuedUserMessages(agent.inbox)
+    if (initial.length === 0) return { kind: 'error', text: messages().notices.queueEmpty }
+    let entries = initial
+    const rows = (): PanelRow[] => entries.map(entry => {
+      const label = entry.target === 'next-step' ? messages().composer.queueSteering : messages().composer.queueNext
+      const preview = displayInlineText(queuedPreviewText(entry.text, 200)) || messages().composer.queueAttachment
+      return { text: `${label} · ${preview}` }
+    })
+    const title = (): string => `⬢ ${panelName('queue')} · ${String(entries.length)}`
+    openRowsPanel(piPanelDeps, title(), rows(), {
+      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
+    }, {
+      actionLabel: 'edit',
+      activate: (controller) => {
+        const entry = entries[controller.index]
+        controller.close()
+        if (entry !== undefined) recallQueuedMessage(entry)
+      },
+      remove: (controller) => {
+        const entry = entries[controller.index]
+        if (entry === undefined) return
+        if (agent.inbox.remove(entry.id)) appendNotice(messages().notices.queueRemoved)
+        else appendNotice(messages().notices.queueGone, 'warning')
+        entries = queuedUserMessages(agent.inbox)
+        if (entries.length === 0) {
+          controller.close()
+          return
+        }
+        controller.setTitle(title())
+        controller.setRows(rows())
+      },
+    })
+    return { kind: 'success' }
   }
 
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
@@ -4689,7 +4772,7 @@ export function createTuiChat(
     const state: Record<string, string> = {
       ...automation.status(),
       pause: pause.paused ? messages().controls.pauseBadge : 'off',
-      queue: t.queue(agent.inbox.nextTurn.length),
+      queue: t.queue(queuedUserMessages(agent.inbox).length),
       jobs: t.jobs(ctx.jobs.list(agent.session.id).filter(job => job.status === 'running').length),
       tools: t.tools(ctx.tools.getAll(agent).length),
       todo: t.todo(menuTodos.filter(item => item.status === 'completed').length, menuTodos.length),
@@ -4993,8 +5076,8 @@ export function createTuiChat(
     })
     register({
       name: 'queue',
-      description: 'Queue a message as a follow-up turn instead of steering',
-      input: { hint: '<message>' },
+      description: 'Queue a follow-up message, or edit the pending message queue',
+      input: { hint: '[message]' },
       handler: ({ rawInput }) => runQueue(rawInput),
     })
     register({
@@ -5663,12 +5746,24 @@ export function createTuiChat(
     }
   }
 
-  const dispatchMessage = (content: ContentBlock[], attachedContext?: UserMessage, source: MessageSource = { kind: 'user' }): void => {
+  const dispatchMessage = (
+    content: ContentBlock[],
+    attachedContext?: UserMessage,
+    source: MessageSource = { kind: 'user' },
+    preferredTarget?: InboxTarget,
+  ): void => {
     if (disposed) {
       appendNotice(`Agent "${agent.id}" is disposed.`, 'error')
       return
     }
     if (agent.status === 'running') {
+      // A recalled follow-up returns to the follow-up FIFO instead of being
+      // promoted into steering just because the turn is still running.
+      if (preferredTarget === 'next-turn') {
+        if (attachedContext !== undefined) agent.inject(attachedContext)
+        agent.followup(createUserMessage({ content, source }))
+        return
+      }
       // Steering is never subject to prompt admission; an attached snapshot
       // drains beside it at the same step boundary through the outbox.
       if (attachedContext !== undefined) {
@@ -6011,6 +6106,7 @@ export function createTuiChat(
       }
       // Answers, including lines prefixed by !, are interview text, never shell input.
       editor.setText('')
+      recalledQueue = undefined
       void interview.answer(text).then(result => {
         if (!disposed && result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
       }, error => {
@@ -6023,6 +6119,7 @@ export function createTuiChat(
     if (registeredSlash !== undefined) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       void Promise.resolve(registeredSlash.handler(terminalSlash?.[2] ?? '')).catch(error => {
         if (!disposed) appendNotice(errorChain(error), 'error')
       })
@@ -6033,6 +6130,7 @@ export function createTuiChat(
     if (text.startsWith(SKILL_COMMAND_PREFIX)) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       const { name: skillName, instructions } = parseSkillCommand(text)
       if (skillName === '') appendNotice(messages().notices.skillUsage, 'warning')
       else invokeSkill(skillName, instructions)
@@ -6059,12 +6157,14 @@ export function createTuiChat(
       }
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       runShellLine(command)
       return
     }
     if (value.startsWith('/')) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       runCommand(value)
       return
     }
@@ -6081,7 +6181,8 @@ export function createTuiChat(
     // display rewrite maps those markers onto their kind labels before
     // expansion, so references in the log read the way the user saw them.
     const displayPrompt = editor.displayRewrite(value).trim()
-    const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore)
+    const preserved = recalledQueue === undefined ? undefined : recalledMarkerKinds(recalledQueue.extras)
+    const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore, preserved)
     const hasAttachments = expansion.parts.length > 0
     let attachmentContext: string
     try {
@@ -6134,16 +6235,20 @@ export function createTuiChat(
      * references without a second channel.
      */
     const dispatchSubmission = (blocks: ContentBlock[], contextText: string, additionalContext?: UserMessage): void => {
+      const recalled = recalledQueue
+      recalledQueue = undefined
+      const content = recalled === undefined ? blocks : mergeRecalledBlocks(blocks, recalled.extras)
+      const target = recalled !== undefined && recalled.targets.size === 1 ? [...recalled.targets][0] : undefined
       if (contextText === '') {
-        dispatchMessage(blocks, additionalContext)
+        dispatchMessage(content, additionalContext, { kind: 'user' }, target)
         return
       }
-      const merged = [...blocks]
+      const merged = [...content]
       const firstText = merged.findIndex(block => block.type === 'text')
       const attachmentBlock: ContentBlock = { type: 'text', text: contextText }
       if (firstText < 0) merged.unshift(attachmentBlock)
       else merged.splice(firstText + 1, 0, attachmentBlock)
-      dispatchMessage(merged, additionalContext)
+      dispatchMessage(merged, additionalContext, { kind: 'user' }, target)
     }
 
     /** Clear the editor and retire only the handed-off attachments once the message is gone. */
@@ -6167,7 +6272,7 @@ export function createTuiChat(
     if (parsed.references.length === 0) {
       if (!hasAttachments) {
         settleSubmittedEditor()
-        dispatchMessage([{ type: 'text', text: parsed.text }])
+        dispatchSubmission([{ type: 'text', text: parsed.text }], '')
         return
       }
       beginHandoff()
@@ -6273,6 +6378,7 @@ export function createTuiChat(
       // as "Ctrl+C did nothing".
       disarmExit()
       editor.setText('')
+      recalledQueue = undefined
       requestRender()
       return
     }
@@ -6333,6 +6439,17 @@ export function createTuiChat(
   registerBuiltinHotkey('history.prompt', 'Ctrl+P', 'Browse prompt history',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('p')),
     () => { openHistoryPanel('') })
+  registerBuiltinHotkey('queue.edit', 'Alt+Up / Shift+Up', 'Restore the last queued message to the editor',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete()
+      && (matchesKey(data, Key.alt('up')) || matchesKey(data, Key.shift('up'))),
+    () => {
+      const entry = lastQueuedUserMessage(agent.inbox)
+      if (entry === undefined) {
+        appendNotice(messages().notices.queueEmpty)
+        return
+      }
+      recallQueuedMessage(entry)
+    })
   registerBuiltinHotkey('permission.cycle', 'Shift+Tab', 'Cycle the permission preset',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.shift('tab')),
     () => {
@@ -6344,6 +6461,12 @@ export function createTuiChat(
         return
       }
       runCommand(`/permission ${next}`)
+    })
+  registerBuiltinHotkey('turn.retry', 'F5', 'Retry the last failed turn',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.f5),
+    () => {
+      const result = runRetry('')
+      if (result.kind === 'error' && result.text !== undefined) appendNotice(result.text, 'warning')
     })
   registerBuiltinHotkey('scroll.top', 'Ctrl+Home', 'Jump to the transcript top',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('home')),
@@ -6430,6 +6553,7 @@ export function createTuiChat(
   })
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
     if (subject !== agent || message.source.kind !== 'user') return
+    requestRender()
     if (viewRange !== undefined) return
     // Only steering (next-step user input) belongs in the conversation now; a
     // queued follow-up appears when its turn claims it, and injected context
@@ -6511,12 +6635,14 @@ export function createTuiChat(
     if (subject !== agent) return
     removeSteering(message.id)
     settlePendingSteering(message.id)
+    requestRender()
   })
   const disposeDiscarded = ctx.on('agent/inbox/discarded', ({ agent: subject, message }) => {
     if (subject !== agent) return
     automation.discarded(message)
     removeSteering(message.id)
     settlePendingSteering(message.id)
+    requestRender()
   })
   const disposeStatus = ctx.on('agent/status', ({ agent: subject, status }) => {
     if (subject !== agent) return

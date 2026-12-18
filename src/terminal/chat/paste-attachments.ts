@@ -78,6 +78,11 @@ export class PasteAttachmentStore {
     return this.counter + 1
   }
 
+  /** Keep future ids above one recalled marker so new attachments never collide. */
+  reserveAbove(id: number): void {
+    if (Number.isSafeInteger(id) && id > this.counter) this.counter = id
+  }
+
   /** Live payload ids in insertion order. */
   get ids(): number[] {
     return [...this.payloads.keys()]
@@ -140,10 +145,14 @@ export interface ExpandedPastePart {
  * was mangled — degrade to a visible `missing` note instead of vanishing.
  * @param text - display-form buffer text at submission (payload suffixes stripped).
  * @param store - attachment payloads for this message.
+ * @param preserved - attachment ids and kinds carried by a recalled queued
+ *   message; their markers stay verbatim because their blocks are merged back
+ *   separately.
  */
 export function expandPasteSubmission(
   text: string,
   store: PasteAttachmentStore,
+  preserved?: ReadonlyMap<number, string>,
 ): { text: string; parts: ExpandedPastePart[] } {
   const parts: ExpandedPastePart[] = []
   const seen = new Set<number>()
@@ -153,6 +162,7 @@ export function expandPasteSubmission(
       const id = Number(visibleId)
       const payload = store.get(id)
       if (!payload || kind !== (payload.kind === 'text' ? 'paste' : payload.kind)) {
+        if (preserved?.get(id) === kind) return whole
         return `[${kind} #${visibleId} — attachment missing]`
       }
       if (!seen.has(id)) {

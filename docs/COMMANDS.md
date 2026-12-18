@@ -60,7 +60,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/tips` | Print the rotating keyboard and workflow tips. |
 | `/recap` | Queue a bounded recap turn over the conversation so far (decisions, files, checks, next step). |
 | `/btw [question]` | Ask a tool-free side question with a bounded conversation tail. Bare `/btw` browses up to 30 recent answers held in memory while this chat stays open. |
-| `/retry` | Resend the latest failed or interrupted turn's original prompt as a new turn, including its attachments and matching skill or session context. If tools ran, confirm first. Later steering is excluded. A completed, cancelled, blocked or token-limited turn cannot be retried. |
+| `/retry` | Resend the latest failed or interrupted turn's original prompt as a new turn, including its attachments and matching skill or session context. If tools ran, confirm first. Later steering is excluded. A completed, cancelled, blocked or token-limited turn cannot be retried. `F5` is the keyboard shortcut for `/retry`. |
 | `/reload-plugins` | When all agents are idle, reconcile the profile, reload Markdown prompt commands and skills, refresh agent presets and restart enabled managed MCP servers. Existing agents keep their preset revision. Restart for extension hook and tool code changes. |
 | `/init` | Queue a turn that reads the workspace and writes or merges `AGENTS.md`. |
 | `/agents` | Open the DSH Hub: live agent roster, background jobs, goal and plan. |
@@ -105,7 +105,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | `/dsh …` | dsh-pi's own control surface (below). |
 | `/dsh-<name>` | A Markdown prompt command (below). |
 | `/hotkeys` | Every keyboard shortcut this terminal binds, grouped by editing, transcript, panels and session; `/keys` is its hidden alias. |
-| `/queue <message>` | Queue a message as a follow-up turn instead of steering the running one; the driver runs it when the current turn ends. |
+| `/queue [message]` | Queue a message as a follow-up turn instead of steering the running one; the driver runs it when the current turn ends. With no argument, open the pending-message panel: `Enter` pulls the selected message back into the editor, and `d`/`Delete` removes it. The composer band lists pending steering and follow-up messages; `Alt+Up` (or `Shift+Up`) restores the last one to the editor, preserving its delivery boundary and attachments. |
 | `/stats [view\|stop]` | Whole-session summary from the durable log: turns, steps, user/assistant messages, tool calls, elapsed wall time and the token buckets the footer tracks. `view` serves the same numbers as a loopback dashboard page (`stop` ends it). |
 | `/record [start\|stop\|status]` | Toggle an asciinema v2 cast of this screen under `~/.dsh-pi/recordings/`; replay with `asciinema play <file>`. |
 | `/search`, `/hist`, `/cls` | Hidden aliases for `/find`, `/history`, `/clear`. |
