@@ -1223,8 +1223,8 @@ interface SelectedBlockPage {
 
 /** Countdown and hold action for a Host-enforced blocking-question deadline. */
 export interface QuestionTimeoutView {
-  /** Remaining milliseconds before auto-rejection, or `undefined` while held/inactive. */
-  remainingMs(): number | undefined
+  /** Remaining whole seconds before auto-rejection, or `undefined` while held/inactive. */
+  remainingSeconds(): number | undefined
   /** Permanently disable the Host deadline. */
   hold(): void
 }
@@ -1397,16 +1397,16 @@ export class QuestionDialog implements Component, Focusable {
     this.input.focused = this.focused
     const horizontalPadding = Math.min(2, Math.max(0, Math.floor((width - 1) / 2)))
     const innerWidth = Math.max(1, width - horizontalPadding * 2)
-    const remainingMs = this.timeout?.remainingMs()
+    const remainingSeconds = this.timeout?.remainingSeconds()
     const questionHeader = messages().pickers.question.header(
       this.position,
       this.total,
       this.unanswered,
       this.question.header === undefined ? undefined : displayText(this.question.header),
     )
-    const header = remainingMs === undefined
+    const header = remainingSeconds === undefined
       ? questionHeader
-      : `${questionHeader} · ${messages().pickers.question.rejectCountdown(Math.max(0, Math.ceil(remainingMs / 1000)))}`
+      : `${questionHeader} · ${messages().pickers.question.rejectCountdown(Math.max(0, remainingSeconds))}`
     const questionLines = wrapTextWithAnsi(
       this.palette.text(displayText(this.question.question)),
       innerWidth,

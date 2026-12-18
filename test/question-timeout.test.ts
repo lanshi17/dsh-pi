@@ -57,12 +57,12 @@ test('watchQuestionTimeout renders the Host countdown and holds on request', asy
     onChange: () => { changes += 1 },
   })
   await sleep(0)
-  assert.equal(countdown.remainingMs(), 45_000)
+  assert.equal(countdown.remainingSeconds(), 45)
   assert.ok(changes >= 1)
   countdown.hold()
   assert.equal(holds(), 1)
   await sleep(0)
-  assert.equal(countdown.remainingMs(), undefined, 'a held deadline no longer shows a countdown')
+  assert.equal(countdown.remainingSeconds(), undefined, 'a held deadline no longer shows a countdown')
   assert.equal(aborted(), true, 'holding stops the local deadline stream')
   countdown.hold()
   assert.equal(holds(), 1, 'repeat holds are no-ops')
@@ -84,12 +84,12 @@ test('watchQuestionTimeout clears the countdown when another observer holds it',
     onChange: () => {},
   })
   await sleep(0)
-  assert.equal(countdown.remainingMs(), undefined)
+  assert.equal(countdown.remainingSeconds(), undefined)
   countdown.dispose()
 })
 
-test('watchQuestionTimeout ticks once per displayed second and disposes cleanly', async () => {
-  let current = 1_000
+test('watchQuestionTimeout ticks once per displayed second and disposes cleanly', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
   let changes = 0
   let seenSignal: AbortSignal | undefined
   const service: QuestionTimeoutService = {
@@ -107,16 +107,15 @@ test('watchQuestionTimeout ticks once per displayed second and disposes cleanly'
     agent: AGENT,
     id: TIMEOUT_ID,
     onChange: () => { changes += 1 },
-    now: () => current,
-    tickMs: 5,
   })
-  await sleep(10)
-  assert.equal(countdown.remainingMs(), 2_100)
-  const before = changes
-  current = 2_500
-  await sleep(20)
-  assert.equal(countdown.remainingMs(), 600)
-  assert.ok(changes > before, 'second change redraws')
+  await new Promise<void>(resolve => setImmediate(resolve))
+  assert.equal(countdown.remainingSeconds(), 3)
+  const initial = changes
+  t.mock.timers.tick(1_000)
+  assert.equal(countdown.remainingSeconds(), 2)
+  assert.equal(changes, initial + 1)
+  t.mock.timers.tick(2_000)
+  assert.equal(countdown.remainingSeconds(), 0)
   countdown.dispose()
   await sleep(0)
   assert.equal(seenSignal?.aborted, true)
@@ -132,7 +131,7 @@ test('watchQuestionTimeout degrades safely on hosts without timeout methods', as
     onChange: () => { throw new Error('must not notify') },
   })
   await sleep(0)
-  assert.equal(countdown.remainingMs(), undefined)
+  assert.equal(countdown.remainingSeconds(), undefined)
   countdown.hold()
   countdown.dispose()
 })
@@ -141,7 +140,7 @@ test('QuestionDialog shows the localized blocking countdown and holds on any key
   const palette = createPalette(false)
   let holds = 0
   const timeout = {
-    remainingMs: () => 31_000,
+    remainingSeconds: () => 31,
     hold: () => { holds += 1 },
   }
   try {

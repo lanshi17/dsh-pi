@@ -22,10 +22,10 @@ export interface QuestionTimeoutService {
 /** Presentational view of one blocking deadline consumed by the question dialog. */
 export interface QuestionCountdown {
   /**
-   * Remaining time before the Host auto-rejects the question.
-   * @returns milliseconds, or `undefined` while held, expired, or unavailable.
+   * Whole seconds before the Host auto-rejects the question.
+   * @returns seconds, or `undefined` while held, expired, or unavailable.
    */
-  remainingMs(): number | undefined
+  remainingSeconds(): number | undefined
   /** Permanently disable the Host deadline; repeated calls are no-ops. */
   hold(): void
   /** Stop observing and release the local interval. */
@@ -42,10 +42,6 @@ export interface QuestionTimeoutOptions {
   readonly id: QuestionTimeoutId
   /** Invoked when the displayed whole-second countdown changes or expiry is held. */
   readonly onChange: () => void
-  /** Clock override for tests; `Date.now` by default. */
-  readonly now?: () => number
-  /** Local redraw interval; one second by default to match the Host countdown. */
-  readonly tickMs?: number
 }
 
 /**
@@ -55,12 +51,9 @@ export interface QuestionTimeoutOptions {
  */
 export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionCountdown {
   const { service, agent, id, onChange } = options
-  const now = options.now ?? Date.now
-  const tickMs = options.tickMs ?? 1000
   const controller = new AbortController()
   let disposed = false
   let held = false
-  let deadline: number | undefined
   let remaining: number | undefined
   let timer: ReturnType<typeof setInterval> | undefined
 
@@ -80,18 +73,15 @@ export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionC
   }
 
   const tick = (): void => {
-    if (disposed || held || deadline === undefined) return
-    const next = Math.max(0, deadline - now())
-    const previous = remaining
-    remaining = next
-    if (next === 0) stopTimer()
-    const wasSeconds = previous === undefined ? undefined : Math.ceil(previous / 1000)
-    if (wasSeconds !== Math.ceil(next / 1000)) notify()
+    if (disposed || held || remaining === undefined) return
+    remaining = Math.max(0, remaining - 1)
+    if (remaining === 0) stopTimer()
+    notify()
   }
 
   const startTimer = (): void => {
-    if (timer !== undefined || disposed || held || deadline === undefined) return
-    timer = setInterval(tick, tickMs)
+    if (timer !== undefined || disposed || held || remaining === undefined || remaining === 0) return
+    timer = setInterval(tick, 1000)
     // The terminal loop owns process lifetime; a stray test watcher must not.
     const handle = timer as { unref?: () => void }
     handle.unref?.()
@@ -100,7 +90,6 @@ export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionC
   const markHeld = (): void => {
     if (held) return
     held = true
-    deadline = undefined
     remaining = undefined
     stopTimer()
     notify()
@@ -115,14 +104,13 @@ export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionC
           markHeld()
           return
         }
-        const initial = Number.isFinite(event.remainingMs) ? Math.max(0, event.remainingMs) : 0
-        deadline = now() + initial
-        remaining = deadline - now()
+        remaining = Number.isFinite(event.remainingMs)
+          ? Math.max(0, Math.ceil(event.remainingMs / 1000))
+          : 0
         notify()
         startTimer()
       }
       if (!disposed && !held) {
-        deadline = undefined
         remaining = undefined
         stopTimer()
         notify()
@@ -137,7 +125,7 @@ export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionC
   void watch()
 
   return {
-    remainingMs(): number | undefined {
+    remainingSeconds(): number | undefined {
       return disposed || held ? undefined : remaining
     },
     hold(): void {
@@ -155,7 +143,6 @@ export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionC
     dispose(): void {
       if (disposed) return
       disposed = true
-      deadline = undefined
       remaining = undefined
       stopTimer()
       controller.abort()
