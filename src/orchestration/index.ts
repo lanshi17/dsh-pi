@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { homeDirectory } from '../utils.js'
 import { readPricing } from '../cost.js'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-loop'
-import { MessageId, ToolCallId, type UserMessage } from '@deepseek-ai/dsh-llm'
+import { MessageId, ToolCallId, type ToolCallBlock, type UserMessage } from '@deepseek-ai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { delegationDepthOf } from '@deepseek-ai/dsh-subagent'
 import { defineTool, isPlainJsonRecord, type ToolRunContext, type ToolsService } from '@deepseek-ai/dsh-tools'
@@ -15,6 +15,7 @@ import { getService, whenService } from '../services.js'
 import { assessment, parseAssessment, parseProposal, proposalSchema, type Assignment } from './contracts.js'
 import { capability, economicalRoute, ownedPath, prerequisite, ready, validatePlan, verify, workerDenial, workerTools } from './policy.js'
 import { inspectRecovery } from './recovery.js'
+import { SwarmRuntime } from './swarm/runtime.js'
 import { completionDenial, nativeBatch, patchTimeline, timeline } from './timeline.js'
 import { DecisionView } from './view.js'
 
@@ -67,10 +68,20 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
   whenService<ToolsService>(ctx, 'tools', tools => {
     if (typeof tools.guard !== 'function' || typeof tools.execute !== 'function') return
     const views = new WeakMap<Session, DecisionView>()
+    const swarms = new WeakMap<Session, SwarmRuntime>()
     function view(session: Session) {
       let state = views.get(session)
       if (!state) views.set(session, state = new DecisionView())
       return state
+    }
+    function swarmFor(session: Session): SwarmRuntime | undefined {
+      if (!config.swarm.enabled) return undefined
+      let runtime = swarms.get(session)
+      if (!runtime) {
+        runtime = new SwarmRuntime(config.swarm)
+        swarms.set(session, runtime)
+      }
+      return runtime
     }
     whenService<Context['systemPrompt']>(ctx, 'systemPrompt', prompt => {
       prompt.section({ name: 'dsh-pi:orchestration', order: 63, interpolate: false,
@@ -101,7 +112,13 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
       state.recover(await inspectRecovery(agent, signal), session.seq - 1)
     })
     ctx.on('session/event', (session, event) => {
-      if (session.header.origin !== 'subagent') view(session).apply(event)
+      if (session.header.origin === 'subagent') return
+      const state = view(session)
+      state.apply(event)
+      if (event.type === 'user/message' && event.data.source.kind === 'subagent-settled') {
+        const work = state.children.get(event.data.source.senderSessionId)
+        if (work) swarms.get(session)?.releaseTask(work.task.id)
+      }
     })
     ctx.on('agent/pre-step', async ({ agent, messages }, next) => {
       const decision = await next()
@@ -228,29 +245,81 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
           return work.tree === tree.id && leaf && ['pending', 'active'].includes(leaf.status)
         })
         const priority = (task: Assignment) => tree?.tasks.find(item => item.id === task.id)?.priority ?? task.priority
-        const wave = candidates.sort((a, b) => priority(a).localeCompare(priority(b))).slice(0, Math.max(0, limit - running))
-        if (!wave.length) throw new Error('No ready tasks or free capacity. Await notices or reconcile dependencies and blockers.')
-        const prices = wave.some(task => task.alternatives?.length) ? readPricing(join(homedir(), '.dsh-pi', 'pricing.json')) : {}
-        const calls = wave.map(task => {
-          const target = tools.get(task.agent, agent)
-          if (!target || !capability(target)) throw new Error(`Unavailable agent: ${task.agent}`)
-          return { type: 'tool-call' as const, name: task.agent, id: ToolCallId(randomUUID()), arguments: JSON.stringify(brief({ ...task, ...economicalRoute(task, prices) }, state, tree?.id)) }
-        })
-        if (tree) await patchTimeline(agent, exec, tree.id, wave.map(task => ({ id: task.id, status: 'active', note: `Dispatching ${task.agent}/${task.id}` })))
+        const ordered = candidates.sort((a, b) => priority(a).localeCompare(priority(b)))
+        if (!ordered.length) throw new Error('No ready tasks or free capacity. Await notices or reconcile dependencies and blockers.')
+        const swarm = swarmFor(agent.session)
+        let wave: Assignment[]
+        let waiting: string | undefined
+        if (swarm) {
+          swarm.sampleProcessMemory()
+          const activeWork = [...state.work.values()].filter(work => work.child !== undefined && work.outcome === undefined).length
+          const active = Math.max(activeWork, swarm.gate.snapshot().activeLeases)
+          const admission = swarm.admitWave(ordered, {
+            activeCount: active,
+            nativeRemaining: Math.max(0, limit - running),
+            backlog: ordered.length > 0,
+          })
+          wave = admission.admitted
+          waiting = admission.waitingReason
+          if (!wave.length) {
+            return JSON.stringify({
+              receipts: [],
+              failed: [],
+              waiting: waiting ?? 'No free capacity',
+              next: 'Wait for native settlement or resource pressure to clear before dispatching again.',
+            })
+          }
+        } else {
+          wave = ordered.slice(0, Math.max(0, limit - running))
+          if (!wave.length) throw new Error('No ready tasks or free capacity. Await notices or reconcile dependencies and blockers.')
+        }
+        const prices = wave.some(task => task.alternatives?.length) ? readPricing(join(homeDirectory(), '.dsh-pi', 'pricing.json')) : {}
+        let calls: ToolCallBlock[]
+        try {
+          calls = wave.map(task => {
+            const target = tools.get(task.agent, agent)
+            if (!target || !capability(target)) throw new Error(`Unavailable agent: ${task.agent}`)
+            return { type: 'tool-call' as const, name: task.agent, id: ToolCallId(randomUUID()), arguments: JSON.stringify(brief({ ...task, ...economicalRoute(task, prices) }, state, tree?.id)) }
+          })
+          if (tree) await patchTimeline(agent, exec, tree.id, wave.map(task => ({ id: task.id, status: 'active', note: `Dispatching ${task.agent}/${task.id}` })))
+        } catch (error) {
+          if (swarm) for (const task of wave) swarm.releaseTask(task.id)
+          throw error
+        }
         for (const call of calls) dispatches.set(call.id, agent)
+        const activated = new Set<string>()
         try {
           const results = await nativeBatch(agent, exec, calls)
           const failed: string[] = []
           const receipts = results.map(({ result }, i) => {
             const id = wave[i]!.id
-            if (!result.isError) return result.value
+            if (!result.isError) {
+              if (swarm) {
+                swarm.markActivated(id)
+                activated.add(id)
+              }
+              return result.value
+            }
             failed.push(id)
+            if (swarm) swarm.releaseTask(id)
             return { id, error: result.error.message }
           })
+          // Any task without a native result keeps its reservation only after
+          // the host reconciles it; release the unaccounted slots here.
+          if (swarm && results.length < wave.length) {
+            for (const task of wave.slice(results.length)) swarm.releaseTask(task.id)
+          }
           if (failed.length && tree) await patchTimeline(agent, exec, tree.id, failed.map(id => ({ id, status: 'blocked', note: 'Activation failed; inspect the dispatch receipt before replanning.' })))
           if (!failed.length && args.yield) exec.concludeTurn()
           if (failed.length === wave.length) throw new Error(JSON.stringify(receipts))
-          return JSON.stringify({ receipts, failed })
+          return JSON.stringify({ receipts, failed, ...(waiting !== undefined ? { waiting } : {}) })
+        } catch (error) {
+          if (swarm) {
+            for (const task of wave) {
+              if (!activated.has(task.id)) swarm.releaseTask(task.id)
+            }
+          }
+          throw error
         } finally {
           for (const call of calls) dispatches.delete(call.id)
         }

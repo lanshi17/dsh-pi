@@ -1,4 +1,4 @@
-import { truncateToWidth, type Component } from '@earendil-works/pi-tui'
+import { truncateToWidth, type Component } from '#omp-tui'
 import type { SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { isPlainJsonRecord as isRecord } from '@deepseek-ai/dsh-tools'
@@ -23,16 +23,16 @@ class ChildRow implements Component {
     const color = this.status === 'Verified' ? this.palette.success
       : this.status.startsWith('Failed') || this.status === 'Blocked' ? this.palette.error : this.palette.accent
     const heading = `Subagent ${this.name} · ${this.status} · ${this.objective}`
-    const lines = [color(truncateToWidth(displayInlineText(heading), width, '…'))]
+    const lines = [color(truncateToWidth(displayInlineText(heading), width))]
     const detail = [this.progress, this.timeline].filter(Boolean).join(' · ')
-    if (detail) lines.push(this.palette.dim(truncateToWidth(`  ${displayInlineText(detail)}`, width, '…')))
+    if (detail) lines.push(this.palette.dim(truncateToWidth(`  ${displayInlineText(detail)}`, width)))
     return lines
   }
 }
 
 /** Retain only a short public excerpt, never the child's transcript or reasoning. */
 function excerpt(text: string): string {
-  return truncateToWidth(displayInlineText(text.trim().slice(0, 512).replace(/\s+/gu, ' ')), 160, '…')
+  return truncateToWidth(displayInlineText(text.trim().slice(0, 512).replace(/\s+/gu, ' ')), 160)
 }
 
 /** Fold the parent's native log in order, for both live rendering and replay. */

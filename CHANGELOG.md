@@ -2,6 +2,77 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1] — 2026-12-18
+
+**Before upgrading an install-local copy**, stop all instances and back up the directory printed by `dsh-pi data` outside the package. See [Data, Credentials & Backups](README.md#data-credentials--backups) for migration steps.
+
+### Fixed
+
+- Fullscreen selection keeps its starting point when you scroll in either direction over SSH, even if you drag past the header or prompt. Release the mouse and press `Ctrl+C` to copy the selected text, including full-width Chinese characters.
+- Reattaching to shpool restores mouse tracking on redraw. If the wheel stops responding, leave tmux copy mode with `q` if necessary and press `Ctrl+L` to refresh tracking.
+
+### Changed
+
+- The `Agent ·` row appears when the first response text arrives and continues to show streamed text while tools run.
+- The terminal uses OMP TUI with a smaller native module for text, keyboard input, file completion and SIXEL images. The npm package includes prebuilt modules for Linux and macOS on x64 and arm64, and Windows on x64.
+- Source builds now require Bun, rustup and a system linker. See the [setup instructions](README.md).
+
+### Added
+
+- Maintainers can check OMP and DSH releases with `pnpm upstream:check`. Scheduled checks test compatible updates before opening separate pull requests.
+
+## [0.17.0-rc.5] — 2026-12-18
+
+### Added
+
+- Agent Swarm design documentation under `docs/planned/agent-swarm/` and the default-off P1 host admission implementation: nested `swarm` config, resource pools and pressure gate, task graph state machine, bounded output and artifact helpers, opt-in `dsh_dispatch` wave admission, and `delegationBudget` range 1–256.
+
+### Changed
+
+- Fullscreen drag selection covers the header, dialogs, side panel and pinned prompt, with cross-page selection by scrolling and clipboard copy through the existing route.
+- Status elapsed time renders at whole-second resolution.
+
+## [0.17.0-rc.4] — 2026-12-18
+
+### Added
+
+- `dsh-pi acp` serves DSH's shipped ACP profile over JSON-RPC stdio, mounting the shared `dsh-pi` host row, SQLite persistence, web-search fallback, skill roots and saved provider/model selection while keeping stdout protocol-only.
+
+### Fixed
+
+- Transient status notices and retry warnings show above the composer and clear after a short timeout or on the next action instead of accumulating in the transcript; errors, command reports and turn outcomes remain in scrollback.
+
+## [0.17.0-rc.3] — 2026-12-18
+
+### Fixed
+
+- Package installs keep sessions, providers, credentials and profiles in `~/.dsh-pi/data` across upgrades. Before upgrading an older installation, stop all instances and back up the directory printed by `dsh-pi data` outside the package. Use `dsh-pi migrate-data <old-data>` to recover a trusted offline copy before first launch.
+- Recreating a missing profile preserves saved model routes. DSH updates accept npm's single-element version arrays.
+
+## [0.17.0-rc.2] — 2026-12-18
+
+Publishes the 0.17.0-rc.1 changes through the branch-driven npm release workflow to validate OIDC trusted publishing.
+
+## [0.17.0-rc.1] — 2026-12-18
+
+Adds queued-message re-editing, F5 retry, and permission preset cycling on
+top of 0.17.0, with DSH 0.3.0-rc.4 compatibility.
+
+### Added
+
+- Pending steering and follow-up messages appear in a band above the composer; `Alt+Up`/`Shift+Up` or `/queue` restores one to the editor for re-editing while preserving its delivery boundary and attachments, and `/queue` can remove entries.
+- `F5` retries the most recent failed turn through the same flow as `/retry`.
+- `Shift+Tab` cycles host permission presets in the composer, and Tab completion lists `/permission` presets with descriptions and the current marker.
+
+### Changed
+
+- DSH dev dependencies move to 0.3.0-rc.4; blocking user-question dialogs show whole-second countdowns and hold on key press, and transcript cards accept optional bash runtime descriptions.
+
+### Fixed
+
+- Permission preset service data is parsed and deduplicated at the boundary so malformed catalog or current values cannot break cycling or completion.
+- The remote clipboard app test disables session-title generation so it cannot race the prompt's image request.
+
 ## [0.17.0] — 2026-12-17
 
 Adds model-generated prompt prediction in the chat composer with Tab and
@@ -11,6 +82,8 @@ status glyphs, and unified Chinese localization across dialogs and panels.
 
 ### Added
 
+- **TypeSafe judge auto mode**: `typesafe` now defaults to `auto`; when an `opencode-zen` or `opencode-go` provider route is configured, the judge enables itself with OpenCode's free `jev-1.13-free` System One model and that route's `OPENCODE_API_KEY`. Explicit `typesafe: true` keeps the configured TypeSafe endpoint, `false` disables the judge, and `/dsh judge status` plus the settings panel show the resolved source. Free availability is time-limited and failures still fall through to the human.
+- **Grouped provider picker**: same-vendor plans in `providers.json` now carry a `group` label and collapse into expandable tree branches in `/provider add` (OpenCode, OpenAI, Google, DeepSeek, xAI, Moonshot/Kimi, MiniMax, Xiaomi MiMo, Zhipu/Z.AI, Qwen/Alibaba, Ollama, GitLab Duo, Cloudflare, Amazon Bedrock, CoralBricks, SiliconFlow and SingularityAPI). `Enter`/`→` expands a branch, `←` collapses it, and typed searches still list matching plans directly.
 - **Model-generated prompt prediction (ghost text completion)**: after a turn completes—or when you pause typing a prompt—the composer predicts your likely next follow-up or inline sentence continuation using a lightweight, cancellable one-shot LLM call (`prompts/prompt-predict.md`). Accept the prediction with `Tab` or `Right Arrow` at the end of the line, narrow it seamlessly by typing its prefix, or dismiss it with `Esc`. Toggle live anytime via `/settings` (`Prompt prediction` / `输入预测补全`) or `tui.promptPrediction`.
 - Thin dim horizontal divider (`─`) separating the scrolling transcript from the pinned status line and composer, plus a matching horizontal hairline above the stacked side panel on narrow terminals (`< 62` columns).
 - Optical vertical centering (~35% offset) for the full welcome screen in tall viewports, gracefully falling back to top-aligned layout on short terminals.
@@ -64,6 +137,7 @@ framed, responsive terminal overlays.
 
 ### Fixed
 
+- Default `<dir>/tmp/` workspaces now apply only when launched from the user home directory, `/root`, or `/`; Git repository roots keep their own workspace.
 - Fixed duplicate keyless status text in `/provider ocr` (`Keyless · default MINERU_API_KEY`) and isolated `SHELL=/bin/sh` in PTY test runners so `zsh` startup files cannot clobber test `PATH`.
 - Enforced single-writer tokens, atomic catalog/settings writes, exclusive CLI locking, serialized custom-tools reloads, scoped LSP request IDs, and browser waiter / DAP stop cleanup.
 - `dsh-pi setup` clears profile dependencies recorded against an old pnpm store before reinstalling, avoiding `ERR_PNPM_UNEXPECTED_STORE` after moving the installed package.

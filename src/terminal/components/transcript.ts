@@ -11,12 +11,13 @@ import {
   Markdown,
   Spacer,
   Text,
+  sliceByColumn,
   truncateToWidth,
   visibleWidth,
   wrapTextWithAnsi,
   type Component,
   type MarkdownTheme,
-} from '@earendil-works/pi-tui'
+} from '#omp-tui'
 import { diffLines as compareLines } from 'diff'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
@@ -30,6 +31,7 @@ import type {
 } from '@deepseek-ai/dsh-tools'
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
+import { actionHints } from '../chat/helpers.ts'
 import { mathToUnicode } from '../chat/math.ts'
 import { PLAN_MODE_LINE } from '../chat/plan-mode.ts'
 import { markdownSegments, renderMermaid } from '../chat/mermaid.ts'
@@ -128,6 +130,15 @@ function messageHeader(label: string, color: (text: string) => string, palette: 
   return palette.bold(palette.underline(color(displayText(label))))
 }
 
+/** Refresh labels on language changes without replaying turns or replacing message bodies. */
+function localizedText(value: () => string): Component {
+  const text = new Text(value(), 0, 0)
+  return {
+    invalidate: () => text.setText(value()),
+    render: width => text.render(width),
+  }
+}
+
 /**
  * The dsh-pi welcome mark: a `>` chevron dissolving into a `_` prompt
  * cursor, painted with the DeepSeek brand gradient. Terminal iconography,
@@ -209,33 +220,40 @@ export class HeaderComponent implements Component {
   render(width: number): string[] {
     const usable = Math.max(0, width - 2)
     const subtitle = this.subtitle()
-    if (this.compact()) {
+    const compact = this.compact() || width < 48
+    const avail = compact ? 0 : this.availableRows?.()
+    if (avail !== undefined && avail < 10) {
       const mark = this.palette.bold(this.palette.accent('>_'))
-      const name = this.palette.bold(usable < 24 ? 'dsh' : 'DeepSeek Harness')
       const detail = subtitle === undefined ? `v${pluginVersion()}` : displayInlineText(subtitle)
-      const label = `${mark} ${name}`
-      const extra = `${this.palette.dim(' · ')}${detail}`
-      return [truncateToWidth(` ${label}${visibleWidth(label) + 5 <= usable ? extra : ''}`, width, '…')]
+      const full = DSH_WORDMARK.join(' ')
+      const name = visibleWidth(full) + 6 + Math.min(20, visibleWidth(detail)) <= usable ? full : 'dsh'
+      const label = `${mark} ${this.palette.bold(name)}`
+      const room = usable - visibleWidth(label) - 3
+      const extra = room < 2 || !detail ? '' : this.palette.dim(' · ') + truncateToWidth(detail, room)
+      return [truncateToWidth(` ${label}${extra}`, width)]
     }
     const lines = this.lockup(usable)
-    const { tips } = messages()
+    const { composer: { quick }, tips } = messages()
     const tip = tips[TIP_DAY % tips.length] ?? ''
-    if (subtitle !== undefined) {
-      for (const line of wrapTextWithAnsi(displayText(subtitle), usable)) {
+    const detail = subtitle === undefined ? tip : displayText(subtitle)
+    if (detail) {
+      lines.push('')
+      for (const line of wrapTextWithAnsi(detail, usable)) {
         lines.push(centered(this.palette.dim(line), visibleWidth(line), usable))
       }
-    } else if (visibleWidth(tip) <= usable) {
-      lines.push('', centered(this.palette.dim(tip), visibleWidth(tip), usable))
+    }
+    if (subtitle === undefined && (avail === undefined || avail >= lines.length + 4)) {
+      const actions = actionHints(usable, this.palette, [
+        ['/model', quick.model], ['/resume', quick.resume], ['/help', quick.help],
+      ])
+      lines.push('', centered(actions, visibleWidth(actions), usable))
     }
     const padded = lines.map(line => ` ${line}`)
     const clip = this.revealWidth
     const rendered = clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
-    if (this.availableRows !== undefined) {
-      const avail = this.availableRows()
-      if (avail > rendered.length + 4) {
-        const topPad = Math.max(1, Math.min(avail - rendered.length - 2, Math.floor((avail - rendered.length) * 0.35)))
-        return [...Array.from({ length: topPad }, () => ''), ...rendered]
-      }
+    if (avail !== undefined && avail > rendered.length + 4) {
+      const topPad = Math.floor((avail - rendered.length) * 0.35)
+      return [...Array.from({ length: topPad }, () => ''), ...rendered]
     }
     return rendered
   }
@@ -246,7 +264,7 @@ export class HeaderComponent implements Component {
     const marks = DSH_LOGO.map((row, y) => paintMarkRow(row, y, this.gradient, this.palette))
     const wordmarkWidth = Math.max(...DSH_WORDMARK.map(line => line.length))
     const words = DSH_WORDMARK.map(line => this.palette.bold(this.palette.text(line)))
-    const right = ['', '', words[0] ?? '', words[1] ?? '', this.palette.dim(version)]
+    const right = ['', ...words, this.palette.dim(version), '']
     const gap = ' '.repeat(DSH_LOCKUP_GAP)
     const blockWidth = DSH_LOGO_WIDTH + DSH_LOCKUP_GAP + Math.max(wordmarkWidth, version.length)
     const pad = ' '.repeat(Math.max(0, Math.floor((usable - blockWidth) / 2)))
@@ -310,10 +328,12 @@ function markdownBody(
  * no prefix or indent, so a terminal drag-select copies the prompt verbatim.
  */
 export class UserMessageComponent extends Container {
-  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label?: string, cwd = '') {
+  constructor(text: string, palette: Palette, mdTheme: MarkdownTheme, label?: string | (() => string), cwd = '') {
     super()
-    const resolvedLabel = label ?? (currentLocale() === 'zh' ? '你' : 'You')
-    this.addChild(new Text(messageHeader(resolvedLabel, palette.accent, palette), 0, 0))
+    this.addChild(localizedText(() => {
+      const name = typeof label === 'function' ? label() : label ?? messages().transcript.you
+      return messageHeader(name, palette.accent, palette)
+    }))
     for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
       this.addChild(child)
     }
@@ -331,38 +351,28 @@ export class UserMessageComponent extends Container {
 export class AssistantReportComponent extends Container {
   constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activities: readonly ToolActivityComponent[]) {
     super()
-    const zh = currentLocale() === 'zh'
     const text = mathToUnicode(displayText(textBlocks(content).trim()))
     this.addChild(new Spacer(1))
-    const status = outcome === 'completed'
-      ? (zh ? '已完成' : 'Completed')
-      : (zh ? `已停止：${outcome}` : `Stopped: ${outcome}`)
-    const heading = zh ? `最终结果 · ${status}` : `Final result · ${status}`
-    this.addChild(new Text(messageHeader(heading, outcome === 'completed' ? palette.success : palette.warning, palette), 0, 0))
+    const completed = outcome === 'completed'
+    this.addChild(localizedText(() => messageHeader(
+      messages().transcript.result(outcome), completed ? palette.success : palette.warning, palette,
+    )))
     for (const child of markdownBody(text, mdTheme, value => palette.text(value), cwd)) this.addChild(child)
     for (const activity of activities) activity.appendResultFacts(this)
-    const timeLabel = outcome === 'completed'
-      ? (zh ? '完成于' : 'Completed')
-      : (zh ? '结束于' : 'Ended')
-    this.addChild(new Text(palette.dim(`${timeLabel} ${formatCompletionTime(completedAt)}`), 0, 0))
+    this.addChild(localizedText(() => {
+      const t = messages().transcript
+      return palette.dim(`${completed ? t.completed : t.ended} ${formatCompletionTime(completedAt)}`)
+    }))
   }
 }
 
 export const ACTIVITY_INTENTS = {
-  ttft: 'Preparing the next step.',
-  thinking: 'Determining the next action.',
-  tools: 'Executing tool actions.',
-  responding: 'Preparing the final result.',
-  settled: 'Final result ready.',
-}
-
-const ZH_ACTIVITY_INTENTS: Readonly<Record<keyof typeof ACTIVITY_INTENTS, string>> = {
-  ttft: '正在准备下一步…',
-  thinking: '正在规划下一步操作…',
-  tools: '正在执行工具调用…',
-  responding: '正在整理最终回复…',
-  settled: '最终结果已就绪。',
-}
+  ttft: '…',
+  thinking: '…',
+  tools: '…',
+  responding: '…',
+  settled: '…',
+} as const
 
 /**
  * One activity group; compact rendering visits only the head and tail.
@@ -380,7 +390,11 @@ export class ToolActivityComponent implements Component {
   /** Sealed by a mid-turn user message: no live phase line, no further cards. */
   sealed = false
 
-  constructor(private readonly palette: Palette, private readonly compact: () => boolean) {}
+  constructor(
+    private readonly palette: Palette,
+    private readonly compact: () => boolean,
+    private readonly liveText?: () => string,
+  ) {}
 
   add(card: ToolCardComponent): void {
     this.cards.push(card)
@@ -409,7 +423,7 @@ export class ToolActivityComponent implements Component {
     const line = zh
       ? `Agent · ${total} 项操作（${breakdown}）${suffix} · Ctrl+O 展开`
       : `Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`
-    return this.palette.dim(truncateToWidth(line, width, '…'))
+    return this.palette.dim(truncateToWidth(line, width))
   }
 
   render(width: number): string[] {
@@ -417,7 +431,7 @@ export class ToolActivityComponent implements Component {
     // Keep the same head and tail after settlement, including replay.
     if (this.phase === 'settled' && this.compact()) {
       if (!this.cards.length) {
-        return this.sealed ? [] : [this.palette.dim(truncateToWidth(zh ? 'Agent · 无工具调用' : 'Agent · No tool actions', width, '…'))]
+        return this.sealed ? [] : [this.palette.dim(truncateToWidth(zh ? 'Agent · 无工具调用' : 'Agent · No tool actions', width))]
       }
       return [this.summaryLine(width), ...this.rowLines(width)]
     }
@@ -425,9 +439,23 @@ export class ToolActivityComponent implements Component {
       if (this.cards.length === 0) return []
       return this.rowLines(width)
     }
-    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
-    const intent = zh ? ZH_ACTIVITY_INTENTS[this.phase] : ACTIVITY_INTENTS[this.phase]
-    const lines = [dim(`Agent · ${intent}`)]
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
+    const prefix = 'Agent · '
+    // The row carries only streamed response text in active phases. A fixed
+    // phase label would read as stale prose while the model is thinking or a
+    // tool runs without matching narration; the status line already shows the
+    // active phase glyph, so keep this transcript row hidden until text lands.
+    const preview = this.liveText?.()
+    const text = preview ? displayInlineText(preview.replace(/\s+/gu, ' ').trim()) : ''
+    const lines: string[] = []
+    if (text) {
+      // Same one-line width budget as the compact tool log rows below.
+      const budget = width - visibleWidth(prefix)
+      const cells = visibleWidth(text)
+      lines.push(dim(cells > budget && budget > 0
+        ? `${prefix}…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
+        : prefix + text))
+    }
     if (this.cards.length === 0) return lines
     lines.push(dim(zh ? '工具执行' : 'Tool execution'))
     return [...lines, ...this.rowLines(width)]
@@ -435,7 +463,7 @@ export class ToolActivityComponent implements Component {
 
   /** One row per card, folding the moving middle while the view is compact. */
   private rowLines(width: number): string[] {
-    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const lines: string[] = []
     const folded = this.compact() && this.cards.length > 4
     for (let index = 0; index < this.cards.length; index++) {
@@ -735,7 +763,7 @@ export class ToolCardComponent extends CachedCardComponent {
           : explore ? pending ? 'Exploring' : 'Explored' : pending ? 'Running' : 'Used'
       const detail = terminal?.description || terminal?.title || this.bodyTitle() || this.name
       const label = failed && detail !== this.name ? `${this.name} · ${detail}` : detail
-      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width, '…'))]
+      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width))]
     }
     const isError = this.result?.isError ?? false
     // Distinct shapes for pending / ok / error so status is never colour-only:
@@ -842,14 +870,13 @@ export class ToolCardComponent extends CachedCardComponent {
       const prelude: string[] = []
       const lines: string[] = []
       // The command shows as a $-line here whenever it is not the header: either a
-      // description headlines the row (the command still belongs somewhere) or the row
-      // is a pending undescribed call (the classic running-command echo). A completed
-      // undescribed row keeps the command only in the header.
+      // description headlines the row (the command still belongs somewhere) or the
+      // tool call omits its optional runtime description (DSH 0.3.0-rc.4 allows that
+      // for bash calls), so the command stays visible before and after it settles.
       // The command and cwd are each a single card row, so escape a multi-line
       // command inline (displayInlineText) — a real newline would break onto extra
       // rows and collide with the output below.
-      const headlined = pending?.description !== undefined && pending.description !== ''
-      const commandInBody = pending !== undefined && (headlined || this.result === undefined)
+      const commandInBody = pending !== undefined
       if (commandInBody) prelude.push(this.palette.dim(`$ ${displayInlineText(pending.title)}`))
       if (pending?.cwd) prelude.push(this.palette.dim(displayInlineText(pending.cwd)))
       if (this.resultView?.card === 'terminal') {
@@ -1022,7 +1049,7 @@ export class ContextCardComponent extends CachedCardComponent {
     const suffix = this.summary !== undefined ? ` · ${displayText(this.summary)}`
       : !this.expanded && stripped !== '' ? (zh ? ' · Ctrl+O 展开' : ' · Ctrl+O to expand') : ''
     const prefix = zh ? '上下文' : 'Context'
-    const header = this.palette.dim(truncateToWidth(`${prefix} · ${displayText(this.label)}${suffix}`, width, '…'))
+    const header = this.palette.dim(truncateToWidth(`${prefix} · ${displayText(this.label)}${suffix}`, width))
     return !this.expanded || stripped === '' ? [header]
       : [header, ...new Text(this.palette.dim(displayText(stripped)), 0, 0).render(width)]
   }

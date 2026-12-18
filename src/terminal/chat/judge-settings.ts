@@ -37,8 +37,18 @@ export async function openJudgeSettings(
   }
   const toggle = (key: 'typesafe' | 'typesafeApprovals' | 'typesafeQuestions', label: string) => {
     const on = values[key]
-    rows.push({ text: `${label}  ${on ? messages().values.on : messages().values.off}`, activate() {
-      const apply = () => { void persist(() => save({ [key]: !on })) }
+    const mode = values.typesafeMode === 'auto' && values.typesafe
+      ? ` (${t('auto', '自动')}${values.typesafeAutoProvider === '' ? '' : ` · ${values.typesafeAutoProvider}`})`
+      : ''
+    rows.push({ text: `${label}  ${on ? `${messages().values.on}${mode}` : messages().values.off}`, activate() {
+      const next: boolean | 'auto' = key === 'typesafe' && !on
+        ? (values.typesafeAutoAvailable ? 'auto' : true)
+        : !on
+      const apply = () => {
+        if (key === 'typesafe') void persist(() => save({ typesafe: next }))
+        else if (key === 'typesafeApprovals') void persist(() => save({ typesafeApprovals: !on }))
+        else void persist(() => save({ typesafeQuestions: !on }))
+      }
       if (key === 'typesafe' && !on) {
         confirm(t('Enable TypeSafe?', '启用 TypeSafe？'), `${t('Sends requests and tool arguments for automatic decisions to', '将请求与工具参数发送到以下服务进行自动判断')} ${displayInlineText(values.typesafeBaseUrl)}`, apply, reopen, t('enable', '启用'))
       } else apply()

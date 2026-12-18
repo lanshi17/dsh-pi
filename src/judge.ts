@@ -24,12 +24,14 @@ import type {
   AskUserQuestionAnswer,
   AskUserQuestionAnswerItem,
   AskUserQuestionItem,
-  AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions'
+import type { AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import type { ResolvedConfig } from './config.js'
+import type { ResolvedConfig, TypesafeMode } from './config.js'
 import { loadPrompt, renderPrompt } from './prompts.js'
 import type { JudgeControlLike, LoggerLike } from './contracts.js'
+import { readProviderProfiles } from './model-catalog.js'
+import { PROVIDER_JUDGES } from './provider-catalog.js'
 import {
   TYPESAFE_MODELS,
   judgeTypesafe,
@@ -40,17 +42,26 @@ import {
   type TypesafeEnvironment,
   type TypesafeJudgment,
   type TypesafeQuestion,
+  type TypesafeSettings,
 } from './typesafe.js'
 import { messageOf } from './utils.js'
 
 type JudgeConfig = Pick<ResolvedConfig, 'typesafe' | 'typesafeApprovals' | 'typesafeQuestions' | 'typesafeApiKeyEnv'
   | 'typesafeBaseUrl' | 'typesafeModel' | 'typesafeApprovalThreshold' | 'typesafeQuestionThreshold' | 'typesafeTimeoutMs'>
 
+/** Profile settings values exposed to the terminal settings panel. */
+export interface JudgeSettingsValues extends Omit<JudgeConfig, 'typesafe'> {
+  readonly typesafe: boolean
+  readonly typesafeMode: TypesafeMode
+  readonly typesafeAutoAvailable: boolean
+  readonly typesafeAutoProvider: string
+}
+
 /** Profile settings only. Secret values stay in the credentials service. */
 declare module '@deepseek-ai/cordis' {
   interface Events {
     'dsh-pi/judge-settings'(): {
-      values: JudgeConfig
+      values: JudgeSettingsValues
       save(patch: Partial<JudgeConfig>): Promise<void>
     } | undefined
   }
@@ -131,7 +142,6 @@ export function registerTypesafeJudge(
   options: JudgeRegistrationOptions = {},
 ): TypesafeJudgeHandle {
   let override: boolean | undefined
-  const enabled = () => override ?? config.typesafe
   const counters: JudgeCounters = {
     judgments: 0,
     autoAllowed: 0, autoRejected: 0, escalated: 0, failed: 0,
@@ -139,6 +149,103 @@ export function registerTypesafeJudge(
   }
   const traces = new WeakMap<object, SessionTrace>()
   const env = options.env ?? process.env
+
+  type JudgeSource =
+    | { readonly kind: 'explicit'; readonly settings: TypesafeSettings }
+    | { readonly kind: 'auto'; readonly provider: string; readonly settings: TypesafeSettings }
+
+  const activeModelProvider = (agent: unknown): string | undefined => {
+    if (typeof agent !== 'object' || agent === null) return undefined
+    const model = (agent as { readonly model?: unknown }).model
+    if (typeof model !== 'object' || model === null) return undefined
+    const current = (model as { readonly current?: unknown }).current
+    if (typeof current !== 'function') return undefined
+    try {
+      const selection: unknown = (current as () => unknown).call(model)
+      if (typeof selection !== 'object' || selection === null) return undefined
+      const provider = (selection as { readonly provider?: unknown }).provider
+      return typeof provider === 'string' ? provider : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  const defaultModelProvider = (): string | undefined => {
+    try {
+      const service = ctx.get('agentDefaultModel', false)
+      if (typeof service !== 'object' || service === null) return undefined
+      const current = (service as { readonly currentSelection?: unknown }).currentSelection
+      if (typeof current !== 'function') return undefined
+      const selection: unknown = (current as () => unknown).call(service)
+      if (typeof selection !== 'object' || selection === null) return undefined
+      const provider = (selection as { readonly provider?: unknown }).provider
+      return typeof provider === 'string' ? provider : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  const autoTarget = (agent?: unknown): { readonly provider: string; readonly settings: TypesafeSettings } | undefined => {
+    let profiles: Map<string, Record<string, unknown>>
+    try {
+      profiles = readProviderProfiles(ctx)
+    } catch {
+      return undefined
+    }
+    const timeoutMs = typesafeSettings(config, env).timeoutMs
+    const targets: { readonly provider: string; readonly settings: TypesafeSettings }[] = []
+    for (const judge of PROVIDER_JUDGES) {
+      const profile = profiles.get(judge.provider)
+      if (profile === undefined) continue
+      const configuredRef = profile['apiKeyEnv']
+      const apiKeyEnv = typeof configuredRef === 'string' && configuredRef.trim() !== ''
+        ? configuredRef.trim()
+        : judge.apiKeyEnv
+      targets.push({
+        provider: judge.provider,
+        settings: { baseURL: judge.baseUrl, model: judge.model, apiKeyEnv, timeoutMs },
+      })
+    }
+    if (targets.length === 0) return undefined
+    const active = activeModelProvider(agent) ?? defaultModelProvider()
+    return targets.find(target => target.provider === active) ?? targets[0]
+  }
+
+  const explicitSource = (): JudgeSource => ({ kind: 'explicit', settings: typesafeSettings(config, env) })
+
+  /** Profile source shown by settings and status, independent of the runtime toggle. */
+  const configuredSource = (agent?: unknown): JudgeSource => {
+    if (config.typesafe === 'auto') {
+      const target = autoTarget(agent)
+      if (target !== undefined) return { kind: 'auto', provider: target.provider, settings: target.settings }
+    }
+    return explicitSource()
+  }
+
+  /** Source that serves the next request under the current runtime toggle. */
+  const activeSource = (agent?: unknown): JudgeSource | undefined => {
+    if (override === false) return undefined
+    if (override === true) return explicitSource()
+    if (config.typesafe === false) return undefined
+    if (config.typesafe === true) return explicitSource()
+    const target = autoTarget(agent)
+    return target === undefined ? undefined : { kind: 'auto', provider: target.provider, settings: target.settings }
+  }
+
+  const enabled = (): boolean => override ?? (config.typesafe === true || (config.typesafe === 'auto' && autoTarget() !== undefined))
+
+  const resolveKey = async (ref: string, allowEnvFallback: boolean): Promise<{ readonly apiKey: string; readonly error: string }> => {
+    const store = ctx.get('credentials', false)
+    if (store && isCredentialRefName(ref)) {
+      try {
+        const apiKey = (await store.resolve(credentialRef(ref)))?.value.trim() ?? ''
+        if (apiKey !== '' || !allowEnvFallback) return { apiKey, error: '' }
+      } catch {
+        return { apiKey: '', error: 'Could not read the TypeSafe credential from DSH' }
+      }
+    }
+    return { apiKey: (env[ref] ?? '').trim(), error: '' }
+  }
 
   const traceOfSession = (session: object): SessionTrace => {
     const existing = traces.get(session)
@@ -160,24 +267,31 @@ export function registerTypesafeJudge(
   }
 
   let credential: { ref: string, configured: boolean } | undefined
-  const connection = async (): Promise<TypesafeConnection | undefined> => {
-    if (!enabled()) return undefined
-    const settings = typesafeSettings(config, env)
-    const store = ctx.get('credentials', false)
-    let apiKey: string
-    try {
-      apiKey = store && isCredentialRefName(settings.apiKeyEnv)
-        ? (await store.resolve(credentialRef(settings.apiKeyEnv)))?.value.trim() ?? ''
-        : typesafeApiKey(settings, env)
-    } catch {
-      counters.lastError = 'Could not read the TypeSafe credential from DSH'
+  const connection = async (agent?: unknown): Promise<TypesafeConnection | undefined> => {
+    const source = activeSource(agent)
+    if (source === undefined) return undefined
+    let active = source
+    let resolved = await resolveKey(active.settings.apiKeyEnv, active.kind === 'auto')
+    if (resolved.error !== '') {
+      counters.lastError = resolved.error
       return undefined
     }
-    credential = { ref: settings.apiKeyEnv, configured: apiKey !== '' }
-    if (!apiKey || !enabled()) return undefined
+    if (resolved.apiKey === '' && override === true && config.typesafe === 'auto' && active.kind === 'explicit'
+      && config.typesafeBaseUrl === '' && config.typesafeModel === '') {
+      const target = autoTarget(agent)
+      if (target !== undefined) {
+        const fallback = await resolveKey(target.settings.apiKeyEnv, true)
+        if (fallback.error === '' && fallback.apiKey !== '') {
+          active = { kind: 'auto', provider: target.provider, settings: target.settings }
+          resolved = fallback
+        }
+      }
+    }
+    credential = { ref: active.settings.apiKeyEnv, configured: resolved.apiKey !== '' }
+    if (!resolved.apiKey) return undefined
     return {
-      ...settings,
-      apiKey,
+      ...active.settings,
+      apiKey: resolved.apiKey,
       ...options.fetch === undefined ? {} : { fetch: options.fetch },
       ...options.sleep === undefined ? {} : { sleep: options.sleep },
     }
@@ -205,7 +319,7 @@ export function registerTypesafeJudge(
     next: () => Promise<ApprovalOutcome>,
   ): Promise<ApprovalOutcome> => {
     if (!config.typesafeApprovals) return next()
-    const current = await connection()
+    const current = await connection(request.agent)
     if (current === undefined) return next()
     const trace = traceOf(request.agent)
     const call = request.callId === undefined ? undefined : trace?.calls.get(String(request.callId))
@@ -245,11 +359,11 @@ export function registerTypesafeJudge(
   }
 
   const answerQuestions = async (
-    request: AskUserQuestionRequest,
+    request: AskUserQuestionRequestEvent,
     next: () => Promise<AskUserQuestionAnswer>,
   ): Promise<AskUserQuestionAnswer> => {
     if (!config.typesafeQuestions) return next()
-    const current = await connection()
+    const current = await connection(request.agent)
     if (current === undefined) return next()
     const plan = buildQuestionPlan(request.questions)
     if (plan === undefined) {
@@ -282,10 +396,14 @@ export function registerTypesafeJudge(
   }
 
   const disposeSettings = ctx.on('dsh-pi/judge-settings', () => {
-    const settings = typesafeSettings(config, env)
+    const source = configuredSource()
+    const settings = source.settings
+    const auto = autoTarget()
     return {
       values: {
-        typesafe: enabled(), typesafeApprovals: config.typesafeApprovals, typesafeQuestions: config.typesafeQuestions,
+        typesafe: enabled(), typesafeMode: config.typesafe,
+        typesafeAutoAvailable: auto !== undefined, typesafeAutoProvider: auto?.provider ?? '',
+        typesafeApprovals: config.typesafeApprovals, typesafeQuestions: config.typesafeQuestions,
         typesafeBaseUrl: settings.baseURL, typesafeModel: settings.model, typesafeApiKeyEnv: settings.apiKeyEnv,
         typesafeApprovalThreshold: config.typesafeApprovalThreshold, typesafeQuestionThreshold: config.typesafeQuestionThreshold,
         typesafeTimeoutMs: settings.timeoutMs,
@@ -293,8 +411,24 @@ export function registerTypesafeJudge(
       async save(patch) {
         const profile = ctx.get('settings', false)
         if (!profile) throw new Error('DSH settings unavailable')
-        await profile.mutate('dsh-pi', Object.entries(patch).map(([key, value]) => ({ op: 'set' as const, path: [key], value })))
-        if (patch.typesafe !== undefined) override = undefined
+        let next = patch
+        const touchesConnection = patch.typesafeBaseUrl !== undefined || patch.typesafeModel !== undefined
+          || patch.typesafeApiKeyEnv !== undefined
+        if (config.typesafe === 'auto' && touchesConnection) {
+          if (auto !== undefined) {
+            next = {
+              typesafe: true,
+              typesafeBaseUrl: settings.baseURL,
+              typesafeModel: settings.model,
+              typesafeApiKeyEnv: settings.apiKeyEnv,
+              ...patch,
+            }
+          } else {
+            next = { typesafe: true, ...patch }
+          }
+        }
+        await profile.mutate('dsh-pi', Object.entries(next).map(([key, value]) => ({ op: 'set' as const, path: [key], value })))
+        if (next.typesafe !== undefined) override = undefined
       },
     }
   })
@@ -310,7 +444,7 @@ export function registerTypesafeJudge(
       override = next
     },
     async refreshCredential() {
-      const ref = config.typesafeApiKeyEnv
+      const ref = configuredSource().settings.apiKeyEnv
       const store = ctx.get('credentials', false)
       if (!store || !isCredentialRefName(ref)) return
       try {
@@ -321,7 +455,8 @@ export function registerTypesafeJudge(
       }
     },
     statusText(): string {
-      const settings = typesafeSettings(config, env)
+      const source = configuredSource()
+      const settings = source.settings
       const hasKey = credential?.ref === settings.apiKeyEnv ? credential.configured : !!typesafeApiKey(settings, env)
       const on = enabled()
       const state = !on
@@ -329,6 +464,9 @@ export function registerTypesafeJudge(
         : !hasKey ? 'on, but no key — every request asks you' : 'on'
       const lines = [
         `TypeSafe judge: ${state} · provider ${JUDGE_PROVIDER} · model ${settings.model} · ${settings.baseURL}`,
+        ...source.kind === 'auto'
+          ? [`source: auto · ${source.provider} free Jev (limited-time availability)`]
+          : config.typesafe === 'auto' ? ['source: auto · no OpenCode Zen/Go provider route configured'] : [],
         `documented models: ${TYPESAFE_MODELS.join(', ')} (the endpoint accepts any id it serves)`,
         `judgments requested: ${counters.judgments} (excludes retries)`,
         !hasKey
@@ -589,4 +727,3 @@ function clampThreshold(value: number): number {
 function truncate(value: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max)}…`
 }
-

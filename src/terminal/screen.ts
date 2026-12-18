@@ -1,14 +1,13 @@
 /**
- * Fullscreen owns the alternate screen and requests wheel and held-button
- * events with cell coordinates. Release both modes before returning to the
- * shell or suspending for an external editor. Inline sessions own neither.
+ * Fullscreen owns the alternate screen. Mouse reporting is opt-in and only
+ * applies in fullscreen. Release acquired modes before returning to the shell.
  *
  * In both modes {@link stripScrollbackClear} protects saved rows on redraw.
  *
  * @module dsh-pi/terminal/screen
  */
 
-import { ProcessTerminal, type Terminal } from '@earendil-works/pi-tui'
+import { ProcessTerminal, type Terminal } from '#omp-tui'
 import { RemoteClipboard } from './chat/remote-clipboard.ts'
 import type { PastePayload } from './chat/paste-attachments.ts'
 
@@ -16,8 +15,8 @@ import type { PastePayload } from './chat/paste-attachments.ts'
 export const ENTER_ALT_SCREEN = '\x1b[?1049h'
 /** Restore the normal screen and cursor position. */
 export const EXIT_ALT_SCREEN = '\x1b[?1049l'
-/** Clear the alternate buffer and home the cursor so the first frame starts at row 1. */
-export const HOME_ALT_SCREEN = '\x1b[2J\x1b[H'
+/** Clear visible cells and home the cursor without erasing saved scrollback. */
+const CLEAR_SCREEN = '\x1b[2J\x1b[H'
 /** Reset attributes so a transcript line's colors cannot leak into the shell. */
 const RESET_ATTRIBUTES = '\x1b[0m'
 const ENTER_POINTER = '\x1b[?1006h\x1b[?1002h'
@@ -52,6 +51,8 @@ export interface ScreenOptions {
   readonly fullscreen: boolean
   /** Write the transcript into the scrollback when the UI exits. */
   readonly exitTranscript: boolean
+  /** Capture wheel and drag events instead of using terminal selection. */
+  readonly mouseTracking?: boolean
 }
 
 /** Screen lifecycle owned by one mounted terminal channel. */
@@ -65,6 +66,8 @@ export interface ScreenController {
    * so a restart path can call it unconditionally.
    */
   enter(): void
+  /** Reassert input modes when a new client takes over an existing PTY. */
+  refreshPointer(): void
   /**
    * Give the window back and restore the normal screen. Idempotent.
    * @param transcript - rendered transcript rows to write into the restored
@@ -85,8 +88,8 @@ function trimmedTranscript(lines: readonly string[]): readonly string[] {
 /**
  * Drop the renderer's scrollback clear from one write.
  *
- * `\x1b[3J` names the primary buffer's saved lines; the channel restores them on
- * exit, so a full redraw (a resize does one) must not erase them.
+ * `\x1b[3J` erases the primary buffer's saved lines. After startup a redraw
+ * (including a resize) must never discard the current conversation.
  * @param data - one terminal write.
  * @returns the same write with every scrollback clear removed.
  */
@@ -106,7 +109,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
   onRemotePaste?: (payload: PastePayload) => boolean
   onRemoteFailure?: () => void
 
-  override start(onInput: (data: string) => void, onResize: () => void): void {
+  override start(onInput: (data: string) => void, onResize: () => void, onDisconnect?: () => void): void {
     // Re-starting without an intervening stop must not leak the prior clipboard or exit listener.
     this.stopClipboard()
     const clipboard = new RemoteClipboard(data => this.write(data), onInput, payload => {
@@ -115,7 +118,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
       if (payload.kind === 'text') onInput(`\x1b[200~${payload.text}\x1b[201~`)
     }, () => this.onRemoteFailure?.())
     this.clipboard = clipboard
-    super.start(data => clipboard.handleInput(data), onResize)
+    super.start(data => clipboard.handleInput(data), onResize, onDisconnect)
     process.on('exit', this.stopClipboard)
     clipboard.start()
   }
@@ -151,6 +154,11 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
     }
   }
 
+  /** Only the initial inline mount may bypass the renderer's scrollback guard. */
+  clearStartupScreen(): void {
+    super.write(CLEAR_SCREEN + CLEAR_SCROLLBACK)
+  }
+
   override write(data: string): void {
     super.write(stripScrollbackClear(data))
   }
@@ -161,10 +169,11 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
  *
  * @param terminal - terminal write boundary (production: `ProcessTerminal`).
  * @param options - resolved fullscreen and exit-transcript settings.
- * @returns the controller; all writes are no-ops in inline mode.
+ * @returns the controller. Inline mode clears the screen and saved lines once at startup.
  */
 export function createScreenController(terminal: ScreenTerminal, options: ScreenOptions): ScreenController {
   let active = false
+  let inlineStarted = false
   let handlersInstalled = false
 
   /**
@@ -195,6 +204,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     if (handlersInstalled) return
     handlersInstalled = true
     process.on('exit', restoreOnExit)
+    if (options.mouseTracking) process.on('SIGWINCH', refreshPointer)
     for (const [signal, handler] of signalRestores) process.on(signal, handler)
   }
 
@@ -202,6 +212,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     if (!handlersInstalled) return
     handlersInstalled = false
     process.removeListener('exit', restoreOnExit)
+    if (options.mouseTracking) process.removeListener('SIGWINCH', refreshPointer)
     for (const [signal, handler] of signalRestores) process.removeListener(signal, handler)
   }
 
@@ -213,21 +224,35 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     }
   }
 
+  // shpool signals a redraw on reattach, even when the final size matches.
+  // Replaying DECSET 1049 here would clear the user's alternate screen.
+  function refreshPointer(): void {
+    if (active && options.mouseTracking) safeWrite(ENTER_POINTER)
+  }
+
   const restore = (): boolean => {
     if (!active) return false
     active = false
     removeRestoreHandlers()
-    safeWrite(`${EXIT_POINTER}${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
+    safeWrite(`${options.mouseTracking ? EXIT_POINTER : ''}${RESET_ATTRIBUTES}${EXIT_ALT_SCREEN}`)
     return true
   }
 
   return {
     fullscreen: options.fullscreen,
     isActive: () => active,
+    refreshPointer,
     enter(): void {
-      if (!options.fullscreen || active) return
+      if (!options.fullscreen) {
+        if (inlineStarted) return
+        if (terminal instanceof ScrollbackSafeTerminal) terminal.clearStartupScreen()
+        else terminal.write(CLEAR_SCREEN + CLEAR_SCROLLBACK)
+        inlineStarted = true
+        return
+      }
+      if (active) return
       active = true
-      terminal.write(`${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}${ENTER_POINTER}`)
+      terminal.write(`${ENTER_ALT_SCREEN}${CLEAR_SCREEN}${options.mouseTracking ? ENTER_POINTER : ''}`)
       // Only the process terminal can outlive this channel; a fake or piped
       // terminal must not gain process listeners.
       if (process.stdout.isTTY === true) installRestoreHandlers()

@@ -196,7 +196,7 @@ test('cross-process single writer, concurrent reads, crash recovery and stale-to
       process.exit(0) // No handle, fiber or connection cleanup.
     }
   `
-  const args = ['--import', 'tsx', '--input-type=module', '-e', child]
+  const args = ['--input-type=module', '-e', child]
   await promisify(execFile)(process.execPath, [...args, 'blocked'])
   const reader = await store.open(id, 'read')
   await writer.close()

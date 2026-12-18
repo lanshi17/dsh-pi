@@ -376,7 +376,8 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     }, 'dsh-pi dsh_ocr tool')
   })
 
-  logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)}, judge=${onOff(config.typesafe)})`)
+  const judgeMode = config.typesafe === 'auto' ? 'auto' : onOff(config.typesafe)
+  logger.debug?.(`dsh-pi: active (persona=${onOff(config.persona)}, rules=${onOff(config.rules)}, memory=${onOff(config.memory)}, skills=${onOff(config.skills)}, keywords=${onOff(config.magicKeywords)}, judge=${judgeMode})`)
 }
 
 /**

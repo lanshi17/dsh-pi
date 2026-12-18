@@ -9,17 +9,18 @@
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
+import { homeDirectory } from '../utils.js'
 import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
-import { messages } from './i18n.ts'
+import { currentLocale, isLocale, LOCALES, MESSAGES, messages, type Locale } from './i18n.ts'
 import type { PanelRow } from '../contracts.js'
 
 /** Presentation settings `/settings` owns. */
 export interface TuiSettings {
   readonly fullscreen?: boolean
+  readonly mouseTracking?: boolean
   readonly fullscreenExitTranscript?: boolean
   readonly showReasoning?: boolean
   readonly showHardwareCursor?: boolean
@@ -27,13 +28,15 @@ export interface TuiSettings {
   readonly promptPrediction?: boolean
   readonly notify?: 'off' | 'osc9' | 'bell'
   readonly activity?: 'ohm' | 'dots' | 'braille'
-  readonly lang?: 'en' | 'zh'
+  readonly lang?: Locale
   readonly palette?: PaletteFlavor
 }
 
 /** Current values the picker renders. */
 export interface SettingsSnapshot {
+  readonly lang: Locale
   readonly fullscreen: boolean
+  readonly mouseTracking: boolean
   readonly fullscreenExitTranscript: boolean
   readonly showReasoning: boolean
   readonly showHardwareCursor: boolean
@@ -58,7 +61,7 @@ export interface SettingsRow {
  * @param home - home directory override (tests).
  * @returns the absolute settings file path.
  */
-export function settingsFilePath(home: string = homedir()): string {
+export function settingsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'settings.json')
 }
 
@@ -82,10 +85,10 @@ export function readTuiSettings(file: string): TuiSettings {
   const record = recordOf(parsed)
   if (record === undefined) return {}
   const settings: { -readonly [K in keyof TuiSettings]: TuiSettings[K] } = {}
-  for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
+  for (const key of ['fullscreen', 'mouseTracking', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
-  if (record['lang'] === 'en' || record['lang'] === 'zh') settings.lang = record['lang']
+  if (isLocale(record.lang)) settings.lang = record.lang
   if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
   if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
   if (typeof record.palette === 'string' && (PALETTE_FLAVORS as readonly string[]).includes(record.palette)) {
@@ -103,6 +106,7 @@ export function readTuiSettings(file: string): TuiSettings {
 export function mergeTuiSettings(config: Config, settings: TuiSettings): Config {
   const merged: Config = { ...config }
   if (settings.fullscreen !== undefined) merged.fullscreen = settings.fullscreen
+  if (settings.mouseTracking !== undefined) merged.mouseTracking = settings.mouseTracking
   if (settings.fullscreenExitTranscript !== undefined) merged.fullscreenExitTranscript = settings.fullscreenExitTranscript
   if (settings.showReasoning !== undefined) merged.showReasoning = settings.showReasoning
   if (settings.showHardwareCursor !== undefined) merged.showHardwareCursor = settings.showHardwareCursor
@@ -144,7 +148,9 @@ function readFileRaw(file: string): Record<string, unknown> {
  */
 export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
+    lang: currentLocale(),
     fullscreen: config.fullscreen ?? DEFAULT_FULLSCREEN,
+    mouseTracking: config.mouseTracking ?? false,
     fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
     showReasoning: config.showReasoning ?? true,
     showHardwareCursor: config.showHardwareCursor ?? false,
@@ -164,7 +170,9 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
  */
 export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSnapshot): TuiSettings {
   switch (key) {
+    case 'lang': return { lang: LOCALES[(LOCALES.indexOf(snapshot.lang) + 1) % LOCALES.length]! }
     case 'fullscreen': return { fullscreen: !snapshot.fullscreen }
+    case 'mouseTracking': return { mouseTracking: !snapshot.mouseTracking }
     case 'fullscreenExitTranscript': return { fullscreenExitTranscript: !snapshot.fullscreenExitTranscript }
     case 'showReasoning': return { showReasoning: !snapshot.showReasoning }
     case 'showHardwareCursor': return { showHardwareCursor: !snapshot.showHardwareCursor }
@@ -191,12 +199,14 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
     { key: 'fullscreen', label: labels.fullscreen, value: snapshot.fullscreen ? values.on : values.off, live: false },
     { key: 'fullscreenExitTranscript', label: labels.fullscreenExitTranscript, value: snapshot.fullscreenExitTranscript ? values.on : values.off, live: false },
     { key: 'showReasoning', label: labels.showReasoning, value: snapshot.showReasoning ? values.shown : values.hidden, live: true },
+    { key: 'lang', label: labels.lang, value: MESSAGES[snapshot.lang].settings.languageName, live: true },
     { key: 'palette', label: labels.palette, value: snapshot.palette, live: true },
     { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },
     { key: 'vim', label: labels.vim, value: snapshot.vim ? values.on : values.off, live: true },
     { key: 'promptPrediction', label: labels.promptPrediction, value: snapshot.promptPrediction ? values.on : values.off, live: true },
     { key: 'notify', label: labels.notify, value: snapshot.notify === 'off' ? values.off : snapshot.notify, live: true },
     { key: 'activity', label: labels.activity, value: snapshot.activity, live: true },
+    { key: 'mouseTracking', label: labels.mouseTracking, value: snapshot.mouseTracking ? values.on : values.off, live: false },
   ]
 }
 

@@ -1,0 +1,97 @@
+name: Upstream upgrades
+
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [omp, dsh]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bun install --frozen-lockfile
+      - name: Plan candidate and resolve lockfile
+        id: sync
+        run: |
+          set -eo pipefail
+          trap 'cat "$RUNNER_TEMP/report.txt" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          bun scripts/upstream/cli.mjs sync ${{ matrix.channel }} 2>&1 | tee "$RUNNER_TEMP/report.txt"
+      - name: Save candidate before running upgraded code
+        if: steps.sync.outputs.updated == 'true'
+        run: |
+          git diff --binary -- package.json bun.lock native/upstream.json native/src THIRD_PARTY_NOTICES.md > "$RUNNER_TEMP/${{ matrix.channel }}.patch"
+          test -s "$RUNNER_TEMP/${{ matrix.channel }}.patch"
+      - name: Verify candidate against the pinned DSH host
+        if: steps.sync.outputs.updated == 'true'
+        run: |
+          bun install --frozen-lockfile
+          version=$(bun -e "console.log(require('./package.json').devDependencies['@deepseek-ai/dsh-agent'])")
+          bun add -g --exact "@deepseek-ai/dsh@$version"
+          bun run upstream:verify
+      - uses: actions/upload-artifact@v4
+        if: steps.sync.outputs.updated == 'true'
+        with:
+          name: upgrade-${{ matrix.channel }}
+          path: ${{ runner.temp }}/${{ matrix.channel }}.patch
+          if-no-files-found: error
+
+  propose:
+    needs: candidate
+    if: ${{ !cancelled() && github.ref_type == 'branch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [omp, dsh]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: upgrade-${{ matrix.channel }}
+          path: ${{ runner.temp }}/candidate
+          merge-multiple: true
+      - name: Apply the verified patch if available
+        id: patch
+        run: |
+          patch="$RUNNER_TEMP/candidate/${{ matrix.channel }}.patch"
+          if test -s "$patch"; then
+            git apply --include=package.json --include=bun.lock --include=native/upstream.json --include='native/src/*.rs' --include=THIRD_PARTY_NOTICES.md "$patch"
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: peter-evans/create-pull-request@v7
+        if: steps.patch.outputs.ready == 'true'
+        with:
+          base: ${{ github.ref_name }}
+          branch: automation/${{ github.ref_name }}/${{ matrix.channel }}
+          title: 'chore(deps): update ${{ matrix.channel }} upstream'
+          commit-message: 'chore(deps): update ${{ matrix.channel }} upstream'
+          body: |
+            Review the upstream dependency and lockfile changes before merging.
+            [API diff and verification results](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

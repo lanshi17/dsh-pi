@@ -6,10 +6,32 @@
  */
 
 import type {
+  EditorTheme,
   MarkdownTheme,
   SelectListTheme,
-  TerminalColorScheme,
-} from '@earendil-works/pi-tui'
+  SymbolTheme,
+  TerminalAppearance,
+} from '#omp-tui'
+
+/** Shared single-cell glyphs for editor chrome, selections and Markdown. */
+const boxSharp = {
+  topLeft: '┌', topRight: '┐', bottomLeft: '└', bottomRight: '┘',
+  horizontal: '─', vertical: '│',
+  teeDown: '┬', teeUp: '┴', teeLeft: '┤', teeRight: '├', cross: '┼',
+}
+const symbols: SymbolTheme = {
+  cursor: '❯',
+  inputCursor: '▏',
+  boxRound: {
+    topLeft: '╭', topRight: '╮', bottomLeft: '╰', bottomRight: '╯',
+    horizontal: boxSharp.horizontal, vertical: boxSharp.vertical,
+  },
+  boxSharp,
+  table: boxSharp,
+  quoteBorder: boxSharp.vertical,
+  hrChar: boxSharp.horizontal,
+  spinnerFrames: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
+}
 
 /**
  * Text carrying exactly one palette color. Branded so the compiler rejects
@@ -153,7 +175,7 @@ function truecolorOpen(hex: string): string {
  * @param scheme - active terminal color scheme.
  * @param flavor - `ansi` follows the terminal's 16 colors; `violet` pins dsh-pi's hues.
  */
-function colorSpecs(scheme: TerminalColorScheme, flavor: PaletteFlavor): Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>> {
+function colorSpecs(scheme: TerminalAppearance, flavor: PaletteFlavor): Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>> {
   const named = flavor === 'nord' || flavor === 'solarized' || flavor === 'gruvbox'
     ? NAMED_PALETTES[flavor][scheme === 'light' ? 'light' : 'dark']
     : flavor === 'violet' ? (scheme === 'light' ? VIOLET_LIGHT : VIOLET_DARK) : undefined
@@ -188,7 +210,7 @@ function colorSpecs(scheme: TerminalColorScheme, flavor: PaletteFlavor): Readonl
   }
 }
 
-export function paletteSpec(scheme: TerminalColorScheme, flavor: PaletteFlavor = 'ansi'): {
+export function paletteSpec(scheme: TerminalAppearance, flavor: PaletteFlavor = 'ansi'): {
   readonly colors: Readonly<Record<typeof COLOR_ROLES[number], RoleSpec>>
   readonly attributes: Readonly<Record<typeof ATTRIBUTE_ROLES[number], RoleSpec>>
 } {
@@ -250,7 +272,7 @@ export function accentOverride(): string | undefined {
  * @param scheme - Active terminal color scheme; adjusts the code role.
  * @returns The role palette for the given scheme.
  */
-export function createPalette(enabled: boolean, scheme: TerminalColorScheme = 'dark', flavor: PaletteFlavor = 'ansi'): Palette {
+export function createPalette(enabled: boolean, scheme: TerminalAppearance = 'dark', flavor: PaletteFlavor = 'ansi'): Palette {
   const spec = paletteSpec(scheme, flavor)
   const roles = {} as Record<string, unknown>
   for (const name of COLOR_ROLES) {
@@ -340,10 +362,9 @@ export function gradientText(text: string): string {
  */
 export function markdownTheme(palette: Palette): MarkdownTheme {
   return {
+    symbols,
     heading: text => palette.accent(text),
     link: text => palette.accent(text),
-    // pi-tui requires this URL slot but its current Markdown renderer does not invoke it.
-    /* v8 ignore next */
     linkUrl: text => palette.dim(text),
     code: text => palette.code(text),
     codeBlock: text => palette.code(text),
@@ -367,12 +388,23 @@ export function markdownTheme(palette: Palette): MarkdownTheme {
  * @returns The select-list theme wired to palette roles.
  */
 export function selectTheme(palette: Palette): SelectListTheme {
+  // Autocomplete keeps this theme across palette changes. Resolve each role at paint time.
   return {
-    selectedPrefix: palette.accent,
-    selectedText: palette.accent,
-    description: palette.dim,
-    scrollInfo: palette.dim,
-    noMatch: palette.warning,
+    symbols,
+    selectedPrefix: text => palette.accent(text),
+    selectedText: text => palette.bold(palette.accent(text)),
+    description: text => palette.dim(text),
+    scrollInfo: text => palette.dim(text),
+    noMatch: text => palette.warning(text),
+  }
+}
+
+/** Derive the editor and its autocomplete list from the same live palette. */
+export function editorTheme(palette: Palette): EditorTheme {
+  return {
+    symbols,
+    borderColor: text => palette.dim(text),
+    selectList: selectTheme(palette),
   }
 }
 
@@ -406,7 +438,7 @@ const PALETTE_SAMPLE = 'The quick brown fox 0123'
  */
 export function renderPalette(
   palette: Palette,
-  scheme: TerminalColorScheme,
+  scheme: TerminalAppearance,
   colorEnabled: boolean,
   flavor: PaletteFlavor = 'ansi',
 ): string[] {

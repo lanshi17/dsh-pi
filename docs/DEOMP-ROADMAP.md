@@ -183,7 +183,7 @@ full minor (0.16.x) without a severity-1 regression traceable to the flip.
 
 ## Invariants (every phase)
 
-- `pnpm check` green at every commit: build, typecheck, manifest, package,
+- `bun run check` green at every commit: build, typecheck, manifest, package,
   586+ tests.
 - PTY cases boot the **default** path, not only `legacy`; a flip that tests
   only the old entry is not a flip.

@@ -7,7 +7,8 @@
  * @module dsh-pi/terminal/chat/new-session
  */
 
-import type { TUI } from '@earendil-works/pi-tui'
+import { mkdirSync } from 'node:fs'
+import type { TUI } from '#omp-tui'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { ChatChannelDeps, ChannelNotice } from './channel.ts'
@@ -16,6 +17,7 @@ import type { HintEditor } from './helpers.ts'
 import { handoffFileFromEnv, writeNewSessionHandoff } from './handoff.ts'
 import type { TuiRuntime } from '../runtime.ts'
 import type { ScreenController } from '../screen.ts'
+import { defaultSessionWorkspace } from '../../workspace-default.ts'
 
 /** Collaborators the new-conversation handoff needs. */
 export interface NewSessionDeps extends ChatChannelDeps, ChannelNotice {
@@ -51,10 +53,19 @@ export async function startNewSession(deps: NewSessionDeps, options: NewSessionO
     appendNotice('A new conversation requires the current turn to finish or be cancelled first.', 'warning')
     return
   }
-  const target = options.cwd
+  const current = agent.session.header.cwd ?? process.cwd()
+  const target = options.cwd ?? defaultSessionWorkspace(current)
+  if (options.cwd === undefined && target !== current) {
+    try {
+      mkdirSync(target, { recursive: true })
+    } catch (error: unknown) {
+      appendNotice(`New conversation failed: ${errorChain(error)}`, 'error')
+      return
+    }
+  }
   // The in-process factory always mints the session in the agent's own
   // workspace, so a relocation has to go through the launcher handoff.
-  const hostNewSession = target === undefined ? runtime.newSession : undefined
+  const hostNewSession = target === current ? runtime.newSession : undefined
   if (hostNewSession !== undefined) {
     handoffInFlight = true
     appendNotice('Starting a new conversation…')
@@ -69,7 +80,7 @@ export async function startNewSession(deps: NewSessionDeps, options: NewSessionO
   }
   const handoffFile = handoffFileFromEnv()
   if (handoffFile === undefined) {
-    appendNotice(target === undefined
+    appendNotice(target === current
       ? 'This host cannot start a new conversation in place; restart dsh-pi.'
       : `The new workspace is ready at ${target}; start dsh-pi there.`, 'warning')
     return
@@ -81,7 +92,7 @@ export async function startNewSession(deps: NewSessionDeps, options: NewSessionO
     // gives it up so a later listing sees its final title and route.
     await checkpointSessionCache(ctx, agent.session, ctx.logger)
     if (isDisposed()) return
-    const cwd = target ?? agent.session.header.cwd ?? process.cwd()
+    const cwd = target
     await runtime.terminal.drainInput(100, 20)
     // Disposal can run while terminal draining is pending.
     if (isDisposed()) return

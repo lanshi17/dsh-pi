@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { inspect } from 'node:util'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { CredentialInput } from '../src/terminal/components/credential-input.js'
 import { BRACKETED_PASTE_END, BRACKETED_PASTE_START } from '../src/terminal/components/text.js'
 

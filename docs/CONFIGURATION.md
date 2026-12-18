@@ -1,6 +1,6 @@
 # Configuration
 
-The `dsh-pi` launcher requires a writable installation. Run `dsh-pi data` to locate its private `data/` directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
+Packages under `node_modules` share the invoking user's `~/.dsh-pi/data` across upgrades. Standalone checkouts use `<checkout>/data`. Run `dsh-pi data` to locate this private directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
 
 ## Plugin and terminal settings
 
@@ -15,7 +15,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `skills` | `true` | Register the bundled skills. |
 | `advisor` | `false` | Start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
 | `orchestration` | `true` | Give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. Set `false` to use the original DSH tool surface without the extra policy. |
-| `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–64). DSH depth and simultaneous capacity still apply. |
+| `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–256). DSH depth and simultaneous capacity still apply. |
+| `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
 | `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
 | `customTools` | `false` | Load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
 | `lsp` | `false` | Register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
@@ -28,12 +29,12 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `false` | Opt in to the TypeSafe judge for approvals and choice questions when its key resolves. `/dsh judge on\|off` overrides this setting for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows credential availability, judgment counts and the last error. |
+| `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen` or `opencode-go` provider route is configured, using that route's free `jev-1.13-free` System One endpoint and `OPENCODE_API_KEY` (availability is time-limited). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without an OpenCode route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
-| `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | System One endpoint. |
-| `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
-| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | DSH credential reference. Store or rotate the key in `/settings typesafe`. A saved key takes precedence over the launch environment. Use `/data` to delete a stored key. |
+| `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | Explicit System One base URL (used with `typesafe: true`; `/v1/systemone` is appended). |
+| `typesafeModel` | `TYPESAFE_DEFAULT_MODEL` or `jev-latest` | Explicit judge model id (`jev-latest`, `jev-1.14.0`, or any id the endpoint serves). |
+| `typesafeApiKeyEnv` | `TYPESAFE_API_KEY` | Explicit DSH credential reference. Store or rotate the key in `/settings typesafe`. A saved key takes precedence over the launch environment. Use `/data` to delete a stored key. |
 | `typesafeApprovalThreshold` | `0.9` | Minimum confidence before an approval is settled without you. |
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
@@ -68,7 +69,7 @@ or a later profile patch still override the selection.
 The launcher also mounts the current directory's `.agents/skills` and the
 invoking user's shared skill library at `<host-home>/.agents/skills` as extra
 `skill-filesystem` roots (`customSkillDirs`), both in the interactive profile
-and in headless runs. Discovery is a union of these roots with DSH's workspace
+and in headless/ACP runs. Discovery is a union of these roots with DSH's workspace
 roots; the current directory precedes the shared library, so its entry wins a
 duplicate name. Even though launched processes redirect `~` into the private
 data directory, the shared root keeps the absolute host path. Set
@@ -76,19 +77,38 @@ data directory, the shared root keeps the absolute host path. Set
 the `skill-filesystem` row's `customSkillDirs` in the profile's
 `cordis.patch.yml` to replace or disable these roots.
 
+When `dsh-pi` starts at the user home directory (`~`), `/root`, or the
+filesystem root `/`, new sessions run in `<dir>/tmp/` instead of the launch
+directory, so scratch work and session state do not look like home or dotfile
+edits. The launcher creates `tmp/` on demand. Project directories (including Git
+repository roots), explicit workspaces (`--cwd`, `/move`, worktree switches),
+and resumed sessions (`--resume`, `/resume`) keep their chosen directory; `-c`
+looks for the latest session in the effective `tmp/` workspace when launched
+from one of those root directories.
+
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
 `showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
 `theme` prompt templates.
 
-`fullscreen` defaults to `true`. The editor stays at the bottom while the wheel
-scrolls the transcript. Hold the left button and scroll or drag to an edge to
-select across screens. Release to copy through the same clipboard route as `/copy`.
-Arrow keys still navigate prompt history. `Ctrl+End` returns to live output.
+The interface defaults to English regardless of the system locale. In
+`/settings`, select **Language** and press `Enter` to switch between English
+and 中文. The panel updates immediately. Both this setting and `/lang en` or
+`/lang zh` save the `lang` field in `~/.dsh-pi/settings.json`.
 
-For terminal-native selection and scrollback, turn off Full screen in `/settings`
-and restart, or set `fullscreen: false` in the profile. Inline mode leaves mouse
-tracking disabled and the editor scrolls with the terminal.
+`fullscreen` defaults to `false`. The mouse wheel scrolls the terminal's own
+history. Use `↑` and `↓` at an empty prompt to browse commands. Drag to select
+text and use your terminal's copy shortcut. Inline startup clears the visible
+screen and asks the terminal to erase earlier scrollback (CSI 3 J). Redraws
+preserve the session's output. The prompt stays at the bottom of the live view.
+Enable Full screen in `/settings` and restart to use the alternate buffer.
+Some terminals send arrow keys for wheel
+motion in fullscreen. Use `PgUp` and `PgDn` to scroll the transcript there.
+
+`mouseTracking` defaults to `false`. For in-app wheel scrolling and cross-page
+selection, enable **Capture mouse in full screen** in `/settings` and restart.
+Drag in the transcript while scrolling, then release and press `Ctrl+C` to copy.
+Inline mode always leaves mouse tracking disabled.
 
 `fullscreenExitTranscript` (default `true`) writes the conversation into the
 restored screen's scrollback when a fullscreen session exits, so it stays visible
@@ -166,12 +186,13 @@ Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to configure OCR providers, 
 
 | Variable | Used for |
 | --- | --- |
-| `DSH_HOME` | Set by the launcher to `<install>/data/dsh`. External overrides are ignored. |
+| `DSH_HOME` | The `dsh` subdirectory of the path printed by `dsh-pi data`. External overrides are ignored. |
 | `DSH_PI_GENERAL_SKILLS_DIR` | Shared skill library loaded by default; defaults to the invoking user's `~/.agents/skills` before `HOME` is redirected. |
 | `DEEPSEEK_API_KEY` | DeepSeek credential for the default route when not stored in the DSH profile. |
 | `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
 | `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |
 | `TYPESAFE_DEFAULT_MODEL` | Overrides the judge model id (`typesafeModel` also overrides it). |
+| `OPENCODE_API_KEY` | OpenCode route credential; also authenticates the auto TypeSafe judge on configured `opencode-zen`/`opencode-go` routes. |
 | `DSH_BROWSER_ENDPOINT` | CDP endpoint for the optional `browser` tool (`~/.dsh-pi/browser.json` is the other source). |
 | `EXA_API_KEY` | Exa search provider in the `web_search` service chain. |
 | `TAVILY_API_KEY` | Tavily search provider in the `web_search` service chain. |

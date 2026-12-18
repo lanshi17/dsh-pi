@@ -36,9 +36,18 @@ export function contentText(content: readonly ContentBlock[]): string {
 
 const ATTACHMENT_CONTEXT = /^<attachment id="\d+" type="(?:paste|image|code|file)"(?:\s|>)/u
 
+/**
+ * Whether one text block is the hidden attachment payload companion of a user prompt.
+ * @param text - text block content.
+ * @returns true when the block starts as an attachment context record.
+ */
+export function isAttachmentContextText(text: string): boolean {
+  return ATTACHMENT_CONTEXT.test(text.trimStart())
+}
+
 /** Drop the separate attachment context block, including records written by older versions. */
 export function withoutAttachmentContext(content: readonly ContentBlock[]): ContentBlock[] {
-  return content.filter(block => block.type !== 'text' || !ATTACHMENT_CONTEXT.test(block.text.trimStart()))
+  return content.filter(block => block.type !== 'text' || !isAttachmentContextText(block.text))
 }
 
 /** Keep the original prompt and hide its separate attachment block, including older logs. */
@@ -46,7 +55,7 @@ export function transcriptUserText(content: readonly ContentBlock[]): string {
   const parts: string[] = []
   for (const block of content) {
     if (block.type !== 'text') continue
-    if (ATTACHMENT_CONTEXT.test(block.text.trimStart())) continue
+    if (isAttachmentContextText(block.text)) continue
     parts.push(block.text)
   }
   return parts.join('\n\n')

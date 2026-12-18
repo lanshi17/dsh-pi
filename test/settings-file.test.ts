@@ -9,8 +9,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { visibleWidth } from '#omp-tui'
+import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
 import {
   formatSettingsPanelRows,
   mergeTuiSettings,
@@ -68,6 +68,8 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'violet' }, showReasoning: true })
   assert.deepEqual(toggleSetting(snapshot, 'palette'), { palette: 'ansi' })
   assert.deepEqual(toggleSetting(snapshot, 'fullscreen'), { fullscreen: false })
+  assert.deepEqual(toggleSetting(snapshot, 'mouseTracking'), { mouseTracking: true })
+  assert.equal(mergeTuiSettings({ mouseTracking: true }, { mouseTracking: false }).mouseTracking, false)
   assert.deepEqual(toggleSetting(snapshot, 'showReasoning'), { showReasoning: false })
   assert.deepEqual(toggleSetting(snapshot, 'vim'), { vim: true })
   assert.deepEqual(toggleSetting(snapshot, 'promptPrediction'), { promptPrediction: false })
@@ -86,11 +88,25 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.equal(rows.find(row => row.key === 'palette')?.value, 'violet')
 })
 
+test('the language row reflects the active interface and cycles both ways immediately', t => {
+  const original = currentLocale()
+  t.after(() => setLocale(original))
+  setLocale('en')
+  const english = settingsSnapshot({})
+  assert.deepEqual(settingsRows(english).find(row => row.key === 'lang'),
+    { key: 'lang', label: 'Language', value: 'English', live: true })
+  assert.deepEqual(toggleSetting(english, 'lang'), { lang: 'zh' })
+  setLocale('zh')
+  const chinese = settingsSnapshot({})
+  assert.deepEqual(settingsRows(chinese).find(row => row.key === 'lang'),
+    { key: 'lang', label: '语言', value: '中文', live: true })
+  assert.deepEqual(toggleSetting(chinese, 'lang'), { lang: 'en' })
+})
+
 test('formatSettingsPanelRows aligns CJK and ASCII labels into one column and localizes notify off', () => {
-  const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'violet' }, showReasoning: true })
   try {
     setLocale('zh')
-    const base = settingsRows(snapshot)
+    const base = settingsRows(settingsSnapshot({}))
     assert.equal(base.find(row => row.key === 'notify')?.value, '关')
     const panelRows = formatSettingsPanelRows(base, [
       { label: 'TypeSafe', value: '关  ›', tone: 'accent' },

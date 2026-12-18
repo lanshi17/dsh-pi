@@ -9,8 +9,8 @@
  * @module dsh-pi/terminal/chat/move
  */
 
-import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** Filesystem facts the resolver needs, injected for tests. */
 export interface MoveFs {
@@ -45,7 +45,7 @@ export function resolveMoveTarget(
   cwd: string,
   rawInput: string,
   fs: MoveFs,
-  home: string = homedir(),
+  home: string = homeDirectory(),
 ): MoveTarget {
   const typed = rawInput.trim()
   if (typed === '') return { error: 'Usage: /move <directory>' }

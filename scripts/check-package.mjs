@@ -1,10 +1,10 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Package-integrity gate: pack the package in dry-run mode and assert the
  * published tarball contains every runtime artifact and none of the checkout's
  * source, tests, reference repos, or local state.
  *
- * Run by `pnpm run check`; CI runs the same gate. It needs a built `lib/`.
+ * Run by `bun run check`; CI runs the same gate. It needs a built `lib/`.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -15,6 +15,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
   'lib/types/index.js',
+  'lib/omp-tui.js',
+  'lib/omp-tui.LICENSE.txt',
+  'lib/omp-types/index.d.ts',
+  'lib/omp-types/native.d.ts',
+  ...(process.argv.includes('--release')
+    ? ['linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64', 'win32-x64']
+    : [`${process.platform}-${process.arch}`]).map(platform => `lib/dsh-tui.${platform}.node`),
   'lib/types/database.js',
   'lib/types/sqlite-sessions.js',
   'lib/types/sqlite-credentials.js',
@@ -28,8 +35,10 @@ const REQUIRED = [
   'lib/types/terminal/components/credential-input.js',
   'bin/import-data.mjs',
   'bin/headless.patch.yml',
+  'bin/acp.patch.yml',
   'lib/types/terminal/index.js',
   'lib/types/session-workspace.js',
+  'lib/types/workspace-default.js',
   'lib/types/memory.js',
   'lib/types/memory-tool.js',
   'lib/types/custom-commands.js',
@@ -68,7 +77,8 @@ const FORBIDDEN = [
   'oh-my-pi/',
   'deepseek-harness/',
   'tsconfig',
-  'pnpm-lock.yaml',
+  'bun.lock',
+  'bunfig.toml',
   // Legacy frontends and development-only docs stay out of the tarball.
   'omp/',
   'scripts/check-manifest.mjs',
@@ -80,34 +90,22 @@ const FORBIDDEN = [
   'docs/PARITY',
 ]
 
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-const pack = spawnSync(npm, ['pack', '--dry-run', '--json'], {
+const bun = process.platform === 'win32' ? 'bun.exe' : 'bun'
+const pack = spawnSync(bun, ['pm', 'pack', '--dry-run'], {
   cwd: ROOT,
   encoding: 'utf8',
   timeout: 120_000,
 })
 if (pack.error !== undefined || pack.status !== 0) {
-  console.error(`FAIL: npm pack --dry-run failed: ${pack.error?.message ?? pack.stderr ?? 'unknown error'}`)
+  console.error(`FAIL: bun pm pack --dry-run failed: ${pack.error?.message ?? pack.stderr ?? 'unknown error'}`)
   process.exit(1)
 }
 
-let payload
-try {
-  payload = JSON.parse(pack.stdout)
-} catch (error) {
-  console.error(`FAIL: could not parse npm pack output: ${error instanceof Error ? error.message : String(error)}`)
-  process.exit(1)
-}
-const packRecord = Array.isArray(payload)
-  ? payload[0]
-  : Array.isArray(payload?.files)
-    ? payload
-    : payload?.[Object.keys(payload)[0]]
-const files = Array.isArray(packRecord?.files)
-  ? packRecord.files.map(entry => String(entry.path ?? '')).filter(Boolean)
-  : []
+const files = pack.stdout.split(/\r?\n/u)
+  .map(line => /^packed\s+\S+\s+(.+)$/u.exec(line)?.[1])
+  .filter(Boolean)
 if (files.length === 0) {
-  console.error('FAIL: npm pack returned no files')
+  console.error('FAIL: bun pm pack returned no files')
   process.exit(1)
 }
 

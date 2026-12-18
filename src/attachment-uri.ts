@@ -4,7 +4,7 @@
  * @module dsh-pi/attachment-uri
  */
 
-import { getImageDimensions } from '@earendil-works/pi-tui'
+import { getImageDimensions } from '#omp-tui'
 
 /** One attachment payload behind an editor marker or transfer URI. */
 export type PastePayload =

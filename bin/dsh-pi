@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * dsh-pi launcher.
  *
- * A Node entry (not a shell script) so npm's Windows shim works and the same
+ * A Bun entry (not a shell script) so the package shim works and the same
  * code path runs everywhere.
  *
  *   dsh-pi [prompt]      open the dsh-pi terminal on the DSH profile
@@ -21,7 +21,8 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { localEnvironment } from './local-data.mjs'
+import { homedir } from 'node:os'
+import { localEnvironment, migrateData, packaged } from './local-data.mjs'
 import { removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
@@ -30,6 +31,11 @@ import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
 
 const LAUNCHER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const incomingHome = resolve(process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir())
+// A nested launcher inherits our private HOME. Do not nest another store inside it.
+const HOST_HOME = process.env.DSH_PI_HOST_HOME && incomingHome === process.env.DSH_PI_DATA
+  && incomingHome === resolve(process.env.DSH_PI_HOST_HOME, '.dsh-pi', 'data')
+  ? resolve(process.env.DSH_PI_HOST_HOME) : incomingHome
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
 /**
  * The package this invocation drives. It starts as the launcher's own install
@@ -55,14 +61,16 @@ Usage:
   dsh-pi -p [prompt]              run DSH headless and print the answer
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
+  dsh-pi acp [arguments]          serve Agent Client Protocol over stdio
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
   dsh-pi --cwd <directory>        start in a different workspace
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
-  dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
-  dsh-pi data                     show this installation's private data directory
+  dsh-pi update-dsh               install the latest compatible DSH for this launcher
+  dsh-pi data                     show the active private data directory
   dsh-pi data --help              manage sessions, providers, models, keys and backups
+  dsh-pi migrate-data <old-data>  copy an offline data/ tree to ~/.dsh-pi/data without overwriting
   dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]
                                  copy legacy data into this installation
   dsh-pi doctor                   diagnose the installation
@@ -157,8 +165,22 @@ function sessionWorkspace(id) {
   return JSON.parse(result.stdout)
 }
 
-async function runHeadless(argv, latest = false) {
+function headlessStartsNewSession(argv) {
+  if (argv.some(arg => arg === '--version' || arg === '-V' || arg === '--help' || arg === '-h')) return false
+  return !argv.some(arg => arg === '--session-id' || arg.startsWith('--session-id=')
+    || arg === '--resume' || arg.startsWith('--resume=') || arg === '-r')
+}
+
+/** Move a fresh launch at a repository root into its `tmp/` workspace. */
+async function applyDefaultWorkspace() {
+  const { prepareSessionWorkspace } = await import('../lib/types/workspace-default.js')
+  const workspace = prepareSessionWorkspace(process.cwd())
+  if (workspace !== process.cwd()) process.chdir(workspace)
+}
+
+async function runHeadless(argv, { latest = false, defaultWorkspace = false } = {}) {
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  if (defaultWorkspace) await applyDefaultWorkspace()
   if (latest) {
     const id = await latestSession()
     if (id) argv.unshift('--session-id', id)
@@ -175,6 +197,38 @@ async function runHeadless(argv, latest = false) {
   }
   const { command, args, ...options } = dshInvocation(['--profile', 'headless', ...patches, ...argv])
   const launch = launchChild(command, args, options, 'could not start DSH headless')
+  try {
+    return await launch.done
+  } finally {
+    launch.release()
+    if (catalog) rmSync(catalog, { force: true })
+  }
+}
+
+/**
+ * Serve the shipped DSH ACP profile with the dsh-pi host row and saved model
+ * selection mounted. Stdout carries only ACP JSON-RPC traffic, so setup and
+ * catalog diagnostics go to stderr.
+ */
+async function runAcp(argv) {
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  const patches = ['--patch', join(ROOT, 'bin', 'acp.patch.yml')]
+  let catalog
+  if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    const entries = await prepareModels()
+    if (entries.length) {
+      const { catalogSelection } = await import('../lib/types/sqlite-catalog.js')
+      const selection = catalogSelection(entries)
+      const overlay = selection === undefined
+        ? entries
+        : [...entries, { id: 'acp', config: { provider: selection.provider, model: selection.model } }]
+      catalog = join(process.env.TMPDIR, `acp-models-${process.pid}-${randomUUID()}.yml`)
+      writeFileSync(catalog, JSON.stringify(overlay), { mode: 0o600, flag: 'wx' })
+      patches.push('--patch', catalog)
+    }
+  }
+  const { command, args, ...options } = dshInvocation(['--profile', 'acp', ...patches, ...argv])
+  const launch = launchChild(command, args, options, 'could not start DSH ACP')
   try {
     return await launch.done
   } finally {
@@ -273,36 +327,34 @@ function updateDsh({ automatic = false, current } = {}) {
   const elapsed = Date.now() - (checkedAt ?? -Infinity)
   if (automatic && elapsed >= 0 && elapsed < AUTO_UPDATE_INTERVAL_MS) return undefined
   mkdirSync(dir, { recursive: true })
-  // Throttle failed checks too, so offline launches do not keep waiting on npm.
+  // Throttle failed checks too, so offline launches do not keep waiting on registry metadata.
   writeFileSync(stamp, '')
-  const result = runInherit('npm', ['view', `${pkg}@latest`, 'version', '--json'], {
+  const result = runInherit('bun', ['pm', 'view', `${pkg}@latest`, 'version', '--json'], {
     cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', automatic ? 'ignore' : 'inherit'],
     timeout: automatic ? 5_000 : undefined,
-    env: { ...process.env, npm_config_prefer_online: 'true', ...(automatic && { npm_config_fetch_retries: '0' }) },
+    env: process.env,
   })
   if (result.error !== undefined) throw result.error
   if (result.status !== 0) throw new Error('could not look up the latest DSH release')
-  const target = JSON.parse(result.stdout)
+  const latest = JSON.parse(result.stdout)
+  const target = Array.isArray(latest) && latest.length === 1 ? latest[0] : latest
   if (typeof target !== 'string' || !compatibleDshVersion(target)) {
-    throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
+    throw new Error(`bun latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
   let executable = automatic ? undefined : managedDsh()
   if (executable === undefined || dshVersion({ ...process.env, DSH_PI_DSH: executable }) !== target) {
-    if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from npm latest…\n`)
+    if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from the registry…\n`)
     const staging = mkdtempSync(join(dir, 'dsh-'))
     try {
       // Install the exact version we checked, not a tag that can move mid-install.
       writeFileSync(join(staging, 'package.json'), '{"private":true}\n')
-      const install = runInherit('npm', ['install', `${pkg}@${target}`], {
+      const install = runInherit('bun', ['add', '--exact', `${pkg}@${target}`, '--ignore-scripts'], {
         cwd: staging,
         timeout: automatic ? 60_000 : undefined,
         ...(automatic && { stdio: ['ignore', 2, 2] }),
-        env: {
-          ...process.env, npm_config_prefix: staging, npm_config_global: 'false',
-          npm_config_engine_strict: 'true', npm_config_audit: 'false', npm_config_fund: 'false',
-        },
+        env: process.env,
       })
       if (install.error !== undefined) throw install.error
       if (install.status !== 0) throw new Error(`could not install DSH ${target}`)
@@ -572,7 +624,8 @@ function profileLinksThisCheckout(dir, name) {
  */
 function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
-  if (root === undefined) return
+  // A retained package store may still contain the previous release, not a checkout.
+  if (root === undefined || packaged(root)) return
   if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
   ROOT = root
 }
@@ -610,8 +663,15 @@ function buildIsStale() {
   const entry = join(ROOT, 'lib', 'types', 'index.js')
   if (!existsSync(entry)) return true
   if (!existsSync(join(ROOT, 'src'))) return false
+  const tui = join(ROOT, 'lib', 'omp-tui.js')
+  const native = join(ROOT, 'lib', `dsh-tui.${process.platform}-${process.arch}.node`)
+  if (!existsSync(tui) || !existsSync(native)) return true
   try {
-    return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs
+    return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs ||
+      newestMtime(join(ROOT, 'native', 'src')) > statSync(native).mtimeMs ||
+      ['package.json', 'native/Cargo.toml', 'native/Cargo.lock', 'native/rust-toolchain.toml', 'native/build.rs',
+        'scripts/build-tui.mjs', 'scripts/build-native.mjs', 'scripts/build-tui-types.mjs', 'scripts/tui-runtime.mjs',
+        'scripts/tui-native.cjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
   } catch {
     return true
   }
@@ -665,22 +725,18 @@ function pruneStaleOutputs() {
 /**
  * Compile the checkout.
  *
- * The package's build script is one `tsc` pass over `tsconfig.json`, but
- * `pnpm build` first verifies the dependency tree and reinstalls it when pnpm
- * considers it out of date — a writable package store and network access this
- * launcher does not need to compile a tree whose dependencies are already
- * installed (and one a sandbox or read-only store denies). Run the local
- * compiler directly and fall back to the package manager only when the binary
- * is absent.
+ * Run the local compiler and OMP bundle step directly, falling back to the
+ * package manager only when the local compiler binary is absent.
  */
 function runBuild(output, options) {
   output.write('dsh-pi setup: building the package\n')
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {
-    runChecked('pnpm', ['build'], { ...options, cwd: ROOT })
+    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT })
     return
   }
   runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT })
+  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT })
   pruneStaleOutputs()
 }
 
@@ -716,7 +772,7 @@ function ensureBuild(output, options) {
   if (!buildIsStale()) return
   if (!existsSync(join(ROOT, 'node_modules'))) {
     output.write('dsh-pi setup: installing dependencies\n')
-    runChecked('pnpm', ['install'], { ...options, cwd: ROOT })
+    runChecked('bun', ['install'], { ...options, cwd: ROOT })
   }
   // Two processes booting one stale checkout must not clear `lib` underneath
   // each other, so the build is serialized by a lock in the checkout's
@@ -779,7 +835,7 @@ function migrateLegacyProfile(dir, output) {
 }
 
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
-function ensureProfile(output = process.stdout, autoUpdate = false) {
+async function ensureProfile(output = process.stdout, autoUpdate = false) {
   const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
   let version
   try {
@@ -810,7 +866,12 @@ function ensureProfile(output = process.stdout, autoUpdate = false) {
     if (!migrated && name !== undefined && profileLinksThisCheckout(dir, name)) return
   }
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
-    output.write('dsh-pi setup: clearing profile dependencies left on an old pnpm store\n')
+    output.write('dsh-pi setup: clearing profile dependencies left on an old package store\n')
+  }
+  // DSH seeds a missing patch with an empty template. Project saved routes first,
+  // or the next catalog sync will interpret the template as a deliberate deletion.
+  if (!existsSync(join(dir, 'cordis.patch.yml')) && existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    await prepareModels()
   }
   output.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT], options)
@@ -832,10 +893,10 @@ function runDoctor(argv) {
   process.exit(result.status ?? 1)
 }
 
-function runSetup() {
+async function runSetup() {
   // An explicit setup asks for this launcher's copy, not the linked checkout.
   ROOT = LAUNCHER_ROOT
-  ensureProfile()
+  await ensureProfile()
   process.stdout.write('dsh-pi setup: done. Start with: dsh-pi\n')
 }
 
@@ -860,7 +921,17 @@ try {
     await copyAttachment(args.slice(1))
     process.exit(0)
   }
-  localEnvironment(LAUNCHER_ROOT)
+  if (command === 'migrate-data') {
+    if (args.length !== 2 || !args[1].trim()) throw new Error('usage: dsh-pi migrate-data <old-data>')
+    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+    process.stdout.write(`${await migrateData(HOST_HOME, resolve(args[1]), true)}\n`)
+    process.exit(0)
+  }
+  if (command === 'import-data' && args[1] && (existsSync(resolve(args[1], 'dsh-pi.sqlite')) || existsSync(resolve(args[1], 'dsh', 'dsh-pi.sqlite')))) {
+    throw new Error('For a dsh-pi SQLite store use dsh-pi migrate-data <old-data> with the parent of the dsh/ directory.')
+  }
+  await localEnvironment(LAUNCHER_ROOT, HOST_HOME)
+  process.env.DSH_PI_HOST_HOME = HOST_HOME
   if (command === 'data' && args.length === 1) {
     process.stdout.write(`${process.env.HOME}\n`)
     process.exit(0)
@@ -897,13 +968,19 @@ try {
     runDoctor(args.slice(1))
   }
   if (command === 'setup') {
-    await exclusive(() => { runSetup() })
+    await exclusive(runSetup)
     process.exit(0)
   }
   if (command === 'omp' || command === 'legacy') {
     throw new Error(`\`dsh-pi ${command}\` is not a command; run plain dsh-pi`)
   }
-  if (command === 'headless') process.exit(await runHeadless(args.slice(1)))
+  if (command === 'headless') {
+    const headlessArgs = args.slice(1)
+    process.exit(await runHeadless(headlessArgs, { defaultWorkspace: headlessStartsNewSession(headlessArgs) }))
+  }
+  if (command === 'acp') {
+    process.exit(await runAcp(args.slice(1)))
+  }
   const invocation = parseInvocation(args)
   // `--cwd` reaches any child — headless or terminal — through the launcher's
   // own working directory. In the headless shape `resume` is already encoded
@@ -917,9 +994,14 @@ try {
       throw new Error(`cannot start in ${invocation.cwd}: ${error.message}`)
     }
   }
-  if (invocation.headless) process.exit(await runHeadless(invocation.forward, invocation.latest))
+  if (invocation.headless) {
+    process.exit(await runHeadless(invocation.forward, {
+      latest: invocation.latest,
+      defaultWorkspace: invocation.cwd === undefined && headlessStartsNewSession(invocation.forward),
+    }))
+  }
   adoptProfilePackage()
-  ensureProfile(process.stderr, autoUpdate)
+  await ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
   if (invocation.resume !== undefined) {
     const workspace = sessionWorkspace(invocation.resume)
@@ -928,6 +1010,7 @@ try {
     }
     process.chdir(workspace)
   }
+  if (invocation.resume === undefined && invocation.cwd === undefined) await applyDefaultWorkspace()
   if (invocation.latest) invocation.resume = await latestSession()
   const separator = invocation.forward.indexOf('--')
   if (separator !== -1) invocation.forward.splice(separator, 1)

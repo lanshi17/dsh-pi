@@ -7,8 +7,8 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** One local image reference parsed from a markdown line. */
 export interface ImageRef {
@@ -91,7 +91,7 @@ export function splitImages(text: string): MarkdownPart[] {
  * @returns the absolute path.
  */
 export function resolveImagePath(path: string, cwd: string): string {
-  if (path.startsWith('~/')) return resolve(homedir(), path.slice(2))
+  if (path.startsWith('~/')) return resolve(homeDirectory(), path.slice(2))
   return isAbsolute(path) ? path : resolve(cwd, path)
 }
 

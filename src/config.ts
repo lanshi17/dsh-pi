@@ -24,6 +24,58 @@ export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 
+/** Per-operation in-flight caps for the opt-in swarm scheduler. */
+export interface SwarmPoolsConfig {
+  readonly modelRequests: number
+  readonly fileReads: number
+  readonly searches: number
+  readonly shellProcesses: number
+  readonly heavyProcesses: number
+}
+
+/** Byte caps for retained previews, pending output and shared cache entries. */
+export interface SwarmBuffersConfig {
+  readonly previewKiB: number
+  readonly pendingOutputMiB: number
+  readonly sharedCacheMiB: number
+}
+
+/** Fully resolved opt-in swarm admission policy. */
+export interface SwarmConfig {
+  readonly enabled: boolean
+  readonly initialConcurrency: number
+  readonly maxActiveAgents: number
+  readonly readyQueueSize: number
+  readonly memoryBudgetMiB: number
+  readonly headroomMiB: number
+  readonly pools: SwarmPoolsConfig
+  readonly buffers: SwarmBuffersConfig
+}
+
+/** Raw nested row input; every leaf falls back to its documented default. */
+export interface SwarmConfigInput {
+  enabled?: boolean
+  initialConcurrency?: number
+  maxActiveAgents?: number
+  readyQueueSize?: number
+  memoryBudgetMiB?: number
+  headroomMiB?: number
+  pools?: Partial<SwarmPoolsConfig>
+  buffers?: Partial<SwarmBuffersConfig>
+}
+
+/** Documented defaults; the feature stays off until explicitly enabled. */
+export const DEFAULT_SWARM_CONFIG: SwarmConfig = Object.freeze({
+  enabled: false,
+  initialConcurrency: 4,
+  maxActiveAgents: 8,
+  readyQueueSize: 32,
+  memoryBudgetMiB: 8_192,
+  headroomMiB: 1_024,
+  pools: Object.freeze({ modelRequests: 8, fileReads: 12, searches: 4, shellProcesses: 3, heavyProcesses: 1 }),
+  buffers: Object.freeze({ previewKiB: 32, pendingOutputMiB: 64, sharedCacheMiB: 256 }),
+})
+
 export const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
 export const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
 export const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
@@ -48,6 +100,8 @@ export type MediaMode = typeof MEDIA_MODES[number]
 export type FilePurpose = typeof FILE_PURPOSES[number]
 export type WebSearchMode = typeof WEB_SEARCH_MODES[number]
 export type WebSearchEngineId = typeof WEB_SEARCH_ENGINES[number]
+/** TypeSafe judge master switch: `auto` enables it for configured OpenCode judge routes. */
+export type TypesafeMode = boolean | 'auto'
 type SafetyLevel = typeof SAFETY_LEVELS[number]
 
 /** Raw plugin config as accepted from a Cordis row. */
@@ -96,6 +150,8 @@ export interface Config {
   orchestration?: boolean
   /** Maximum new assignments per user request, including replacements. */
   delegationBudget?: number
+  /** Opt-in bounded admission and resource pools for larger task graphs. */
+  swarm?: SwarmConfigInput
   /** Install the `.dsh-pi/hooks.json` shell-hook listeners (trust is still required). */
   hooks?: boolean
   /** Load `.dsh-pi/tools/*.js` tool modules (trust is still required). */
@@ -120,8 +176,13 @@ export interface Config {
   webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
-  /** Use the TypeSafe judge to answer approvals and choice questions. */
-  typesafe?: boolean
+  /**
+   * Use the TypeSafe judge to answer approvals and choice questions.
+   * `auto` (default) enables it when an OpenCode Zen/Go provider route is
+   * configured; `true` forces the configured TypeSafe endpoint; `false` turns
+   * it off.
+   */
+  typesafe?: TypesafeMode
   /** Let the judge grant or refuse approvals below human attention. */
   typesafeApprovals?: boolean
   /** Let the judge answer `ask_user_question` batches. */
@@ -204,11 +265,14 @@ export type ResolvedConfig = {
     ? readonly string[]
     : K extends 'webSearchEngines'
       ? readonly WebSearchEngineId[]
+      : K extends 'swarm'
+        ? SwarmConfig
       : NonNullable<Config[K]>
 }
 
 type FieldSpec =
   | { readonly kind: 'bool', readonly fallback: boolean, readonly volatile: boolean }
+  | { readonly kind: 'typesafe', readonly fallback: TypesafeMode, readonly volatile: boolean }
   | { readonly kind: 'string', readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'trimmed', readonly fallback: string, readonly volatile: boolean }
   | { readonly kind: 'path', readonly fallback: string, readonly volatile: boolean }
@@ -218,6 +282,7 @@ type FieldSpec =
   | { readonly kind: 'ratio', readonly fallback: number, readonly volatile: boolean }
   | { readonly kind: 'hookEvents', readonly fallback: readonly HookEventName[], readonly volatile: boolean }
   | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
+  | { readonly kind: 'swarm', readonly fallback: SwarmConfig, readonly volatile: boolean }
 
 const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
 const str = (fallback: string, volatile = true): FieldSpec => ({ kind: 'string', fallback, volatile })
@@ -260,7 +325,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   anthropicTitle: bool(false, false),
   advisor: bool(false, false),
   orchestration: bool(true, false),
-  delegationBudget: pos(12, false, { min: 1, max: 64 }),
+  // The documented 96-check + 4-summary experiment uses 100; keep the old default.
+  delegationBudget: pos(12, false, { min: 1, max: 256 }),
+  swarm: { kind: 'swarm', fallback: DEFAULT_SWARM_CONFIG, volatile: false },
   hooks: bool(false, false),
   customTools: bool(false, false),
   lsp: bool(false, false),
@@ -273,7 +340,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
-  typesafe: bool(false),
+  typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),
   typesafeBaseUrl: trimmed(''),
@@ -318,6 +385,8 @@ function buildFieldSchema(spec: FieldSpec) {
   switch (spec.kind) {
     case 'bool':
       return apply(z.boolean().default(spec.fallback))
+    case 'typesafe':
+      return apply(z.union([z.boolean(), z.const('auto')]).default(spec.fallback))
     case 'string':
     case 'trimmed':
     case 'path':
@@ -340,6 +409,31 @@ function buildFieldSchema(spec: FieldSpec) {
       return apply(z.array(z.union([...HOOK_EVENT_NAMES])).default([...spec.fallback]))
     case 'webSearchEngines':
       return apply(z.array(z.union([...WEB_SEARCH_ENGINES])).default([...spec.fallback]))
+    case 'swarm': {
+      const fallback = spec.fallback
+      const pool = (name: keyof SwarmPoolsConfig) => z.number().min(1).step(1).default(fallback.pools[name])
+      const buffer = (name: keyof SwarmBuffersConfig) => z.number().min(1).step(1).default(fallback.buffers[name])
+      return apply(z.object({
+        enabled: z.boolean().default(fallback.enabled),
+        initialConcurrency: z.number().min(1).step(1).default(fallback.initialConcurrency),
+        maxActiveAgents: z.number().min(1).step(1).default(fallback.maxActiveAgents),
+        readyQueueSize: z.number().min(1).step(1).default(fallback.readyQueueSize),
+        memoryBudgetMiB: z.number().min(1).step(1).default(fallback.memoryBudgetMiB),
+        headroomMiB: z.number().min(1).step(1).default(fallback.headroomMiB),
+        pools: z.object({
+          modelRequests: pool('modelRequests'),
+          fileReads: pool('fileReads'),
+          searches: pool('searches'),
+          shellProcesses: pool('shellProcesses'),
+          heavyProcesses: pool('heavyProcesses'),
+        }),
+        buffers: z.object({
+          previewKiB: buffer('previewKiB'),
+          pendingOutputMiB: buffer('pendingOutputMiB'),
+          sharedCacheMiB: buffer('sharedCacheMiB'),
+        }),
+      }).default(fallback))
+    }
   }
 }
 
@@ -348,6 +442,8 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
   switch (spec.kind) {
     case 'bool':
       return typeof value === 'boolean' ? value : spec.fallback
+    case 'typesafe':
+      return typeof value === 'boolean' || value === 'auto' ? value : spec.fallback
     case 'string':
       return typeof value === 'string' ? value : spec.fallback
     case 'trimmed':
@@ -391,7 +487,77 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
       }
       return unique.length > 0 ? unique : spec.fallback
     }
+    case 'swarm':
+      return parseSwarmConfig(value, spec.fallback)
   }
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {}
+}
+
+function positive(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback
+  return Math.max(1, Math.round(value))
+}
+
+function parseSwarmConfig(value: unknown, fallback: SwarmConfig): SwarmConfig {
+  const raw = record(unwrap(value))
+  const rawPools = record(raw.pools)
+  const rawBuffers = record(raw.buffers)
+  return Object.freeze({
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : fallback.enabled,
+    initialConcurrency: positive(raw.initialConcurrency, fallback.initialConcurrency),
+    maxActiveAgents: positive(raw.maxActiveAgents, fallback.maxActiveAgents),
+    readyQueueSize: positive(raw.readyQueueSize, fallback.readyQueueSize),
+    memoryBudgetMiB: positive(raw.memoryBudgetMiB, fallback.memoryBudgetMiB),
+    headroomMiB: positive(raw.headroomMiB, fallback.headroomMiB),
+    pools: Object.freeze({
+      modelRequests: positive(rawPools.modelRequests, fallback.pools.modelRequests),
+      fileReads: positive(rawPools.fileReads, fallback.pools.fileReads),
+      searches: positive(rawPools.searches, fallback.pools.searches),
+      shellProcesses: positive(rawPools.shellProcesses, fallback.pools.shellProcesses),
+      heavyProcesses: positive(rawPools.heavyProcesses, fallback.pools.heavyProcesses),
+    }),
+    buffers: Object.freeze({
+      previewKiB: positive(rawBuffers.previewKiB, fallback.buffers.previewKiB),
+      pendingOutputMiB: positive(rawBuffers.pendingOutputMiB, fallback.buffers.pendingOutputMiB),
+      sharedCacheMiB: positive(rawBuffers.sharedCacheMiB, fallback.buffers.sharedCacheMiB),
+    }),
+  })
+}
+
+/**
+ * Validate cross-field invariants that per-key parsing cannot express.
+ * @param config - resolved swarm policy.
+ * @returns human-readable issues naming the offending fields, empty when valid.
+ */
+export function swarmConfigIssues(config: SwarmConfig): string[] {
+  const issues: string[] = []
+  if (config.initialConcurrency > config.maxActiveAgents) {
+    issues.push(`swarm.initialConcurrency (${String(config.initialConcurrency)}) exceeds swarm.maxActiveAgents (${String(config.maxActiveAgents)})`)
+  }
+  if (config.headroomMiB >= config.memoryBudgetMiB) {
+    issues.push(`swarm.headroomMiB (${String(config.headroomMiB)}) must be smaller than swarm.memoryBudgetMiB (${String(config.memoryBudgetMiB)})`)
+  }
+  for (const name of ['initialConcurrency', 'maxActiveAgents', 'readyQueueSize', 'memoryBudgetMiB', 'headroomMiB'] as const) {
+    if (!Number.isInteger(config[name]) || config[name] <= 0) issues.push(`swarm.${name} must be a positive integer`)
+  }
+  for (const [name, value] of Object.entries(config.pools)) {
+    if (!Number.isInteger(value) || value <= 0) issues.push(`swarm.pools.${name} must be a positive integer`)
+  }
+  for (const [name, value] of Object.entries(config.buffers)) {
+    if (!Number.isInteger(value) || value <= 0) issues.push(`swarm.buffers.${name} must be a positive integer`)
+  }
+  return issues
+}
+
+/** Throw before the first dispatch when a resolved policy cannot be enforced. */
+export function assertSwarmConfig(config: SwarmConfig): void {
+  const issues = swarmConfigIssues(config)
+  if (issues.length) throw new Error(`Invalid swarm config: ${issues.join('; ')}`)
 }
 
 type FieldSchema = ReturnType<typeof buildFieldSchema>

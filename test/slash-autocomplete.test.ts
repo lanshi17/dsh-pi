@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { CombinedAutocompleteProvider } from '@earendil-works/pi-tui'
+import { CombinedAutocompleteProvider } from '#omp-tui'
 import { ReferenceAutocompleteProvider } from '../src/terminal/chat/autocomplete.ts'
 import { WorkspaceFileSearch } from '../src/terminal/chat/file-autocomplete.ts'
 import { currentLocale, messages, setLocale } from '../src/terminal/i18n.ts'
@@ -23,9 +23,8 @@ function menu(status?: () => Readonly<Record<string, string>>) {
   ], process.cwd())
   const files = new WorkspaceFileSearch(process.cwd(), { maxEntries: 10, maxResults: 10, excludedDirectories: [] })
   const provider = new ReferenceAutocompleteProvider(base, files, undefined, {} as Agent, status)
-  const options = { signal: new AbortController().signal }
-  const suggest = (input: string) => provider.getSuggestions([input], 0, input.length, options)
-  return { provider, base, options, suggest }
+  const suggest = (input: string) => provider.getSuggestions([input], 0, input.length)
+  return { provider, base, suggest }
 }
 
 test('bare slash keeps quick actions and promotes retry only while a failed turn is available', async t => {
@@ -67,7 +66,7 @@ test('bare and filtered slash rows share live labels without changing command ra
     retry: s.retry(3), 'reload-plugins': s.reloadBusy, context: s.context(45), compact: s.context(45),
     switch: 'deepseek-v4', queue: s.queue(2), todo: s.todo(3, 4), jobs: s.jobs(1), tools: s.tools(9),
   }
-  const { provider, base, options, suggest } = menu(() => status)
+  const { provider, base, suggest } = menu(() => status)
   const bare = await suggest('/')
   for (const [name, text] of Object.entries(status)) {
     const input = `/${name.slice(0, -1)}`
@@ -79,11 +78,11 @@ test('bare and filtered slash rows share live labels without changing command ra
     assert.equal(bare?.items.find(item => item.value === name)?.label, row.label)
     assert.deepEqual(provider.applyCompletion([input], 0, input.length, row, filtered.prefix).lines, [`/${name} `])
   }
-  const original = await base.getSuggestions(['/re'], 0, 3, options)
+  const original = await base.getSuggestions(['/re'], 0, 3)
   const matches = await suggest('/re')
   assert.deepEqual(matches?.items.map(item => item.value), original?.items.map(item => item.value))
   assert.deepEqual(matches?.items.find(item => item.value === 'reload'), { value: 'reload', label: 'reload', description: 'Reload config' })
-  assert.equal((await suggest('/que'))?.items[0]?.description, '<message> — Schedule a turn')
+  assert.equal((await suggest('/que'))?.items[0]?.description, '<message> - Schedule a turn')
 })
 
 test('arguments, file mentions and empty searches never request a command status snapshot', async () => {
@@ -93,6 +92,14 @@ test('arguments, file mentions and empty searches never request a command status
   assert.equal(await suggest('plain text'), null)
   const files = await suggest('/queue @./package.jso')
   assert.ok(files?.items.some(item => item.label === 'File · package.json'))
+})
+
+test('Tab completes bare paths and supersedes pending reference suggestions', async () => {
+  const { provider, suggest } = menu()
+  const pending = suggest('@./package.jso')
+  const files = await provider.getForceFileSuggestions(['package.jso'], 0, 'package.jso'.length)
+  assert.equal(await pending, null)
+  assert.ok(files?.items.some(item => item.value === 'package.json'))
 })
 
 test('@file global search ranks root files ahead of deeply nested directories with the same prefix', async t => {

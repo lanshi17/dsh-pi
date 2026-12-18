@@ -26,7 +26,7 @@ interface PtyRun {
 }
 
 function startPty(): PtyRun {
-  const command = `"${process.execPath}" --import tsx "${fixture}"`
+  const command = `"${process.execPath}" "${fixture}"`
   const args = process.platform === 'darwin'
     ? ['-q', '/dev/null', '/bin/sh', '-c', command]
     : ['-q', '-e', '-c', command, '/dev/null']

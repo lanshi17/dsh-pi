@@ -7,8 +7,10 @@ import {
   underlineTextInStyledLine,
 } from '../src/terminal/components/transcript-viewport.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
-import type { Component } from '@earendil-works/pi-tui'
+import { CURSOR_MARKER, TUI, type Component, type Terminal } from '#omp-tui'
 import { pointerReport } from '../src/terminal/chat/mouse.ts'
+import { FullscreenLayout } from '../src/terminal/components/fullscreen-layout.ts'
+import { stripAnsi } from '../src/terminal/components/text.ts'
 
 class Source implements Component {
   lines: string[] = []
@@ -23,13 +25,16 @@ function viewport(count: number, budget = 4): { component: TranscriptViewport; s
   return { component, source }
 }
 
-test('TranscriptViewport leaves following output untouched for native scrollback', () => {
+test('inline pins the prompt below short output and preserves long output for native scrollback', () => {
   const { component } = viewport(10)
   assert.deepEqual(component.render(80), [
     'line 0', 'line 1', 'line 2', 'line 3', 'line 4', 'line 5', 'line 6', 'line 7', 'line 8', 'line 9',
   ])
   const short = viewport(2)
-  assert.deepEqual(short.component.render(80), ['line 0', 'line 1'])
+  assert.deepEqual(short.component.render(80), ['line 0', 'line 1', '', ''])
+  assert.deepEqual(short.source.lines, ['line 0', 'line 1'])
+  assert.deepEqual(short.component.renderWindow(80, 3), ['line 0', 'line 1', ''])
+  assert.deepEqual(viewport(0).component.render(80), ['', '', '', ''])
 })
 
 test('terminal input distinguishes history arrows, wheel notches and left drags', () => {
@@ -37,6 +42,9 @@ test('terminal input distinguishes history arrows, wheel notches and left drags'
   assert.equal(pointerReport('\x1b[B'), undefined)
   assert.equal(pointerReport('\x1b[<64;1;2m')?.action, 'other')
   assert.equal(pointerReport('\x1b[<66;1;2M')?.action, 'other')
+  assert.equal(pointerReport('\x1b[<67;1;2M')?.action, 'other')
+  assert.equal(pointerReport('\x1b[<96;1;2M')?.action, 'up')
+  assert.equal(pointerReport('\x1b[<97;1;2M')?.action, 'down')
   assert.equal(pointerReport('\x1b[<69;10;5M')?.action, 'down')
   assert.equal(pointerReport('\x1b[Ma!!')?.action, 'down')
   assert.equal(pointerReport('\x1b[M`!!')?.action, 'up')
@@ -52,9 +60,10 @@ function fullscreen(lines: string[], height = 4) {
     render: () => {},
     copy: text => copies.push(text),
   })
-  const send = (data: string) => view.selection!.handle(pointerReport(data)!)
-  view.render(40)
-  return { view, source, copies, send }
+  const send = (data: string, modal = false) => view.selection!.handle(pointerReport(data)!, modal)
+  const render = () => view.selection!.compose(['Title', ...view.render(40), 'Input'], 40, height + 2)
+  render()
+  return { view, source, copies, send, render, selection: view.selection! }
 }
 
 test('fullscreen reserves a stable area above the prompt and follows the newest rows', () => {
@@ -81,29 +90,111 @@ test('held wheel drag includes off-screen rows across batched input and new outp
   source.lines = ['changed', ...lines]
   assert.match(view.render(40)[1]!, /\x1b\[0;7mline 6/u)
   send('\x1b[<0;1;3m')
+  assert.deepEqual(copies, [])
+  assert.match(view.render(40)[1]!, /\x1b\[0;7mline 6/u)
+  view.selection!.copy()
   assert.deepEqual(copies, [lines.slice(6).join('\n')])
   assert.equal(view.render(40)[1], 'line 5')
   send('\x1b[<0;1;2M')
   send('\x1b[<65;7;5M')
   send('\x1b[<65;7;5M')
   send('\x1b[<0;7;5m')
+  view.selection!.copy()
   assert.equal(copies[1], lines.slice(4, 14).join('\n'))
 })
 
-test('selection keeps entire styled wide glyphs and ignores clicks, footer and resize', () => {
+test('selection keeps entire styled wide glyphs and ignores clicks and resize', () => {
   const { view, copies, send } = fullscreen(['A\x1b[31m中文\x1b[0mZ'])
   send('\x1b[<0;3;2M')
   send('\x1b[<32;4;2M')
   assert.match(view.render(40)[0]!, /\x1b\[0;7m中文\x1b\[0m/u)
   send('\x1b[<0;4;2m')
+  view.selection!.copy()
   send('\x1b[<0;1;2M')
   send('\x1b[<0;1;2m')
-  send('\x1b[<0;1;6M')
-  send('\x1b[<0;5;2m')
+  assert.equal(view.selection!.copy(), false)
   send('\x1b[<0;1;2M')
   view.render(20)
   send('\x1b[<0;5;2m')
+  assert.equal(view.selection!.copy(), false)
   assert.deepEqual(copies, ['中文'])
+})
+
+test('fullscreen drag can cross the title, visible history and input in either direction', () => {
+  const { send, copies, render, selection } = fullscreen(['hidden', 'first', 'last'], 2)
+  send('\x1b[<0;1;1M')
+  send('\x1b[<32;3;4M')
+  assert.match(render()[3]!, /\x1b\[0;7mInp\x1b\[0mut/u)
+  send('\x1b[<0;3;4m')
+  selection.copy()
+  send('\x1b[<0;3;3M')
+  send('\x1b[<32;2;1M')
+  send('\x1b[<0;2;1m')
+  selection.copy()
+  send('\x1b[<0;5;4M')
+  send('\x1b[<0;1;4m')
+  selection.copy()
+  assert.deepEqual(copies, ['Title\nfirst\nlast\nInp', 'itle\nfirst\nlas', 'Input'])
+})
+
+test('released highlight fills short and blank rows, without adding clipboard padding', () => {
+  const { send, render, selection, copies } = fullscreen(['中', '', 'end'], 3)
+  send('\x1b[<0;3;1M')
+  send('\x1b[<32;6;4M')
+  send('\x1b[<0;6;4m')
+  assert.deepEqual(render(), [
+    `Ti\x1b[0;7mtle${' '.repeat(35)}\x1b[0m`,
+    `\x1b[0;7m中${' '.repeat(38)}\x1b[0m`,
+    `\x1b[0;7m${' '.repeat(40)}\x1b[0m`,
+    '\x1b[0;7mend   \x1b[0m',
+    'Input',
+  ])
+  assert.deepEqual(copies, [])
+  assert.equal(selection.copy(), true)
+  assert.deepEqual(copies, ['tle\n中\n\nend'])
+  assert.equal(selection.copy(), false)
+  assert.deepEqual(render(), ['Title', '中', '', 'end', 'Input'])
+})
+
+test('copy while dragging finishes the gesture and a blank selection consumes Ctrl+C', () => {
+  const { send, selection, copies, render } = fullscreen(['abc'])
+  send('\x1b[<0;1;2M')
+  send('\x1b[<32;2;2M')
+  assert.equal(selection.copy(), true)
+  send('\x1b[<0;3;2m')
+  assert.equal(selection.active, false)
+  send('\x1b[<0;6;2M')
+  send('\x1b[<0;8;2m')
+  assert.equal(render()[1], 'abc  \x1b[0;7m   \x1b[0m')
+  assert.equal(selection.copy(), true)
+  assert.deepEqual(copies, ['ab'])
+})
+
+test('modal drags use only visible cells, freeze on updates and never scroll the background', () => {
+  const { view, send, copies } = fullscreen(['hidden', 'covered', 'tail'], 2)
+  const selection = view.selection!
+  const modal = ['Title', '\x1b[31m设置\x1b[0m', 'tail', 'Input']
+  selection.compose(modal, 40, 4)
+  send('\x1b[<0;2;2M', true)
+  send('\x1b[<64;1;2M', true)
+  send('\x1b[<32;3;2M', true)
+  assert.match(selection.compose(['Title', 'updated', 'tail', 'Input'], 40, 4)[1]!, /\x1b\[0;7m设置/u)
+  send('\x1b[<0;3;2m', true)
+  assert.equal(view.linesBelow(), 0)
+  selection.copy()
+  send('\x1b[<0;1;2M', true)
+  selection.invalidateScreen()
+  send('\x1b[<0;4;2m')
+  assert.deepEqual(copies, ['设置'])
+})
+
+test('short terminals select from the visible bottom of an oversized dialog', () => {
+  const { view, send, copies } = fullscreen(['behind'])
+  view.selection!.compose(['clipped', 'dialog', 'input'], 40, 2)
+  send('\x1b[<0;1;1M', true)
+  send('\x1b[<0;6;1m', true)
+  view.selection!.copy()
+  assert.deepEqual(copies, ['dialog'])
 })
 
 test('dragging at either edge scrolls until release or cancellation', t => {
@@ -111,18 +202,121 @@ test('dragging at either edge scrolls until release or cancellation', t => {
   const lines = Array.from({ length: 14 }, (_, i) => `row${i}`)
   const { view, copies, send } = fullscreen(lines)
   send('\x1b[<0;5;5M')
-  send('\x1b[<32;1;1M')
+  send('\x1b[<32;1;2M')
   t.mock.timers.tick(360)
-  send('\x1b[<0;1;1m')
-  assert.deepEqual(copies, [lines.slice(4).join('\n')])
+  send('\x1b[<0;1;2m')
   t.mock.timers.tick(600)
+  view.selection!.copy()
+  assert.deepEqual(copies, [lines.slice(4).join('\n')])
   assert.equal(view.linesBelow(), 6)
   send('\x1b[<0;1;2M')
-  send('\x1b[<32;5;6M')
+  send('\x1b[<32;5;5M')
   t.mock.timers.tick(180)
   view.selection!.clear()
   t.mock.timers.tick(600)
   assert.equal(view.linesBelow(), 3)
+})
+
+test('a drag that skips the first transcript row can still scroll past the title', t => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const lines = Array.from({ length: 20 }, (_, i) => 'row-' + i)
+  const { send, render, view, selection, copies } = fullscreen(lines)
+  send('\x1b[<0;6;5M')
+  send('\x1b[<32;1;1M')
+  t.mock.timers.tick(600)
+  assert.equal(view.linesBelow(), 10)
+  assert.match(render()[1]!, /row-6/u)
+  send('\x1b[<0;1;1m')
+  t.mock.timers.tick(600)
+  assert.equal(view.linesBelow(), 10)
+  assert.equal(selection.copy(), true)
+  assert.deepEqual(copies, [lines.slice(6).join('\n')])
+})
+
+test('scrolling after crossing into pinned rows keeps the original history anchor both ways', () => {
+  const lines = Array.from({ length: 20 }, (_, i) => 'row-' + i)
+  const { send, render, selection, copies } = fullscreen(lines)
+  send('\x1b[<0;6;5M')
+  send('\x1b[<32;1;1M')
+  render()
+  for (let i = 0; i < 4; i++) send('\x1b[<64;1;1M')
+  send('\x1b[<0;1;1m')
+  selection.copy()
+  render()
+  send('\x1b[<0;1;2M')
+  send('\x1b[<32;8;6M')
+  for (let i = 0; i < 4; i++) send('\x1b[<65;8;6M')
+  send('\x1b[<0;8;6m')
+  selection.copy()
+  assert.deepEqual(copies, [lines.slice(4).join('\n'), lines.slice(4).join('\n')])
+})
+
+test('a slow drag can return from the title to the transcript before a wheel event', () => {
+  const lines = Array.from({ length: 18 }, (_, i) => 'row-' + i)
+  const { send, render, selection, copies } = fullscreen(lines)
+  send('\x1b[<0;6;5M')
+  send('\x1b[<32;2;1M')
+  send('\x1b[<32;1;3M')
+  send('\x1b[<64;1;3M')
+  send('\x1b[<64;1;3M')
+  render()
+  send('\x1b[<0;1;3m')
+  selection.copy()
+  assert.deepEqual(copies, [lines.slice(9).join('\n')])
+})
+
+test('screen highlights never alter a cached pi-tui frame or copy the cursor marker', () => {
+  const { selection, send, copies } = fullscreen(['text'])
+  const frame = Object.freeze(['Title', 'text', '', '', '', 'In\x1b_pi:c\x07put'])
+  selection.compose(frame, 40, 6)
+  send('\x1b[<0;1;6M')
+  send('\x1b[<0;5;6m')
+  assert.match(selection.compose(frame, 40, 6)[5]!, /Input/u)
+  selection.copy()
+  assert.deepEqual(copies, ['Input'])
+  assert.equal(frame[5], 'In\x1b_pi:c\x07put')
+})
+
+test('mounted fullscreen selection paints and clears a cached input row before the TUI extracts its cursor', () => {
+  const { selection, send, copies } = fullscreen([])
+  const ui = new TUI({ columns: 10, rows: 2 } as Terminal, false)
+  const layout = new FullscreenLayout(ui, selection)
+  const rows = Object.freeze(['Title', `In${CURSOR_MARKER}put`])
+  layout.addChild({ render: () => rows })
+  ui.addChild(layout)
+  assert.deepEqual(ui.render(10), ['Title', 'Input'])
+  send('\x1b[<0;1;2M')
+  send('\x1b[<0;5;2m')
+  assert.equal(ui.render(10)[1], '\x1b[0;7mInput\x1b[0m')
+  selection.copy()
+  assert.deepEqual(copies, ['Input'])
+  assert.deepEqual(ui.render(10), ['Title', 'Input'])
+})
+
+test('fullscreen uses the same visible rows for overlay rendering, focus and selection', () => {
+  const { selection, send, copies } = fullscreen(['behind'])
+  const editor = new Source()
+  editor.lines = ['Heading', '0123456789', 'abcdefghij', 'Input']
+  let focused: Component | null = editor
+  const layout = new FullscreenLayout({
+    terminal: { rows: 4 },
+    getFocused: () => focused,
+    setFocus: next => { focused = next },
+  }, selection)
+  layout.addChild(editor)
+  const dialog = new Source()
+  dialog.lines = ['a', '设置', 'b']
+  const handle = layout.showOverlay(dialog, { width: '40%', maxHeight: 2, anchor: 'bottom-right', margin: { right: 1, bottom: 1 } })
+  assert.equal(focused, dialog)
+  assert.deepEqual(layout.render(10).map(stripAnsi), ['Heading', '01234设置9', 'abcdeb   j', 'Input'])
+  send('\x1b[<0;1;1M', true)
+  send('\x1b[<0;10;4m', true)
+  assert.match(layout.render(10)[1]!, /\x1b\[0;7m01234设置9/u)
+  selection.copy()
+  assert.deepEqual(copies, ['Heading\n01234设置9\nabcdeb   j\nInput'])
+  handle.hide()
+  assert.equal(focused, editor)
+  assert.deepEqual(layout.render(10), editor.lines)
 })
 
 test('TranscriptViewport scrolls by page, top and bottom', () => {
@@ -186,7 +380,7 @@ test('TranscriptViewport scrolls to a text fragment across styling and wraps', (
     'split across rows',
     'footer',
   ]
-  const plain = (lines: string[]): string[] => lines.map(line => line.replace(/\x1b\[[0-9;]*m/gu, ''))
+  const plain = (lines: readonly string[]): string[] => lines.map(stripAnsi)
   const component = new TranscriptViewport(source, () => 2, createTranscriptScrollState())
   component.render(80)
   assert.equal(component.scrollToText('target'), true)
@@ -310,6 +504,6 @@ test('TranscriptViewport clamps when the transcript shrinks', () => {
   component.scrollToTop()
   component.render(80)
   source.lines = ['only', 'two']
-  assert.deepEqual(component.render(80), ['only', 'two'])
+  assert.deepEqual(component.render(80), ['only', 'two', '', ''])
   assert.equal(component.scrolled, false)
 })

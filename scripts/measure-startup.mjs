@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * dsh-pi startup benchmark: launch the real interactive app repeatedly and
  * measure the time from process spawn to a readiness signal.
@@ -12,7 +12,7 @@
  * cannot be dropped without root, so "cold" means "first launch in this
  * measurement process", not a machine-cold boot. See docs/perf/startup-baseline.md.
  *
- * Usage: node scripts/measure-startup.mjs [options] [-- app arguments]
+ * Usage: bun scripts/measure-startup.mjs [options] [-- app arguments]
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -39,7 +39,7 @@ const TARGETS = {
 const USAGE = `dsh-pi startup benchmark
 
 Usage:
-  node scripts/measure-startup.mjs [options] [-- app arguments]
+  bun scripts/measure-startup.mjs [options] [-- app arguments]
 
 Options:
   --runs <n>              Warm launches to measure (default: 10)
@@ -446,7 +446,7 @@ function captureEnvironment(options) {
     return undefined
   })()
   return {
-    node: process.version,
+    bun: process.versions.bun ?? null,
     platform: process.platform,
     arch: arch(),
     osRelease: osRelease(),
@@ -504,10 +504,10 @@ function preflight(options) {
   const emitted = join(packageRoot, 'lib', 'types', 'index.js')
   if (!existsSync(sources)) return
   if (!existsSync(emitted)) {
-    throw new UsageError(`the launcher's build is missing (${emitted}); run \`pnpm build\` first`)
+    throw new UsageError(`the launcher's build is missing (${emitted}); run \`bun run build\` first`)
   }
   if (!options.allowStaleBuild && newestMtime(sources) > statSync(emitted).mtimeMs) {
-    throw new UsageError('the launcher\'s lib/ is older than src/, so every launch would rebuild first; run `pnpm build` (or pass --allow-stale-build to include that rebuild)')
+    throw new UsageError('the launcher\'s lib/ is older than src/, so every launch would rebuild first; run `bun run build` (or pass --allow-stale-build to include that rebuild)')
   }
 }
 
@@ -567,9 +567,9 @@ function formatDelta(value) {
 function printReport(result, options) {
   const lines = []
   lines.push(`dsh-pi startup benchmark — ${result.environment.dshPiVersion ?? 'unknown version'}`)
-  lines.push(`command:   node ${result.command.launcher}${result.command.args.length > 0 ? ` ${result.command.args.join(' ')}` : ''}`)
+  lines.push(`command:   bun ${result.command.launcher}${result.command.args.length > 0 ? ` ${result.command.args.join(' ')}` : ''}`)
   lines.push(`readiness: ${readinessLabel(options)} · timeout ${String(options.timeoutMs)} ms`)
-  lines.push(`env:       node ${result.environment.node} · ${result.environment.platform}/${result.environment.arch} · ${String(result.environment.cpuCount)} cores · DSH_HOME ${result.environment.dshHome}`)
+  lines.push(`env:       bun ${result.environment.bun ?? process.versions.bun ?? 'unknown'} · ${result.environment.platform}/${result.environment.arch} · ${String(result.environment.cpuCount)} cores · DSH_HOME ${result.environment.dshHome}`)
   lines.push(`versions:  dsh ${result.environment.dsh ?? 'missing'} · git ${result.environment.gitCommit ?? 'unknown'}`)
   lines.push('')
   lines.push('run   kind   elapsed')

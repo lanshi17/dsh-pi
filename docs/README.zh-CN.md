@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](../LICENSE)
-[![node](https://img.shields.io/node/v/%40deepseek-harness-pi%2Fdsh-pi)](https://nodejs.org)
+[![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
 
 [English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
 
@@ -10,13 +10,13 @@
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!node 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
-*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!node shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
+*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
 
 ## 核心特性
 
-- **全屏固定输入框与跨屏拖选复制**：滚动回看长输出时，输入框与分割线始终锚定在底部；按住左键拖拽至边缘即可跨屏选中并原样复制，也可在 `/settings` 切换回终端原生回滚。
+- **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
@@ -50,21 +50,24 @@
 
 ## 快速上手
 
-需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。DSH 可能要求更高的 Node 版本，首次创建交互配置需要 `pnpm`。在项目目录中运行以下命令。
+需要 [Bun](https://bun.sh/) ≥1.4.4 和 DSH `>=0.3.0-rc.2 <0.4.0`；DSH 自身运行在 Node `^22.19 || >=24` 上。发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
+
+**从旧版升级时，先退出所有实例，将 `dsh-pi data` 显示的整个目录备份到安装目录之外，再安装新版。** 包管理器可能删除旧目录。详见[升级与维护](#升级与维护)。
 
 ```sh
-npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
 1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
-2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 ## 常见工作流
 
 | 想做什么 | 在终端里怎么做 |
 | --- | --- |
+| 切换界面语言 | 界面默认使用英文。输入 `/settings`，选中 **Language（语言）**，按 `Enter` 在英文和中文之间切换。选择立即生效并自动保存。也可以直接输入 `/lang zh` 或 `/lang en`。 |
 | 采用模型预测的下一句 | 在输入框直接按 `Tab` 或行尾 `→` 填充；`Esc` 忽略，或在 `/settings` 中开关「输入预测补全」。 |
 | 尝试另一种实现 | 用 `/fork` 分出一条新对话，保留原会话。用 `/tree` 查看分支关系。 |
 | 找回之前的决定 | 用 `Ctrl+F` / `/find` 搜索会话内容，用 `Ctrl+P` / `/history` 找回并复用提问。 |
@@ -107,14 +110,14 @@ dsh-pi data restore <备份ID> --yes
 
 ## 数据存储
 
-运行 `dsh-pi data` 查看当前安装的 `data/` 绝对路径。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。安装目录需要可写。此约定适用于 `dsh-pi` 启动器，单独运行 `dsh` 使用宿主自己的目录。
+运行 `dsh-pi data` 查看当前 `data/` 绝对路径。通过 Bun 安装在 `node_modules` 下的版本共用宿主用户的 `~/.dsh-pi/data`，源码检出仍使用仓库自己的 `data/`。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。单独运行 `dsh` 使用宿主自己的目录。
 
 - `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置供热加载。会话文本和附件本身没有加密。
 - `data/dsh/credentials.key` 是本机自动解密用的主密钥。凭据使用 AES-256-GCM 加密和 HMAC-SHA-256 校验。能同时读取数据库和主密钥的人可以解密凭据，请保护整个目录。
 - `data/dsh/attachments/` 保存附件。`data/dsh/workspaces/<工作区路径摘要>/` 保存各项目的规则、记忆、导出文件和笔记。`/save`、`/export` 的文件名相对于该目录，不能指向目录外。
 - `data/.dsh-pi/` 保存界面设置、置顶列表、录屏和后台日志。工作区中的命令、技能等仍可作为输入。用户要求的项目编辑、Git 操作、外部程序及向模型发送请求不受存储目录约束。
 
-旧版用户可在停止旧进程后按需导入。三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
+使用 JSONL 的旧版用户可在停止旧进程后按需导入。**SQLite 数据请用下节的 `migrate-data`。** 三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
 
 ```sh
 dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
@@ -124,21 +127,25 @@ dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
 
 首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `data/dsh/profiles/dsh-pi`。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
 
-**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** npm 重装可能删除安装目录。升级后先恢复 `data/` 再运行 `dsh-pi setup`。丢失 `credentials.key` 会导致已保存的密钥无法恢复。
+**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 从安装目录存储的版本升级时，必须先将副本放在包管理器不会替换的位置。单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
+
+若 `~/.dsh-pi/data` 尚不存在，安装版首次运行会自动复制当前包内仍在的 `data/` 并保留原件。若使用备份，请在安装新版后、首次启动或执行 `setup`、`data` 前运行以下命令。参数是含 `dsh/` 子目录的可信离线副本，不是数据库文件。
 
 ```sh
-npm install -g @deepseek-harness-pi/dsh-pi@latest
-dsh-pi --version
+dsh-pi migrate-data /path/to/old/data
 dsh-pi setup
+dsh-pi data summary
 ```
 
-交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
+迁移会校验数据库和已保存的凭据，不会合并或覆盖已有的用户数据目录。如果已启动过新版，请先退出所有实例，将新目录整体另存到其他位置，再从旧副本迁移。确认历史和供应商正常后再处理副本。丢失 `credentials.key` 会导致已保存的密钥无法解密。若旧数据库已被删除且没有任何副本，重新安装不能找回会话。
+
+交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
 
 ### 凭据
 
 通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe 默认关闭。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 默认 `auto`：配置了 `opencode-zen` 或 `opencode-go` 供应商路由时，会自动启用其免费 `jev-1.13-free` System One 判断模型（通过该路由的 `OPENCODE_API_KEY` 鉴权；免费期限可能随时结束）。没有 OpenCode 路由时保持关闭；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 
@@ -162,6 +169,7 @@ dsh-pi -p '总结这个仓库'                  # 原生 DSH 一次性回答
 git diff | dsh-pi                        # 原生 DSH 从 stdin 读取任务
 dsh-pi --mode json '解释这个模块'          # 原生 DSH 换行分隔事件
 dsh-pi headless --help                   # 原生 DSH headless 选项
+dsh-pi acp                               # 通过 stdio 提供 Agent Client Protocol
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
@@ -169,24 +177,34 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
 
+在用户目录（`~`）、`/root` 或文件系统根目录 `/` 启动 `dsh-pi` 时，新会话默认在 `<目录>/tmp/` 下创建并执行，目录按需自动创建，避免把临时文件混进用户目录或根目录。其他目录（包括 Git 仓库根目录）保留自身工作区。显式工作区（`--cwd`、`/move`、worktree 切换）和恢复已有会话（`--resume`、`/resume`）仍使用指定的目录；从上述根目录运行 `-c` 时会在默认的 `tmp/` 工作区查找最近会话。
+
 `-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`dsh_rule`/`dsh_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
+
+`dsh-pi acp` 通过 JSON-RPC stdio 运行 DSH 自带的 `acp` profile，并用 `bin/acp.patch.yml` 挂载同一套 `dsh-pi` 宿主行（persona、规则/记忆、技能、hooks 与工具）。在 Zed 等 ACP 客户端中把命令设为 `dsh-pi`、参数设为 `acp`；默认路由来自已保存的供应商/模型选择，客户端可创建、列出、恢复和取消持久化会话，stdout 只承载协议消息。
 
 ## 交互终端概览
 
 | 方面 | 要点 |
 | --- | --- |
 | 转录 | 轮次执行期间显示紧凑的操作日志，完成后发布一条最终 Markdown 报告，失败以警告形式呈现。`/details`、`/view`、`/tool` 用于查看输出与历史轮次。 |
-| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；`!<command>` 在工作区执行 shell 命令，`/bg` 运行后台命令。 |
+| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）。`!<command>` 在工作区执行 shell 命令，`/bg` 运行后台命令。 |
 | 会话 | `/new` 在进程内新开会话，`/resume` 选择已持久化的会话；`/fork`、`/rewind`、`/tree`、`/pin`、`/title` 管理谱系与标题。 |
 | 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
-| 滚动与复制 | 默认全屏，输入框固定在底部。滚轮回看会话，方向键翻历史输入。按住左键滚动滚轮或拖至会话上下边缘，松开即复制。`Ctrl+End` 回到最新消息。在 `/settings` 关闭「全屏（备用屏幕）」并重启可恢复终端原生回滚与选区。 |
+| 滚动与复制 | 默认使用终端原生回滚、拖选和复制。默认模式启动时清空当前屏幕和旧回滚记录，之后保留本次会话的输出。输入框固定在实时视图底部，向上回滚时可查看较早的输出。部分终端在全屏时会把滚轮转换为方向键，可用 `PgUp`、`PgDn` 翻页。 |
 
-本机和 SSH 都可以用终端原生快捷键复制、粘贴（通常是 `Ctrl+Shift+C/V` 或 `Cmd+C/V`）。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。SSH 下用 `/copy test` 后在本机粘贴，若得到 `dsh-pi-copy-test`，说明终端允许写入剪贴板。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
+如需在应用内滚动和跨屏拖选，在 `/settings` 开启「全屏（备用屏幕）」和「全屏时接管鼠标」（`mouseTracking`，默认关闭）并重启。以下说明仅适用于开启接管后的全屏会话。
 
-在输入框键入 `/` 可查看当前模型、上下文用量、任务数和队列。失败后 `/retry` 会置顶，按原请求和附件开启新一轮，若之前调用过工具会先请求确认。`/reload-plugins` 在智能体空闲时重载提示命令、技能和宿主配置，刷新智能体预设并重启已启用的托管 MCP 服务。已有智能体沿用原预设，扩展钩子和工具代码变更请重启。`/btw` 可浏览本次打开聊天期间的旁支问答。
+在 Mac 的 Ghostty 里通过 SSH 使用 shpool 或 tmux 时，保持鼠标上报开启。在会话区按住左键拖选并滚动滚轮，松开后按 `Ctrl+C` 复制，再到本机其他窗口按 `Cmd+V` 粘贴。
+
+如果 tmux 进入复制模式，先按 `q` 退出该模式。重新连接 shpool 后若滚轮无响应，按 `Ctrl+L` 重绘并重新开启鼠标上报。若已有高亮但本机粘贴内容没变，运行 `/copy test`，在本机粘贴出 `dsh-pi-copy-test` 即表示 OSC 52 写入成功。
+
+关闭全屏后，可用终端原生快捷键复制（通常是 `Ctrl+Shift+C` 或 `Cmd+C`）。两种模式都可以用 `Ctrl+Shift+V` 或 `Cmd+V` 粘贴。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
+
+在输入框键入 `/` 可查看当前模型、上下文用量、任务数和队列。失败后 `/retry` 会置顶，按原请求和附件开启新一轮，若之前调用过工具会先请求确认；也可以直接按 `F5` 重试。`/reload-plugins` 在智能体空闲时重载提示命令、技能和宿主配置，刷新智能体预设并重启已启用的托管 MCP 服务。已有智能体沿用原预设，扩展钩子和工具代码变更请重启。`/btw` 可浏览本次打开聊天期间的旁支问答。
 
 ### 会话控制与自动任务
 
@@ -235,15 +253,16 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [智能体蜂群设计与实现](planned/agent-swarm/README.md) | 设计文档与默认关闭的 P1 资源准入实现：百任务调度、内存保护、任务状态机、流式有界输出与验收场景。不是当前版本的默认行为说明。 |
 | [CHANGELOG.md](../CHANGELOG.md) | 发布历史。 |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | 上游归属说明。 |
 
 ## 开发
 
 ```sh
-pnpm install
-pnpm run check          # build + test type-check + manifest + package + tests
-node scripts/doctor.mjs
+bun install
+bun run check           # build + test type-check + manifest + package + tests
+bun scripts/doctor.mjs
 ```
 
 ## 许可

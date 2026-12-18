@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Offline manifest guard for dsh-pi.
  *
@@ -7,7 +7,7 @@
  * the dependency-free subset that catches the shape mistakes those reject most
  * often, so a fresh checkout can check itself before installing anything.
  *
- * Run: node scripts/check-manifest.mjs [path]
+ * Run: bun scripts/check-manifest.mjs [path]
  */
 
 import { existsSync, readFileSync } from 'node:fs'

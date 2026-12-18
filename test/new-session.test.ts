@@ -6,13 +6,13 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Session } from '@deepseek-ai/dsh-session'
-import type { TUI } from '@earendil-works/pi-tui'
+import type { TUI } from '#omp-tui'
 import type { Context } from '@deepseek-ai/cordis'
 import { startNewSession, type NewSessionDeps } from '../src/terminal/chat/new-session.ts'
 import type { HintEditor } from '../src/terminal/chat/helpers.ts'
@@ -31,13 +31,14 @@ function harness(options: {
   status?: 'idle' | 'running'
   cache?: { write(session: Session): Promise<void> }
   newSession?: () => Promise<void>
+  cwd?: string
 } = {}): Harness {
   const notices: [string, string | undefined][] = []
   const exits: number[] = []
   const writes: unknown[] = []
   const screenCalls: string[] = []
   const uiCalls: string[] = []
-  const session = { id: 'main-session-1', header: { cwd: '/workspace' } } as unknown as Session
+  const session = { id: 'main-session-1', header: { cwd: options.cwd ?? '/workspace' } } as unknown as Session
   const agent = { status: options.status ?? 'idle', session } as unknown as Agent
   const cache = options.cache ?? { write: async (value: Session) => { writes.push(value) } }
   const deps = {
@@ -146,6 +147,61 @@ test('a failed checkpoint still starts the new conversation', async () => {
     assert.deepEqual(run.exits, [0])
     assert.equal(JSON.parse(readFileSync(file, 'utf8')).kind, 'new')
   } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an idle /new at the user directory hands off to its tmp workspace', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  const previousHome = process.env.DSH_PI_HOST_HOME
+  try {
+    const home = join(dir, 'home')
+    mkdirSync(home)
+    process.env.DSH_PI_HOST_HOME = home
+    const file = join(dir, 'handoff.json')
+    const run = harness({ cwd: home })
+    await withHandoff(file, () => startNewSession(run.deps))
+    assert.deepEqual(run.writes.map(value => (value as { id: string }).id), ['main-session-1'])
+    assert.deepEqual(run.exits, [0])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, join(home, 'tmp'))
+    assert.equal(existsSync(join(home, 'tmp')), true)
+  } finally {
+    if (previousHome === undefined) delete process.env.DSH_PI_HOST_HOME
+    else process.env.DSH_PI_HOST_HOME = previousHome
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an idle /new at a repository root stays in place', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  try {
+    const repo = join(dir, 'repo')
+    mkdirSync(join(repo, '.git'), { recursive: true })
+    const calls: string[] = []
+    const run = harness({ cwd: repo, newSession: async () => { calls.push('new') } })
+    await withHandoff(undefined, () => startNewSession(run.deps))
+    assert.deepEqual(calls, ['new'])
+    assert.equal(existsSync(join(repo, 'tmp')), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an explicit workspace at the user directory is not redirected', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-new-'))
+  const previousHome = process.env.DSH_PI_HOST_HOME
+  try {
+    const home = join(dir, 'home')
+    mkdirSync(home)
+    process.env.DSH_PI_HOST_HOME = home
+    const file = join(dir, 'handoff.json')
+    const run = harness()
+    await withHandoff(file, () => startNewSession(run.deps, { cwd: home }))
+    assert.deepEqual(run.exits, [0])
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).cwd, home)
+  } finally {
+    if (previousHome === undefined) delete process.env.DSH_PI_HOST_HOME
+    else process.env.DSH_PI_HOST_HOME = previousHome
     rmSync(dir, { recursive: true, force: true })
   }
 })

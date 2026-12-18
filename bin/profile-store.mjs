@@ -14,7 +14,7 @@ function recordedStore(modules) {
     const parsed = JSON.parse(text)
     if (typeof parsed?.storeDir === 'string') return parsed.storeDir
   } catch {
-    // Older pnpm releases write YAML instead of JSON.
+    // Older package-manager metadata may be YAML instead of JSON.
   }
   const match = /^\s*storeDir:\s*(.*?)\s*$/mu.exec(text)
   if (match === null) return undefined
@@ -27,9 +27,10 @@ function isInside(root, path) {
 }
 
 /**
- * Drop a profile's installed tree when its pnpm store belongs to another
- * installation location. pnpm refuses to reuse those links, so setup must
- * reinstall from the profile's manifest and lockfile with the current store.
+ * Drop a profile's installed tree when its recorded package store belongs to
+ * another installation location. The package manager refuses to reuse those
+ * links, so setup must reinstall from the profile's manifest and lockfile with
+ * the current store.
  */
 export function removeStaleProfileDependencies(dir, dataHome) {
   const modules = join(dir, 'node_modules')

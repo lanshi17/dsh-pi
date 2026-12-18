@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](https://github.com/lanshi17/dsh-pi/blob/master/LICENSE)
-[![node](https://img.shields.io/node/v/%40deepseek-harness-pi%2Fdsh-pi)](https://nodejs.org)
+[![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
 
 **English** · [中文](https://github.com/lanshi17/dsh-pi/blob/master/docs/README.zh-CN.md) · [Live Demos](#live-demos) · [Quick Start](#quick-start) · [Commands](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) · [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md)
 
@@ -10,15 +10,15 @@
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.17.0 walkthrough: /git diff, inline !node test execution, and a real deepseek-v4.1-flash conversation referencing @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.17.0 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash conversation referencing @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
-*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!node shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` to summarize the boundary table.*
+*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` to summarize the boundary table.*
 
 ---
 
 ## Highlights
 
-- **Fullscreen Pinned Composer & Cross-Screen Copy** — Your prompt stays pinned at the bottom with a thin divider while mouse wheel or `PgUp`/`PgDn` scrolls the transcript. Hold left-click and drag across screens to copy verbatim, or switch to inline mode in `/settings`.
+- **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
@@ -58,10 +58,12 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 ## Quick Start
 
-Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`.
+Requires [Bun](https://bun.sh/) ≥1.4.4 and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`); DSH itself runs on Node `^22.19 || >=24`. The release package includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
+
+**Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
 
 ```sh
-npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
@@ -71,13 +73,17 @@ dsh-pi
 
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Set `DSH_PI_AUTO_UPDATE=0` to disable the 6-hour DSH update check or run `dsh-pi update-dsh` manually.
 
+Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem root `/` starts new sessions in `<dir>/tmp/` (created on demand). Other directories, including Git repository roots, keep their own workspace. Pass `--cwd <dir>` to keep any directory itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
+
 ---
 
 ## Work in the Terminal
 
 | When you want to… | Try this |
 | --- | --- |
+| Change the interface language | Open `/settings`, select **Language** and press `Enter` to switch between English (default) and 中文. The change takes effect immediately and is saved for future sessions. |
 | Accept a predicted follow-up | Press `Tab` or `→` at the end of the prompt; press `Esc` to dismiss or toggle in `/settings`. |
+| Edit a queued message | Press `Alt+Up` (or `Shift+Up`) to restore the last pending message to the prompt, or run `/queue` to pick, edit or remove one. |
 | Compare two approaches | Use `/fork` to branch the conversation and `/tree` to inspect session lineage. |
 | Find an earlier decision | Search transcripts with `Ctrl+F` / `/find`, or reuse past prompts via `Ctrl+P` / `/history`. |
 | Inspect tokens & KV cache | Open `/context` for message-level occupancy or `Ctrl+B` for the live session panel. |
@@ -97,11 +103,18 @@ dsh-pi                                       # interactive terminal, or pass an 
 dsh-pi -p 'Summarize this repository'        # native DSH one-shot answer
 git diff | dsh-pi                            # native DSH reads stdin
 dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
+dsh-pi acp                                   # Agent Client Protocol server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
 ```
 
 Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, hooks, and tools.
+`dsh-pi acp` serves the shipped DSH `acp` profile over JSON-RPC stdio while
+mounting the same `dsh-pi` host row (persona, rules, memory, skills, hooks and
+tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
+`dsh-pi` with argument `acp`; the saved provider/model selection supplies the
+default route, clients can create, list, resume and cancel persistent sessions,
+and stdout carries only protocol traffic.
 
 ---
 
@@ -109,7 +122,9 @@ Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH 
 
 Open `/data` (or `/secrets`) for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Run `dsh-pi data --help` for offline CLI management.
 
-Persistent data lives under the path printed by `dsh-pi data` (`data/dsh/dsh-pi.sqlite` + `data/dsh/credentials.key`). Before upgrading or uninstalling, stop running instances and back up that whole directory. Use `dsh-pi import-data` to migrate legacy DSH data non-destructively.
+Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
+
+On first use, the packaged launcher copies a surviving package-local `data/` if the user store does not exist. To recover a trusted offline copy, run `dsh-pi migrate-data /path/to/old/data` **before starting the upgraded app**, then `dsh-pi setup` and `dsh-pi data summary`. Migration retains the original and refuses to overwrite an existing store. If a fresh store was already created, close all instances and move it aside first. `import-data` is for older DSH JSONL data, not SQLite.
 
 ---
 
@@ -125,7 +140,7 @@ Persistent data lives under the path printed by `dsh-pi data` (`data/dsh/dsh-pi.
 | [CHANGELOG.md](https://github.com/lanshi17/dsh-pi/blob/master/CHANGELOG.md) | Release history |
 | [THIRD_PARTY_NOTICES.md](https://github.com/lanshi17/dsh-pi/blob/master/THIRD_PARTY_NOTICES.md) | Upstream attribution |
 
-Development: `pnpm install && pnpm run check`.
+Development: `bun install && bun run check`.
 
 ## License
 

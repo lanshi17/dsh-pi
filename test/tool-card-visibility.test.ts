@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
+import { visibleWidth } from '#omp-tui'
 import { ACTIVITY_INTENTS, AssistantReportComponent, matchesToolCardFilter, ToolActivityComponent, ToolCardComponent } from '../src/terminal/components/transcript.ts'
 import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 
@@ -100,6 +101,32 @@ test('ToolCardComponent renders one compact row while hidden and reopens expande
   assert.ok(target.render(80).length > 0)
 })
 
+test('bash cards accept calls without a runtime description', () => {
+  const palette = createPalette(false)
+  const definition = {
+    name: 'bash',
+    presentCall: () => ({ card: 'terminal' as const, title: 'ls', rawInput: 'ls' }),
+  } as unknown as ToolDefinition
+  const target = new ToolCardComponent(
+    'bash',
+    { value: { command: 'ls' }, valid: true },
+    definition,
+    6,
+    1000,
+    palette,
+    markdownTheme(palette),
+  )
+  target.setVisibility('hidden')
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Running · ls'])
+  target.updateResult(result(false))
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Ran · ls'])
+  target.toggleExpanded()
+  const expanded = target.render(80).join('\n')
+  assert.match(expanded, /Tool \/ bash/u)
+  assert.match(expanded, /\$ ls/u)
+  assert.doesNotMatch(expanded, /undefined/u)
+})
+
 test('activity shows all four entries, folds the moving middle, and reopens history', () => {
   const palette = createPalette(false)
   let compact = true
@@ -132,12 +159,54 @@ test('activity shows all four entries, folds the moving middle, and reopens hist
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
 })
 
-test('the live activity phase survives rebuilding the feed component', () => {
+test('the live Agent row follows the newest text across active phases and drops it on settlement', () => {
+  let text = '  Hello\n\tworld  '
+  const feed = new ToolActivityComponent(createPalette(false), () => true, () => text)
+  assert.deepEqual(feed.render(40), ['Agent · Hello world'])
+  feed.phase = 'tools'
+  assert.deepEqual(feed.render(40), ['Agent · Hello world'])
+  feed.phase = 'responding'
+  text += '中文'
+  assert.deepEqual(feed.render(13), ['Agent · …中文'])
+  assert.deepEqual(feed.render(12), ['Agent · …文'])
+  text = 'safe\x1b[2J'
+  assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
+  feed.phase = 'tools'
+  assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
+  feed.phase = 'settled'
+  assert.doesNotMatch(feed.render(40).join(''), /safe/u)
+})
+
+test('the live Agent row shares the compact tool row width budget', () => {
+  const longLabel = {
+    name: 'bash',
+    presentCall: () => ({
+      card: 'generic' as const,
+      title: 'A long command title that fills the compact tool log row completely',
+    }),
+  } as unknown as ToolDefinition
+  const feed = new ToolActivityComponent(
+    createPalette(false),
+    () => true,
+    () => 'Codex preview keeps the newest streamed text while tool rows execute',
+  )
+  const tool = card(longLabel)
+  tool.setVisibility('hidden')
+  feed.add(tool)
+  feed.phase = 'tools'
+  const lines = feed.render(40)
+  const previewLine = lines[0] ?? ''
+  const toolLine = lines.find(line => line.includes('Running')) ?? ''
+  assert.equal(visibleWidth(previewLine), 40)
+  assert.equal(visibleWidth(toolLine), 40)
+})
+
+test('an active feed stays hidden until streamed response text arrives', () => {
   const palette = createPalette(false)
-  let phase: keyof typeof ACTIVITY_INTENTS = 'thinking'
+  const phase: keyof typeof ACTIVITY_INTENTS = 'thinking'
   const feed = new ToolActivityComponent(palette, () => true)
   feed.phase = phase
-  assert.match(feed.render(100).join('\n'), /Determining the next action\./u)
+  assert.deepEqual(feed.render(100), [])
 })
 
 test('a settled feed still opens its complete history outside the compact mode', () => {

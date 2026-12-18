@@ -16,7 +16,6 @@
 
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { PreToolDecision } from '@deepseek-ai/dsh-tools'
@@ -27,7 +26,7 @@ import type { LoggerLike } from './contracts.js'
 import { HOOK_EVENT_NAMES } from './hook-events.js'
 import { expandHome } from './rules.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Events a hook file may register. */
 export const HOOK_EVENTS = HOOK_EVENT_NAMES
@@ -102,12 +101,12 @@ export function hooksFilePath(cwd: string): string {
 }
 
 /** User hook file path. */
-export function userHooksFilePath(home: string = homedir()): string {
+export function userHooksFilePath(home: string = homeDirectory()): string {
   return activeUserHooksPath ?? join(home, '.dsh-pi', 'hooks.json')
 }
 
 /** Trust record path. */
-export function trustFilePath(home: string = homedir()): string {
+export function trustFilePath(home: string = homeDirectory()): string {
   return activeHooksTrustPath ?? join(home, '.dsh-pi', 'hooks-trust.json')
 }
 
@@ -205,7 +204,7 @@ export function loadHooksFile(path: string): HooksFileState {
 }
 
 /** Read the trust record. */
-export function readTrust(home: string = homedir()): Record<string, string> {
+export function readTrust(home: string = homeDirectory()): Record<string, string> {
   return readTrustFile(trustFilePath(home))
 }
 
@@ -215,7 +214,7 @@ export function isFileTrusted(state: HooksFileState, trust: Record<string, strin
 }
 
 /** Record the current hashes of both hook files. */
-export function trustHooks(cwd: string, home: string = homedir()): { readonly trusted: readonly string[], readonly missing: readonly string[] } {
+export function trustHooks(cwd: string, home: string = homeDirectory()): { readonly trusted: readonly string[], readonly missing: readonly string[] } {
   const trust = readTrust(home)
   const trusted: string[] = []
   const missing: string[] = []
@@ -233,7 +232,7 @@ export function trustHooks(cwd: string, home: string = homedir()): { readonly tr
 }
 
 /** Clear every recorded trust hash. */
-export function untrustHooks(home: string = homedir()): void {
+export function untrustHooks(home: string = homeDirectory()): void {
   const file = trustFilePath(home)
   if (!existsSync(file)) return
   writeTrustFile(file, {})
@@ -249,7 +248,7 @@ export interface HooksStatus {
 }
 
 /** Gather the `/hooks` status. */
-export function hooksStatus(cwd: string, home: string = homedir(), enabled = isHooksEnabled()): HooksStatus {
+export function hooksStatus(cwd: string, home: string = homeDirectory(), enabled = isHooksEnabled()): HooksStatus {
   const trust = readTrust(home)
   const project = loadHooksFile(hooksFilePath(cwd))
   const user = loadHooksFile(userHooksFilePath(home))
@@ -386,7 +385,7 @@ export function registerHooks(
   logger: LoggerLike,
   options: { readonly home?: string } = {},
 ): HooksControl {
-  const home = options.home ?? homedir()
+  const home = options.home ?? homeDirectory()
   activeHookTimeoutMs = config.hookTimeoutMs
   activeHookMaxTimeoutMs = config.hookMaxTimeoutMs
   activeHookMaxOutputChars = config.hookMaxOutputChars

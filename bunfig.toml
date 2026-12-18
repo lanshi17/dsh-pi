@@ -1,0 +1,14 @@
+[test]
+timeout = 120000
+pathIgnorePatterns = [
+  "**/node_modules/**",
+  "**/.git/**",
+  "**/data/**",
+  "**/.dsh-pi/**",
+  "**/.omp/**",
+  "**/oh-my-pi/**",
+  "**/deepseek-harness/**",
+  "**/dsh-TUI/**",
+  "**/native/target/**",
+  "**/lib/**",
+]

@@ -178,6 +178,10 @@ export function runEditor(editor: EditorCommand, path: string): { readonly statu
   // the file without duplicating that command name.
   const args = [...editor.args, path]
   const result = spawnSync(editor.command, args, { stdio: 'inherit' })
-  if (result.error !== undefined) return { status: null, error: result.error.message }
+  if (result.error !== undefined) {
+    const code = (result.error as NodeJS.ErrnoException).code
+    const message = result.error.message
+    return { status: null, error: code !== undefined && !message.includes(code) ? `${message} (${code})` : message }
+  }
   return { status: result.status }
 }

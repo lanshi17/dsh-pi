@@ -79,6 +79,8 @@ export interface TuiConfig {
    * Set false for inline output and native terminal selection.
    */
   fullscreen?: boolean
+  /** Opt into in-app drag selection and wheel scrolling in fullscreen. */
+  mouseTracking?: boolean
   /**
    * Replay the transcript into the restored screen's scrollback on exit, so the
    * conversation survives the process. Only applies in fullscreen mode.
@@ -122,8 +124,10 @@ const vimSchema = z.boolean().default(false)
 const promptPredictionSchema = z.boolean().default(true)
 const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
-export const DEFAULT_FULLSCREEN = true
+// Some terminals translate wheel motion into history arrows in the alternate buffer.
+export const DEFAULT_FULLSCREEN = false
 const fullscreenSchema = z.boolean().default(DEFAULT_FULLSCREEN)
+const mouseTrackingSchema = z.boolean().default(false)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
 const pasteCharsSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.chars)
@@ -169,6 +173,7 @@ const tuiConfigSchemaFields = {
   notify: notifySchema,
   activity: activitySchema,
   fullscreen: fullscreenSchema,
+  mouseTracking: mouseTrackingSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
   background: backgroundSchema,
   pasteChars: pasteCharsSchema,
@@ -217,6 +222,7 @@ export const Config: z<Config> = z.object({
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   promptPrediction: tuiConfigSchemaFields.promptPrediction,
   fullscreen: tuiConfigSchemaFields.fullscreen,
+  mouseTracking: tuiConfigSchemaFields.mouseTracking,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
   background: tuiConfigSchemaFields.background,
   pasteChars: tuiConfigSchemaFields.pasteChars,
@@ -259,6 +265,7 @@ export interface ResolvedTuiConfig {
   notify: 'off' | 'osc9' | 'bell'
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
+  mouseTracking: boolean
   fullscreenExitTranscript: boolean
   background: boolean
   pasteChars: number
@@ -296,6 +303,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     notify: config?.notify ?? 'off',
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? DEFAULT_FULLSCREEN,
+    mouseTracking: config?.mouseTracking ?? false,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     background: config?.background ?? false,
     pasteChars: config?.pasteChars ?? DEFAULT_PASTE_THRESHOLDS.chars,

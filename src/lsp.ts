@@ -14,13 +14,12 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { basename, extname, isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { LoggerLike } from './contracts.js'
 import { createJsonRpcFrameReader, encodeJsonRpcFrame } from './jsonrpc.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Default bound on one LSP request. */
 export const LSP_REQUEST_TIMEOUT_MS = 15_000
@@ -68,7 +67,7 @@ export const DEFAULT_LSP_SERVERS: Readonly<Record<string, LspServerConfig>> = Ob
 })
 
 /** User configuration path. */
-export function lspConfigPath(home: string = homedir()): string {
+export function lspConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'lsp.json')
 }
 
@@ -133,7 +132,7 @@ export function parseLspConfig(text: string): { readonly config: LspConfig; read
  * @param home - home directory (tests override it).
  * @returns the effective servers.
  */
-export function readLspConfig(home: string = homedir()): LspConfig {
+export function readLspConfig(home: string = homeDirectory()): LspConfig {
   const path = lspConfigPath(home)
   const servers: Record<string, LspServerConfig> = { ...DEFAULT_LSP_SERVERS }
   if (!existsSync(path)) return { servers }

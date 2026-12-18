@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { PLAN_MODE_LINE, planModeActive } from '../src/terminal/chat/plan-mode.ts'
 import { PlanModeComponent } from '../src/terminal/components/transcript.ts'

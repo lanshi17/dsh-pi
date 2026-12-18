@@ -24,7 +24,7 @@
  * @module dsh-pi/terminal/chat/exit-confirm
  */
 
-import { isKeyRelease, isKeyRepeat } from '@earendil-works/pi-tui'
+import { parseKittySequence } from '#omp-tui'
 import { pointerReport } from './mouse.ts'
 
 /**
@@ -97,8 +97,11 @@ export type CtrlCEvent =
  * @returns the event it reports, `'press'` when it reports nothing.
  */
 export function interruptEvent(chunk: string): CtrlCEvent {
-  if (isKeyRelease(chunk)) return 'release'
-  if (isKeyRepeat(chunk)) return 'repeat'
+  // SSH and multiplexers can forward CSI-u without forwarding the keyboard
+  // negotiation. Read the explicit event even when Kitty detection is off.
+  const event = parseKittySequence(chunk)?.eventType
+  if (event === 3) return 'release'
+  if (event === 2) return 'repeat'
   // Legacy terminals send bare interrupt bytes with no event type, so all that
   // separates a hold from a tap is how many bytes arrived together.
   if (chunk.length > 1 && isInterruptBurst(chunk)) return 'repeat'

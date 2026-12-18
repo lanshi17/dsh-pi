@@ -7,7 +7,7 @@
  * @module dsh-pi/terminal/chat/model-command
  */
 
-import type { AutocompleteItem } from '@earendil-works/pi-tui'
+import type { AutocompleteItem } from '#omp-tui'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { errorChain, LlmError, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'

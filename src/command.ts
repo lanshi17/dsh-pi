@@ -419,7 +419,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `commands: ${onOff(options.config.commands)} · ${String(safeHostProbe(options.probeHost)?.commands ?? 0)} registered · /${options.config.promptCommandPrefix}<name> prompt files`,
     `skills: ${onOff(options.config.skills)} (${String(BUNDLED_SKILLS.length)})`,
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
-    `judge: ${onOff(options.judge?.enabled ?? options.config.typesafe)} · TypeSafe · /dsh judge for provider, model and counters`,
+    `judge: ${onOff(options.judge?.enabled ?? (options.config.typesafe === true))} · TypeSafe · /dsh judge for provider, model and counters`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
@@ -483,7 +483,7 @@ function formatBytes(bytes: number): string {
 
 function configText(options: PiCommandOptions, cwd: string): string {
   const config = options.config
-  const judgeEnabled = options.judge?.enabled ?? config.typesafe
+  const judgeEnabled = options.judge?.enabled ?? (config.typesafe === true)
   const terminal = contributionState()
   return [
     `dsh-pi ${pluginVersion()} config`,
@@ -492,6 +492,7 @@ function configText(options: PiCommandOptions, cwd: string): string {
     `web search      dsh-pi-public ${onOff(config.webSearch)} · guidance ${onOff(config.webSearchGuidance)} · responses ${config.responsesWebSearch} · anthropic ${config.anthropicWebSearch} · engines ${String(config.webSearchEngines.length)} · /dsh search`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /dsh advisor on|off`,
     `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /dsh judge on|off`,
+    `swarm           ${onOff(config.swarm.enabled)} · concurrency ${String(config.swarm.initialConcurrency)}–${String(config.swarm.maxActiveAgents)} · queue ${String(config.swarm.readyQueueSize)} · memory ${String(config.swarm.memoryBudgetMiB)} MiB (headroom ${String(config.swarm.headroomMiB)} MiB) · model ${String(config.swarm.pools.modelRequests)} · delegated budget ${String(config.delegationBudget)}`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
     `paths           project ${ruleFilePath('project', config, cwd)} · user ${ruleFilePath('user', config, cwd)}`,
     `memory paths    project ${memoryFilePath('project', config, cwd)} · user ${memoryFilePath('user', config, cwd)}`,
@@ -1148,4 +1149,3 @@ function onOff(value: boolean): string {
 function success(text: string): CommandResultLike {
   return { kind: 'success', text }
 }
-

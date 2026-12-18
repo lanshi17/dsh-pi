@@ -13,12 +13,11 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { LoggerLike } from './contracts.js'
 import { createJsonRpcFrameReader, encodeJsonRpcFrame } from './jsonrpc.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Bound on one DAP request. */
 export const DAP_REQUEST_TIMEOUT_MS = 30_000
@@ -59,7 +58,7 @@ export class DapTimeoutError extends DapError {
 }
 
 /** User configuration path. */
-export function dapConfigPath(home: string = homedir()): string {
+export function dapConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'dap.json')
 }
 
@@ -126,7 +125,7 @@ export function parseDapConfig(text: string): { readonly config: DapConfig; read
 }
 
 /** Read the user DAP configuration. */
-export function readDapConfig(home: string = homedir()): DapConfig {
+export function readDapConfig(home: string = homeDirectory()): DapConfig {
   const path = dapConfigPath(home)
   if (!existsSync(path)) return { adapters: {} }
   try {

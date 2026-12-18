@@ -15,8 +15,9 @@ import { expandPasteSubmission } from '../src/terminal/chat/paste-attachments.ts
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { TUI, visibleWidth } from '@earendil-works/pi-tui'
+import { TUI, visibleWidth } from '#omp-tui'
 import { AttachmentEditor, readPastedImageFile } from '../src/terminal/chat/attachment-editor.ts'
+import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
 
 /** Minimal terminal double: the editor only needs dimensions and a write sink. */
 function fakeTerminal(): { write(data: string): void, columns: number, rows: number } {
@@ -29,16 +30,7 @@ function fakeTerminal(): { write(data: string): void, columns: number, rows: num
 
 function createEditor(options: { vim?: boolean } = {}): { editor: AttachmentEditor } {
   const ui = new TUI(fakeTerminal() as never, false)
-  const theme = {
-    borderColor: (value: string): string => value,
-    selectList: {
-      selectedPrefix: (value: string): string => value,
-      selectedText: (value: string): string => value,
-      description: (value: string): string => value,
-      scrollInfo: (value: string): string => value,
-      noMatch: (value: string): string => value,
-    },
-  }
+  const theme = editorTheme(createPalette(false))
   return { editor: new AttachmentEditor(ui, theme, { frame: 'none', vim: options.vim ?? false }) }
 }
 
@@ -226,6 +218,27 @@ test('cursor movement snaps across markers instead of entering them', () => {
   const markerEnd = 2 + '[paste #1 +020 lines]'.length
   assert.deepEqual(positions.slice(0, 3), [0, 1, 2])
   assert.equal(positions[3], markerEnd, 'the cursor jumps the whole marker in one step')
+})
+
+test('a wrapped marker stays on one row even when adjacent text touches both ends', () => {
+  const { editor } = createEditor()
+  editor.handleInput('before')
+  paste(editor, TWENTY_LINES)
+  editor.handleInput('after')
+  const rows = editor.render(24)
+  assert.ok(rows.some(row => row.includes('[paste #1 · 20 lines]')))
+  assert.ok(rows.every(row => visibleWidth(row) <= 24))
+  assert.equal(editor.getDisplayText(), 'before[paste #1 · 20 lines]after')
+})
+
+test('Up at the start of a draft without history preserves undo', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  editor.handleInput('\x01')
+  editor.handleInput('\x1b[A')
+  editor.handleInput('\x1f')
+  assert.equal(editor.getText(), '')
+  assert.deepEqual(editor.pasteStore.ids, [])
 })
 
 test('a paste in vim normal mode lands in insert and typing continues', () => {

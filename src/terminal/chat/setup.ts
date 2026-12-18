@@ -11,7 +11,7 @@
  * @module dsh-pi/terminal/chat/setup
  */
 
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import type { PanelRow } from '../pi.ts'
 import { messages } from '../i18n.ts'
 

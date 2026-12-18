@@ -8,9 +8,9 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { homeDirectory } from '../utils.js'
 import { workspaceDataDir, workspaceDataPath } from '../data-paths.js'
 import { getService } from '../services.js'
 import { executeSaveCommand } from './chat/save-command.ts'
@@ -22,16 +22,16 @@ import {
   Key,
   Spacer,
   Text,
-  TUI,
-  getCapabilities,
+  ImageProtocol,
+  TERMINAL,
   matchesKey,
+  renderTopRule,
   truncateToWidth,
   visibleWidth,
   type Component,
-  type EditorTheme,
   type SlashCommand,
-  type TerminalColorScheme,
-} from '@earendil-works/pi-tui'
+  type TerminalAppearance,
+} from '#omp-tui'
 import { Context, Service, type Fiber, type FiberState } from '@deepseek-ai/cordis'
 import { resetContributionState, setContributionState } from '../registry-state.js'
 import { pluginVersion } from '../version.js'
@@ -53,9 +53,21 @@ import {
   type Agent,
   type AgentHandle,
   type AgentStatus,
+  type InboxTarget,
   type ModelSelection,
 } from '@deepseek-ai/dsh-agent'
 import { AttachmentEditor } from './chat/attachment-editor.ts'
+import {
+  lastQueuedUserMessage,
+  mergeRecalledBlocks,
+  queuedAttachmentIds,
+  queuedPreviewText,
+  queuedUserMessages,
+  recalledExtraBlocks,
+  recalledMarkerKinds,
+  type QueuedUserMessage,
+} from './chat/queue.ts'
+import { PendingQueueComponent } from './components/queue.ts'
 import { protectChatText } from '../sqlite-credentials.js'
 import { redactSecrets } from '../memory.js'
 import {
@@ -111,7 +123,9 @@ import type {
   TuiTheme,
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
-import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, selectTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
+import { ThemedTUI } from './color-scheme.ts'
+import { FullscreenLayout } from './components/fullscreen-layout.ts'
+import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, editorTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
 import { contentText, transcriptUserText } from './components/content.ts'
 import { ChildActivity } from './components/child-activity.ts'
 import {
@@ -178,6 +192,12 @@ import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type Provi
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
+import {
+  currentPermissionPreset,
+  nextPermissionPreset,
+  permissionPresetCompletions,
+  type PermissionPresetsLike,
+} from './chat/permissions.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
@@ -239,7 +259,8 @@ import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
 
-import { createGitRunner, GitError, gitViewRows, parseGitRequest, type GitRunner } from './chat/git.ts'
+import { createGitRunner, GitError, gitViewRows, parseGitRequest } from './chat/git.ts'
+import { watchGitBranch } from './chat/git-branch.ts'
 import { createUrlOpener, lastSessionLink } from './chat/links.ts'
 import { withSuspendedUi } from './chat/suspend.ts'
 import { askSideQuestion, recentConversation, SIDE_QUESTION_TIMEOUT_MS } from './chat/side-question.ts'
@@ -254,7 +275,7 @@ import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
 import type { StatsDashboard } from './chat/stats-server.ts'
-import { currentLocale, isLocale, messages, panelName, resolveLocale, setLocale } from './i18n.ts'
+import { currentLocale, isLocale, LOCALES, messages, panelName, resolveLocale, setLocale, type Locale } from './i18n.ts'
 import type { Finding } from '../security.js'
 import { directoryLines, mcpRows, pluginRows, presetRows, terminalSetupLines, workspaceRows, type WorkspaceScope } from './chat/host-views.ts'
 import type { McpLike, PluginLike, PresetLike } from './chat/host-views.ts'
@@ -505,29 +526,6 @@ export interface TuiController {
 }
 
 /**
- * Read the checked-out branch after the first frame.
- *
- * `/` handlers and the prompt line only need a name, and the mount path must
- * not spend a subprocess on it. A missing repository, a detached HEAD and a
- * spawn failure all resolve to `undefined` — the same answer the synchronous
- * probe gave — so the prompt simply keeps its branch fragment empty.
- *
- * @param runner - git invocation, already bounded and env-scrubbed.
- * @param cwd - operational working directory to query.
- * @returns branch name, or undefined outside a worktree or on any failure.
- */
-async function probeGitBranch(runner: GitRunner, cwd: string): Promise<string | undefined> {
-  try {
-    const output = await runner(['branch', '--show-current'], cwd)
-    if (output.code !== 0) return undefined
-    const name = output.stdout.trim()
-    return name === '' ? undefined : name
-  } catch (_gitUnavailableOrOutsideWorktree) {
-    return undefined
-  }
-}
-
-/**
  * Start the interactive pi-tui channel for an already-created target agent.
  * @param ctx - agent, tools, session-event, and user-interaction context.
  * @param config - target agent, banner, and TUI presentation config.
@@ -548,9 +546,10 @@ export function createTuiChat(
   const resolved = resolveTuiConfig(config)
   const palette = createPalette(resolved.theme.color, 'dark', resolved.theme.palette)
   const mdTheme = markdownTheme(palette)
-  const ui = new TUI(runtime.terminal, resolved.showHardwareCursor)
+  const ui = new ThemedTUI(runtime.terminal, resolved.showHardwareCursor, scheme => applyColorScheme(scheme))
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
+    mouseTracking: resolved.mouseTracking,
     exitTranscript: resolved.fullscreenExitTranscript,
   })
   const chat = new Container()
@@ -562,10 +561,8 @@ export function createTuiChat(
   const inputTemplate = parseTuiPromptTemplate(displayInlineText(resolved.theme.inputPrompt))
   const renderInputPrompt = (): string => renderTuiPromptTemplate(inputTemplate, valueName => ctx.tuiPrompt.get(valueName))
   const initialInputPrompt = renderInputPrompt()
-  const editor = new AttachmentEditor(ui, {
-    borderColor: palette.dim,
-    selectList: selectTheme(palette),
-  } satisfies EditorTheme, {
+  const inputTheme = editorTheme(palette)
+  const editor = new AttachmentEditor(ui, inputTheme, {
     paddingX: 1,
     frame: 'none',
     prompt: {
@@ -604,12 +601,20 @@ export function createTuiChat(
   const planModeStrip = new PlanModeComponent(palette)
   let planActive = false
   const compactionStatusLine = new Text('', 0, 0)
+  const statusNotice = new Text('', 0, 0)
+  let statusNoticeTimer: NodeJS.Timeout | undefined
   let showReasoning = resolved.showReasoning
   // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden leaves
   // one status row per call, collapsed previews, expanded shows full bodies.
   let toolsVisibility: ToolCardVisibility = 'hidden'
   let pendingReport: Extract<SessionEvent, { type: 'assistant/message' }>['data'] | undefined
   let activity: ToolActivityComponent | undefined
+  // Active attempt state for timing and frame filtering; replay has no frames.
+  let stream: (StepPosition & { attemptId: string, text: string }) | undefined
+  // Latest streamed response text of the running turn, kept across attempts and
+  // tool steps so the Agent row previews output while tools execute.
+  let previewText = ''
+  const liveText = (): string => viewRange === undefined && previewText ? redactSecrets(previewText) : ''
   let activityPhase: keyof typeof ACTIVITY_INTENTS = 'ttft'
   const setActivityPhase = (phase: keyof typeof ACTIVITY_INTENTS): void => {
     activityPhase = phase
@@ -621,7 +626,7 @@ export function createTuiChat(
   let turnActivities: ToolActivityComponent[] = []
   const ensureActivity = (): ToolActivityComponent => {
     if (activity === undefined) {
-      activity = new ToolActivityComponent(palette, () => toolsVisibility === 'hidden')
+      activity = new ToolActivityComponent(palette, () => toolsVisibility === 'hidden', liveText)
       activity.phase = activityPhase
       chat.addChild(activity)
       turnActivities.push(activity)
@@ -657,12 +662,22 @@ export function createTuiChat(
   // Correlation ids avoid guessing whether a running-state submission actually
   // joined steering or fell back to the queued-turn FIFO during turn close.
   const pendingSteering = new Set<MessageId>()
+  // A queued message pulled back into the editor: its original delivery
+  // boundary and attachment blocks ride along until the edited prompt submits.
+  let recalledQueue: { readonly targets: Set<InboxTarget>; readonly extras: ContentBlock[] } | undefined
   let disposed = false
   let shuttingDown: Promise<void> | undefined
   // Optional: skills mount conditionally, so read the global service store
   // rather than declaring an injection that would make the TUI require them.
   let skills = ctx.get('skills')
   const cwd = agent.session.header.cwd ?? process.cwd()
+  const permissionPresetsService = (): PermissionPresetsLike | undefined => {
+    try {
+      return ctx.get('permissionPresets', false) as PermissionPresetsLike | undefined
+    } catch {
+      return undefined
+    }
+  }
   editor.workspaceCwd = cwd
   // Conversion outcomes surface as transcript notices; `appendNotice` is
   // defined below but only ever fires from a paste, never at mount time.
@@ -745,7 +760,13 @@ export function createTuiChat(
     palette,
     resolved.theme.color && resolved.theme.truecolor,
     compactHeader,
-    () => Math.max(0, runtime.terminal.rows - 4),
+    // Leave room for the rule, context and at least one transcript row. The
+    // native menu and attachment previews can grow even before the first turn.
+    () => {
+      const editorRows = editor.textEquals('') && !editor.isShowingAutocomplete()
+        ? 1 : editor.render(runtime.terminal.columns).length
+      return runtime.terminal.rows - 3 - editorRows
+    },
   )
   const formattedCwd = displayInlineText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
   let branch = runtime.gitBranch?.(cwd)
@@ -786,14 +807,15 @@ export function createTuiChat(
     const usage = `↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
     const selection = currentSelection()
     const t = messages().composer
-    modelValue.set(`${palette.accent('◆')} ${palette.dim(displayInlineText(selection === undefined ? t.unset : compactTargetLabel(selection)))}`)
+    const model = displayInlineText(selection === undefined ? t.unset : compactTargetLabel(selection))
+    modelValue.set(`${defaultLayout ? ' ' : ''}${palette.accent('◆')} ${palette.text(model)}`)
     tokenValue.set(`  ${palette.dim(rate === undefined ? usage : `${usage}  ${t.cache} ${rate}%`)}`)
     const contextWindow = modelController.contextWindow()
     contextPercent = contextWindow === undefined ? undefined
       : Math.min(100, Math.round(ctx.tokenMeter.measure(agent.session).totalTokens / contextWindow * 100))
     contextValue.set(contextPercent === undefined ? undefined
       : `  ${(contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}% ${t.context}`)}`)
-    const queued = runningStatus === undefined ? undefined : formatQueuedStatus(pendingSteering.size)
+    const queued = runningStatus === undefined ? undefined : formatQueuedStatus(queuedUserMessages(agent.inbox).length)
     queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
     vimValue.set(!editor.vimEnabled ? undefined
       : editor.vimMode === 'normal' ? palette.warning('[NORMAL]') : palette.dim('[INSERT]'))
@@ -850,6 +872,13 @@ export function createTuiChat(
         : (contextPercent >= 90 ? palette.warning : palette.dim)(`${contextPercent}%`),
     }) : undefined,
   )
+  const pendingQueue = new PendingQueueComponent(
+    () => queuedUserMessages(agent.inbox).map(entry => ({
+      target: entry.target,
+      text: queuedPreviewText(entry.text),
+    })),
+    palette,
+  )
   // A fixed-height window over the transcript keeps the editor, todo strip and
   // prompt row pinned while older output scrolls inside the app.
   const scrollState = createTranscriptScrollState()
@@ -864,18 +893,31 @@ export function createTuiChat(
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
+  // Keep the cursor row for the draft. Dock only complete shortcuts on pi-tui's rule.
   const composerDivider: Component = {
     invalidate() {},
-    render: (width: number) => [palette.dim('─'.repeat(Math.max(1, width)))],
+    render(width) {
+      const idle = editor.focused && editor.textEquals('') && editor.vimMode === 'insert'
+        && !runningStatus && !exitConfirm.isArmed && !editor.isShowingAutocomplete()
+      const t = messages().composer
+      const hints = idle ? actionHints(width - 8, palette, [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]) : ''
+      return [renderTopRule({
+        width, paddingX: 0, box: inputTheme.symbols.boxRound,
+        borderColor: inputTheme.borderColor, accentColor: palette.accent, surfaceColor: palette.text,
+        topBorder: hints ? { content: ` ${hints} `, width: visibleWidth(hints) + 2 } : undefined,
+      })]
+    },
   }
   let transcriptTop = 0
   const fixedTranscriptRows = (width: number): number => {
     transcriptTop = header.render(width).length + viewStatus.render(width).length
     return transcriptTop + scrollIndicator.render(width).length
-      + composerDivider.render(width).length
+      + 1 // composer rule
       + todoContainer.render(width).length
       + compactionStatusLine.render(width).length
-      + promptContext.render(width).length
+      + statusNotice.render(width).length
+      + 1 // prompt context
+      + pendingQueue.render(width).length
       + questionContainer.render(width).length
       + editor.render(width).length
   }
@@ -889,9 +931,16 @@ export function createTuiChat(
       top: () => transcriptTop,
       render: () => ui.requestRender(),
       copy: text => { void copyToClipboard(text) },
+      highlight: () => {
+        if (!resolved.theme.color || !resolved.theme.truecolor) return '7'
+        return currentScheme === 'light' ? '48;2;184;222;237' : '48;2;3;54;70'
+      },
     } : undefined,
   )
   const selection = transcriptViewport.selection
+  const fullscreenLayout = selection && new FullscreenLayout(ui, selection)
+  if (fullscreenLayout) ui.addChild(fullscreenLayout)
+  const screenContent = fullscreenLayout ?? ui
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
   /** Live facts for the side panel, recomputed on render. */
   const sidePanelLines = (width: number, height: number): string[] => {
@@ -931,7 +980,7 @@ export function createTuiChat(
     // when the panel has only a few rows above it.
     if (height < 7) {
       const summary = [heading, jobLine, goalLine, model, stats, usage]
-      return summary.slice(0, height).map(line => truncateToWidth(line, width, '…'))
+      return summary.slice(0, height).map(line => truncateToWidth(line, width))
     }
     return [
       heading,
@@ -946,18 +995,20 @@ export function createTuiChat(
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
   const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight)
   const splitTranscript = new SplitTranscript(transcriptViewport, sidePanel, sidePanelHeight, text => palette.dim(text), () => sidePanelOpen)
-  ui.addChild(header)
-  ui.addChild(viewStatus)
-  ui.addChild(splitTranscript)
-  ui.addChild(scrollIndicator)
-  ui.addChild(composerDivider)
+  screenContent.addChild(header)
+  screenContent.addChild(viewStatus)
+  screenContent.addChild(splitTranscript)
+  screenContent.addChild(scrollIndicator)
+  screenContent.addChild(composerDivider)
   todoContainer.addChild(planModeStrip)
   todoContainer.addChild(todo)
-  ui.addChild(todoContainer)
-  ui.addChild(compactionStatusLine)
-  ui.addChild(promptContext)
-  ui.addChild(questionContainer)
-  ui.addChild(editor)
+  screenContent.addChild(todoContainer)
+  screenContent.addChild(compactionStatusLine)
+  screenContent.addChild(statusNotice)
+  screenContent.addChild(promptContext)
+  screenContent.addChild(pendingQueue)
+  screenContent.addChild(questionContainer)
+  screenContent.addChild(editor)
   ui.setFocus(editor)
   const updateTerminalTitle = (): void => {
     runtime.terminal.setTitle(displayText(
@@ -990,11 +1041,52 @@ export function createTuiChat(
     requestRender()
   }
 
-  const appendNotice = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
+  const appendTranscript = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
     const color = kind === 'error' ? palette.error : kind === 'warning' ? palette.warning : palette.dim
     chat.addChild(new Spacer(1))
     chat.addChild(new Text(color(displayText(message)), 0, 0))
     requestRender()
+  }
+
+  /**
+   * Short-lived interface feedback stays outside the scrollback and exit replay.
+   */
+  const appendNotice = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
+    if (kind === 'error') return appendTranscript(message, kind)
+    if (disposed) return
+    const warning = kind === 'warning'
+    statusNotice.setText((warning ? palette.warning : palette.accent)(displayInlineText(message)))
+    clearTimeout(statusNoticeTimer)
+    statusNoticeTimer = setTimeout(() => {
+      statusNotice.setText('')
+      ui.requestRender()
+    }, warning ? 4_000 : 2_000).unref()
+    requestRender()
+  }
+
+  /**
+   * Pull one pending message out of the inbox and into the editor for editing.
+   * Removing first means the agent cannot claim the old copy while the user
+   * rewrites it; submission then re-delivers it to the same queue boundary.
+   */
+  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => {
+    if (disposed) return false
+    const current = queuedUserMessages(agent.inbox).find(candidate => candidate.id === entry.id)
+    if (current === undefined || !agent.inbox.remove(current.id)) {
+      appendNotice(messages().notices.queueGone, 'warning')
+      return false
+    }
+    const draft = editor.getText()
+    const nextText = draft.trim() === '' ? current.text : `${current.text}\n\n${draft}`
+    const extras = recalledExtraBlocks(current.message.content)
+    recalledQueue ??= { targets: new Set<InboxTarget>(), extras: [] }
+    recalledQueue.targets.add(current.target)
+    recalledQueue.extras.push(...extras)
+    editor.reservePasteIds(queuedAttachmentIds(current.message.content))
+    editor.setText(nextText)
+    requestRender()
+    appendNotice(messages().notices.queueRecalled)
+    return true
   }
 
   // Ctrl+C leaves only on a second press. The first one arms the exit and puts
@@ -1021,9 +1113,7 @@ export function createTuiChat(
       return actionHints(width, palette, hints)
     }
     if (editor.vimMode === 'normal') return `${palette.accent('NORMAL')} · ${palette.dim(t.insert)}`
-    const shortcuts: [string, string][] = [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]
-    if (visibleWidth(t.task) + visibleWidth(t.commands) + 5 <= width) shortcuts.unshift(['', t.task])
-    return actionHints(width, palette, shortcuts)
+    return palette.dim(t.task)
   }
   editor.onVimModeChange = () => {
     updatePromptValues()
@@ -1088,17 +1178,10 @@ export function createTuiChat(
     theme: () => extensionTheme,
     display: displayText,
     show: (component, options, placement) => {
-      selection?.clear()
       if (placement === 'overlay') {
-        return ui.showOverlay(component, options === undefined
-          ? undefined
-          : {
-            ...options,
-            ...typeof options.margin === 'object'
-              ? { margin: { ...options.margin } }
-              : {},
-          })
+        return screenContent.showOverlay(component, options)
       }
+      selection?.invalidateScreen()
       const modal = new InlineModalComponent(
         component,
         resolved.questionDialogWidth,
@@ -1109,6 +1192,7 @@ export function createTuiChat(
       ui.setFocus(component)
       return {
         hide(): void {
+          selection?.invalidateScreen()
           questionContainer.clear()
           ui.setFocus(editor)
         },
@@ -1285,6 +1369,8 @@ export function createTuiChat(
 
   /** Hard clear: drop every indicator, including a live compaction bracket. */
   const clearStatus = (): void => {
+    clearTimeout(statusNoticeTimer)
+    statusNotice.setText('')
     if (compacting !== undefined) {
       clearInterval(compacting.timer)
       compacting = undefined
@@ -1377,7 +1463,7 @@ export function createTuiChat(
     const text = displayText(transcriptUserText(message.content).trim())
     if (text === '') return
     const spacer = new Spacer(1)
-    const card = new UserMessageComponent(text, palette, mdTheme, currentLocale() === 'zh' ? '引导' : 'Steering', cwd)
+    const card = new UserMessageComponent(text, palette, mdTheme, () => messages().transcript.steering, cwd)
     steeringCards.set(message.id, { spacer, card })
     chat.addChild(spacer)
     chat.addChild(card)
@@ -1399,6 +1485,8 @@ export function createTuiChat(
     event: SessionEvent,
     options: {
       addHistory: boolean
+      /** A live session event, not a transcript rebuild. */
+      live?: boolean
     },
   ): void => {
     // `plan/mode` belongs to the host plan-mode plugin, which this package does
@@ -1460,6 +1548,7 @@ export function createTuiChat(
         // the agent.
         const text = displayText(redactSecrets(transcriptUserText(event.data.content).trim()))
         sealActivity()
+        if (options.live === true) previewText = ''
         if (text) {
           chat.addChild(new Spacer(1))
           chat.addChild(new UserMessageComponent(text, palette, mdTheme, undefined, cwd))
@@ -1478,15 +1567,10 @@ export function createTuiChat(
       case 'assistant/message':
         pendingReport = event.data.message.content.some(block => block.type === 'tool-call') ? undefined : event.data
         break
-      case 'llm/retry': {
+      case 'llm/retry':
+        setActivityPhase('ttft')
         pendingReport = undefined
-        const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
-        appendNotice(
-          `Retrying model request (${event.data.retry}/${retryLimit}) in ${Math.round(event.data.delayMs)}ms: ${event.data.failure.message}`,
-          'warning',
-        )
         break
-      }
       // Compact tool rows come without a transcript spacer.
       case 'tool/call':
         pendingReport = undefined
@@ -1522,6 +1606,7 @@ export function createTuiChat(
       case 'turn/start':
         // Plan strip is turn-scoped: keep it after turn/end for reading, clear on the next turn.
         todo.update([])
+        if (options.live === true) previewText = ''
         break
       case 'session/title':
         sessionTitle = event.data.title
@@ -1533,6 +1618,7 @@ export function createTuiChat(
         pendingReport = undefined
         const reason = event.data.reason
         setActivityPhase('settled')
+        if (options.live === true) previewText = ''
         const content = report?.message.content ?? []
         const activities = turnActivities
         // Every group settles together, including groups sealed by steering.
@@ -1553,26 +1639,26 @@ export function createTuiChat(
             break
           }
           case 'aborted':
-            appendNotice(reason.reason.kind === 'disposed'
+            appendTranscript(reason.reason.kind === 'disposed'
               ? 'Turn stopped: the agent was disposed.'
               : 'Turn cancelled.', 'warning')
             break
           case 'max-tokens':
-            appendNotice(messages().notices.turnLimit, 'warning')
+            appendTranscript(messages().notices.turnLimit, 'warning')
             break
           case 'blocked':
-            appendNotice(messages().notices.turnBlocked, 'warning')
+            appendTranscript(messages().notices.turnBlocked, 'warning')
             break
           case 'interrupted':
-            appendNotice(messages().notices.turnInterrupted, 'warning')
+            appendTranscript(messages().notices.turnInterrupted, 'warning')
             break
           case 'forked':
-            appendNotice(messages().notices.turnForkBoundary, 'warning')
+            appendTranscript(messages().notices.turnForkBoundary, 'warning')
             break
           default:
             // TurnEndReasonMap is merge-extensible: a plugin-added outcome
             // still names why the agent stopped rather than ending silently.
-            appendNotice(`Turn ended: ${(reason as { kind: string }).kind}.`, 'warning')
+            appendTranscript(`Turn ended: ${(reason as { kind: string }).kind}.`, 'warning')
             break
         }
         break
@@ -1639,6 +1725,8 @@ export function createTuiChat(
       if (event.type === 'tool/call' && !transcriptCalls.has(event.data.callId)) continue
       renderEvent(event, { addHistory: populateHistory })
     }
+    // The durable step/start cannot reconstruct chunks still in flight.
+    if (viewRange === undefined && stream?.text) setActivityPhase('responding')
     // Pending steering lives in the durable inbox, not the log, so re-derive
     // its cards after every transcript rebuild (theme/reasoning toggles too).
     for (const pending of agent.inbox.nextStep) {
@@ -1820,7 +1908,7 @@ export function createTuiChat(
     }, EXIT_CONFIRM_SETTLE_MS)
   }
 
-  let currentScheme: TerminalColorScheme = 'dark'
+  let currentScheme: TerminalAppearance = 'dark'
   let currentFlavor: PaletteFlavor = resolved.theme.palette
 
   /**
@@ -1838,7 +1926,7 @@ export function createTuiChat(
   }
 
   /** Swap the palette and all derived themes for the given terminal color scheme. */
-  const applyColorScheme = (scheme: TerminalColorScheme): void => {
+  const applyColorScheme = (scheme: TerminalAppearance): void => {
     if (scheme === currentScheme) return
     currentScheme = scheme
     repaintPalette()
@@ -1850,18 +1938,6 @@ export function createTuiChat(
     currentFlavor = flavor
     repaintPalette()
   }
-
-  // Apply any color scheme the terminal reports. Registering before the query
-  // below means even a synchronous reply reaches `applyColorScheme`; in practice
-  // the startup query's reply is the only report, since the terminal leaves
-  // unsolicited color-scheme notifications disabled.
-  const disposeSchemeListener = ui.onTerminalColorSchemeChange(applyColorScheme)
-
-  // Ask the terminal for its color scheme via device-status report; the reply,
-  // if any, arrives through the listener above. Most terminals do not respond,
-  // so we keep the dark-optimised palette. Swallow a query-write failure for the
-  // same reason.
-  ui.queryTerminalColorScheme({ timeoutMs: 2000 }).catch(() => {})
 
   const setToolsVisibility = (next: ToolCardVisibility): void => {
     toolsVisibility = next
@@ -2033,7 +2109,7 @@ export function createTuiChat(
         'Ctrl+R 推理阶段提示 · Ctrl+F 会话查找 · F3/Shift+F3 上下匹配',
         'Ctrl+T 工具面板 · Ctrl+P 输入历史 · Ctrl+L 重绘 · /keys 全部快捷键',
         '常用别名：/search /hist /cls /keys',
-        'Ctrl+C 运行中取消；清空输入；空闲连按两次退出 · Ctrl+D 退出',
+        'Ctrl+C 取消轮次、清空输入或空闲连按两次退出 · Ctrl+D 退出',
       ]
       : [
         'Enter send · Shift/Alt+Enter newline · ↑/↓ from an empty prompt: history',
@@ -2041,7 +2117,7 @@ export function createTuiChat(
         'Ctrl+R reasoning phase indicator · Ctrl+F transcript search · F3/Shift+F3 next/prev hit',
         'Ctrl+T tool cards · Ctrl+P prompt history · Ctrl+L redraw · /hotkeys full list',
         'Aliases: /search /hist /cls /keys',
-        'Ctrl+C cancel while running; clear input; press twice while idle to exit · Ctrl+D exit',
+        'Ctrl+C cancel, clear input or press twice to exit · Ctrl+D exit',
       ]
     chat.addChild(new Text(helpFooter.map(line => palette.dim(line)).join('\n'), 0, 0))
     requestRender()
@@ -2589,7 +2665,7 @@ export function createTuiChat(
   const runTitle = (rawInput: string): CommandResult => {
     const title = rawInput.trim()
     if (title === '') {
-      appendNotice(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /title <text>`)
+      appendTranscript(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /title <text>`)
       return { kind: 'success' }
     }
     const service = ctx.get('sessionTitle')
@@ -2629,7 +2705,7 @@ export function createTuiChat(
   /** `/rename`: the same pinning as `/title`, with its own usage hint. */
   const runRename = (rawInput: string): CommandResult => {
     if (rawInput.trim() === '') {
-      appendNotice(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /rename <text>`)
+      appendTranscript(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /rename <text>`)
       return { kind: 'success' }
     }
     return runTitle(rawInput)
@@ -2878,7 +2954,7 @@ export function createTuiChat(
     const sandboxRead = readSandbox()
     const { editorCommandFromEnv } = await localFilesModule()
     const editor = editorCommandFromEnv(process.env)
-    const capabilities = getCapabilities()
+    const protocol = TERMINAL.imageProtocol
     let skillsCount: number | undefined
     if (skills !== undefined) {
       try {
@@ -2911,9 +2987,9 @@ export function createTuiChat(
         : {},
       ...editor === undefined ? {} : { editor: { command: editor.command, args: editor.args } },
       terminal: {
-        images: capabilities.images ?? 'none',
-        trueColor: capabilities.trueColor,
-        hyperlinks: capabilities.hyperlinks,
+        images: protocol === ImageProtocol.Kitty ? 'kitty' : protocol === ImageProtocol.Iterm2 ? 'iterm2' : protocol === ImageProtocol.Sixel ? 'sixel' : 'none',
+        trueColor: TERMINAL.trueColor,
+        hyperlinks: TERMINAL.hyperlinks,
       },
       ...commandsCount === undefined ? {} : { commands: commandsCount },
       ...skillsCount === undefined ? {} : { skills: skillsCount },
@@ -3100,7 +3176,7 @@ export function createTuiChat(
         void (async () => {
           const { createProfileCommandRunner } = await marketplaceModule()
           const result = await createProfileCommandRunner()(command, args)
-          appendNotice(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
+          appendTranscript(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
         })()
       },
       () => appendNotice(messages().notices.marketplaceCancelled),
@@ -3131,24 +3207,32 @@ export function createTuiChat(
     appendNotice,
   })
 
+  /** Apply the same live preference from the settings panel and `/lang`. */
+  const switchLanguage = (language: Locale): CommandResult => {
+    if (language !== currentLocale()) {
+      setLocale(language)
+      ui.invalidate()
+      requestRender()
+      ui.requestRender(true)
+    }
+    try {
+      writeTuiSettings(settingsFilePath(), { lang: language })
+    } catch (error: unknown) {
+      return { kind: 'error', text: messages().languageSaveFailed(errorChain(error)) }
+    }
+    return { kind: 'success', text: messages().languageSet }
+  }
+
   /** `/lang`: switch the terminal interface language and persist it. */
   const runLang = (rawInput: string): CommandResult => {
     const argument = rawInput.trim().toLowerCase()
     if (argument === '') return { kind: 'success', text: messages().languageUsage }
     if (!isLocale(argument)) {
-      const suggestions = closestMatches(argument, ['en', 'zh'])
+      const suggestions = closestMatches(argument, LOCALES)
       const hint = suggestions.length === 0 ? '' : ` Did you mean "${suggestions[0]!}"?`
       return { kind: 'error', text: `Unknown language "${rawInput.trim()}".${hint} Usage: /lang en|zh` }
     }
-    setLocale(argument)
-    try {
-      writeTuiSettings(settingsFilePath(), { lang: argument })
-    } catch (error: unknown) {
-      ui.requestRender(true)
-      return { kind: 'error', text: `Language switched to ${argument} for this session, but saving failed: ${errorChain(error)}` }
-    }
-    ui.requestRender(true)
-    return { kind: 'success', text: messages().languageSet }
+    return switchLanguage(argument)
   }
 
   /** `/move`: reopen this conversation in another workspace. */
@@ -3283,11 +3367,11 @@ export function createTuiChat(
     if (!resolved.background) return { kind: 'success', text: messages().notices.bgDisabled }
     const argument = rawInput.trim()
     background ??= new BackgroundJobs({
-      dir: join(homedir(), '.dsh-pi', 'bg'),
+      dir: join(homeDirectory(), '.dsh-pi', 'bg'),
       cwd,
       onExit: (task) => {
         if (isDisposed()) return
-        appendNotice(messages().notices.bgExited(task.id, task.exitCode ?? 1))
+        appendTranscript(messages().notices.bgExited(task.id, task.exitCode ?? 1))
         requestRender()
       },
     })
@@ -3423,7 +3507,7 @@ export function createTuiChat(
     const { costBreakdown, costReport, readPricing } = await costModule()
     const route = agent.model.current()
     if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
-    const file = join(homedir(), '.dsh-pi', 'pricing.json')
+    const file = join(homeDirectory(), '.dsh-pi', 'pricing.json')
     const key = `${route.provider}/${route.model}`
     const price = readPricing(file)[key]
     const report = costReport(tokens, price, key, file)
@@ -3449,7 +3533,7 @@ export function createTuiChat(
       if (message === '') return { kind: 'error', text: messages().notices.commitNoDraft }
     }
     if (disposed) return { kind: 'success' }
-    appendNotice(preview.stat.trim())
+    appendTranscript(preview.stat.trim())
     openConfirm(
       messages().notices.commitConfirmTitle(displayInlineText(message)),
       displayInlineText(preview.stat.trim().split('\n').at(-1) ?? ''),
@@ -3457,7 +3541,7 @@ export function createTuiChat(
         if (committing || agent.status !== 'idle') return appendNotice(messages().retryTurn.busy, 'warning')
         committing = true
         void preview.commit(message).then(
-          outcome => { if (!disposed) appendNotice(messages().notices.commitDone(outcome.hash, outcome.subject)) },
+          outcome => { if (!disposed) appendTranscript(messages().notices.commitDone(outcome.hash, outcome.subject)) },
           error => { if (!disposed) appendNotice(messages().notices.commitFailed(errorChain(error)), 'error') },
         ).finally(() => { committing = false; automation.wake() })
       },
@@ -3489,7 +3573,7 @@ export function createTuiChat(
     if (argument === 'start') {
       if (recorder === undefined) {
         try {
-          recorder = ScreenRecorder.start({ dir: join(homedir(), '.dsh-pi', 'recordings'), columns: runtime.terminal.columns, rows: runtime.terminal.rows, shell: process.env['SHELL'], term: process.env['TERM'] })
+          recorder = ScreenRecorder.start({ dir: join(homeDirectory(), '.dsh-pi', 'recordings'), columns: runtime.terminal.columns, rows: runtime.terminal.rows, shell: process.env['SHELL'], term: process.env['TERM'] })
           return { kind: 'success', text: messages().notices.recordStarted(recorder.path) }
         } catch (error: unknown) {
           recorder = undefined
@@ -3506,7 +3590,7 @@ export function createTuiChat(
     }
     try {
       recorder = ScreenRecorder.start({
-        dir: join(homedir(), '.dsh-pi', 'recordings'),
+        dir: join(homeDirectory(), '.dsh-pi', 'recordings'),
         columns: runtime.terminal.columns,
         rows: runtime.terminal.rows,
         shell: process.env['SHELL'],
@@ -3580,11 +3664,45 @@ export function createTuiChat(
 
   /** `/queue`: queue a follow-up turn instead of steering the current one. */
   const runQueue = (rawInput: string): CommandResult => {
-    const text = rawInput.trim()
-    if (text === '') return { kind: 'error', text: messages().notices.queueUsage }
     if (disposed) return { kind: 'error', text: messages().notices.queueDisposed(agent.id) }
-    agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
-    return { kind: 'success', text: messages().notices.queueQueued }
+    const text = rawInput.trim()
+    if (text !== '') {
+      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+      return { kind: 'success', text: messages().notices.queueQueued }
+    }
+    const initial = queuedUserMessages(agent.inbox)
+    if (initial.length === 0) return { kind: 'error', text: messages().notices.queueEmpty }
+    let entries = initial
+    const rows = (): PanelRow[] => entries.map(entry => {
+      const label = entry.target === 'next-step' ? messages().composer.queueSteering : messages().composer.queueNext
+      const preview = displayInlineText(queuedPreviewText(entry.text, 200)) || messages().composer.queueAttachment
+      return { text: `${label} · ${preview}` }
+    })
+    const title = (): string => `⬢ ${panelName('queue')} · ${String(entries.length)}`
+    openRowsPanel(piPanelDeps, title(), rows(), {
+      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
+    }, {
+      actionLabel: 'edit',
+      activate: (controller) => {
+        const entry = entries[controller.index]
+        controller.close()
+        if (entry !== undefined) recallQueuedMessage(entry)
+      },
+      remove: (controller) => {
+        const entry = entries[controller.index]
+        if (entry === undefined) return
+        if (agent.inbox.remove(entry.id)) appendNotice(messages().notices.queueRemoved)
+        else appendNotice(messages().notices.queueGone, 'warning')
+        entries = queuedUserMessages(agent.inbox)
+        if (entries.length === 0) {
+          controller.close()
+          return
+        }
+        controller.setTitle(title())
+        controller.setRows(rows())
+      },
+    })
+    return { kind: 'success' }
   }
 
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
@@ -3687,6 +3805,7 @@ export function createTuiChat(
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
+      mouseTracking: resolved.mouseTracking,
       fullscreenExitTranscript: resolved.fullscreenExitTranscript,
       showReasoning: resolved.showReasoning,
       showHardwareCursor: resolved.showHardwareCursor,
@@ -3696,8 +3815,8 @@ export function createTuiChat(
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
     })
-    const zh = currentLocale() === 'zh'
     const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
+      const zh = currentLocale() === 'zh'
       const extras: { readonly entry: SettingsExtraRow, readonly open: () => void }[] = []
       const judge = ctx.bail('dsh-pi/judge-settings')
       if (judge) {
@@ -3726,7 +3845,8 @@ export function createTuiChat(
       settingsRows(state),
       buildExtras().map(extra => extra.entry),
     )
-    openRowsPanel(piPanelDeps, `⬢ ${messages().settings.title}`, renderRows(), {
+    const title = (): string => `⬢ ${messages().settings.title}`
+    openRowsPanel(piPanelDeps, title(), renderRows(), {
       anchor: 'center',
       width: '76%',
       minWidth: 44,
@@ -3746,6 +3866,14 @@ export function createTuiChat(
           return
         }
         const patch = toggleSetting(state, row.key)
+        if (patch.lang !== undefined) {
+          const result = switchLanguage(patch.lang)
+          state = { ...state, lang: patch.lang }
+          controller.setTitle(title())
+          controller.setRows(renderRows())
+          if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+          return
+        }
         try {
           writeTuiSettings(file, patch)
         } catch (error: unknown) {
@@ -3791,6 +3919,7 @@ export function createTuiChat(
       writeTuiSettings(settingsFilePath(), { activity: activityFlavor })
     } catch (error: unknown) {
       appendNotice(`Could not save the activity preset: ${errorChain(error)}`, 'warning')
+      return { kind: 'success' }
     }
     appendNotice(`Working indicator: ${activityFlavor}.`)
     requestRender()
@@ -3818,6 +3947,7 @@ export function createTuiChat(
       writeTuiSettings(settingsFilePath(), { vim: enabled })
     } catch (error: unknown) {
       appendNotice(`Could not save the vim setting: ${errorChain(error)}`, 'warning')
+      return { kind: 'success' }
     }
     appendNotice(enabled
       ? 'Vim mode on. Esc returns to normal; i/a/I/A/o/O insert; h j k l w b 0 $ x X d d D C u G g g.'
@@ -4681,7 +4811,7 @@ export function createTuiChat(
     const state: Record<string, string> = {
       ...automation.status(),
       pause: pause.paused ? messages().controls.pauseBadge : 'off',
-      queue: t.queue(agent.inbox.nextTurn.length),
+      queue: t.queue(queuedUserMessages(agent.inbox).length),
       jobs: t.jobs(ctx.jobs.list(agent.session.id).filter(job => job.status === 'running').length),
       tools: t.tools(ctx.tools.getAll(agent).length),
       todo: t.todo(menuTodos.filter(item => item.status === 'completed').length, menuTodos.length),
@@ -4752,17 +4882,9 @@ export function createTuiChat(
             return {
               ...completion,
               getArgumentCompletions: (argumentPrefix: string) => {
-                let names: readonly string[] = []
-                try {
-                  names = (ctx.get('permissionPresets', false) as { names?: readonly string[] } | undefined)?.names ?? []
-                } catch {
-                  // The preset service is optional; no suggestions without it.
-                }
-                const needle = argumentPrefix.trim().toLowerCase()
-                if (/\s/u.test(needle)) return null
-                const items = names
-                  .filter(name => name.toLowerCase().startsWith(needle))
-                  .map(name => ({ value: name, label: name, description: 'permission preset' }))
+                const service = permissionPresetsService()
+                const current = currentPermissionPreset(service, agent.session)
+                const items = permissionPresetCompletions(service, current, argumentPrefix)
                 return items.length === 0 ? null : items
               },
             }
@@ -4870,9 +4992,9 @@ export function createTuiChat(
     const cursor = editor.getCursor()
     const textBeforeCursor = editor.getLines().slice(cursor.line, cursor.line + 1).join('').slice(0, cursor.col)
     if (cursor.line === 0 && textBeforeCursor.startsWith('/') && !textBeforeCursor.includes(' ')) {
-      // pi-tui's provider setter closes an existing menu but does not query
-      // the replacement for the current draft. Tab in a slash-name context
-      // only requests suggestions, so it refreshes without editing the text.
+      // OMP retains the old menu when the provider changes. Close it first
+      // so Tab requests the new list without accepting a stale suggestion.
+      if (editor.isShowingAutocomplete()) editor.handleInput('\x1b')
       editor.handleInput('\t')
     }
   }
@@ -4993,8 +5115,8 @@ export function createTuiChat(
     })
     register({
       name: 'queue',
-      description: 'Queue a message as a follow-up turn instead of steering',
-      input: { hint: '<message>' },
+      description: 'Queue a follow-up message, or edit the pending message queue',
+      input: { hint: '[message]' },
       handler: ({ rawInput }) => runQueue(rawInput),
     })
     register({
@@ -5449,7 +5571,7 @@ export function createTuiChat(
       description: 'Show how to update this installation',
       handler: () => ({
         kind: 'success',
-        text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: npm install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
+        text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: bun install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
       }),
     })
     register({
@@ -5635,7 +5757,12 @@ export function createTuiChat(
         if (execution === undefined) {
           appendNotice(unknownCommandNotice(text, helpCommands()), 'warning')
         } else if (execution.result.text !== undefined && execution.result.text !== '') {
-          appendNotice(execution.result.text, execution.result.kind === 'error' ? 'error' : 'info')
+          const message = execution.result.text
+          if (execution.result.kind === 'success' && /^\/(?:permission|lang|color|queue)\s+\S/u.test(text)) {
+            appendNotice(message)
+          } else {
+            appendTranscript(message, execution.result.kind === 'error' ? 'error' : 'info')
+          }
         }
       },
       (error: unknown) => {
@@ -5663,12 +5790,24 @@ export function createTuiChat(
     }
   }
 
-  const dispatchMessage = (content: ContentBlock[], attachedContext?: UserMessage, source: MessageSource = { kind: 'user' }): void => {
+  const dispatchMessage = (
+    content: ContentBlock[],
+    attachedContext?: UserMessage,
+    source: MessageSource = { kind: 'user' },
+    preferredTarget?: InboxTarget,
+  ): void => {
     if (disposed) {
       appendNotice(`Agent "${agent.id}" is disposed.`, 'error')
       return
     }
     if (agent.status === 'running') {
+      // A recalled follow-up returns to the follow-up FIFO instead of being
+      // promoted into steering just because the turn is still running.
+      if (preferredTarget === 'next-turn') {
+        if (attachedContext !== undefined) agent.inject(attachedContext)
+        agent.followup(createUserMessage({ content, source }))
+        return
+      }
       // Steering is never subject to prompt admission; an attached snapshot
       // drains beside it at the same step boundary through the outbox.
       if (attachedContext !== undefined) {
@@ -5853,7 +5992,7 @@ export function createTuiChat(
           )
           return
         }
-        appendNotice(formatSkillRows(matched, { ...query === undefined ? {} : { query }, complete: snapshot.complete }))
+        appendTranscript(formatSkillRows(matched, { ...query === undefined ? {} : { query }, complete: snapshot.complete }))
       },
       (error: unknown) => {
         if (!disposed) appendNotice(`Could not list skills: ${errorChain(error)}`, 'error')
@@ -6011,8 +6150,9 @@ export function createTuiChat(
       }
       // Answers, including lines prefixed by !, are interview text, never shell input.
       editor.setText('')
+      recalledQueue = undefined
       void interview.answer(text).then(result => {
-        if (!disposed && result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+        if (!disposed && result.text) appendTranscript(result.text, result.kind === 'error' ? 'error' : 'info')
       }, error => {
         if (!disposed) appendNotice(errorChain(error), 'error')
       }).finally(() => { requestRender(); automation.wake() })
@@ -6023,6 +6163,7 @@ export function createTuiChat(
     if (registeredSlash !== undefined) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       void Promise.resolve(registeredSlash.handler(terminalSlash?.[2] ?? '')).catch(error => {
         if (!disposed) appendNotice(errorChain(error), 'error')
       })
@@ -6033,6 +6174,7 @@ export function createTuiChat(
     if (text.startsWith(SKILL_COMMAND_PREFIX)) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       const { name: skillName, instructions } = parseSkillCommand(text)
       if (skillName === '') appendNotice(messages().notices.skillUsage, 'warning')
       else invokeSkill(skillName, instructions)
@@ -6059,12 +6201,14 @@ export function createTuiChat(
       }
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       runShellLine(command)
       return
     }
     if (value.startsWith('/')) {
       editor.addToHistory(text)
       editor.setText('')
+      recalledQueue = undefined
       runCommand(value)
       return
     }
@@ -6081,7 +6225,8 @@ export function createTuiChat(
     // display rewrite maps those markers onto their kind labels before
     // expansion, so references in the log read the way the user saw them.
     const displayPrompt = editor.displayRewrite(value).trim()
-    const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore)
+    const preserved = recalledQueue === undefined ? undefined : recalledMarkerKinds(recalledQueue.extras)
+    const expansion = expandPasteSubmission(displayPrompt, editor.pasteStore, preserved)
     const hasAttachments = expansion.parts.length > 0
     let attachmentContext: string
     try {
@@ -6134,16 +6279,20 @@ export function createTuiChat(
      * references without a second channel.
      */
     const dispatchSubmission = (blocks: ContentBlock[], contextText: string, additionalContext?: UserMessage): void => {
+      const recalled = recalledQueue
+      recalledQueue = undefined
+      const content = recalled === undefined ? blocks : mergeRecalledBlocks(blocks, recalled.extras)
+      const target = recalled !== undefined && recalled.targets.size === 1 ? [...recalled.targets][0] : undefined
       if (contextText === '') {
-        dispatchMessage(blocks, additionalContext)
+        dispatchMessage(content, additionalContext, { kind: 'user' }, target)
         return
       }
-      const merged = [...blocks]
+      const merged = [...content]
       const firstText = merged.findIndex(block => block.type === 'text')
       const attachmentBlock: ContentBlock = { type: 'text', text: contextText }
       if (firstText < 0) merged.unshift(attachmentBlock)
       else merged.splice(firstText + 1, 0, attachmentBlock)
-      dispatchMessage(merged, additionalContext)
+      dispatchMessage(merged, additionalContext, { kind: 'user' }, target)
     }
 
     /** Clear the editor and retire only the handed-off attachments once the message is gone. */
@@ -6167,7 +6316,7 @@ export function createTuiChat(
     if (parsed.references.length === 0) {
       if (!hasAttachments) {
         settleSubmittedEditor()
-        dispatchMessage([{ type: 'text', text: parsed.text }])
+        dispatchSubmission([{ type: 'text', text: parsed.text }], '')
         return
       }
       beginHandoff()
@@ -6273,6 +6422,7 @@ export function createTuiChat(
       // as "Ctrl+C did nothing".
       disarmExit()
       editor.setText('')
+      recalledQueue = undefined
       requestRender()
       return
     }
@@ -6333,6 +6483,35 @@ export function createTuiChat(
   registerBuiltinHotkey('history.prompt', 'Ctrl+P', 'Browse prompt history',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('p')),
     () => { openHistoryPanel('') })
+  registerBuiltinHotkey('queue.edit', 'Alt+Up / Shift+Up', 'Restore the last queued message to the editor',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete()
+      && (matchesKey(data, Key.alt('up')) || matchesKey(data, Key.shift('up'))),
+    () => {
+      const entry = lastQueuedUserMessage(agent.inbox)
+      if (entry === undefined) {
+        appendNotice(messages().notices.queueEmpty)
+        return
+      }
+      recallQueuedMessage(entry)
+    })
+  registerBuiltinHotkey('permission.cycle', 'Shift+Tab', 'Cycle the permission preset',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.shift('tab')),
+    () => {
+      const service = permissionPresetsService()
+      const current = currentPermissionPreset(service, agent.session)
+      const next = nextPermissionPreset(service, current)
+      if (next === undefined) {
+        appendNotice(messages().notices.permissionUnavailable, 'warning')
+        return
+      }
+      runCommand(`/permission ${next}`)
+    })
+  registerBuiltinHotkey('turn.retry', 'F5', 'Retry the last failed turn',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.f5),
+    () => {
+      const result = runRetry('')
+      if (result.kind === 'error' && result.text !== undefined) appendNotice(result.text, 'warning')
+    })
   registerBuiltinHotkey('scroll.top', 'Ctrl+Home', 'Jump to the transcript top',
     data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete() && matchesKey(data, Key.ctrl('home')),
     () => { scrollTranscriptTo('top') })
@@ -6351,11 +6530,11 @@ export function createTuiChat(
   registerBuiltinHotkey('search.find', 'Ctrl+F', 'Find in the transcript',
     data => matchesKey(data, Key.ctrl('f')), () => { openFindPrompt() })
   registerBuiltinHotkey('screen.redraw', 'Ctrl+L', 'Repaint the screen',
-    data => matchesKey(data, Key.ctrl('l')), () => { ui.invalidate(); ui.requestRender(true) })
+    data => matchesKey(data, Key.ctrl('l')), () => { screen.refreshPointer(); ui.invalidate(); ui.requestRender(true) })
   registerBuiltinHotkey('turn.cancel', 'Esc', 'Cancel a running turn',
     data => matchesKey(data, Key.escape) && agent.status === 'running',
     () => { if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' }) })
-  registerBuiltinHotkey('turn.interrupt', 'Ctrl+C', 'Cancel or exit',
+  registerBuiltinHotkey('turn.interrupt', 'Ctrl+C', 'Copy selection, cancel or exit',
     data => (data.length > 1 && isInterruptBurst(data)) || matchesKey(data, Key.ctrl('c')),
     data => { handleCtrlC(interruptEvent(data)) })
   registerBuiltinHotkey('session.exit', 'Ctrl+D', 'Exit from an empty prompt',
@@ -6365,24 +6544,46 @@ export function createTuiChat(
       else if (editor.getText() === '') requestExit()
     })
 
+  let copyingSelection = false
   const removeInputListener = ui.addInputListener((data) => {
     const pointer = pointerReport(data)
     if (pointer) {
-      if (!disposed && !overlayManager.hasActiveOverlay() && questionContainer.children.length === 0) {
-        if (selection) selection.handle(pointer)
-        else if (pointer.action === 'up' || pointer.action === 'down') {
+      if (!disposed) {
+        const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
+        if (selection) {
+          // Ignore stray reports from a multiplexer when the terminal owns selection.
+          if (resolved.mouseTracking) selection.handle(pointer, modal)
+        } else if (!modal && (pointer.action === 'up' || pointer.action === 'down')) {
           if (transcriptViewport.scrollBy(pointer.action === 'up' ? -3 : 3)) ui.requestRender()
         }
       }
       return { consume: true }
     }
-    if (selection?.clear() && !disposed) ui.requestRender()
     // Several interrupt bytes in one chunk are one keystroke — a repeat, or a
     // terminal that hands both halves over at once — and neither byte matches
     // the key on its own. Without this, the chunk below would read as "some
     // other key" and drop the pending exit.
     const interruptBurst = data.length > 1 && isInterruptBurst(data)
     const ctrlC = interruptBurst || matchesKey(data, Key.ctrl('c'))
+    // Selection owns the entire keystroke before dialogs, cancel and exit.
+    // Kitty reports the Ctrl modifier itself as well as repeats and key-up.
+    if (ctrlC && selection && !disposed) {
+      const event = interruptEvent(data)
+      if (event === 'press' || interruptBurst) {
+        copyingSelection = selection.copy()
+        if (copyingSelection) {
+          disarmExit()
+          return { consume: true }
+        }
+      } else if (copyingSelection || selection.active) {
+        if (event === 'release') copyingSelection = false
+        return { consume: true }
+      }
+    }
+    if (selection?.active && (isTerminalReport(data) || /^\x1b\[574(?:42|48)(?:;[\d:]+)?u$/u.test(data))) {
+      return { consume: true }
+    }
+    if (selection?.clear() && !disposed) ui.requestRender()
     // Any other keystroke disarms the pending exit, so the reminder under the
     // prompt never outlives the input that would have made a second Ctrl+C the
     // wrong one. Replies the terminal sends by itself (wheel notches, size
@@ -6398,26 +6599,45 @@ export function createTuiChat(
     return undefined
   })
 
-  // The chunk frame carries no turn/step; retain the attempt's start position
-  // for the activity indicator, not for rendering intermediate prose.
-  let streamedPosition: StepPosition | undefined
   const disposeAssistantStream = ctx.on('agent/assistant-stream', ({ agent: subject, frame }) => {
     if (subject !== agent) return
-    if (viewRange !== undefined) return
     if (frame.type === 'start') {
-      streamedPosition = { turn: frame.turn, step: frame.step }
+      stream = { turn: frame.turn, step: frame.step, attemptId: frame.attemptId, text: '' }
+      if (viewRange === undefined) setActivityPhase('ttft')
       return
     }
-    if (frame.type !== 'chunk') return
-    if (streamedPosition !== undefined) {
-      stepTimingTracker.observeChunk(streamedPosition, frame.time, frame.chunk)
-      const chunk = frame.chunk
-      if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') setActivityPhase('thinking')
-      else if (chunk.type === 'text-delta' || chunk.type === 'block-start' && chunk.blockType === 'text') setActivityPhase('responding')
+    if (!stream || stream.attemptId !== frame.attemptId) return
+    if (frame.type === 'end') {
+      stream = undefined
+      return
     }
+    const { chunk } = frame
+    stepTimingTracker.observeChunk(stream, frame.time, chunk)
+    if (chunk.type === 'text-delta') {
+      // Keep a bounded tail for resizing and filtering, never the entire answer.
+      const cap = Math.max(1024, runtime.terminal.columns * 4)
+      stream.text = (stream.text + chunk.text).slice(-cap)
+      previewText = (previewText + chunk.text).slice(-cap)
+    } else if (chunk.type === 'block-start') {
+      stream.text = ''
+      // A new visible text block replaces the preview; reasoning and tool-call
+      // blocks keep the streamed narration so it stays above those rows.
+      if (chunk.blockType === 'text') previewText = ''
+    } else if (chunk.type !== 'reasoning-delta') return
+    if (viewRange !== undefined) return
+    if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') {
+      if (activityPhase === 'thinking') return
+      setActivityPhase('thinking')
+    } else if (chunk.type === 'block-start' && chunk.blockType === 'tool-call') {
+      setActivityPhase('tools')
+    } else {
+      setActivityPhase('responding')
+    }
+    ui.requestRender()
   })
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
     if (subject !== agent || message.source.kind !== 'user') return
+    requestRender()
     if (viewRange !== undefined) return
     // Only steering (next-step user input) belongs in the conversation now; a
     // queued follow-up appears when its turn claims it, and injected context
@@ -6488,7 +6708,14 @@ export function createTuiChat(
       requestRender()
       return
     }
-    renderEvent(event, { addHistory: false })
+    renderEvent(event, { addHistory: false, live: true })
+    if (event.type === 'llm/retry') {
+      const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
+      appendNotice(
+        `Retrying model request (${event.data.retry}/${retryLimit}) in ${Math.round(event.data.delayMs)}ms: ${event.data.failure.message}`,
+        'warning',
+      )
+    }
     if (event.type === 'turn/end' && retryTurn === event.data.turn) appendNotice(messages().retryTurn.hint, 'warning')
     requestRender()
   })
@@ -6499,12 +6726,14 @@ export function createTuiChat(
     if (subject !== agent) return
     removeSteering(message.id)
     settlePendingSteering(message.id)
+    requestRender()
   })
   const disposeDiscarded = ctx.on('agent/inbox/discarded', ({ agent: subject, message }) => {
     if (subject !== agent) return
     automation.discarded(message)
     removeSteering(message.id)
     settlePendingSteering(message.id)
+    requestRender()
   })
   const disposeStatus = ctx.on('agent/status', ({ agent: subject, status }) => {
     if (subject !== agent) return
@@ -6545,7 +6774,7 @@ export function createTuiChat(
     // intentionally presentation-silent: this disposal notice owns the
     // terminal outcome, and no animation may survive agent detachment.
     clearStatus()
-    appendNotice(`Agent "${agent.id}" was disposed.`, 'warning')
+    appendTranscript(`Agent "${agent.id}" was disposed.`, 'warning')
     automation.dispose()
     interview.cancel()
     disposed = true
@@ -6574,6 +6803,7 @@ export function createTuiChat(
     disposePromptChanges()
     for (const value of promptValues) value.dispose()
     stopBannerReveal()
+    disposeGitBranch()
     disposeSessionEvents()
     disposeAssistantStream()
     disposeInboxInserted()
@@ -6583,7 +6813,6 @@ export function createTuiChat(
     disposeError()
     disposeTransportRecovery()
     disposeAgent()
-    disposeSchemeListener()
     for (const dispose of disposePiPanels) dispose()
     modelController.detach()
   }
@@ -6593,6 +6822,7 @@ export function createTuiChat(
   // Configured subtitles skip it so deployments (and snapshot fixtures) stay
   // frame-deterministic.
   let revealTimer: ReturnType<typeof setInterval> | undefined
+  let disposeGitBranch = (): void => {}
   const stopBannerReveal = (): void => {
     if (revealTimer === undefined) return
     clearInterval(revealTimer)
@@ -6617,26 +6847,13 @@ export function createTuiChat(
   }
 
   rebuildTranscript(true)
-  // `git branch --show-current` is a subprocess. Probing it on the mount path
-  // would hold the first frame for as long as git takes to start (and up to the
-  // spawn timeout in a wedged checkout), so the prompt line fills in later.
-  if (runtime.gitBranch === undefined) {
-    void probeGitBranch(gitRunner, cwd).then((resolved) => {
-      if (disposed || resolved === undefined) return
-      branch = resolved
-      updatePromptValues()
-      requestRender()
-    }).catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: git branch probe failed: ${errorChain(error)}`)
-    })
-  }
   const restoredEvents = agent.session.snapshotEvents()
   const restoredGoal = foldGoal(restoredEvents).goal
   const retry = retryablePrompt(restoredEvents)
   if (retry.kind === 'ready') retryTurn = retry.turn
   /* v8 ignore next -- goal replay coverage lives with the goal seam; the TUI only formats its startup notice. */
   if (restoredGoal !== undefined && restoredGoal.phase !== 'complete') {
-    appendNotice(
+    appendTranscript(
       `Goal restored (${restoredGoal.phase}) with automatic continuation disarmed. `
       + 'Human confirmation is required; send “继续” or run /goal resume.',
       'warning',
@@ -6669,6 +6886,14 @@ export function createTuiChat(
     new TuiExtensionServiceImpl(serviceCtx, agent, overlayManager, hotkeyRegistry, terminalSlashCommands)
   })
   startBannerReveal()
+  if (runtime.gitBranch === undefined) {
+    disposeGitBranch = watchGitBranch(cwd, (resolved) => {
+      if (disposed || resolved === branch) return
+      branch = resolved
+      updatePromptValues()
+      requestRender()
+    })
+  }
 
   // A launcher-seeded first turn (`dsh migrate`/`dsh upgrade`):
   // invoke the named skill exactly as a typed `/skill:<name>` would, once the
@@ -6972,7 +7197,7 @@ export function apply(ctx: Context, config: Config): void {
   const initialSkill = config.initialSkill ?? ctx.get('tuiInitialSkill')
   // The person's own `/settings` choices layer over the profile row.
   const settings: TuiSettings = readTuiSettings(settingsFilePath())
-  setLocale(resolveLocale(settings.lang, process.env))
+  setLocale(resolveLocale(settings.lang))
   const layered = mergeTuiSettings(config, settings)
   const initialPrompt = process.env.DSH_PI_INITIAL_PROMPT
   delete process.env.DSH_PI_INITIAL_PROMPT

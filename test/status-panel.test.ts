@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { statusPanelRows } from '../src/terminal/chat/status.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 

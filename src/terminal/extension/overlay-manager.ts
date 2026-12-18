@@ -12,8 +12,8 @@ import type { TuiExtensionService } from '../index.ts'
 import type {
   Component,
   Focusable,
-} from '@earendil-works/pi-tui'
-import { matchesKey, type KeyId } from '@earendil-works/pi-tui'
+} from '#omp-tui'
+import { matchesKey, type KeyId } from '#omp-tui'
 import type { HotkeyRegistry } from '../chat/hotkey-registry.ts'
 import type {
   TuiComponent,

@@ -11,8 +11,8 @@
  */
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** Most pinned sessions the store keeps; older pins fall off the end. */
 export const MAX_PINNED_SESSIONS = 200
@@ -25,7 +25,7 @@ export const MAX_PINNED_ID_CHARS = 200
  * @param home - home directory override (tests).
  * @returns the absolute pin file path.
  */
-export function pinsFilePath(home: string = homedir()): string {
+export function pinsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'pins.json')
 }
 

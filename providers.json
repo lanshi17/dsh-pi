@@ -28,6 +28,7 @@
   {
     "id": "openai",
     "label": "OpenAI",
+    "group": "OpenAI",
     "category": "major-api",
     "baseUrl": "https://api.openai.com/v1",
     "api": "openai-responses",
@@ -41,6 +42,7 @@
   {
     "id": "google",
     "label": "Google Gemini",
+    "group": "Google",
     "category": "major-api",
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
     "api": "google-generative-ai",
@@ -53,6 +55,7 @@
   {
     "id": "deepseek",
     "label": "DeepSeek",
+    "group": "DeepSeek",
     "category": "major-api",
     "baseUrl": "https://api.deepseek.com",
     "api": "openai-responses",
@@ -73,6 +76,7 @@
   {
     "id": "deepseek-anthropic",
     "label": "DeepSeek (Anthropic API)",
+    "group": "DeepSeek",
     "category": "major-api",
     "baseUrl": "https://api.deepseek.com/anthropic",
     "api": "anthropic-messages",
@@ -142,6 +146,7 @@
   {
     "id": "xai",
     "label": "xAI",
+    "group": "xAI",
     "category": "major-api",
     "baseUrl": "https://api.x.ai/v1",
     "api": "openai-responses",
@@ -154,6 +159,7 @@
   {
     "id": "openai-codex",
     "label": "OpenAI Codex",
+    "group": "OpenAI",
     "category": "subscription-oauth",
     "baseUrl": "https://chatgpt.com/backend-api",
     "api": "openai-codex-responses",
@@ -167,6 +173,7 @@
   {
     "id": "google-ai-ultra",
     "label": "Google AI Ultra",
+    "group": "Google",
     "category": "subscription-oauth",
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
     "api": "google-interactions",
@@ -286,6 +293,7 @@
   {
     "id": "kimi-code-global",
     "label": "Kimi Code (Global)",
+    "group": "Moonshot / Kimi",
     "category": "subscription-oauth",
     "baseUrl": "https://api.kimi.ai/coding/v1",
     "api": "openai-completions",
@@ -299,6 +307,7 @@
   {
     "id": "kimi-code",
     "label": "Kimi Code (China)",
+    "group": "Moonshot / Kimi",
     "category": "subscription-oauth",
     "baseUrl": "https://api.kimi.com/coding/v1",
     "api": "openai-completions",
@@ -326,6 +335,7 @@
   {
     "id": "ollama-cloud",
     "label": "Ollama Cloud",
+    "group": "Ollama",
     "category": "subscription-oauth",
     "baseUrl": "https://ollama.com",
     "api": "ollama-chat",
@@ -338,6 +348,7 @@
   {
     "id": "qwen-portal",
     "label": "Qwen Portal",
+    "group": "Qwen / Alibaba",
     "category": "subscription-oauth",
     "baseUrl": "https://portal.qwen.ai/v1",
     "api": "openai-completions",
@@ -351,6 +362,7 @@
   {
     "id": "xai-oauth",
     "label": "xAI OAuth",
+    "group": "xAI",
     "category": "subscription-oauth",
     "baseUrl": "https://api.x.ai/v1",
     "api": "openai-responses",
@@ -374,6 +386,7 @@
   {
     "id": "alibaba-coding-plan",
     "label": "Alibaba Coding Plan",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1",
     "api": "openai-completions",
@@ -388,6 +401,7 @@
   {
     "id": "alibaba-token-plan",
     "label": "QwenCloud Token Plan",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
     "api": "openai-completions",
@@ -402,6 +416,7 @@
   {
     "id": "minimax-code",
     "label": "MiniMax Token Plan (International)",
+    "group": "MiniMax",
     "category": "coding-plan",
     "baseUrl": "https://api.minimax.io/anthropic",
     "api": "anthropic-messages",
@@ -413,6 +428,7 @@
   {
     "id": "minimax-code-cn",
     "label": "MiniMax Token Plan (China)",
+    "group": "MiniMax",
     "category": "coding-plan",
     "baseUrl": "https://api.minimaxi.com/anthropic",
     "api": "anthropic-messages",
@@ -434,6 +450,7 @@
   {
     "id": "xiaomi",
     "label": "Xiaomi MiMo",
+    "group": "Xiaomi MiMo",
     "category": "coding-plan",
     "baseUrl": "https://api.xiaomimimo.com/v1",
     "api": "openai-completions",
@@ -446,6 +463,7 @@
   {
     "id": "xiaomi-token-plan-ams",
     "label": "Xiaomi Token Plan (Europe)",
+    "group": "Xiaomi MiMo",
     "category": "coding-plan",
     "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
     "api": "openai-completions",
@@ -459,6 +477,7 @@
   {
     "id": "xiaomi-token-plan-cn",
     "label": "Xiaomi Token Plan (China)",
+    "group": "Xiaomi MiMo",
     "category": "coding-plan",
     "baseUrl": "https://token-plan-cn.xiaomimimo.com/v1",
     "api": "openai-completions",
@@ -472,6 +491,7 @@
   {
     "id": "xiaomi-token-plan-sgp",
     "label": "Xiaomi Token Plan (Singapore)",
+    "group": "Xiaomi MiMo",
     "category": "coding-plan",
     "baseUrl": "https://token-plan-sgp.xiaomimimo.com/v1",
     "api": "openai-completions",
@@ -485,6 +505,7 @@
   {
     "id": "zai",
     "label": "Z.AI",
+    "group": "Zhipu / Z.AI",
     "category": "coding-plan",
     "baseUrl": "https://api.z.ai/api/coding/paas/v4",
     "api": "openai-completions",
@@ -498,6 +519,7 @@
   {
     "id": "zhipu",
     "label": "Zhipu",
+    "group": "Zhipu / Z.AI",
     "category": "coding-plan",
     "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
     "api": "openai-completions",
@@ -511,6 +533,7 @@
   {
     "id": "zhipu-coding-plan",
     "label": "Zhipu Coding Plan",
+    "group": "Zhipu / Z.AI",
     "category": "coding-plan",
     "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4",
     "api": "openai-completions",
@@ -525,6 +548,7 @@
   {
     "id": "coralbricks-subscription",
     "label": "CoralBricks Subscription",
+    "group": "CoralBricks",
     "category": "coding-plan",
     "baseUrl": "https://inference.coralbricks.ai/v1",
     "api": "openai-completions",
@@ -538,6 +562,7 @@
   {
     "id": "gitlab-duo",
     "label": "GitLab Duo",
+    "group": "GitLab Duo",
     "category": "git-hosting",
     "baseUrl": "https://cloud.gitlab.com/ai/v1/proxy/anthropic/",
     "api": "anthropic-messages",
@@ -550,6 +575,7 @@
   {
     "id": "gitlab-duo-agent",
     "label": "GitLab Duo Agent",
+    "group": "GitLab Duo",
     "category": "git-hosting",
     "baseUrl": "https://gitlab.com",
     "api": "gitlab-duo-agent",
@@ -636,6 +662,7 @@
   {
     "id": "coralbricks",
     "label": "CoralBricks",
+    "group": "CoralBricks",
     "category": "hosted-inference",
     "baseUrl": "https://inference.coralbricks.ai/v1",
     "api": "openai-completions",
@@ -736,6 +763,7 @@
   {
     "id": "minimax",
     "label": "MiniMax",
+    "group": "MiniMax",
     "category": "hosted-inference",
     "baseUrl": "https://api.minimax.io/anthropic",
     "api": "anthropic-messages",
@@ -746,6 +774,7 @@
   {
     "id": "minimax-cn",
     "label": "MiniMax (China)",
+    "group": "MiniMax",
     "category": "hosted-inference",
     "baseUrl": "https://api.minimaxi.com/anthropic",
     "api": "anthropic-messages",
@@ -778,6 +807,7 @@
   {
     "id": "moonshot",
     "label": "Moonshot",
+    "group": "Moonshot / Kimi",
     "category": "hosted-inference",
     "baseUrl": "https://api.moonshot.cn/v1",
     "api": "openai-completions",
@@ -892,6 +922,7 @@
   {
     "id": "siliconflow",
     "label": "SiliconFlow",
+    "group": "SiliconFlow",
     "category": "hosted-inference",
     "baseUrl": "https://api.siliconflow.cn/v1",
     "api": "openai-completions",
@@ -904,6 +935,7 @@
   {
     "id": "siliconflow-cn",
     "label": "SiliconFlow (China)",
+    "group": "SiliconFlow",
     "category": "hosted-inference",
     "baseUrl": "https://api.siliconflow.cn/v1",
     "api": "openai-completions",
@@ -917,6 +949,7 @@
   {
     "id": "singularityapi-dev",
     "label": "SingularityAPI",
+    "group": "SingularityAPI",
     "category": "hosted-inference",
     "baseUrl": "https://api.singularityapi.dev/v1",
     "api": "openai-completions",
@@ -929,6 +962,7 @@
   {
     "id": "singularityapi-tech",
     "label": "SingularityAPI Reserved Lanes",
+    "group": "SingularityAPI",
     "category": "hosted-inference",
     "baseUrl": "https://api.singularityapi.tech/v1",
     "api": "openai-completions",
@@ -1027,6 +1061,7 @@
   {
     "id": "cloudflare-workers-ai",
     "label": "Cloudflare Workers AI",
+    "group": "Cloudflare",
     "category": "judge",
     "baseUrl": "https://api.cloudflare.com/client/v4/accounts/account/ai/run",
     "api": "workers-ai-systemone",
@@ -1098,6 +1133,7 @@
   {
     "id": "cloudflare-ai-gateway",
     "label": "Cloudflare AI Gateway",
+    "group": "Cloudflare",
     "category": "gateway",
     "baseUrl": "https://gateway.ai.cloudflare.com/v1/account/gateway/anthropic",
     "api": "anthropic-messages",
@@ -1134,6 +1170,7 @@
   {
     "id": "opencode-go",
     "label": "OpenCode Go",
+    "group": "OpenCode",
     "category": "gateway",
     "baseUrl": "https://opencode.ai/inference/go/v1",
     "api": "openai-completions",
@@ -1141,11 +1178,17 @@
     "keywords": [
       "opencode"
     ],
-    "defaultModel": "claude-haiku-5-5"
+    "defaultModel": "claude-haiku-5-5",
+    "judge": {
+      "baseUrl": "https://opencode.ai/inference/systemone",
+      "model": "jev-1.13-free",
+      "priority": 2
+    }
   },
   {
     "id": "opencode-zen",
     "label": "OpenCode Console",
+    "group": "OpenCode",
     "category": "gateway",
     "baseUrl": "https://opencode.ai/zen/v1",
     "api": "openai-completions",
@@ -1153,7 +1196,12 @@
     "keywords": [
       "opencode"
     ],
-    "defaultModel": "claude-opus-5"
+    "defaultModel": "claude-opus-5",
+    "judge": {
+      "baseUrl": "https://opencode.ai/zen",
+      "model": "jev-1.13-free",
+      "priority": 1
+    }
   },
   {
     "id": "vercel-ai-gateway",
@@ -1180,6 +1228,7 @@
   {
     "id": "amazon-bedrock",
     "label": "Amazon Bedrock",
+    "group": "Amazon Bedrock",
     "category": "cloud",
     "baseUrl": "https://bedrock-runtime.us-east-1.amazonaws.com",
     "api": "bedrock-converse-stream",
@@ -1193,6 +1242,7 @@
   {
     "id": "bedrock-mantle",
     "label": "Amazon Bedrock Mantle",
+    "group": "Amazon Bedrock",
     "category": "cloud",
     "baseUrl": "https://bedrock-mantle.us-east-1.api.aws/openai/v1",
     "api": "openai-responses",
@@ -1218,6 +1268,7 @@
   {
     "id": "google-vertex",
     "label": "Google Vertex AI",
+    "group": "Google",
     "category": "cloud",
     "baseUrl": "https://us-central1-aiplatform.googleapis.com",
     "api": "google-vertex",
@@ -1268,6 +1319,7 @@
   {
     "id": "ollama",
     "label": "Ollama (Local OpenAI-compatible)",
+    "group": "Ollama",
     "category": "local",
     "baseUrl": "http://127.0.0.1:11434/v1",
     "api": "openai-responses",
@@ -1317,6 +1369,7 @@
   {
     "id": "kimi-coding",
     "label": "Kimi For Coding",
+    "group": "Moonshot / Kimi",
     "category": "coding-plan",
     "baseUrl": "https://api.kimi.com/coding/v1",
     "api": "openai-completions",
@@ -1331,6 +1384,7 @@
   {
     "id": "moonshotai",
     "label": "Moonshot AI",
+    "group": "Moonshot / Kimi",
     "category": "hosted-inference",
     "baseUrl": "https://api.moonshot.ai/v1",
     "api": "openai-completions",
@@ -1344,6 +1398,7 @@
   {
     "id": "moonshotai-cn",
     "label": "Moonshot AI (China)",
+    "group": "Moonshot / Kimi",
     "category": "hosted-inference",
     "baseUrl": "https://api.moonshot.cn/v1",
     "api": "openai-completions",
@@ -1358,6 +1413,7 @@
   {
     "id": "opencode",
     "label": "OpenCode Zen",
+    "group": "OpenCode",
     "category": "gateway",
     "baseUrl": "https://opencode.ai/inference/openai/v1",
     "api": "openai-completions",
@@ -1370,6 +1426,7 @@
   {
     "id": "qwen-token-plan",
     "label": "Qwen Token Plan Team",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
     "api": "openai-completions",
@@ -1384,6 +1441,7 @@
   {
     "id": "qwen-token-plan-cn",
     "label": "Qwen Token Plan Team (China)",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
     "api": "openai-completions",
@@ -1398,6 +1456,7 @@
   {
     "id": "qwen-token-plan-individual",
     "label": "Qwen Token Plan Individual",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1",
     "api": "openai-completions",
@@ -1412,6 +1471,7 @@
   {
     "id": "qwen-token-plan-individual-cn",
     "label": "Qwen Token Plan Individual (China)",
+    "group": "Qwen / Alibaba",
     "category": "coding-plan",
     "baseUrl": "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1",
     "api": "openai-completions",
@@ -1438,6 +1498,7 @@
   {
     "id": "zai-coding-cn",
     "label": "Z.AI Coding (China)",
+    "group": "Zhipu / Z.AI",
     "category": "coding-plan",
     "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4",
     "api": "openai-completions",

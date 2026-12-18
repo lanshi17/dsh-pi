@@ -16,11 +16,10 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { LoggerLike } from './contracts.js'
 import { workspaceDataPath, writeAtomic } from './data-paths.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Bound on one CDP request. */
 export const CDP_REQUEST_TIMEOUT_MS = 15_000
@@ -48,7 +47,7 @@ export interface BrowserConfig {
 }
 
 /** User configuration path. */
-export function browserConfigPath(home: string = homedir()): string {
+export function browserConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'browser.json')
 }
 
@@ -73,7 +72,7 @@ export function parseBrowserConfig(text: string): { readonly config: BrowserConf
 }
 
 /** Read the effective endpoint: env override, user file, then the default. */
-export function readBrowserConfig(home: string = homedir(), env: NodeJS.ProcessEnv = process.env): BrowserConfig {
+export function readBrowserConfig(home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env): BrowserConfig {
   const fromEnv = env['DSH_BROWSER_ENDPOINT']
   if (fromEnv !== undefined && /^https?:\/\//u.test(fromEnv)) return { endpoint: fromEnv }
   const path = browserConfigPath(home)

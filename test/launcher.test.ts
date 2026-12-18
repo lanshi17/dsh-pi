@@ -16,12 +16,12 @@ function run(args: string[], env: NodeJS.ProcessEnv = process.env): { status: nu
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-function runTerminal(env: NodeJS.ProcessEnv) {
+function runTerminal(env: NodeJS.ProcessEnv, cwd = env.TEST_INSTALL ?? process.cwd()) {
   const launcher = installedLauncher(env.TEST_INSTALL!)
   return spawnSync('script', process.platform === 'darwin'
     ? ['-q', '/dev/null', process.execPath, launcher]
     : ['-q', '-e', '-c', `"${process.execPath}" "${launcher}"`, '/dev/null'], {
-    encoding: 'utf8', input: '', timeout: 5000, env: { ...env, SHELL: '/bin/sh' },
+    encoding: 'utf8', input: '', timeout: 5000, cwd, env: { ...env, SHELL: '/bin/sh' },
   })
 }
 
@@ -34,6 +34,7 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.equal(help.status, 0)
   assert.match(help.stdout, /dsh-pi setup/u)
   assert.match(help.stdout, /dsh-pi doctor/u)
+  assert.match(help.stdout, /dsh-pi acp/u)
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
   assert.doesNotMatch(help.stdout, /dsh-pi (?:omp|legacy)/u)
@@ -43,21 +44,23 @@ function updateFixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-runtime-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const old = join(dir, 'dsh')
-  const npm = join(dir, 'npm')
+  const bun = join(dir, 'bun')
   const installs = join(dir, 'installs')
   const lookups = join(dir, 'lookups')
   writeFileSync(old, '#!/bin/sh\nprintf "%s\\n" "${PATH_VERSION:-0.2.1-rc.3}"\n', { mode: 0o755 })
-  writeFileSync(npm, `#!/bin/sh
+  writeFileSync(bun, `#!/bin/sh
 case "$1" in
-  view)
-    [ "$2" = '@deepseek-ai/dsh@latest' ] || exit 64
+  pm)
+    [ "$2" = 'view' ] || exit 64
+    [ "$3" = '@deepseek-ai/dsh@latest' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$LOOKUPS"
     [ "$OFFLINE" != '1' ] || exit 1
-    printf '"%s"\\n' "$LATEST"
+    if [ -n "$LATEST_JSON" ]; then printf '%s\\n' "$LATEST_JSON"; else printf '"%s"\\n' "$LATEST"; fi
     ;;
-  install)
-    for spec do :; done
-    [ "$spec" = "@deepseek-ai/dsh@$LATEST" ] || exit 64
+  add)
+    [ "$2" = '--exact' ] || exit 64
+    [ "$3" = "@deepseek-ai/dsh@$LATEST" ] || exit 64
+    [ "$4" = '--ignore-scripts' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$INSTALLS"
     mkdir -p node_modules/.bin
     printf '#!/bin/sh\\nprintf "%%s\\\\n" "%s"\\n' "\${INSTALLED_VERSION:-$LATEST}" > node_modules/.bin/dsh
@@ -86,6 +89,9 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
     assert.match(unsupported.stderr, /outside the supported/u)
+  }
+  for (const LATEST_JSON of ['[]', '["0.3.0-rc.2","0.3.1"]', '["0.4.0"]']) {
+    assert.match(update({ LATEST_JSON }).stderr, /outside the supported/u)
   }
   assert.equal(existsSync(installs), false)
 
@@ -131,7 +137,7 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   start('0.3.0', { DSH_PI_DSH: old, PATH_VERSION: '0.3.0' })
   assert.equal(existsSync(lookups), false)
 
-  start('0.3.0-rc.2')
+  start('0.3.0-rc.2', { LATEST_JSON: '["0.3.0-rc.2"]' })
   assert.deepEqual(history(), ['0.3.0-rc.2'])
   start('0.3.0-rc.2', { LATEST: '0.3.1' })
   assert.deepEqual(history(), ['0.3.0-rc.2'])
@@ -144,12 +150,14 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   expire()
   assert.match(start('0.3.0-rc.2', { LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0-rc.1' }), /automatic DSH update skipped/u)
   expire()
+  start('0.3.0-rc.3', { LATEST: '0.3.0-rc.3', LATEST_JSON: '["0.3.0-rc.3"]' })
+  expire()
   start('0.3.1', { LATEST: '0.3.1' })
   expire()
   start('0.3.2', { LATEST: '0.3.2' })
   expire()
   start('0.3.2', { LATEST: '0.3.2-rc.2' })
-  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.1', '0.3.2'])
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.0-rc.3', '0.3.1', '0.3.2'])
 })
 
 /**
@@ -221,13 +229,15 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
 })
 
-test('a stale checkout builds with the local compiler, never pnpm', { skip: process.platform === 'win32' }, () => {
+test('a stale checkout builds with the local compiler', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-rebuild-'))
   try {
     // A miniature checkout: the launcher, the sources, the tsconfig, a stale
     // build and a module whose source no longer exists.
     const checkout = join(dir, 'checkout')
     cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
+    cpSync(join(ROOT, 'scripts'), join(checkout, 'scripts'), { recursive: true })
+    symlinkSync(join(ROOT, 'native'), join(checkout, 'native'), 'dir')
     cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
     for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
     mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
@@ -238,11 +248,8 @@ test('a stale checkout builds with the local compiler, never pnpm', { skip: proc
     utimesSync(staleEntry, past, past)
     symlinkSync(join(ROOT, 'node_modules'), join(checkout, 'node_modules'), 'dir')
 
-    // A pnpm that fails loudly: the build must not need it.
     const bin = join(dir, 'bin')
     mkdirSync(bin, { recursive: true })
-    writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 7\n')
-    chmodSync(join(bin, 'pnpm'), 0o755)
     const log = join(dir, 'launches.txt')
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
 if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
@@ -338,9 +345,10 @@ test('non-interactive runs inherit native argv, streams and exit status', { skip
       [['--mode=json', '--', '--model literal'], ['--json', '--', '--model literal']],
       [['headless', '--permission-mode', 'workspace-write', '-'], ['--permission-mode', 'workspace-write', '-']],
     ]
-    for (const [args, expected, cwd = process.cwd()] of cases) {
+    for (const [args, expected, cwd = dir] of cases) {
       const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
         encoding: 'utf8', input: 'piped task\n', timeout: 5000,
+        cwd: dir,
         env: { ...process.env, DSH_HOME: dir, DSH_PI_DSH: dsh },
       })
       assert.equal(result.status, 7, result.stderr)
@@ -350,6 +358,62 @@ test('non-interactive runs inherit native argv, streams and exit status', { skip
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('acp serves the shipped profile with the host overlay and saved route', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-acp-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  mkdirSync(profile, { recursive: true })
+  writeFileSync(join(profile, 'cordis.patch.yml'), [
+    '- id: llm-pi-ai',
+    '  config:',
+    '    providers:',
+    '      fake:',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    '        baseURL: http://127.0.0.1:1/v1',
+    '        models:',
+    '          - id: fake-model',
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: fake',
+    '    model: fake-model',
+    '',
+  ].join('\n'))
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}
+const fs = require('node:fs');
+const argv = process.argv.slice(2);
+const patches = [];
+for (let index = 0; index < argv.length; index += 1) {
+  if (argv[index] !== '--patch') continue;
+  const file = argv[++index];
+  patches.push(file.endsWith('acp.patch.yml')
+    ? { file }
+    : { file, rows: JSON.parse(fs.readFileSync(file, 'utf8')) });
+}
+process.stdout.write(JSON.stringify({ argv, patches }));
+process.stderr.write('acp diagnostic\\n');
+process.exitCode = 7;
+`, { mode: 0o755 })
+  const result = spawnSync(process.execPath, [installedLauncher(dir), 'acp', '--help'], {
+    encoding: 'utf8', timeout: 15_000,
+    env: { ...process.env, DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0' },
+  })
+  assert.equal(result.status, 7, result.stderr)
+  assert.equal(result.stderr, 'acp diagnostic\n')
+  const launch = JSON.parse(result.stdout) as {
+    argv: string[]
+    patches: { file: string; rows?: { id: string; config: { provider?: string; model?: string } }[] }[]
+  }
+  assert.deepEqual(launch.argv.slice(0, 4), ['--profile', 'acp', '--patch', join(dir, 'bin', 'acp.patch.yml')])
+  assert.equal(launch.argv.at(-1), '--help')
+  assert.equal(launch.patches.length, 2)
+  const rows = launch.patches[1]?.rows ?? []
+  assert.ok(rows.some(row => row.id === 'llm-pi-ai'))
+  assert.deepEqual(rows.find(row => row.id === 'acp')?.config, { provider: 'fake', model: 'fake-model' })
 })
 
 test('launcher passes the host general skill library to DSH while isolating data', { skip: process.platform === 'win32' }, () => {
@@ -363,6 +427,7 @@ test('launcher passes the host general skill library to DSH while isolating data
     writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ general: process.env.DSH_PI_GENERAL_SKILLS_DIR, home: process.env.HOME, agents: process.env.DSH_AGENTS_HOME }));\n`, { mode: 0o755 })
     const launch = (overrides: NodeJS.ProcessEnv = {}) => JSON.parse(spawnSync(process.execPath, [installedLauncher(dir), 'headless'], {
       encoding: 'utf8', input: '', timeout: 5000,
+      cwd: dir,
       env: {
         ...process.env,
         HOME: host,
@@ -422,12 +487,12 @@ exit 0
   }
 }
 
-test('setup clears profile dependencies that belong to an old pnpm store', { skip: process.platform === 'win32' }, t => {
+test('setup clears profile dependencies that belong to an old package store', { skip: process.platform === 'win32' }, t => {
   const fixture = setupStoreFixture(true)
   t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
   const result = fixture.run()
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout + result.stderr, /clearing profile dependencies left on an old pnpm store/u)
+  assert.match(result.stdout + result.stderr, /clearing profile dependencies left on an old package store/u)
   assert.equal(readFileSync(join(fixture.dir, 'marker'), 'utf8').trim(), 'marker-removed')
   assert.deepEqual(readFileSync(join(fixture.dir, 'calls.log'), 'utf8').trim().split('\n'), [
     'plugin --profile dsh-pi add ' + fixture.dir,
@@ -435,7 +500,7 @@ test('setup clears profile dependencies that belong to an old pnpm store', { ski
   ])
 })
 
-test('setup keeps profile dependencies already linked to the current pnpm store', { skip: process.platform === 'win32' }, t => {
+test('setup keeps profile dependencies already linked to the current package store', { skip: process.platform === 'win32' }, t => {
   const fixture = setupStoreFixture(false)
   t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
   const result = fixture.run()
@@ -484,4 +549,75 @@ exit 0
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('launches in a repository root keep it while the user directory uses its tmp workspace', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-root-workspace-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const repo = join(dir, 'repo')
+  mkdirSync(join(repo, '.git'), { recursive: true })
+  const userHome = join(dir, 'user-home')
+  mkdirSync(userHome)
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ cwd: process.cwd() }));\n`, { mode: 0o755 })
+  const baseEnv: NodeJS.ProcessEnv = {
+    ...process.env, HOME: userHome, DSH_HOME: join(dir, 'home'), DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', TEST_INSTALL: dir,
+  }
+  const invoke = (args: string[], cwd = repo) => {
+    const result = spawnSync(process.execPath, [installedLauncher(dir), ...args], {
+      cwd, encoding: 'utf8', input: '', timeout: 5000, env: baseEnv,
+    })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout) as { cwd: string }
+  }
+
+  assert.equal(invoke(['-p', 'task']).cwd, repo, 'a repository root keeps its own workspace')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
+
+  assert.equal(invoke(['-p', '--cwd', repo, 'task']).cwd, repo, '--cwd keeps an explicit workspace')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
+
+  assert.equal(invoke(['headless', '--session-id', 'main-session-1', 'task']).cwd, repo, 'resume keeps its recorded workspace')
+  assert.equal(invoke(['headless', '--version']).cwd, repo, 'non-session headless commands keep the launch directory')
+  assert.equal(existsSync(join(repo, 'tmp')), false)
+
+  assert.equal(invoke(['-p', 'task'], userHome).cwd, join(userHome, 'tmp'))
+  assert.equal(existsSync(join(userHome, 'tmp')), true)
+  rmSync(join(userHome, 'tmp'), { recursive: true, force: true })
+  assert.equal(invoke(['-p', '--cwd', userHome, 'task'], userHome).cwd, userHome, '--cwd keeps the explicit user directory')
+  assert.equal(existsSync(join(userHome, 'tmp')), false)
+})
+
+test('interactive launch at the user directory runs in its tmp workspace', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-home-tui-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  const userHome = join(dir, 'user-home')
+  const bin = join(dir, 'fake-bin')
+  mkdirSync(userHome, { recursive: true })
+  mkdirSync(profile, { recursive: true })
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  mkdirSync(bin, { recursive: true })
+  symlinkSync(ROOT, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${ROOT}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const log = join(dir, 'launches.txt')
+  writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then exit 0; fi
+printf '%s\\n' "$PWD" >> "$FAKE_LOG"
+exit 0
+`, { mode: 0o755 })
+  chmodSync(join(bin, 'dsh'), 0o755)
+  const result = runTerminal({
+    ...process.env,
+    HOME: userHome,
+    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    DSH_HOME: home, TEST_INSTALL: dir, DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log,
+  }, userHome)
+  assert.equal(result.status, 0, result.error?.message ?? result.stdout)
+  assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${userHome.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
 })

@@ -13,12 +13,11 @@
 
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { checkedDataPath, workspaceDataPath } from './data-paths.js'
 import type { PanelRow } from './contracts.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Longest one scanner run may take. */
 export const SECURITY_SCAN_TIMEOUT_MS = 300_000
@@ -63,7 +62,7 @@ export interface SecurityScan {
 }
 
 /** User configuration path. */
-export function securityConfigPath(home: string = homedir()): string {
+export function securityConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'security.json')
 }
 
@@ -108,7 +107,7 @@ export function parseSecurityConfig(text: string): { readonly config: SecurityCo
 }
 
 /** Read the user configuration merged over the built-in scanners. */
-export function readSecurityConfig(home: string = homedir()): SecurityConfig {
+export function readSecurityConfig(home: string = homeDirectory()): SecurityConfig {
   const path = securityConfigPath(home)
   const scanners: Record<string, ScannerConfig> = { ...DEFAULT_SCANNERS }
   if (!existsSync(path)) return { scanners }

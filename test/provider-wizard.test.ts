@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Key } from '@earendil-works/pi-tui'
+import { Key } from '#omp-tui'
 import {
   normalizeBaseUrl,
   ProviderKeyPrompt,
@@ -260,6 +260,11 @@ test('the preset catalog searches id, label, credential variable and keywords', 
   assert.deepEqual(searchProviderPresets('API.TOKENPLUS.CN').map(preset => preset.id), ['tokensplus'])
   assert.ok(searchProviderPresets('聚合').some(preset => preset.id === 'tokensplus'))
   assert.ok(searchProviderPresets('claude').some(preset => preset.id === 'anthropic'))
+  assert.deepEqual(
+    PROVIDER_PRESETS.filter(preset => preset.group === 'OpenAI').map(preset => preset.id),
+    ['openai', 'openai-codex'],
+  )
+  assert.ok(searchProviderPresets('Qwen / Alibaba').some(preset => preset.id === 'alibaba-coding-plan'))
   assert.deepEqual(searchProviderPresets('no-such-gateway'), [])
   assert.equal(searchProviderPresets('').length, PROVIDER_PRESETS.length)
 })
@@ -311,6 +316,58 @@ test('the picker offers the custom route when nothing matches', () => {
   assert.match(picker.render(76).join('\n'), /no preset matches/u)
   picker.handleInput('\r')
   assert.equal(custom, 1, 'Enter on the custom row starts a blank form')
+})
+
+test('the picker collapses same-vendor plans into expandable tree branches', () => {
+  const chosen: string[] = []
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: {
+      title: 'Add a model provider', custom: '＋ Custom route…', customHint: 'blank form',
+      noMatch: 'no preset matches', footer: 'type to search',
+    },
+    presets: PROVIDER_PRESETS,
+    choose: preset => { chosen.push(preset.id) },
+    chooseCustom: () => {},
+    cancel: () => {},
+  })
+  const frame = (): string => picker.render(90).join('\n')
+  assert.match(frame(), /▸ OpenAI \(2\)/u)
+  assert.doesNotMatch(frame(), /OpenAI Codex/u)
+  // Initial selection is TokenPlus; move down past Anthropic to the OpenAI branch.
+  picker.handleInput('\x1b[B')
+  picker.handleInput('\x1b[B')
+  picker.handleInput('\x1b[C')
+  assert.match(frame(), /▾ OpenAI \(2\)/u)
+  assert.match(frame(), /├─ OpenAI/u)
+  assert.match(frame(), /└─ OpenAI Codex/u)
+  picker.handleInput('\x1b[D')
+  assert.match(frame(), /▸ OpenAI \(2\)/u)
+  assert.doesNotMatch(frame(), /OpenAI Codex/u)
+  picker.handleInput('\r')
+  assert.match(frame(), /▾ OpenAI \(2\)/u)
+  picker.handleInput('\x1b[B')
+  picker.handleInput('\r')
+  assert.deepEqual(chosen, ['openai'])
+})
+
+test('typing a query searches grouped presets directly without expanding', () => {
+  const chosen: string[] = []
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: {
+      title: 'Add a model provider', custom: '＋ Custom route…', customHint: 'blank form',
+      noMatch: 'no preset matches', footer: 'type to search',
+    },
+    presets: PROVIDER_PRESETS,
+    choose: preset => { chosen.push(preset.id) },
+    chooseCustom: () => {},
+    cancel: () => {},
+  })
+  for (const char of 'codex') picker.handleInput(char)
+  assert.match(picker.render(90).join('\n'), /OpenAI Codex/u)
+  picker.handleInput('\r')
+  assert.deepEqual(chosen, ['openai-codex'])
 })
 
 test('a chosen preset prefills the form', () => {

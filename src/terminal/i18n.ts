@@ -1,23 +1,26 @@
 /**
  * Terminal interface language.
  *
- * oh-my-pi ships en/zh; dsh-pi starts with the surfaces a language switch can
- * reach without touching command descriptions (those are registry strings the
- * model and `/help` share): the help dialog's title, hint and section names.
- * The catalog is the seam — every later string joins it here rather than
- * growing per-component literals.
+ * The terminal starts in English unless the user has chosen another language
+ * through `/settings` or `/lang`. This preference only affects the interface.
  *
  * @module dsh-pi/terminal/i18n
  */
 
-/** Supported interface languages. */
-export type Locale = 'en' | 'zh'
-
 /** Every supported language, in picker order. */
-export const LOCALES: readonly Locale[] = ['en', 'zh']
+export const LOCALES = ['en', 'zh'] as const
+export type Locale = typeof LOCALES[number]
+const DEFAULT_LOCALE: Locale = 'en'
 
 /** One language's strings. */
 export interface Messages {
+  readonly transcript: {
+    readonly you: string
+    readonly steering: string
+    readonly result: (outcome: string) => string
+    readonly completed: string
+    readonly ended: string
+  }
   readonly usage: {
     readonly tokens: (input: string, output: string, reasoning: string) => string
     readonly cache: (read: string, write: string, hit?: number) => string
@@ -41,6 +44,10 @@ export interface Messages {
     readonly cache: string
     readonly unset: string
     readonly queued: string
+    readonly queueSteering: string
+    readonly queueNext: string
+    readonly queueAttachment: string
+    readonly queueHint: (key: string) => string
     readonly scrolled: string
     readonly below: (count: number) => string
     readonly latest: string
@@ -111,6 +118,7 @@ export interface Messages {
   readonly languageUsage: string
   /** `/lang` confirmation after a successful switch. */
   readonly languageSet: string
+  readonly languageSaveFailed: (reason: string) => string
   /** `/setup` panel strings. */
   readonly setup: {
     readonly title: string
@@ -154,7 +162,7 @@ export interface Messages {
   readonly panels: Readonly<Record<
     'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
     | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
-    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools',
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue',
     string
   >>
   /** Short values shared by panels. */
@@ -229,6 +237,7 @@ export interface Messages {
     readonly skillsSearchUsage: string
     readonly skillsVerbUnavailable: (verb: string) => string
     readonly noModel: string
+    readonly permissionUnavailable: string
     readonly sessionRefUnavailable: string
     readonly sessionRefNeedsModel: string
     readonly noFindQuery: string
@@ -254,6 +263,10 @@ export interface Messages {
     readonly queueUsage: string
     readonly queueQueued: string
     readonly queueDisposed: (agent: string) => string
+    readonly queueEmpty: string
+    readonly queueGone: string
+    readonly queueRecalled: string
+    readonly queueRemoved: string
     readonly recordStarted: (path: string) => string
     readonly recordStopped: (path: string) => string
     readonly recordFailed: (message: string) => string
@@ -402,6 +415,7 @@ export interface Messages {
     }
     readonly question: {
       readonly header: (position: number, total: number, unanswered: number, label: string | undefined) => string
+      readonly rejectCountdown: (seconds: number) => string
       readonly selected: (count: number) => string
       readonly submit: string
       readonly escOptions: string
@@ -417,8 +431,9 @@ export interface Messages {
   /** `/settings` panel strings. */
   readonly settings: {
     readonly title: string
+    readonly languageName: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'mouseTracking' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
   }
 }
 
@@ -426,6 +441,11 @@ export interface Messages {
 export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   en: {
     commands: 'Commands',
+    transcript: {
+      you: 'You', steering: 'Steering',
+      result: outcome => outcome === 'completed' ? 'Final result · Completed' : `Final result · Stopped: ${outcome}`,
+      completed: 'Completed', ended: 'Ended',
+    },
     usage: {
       tokens: (input, output, reasoning) => `Tokens   input ${input} · output ${output} (reasoning ${reasoning})`,
       cache: (read, write, hit) => `Cache    read ${read} · write ${write}${hit === undefined ? '' : ` · hit ${hit}%`}`,
@@ -437,7 +457,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       task: 'Describe a task', commands: 'commands', files: 'files', shortcuts: 'shortcuts',
       insert: 'press i to insert', complete: 'complete', submit: 'submit typed text', move: 'move',
       steer: 'steer', cancel: 'cancel', exit: 'exit', context: 'context', cache: 'cache', unset: 'model unset',
-      queued: 'queued', scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
+      queued: 'queued', queueSteering: 'steering', queueNext: 'after turn', queueAttachment: '[attachment]',
+      queueHint: key => `${key} to edit`, scrolled: 'scrolled back', below: count => `${count} more line${count === 1 ? '' : 's'}`, latest: 'latest',
       quick: {
         model: 'Switch model', resume: 'Resume chat', 'reload-plugins': 'Reload plugins',
         history: 'Reuse prompt', settings: 'Preferences', help: 'All commands', retry: 'Retry failed turn',
@@ -477,7 +498,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       guided: 'Goal interview · /guided-goal cancel',
     },
     retryTurn: {
-      hint: 'Use /retry to resend the original prompt as a new turn.',
+      hint: 'Use /retry or F5 to resend the original prompt as a new turn.',
       busy: 'Wait for the current operation to finish before retrying.',
       queued: turn => `Re-queued the prompt from turn ${turn}.`,
       confirm: 'The failed turn called tools. Retrying may repeat changes. Resend the original prompt?',
@@ -502,6 +523,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     sections: { Terminal: 'Terminal', 'dsh-pi': 'dsh-pi', Skills: 'Skills', Host: 'Host' },
     languageUsage: 'Language: en · /lang en|zh',
     languageSet: 'Language: en (saved).',
+    languageSaveFailed: reason => `Switched to English for this session. Could not save the language preference: ${reason}`,
     setup: {
       title: 'Setup',
       providers: 'Providers',
@@ -565,6 +587,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       presets: 'Presets',
       workspaces: 'Workspaces',
       credentials: 'Credentials',
+      queue: 'Message queue',
       jobs: 'Background jobs',
       sessionStatus: 'Session status',
       todo: 'Todo',
@@ -633,6 +656,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsSearchUsage: 'Usage: /skills search <query>',
       skillsVerbUnavailable: verb => `/skills ${verb} needs a remote skill registry; DSH resolves skills from local roots. Use /skills, /skills search <query> or /skills <name>.`,
       noModel: 'No model is selected for this session. Run /model to choose one.',
+      permissionUnavailable: 'Permission presets are not available in this session.',
       sessionRefUnavailable: 'Session reference capability unavailable.',
       sessionRefNeedsModel: 'Session references need a selected model route; send /model first.',
       noFindQuery: 'No previous /find query; run /find first.',
@@ -655,9 +679,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitNoDraft: 'Could not draft a message; pass one: /commit <message>',
       changelogNotFound: 'No CHANGELOG.md found from this workspace.',
       changelogUsage: 'Usage: /changelog [full|last [N]]',
-      queueUsage: 'Usage: /queue <message>',
+      queueUsage: 'Usage: /queue [message]',
       queueQueued: 'Queued for after the current turn.',
       queueDisposed: agent => `Agent "${agent}" is disposed.`,
+      queueEmpty: 'No queued messages.',
+      queueGone: 'That queued message was already delivered or removed.',
+      queueRecalled: 'Restored the queued message to the input for editing.',
+      queueRemoved: 'Removed the queued message.',
       recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
       recordStopped: path => `Recording stopped: ${path}.`,
       recordFailed: message => `Could not start recording: ${message}`,
@@ -679,7 +707,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         custom: '＋ Custom route…',
         customHint: 'start from an empty form',
         noMatch: 'No preset matches; use the custom route.',
-        footer: 'Type to search · ↑/↓ choose · Enter opens · Esc clears search or closes',
+        footer: 'Type to search · ↑/↓ choose · Enter opens/expands · ←/→ collapse/expand · Esc clears search or closes',
       },
       providerKey: {
         title: label => `Add provider · ${label}`,
@@ -761,10 +789,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
           { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
+          { keys: 'Alt+Up', action: 'Restore the last queued message to the input for editing' },
+          { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
+          { keys: 'F5', action: 'Retry the last failed turn' },
         ] },
         { title: 'Transcript', items: [
-          { keys: 'Wheel', action: 'Scroll the transcript' },
-          { keys: 'Left drag', action: 'Scroll while dragging, release to copy (Shift+drag for native selection)' },
+          { keys: 'Wheel', action: 'Scroll the transcript when mouse capture is enabled in /settings' },
+          { keys: 'Left drag', action: 'Select with your terminal by default. With mouse capture on, press Ctrl+C to copy' },
           { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
           { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
           { keys: 'Ctrl+O', action: 'Cycle the tool-detail level' },
@@ -782,7 +813,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: 'Cycle reasoning effort in the model picker' },
         ] },
         { title: 'Session', items: [
-          { keys: 'Ctrl+C', action: 'Cancel the running turn; clear input; press twice when idle to exit' },
+          { keys: 'Ctrl+C', action: 'Copy an in-app selection, cancel the turn, clear input or press twice when idle to exit' },
           { keys: 'Ctrl+D', action: 'Exit from an empty prompt' },
         ] },
       ],
@@ -839,6 +870,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       question: {
         header: (position, total, unanswered, label) => `Question ${String(position)}/${String(total)} (${String(unanswered)} unanswered)${label === undefined ? '' : ` · ${label}`}`,
+        rejectCountdown: seconds => `Rejecting in ${String(seconds)}s`,
         selected: count => `${String(count)} selected`,
         submit: 'Enter submit',
         escOptions: 'Esc options',
@@ -853,9 +885,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     settings: {
       title: 'Settings',
+      languageName: 'English',
       nextLaunch: 'next launch',
       labels: {
+        lang: 'Language',
         fullscreen: 'Full screen (alternate buffer)',
+        mouseTracking: 'Capture mouse in full screen',
         fullscreenExitTranscript: 'Replay transcript on exit',
         showReasoning: 'Reasoning phase indicator',
         palette: 'Palette flavor',
@@ -869,6 +904,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
   zh: {
     commands: '命令',
+    transcript: {
+      you: '你', steering: '引导',
+      result: outcome => outcome === 'completed' ? '最终结果 · 已完成' : `最终结果 · 已停止：${outcome}`,
+      completed: '完成于', ended: '结束于',
+    },
     usage: {
       tokens: (input, output, reasoning) => `用量     输入 ${input} · 输出 ${output}（含推理 ${reasoning}）`,
       cache: (read, write, hit) => `缓存     读取 ${read} · 写入 ${write}${hit === undefined ? '' : ` · 命中率 ${hit}%`}`,
@@ -880,7 +920,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       task: '描述你的任务', commands: '命令', files: '引用文件', shortcuts: '快捷键',
       insert: '按 i 输入', complete: '补全', submit: '提交原文', move: '选择',
       steer: '追加指令', cancel: '取消', exit: '退出', context: '上下文', cache: '缓存', unset: '未选模型',
-      queued: '条排队中', scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
+      queued: '条排队中', queueSteering: '引导', queueNext: '回合后', queueAttachment: '[附件]',
+      queueHint: key => `${key} 编辑`, scrolled: '正在回看', below: count => `下方还有 ${count} 行`, latest: '回到底部',
       quick: {
         model: '切换模型', resume: '恢复会话', 'reload-plugins': '重载插件',
         history: '复用历史输入', settings: '调整设置', help: '查看全部命令', retry: '重试失败轮次',
@@ -920,7 +961,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       guided: '目标访谈 · /guided-goal cancel',
     },
     retryTurn: {
-      hint: '输入 /retry 可在新一轮中重发原始请求。',
+      hint: '输入 /retry 或按 F5 可在新一轮中重发原始请求。',
       busy: '请等当前操作结束后再重试。',
       queued: turn => `已重新提交第 ${turn} 轮的原始请求。`,
       confirm: '失败的轮次已调用工具，重试可能重复修改。是否重新发送原始请求？',
@@ -945,6 +986,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     sections: { Terminal: '终端', 'dsh-pi': 'dsh-pi', Skills: '技能', Host: '宿主' },
     languageUsage: '语言：zh · /lang en|zh',
     languageSet: '语言：中文（已保存）。',
+    languageSaveFailed: reason => `本次会话已切换为中文。无法保存语言设置：${reason}`,
     setup: {
       title: '就绪检查',
       providers: '供应商',
@@ -1008,6 +1050,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       presets: '预设',
       workspaces: '工作区',
       credentials: '凭据',
+      queue: '消息队列',
       jobs: '后台任务',
       sessionStatus: '会话状态',
       todo: '待办',
@@ -1076,6 +1119,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsSearchUsage: '用法：/skills search <查询>',
       skillsVerbUnavailable: verb => `/skills ${verb} 需要远程技能仓库；DSH 只从本地根目录解析技能。请使用 /skills、/skills search <查询> 或 /skills <名称>。`,
       noModel: '本会话未选择模型。运行 /model 选择。',
+      permissionUnavailable: '当前会话没有可用的权限预设。',
       sessionRefUnavailable: '会话引用能力不可用。',
       sessionRefNeedsModel: '会话引用需要已选模型路由；先发送 /model。',
       noFindQuery: '没有上一次 /find 查询；先运行 /find。',
@@ -1098,9 +1142,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       commitNoDraft: '无法生成提交信息；请手动传入：/commit <信息>',
       changelogNotFound: '从当前工作区未找到 CHANGELOG.md。',
       changelogUsage: '用法：/changelog [full|last [N]]',
-      queueUsage: '用法：/queue <消息>',
+      queueUsage: '用法：/queue [消息]',
       queueQueued: '已排队，将在当前轮之后处理。',
       queueDisposed: agent => `Agent "${agent}" 已释放。`,
+      queueEmpty: '没有排队中的消息。',
+      queueGone: '该排队消息已被处理或移除。',
+      queueRecalled: '已将排队消息放回输入框重新编辑。',
+      queueRemoved: '已移除排队消息。',
       recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
       recordStopped: path => `录制已停止：${path}。`,
       recordFailed: message => `无法开始录制：${message}`,
@@ -1122,7 +1170,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         custom: '＋ 自定义路由…',
         customHint: '从空白表单开始',
         noMatch: '没有匹配的预置，请使用自定义路由。',
-        footer: '输入搜索 · ↑/↓ 选择 · Enter 打开 · Esc 清空搜索或关闭',
+        footer: '输入搜索 · ↑/↓ 选择 · Enter 打开/展开 · ←/→ 折叠/展开 · Esc 清空搜索或关闭',
       },
       providerKey: {
         title: label => `添加供应商 · ${label}`,
@@ -1204,10 +1252,13 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
           { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
+          { keys: 'Alt+Up', action: '将最后一条排队消息放回输入框重新编辑' },
+          { keys: 'Shift+Tab', action: '切换权限预设' },
+          { keys: 'F5', action: '重试最近一次失败的请求' },
         ] },
         { title: '会话记录', items: [
-          { keys: 'Wheel', action: '滚动会话' },
-          { keys: 'Left drag', action: '全屏下可跨屏拖选复制（Shift+拖选走原生）' },
+          { keys: 'Wheel', action: '在 /settings 开启「全屏时接管鼠标」后可滚动会话' },
+          { keys: 'Left drag', action: '默认使用终端原生选区和复制快捷键。开启鼠标接管后按 Ctrl+C 复制' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
           { keys: 'Ctrl+O', action: '切换工具详情级别' },
@@ -1225,7 +1276,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: '在模型选择器中切换推理档位' },
         ] },
         { title: '会话控制', items: [
-          { keys: 'Ctrl+C', action: '取消运行中的轮次；清空输入；空闲时连按两次退出' },
+          { keys: 'Ctrl+C', action: '复制应用内选区，取消轮次、清空输入或空闲时连按两次退出' },
           { keys: 'Ctrl+D', action: '空输入时退出' },
         ] },
       ],
@@ -1282,6 +1333,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       question: {
         header: (position, total, unanswered, label) => `问题 ${String(position)}/${String(total)}（${String(unanswered)} 个未回答）${label === undefined ? '' : ` · ${label}`}`,
+        rejectCountdown: seconds => `${String(seconds)} 秒后超时拒绝`,
         selected: count => `已选 ${String(count)} 项`,
         submit: 'Enter 提交',
         escOptions: 'Esc 返回选项',
@@ -1296,9 +1348,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     settings: {
       title: '设置',
+      languageName: '中文',
       nextLaunch: '下次启动',
       labels: {
+        lang: '语言',
         fullscreen: '全屏（备用屏幕）',
+        mouseTracking: '全屏时接管鼠标',
         fullscreenExitTranscript: '退出时回放会话',
         showReasoning: '推理阶段提示',
         palette: '调色板',
@@ -1312,31 +1367,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   },
 })
 
-let current: Locale = 'en'
+let current: Locale = DEFAULT_LOCALE
 
 /** Whether a value names a supported language. */
 export function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'zh'
+  return LOCALES.some(locale => locale === value)
 }
 
-/**
- * Infer the language from the process environment.
- * @param env - process environment.
- * @returns `zh` for a Chinese locale, otherwise `en`.
- */
-export function localeFromEnv(env: NodeJS.ProcessEnv): Locale {
-  const raw = env['LC_ALL'] ?? env['LC_MESSAGES'] ?? env['LANG'] ?? ''
-  return /^zh/iu.test(raw) ? 'zh' : 'en'
-}
-
-/**
- * Resolve the effective language: stored setting, then environment, then `en`.
- * @param stored - the `lang` value from `~/.dsh-pi/settings.json`.
- * @param env - process environment.
- * @returns the language to use.
- */
-export function resolveLocale(stored: unknown, env: NodeJS.ProcessEnv): Locale {
-  return isLocale(stored) ? stored : localeFromEnv(env)
+/** Use the saved preference or English, independently of the system locale. */
+export function resolveLocale(stored: unknown): Locale {
+  return isLocale(stored) ? stored : DEFAULT_LOCALE
 }
 
 /** The active language. */

@@ -6,17 +6,18 @@
  * @module dsh-pi/terminal/chat/helpers
  */
 
-import { homedir } from 'node:os'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
+  CURSOR_MARKER,
   Editor,
+  Ellipsis,
   getKeybindings,
   truncateToWidth,
   visibleWidth,
-  type EditorOptions,
   type EditorTheme,
   type TUI,
-} from '@earendil-works/pi-tui'
+} from '#omp-tui'
+import { homeDirectory } from '../../utils.js'
 import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
@@ -32,8 +33,10 @@ export interface HintEditorPrompt {
   continuation: string
 }
 
-/** Editor options plus the removed frame/prompt surface this front door renders itself. */
-export interface HintEditorOptions extends EditorOptions {
+/** Presentation and editing options for the chat composer. */
+export interface HintEditorOptions {
+  paddingX?: number
+  autocompleteMaxVisible?: number
   /** Omit the editor's horizontal frame; defaults to `horizontal`. */
   frame?: 'horizontal' | 'none'
   /** Fixed-width prefixes for the first input row and explicit newlines. */
@@ -42,9 +45,7 @@ export interface HintEditorOptions extends EditorOptions {
   vim?: boolean
 }
 
-const ANSI_PATTERN = /\x1b\[[0-9;]*m/gu
 const LITERAL_SUBMISSION = /^\s*[!/]/u
-const END_CURSOR_CELL = '\x1b[7m \x1b[0m'
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 /** Split a string into its first grapheme and remaining tail. */
@@ -55,18 +56,7 @@ function splitFirstGrapheme(text: string): { first: string; rest: string } {
   return { first: '', rest: '' }
 }
 
-/** Whether one rendered row is the editor's top/bottom frame or scroll indicator. */
-function isFrameLine(line: string, width: number): boolean {
-  const plain = line.replace(ANSI_PATTERN, '')
-  return plain.includes('─') && visibleWidth(plain) === width && /^[─\s↓↑0-9more.]+$/u.test(plain)
-}
-
-/**
- * Editor that renders a borderless frame and fixed-width prompt prefixes
- * itself, and shows a placeholder without making it editable content. The
- * installed pi-tui Editor has no `frame`/`prompt` options, so the removed
- * patched surface is reconstructed here from the documented render shape.
- */
+/** Prompt prefixes, inline predictions and Vim input over the OMP editor. */
 export class HintEditor extends Editor {
   /** Render hints at paint time so resize, focus, locale and theme changes stay in sync. */
   hint?: (width: number) => string
@@ -81,7 +71,10 @@ export class HintEditor extends Editor {
   onAcceptGhost?: (suffix: string) => void
   /** Fired on Esc when an empty prompt carries a ghost prediction; return true if dismissed. */
   onDismissGhost?: () => boolean
+  protected readonly tui: TUI
+  protected readonly theme: EditorTheme
   private readonly frame: 'horizontal' | 'none'
+  private paddingX = 0
   private prompt: HintEditorPrompt | undefined
   /** Whether normal/insert handling is active; toggled by `/vim`. */
   vimEnabled: boolean
@@ -90,11 +83,30 @@ export class HintEditor extends Editor {
   private vimState = createVimState()
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
-    const { frame = 'horizontal', prompt, vim = false, ...editorOptions } = options
-    super(tui, theme, editorOptions)
-    this.frame = frame
-    this.vimEnabled = vim
-    if (prompt !== undefined) this.setPrompt(prompt)
+    super(theme)
+    this.tui = tui
+    this.theme = theme
+    this.frame = options.frame ?? 'horizontal'
+    this.vimEnabled = options.vim ?? false
+    this.setPaddingX(options.paddingX ?? 0)
+    this.setBorderStyle('pi')
+    super.setPaddingX(0)
+    if (options.prompt !== undefined) this.setPrompt(options.prompt)
+    if (options.autocompleteMaxVisible !== undefined) this.setAutocompleteMaxVisible(options.autocompleteMaxVisible)
+    this.onAutocompleteUpdate = () => {
+      // A pending request can resolve after Enter has already cleared the draft.
+      if (this.textEquals('') && this.isShowingAutocomplete()) super.handleInput('\x1b')
+      this.tui.requestRender()
+    }
+  }
+
+  override setPaddingX(padding: number): void {
+    this.paddingX = Math.max(0, Math.floor(padding))
+  }
+
+  override setText(text: string): void {
+    if (this.isShowingAutocomplete()) super.handleInput('\x1b')
+    super.setText(text)
   }
 
   /** Current Vim mode (always `insert` while Vim handling is off). */
@@ -150,10 +162,12 @@ export class HintEditor extends Editor {
   }
 
   override handleInput(data: string): void {
-    // A highlighted slash command is advisory until Tab, including in Vim insert mode.
-    if (this.isShowingAutocomplete() && LITERAL_SUBMISSION.test(this.getText())
-      && getKeybindings().matches(data, 'tui.input.submit')) {
-      super.handleInput('\x1b')
+    // Enter submits the literal command. Only Tab may apply a suggestion, even
+    // if the provider also offers synchronous completion before its menu opens.
+    if (data !== '\n' && getKeybindings().matches(data, 'tui.input.submit') && LITERAL_SUBMISSION.test(this.getText())) {
+      if (this.isShowingAutocomplete()) super.handleInput('\x1b')
+      this.submit()
+      return
     }
     const ghost = this.activeGhostSuffix()
     if (ghost !== undefined) {
@@ -161,7 +175,7 @@ export class HintEditor extends Editor {
       const acceptTab = data === '\t' || keybindings.matches(data, 'tui.input.tab')
       const acceptRight = data === '\x1b[C' || keybindings.matches(data, 'tui.editor.cursorRight')
       if (acceptTab || acceptRight) {
-        this.insertTextAtCursor(ghost)
+        this.insertText(ghost)
         this.onAcceptGhost?.(ghost)
         this.invalidate()
         return
@@ -174,25 +188,30 @@ export class HintEditor extends Editor {
       }
     }
     if (!this.vimEnabled) {
-      super.handleInput(data)
+      this.handleEditorKey(data)
       return
     }
     // A command prefix on an empty prompt opens insert mode so the user can
     // type it without leaving normal mode first.
     if (this.vimState.mode === 'normal' && this.getText() === '' && (data === '/' || data === '!')) {
       this.vimState.mode = 'insert'
-      super.handleInput(data)
+      this.handleEditorKey(data)
       this.invalidate()
       this.onVimModeChange?.()
       return
     }
     const decision = vimKey(this.vimState, data)
-    for (const key of decision.keys ?? []) super.handleInput(key)
-    if (!decision.handled) super.handleInput(data)
+    for (const key of decision.keys ?? []) this.handleEditorKey(key)
+    if (!decision.handled) this.handleEditorKey(data)
     if (decision.mode !== undefined) {
       this.invalidate()
       this.onVimModeChange?.()
     }
+  }
+
+  /** All editor motions, including each step of a counted Vim motion. */
+  protected handleEditorKey(data: string): void {
+    super.handleInput(data)
   }
 
   /**
@@ -207,44 +226,41 @@ export class HintEditor extends Editor {
     this.invalidate()
   }
 
+  protected renderRows(width: number, height: number): readonly string[] {
+    this.setMaxHeight(height)
+    return super.render(width)
+  }
+
   override render(width: number): string[] {
-    const prompt = this.prompt
-    const promptWidth = prompt === undefined ? 0 : visibleWidth(prompt.first)
-    if (this.frame === 'horizontal' && prompt === undefined) {
-      // The TUI always mounts a borderless, prompt-prefixed editor; keep the
-      // stock rendering for any other caller.
-      return super.render(width)
+    // Even a custom prompt must leave a full-width character and the cursor visible.
+    const prefixWidth = this.prompt ? visibleWidth(this.prompt.first) : 0
+    const prompt = prefixWidth + 3 <= width ? this.prompt : undefined
+    const promptWidth = prompt ? prefixWidth : 0
+    const padding = Math.min(this.paddingX, Math.max(0, Math.floor((width - promptWidth - 3) / 2)))
+    const innerWidth = Math.max(1, width - promptWidth - padding * 2)
+    // The pi composer draws matching horizontal rules around the editable rows,
+    // followed by the menu. Search backwards so typed rules stay in the draft.
+    const raw = this.renderRows(innerWidth, Math.max(5, Math.floor(this.tui.terminal.rows * 0.3)) + 2)
+    const bottom = this.isShowingAutocomplete() ? raw.lastIndexOf(raw[0]!) : raw.length - 1
+    const indent = ' '.repeat(padding)
+    const prefixed: string[] = []
+    for (let i = 1; i < bottom; i++) {
+      const prefix = prompt === undefined ? '' : i === 1 ? prompt.first : prompt.continuation
+      prefixed.push(indent + prefix + raw[i] + indent)
     }
-    const innerWidth = Math.max(1, width - promptWidth)
-    const raw = super.render(innerWidth)
-    // The first row is always the top frame or its scroll indicator. The last
-    // frame-shaped row before any autocomplete rows is the bottom frame.
-    let bottom = raw.length
-    for (let index = 1; index < raw.length; index += 1) {
-      if (isFrameLine(raw[index] as string, innerWidth)) {
-        bottom = index
-        break
-      }
-    }
-    const content = raw.slice(1, bottom)
-    const autocomplete = raw.slice(bottom + 1)
-    const padding = Math.min(this.getPaddingX(), Math.max(0, Math.floor((innerWidth - 1) / 2)))
-    const pickPrefix = (index: number): string => prompt === undefined ? ''
-      : index === 0 ? prompt.first : prompt.continuation
-    const prefixed = content.map((line, index) => insertAfterPadding(line, padding, pickPrefix(index)))
     // Preserve pi-tui's cursor cell and IME marker. Only replace trailing blank cells.
     const first = prefixed[0]
-    if (first !== undefined && this.focused && autocomplete.length === 0) {
+    if (first !== undefined && this.focused && !this.isShowingAutocomplete()) {
       const ghost = this.activeGhostSuffix()
       const styleGhost = this.ghostStyle ?? ((value: string) => value)
       if (this.getText() === '') {
-        const available = Math.max(0, innerWidth - padding - 2)
+        const available = Math.max(0, width - visibleWidth(first.trimEnd().replace(CURSOR_MARKER, '')) - 1)
         if (ghost !== undefined && available > 0) {
           const badge = this.ghostBadge?.() ?? ''
           const badgeWidth = badge === '' ? 0 : visibleWidth(badge) + 3
           const showBadge = badge !== '' && badgeWidth + 4 <= available
           const textBudget = showBadge ? available - badgeWidth : available
-          const truncated = truncateToWidth(ghost, textBudget, '…')
+          const truncated = truncateToWidth(ghost, textBudget, Ellipsis.Unicode)
           const rendered = showBadge
             ? `${styleGhost(truncated)}${styleGhost(` · ${badge}`)}`
             : styleGhost(truncated)
@@ -252,39 +268,44 @@ export class HintEditor extends Editor {
         } else {
           const label = this.hint?.(available) ?? (this.vimMode === 'normal' ? `NORMAL · ${messages().composer.insert}` : '')
           if (label !== '' && available > 0) {
-            const hint = truncateToWidth(label, available, '…')
+            const hint = truncateToWidth(label, available, Ellipsis.Unicode)
             prefixed[0] = `${first.trimEnd()} ${hint}${' '.repeat(Math.max(0, available - visibleWidth(hint)))}`
           }
         }
-      } else if (ghost !== undefined && content.length === 1) {
+      } else if (ghost !== undefined && prefixed.length === 1) {
         const head = first.trimEnd()
-        if (head.endsWith(END_CURSOR_CELL)) {
-          const beforeCursor = head.slice(0, -END_CURSOR_CELL.length)
-          const budget = Math.max(0, width - visibleWidth(beforeCursor))
+        const cursor = this.theme.symbols.inputCursor
+        if (!this.getUseTerminalCursor() && head.endsWith(CURSOR_MARKER + cursor)) {
+          const beforeCursor = head.slice(0, -cursor.length)
+          const budget = Math.max(0, width - visibleWidth(beforeCursor.replace(CURSOR_MARKER, '')))
           const { first: firstChar, rest } = splitFirstGrapheme(ghost)
           const firstWidth = visibleWidth(firstChar)
           if (firstChar !== '' && firstWidth <= budget) {
             const restBudget = budget - firstWidth
-            const tail = rest === '' || restBudget <= 0 ? '' : styleGhost(truncateToWidth(rest, restBudget, '…'))
+            const tail = rest === '' || restBudget <= 0 ? '' : styleGhost(truncateToWidth(rest, restBudget, Ellipsis.Unicode))
             const pad = ' '.repeat(Math.max(0, budget - firstWidth - visibleWidth(tail)))
             prefixed[0] = `${beforeCursor}\x1b[7m${firstChar}\x1b[0m${tail}${pad}`
           }
         } else {
-          const budget = Math.max(0, width - visibleWidth(head))
+          const budget = Math.max(0, width - visibleWidth(head.replace(CURSOR_MARKER, '')))
           if (budget > 0) {
-            const rendered = styleGhost(truncateToWidth(ghost, budget, '…'))
+            const rendered = styleGhost(truncateToWidth(ghost, budget, Ellipsis.Unicode))
             prefixed[0] = `${head}${rendered}${' '.repeat(Math.max(0, budget - visibleWidth(rendered)))}`
           }
         }
       }
     }
-    for (const line of autocomplete) {
-      prefixed.push(insertAfterPadding(line, padding, ' '.repeat(promptWidth)))
+    if (this.frame === 'horizontal' && this.prompt === undefined) {
+      prefixed.unshift(raw[0]!)
+      prefixed.push(raw[bottom]!)
     }
-    if (autocomplete.length > 0 && this.focused && this.completionHint !== undefined) {
-      const indent = padding + promptWidth
-      const hint = this.completionHint(width - indent, LITERAL_SUBMISSION.test(this.getText()))
-      if (hint !== '') prefixed.push(' '.repeat(indent) + hint)
+    if (bottom + 1 < raw.length) {
+      const menuIndent = ' '.repeat(padding + promptWidth)
+      for (let i = bottom + 1; i < raw.length; i++) prefixed.push(menuIndent + raw[i])
+      if (this.focused && this.completionHint !== undefined) {
+        const hint = this.completionHint(width - menuIndent.length, LITERAL_SUBMISSION.test(this.getText()))
+        if (hint !== '') prefixed.push(menuIndent + hint)
+      }
     }
     return prefixed
   }
@@ -305,13 +326,6 @@ export function actionHints(width: number, palette: Palette, actions: readonly [
   return line
 }
 
-/** Insert one prefix after the editor's leading padding columns. */
-function insertAfterPadding(line: string, padding: number, prefix: string): string {
-  if (prefix === '') return line
-  if (line.length <= padding) return `${line}${' '.repeat(padding - line.length)}${prefix}`
-  return `${line.slice(0, padding)}${prefix}${line.slice(padding)}`
-}
-
 /**
  * Format the session working directory as a prompt label: `~` for home,
  * `~/rel` for a home-relative path, the raw path otherwise.
@@ -320,7 +334,7 @@ function insertAfterPadding(line: string, padding: number, prefix: string): stri
  */
 export function formatCwd(cwd: string | undefined): string {
   if (cwd === undefined) return 'cwd unset'
-  const home = homedir()
+  const home = homeDirectory()
   const rel = relative(resolve(home), resolve(cwd))
   if (rel === '') return '~'
   /* v8 ignore next -- Windows cross-drive coverage; POSIX relative() cannot return an absolute path. */
@@ -338,7 +352,7 @@ export function formatCwd(cwd: string | undefined): string {
 export function shortenCwd(formatted: string, budget: number): string {
   if (visibleWidth(formatted) <= budget) return formatted
   const first = formatted.indexOf(sep, formatted.startsWith(sep) ? 1 : 0)
-  if (first === -1) return truncateToWidth(formatted, budget, '…')
+  if (first === -1) return truncateToWidth(formatted, budget, Ellipsis.Unicode)
   const last = formatted.lastIndexOf(sep)
   const head = `${formatted.slice(0, first)}${sep}…`
   let start = first
@@ -353,7 +367,7 @@ export function shortenCwd(formatted: string, budget: number): string {
   // thing to yield.
   const basename = formatted.slice(last + 1)
   if (visibleWidth(basename) <= budget) return basename
-  return truncateToWidth(basename, budget, '…')
+  return truncateToWidth(basename, budget, Ellipsis.Unicode)
 }
 
 /**

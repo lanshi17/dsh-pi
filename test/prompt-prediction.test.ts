@@ -7,10 +7,11 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { HintEditor } from '../src/terminal/chat/helpers.ts'
+import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
 import {
   ghostSuffix,
   predictNextPrompt,
@@ -38,17 +39,7 @@ function makeEvent(type: 'user/message' | 'assistant/message', text: string): Se
 
 function makeEditor(): HintEditor {
   const tui = { terminal: { rows: 24, cols: 80 } } as never
-  const theme = {
-    borderColor: (text: string) => text,
-    selectList: {
-      selectedPrefix: (text: string) => text,
-      selectedText: (text: string) => text,
-      description: (text: string) => text,
-      scrollInfo: (text: string) => text,
-      noMatch: (text: string) => text,
-    },
-  } as never
-  const editor = new HintEditor(tui, theme, {
+  const editor = new HintEditor(tui, editorTheme(createPalette(false)), {
     frame: 'none',
     prompt: { first: 'dsh > ', continuation: '      ' },
   })
@@ -179,7 +170,7 @@ test('HintEditor renders ghost text within width and accepts via Tab or Right Ar
   // Empty prompt shows ghost text + badge within exact width.
   const emptyRows = editor.render(60)
   assert.equal(emptyRows.length, 1)
-  assert.equal(visibleWidth(emptyRows[0]!), 60)
+  assert.equal(visibleWidth(emptyRows[0]!.replace(CURSOR_MARKER, '')), 60)
   assert.match(emptyRows[0]!, /运行全量测试并查看结果/u)
   assert.match(emptyRows[0]!, /Tab 填充/u)
 
@@ -192,7 +183,7 @@ test('HintEditor renders ghost text within width and accepts via Tab or Right Ar
   editor.setText('检查')
   ghost = '构建产物'
   const inlineRows = editor.render(60)
-  assert.equal(visibleWidth(inlineRows[0]!), 60)
+  assert.equal(visibleWidth(inlineRows[0]!.replace(CURSOR_MARKER, '')), 60)
   assert.match(inlineRows[0]!, /检查.*构.*建产物/u)
 
   // Moving cursor left disables ghost acceptance until back at end of line.

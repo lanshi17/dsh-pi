@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { SidePanel, SplitTranscript } from '../src/terminal/components/side-panel.ts'
 import type { TranscriptViewport } from '../src/terminal/components/transcript-viewport.ts'
 

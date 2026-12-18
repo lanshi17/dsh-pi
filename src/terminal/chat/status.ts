@@ -5,7 +5,7 @@
  * @module dsh-pi/terminal/chat/status
  */
 
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { currentLocale } from '../i18n.ts'
 import type { PanelRow } from '../pi.ts'
 
