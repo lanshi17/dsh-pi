@@ -392,7 +392,7 @@ export function selectTheme(palette: Palette): SelectListTheme {
   return {
     symbols,
     selectedPrefix: text => palette.accent(text),
-    selectedText: text => palette.accent(text),
+    selectedText: text => palette.bold(palette.accent(text)),
     description: text => palette.dim(text),
     scrollInfo: text => palette.dim(text),
     noMatch: text => palette.warning(text),

@@ -79,8 +79,9 @@ The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 when `agent-loop` publishes the configured agent. Agent lifecycle, session
 persistence and the model-facing `ask_user_question` tool stay in the host.
 
-`src/terminal/screen.ts` pairs the alternate buffer with button-event tracking
-and SGR mouse coordinates (DEC 1049, 1002, 1006). The transcript viewport keeps
+`src/terminal/screen.ts` uses the alternate buffer (DEC 1049) in fullscreen.
+Only `mouseTracking: true` enables button events and SGR mouse coordinates
+(DEC 1002, 1006) there. The transcript viewport keeps
 the prompt pinned and maps drag endpoints to absolute transcript rows. On exit,
 fullscreen restores the primary buffer and replays the conversation unless
 `fullscreenExitTranscript` is disabled. Inline mode uses native scrollback and

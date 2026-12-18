@@ -199,7 +199,9 @@ export class PromptContextComponent implements Component {
         right = right === '' ? context : `${context}  ${right}`
         available -= visibleWidth(context) + 2
       }
-      const model = truncateToWidth(this.resolve('model') ?? '', Math.max(0, available - (available >= 16 ? 8 : 0)))
+      // Reserve a readable basename even when a long model route would fill the row.
+      const workspace = available >= 16 ? Math.min(16, Math.floor(available / 2)) : 0
+      const model = truncateToWidth(this.resolve('model') ?? '', Math.max(0, available - workspace))
       const room = available - visibleWidth(model)
       const branch = this.resolve('git/worktree') ?? ''
       const usage = status.usage ? this.resolve('token_meter/cache_hit_rate') ?? '' : ''

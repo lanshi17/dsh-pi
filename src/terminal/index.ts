@@ -25,6 +25,7 @@ import {
   ImageProtocol,
   TERMINAL,
   matchesKey,
+  renderTopRule,
   truncateToWidth,
   visibleWidth,
   type Component,
@@ -548,6 +549,7 @@ export function createTuiChat(
   const ui = new ThemedTUI(runtime.terminal, resolved.showHardwareCursor, scheme => applyColorScheme(scheme))
   const screen = createScreenController(runtime.terminal, {
     fullscreen: resolved.fullscreen,
+    mouseTracking: resolved.mouseTracking,
     exitTranscript: resolved.fullscreenExitTranscript,
   })
   const chat = new Container()
@@ -559,7 +561,8 @@ export function createTuiChat(
   const inputTemplate = parseTuiPromptTemplate(displayInlineText(resolved.theme.inputPrompt))
   const renderInputPrompt = (): string => renderTuiPromptTemplate(inputTemplate, valueName => ctx.tuiPrompt.get(valueName))
   const initialInputPrompt = renderInputPrompt()
-  const editor = new AttachmentEditor(ui, editorTheme(palette), {
+  const inputTheme = editorTheme(palette)
+  const editor = new AttachmentEditor(ui, inputTheme, {
     paddingX: 1,
     frame: 'none',
     prompt: {
@@ -757,7 +760,13 @@ export function createTuiChat(
     palette,
     resolved.theme.color && resolved.theme.truecolor,
     compactHeader,
-    () => Math.max(0, runtime.terminal.rows - 4),
+    // Leave room for the rule, context and at least one transcript row. The
+    // native menu and attachment previews can grow even before the first turn.
+    () => {
+      const editorRows = editor.textEquals('') && !editor.isShowingAutocomplete()
+        ? 1 : editor.render(runtime.terminal.columns).length
+      return runtime.terminal.rows - 3 - editorRows
+    },
   )
   const formattedCwd = displayInlineText(runtime.formatCwd?.(agent.session.header.cwd) ?? formatCwd(agent.session.header.cwd))
   let branch = runtime.gitBranch?.(cwd)
@@ -798,7 +807,8 @@ export function createTuiChat(
     const usage = `↑${formatTokens(tokens.input)} ↓${formatTokens(tokens.output)}`
     const selection = currentSelection()
     const t = messages().composer
-    modelValue.set(`${palette.accent('◆')} ${palette.dim(displayInlineText(selection === undefined ? t.unset : compactTargetLabel(selection)))}`)
+    const model = displayInlineText(selection === undefined ? t.unset : compactTargetLabel(selection))
+    modelValue.set(`${defaultLayout ? ' ' : ''}${palette.accent('◆')} ${palette.text(model)}`)
     tokenValue.set(`  ${palette.dim(rate === undefined ? usage : `${usage}  ${t.cache} ${rate}%`)}`)
     const contextWindow = modelController.contextWindow()
     contextPercent = contextWindow === undefined ? undefined
@@ -883,19 +893,30 @@ export function createTuiChat(
   const VIEW_PRESERVING_COMMANDS = new Set([
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
+  // Keep the cursor row for the draft. Dock only complete shortcuts on pi-tui's rule.
   const composerDivider: Component = {
     invalidate() {},
-    render: (width: number) => [palette.dim('─'.repeat(Math.max(1, width)))],
+    render(width) {
+      const idle = editor.focused && editor.textEquals('') && editor.vimMode === 'insert'
+        && !runningStatus && !exitConfirm.isArmed && !editor.isShowingAutocomplete()
+      const t = messages().composer
+      const hints = idle ? actionHints(width - 8, palette, [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]) : ''
+      return [renderTopRule({
+        width, paddingX: 0, box: inputTheme.symbols.boxRound,
+        borderColor: inputTheme.borderColor, accentColor: palette.accent, surfaceColor: palette.text,
+        topBorder: hints ? { content: ` ${hints} `, width: visibleWidth(hints) + 2 } : undefined,
+      })]
+    },
   }
   let transcriptTop = 0
   const fixedTranscriptRows = (width: number): number => {
     transcriptTop = header.render(width).length + viewStatus.render(width).length
     return transcriptTop + scrollIndicator.render(width).length
-      + composerDivider.render(width).length
+      + 1 // composer rule
       + todoContainer.render(width).length
       + compactionStatusLine.render(width).length
       + statusNotice.render(width).length
-      + promptContext.render(width).length
+      + 1 // prompt context
       + pendingQueue.render(width).length
       + questionContainer.render(width).length
       + editor.render(width).length
@@ -1092,9 +1113,7 @@ export function createTuiChat(
       return actionHints(width, palette, hints)
     }
     if (editor.vimMode === 'normal') return `${palette.accent('NORMAL')} · ${palette.dim(t.insert)}`
-    const shortcuts: [string, string][] = [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]
-    if (visibleWidth(t.task) + visibleWidth(t.commands) + 5 <= width) shortcuts.unshift(['', t.task])
-    return actionHints(width, palette, shortcuts)
+    return palette.dim(t.task)
   }
   editor.onVimModeChange = () => {
     updatePromptValues()
@@ -2090,7 +2109,7 @@ export function createTuiChat(
         'Ctrl+R 推理阶段提示 · Ctrl+F 会话查找 · F3/Shift+F3 上下匹配',
         'Ctrl+T 工具面板 · Ctrl+P 输入历史 · Ctrl+L 重绘 · /keys 全部快捷键',
         '常用别名：/search /hist /cls /keys',
-        'Ctrl+C 复制选区，无选区时取消轮次、清空输入或空闲连按两次退出 · Ctrl+D 退出',
+        'Ctrl+C 取消轮次、清空输入或空闲连按两次退出 · Ctrl+D 退出',
       ]
       : [
         'Enter send · Shift/Alt+Enter newline · ↑/↓ from an empty prompt: history',
@@ -2098,7 +2117,7 @@ export function createTuiChat(
         'Ctrl+R reasoning phase indicator · Ctrl+F transcript search · F3/Shift+F3 next/prev hit',
         'Ctrl+T tool cards · Ctrl+P prompt history · Ctrl+L redraw · /hotkeys full list',
         'Aliases: /search /hist /cls /keys',
-        'Ctrl+C copy selection, otherwise cancel, clear input or press twice to exit · Ctrl+D exit',
+        'Ctrl+C cancel, clear input or press twice to exit · Ctrl+D exit',
       ]
     chat.addChild(new Text(helpFooter.map(line => palette.dim(line)).join('\n'), 0, 0))
     requestRender()
@@ -3786,6 +3805,7 @@ export function createTuiChat(
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
+      mouseTracking: resolved.mouseTracking,
       fullscreenExitTranscript: resolved.fullscreenExitTranscript,
       showReasoning: resolved.showReasoning,
       showHardwareCursor: resolved.showHardwareCursor,
@@ -6530,8 +6550,10 @@ export function createTuiChat(
     if (pointer) {
       if (!disposed) {
         const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
-        if (selection) selection.handle(pointer, modal)
-        else if (!modal && (pointer.action === 'up' || pointer.action === 'down')) {
+        if (selection) {
+          // Ignore stray reports from a multiplexer when the terminal owns selection.
+          if (resolved.mouseTracking) selection.handle(pointer, modal)
+        } else if (!modal && (pointer.action === 'up' || pointer.action === 'down')) {
           if (transcriptViewport.scrollBy(pointer.action === 'up' ? -3 : 3)) ui.requestRender()
         }
       }

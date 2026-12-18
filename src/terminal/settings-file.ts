@@ -20,6 +20,7 @@ import type { PanelRow } from '../contracts.js'
 /** Presentation settings `/settings` owns. */
 export interface TuiSettings {
   readonly fullscreen?: boolean
+  readonly mouseTracking?: boolean
   readonly fullscreenExitTranscript?: boolean
   readonly showReasoning?: boolean
   readonly showHardwareCursor?: boolean
@@ -35,6 +36,7 @@ export interface TuiSettings {
 export interface SettingsSnapshot {
   readonly lang: Locale
   readonly fullscreen: boolean
+  readonly mouseTracking: boolean
   readonly fullscreenExitTranscript: boolean
   readonly showReasoning: boolean
   readonly showHardwareCursor: boolean
@@ -83,7 +85,7 @@ export function readTuiSettings(file: string): TuiSettings {
   const record = recordOf(parsed)
   if (record === undefined) return {}
   const settings: { -readonly [K in keyof TuiSettings]: TuiSettings[K] } = {}
-  for (const key of ['fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
+  for (const key of ['fullscreen', 'mouseTracking', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
   if (isLocale(record.lang)) settings.lang = record.lang
@@ -104,6 +106,7 @@ export function readTuiSettings(file: string): TuiSettings {
 export function mergeTuiSettings(config: Config, settings: TuiSettings): Config {
   const merged: Config = { ...config }
   if (settings.fullscreen !== undefined) merged.fullscreen = settings.fullscreen
+  if (settings.mouseTracking !== undefined) merged.mouseTracking = settings.mouseTracking
   if (settings.fullscreenExitTranscript !== undefined) merged.fullscreenExitTranscript = settings.fullscreenExitTranscript
   if (settings.showReasoning !== undefined) merged.showReasoning = settings.showReasoning
   if (settings.showHardwareCursor !== undefined) merged.showHardwareCursor = settings.showHardwareCursor
@@ -147,6 +150,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
     lang: currentLocale(),
     fullscreen: config.fullscreen ?? DEFAULT_FULLSCREEN,
+    mouseTracking: config.mouseTracking ?? false,
     fullscreenExitTranscript: config.fullscreenExitTranscript ?? true,
     showReasoning: config.showReasoning ?? true,
     showHardwareCursor: config.showHardwareCursor ?? false,
@@ -168,6 +172,7 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
   switch (key) {
     case 'lang': return { lang: LOCALES[(LOCALES.indexOf(snapshot.lang) + 1) % LOCALES.length]! }
     case 'fullscreen': return { fullscreen: !snapshot.fullscreen }
+    case 'mouseTracking': return { mouseTracking: !snapshot.mouseTracking }
     case 'fullscreenExitTranscript': return { fullscreenExitTranscript: !snapshot.fullscreenExitTranscript }
     case 'showReasoning': return { showReasoning: !snapshot.showReasoning }
     case 'showHardwareCursor': return { showHardwareCursor: !snapshot.showHardwareCursor }
@@ -201,6 +206,7 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
     { key: 'promptPrediction', label: labels.promptPrediction, value: snapshot.promptPrediction ? values.on : values.off, live: true },
     { key: 'notify', label: labels.notify, value: snapshot.notify === 'off' ? values.off : snapshot.notify, live: true },
     { key: 'activity', label: labels.activity, value: snapshot.activity, live: true },
+    { key: 'mouseTracking', label: labels.mouseTracking, value: snapshot.mouseTracking ? values.on : values.off, live: false },
   ]
 }
 

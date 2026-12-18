@@ -232,9 +232,11 @@ export class HintEditor extends Editor {
   }
 
   override render(width: number): string[] {
-    const prompt = this.prompt
-    const promptWidth = prompt === undefined ? 0 : visibleWidth(prompt.first)
-    const padding = Math.min(this.paddingX, Math.max(0, Math.floor((width - promptWidth - 1) / 2)))
+    // Even a custom prompt must leave a full-width character and the cursor visible.
+    const prefixWidth = this.prompt ? visibleWidth(this.prompt.first) : 0
+    const prompt = prefixWidth + 3 <= width ? this.prompt : undefined
+    const promptWidth = prompt ? prefixWidth : 0
+    const padding = Math.min(this.paddingX, Math.max(0, Math.floor((width - promptWidth - 3) / 2)))
     const innerWidth = Math.max(1, width - promptWidth - padding * 2)
     // The pi composer draws matching horizontal rules around the editable rows,
     // followed by the menu. Search backwards so typed rules stay in the draft.
@@ -293,7 +295,7 @@ export class HintEditor extends Editor {
         }
       }
     }
-    if (this.frame === 'horizontal' && prompt === undefined) {
+    if (this.frame === 'horizontal' && this.prompt === undefined) {
       prefixed.unshift(raw[0]!)
       prefixed.push(raw[bottom]!)
     }

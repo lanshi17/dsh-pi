@@ -131,8 +131,8 @@ export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
 export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',
-    '- In full screen, drag to select text anywhere, including headers and dialogs. Press Ctrl+C to copy. To select across pages, hold the left button in the transcript and scroll.',
-    '- For native terminal scrollback and selection, turn off Full screen in /settings and restart.',
+    '- Drag to select and use your terminal’s copy shortcut. Use PgUp/PgDn to scroll the transcript.',
+    '- In /settings, turn off Full screen for native scrollback or enable mouse capture for in-app drag selection and Ctrl+C copy. Restart to apply.',
     '- Clipboard writes for /copy: OSC 52 through the terminal, plus the first installed host writer (`wl-copy`, `xclip`, `xsel`, `gpaste-client`, `pbcopy`, `clip`). VTE terminals (GNOME Terminal, Terminator) ignore OSC 52 and rely on that writer.',
     '- A terminal with a hardware cursor; enable it with /settings → Hardware cursor (next launch).',
   ]

@@ -152,8 +152,9 @@ export class TranscriptViewport implements Component {
       this.state.offsetFromTop = undefined
     }
     this.lastStart = this.state.offsetFromTop ?? maxStart
-    // Only inline follow mode feeds the whole transcript to terminal scrollback.
-    if (!this.selection && !this.scrolled) {
+    // Short sessions share fullscreen padding so the composer stays at the bottom.
+    // Longer inline sessions feed every row to the terminal's native scrollback.
+    if (!this.selection && !this.scrolled && lines.length >= budget) {
       if (!this.mark || this.focusLine === undefined || this.focusLine >= lines.length) return lines
       const marked = lines.slice()
       this.decorate(marked, 0)

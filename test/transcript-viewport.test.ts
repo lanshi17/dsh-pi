@@ -25,13 +25,16 @@ function viewport(count: number, budget = 4): { component: TranscriptViewport; s
   return { component, source }
 }
 
-test('TranscriptViewport leaves following output untouched for native scrollback', () => {
+test('inline pins the prompt below short output and preserves long output for native scrollback', () => {
   const { component } = viewport(10)
   assert.deepEqual(component.render(80), [
     'line 0', 'line 1', 'line 2', 'line 3', 'line 4', 'line 5', 'line 6', 'line 7', 'line 8', 'line 9',
   ])
   const short = viewport(2)
-  assert.deepEqual(short.component.render(80), ['line 0', 'line 1'])
+  assert.deepEqual(short.component.render(80), ['line 0', 'line 1', '', ''])
+  assert.deepEqual(short.source.lines, ['line 0', 'line 1'])
+  assert.deepEqual(short.component.renderWindow(80, 3), ['line 0', 'line 1', ''])
+  assert.deepEqual(viewport(0).component.render(80), ['', '', '', ''])
 })
 
 test('terminal input distinguishes history arrows, wheel notches and left drags', () => {
@@ -501,6 +504,6 @@ test('TranscriptViewport clamps when the transcript shrinks', () => {
   component.scrollToTop()
   component.render(80)
   source.lines = ['only', 'two']
-  assert.deepEqual(component.render(80), ['only', 'two'])
+  assert.deepEqual(component.render(80), ['only', 'two', '', ''])
   assert.equal(component.scrolled, false)
 })

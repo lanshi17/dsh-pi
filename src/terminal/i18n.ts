@@ -433,7 +433,7 @@ export interface Messages {
     readonly title: string
     readonly languageName: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'mouseTracking' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
   }
 }
 
@@ -794,8 +794,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'F5', action: 'Retry the last failed turn' },
         ] },
         { title: 'Transcript', items: [
-          { keys: 'Wheel', action: 'Scroll the transcript' },
-          { keys: 'Left drag', action: 'Select text anywhere, including headers and dialogs (Shift+drag for native selection)' },
+          { keys: 'Wheel', action: 'Scroll the transcript when mouse capture is enabled in /settings' },
+          { keys: 'Left drag', action: 'Select with your terminal by default. With mouse capture on, press Ctrl+C to copy' },
           { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
           { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
           { keys: 'Ctrl+O', action: 'Cycle the tool-detail level' },
@@ -813,7 +813,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: 'Cycle reasoning effort in the model picker' },
         ] },
         { title: 'Session', items: [
-          { keys: 'Ctrl+C', action: 'Copy selection, otherwise cancel the turn, clear input or press twice when idle to exit' },
+          { keys: 'Ctrl+C', action: 'Copy an in-app selection, cancel the turn, clear input or press twice when idle to exit' },
           { keys: 'Ctrl+D', action: 'Exit from an empty prompt' },
         ] },
       ],
@@ -890,6 +890,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       labels: {
         lang: 'Language',
         fullscreen: 'Full screen (alternate buffer)',
+        mouseTracking: 'Capture mouse in full screen',
         fullscreenExitTranscript: 'Replay transcript on exit',
         showReasoning: 'Reasoning phase indicator',
         palette: 'Palette flavor',
@@ -1256,8 +1257,8 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'F5', action: '重试最近一次失败的请求' },
         ] },
         { title: '会话记录', items: [
-          { keys: 'Wheel', action: '滚动会话' },
-          { keys: 'Left drag', action: '拖选文字，含标题和弹窗，按 Ctrl+C 复制（Shift+拖选使用终端原生选区）' },
+          { keys: 'Wheel', action: '在 /settings 开启「全屏时接管鼠标」后可滚动会话' },
+          { keys: 'Left drag', action: '默认使用终端原生选区和复制快捷键。开启鼠标接管后按 Ctrl+C 复制' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
           { keys: 'Ctrl+O', action: '切换工具详情级别' },
@@ -1275,7 +1276,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Shift+Tab', action: '在模型选择器中切换推理档位' },
         ] },
         { title: '会话控制', items: [
-          { keys: 'Ctrl+C', action: '复制选区。无选区时取消轮次、清空输入或空闲时连按两次退出' },
+          { keys: 'Ctrl+C', action: '复制应用内选区，取消轮次、清空输入或空闲时连按两次退出' },
           { keys: 'Ctrl+D', action: '空输入时退出' },
         ] },
       ],
@@ -1352,6 +1353,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       labels: {
         lang: '语言',
         fullscreen: '全屏（备用屏幕）',
+        mouseTracking: '全屏时接管鼠标',
         fullscreenExitTranscript: '退出时回放会话',
         showReasoning: '推理阶段提示',
         palette: '调色板',

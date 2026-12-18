@@ -1,6 +1,5 @@
 /**
- * Fullscreen owns the alternate screen and held-button tracking together.
- * Inline leaves both with the terminal.
+ * Fullscreen pins the prompt independently of opt-in mouse tracking.
  *
  * @module dsh-pi/test/screen
  */
@@ -10,7 +9,6 @@ import { test } from 'node:test'
 import {
   ENTER_ALT_SCREEN,
   EXIT_ALT_SCREEN,
-  HOME_ALT_SCREEN,
   ScrollbackSafeTerminal,
   createScreenController,
   isDetachedTtyError,
@@ -19,8 +17,11 @@ import {
 import { resolveTuiConfig } from '../src/terminal/config.ts'
 
 const RESET = '\x1b[0m'
-const ENTER_SCREEN = `${ENTER_ALT_SCREEN}${HOME_ALT_SCREEN}\x1b[?1006h\x1b[?1002h`
-const LEAVE_SCREEN = `\x1b[?1002l\x1b[?1006l${RESET}${EXIT_ALT_SCREEN}`
+const CLEAR_SCREEN = '\x1b[2J\x1b[H'
+const ENTER_SCREEN = `${ENTER_ALT_SCREEN}${CLEAR_SCREEN}`
+const LEAVE_SCREEN = `${RESET}${EXIT_ALT_SCREEN}`
+const TRACK = '\x1b[?1006h\x1b[?1002h'
+const RELEASE = '\x1b[?1002l\x1b[?1006l'
 
 function fakeTerminal(): { writes: string[], write(data: string): void } {
   const writes: string[] = []
@@ -32,35 +33,39 @@ function fakeTerminal(): { writes: string[], write(data: string): void } {
   }
 }
 
-test('fullscreen pins the prompt by default and inline remains available', () => {
-  assert.equal(resolveTuiConfig({ fullscreen: false }).fullscreen, false)
+test('native scrollback is the default and fullscreen remains available', () => {
+  assert.equal(resolveTuiConfig({ fullscreen: true }).fullscreen, true)
   const resolved = resolveTuiConfig(undefined)
-  assert.equal(resolved.fullscreen, true)
+  assert.equal(resolved.fullscreen, false)
   assert.equal(resolved.fullscreenExitTranscript, true)
   assert.equal(resolveTuiConfig({ fullscreenExitTranscript: false }).fullscreenExitTranscript, false)
 })
 
-test('fullscreen requests button motion once and releases it before restoring the shell', () => {
+test('fullscreen leaves the mouse with the terminal across redraw and resume by default', () => {
   const terminal = fakeTerminal()
   const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: true })
   assert.equal(screen.isActive(), false)
   screen.enter()
   screen.enter()
+  screen.refreshPointer()
   assert.equal(screen.isActive(), true)
   assert.deepEqual(terminal.writes, [ENTER_SCREEN])
   screen.leave()
-  assert.deepEqual(terminal.writes, [ENTER_SCREEN, LEAVE_SCREEN])
+  screen.enter()
+  screen.refreshPointer()
+  screen.leave()
+  assert.deepEqual(terminal.writes, [ENTER_SCREEN, LEAVE_SCREEN, ENTER_SCREEN, LEAVE_SCREEN])
 })
 
 test('reattaching a client restores mouse modes without clearing the display or entering twice', () => {
   const terminal = fakeTerminal()
-  const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: false })
+  const screen = createScreenController(terminal, { fullscreen: true, mouseTracking: true, exitTranscript: false })
   screen.refreshPointer()
   screen.enter()
   screen.refreshPointer()
   screen.leave()
   screen.refreshPointer()
-  assert.deepEqual(terminal.writes, [ENTER_SCREEN, '\x1b[?1006h\x1b[?1002h', LEAVE_SCREEN])
+  assert.deepEqual(terminal.writes, [ENTER_SCREEN + TRACK, TRACK, RELEASE + LEAVE_SCREEN])
 })
 
 test('leave restores the normal screen and replays the transcript above the prompt', () => {
@@ -100,14 +105,16 @@ test('a leave with nothing to replay leaves the restored screen untouched', () =
   assert.equal(absent.writes.length, 2)
 })
 
-test('inline mode never writes screen-control sequences', () => {
+test('inline clears visible cells and saved lines on startup but not on resume', () => {
   const terminal = fakeTerminal()
-  const screen = createScreenController(terminal, { fullscreen: false, exitTranscript: true })
+  const screen = createScreenController(terminal, { fullscreen: false, mouseTracking: true, exitTranscript: true })
   screen.enter()
   screen.refreshPointer()
   assert.equal(screen.isActive(), false)
   screen.leave(['transcript'])
-  assert.deepEqual(terminal.writes, [])
+  screen.enter()
+  screen.leave()
+  assert.deepEqual(terminal.writes, [CLEAR_SCREEN + '\x1b[3J'])
 })
 
 test('stripScrollbackClear drops only the renderer scrollback clear', () => {

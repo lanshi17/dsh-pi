@@ -58,7 +58,7 @@ Options:
   -h, --help              This text
 
 Exit codes:
-  0  startup: fullscreen with drag tracking or inline without mouse capture
+  0  startup: terminal-owned mouse or full drag tracking in fullscreen
      probe:   /copy test wrote its marker through OSC 52
   1  startup: mouse mode does not match the screen
      probe:   no OSC 52 write or the marker is missing
@@ -276,7 +276,7 @@ async function main(argv) {
   report(options, result)
   if (!result.ready) return 2
   if (result.mode === 'probe') return result.emitted && result.marker ? 0 : 1
-  const matching = result.alternateScreen ? result.dragTracking : !result.mouseReporting
+  const matching = !result.mouseReporting || (result.alternateScreen && result.dragTracking)
   return matching ? 0 : 1
 }
 

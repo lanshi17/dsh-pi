@@ -31,6 +31,7 @@ import type {
 } from '@deepseek-ai/dsh-tools'
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
+import { actionHints } from '../chat/helpers.ts'
 import { mathToUnicode } from '../chat/math.ts'
 import { PLAN_MODE_LINE } from '../chat/plan-mode.ts'
 import { markdownSegments, renderMermaid } from '../chat/mermaid.ts'
@@ -219,33 +220,40 @@ export class HeaderComponent implements Component {
   render(width: number): string[] {
     const usable = Math.max(0, width - 2)
     const subtitle = this.subtitle()
-    if (this.compact()) {
+    const compact = this.compact() || width < 48
+    const avail = compact ? 0 : this.availableRows?.()
+    if (avail !== undefined && avail < 10) {
       const mark = this.palette.bold(this.palette.accent('>_'))
-      const name = this.palette.bold(usable < 24 ? 'dsh' : 'DeepSeek Harness')
       const detail = subtitle === undefined ? `v${pluginVersion()}` : displayInlineText(subtitle)
-      const label = `${mark} ${name}`
-      const extra = `${this.palette.dim(' · ')}${detail}`
-      return [truncateToWidth(` ${label}${visibleWidth(label) + 5 <= usable ? extra : ''}`, width)]
+      const full = DSH_WORDMARK.join(' ')
+      const name = visibleWidth(full) + 6 + Math.min(20, visibleWidth(detail)) <= usable ? full : 'dsh'
+      const label = `${mark} ${this.palette.bold(name)}`
+      const room = usable - visibleWidth(label) - 3
+      const extra = room < 2 || !detail ? '' : this.palette.dim(' · ') + truncateToWidth(detail, room)
+      return [truncateToWidth(` ${label}${extra}`, width)]
     }
     const lines = this.lockup(usable)
-    const { tips } = messages()
+    const { composer: { quick }, tips } = messages()
     const tip = tips[TIP_DAY % tips.length] ?? ''
-    if (subtitle !== undefined) {
-      for (const line of wrapTextWithAnsi(displayText(subtitle), usable)) {
+    const detail = subtitle === undefined ? tip : displayText(subtitle)
+    if (detail) {
+      lines.push('')
+      for (const line of wrapTextWithAnsi(detail, usable)) {
         lines.push(centered(this.palette.dim(line), visibleWidth(line), usable))
       }
-    } else if (visibleWidth(tip) <= usable) {
-      lines.push('', centered(this.palette.dim(tip), visibleWidth(tip), usable))
+    }
+    if (subtitle === undefined && (avail === undefined || avail >= lines.length + 4)) {
+      const actions = actionHints(usable, this.palette, [
+        ['/model', quick.model], ['/resume', quick.resume], ['/help', quick.help],
+      ])
+      lines.push('', centered(actions, visibleWidth(actions), usable))
     }
     const padded = lines.map(line => ` ${line}`)
     const clip = this.revealWidth
     const rendered = clip === undefined ? padded : padded.map(line => truncateToWidth(line, clip, ''))
-    if (this.availableRows !== undefined) {
-      const avail = this.availableRows()
-      if (avail > rendered.length + 4) {
-        const topPad = Math.max(1, Math.min(avail - rendered.length - 2, Math.floor((avail - rendered.length) * 0.35)))
-        return [...Array.from({ length: topPad }, () => ''), ...rendered]
-      }
+    if (avail !== undefined && avail > rendered.length + 4) {
+      const topPad = Math.floor((avail - rendered.length) * 0.35)
+      return [...Array.from({ length: topPad }, () => ''), ...rendered]
     }
     return rendered
   }
@@ -256,7 +264,7 @@ export class HeaderComponent implements Component {
     const marks = DSH_LOGO.map((row, y) => paintMarkRow(row, y, this.gradient, this.palette))
     const wordmarkWidth = Math.max(...DSH_WORDMARK.map(line => line.length))
     const words = DSH_WORDMARK.map(line => this.palette.bold(this.palette.text(line)))
-    const right = ['', '', words[0] ?? '', words[1] ?? '', this.palette.dim(version)]
+    const right = ['', ...words, this.palette.dim(version), '']
     const gap = ' '.repeat(DSH_LOCKUP_GAP)
     const blockWidth = DSH_LOGO_WIDTH + DSH_LOCKUP_GAP + Math.max(wordmarkWidth, version.length)
     const pad = ' '.repeat(Math.max(0, Math.floor((usable - blockWidth) / 2)))

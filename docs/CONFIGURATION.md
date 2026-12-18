@@ -96,17 +96,19 @@ The interface defaults to English regardless of the system locale. In
 and 中文. The panel updates immediately. Both this setting and `/lang en` or
 `/lang zh` save the `lang` field in `~/.dsh-pi/settings.json`.
 
-`fullscreen` defaults to `true`. The editor stays at the bottom while the wheel
-scrolls the transcript. Drag anywhere to select visible text, including the
-header, dialogs and editor. To extend a selection across pages, start in the
-transcript and scroll or pause on its first or last row. Releasing the button
-keeps the selection highlighted. Press `Ctrl+C` to copy through the same
-clipboard route as `/copy` and clear the selection, or click to deselect.
-Arrow keys still navigate prompt history. `Ctrl+End` returns to live output.
+`fullscreen` defaults to `false`. The mouse wheel scrolls the terminal's own
+history. Use `↑` and `↓` at an empty prompt to browse commands. Drag to select
+text and use your terminal's copy shortcut. Inline startup clears the visible
+screen and asks the terminal to erase earlier scrollback (CSI 3 J). Redraws
+preserve the session's output. The prompt stays at the bottom of the live view.
+Enable Full screen in `/settings` and restart to use the alternate buffer.
+Some terminals send arrow keys for wheel
+motion in fullscreen. Use `PgUp` and `PgDn` to scroll the transcript there.
 
-For terminal-native selection and scrollback, turn off Full screen in `/settings`
-and restart, or set `fullscreen: false` in the profile. Inline mode leaves mouse
-tracking disabled and the editor scrolls with the terminal.
+`mouseTracking` defaults to `false`. For in-app wheel scrolling and cross-page
+selection, enable **Capture mouse in full screen** in `/settings` and restart.
+Drag in the transcript while scrolling, then release and press `Ctrl+C` to copy.
+Inline mode always leaves mouse tracking disabled.
 
 `fullscreenExitTranscript` (default `true`) writes the conversation into the
 restored screen's scrollback when a fullscreen session exits, so it stays visible

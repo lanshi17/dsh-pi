@@ -1,14 +1,51 @@
 import assert from 'node:assert/strict'
 import { sep } from 'node:path'
 import { test } from 'node:test'
-import { visibleWidth } from '#omp-tui'
-import { shortenCwd } from '../src/terminal/chat/helpers.ts'
+import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
+import { HintEditor, shortenCwd } from '../src/terminal/chat/helpers.ts'
 import { ModelDialog, PromptContextComponent } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { ContextCardComponent } from '../src/terminal/components/transcript.ts'
+import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
+import { ContextCardComponent, HeaderComponent } from '../src/terminal/components/transcript.ts'
+import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
 import { parseTuiPromptTemplate } from '../src/terminal/prompt.ts'
 
 const palette = createPalette(false)
+
+test('welcome reflows complete localized actions and keeps a session title on compact screens', t => {
+  const locale = currentLocale()
+  t.after(() => setLocale(locale))
+  let title: string | undefined
+  let available = 22
+  const header = new HeaderComponent(() => title, palette, false, () => title !== undefined, () => available)
+  for (const language of ['en', 'zh'] as const) {
+    setLocale(language)
+    for (const width of [24, 47, 48, 64, 100]) {
+      const lines = header.render(width)
+      assert.ok(lines.every(line => visibleWidth(line) <= width))
+      if (width < 48) assert.equal(lines.length, 1)
+      else assert.match(lines.join('\n'), /\/model .*\/resume /u)
+    }
+  }
+  assert.match(header.render(100).join('\n'), /\/help 查看全部命令/u)
+  available = 8 // 18 rows minus composer, transcript and slash completions
+  assert.equal(header.render(48).length, 1)
+  available = 14
+  assert.match(header.render(48).join('\n'), /DeepSeek.*\n.*Harness/u)
+  title = '终端界面适配'
+  assert.match(header.render(30)[0]!, /终端界面适配/u)
+})
+
+test('a custom input prefix yields to the draft and cursor, then returns on resize', () => {
+  const editor = new HintEditor({ terminal: { rows: 18 } } as never, editorTheme(palette), {
+    paddingX: 1, frame: 'none', prompt: { first: '工作区 > ', continuation: ' '.repeat(9) },
+  })
+  editor.focused = true
+  editor.setText('好')
+  const line = editor.render(8)[0]!
+  assert.ok(line.includes('好') && line.includes(CURSOR_MARKER))
+  assert.ok(visibleWidth(line) <= 8)
+  assert.match(editor.render(40)[0]!, /工作区 > 好/u)
+})
 
 test('a narrow footer shortens the working path before clipping context or the queue', () => {
   const cwd = ['', 'workspace', 'a very long directory', 'project'].join(sep)
@@ -42,6 +79,8 @@ test('the default status row preserves a queue and context across narrow CJK lay
   }
   assert.match(footer.render(38).join(''), /终端界面.*93%/u)
   assert.match(footer.render(100).join(''), /终端界面 \(main\).*↑120 ↓32.*93% 上下文/u)
+  values.model = 'provider/very-long-reasoning-model'
+  assert.match(footer.render(38).join(''), /终端界面.*93%.*2 queued$/u)
 })
 
 test('the model picker shows a complete long route and keeps it selectable after filtering', () => {

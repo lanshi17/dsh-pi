@@ -68,6 +68,8 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   const snapshot = settingsSnapshot({ fullscreen: true, theme: { palette: 'violet' }, showReasoning: true })
   assert.deepEqual(toggleSetting(snapshot, 'palette'), { palette: 'ansi' })
   assert.deepEqual(toggleSetting(snapshot, 'fullscreen'), { fullscreen: false })
+  assert.deepEqual(toggleSetting(snapshot, 'mouseTracking'), { mouseTracking: true })
+  assert.equal(mergeTuiSettings({ mouseTracking: true }, { mouseTracking: false }).mouseTracking, false)
   assert.deepEqual(toggleSetting(snapshot, 'showReasoning'), { showReasoning: false })
   assert.deepEqual(toggleSetting(snapshot, 'vim'), { vim: true })
   assert.deepEqual(toggleSetting(snapshot, 'promptPrediction'), { promptPrediction: false })

@@ -808,6 +808,7 @@ test('permission switches replace a temporary notice without adding rows to the 
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-permission-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   createProfile(home, 1)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true })
   const app = startApp(home)
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await sendCommand(app, '/permission read-only')
@@ -2797,6 +2798,7 @@ test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH w
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
   const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test', COLORTERM: 'truecolor' })
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -2830,6 +2832,7 @@ test('fullscreen scrolls and copies through the transcript while the prompt stay
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
   const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', {
     TERM: 'xterm-ghostty', SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test', SHPOOL_SESSION_NAME: 'fixture', TMUX: '',
   })
@@ -2867,18 +2870,46 @@ test('fullscreen scrolls and copies through the transcript while the prompt stay
   assert.equal(await exit, 0)
 })
 
-test('inline mode leaves mouse selection, copy and wheel to the terminal', { skip: !canBoot() }, async () => {
+test('fullscreen keeps native mouse selection through redraw and keyboard scrolling', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true })
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test')
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/status print\r')
+  await app.waitFor(text => text.includes('Registered tools'))
+  const offset = app.output().length
+  app.write('\x0c')
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(offset))))
+  app.write('\x1b[5~')
+  await app.waitFor(text => stripAnsi(text).includes('scrolled back'))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+  assert.match(app.output(), /\x1b\[\?1049h/u)
+  assert.doesNotMatch(app.output(), /\x1b\[\?100[02367]h/u)
+})
+
+test('default mode leaves the wheel to the terminal and browses commands with arrows', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
-    writeTuiSettings(settingsFilePath(home), { fullscreen: false })
     const app = startApp(home)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/status print\r')
       await app.waitFor(text => text.includes('Registered tools'), 20_000)
+      const beforeUp = app.output().length
+      app.write('\x1b[A')
+      await app.waitFor(text => stripAnsi(text.slice(beforeUp)).includes('/status print'), 5000)
+      const beforeDown = app.output().length
+      app.write('\x1b[B')
+      await app.waitFor(text => stripAnsi(text.slice(beforeDown)).includes('Describe a task'), 5000)
       // Distinct wheel input forwarded by a multiplexer must not recall history.
       app.write('\u001B[<64;3;5M')
       await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)), 20_000)
@@ -2887,10 +2918,13 @@ test('inline mode leaves mouse selection, copy and wheel to the terminal', { ski
       assert.equal(await exit, 0)
       // Check the whole session, including viewport changes and shutdown.
       const output = app.output()
+      const clear = output.indexOf('\x1b[2J\x1b[H\x1b[3J')
+      assert.ok(clear >= 0, 'clear visible cells and saved lines on startup')
+      assert.doesNotMatch(stripAnsi(output.slice(0, clear)), /dsh\s+>/u, 'clear before the first prompt')
       assert.doesNotMatch(output, /\u001B\[\?(?:47|1047|1049)[hl]/u, 'stay in the primary buffer')
       // ProcessTerminal defensively disables mouse tracking on every stop.
       assert.doesNotMatch(output, /\u001B\[\?100[02367]h/u, 'never take mouse ownership')
-      assert.doesNotMatch(output, /\u001B\[3J/u, 'preserve saved lines for cross-screen selection')
+      assert.equal(output.match(/\u001B\[3J/gu)?.length, 1, 'redraws must preserve this session’s scrollback')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
@@ -2928,6 +2962,7 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     const app = startApp(home)
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
@@ -2941,7 +2976,8 @@ test('the real app hands the screen back when a signal ends it', { skip: !canBoo
       process.kill(target.pid, 'SIGTERM')
       await exit
       const shutdown = app.output()
-      assert.match(shutdown, /\u001B\[\?1002h[\s\S]*\u001B\[\?1002l\u001B\[\?1006l\u001B\[0m\u001B\[\?1049l/u)
+      assert.doesNotMatch(shutdown, /\u001B\[\?100[02367]h/u, 'fullscreen leaves the mouse with the terminal by default')
+      assert.match(shutdown, /\u001B\[0m\u001B\[\?1049l/u)
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
@@ -3198,6 +3234,7 @@ test('a steering message keeps the rest of the turn below it', { skip: !canBoot(
   const provider = await startFakeProvider({ slowCommand: 'sleep 3', afterSlowCommandFile: probe })
   try {
     createProfile(home, provider.port)
+    writeTuiSettings(settingsFilePath(home), { fullscreen: true })
     writeFileSync(probe, 'STEER PROBE FILE\n', 'utf8')
     const app = startApp(home)
     try {
