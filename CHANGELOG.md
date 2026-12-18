@@ -4,8 +4,16 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [0.17.1] — 2026-12-18
 
+**Before upgrading an install-local copy**, stop all instances and back up the directory printed by `dsh-pi data` outside the package. See [Data, Credentials & Backups](README.md#data-credentials--backups) for migration steps.
+
+### Fixed
+
+- Fullscreen selection keeps its starting point when you scroll in either direction over SSH, even if you drag past the header or prompt. Release the mouse and press `Ctrl+C` to copy the selected text, including full-width Chinese characters.
+- Reattaching to shpool restores mouse tracking on redraw. If the wheel stops responding, leave tmux copy mode with `q` if necessary and press `Ctrl+L` to refresh tracking.
+
 ### Changed
 
+- The `Agent ·` row appears when the first response text arrives and continues to show streamed text while tools run.
 - The terminal uses OMP TUI with a smaller native module for text, keyboard input, file completion and SIXEL images. The npm package includes prebuilt modules for Linux and macOS on x64 and arm64, and Windows on x64.
 - Source builds now require Bun, rustup and a system linker. See the [setup instructions](README.md).
 
