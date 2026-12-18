@@ -1,4 +1,3 @@
-import { homeDirectory } from '../../utils.js'
 /**
  * `/move <directory>`: relocate the session to another workspace.
  *
@@ -11,6 +10,7 @@ import { homeDirectory } from '../../utils.js'
  */
 
 import { isAbsolute, join, resolve } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** Filesystem facts the resolver needs, injected for tests. */
 export interface MoveFs {

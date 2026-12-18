@@ -1,4 +1,3 @@
-import { homeDirectory } from '../../utils.js'
 /**
  * Session pins: the ids `/resume` keeps at the top of its list.
  *
@@ -13,6 +12,7 @@ import { homeDirectory } from '../../utils.js'
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** Most pinned sessions the store keeps; older pins fall off the end. */
 export const MAX_PINNED_SESSIONS = 200

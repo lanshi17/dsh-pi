@@ -1,4 +1,3 @@
-import { homeDirectory } from '../../utils.js'
 /**
  * Local images referenced from markdown (`![alt](path)` on their own line).
  * The terminal renders them through pi-tui's Kitty/Sixel path and falls back
@@ -9,6 +8,7 @@ import { homeDirectory } from '../../utils.js'
 
 import { readFileSync, statSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 
 /** One local image reference parsed from a markdown line. */
 export interface ImageRef {
