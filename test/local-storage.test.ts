@@ -25,7 +25,7 @@ function fixture(t: TestContext) {
   })
   mkdirSync(outside)
   const run = (...args: string[]) => spawnSync(process.execPath, [launcher, ...args], {
-    cwd: outside, encoding: 'utf8', env: { ...process.env, DSH_HOME: outside, HOME: outside, TMPDIR: outside, XDG_CACHE_HOME: outside },
+    cwd: outside, encoding: 'utf8', env: { ...process.env, DSH_HOME: outside, HOME: outside, TMPDIR: outside, XDG_CACHE_HOME: outside, BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0' },
   })
   return { dir, outside, home, install, run }
 }
@@ -48,7 +48,7 @@ function packageFixture(t: TestContext) {
   const pkg = join(dir, '.bun', 'lib', 'node_modules', '@deepseek-harness-pi', 'dsh-pi')
   const data = join(outside, '.dsh-pi', 'data')
   const invoke = (root: string, args: string[], input = '') => spawnSync(process.execPath, [installedLauncher(root), ...args], {
-    encoding: 'utf8', input, cwd: outside, env: { ...process.env, HOME: outside, USERPROFILE: outside, DSH_HOME: home },
+    encoding: 'utf8', input, cwd: outside, env: { ...process.env, HOME: outside, USERPROFILE: outside, DSH_HOME: home, BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0' },
   })
   const run = (...args: string[]) => invoke(pkg, args)
   return { pkg, data, install, home, run, invoke }

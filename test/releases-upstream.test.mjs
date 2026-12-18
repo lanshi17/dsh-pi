@@ -64,21 +64,21 @@ test('DSH sync preserves peers and release policy, with no writes after resolver
   const root = await mkdtemp(join(tmpdir(), 'upstream-sync-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const original = JSON.stringify(pkg)
-  for (const [file, text] of [['package.json', original], ['pnpm-workspace.yaml', 'minimumReleaseAge: 1440'], ['pnpm-lock.yaml', 'old']]) await writeFile(join(root, file), text)
+  for (const [file, text] of [['package.json', original], ['bun.lock', 'old']]) await writeFile(join(root, file), text)
   const result = await plan(pkg, 'dsh', undefined, registry('0.3.1'))
   const resolver = async (_, dir) => {
     assert.notEqual(dir, root)
-    assert.equal(await readFile(join(dir, 'pnpm-workspace.yaml'), 'utf8'), 'minimumReleaseAge: 1440')
-    await writeFile(join(dir, 'pnpm-lock.yaml'), 'new')
+    assert.equal(await readFile(join(dir, 'bun.lock'), 'utf8'), 'old')
+    await writeFile(join(dir, 'bun.lock'), 'new')
   }
   await assert.rejects(sync(root, result, false, () => { throw new Error('policy denied') }), /policy denied/)
   await sync(root, result, true, resolver)
   assert.equal(await readFile(join(root, 'package.json'), 'utf8'), original)
-  assert.equal(await readFile(join(root, 'pnpm-lock.yaml'), 'utf8'), 'old')
+  assert.equal(await readFile(join(root, 'bun.lock'), 'utf8'), 'old')
   await sync(root, result, false, resolver)
   const next = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   assert.deepEqual(next, { ...pkg, devDependencies: { ...pkg.devDependencies, [agent]: '0.3.1', [loop]: '0.3.1' } })
-  assert.equal(await readFile(join(root, 'pnpm-lock.yaml'), 'utf8'), 'new')
+  assert.equal(await readFile(join(root, 'bun.lock'), 'utf8'), 'new')
 })
 
 test('a concurrent change rolls back the previous file while preserving the other edit', async t => {

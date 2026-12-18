@@ -6,7 +6,6 @@
  * @module dsh-pi/terminal/chat/helpers
  */
 
-import { homedir } from 'node:os'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import {
   CURSOR_MARKER,
@@ -18,6 +17,7 @@ import {
   type EditorTheme,
   type TUI,
 } from '#omp-tui'
+import { homeDirectory } from '../../utils.js'
 import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
@@ -334,7 +334,7 @@ export function actionHints(width: number, palette: Palette, actions: readonly [
  */
 export function formatCwd(cwd: string | undefined): string {
   if (cwd === undefined) return 'cwd unset'
-  const home = homedir()
+  const home = homeDirectory()
   const rel = relative(resolve(home), resolve(cwd))
   if (rel === '') return '~'
   /* v8 ignore next -- Windows cross-drive coverage; POSIX relative() cannot return an absolute path. */

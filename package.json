@@ -44,7 +44,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "engines": {
-    "node": "^22.19 || >=24",
+    "bun": ">=1.4.4",
     "dsh": ">=0.3.0-rc.2 <0.4.0"
   },
   "upstreamLimits": {
@@ -62,28 +62,28 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && bun scripts/build-tui.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --test test/*.test.ts",
-    "test:coverage": "node --import tsx --test --experimental-test-coverage test/*.test.ts",
-    "check:arch": "node scripts/check-architecture.mjs",
-    "upstream:check": "node scripts/upstream/cli.mjs check all",
-    "upstream:verify": "node scripts/upstream/cli.mjs verify all",
-    "omp:check": "node scripts/upstream/cli.mjs check omp",
-    "omp:diff": "node scripts/upstream/cli.mjs diff omp",
-    "omp:natives": "node scripts/upstream/cli.mjs natives omp",
-    "omp:sync": "node scripts/upstream/cli.mjs sync omp",
-    "omp:verify": "node scripts/upstream/cli.mjs verify omp",
-    "dsh:check": "node scripts/upstream/cli.mjs check dsh",
-    "dsh:diff": "node scripts/upstream/cli.mjs diff dsh",
-    "dsh:sync": "node scripts/upstream/cli.mjs sync dsh",
-    "dsh:verify": "node scripts/upstream/cli.mjs verify dsh",
-    "check:manifest": "node scripts/check-manifest.mjs",
-    "doctor": "node scripts/doctor.mjs",
-    "check": "pnpm run build && node scripts/check-native.mjs && pnpm run omp:natives && node --test test/*-upstream.test.mjs && pnpm run typecheck:test && pnpm run check:arch && pnpm run check:manifest && pnpm run check:package && pnpm run test",
-    "pack:dry": "npm pack --dry-run",
+    "test": "bun test --timeout 120000 test/*.test.ts",
+    "test:coverage": "bun test --coverage --timeout 120000 test/*.test.ts",
+    "check:arch": "bun scripts/check-architecture.mjs",
+    "upstream:check": "bun scripts/upstream/cli.mjs check all",
+    "upstream:verify": "bun scripts/upstream/cli.mjs verify all",
+    "omp:check": "bun scripts/upstream/cli.mjs check omp",
+    "omp:diff": "bun scripts/upstream/cli.mjs diff omp",
+    "omp:natives": "bun scripts/upstream/cli.mjs natives omp",
+    "omp:sync": "bun scripts/upstream/cli.mjs sync omp",
+    "omp:verify": "bun scripts/upstream/cli.mjs verify omp",
+    "dsh:check": "bun scripts/upstream/cli.mjs check dsh",
+    "dsh:diff": "bun scripts/upstream/cli.mjs diff dsh",
+    "dsh:sync": "bun scripts/upstream/cli.mjs sync dsh",
+    "dsh:verify": "bun scripts/upstream/cli.mjs verify dsh",
+    "check:manifest": "bun scripts/check-manifest.mjs",
+    "doctor": "bun scripts/doctor.mjs",
+    "check": "bun run build && bun scripts/check-native.mjs && bun run omp:natives && bun test --timeout 120000 test/*-upstream.test.mjs && bun run typecheck:test && bun run check:arch && bun run check:manifest && bun run check:package && bun run test",
+    "pack:dry": "bun pm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
-    "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
-    "check:package": "node scripts/check-package.mjs",
-    "prebuild": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
+    "clean": "bun -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
+    "check:package": "bun scripts/check-package.mjs",
+    "prebuild": "bun -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
   "license": "MIT",
   "author": "lanshi17",
@@ -142,7 +142,6 @@
     "esbuild": "^0.27.0",
     "semver": "^7.8.6",
     "tar": "^8.1.9",
-    "tsx": "^4.20.0",
     "color": "^5.0.0",
     "which": "^6.0.0",
     "@deepseek-ai/cordis": "^4.2.1",
@@ -211,5 +210,5 @@
   "bin": {
     "dsh-pi": "./bin/dsh-pi"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "bun@1.4.5"
 }

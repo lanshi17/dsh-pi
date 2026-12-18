@@ -6,8 +6,8 @@
  */
 
 import { readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 import type { ArgumentSuggestion } from './slash.ts'
 
 /** Maximum entries offered for one directory. */
@@ -22,7 +22,7 @@ const MAX_PATH_COMPLETIONS = 20
  * @returns matching entries, directories first; an empty array when the
  *   directory cannot be read.
  */
-export function pathArgumentCompletions(prefix: string, cwd: string, home = homedir()): ArgumentSuggestion[] {
+export function pathArgumentCompletions(prefix: string, cwd: string, home = homeDirectory()): ArgumentSuggestion[] {
   if (/\n/u.test(prefix)) return []
   const display = prefix.replaceAll('\\', '/')
   const slash = display.lastIndexOf('/')

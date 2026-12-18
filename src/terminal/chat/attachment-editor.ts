@@ -10,9 +10,9 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { Editor, Ellipsis, getKeybindings, Key, matchesKey, truncateToWidth, visibleWidth, type EditorTheme, type TUI } from '#omp-tui'
+import { homeDirectory } from '../../utils.js'
 import { sanitizePastedText } from '../components/text.ts'
 import { maskSecretDraft } from '../../secrets.ts'
 import {
@@ -53,7 +53,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
  * @param cwd - session workspace relative paths resolve against.
  */
 export function readPastedImageFile(path: string, cwd: string): PastedImageResult {
-  const expanded = path.startsWith('~/') ? join(homedir(), path.slice(2)) : path
+  const expanded = path.startsWith('~/') ? join(homeDirectory(), path.slice(2)) : path
   const resolvedPath = isAbsolute(expanded) ? expanded : resolve(cwd, expanded)
   const extension = resolvedPath.slice(resolvedPath.lastIndexOf('.')).toLowerCase()
   const mediaType = MIME_BY_EXTENSION[extension]

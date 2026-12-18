@@ -1,3 +1,4 @@
+import { homeDirectory } from '../../utils.js'
 /**
  * `/move <directory>`: relocate the session to another workspace.
  *
@@ -9,7 +10,6 @@
  * @module dsh-pi/terminal/chat/move
  */
 
-import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 
 /** Filesystem facts the resolver needs, injected for tests. */
@@ -45,7 +45,7 @@ export function resolveMoveTarget(
   cwd: string,
   rawInput: string,
   fs: MoveFs,
-  home: string = homedir(),
+  home: string = homeDirectory(),
 ): MoveTarget {
   const typed = rawInput.trim()
   if (typed === '') return { error: 'Usage: /move <directory>' }

@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](https://github.com/lanshi17/dsh-pi/blob/master/LICENSE)
-[![node](https://img.shields.io/node/v/%40deepseek-harness-pi%2Fdsh-pi)](https://nodejs.org)
+[![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
 
 **English** · [中文](https://github.com/lanshi17/dsh-pi/blob/master/docs/README.zh-CN.md) · [Live Demos](#live-demos) · [Quick Start](#quick-start) · [Commands](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) · [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md)
 
@@ -10,9 +10,9 @@
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.17.0 walkthrough: /git diff, inline !node test execution, and a real deepseek-v4.1-flash conversation referencing @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.17.0 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash conversation referencing @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
-*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!node shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` to summarize the boundary table.*
+*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` to summarize the boundary table.*
 
 ---
 
@@ -58,12 +58,12 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 ## Quick Start
 
-Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`. The npm release includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [Bun](https://bun.sh/) ≥1.4.4, [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
+Requires [Bun](https://bun.sh/) ≥1.4.4 and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`); DSH itself runs on Node `^22.19 || >=24`. The release package includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
 
 **Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
 
 ```sh
-npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
@@ -140,7 +140,7 @@ On first use, the packaged launcher copies a surviving package-local `data/` if 
 | [CHANGELOG.md](https://github.com/lanshi17/dsh-pi/blob/master/CHANGELOG.md) | Release history |
 | [THIRD_PARTY_NOTICES.md](https://github.com/lanshi17/dsh-pi/blob/master/THIRD_PARTY_NOTICES.md) | Upstream attribution |
 
-Development: `pnpm install && pnpm run check`.
+Development: `bun install && bun run check`.
 
 ## License
 

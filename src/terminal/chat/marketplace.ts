@@ -5,7 +5,7 @@
  * unit of extension is a DSH profile bundle, so the honest subset is the
  * profile's `package.json`: list what is installed, and add or remove one npm
  * package through the host's own `dsh plugin --profile … add|remove` path
- * (pnpm inside the profile). Installs and removals are confirmed first and
+ * (the package manager inside the profile). Installs and removals are confirmed first and
  * only take effect after a restart.
  *
  * @module dsh-pi/terminal/chat/marketplace
@@ -13,9 +13,9 @@
 
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+import { homeDirectory } from '../../utils.js'
 import type { PanelRow } from '../pi.ts'
 
 /** The profile this product boots. */
@@ -52,18 +52,18 @@ export type MarketplaceRequest =
   | { readonly error: string }
 
 /** `$DSH_HOME`, matching the launcher and dsh's own default. */
-export function dshHome(home: string = homedir(), env: NodeJS.ProcessEnv = process.env): string {
+export function dshHome(home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env): string {
   const configured = env['DSH_HOME']
   return configured !== undefined && configured.trim() !== '' ? configured : join(home, '.dsh')
 }
 
 /** The profile directory. */
-export function profileDir(home: string = homedir(), env: NodeJS.ProcessEnv = process.env, profile = PROFILE_NAME): string {
+export function profileDir(home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env, profile = PROFILE_NAME): string {
   return join(dshHome(home, env), 'profiles', profile)
 }
 
 /** The profile's package.json path. */
-export function profilePackagePath(home: string = homedir(), env: NodeJS.ProcessEnv = process.env, profile = PROFILE_NAME): string {
+export function profilePackagePath(home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env, profile = PROFILE_NAME): string {
   return join(profileDir(home, env, profile), 'package.json')
 }
 

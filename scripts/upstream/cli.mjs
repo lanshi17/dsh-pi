@@ -18,7 +18,7 @@ if (!['omp', 'dsh', 'all'].includes(scope) || !['check', 'diff', 'sync', 'native
     (positionals.length && (scope === 'all' || !['check', 'diff', 'sync'].includes(action))) ||
     (values['dry-run'] && action !== 'sync') || (values.json && action !== 'check') ||
     (values.latest && (action !== 'diff' || positionals.length))) {
-  throw new Error('Usage: pnpm {omp,dsh}:{check,diff,sync} [exact-version] [--json (check) | --latest (diff) | --dry-run (sync)]')
+  throw new Error('Usage: bun run {omp,dsh}:{check,diff,sync} [exact-version] [--json (check) | --latest (diff) | --dry-run (sync)]')
 }
 
 async function main() {
@@ -31,7 +31,7 @@ async function main() {
   for (const result of results) {
     const { channel, current, target, latest, packages, issues, runtime, engine } = result
     console.log(`${channel.toUpperCase()} ${current} → ${target} (latest ${latest}, ${packages.length} packages, ${runtime} ${engine ?? 'unspecified'})`)
-    if (target !== latest && !positionals.length) console.log(`Outside automatic selection: ${latest}. Inspect with pnpm ${channel}:diff --latest`)
+    if (target !== latest && !positionals.length) console.log(`Outside automatic selection: ${latest}. Inspect with bun run ${channel}:diff --latest`)
     for (const issue of issues) console.log(`Blocked: ${issue}`)
     if (action === 'diff') {
       console.log((await diff(root, result)).join('\n'))

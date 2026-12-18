@@ -11,14 +11,13 @@
  */
 
 import { readFileSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import { loadCapability, type CapabilityResult, type Provider, type Sourced } from './capability/index.js'
 import { DEFAULT_PROMPT_COMMAND_PREFIX, type ResolvedConfig } from './config.js'
 import type { CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from './contracts.js'
 import { expandHome } from './rules.js'
 import { createFollowup } from './workflow-commands.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Longest command file accepted, in bytes. */
 export const MAX_COMMAND_FILE_BYTES = 64_000
@@ -55,7 +54,7 @@ export function commandRoots(
   const user = expandHome(config.userCommandsDir)
   return [
     { scope: 'project' as const, dir: resolve(cwd, expandHome(config.projectCommandsDir)) },
-    { scope: 'user' as const, dir: isAbsolute(user) ? user : resolve(homedir(), user) },
+    { scope: 'user' as const, dir: isAbsolute(user) ? user : resolve(homeDirectory(), user) },
   ]
 }
 

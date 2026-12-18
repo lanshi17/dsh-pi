@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](../LICENSE)
-[![node](https://img.shields.io/node/v/%40deepseek-harness-pi%2Fdsh-pi)](https://nodejs.org)
+[![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
 
 [English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
 
@@ -10,9 +10,9 @@
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!node 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
-*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!node shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
+*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
 
 ## 核心特性
 
@@ -50,12 +50,12 @@
 
 ## 快速上手
 
-需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。首次创建交互配置需要 `pnpm`。npm 发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [Bun](https://bun.sh/) ≥1.4.4、[rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
+需要 [Bun](https://bun.sh/) ≥1.4.4 和 DSH `>=0.3.0-rc.2 <0.4.0`；DSH 自身运行在 Node `^22.19 || >=24` 上。发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
 
 **从旧版升级时，先退出所有实例，将 `dsh-pi data` 显示的整个目录备份到安装目录之外，再安装新版。** 包管理器可能删除旧目录。详见[升级与维护](#升级与维护)。
 
 ```sh
-npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
+bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
 ```
 
@@ -110,7 +110,7 @@ dsh-pi data restore <备份ID> --yes
 
 ## 数据存储
 
-运行 `dsh-pi data` 查看当前 `data/` 绝对路径。npm、Bun、pnpm 等安装在 `node_modules` 下的版本共用宿主用户的 `~/.dsh-pi/data`，源码检出仍使用仓库自己的 `data/`。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。单独运行 `dsh` 使用宿主自己的目录。
+运行 `dsh-pi data` 查看当前 `data/` 绝对路径。通过 Bun 安装在 `node_modules` 下的版本共用宿主用户的 `~/.dsh-pi/data`，源码检出仍使用仓库自己的 `data/`。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。单独运行 `dsh` 使用宿主自己的目录。
 
 - `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置供热加载。会话文本和附件本身没有加密。
 - `data/dsh/credentials.key` 是本机自动解密用的主密钥。凭据使用 AES-256-GCM 加密和 HMAC-SHA-256 校验。能同时读取数据库和主密钥的人可以解密凭据，请保护整个目录。
@@ -260,9 +260,9 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 ## 开发
 
 ```sh
-pnpm install
-pnpm run check          # build + test type-check + manifest + package + tests
-node scripts/doctor.mjs
+bun install
+bun run check           # build + test type-check + manifest + package + tests
+bun scripts/doctor.mjs
 ```
 
 ## 许可

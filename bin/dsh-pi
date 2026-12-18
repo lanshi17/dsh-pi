@@ -1,8 +1,8 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * dsh-pi launcher.
  *
- * A Node entry (not a shell script) so npm's Windows shim works and the same
+ * A Bun entry (not a shell script) so the package shim works and the same
  * code path runs everywhere.
  *
  *   dsh-pi [prompt]      open the dsh-pi terminal on the DSH profile
@@ -67,7 +67,7 @@ Usage:
   dsh-pi --cwd <directory>        start in a different workspace
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
-  dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
+  dsh-pi update-dsh               install the latest compatible DSH for this launcher
   dsh-pi data                     show the active private data directory
   dsh-pi data --help              manage sessions, providers, models, keys and backups
   dsh-pi migrate-data <old-data>  copy an offline data/ tree to ~/.dsh-pi/data without overwriting
@@ -327,37 +327,34 @@ function updateDsh({ automatic = false, current } = {}) {
   const elapsed = Date.now() - (checkedAt ?? -Infinity)
   if (automatic && elapsed >= 0 && elapsed < AUTO_UPDATE_INTERVAL_MS) return undefined
   mkdirSync(dir, { recursive: true })
-  // Throttle failed checks too, so offline launches do not keep waiting on npm.
+  // Throttle failed checks too, so offline launches do not keep waiting on registry metadata.
   writeFileSync(stamp, '')
-  const result = runInherit('npm', ['view', `${pkg}@latest`, 'version', '--json'], {
+  const result = runInherit('bun', ['pm', 'view', `${pkg}@latest`, 'version', '--json'], {
     cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', automatic ? 'ignore' : 'inherit'],
     timeout: automatic ? 5_000 : undefined,
-    env: { ...process.env, npm_config_prefer_online: 'true', ...(automatic && { npm_config_fetch_retries: '0' }) },
+    env: process.env,
   })
   if (result.error !== undefined) throw result.error
   if (result.status !== 0) throw new Error('could not look up the latest DSH release')
   const latest = JSON.parse(result.stdout)
   const target = Array.isArray(latest) && latest.length === 1 ? latest[0] : latest
   if (typeof target !== 'string' || !compatibleDshVersion(target)) {
-    throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
+    throw new Error(`bun latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
   let executable = automatic ? undefined : managedDsh()
   if (executable === undefined || dshVersion({ ...process.env, DSH_PI_DSH: executable }) !== target) {
-    if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from npm latest…\n`)
+    if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from the registry…\n`)
     const staging = mkdtempSync(join(dir, 'dsh-'))
     try {
       // Install the exact version we checked, not a tag that can move mid-install.
       writeFileSync(join(staging, 'package.json'), '{"private":true}\n')
-      const install = runInherit('npm', ['install', `${pkg}@${target}`], {
+      const install = runInherit('bun', ['add', '--exact', `${pkg}@${target}`, '--ignore-scripts'], {
         cwd: staging,
         timeout: automatic ? 60_000 : undefined,
         ...(automatic && { stdio: ['ignore', 2, 2] }),
-        env: {
-          ...process.env, npm_config_prefix: staging, npm_config_global: 'false',
-          npm_config_engine_strict: 'true', npm_config_audit: 'false', npm_config_fund: 'false',
-        },
+        env: process.env,
       })
       if (install.error !== undefined) throw install.error
       if (install.status !== 0) throw new Error(`could not install DSH ${target}`)
@@ -627,7 +624,7 @@ function profileLinksThisCheckout(dir, name) {
  */
 function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
-  // A retained pnpm store may still contain the previous release, not a checkout.
+  // A retained package store may still contain the previous release, not a checkout.
   if (root === undefined || packaged(root)) return
   if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
   ROOT = root
@@ -728,19 +725,14 @@ function pruneStaleOutputs() {
 /**
  * Compile the checkout.
  *
- * Run the local compiler and OMP bundle step directly because
- * `pnpm build` first verifies the dependency tree and reinstalls it when pnpm
- * considers it out of date — a writable package store and network access this
- * launcher does not need to compile a tree whose dependencies are already
- * installed (and one a sandbox or read-only store denies). Run the local
- * compiler directly and fall back to the package manager only when the binary
- * is absent.
+ * Run the local compiler and OMP bundle step directly, falling back to the
+ * package manager only when the local compiler binary is absent.
  */
 function runBuild(output, options) {
   output.write('dsh-pi setup: building the package\n')
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {
-    runChecked('pnpm', ['build'], { ...options, cwd: ROOT })
+    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT })
     return
   }
   runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT })
@@ -780,7 +772,7 @@ function ensureBuild(output, options) {
   if (!buildIsStale()) return
   if (!existsSync(join(ROOT, 'node_modules'))) {
     output.write('dsh-pi setup: installing dependencies\n')
-    runChecked('pnpm', ['install'], { ...options, cwd: ROOT })
+    runChecked('bun', ['install'], { ...options, cwd: ROOT })
   }
   // Two processes booting one stale checkout must not clear `lib` underneath
   // each other, so the build is serialized by a lock in the checkout's
@@ -874,7 +866,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
     if (!migrated && name !== undefined && profileLinksThisCheckout(dir, name)) return
   }
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
-    output.write('dsh-pi setup: clearing profile dependencies left on an old pnpm store\n')
+    output.write('dsh-pi setup: clearing profile dependencies left on an old package store\n')
   }
   // DSH seeds a missing patch with an empty template. Project saved routes first,
   // or the next catalog sync will interpret the template as a deliberate deletion.

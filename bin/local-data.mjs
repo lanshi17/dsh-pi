@@ -47,7 +47,7 @@ function copyData(source, stage, verifyCredentialKey) {
     filter(path) {
       const name = relative(source, path)
       if (skip.has(name) || name === lock || name.startsWith(`${lock}-`)) return false
-      // pnpm and the managed runtime contain package links. Never dereference them.
+      // Package-manager stores and the managed runtime contain package links. Never dereference them.
       if (name.split(sep).includes('node_modules')) return true
       const stat = lstatSync(path)
       if (!stat.isDirectory() && !(stat.isFile() && stat.nlink === 1)) {

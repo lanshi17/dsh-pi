@@ -1,3 +1,4 @@
+import { homeDirectory } from '../../utils.js'
 /**
  * Local images referenced from markdown (`![alt](path)` on their own line).
  * The terminal renders them through pi-tui's Kitty/Sixel path and falls back
@@ -7,7 +8,6 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 
 /** One local image reference parsed from a markdown line. */
@@ -91,7 +91,7 @@ export function splitImages(text: string): MarkdownPart[] {
  * @returns the absolute path.
  */
 export function resolveImagePath(path: string, cwd: string): string {
-  if (path.startsWith('~/')) return resolve(homedir(), path.slice(2))
+  if (path.startsWith('~/')) return resolve(homeDirectory(), path.slice(2))
   return isAbsolute(path) ? path : resolve(cwd, path)
 }
 

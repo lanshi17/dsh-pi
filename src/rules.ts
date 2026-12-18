@@ -7,8 +7,8 @@
  */
 
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { resolve } from 'node:path'
+import { homeDirectory } from './utils.js'
 import type { ResolvedConfig } from './config.js'
 import { storePath, writeAtomic } from './data-paths.js'
 import { renderPrompt } from './prompts.js'
@@ -508,8 +508,8 @@ export function sanitizeRuleText(raw: string): string {
 
 /** Expand a leading `~` or `~/` to the current home directory. */
 export function expandHome(path: string): string {
-  if (path === '~') return homedir()
-  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homedir(), path.slice(2))
+  if (path === '~') return homeDirectory()
+  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
   return path
 }
 

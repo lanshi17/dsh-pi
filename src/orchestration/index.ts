@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { homeDirectory } from '../utils.js'
 import { readPricing } from '../cost.js'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -273,7 +273,7 @@ export function registerOrchestration(ctx: Context, config: ResolvedConfig): voi
           wave = ordered.slice(0, Math.max(0, limit - running))
           if (!wave.length) throw new Error('No ready tasks or free capacity. Await notices or reconcile dependencies and blockers.')
         }
-        const prices = wave.some(task => task.alternatives?.length) ? readPricing(join(homedir(), '.dsh-pi', 'pricing.json')) : {}
+        const prices = wave.some(task => task.alternatives?.length) ? readPricing(join(homeDirectory(), '.dsh-pi', 'pricing.json')) : {}
         let calls: ToolCallBlock[]
         try {
           calls = wave.map(task => {

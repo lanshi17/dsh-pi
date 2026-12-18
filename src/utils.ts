@@ -1,8 +1,21 @@
+import { homedir } from 'node:os'
+
 /**
  * Minimal shared core utilities (single source of truth for error formatting
  * and OS process-liveness checks).
  * @module dsh-pi/utils
  */
+
+/** Current home directory, read from the environment on every call.
+ *
+ * Bun caches `os.homedir()` at process start, while the launcher swaps HOME to
+ * its private data directory before importing compiled modules. Reading the
+ * environment keeps one process and the test suite on the active home.
+ */
+export function homeDirectory(): string {
+  const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim()
+  return home !== undefined && home !== '' ? home : homedir()
+}
 
 /** Render any thrown value into a readable message string. */
 export function messageOf(error: unknown): string {

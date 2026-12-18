@@ -44,21 +44,23 @@ function updateFixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-runtime-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const old = join(dir, 'dsh')
-  const npm = join(dir, 'npm')
+  const bun = join(dir, 'bun')
   const installs = join(dir, 'installs')
   const lookups = join(dir, 'lookups')
   writeFileSync(old, '#!/bin/sh\nprintf "%s\\n" "${PATH_VERSION:-0.2.1-rc.3}"\n', { mode: 0o755 })
-  writeFileSync(npm, `#!/bin/sh
+  writeFileSync(bun, `#!/bin/sh
 case "$1" in
-  view)
-    [ "$2" = '@deepseek-ai/dsh@latest' ] || exit 64
+  pm)
+    [ "$2" = 'view' ] || exit 64
+    [ "$3" = '@deepseek-ai/dsh@latest' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$LOOKUPS"
     [ "$OFFLINE" != '1' ] || exit 1
     if [ -n "$LATEST_JSON" ]; then printf '%s\\n' "$LATEST_JSON"; else printf '"%s"\\n' "$LATEST"; fi
     ;;
-  install)
-    for spec do :; done
-    [ "$spec" = "@deepseek-ai/dsh@$LATEST" ] || exit 64
+  add)
+    [ "$2" = '--exact' ] || exit 64
+    [ "$3" = "@deepseek-ai/dsh@$LATEST" ] || exit 64
+    [ "$4" = '--ignore-scripts' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$INSTALLS"
     mkdir -p node_modules/.bin
     printf '#!/bin/sh\\nprintf "%%s\\\\n" "%s"\\n' "\${INSTALLED_VERSION:-$LATEST}" > node_modules/.bin/dsh
@@ -227,7 +229,7 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
 })
 
-test('a stale checkout builds with the local compiler, never pnpm', { skip: process.platform === 'win32' }, () => {
+test('a stale checkout builds with the local compiler', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-rebuild-'))
   try {
     // A miniature checkout: the launcher, the sources, the tsconfig, a stale
@@ -246,11 +248,8 @@ test('a stale checkout builds with the local compiler, never pnpm', { skip: proc
     utimesSync(staleEntry, past, past)
     symlinkSync(join(ROOT, 'node_modules'), join(checkout, 'node_modules'), 'dir')
 
-    // A pnpm that fails loudly: the build must not need it.
     const bin = join(dir, 'bin')
     mkdirSync(bin, { recursive: true })
-    writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 7\n')
-    chmodSync(join(bin, 'pnpm'), 0o755)
     const log = join(dir, 'launches.txt')
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
 if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
@@ -488,12 +487,12 @@ exit 0
   }
 }
 
-test('setup clears profile dependencies that belong to an old pnpm store', { skip: process.platform === 'win32' }, t => {
+test('setup clears profile dependencies that belong to an old package store', { skip: process.platform === 'win32' }, t => {
   const fixture = setupStoreFixture(true)
   t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
   const result = fixture.run()
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout + result.stderr, /clearing profile dependencies left on an old pnpm store/u)
+  assert.match(result.stdout + result.stderr, /clearing profile dependencies left on an old package store/u)
   assert.equal(readFileSync(join(fixture.dir, 'marker'), 'utf8').trim(), 'marker-removed')
   assert.deepEqual(readFileSync(join(fixture.dir, 'calls.log'), 'utf8').trim().split('\n'), [
     'plugin --profile dsh-pi add ' + fixture.dir,
@@ -501,7 +500,7 @@ test('setup clears profile dependencies that belong to an old pnpm store', { ski
   ])
 })
 
-test('setup keeps profile dependencies already linked to the current pnpm store', { skip: process.platform === 'win32' }, t => {
+test('setup keeps profile dependencies already linked to the current package store', { skip: process.platform === 'win32' }, t => {
   const fixture = setupStoreFixture(false)
   t.after(() => rmSync(fixture.dir, { recursive: true, force: true }))
   const result = fixture.run()

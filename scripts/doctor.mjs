@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * dsh-pi doctor: diagnose the runtime, the dsh-pi profile and the installed
  * package.
@@ -7,7 +7,7 @@
  * makes the default terminal unusable. It never writes; it verifies the
  * profile, shipped files and `dsh --version`.
  *
- * Usage: node scripts/doctor.mjs [--json]
+ * Usage: bun scripts/doctor.mjs [--json]
  */
 
 import { spawnSync } from 'node:child_process'
@@ -45,6 +45,11 @@ function packageVersion(dir) {
   }
 }
 
+function bunSupported(version) {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map(part => Number.parseInt(part, 10))
+  return major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 4)))
+}
+
 function nodeSupported(version) {
   const [major = 0, minor = 0] = version.split('.').map(part => Number.parseInt(part, 10))
   if (major === 22) return minor >= 19
@@ -56,9 +61,15 @@ lines.push(`dsh-pi doctor — ${ROOT}`)
 lines.push(`dsh-pi ${version} · profile ${PROFILE}`)
 lines.push('')
 
-const node = process.versions.node
-if (nodeSupported(node)) record('PASS', 'node', `v${node}`)
-else record('FAIL', 'node', `v${node} is unsupported; need ^22.19 or >=24`)
+const bun = process.versions.bun
+if (bun !== undefined) {
+  if (bunSupported(bun)) record('PASS', 'bun', `v${bun}`)
+  else record('FAIL', 'bun', `v${bun} is unsupported; need >=1.4.4`)
+} else {
+  const node = process.versions.node
+  if (nodeSupported(node)) record('PASS', 'node', `v${node}`)
+  else record('FAIL', 'node', `v${node} is unsupported; need ^22.19 or >=24`)
+}
 
 try {
   const { command, args, ...options } = dshInvocation(['--version'])
@@ -123,7 +134,7 @@ try {
 
 for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js', 'lib/omp-tui.js', `lib/dsh-tui.${process.platform}-${process.arch}.node`]) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
-  else record('FAIL', 'build', `missing ${entry}; run: pnpm build`)
+  else record('FAIL', 'build', `missing ${entry}; run: bun run build`)
 }
 
 const userRules = join(homedir(), '.dsh-pi', 'rules.md')

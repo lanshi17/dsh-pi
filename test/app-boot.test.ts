@@ -408,6 +408,7 @@ test('data center opens live routes, searches past conversations and restores th
   const provider = await startFakeProvider({ capture })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-data-'))
   createProfile(home, provider.port, 'dsh-pi', 131072)
+  writeTuiSettings(settingsFilePath(join(home, 'data')), { fullscreen: true })
   appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
   const launcher = installedLauncher(home)
   const data = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [launcher, 'data', ...args], { encoding: 'utf8' }))
@@ -427,6 +428,8 @@ test('data center opens live routes, searches past conversations and restores th
     const start = app.output().length
     app.write('\u001b')
     await app.waitFor(text => text.length > start, 3000)
+    // Let the overlay teardown and its redraw settle before the next command.
+    await new Promise(resolve => setTimeout(resolve, 300))
   }
   const down = '\u001b[B'
   await app.waitFor(text => text.includes('FAKE REPLY 42'), 12000)
@@ -1481,6 +1484,7 @@ test('/btw reopens the previous answer without sending a second question', { ski
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-btw-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true })
   const app = startApp(home)
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))

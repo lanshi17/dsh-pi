@@ -14,8 +14,8 @@
  * @module dsh-pi/terminal/chat/worktree
  */
 
-import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
+import { homeDirectory } from '../../utils.js'
 import type { PanelRow } from '../pi.ts'
 import { GitError, runGitCommand, type GitRunner } from './git.ts'
 
@@ -178,5 +178,5 @@ export async function removeWorktree(runner: GitRunner, cwd: string, path: strin
 
 /** The default home used by {@link worktreePathFor}. */
 export function worktreesHome(): string {
-  return homedir()
+  return homeDirectory()
 }

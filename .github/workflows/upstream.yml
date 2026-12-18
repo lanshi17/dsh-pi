@@ -27,30 +27,28 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - name: Plan candidate and resolve lockfile
         id: sync
         run: |
           set -eo pipefail
           trap 'cat "$RUNNER_TEMP/report.txt" >> "$GITHUB_STEP_SUMMARY"' EXIT
-          node scripts/upstream/cli.mjs sync ${{ matrix.channel }} 2>&1 | tee "$RUNNER_TEMP/report.txt"
+          bun scripts/upstream/cli.mjs sync ${{ matrix.channel }} 2>&1 | tee "$RUNNER_TEMP/report.txt"
       - name: Save candidate before running upgraded code
         if: steps.sync.outputs.updated == 'true'
         run: |
-          git diff --binary -- package.json pnpm-lock.yaml native/upstream.json native/src THIRD_PARTY_NOTICES.md > "$RUNNER_TEMP/${{ matrix.channel }}.patch"
+          git diff --binary -- package.json bun.lock native/upstream.json native/src THIRD_PARTY_NOTICES.md > "$RUNNER_TEMP/${{ matrix.channel }}.patch"
           test -s "$RUNNER_TEMP/${{ matrix.channel }}.patch"
       - name: Verify candidate against the pinned DSH host
         if: steps.sync.outputs.updated == 'true'
         run: |
-          pnpm install --frozen-lockfile
-          version=$(node -p "require('./package.json').devDependencies['@deepseek-ai/dsh-agent']")
-          npm install -g --engine-strict --no-audit --no-fund "@deepseek-ai/dsh@$version"
-          pnpm upstream:verify
+          bun install --frozen-lockfile
+          version=$(bun -e "console.log(require('./package.json').devDependencies['@deepseek-ai/dsh-agent'])")
+          bun add -g --exact "@deepseek-ai/dsh@$version"
+          bun run upstream:verify
       - uses: actions/upload-artifact@v4
         if: steps.sync.outputs.updated == 'true'
         with:
@@ -84,7 +82,7 @@ jobs:
         run: |
           patch="$RUNNER_TEMP/candidate/${{ matrix.channel }}.patch"
           if test -s "$patch"; then
-            git apply --include=package.json --include=pnpm-lock.yaml --include=native/upstream.json --include='native/src/*.rs' --include=THIRD_PARTY_NOTICES.md "$patch"
+            git apply --include=package.json --include=bun.lock --include=native/upstream.json --include='native/src/*.rs' --include=THIRD_PARTY_NOTICES.md "$patch"
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: peter-evans/create-pull-request@v7

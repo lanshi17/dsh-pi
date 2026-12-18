@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Prove where a dsh-pi session puts its clipboard writes, and who owns the screen.
  *
@@ -12,7 +12,7 @@
  *
  * POSIX only: the probe needs script(1) and a working profile.
  *
- * Usage: node scripts/verify-copy.mjs [options]
+ * Usage: bun scripts/verify-copy.mjs [options]
  */
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -43,7 +43,7 @@ const HOST_WRITERS = ['termux-clipboard-set', 'pbcopy', 'clip', 'clip.exe', 'wl-
 const USAGE = `dsh-pi clipboard and screen-ownership probe
 
 Usage:
-  node scripts/verify-copy.mjs [options]
+  bun scripts/verify-copy.mjs [options]
 
 Options:
   --mode <startup|probe>  startup (default) checks mouse tracking for the active screen

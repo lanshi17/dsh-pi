@@ -241,7 +241,7 @@ test('a failed Page.navigate leaves no load waiter or unhandled rejection behind
   ].join('\n'), 'utf8')
   const started = Date.now()
   const result = await new Promise<{ readonly code: number | null, readonly signal: NodeJS.Signals | null, readonly stdout: string, readonly stderr: string }>((resolve) => {
-    const child = spawn(process.execPath, ['--import', 'tsx', program], { cwd: repo, env: process.env })
+    const child = spawn(process.execPath, [program], { cwd: repo, env: process.env })
     let stdout = ''
     let stderr = ''
     child.stdout?.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })

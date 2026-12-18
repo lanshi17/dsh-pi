@@ -9,9 +9,9 @@
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { visibleWidth } from '#omp-tui'
+import { homeDirectory } from '../utils.js'
 import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './components/theme.ts'
 import { currentLocale, isLocale, LOCALES, MESSAGES, messages, type Locale } from './i18n.ts'
@@ -61,7 +61,7 @@ export interface SettingsRow {
  * @param home - home directory override (tests).
  * @returns the absolute settings file path.
  */
-export function settingsFilePath(home: string = homedir()): string {
+export function settingsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'settings.json')
 }
 

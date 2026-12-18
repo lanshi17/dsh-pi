@@ -1,8 +1,8 @@
 /** Install-local storage, keyed by the session's workspace rather than process.cwd(). */
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { homeDirectory } from './utils.js'
 import type { CommandInvocationLike } from './contracts.js'
 
 /** The launcher always sets DSH_HOME. Standalone plugin hosts use their cwd sandbox. */
@@ -56,7 +56,7 @@ export function workspaceDataPath(cwd: string, name: string): string {
 export function storePath(scope: 'project' | 'user', cwd: string, path: string): string {
   if (!process.env['DSH_HOME'] && isAbsolute(path)) return checkedDataPath(dirname(path), path)
   if (scope === 'project') return workspaceDataPath(cwd, path)
-  const home = homedir()
+  const home = homeDirectory()
   return checkedDataPath(home, path, home)
 }
 

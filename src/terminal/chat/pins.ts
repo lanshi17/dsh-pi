@@ -1,3 +1,4 @@
+import { homeDirectory } from '../../utils.js'
 /**
  * Session pins: the ids `/resume` keeps at the top of its list.
  *
@@ -11,7 +12,6 @@
  */
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 /** Most pinned sessions the store keeps; older pins fall off the end. */
@@ -25,7 +25,7 @@ export const MAX_PINNED_ID_CHARS = 200
  * @param home - home directory override (tests).
  * @returns the absolute pin file path.
  */
-export function pinsFilePath(home: string = homedir()): string {
+export function pinsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'pins.json')
 }
 

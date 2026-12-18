@@ -24,6 +24,8 @@ test('package.json and dsh-plugin.json agree', () => {
   assert.ok(Array.isArray(manifest.permissions))
   assert.equal(typeof pkg['repository'], 'object')
   assert.match(String((pkg['engines'] as Record<string, unknown>)['dsh']), /\^?0\.3/u)
+  assert.match(String(pkg['packageManager']), /^bun@/u)
+  assert.match(String((pkg['engines'] as Record<string, unknown>)['bun']), /^>=?1\.4/u)
 })
 
 test('the published file list and bin target exist', () => {

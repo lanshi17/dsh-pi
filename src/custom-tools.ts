@@ -14,7 +14,7 @@
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
@@ -23,7 +23,7 @@ import type { LoggerLike, ToolDefinitionLike, ToolsLike } from './contracts.js'
 import { whenService } from './services.js'
 import { expandHome } from './rules.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
-import { messageOf } from './utils.js'
+import { homeDirectory, messageOf } from './utils.js'
 
 /** Most tool files loaded from both roots. */
 export const MAX_TOOL_FILES = 20
@@ -41,7 +41,7 @@ export function toolsDir(cwd: string): string {
 }
 
 /** User tools directory. */
-export function userToolsDir(home: string = homedir()): string {
+export function userToolsDir(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'tools')
 }
 
@@ -54,7 +54,7 @@ function allToolModuleFiles(cwd: string, home: string): ToolFile[] {
 }
 
 /** Trust record path for tool modules. */
-export function toolsTrustFilePath(home: string = homedir()): string {
+export function toolsTrustFilePath(home: string = homeDirectory()): string {
   return activeToolsTrustPath ?? join(home, '.dsh-pi', 'tools-trust.json')
 }
 
@@ -165,12 +165,12 @@ export function parseToolModule(value: unknown): ParsedToolModule {
 }
 
 /** Read the tools trust record. */
-export function readToolsTrust(home: string = homedir()): Record<string, string> {
+export function readToolsTrust(home: string = homeDirectory()): Record<string, string> {
   return readTrustFile(toolsTrustFilePath(home))
 }
 
 /** Record the current hash of every tool file under both roots. */
-export function trustCustomTools(cwd: string, home: string = homedir()): { readonly trusted: readonly string[], readonly missing: readonly string[] } {
+export function trustCustomTools(cwd: string, home: string = homeDirectory()): { readonly trusted: readonly string[], readonly missing: readonly string[] } {
   const trust = readToolsTrust(home)
   const trusted: string[] = []
   const missing: string[] = []
@@ -194,7 +194,7 @@ export function trustCustomTools(cwd: string, home: string = homedir()): { reado
 }
 
 /** Clear every recorded tool trust hash. */
-export function untrustCustomTools(home: string = homedir()): void {
+export function untrustCustomTools(home: string = homeDirectory()): void {
   writeTrustFile(toolsTrustFilePath(home), {})
 }
 
@@ -213,7 +213,7 @@ let enabled = false
 let toolsService: ToolsLike | undefined
 let logger: LoggerLike | undefined
 let currentCwd = process.cwd()
-let currentHome = homedir()
+let currentHome = homeDirectory()
 let disposers: { readonly file: string, readonly dispose: () => void }[] = []
 let registeredNames: string[] = []
 let errors: string[] = []
@@ -319,8 +319,17 @@ async function runReloadCustomTools(nextCwd?: string): Promise<CustomToolsStatus
       }
       let exported: unknown
       try {
-        const module = await import(`${pathToFileURL(file.path).href}?v=${hash}`) as { default?: unknown, tools?: unknown }
-        exported = module.default ?? module.tools
+        if (process.versions.bun !== undefined) {
+          // Bun's dynamic import cache ignores query strings; its CommonJS
+          // loader can be evicted so /tools reload sees the edited module.
+          const loader = createRequire(import.meta.url)
+          delete loader.cache[file.path]
+          const module = loader(file.path) as { default?: unknown, tools?: unknown }
+          exported = module.default ?? module.tools
+        } else {
+          const module = await import(`${pathToFileURL(file.path).href}?v=${hash}`) as { default?: unknown, tools?: unknown }
+          exported = module.default ?? module.tools
+        }
       } catch (error: unknown) {
         if (generation !== lifecycleGeneration) return customToolsStatus(currentCwd, currentHome)
         errors.push(`${label}: import failed: ${messageOf(error)}`)
@@ -360,7 +369,7 @@ export function registerCustomTools(
 ): () => void {
   enabled = config.customTools
   logger = loggerLike
-  currentHome = options.home ?? homedir()
+  currentHome = options.home ?? homeDirectory()
   activeMaxFiles = config.customToolMaxFiles
   activeMaxBytes = config.customToolMaxBytes
   activeToolsTrustPath = config.toolsTrustPath === '' ? undefined : expandHome(config.toolsTrustPath)

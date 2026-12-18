@@ -12,7 +12,7 @@ same technique `test/app-boot.test.ts` uses):
 
 ```
 spawn script(1)
-  └─ node bin/dsh-pi
+  └─ bun bin/dsh-pi
        └─ dsh --profile dsh-pi
             └─ dsh-pi host row, agent loop, in-tree terminal
                  └─ prompt: "dsh >"
@@ -26,7 +26,7 @@ kills the app's whole process group; shutdown is **not** part of the number.
 
 Not covered by the measurement:
 
-- install time, `pnpm install`, `dsh-pi setup`, and the first profile
+- install time, `bun install`, `dsh-pi setup`, and the first profile
   composition after setup;
 - the first prompt, provider requests, or any network round trip;
 - automatic DSH update checks — the harness injects `DSH_PI_AUTO_UPDATE=0`
@@ -52,10 +52,10 @@ A useful breakdown without changing the app:
 
 ```sh
 # spawn → OMP mounted, bridge starting
-node scripts/measure-startup.mjs --target omp --ready-preset frontend --runs 20
+bun scripts/measure-startup.mjs --target omp --ready-preset frontend --runs 20
 
 # spawn → DSH session ready (default)
-node scripts/measure-startup.mjs --runs 20
+bun scripts/measure-startup.mjs --runs 20
 ```
 
 The difference between the two medians is the DSH profile boot plus the bridge
@@ -94,12 +94,11 @@ launch also pays for that one-time work.
 
 - Linux or macOS with `script(1)` (util-linux or BSD). Windows is rejected with
   exit code 2 because the TUI needs a POSIX pseudo-terminal.
-- Node `^22.19` or `>=24` and `dsh` (0.2.2-rc.5 or newer on the 0.2 line), or
-  `DSH_PI_DSH`.
+- Bun ≥1.4.4 and `dsh` (0.2.2-rc.5 or newer on the 0.2 line), or `DSH_PI_DSH`.
 - A built checkout: `lib/` must be at least as new as `src/`. The harness
   preflight refuses to measure a stale build because `bin/dsh-pi` would run an
   inline `tsc` on the first launch and the number would be a build time. Run
-  `pnpm build` first. `--allow-stale-build` exists for deliberately measuring
+  `bun run build` first. `--allow-stale-build` exists for deliberately measuring
   that path; do not use it for optimisation comparisons.
 - `$DSH_HOME/profiles/dsh-pi` exists and links this checkout (run `dsh-pi
   setup` once), and `$DSH_HOME` is writable.
@@ -126,16 +125,16 @@ The normal way remains `DSH_HOME=/some/writable/place dsh-pi setup`.
 
 ```sh
 # default: 1 cold + 10 warm launches, human-readable report
-node scripts/measure-startup.mjs
+bun scripts/measure-startup.mjs
 
 # machine-readable, with a file for later comparison
-node scripts/measure-startup.mjs --json --out /tmp/startup.json
+bun scripts/measure-startup.mjs --json --out /tmp/startup.json
 
 # compare with the recorded baseline; nonzero on a >15% warm-median regression
-node scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json --max-regression 15
+bun scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json --max-regression 15
 
 # frontend-only phase
-node scripts/measure-startup.mjs --target omp --ready-preset frontend
+bun scripts/measure-startup.mjs --target omp --ready-preset frontend
 ```
 
 Useful options (`--help` has the full list):
@@ -236,8 +235,8 @@ Rules for a trustworthy comparison:
 ## Regenerating the baseline
 
 ```sh
-pnpm build
-node scripts/measure-startup.mjs --runs 10 --json --out docs/perf/startup-terminal-0.15.json \
+bun run build
+bun scripts/measure-startup.mjs --runs 10 --json --out docs/perf/startup-terminal-0.15.json \
   --label "baseline $(date -I) $(uname -m)"
 ```
 
@@ -247,7 +246,7 @@ optimisations this baseline exists to measure.
 
 ```sh
 # quick sanity check against the first baseline
-node scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json
+bun scripts/measure-startup.mjs --baseline docs/perf/startup-terminal-0.15.json
 ```
 
 Commit the result together with the table above. The JSON keeps the command,

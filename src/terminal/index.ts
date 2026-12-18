@@ -8,9 +8,9 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { homeDirectory } from '../utils.js'
 import { workspaceDataDir, workspaceDataPath } from '../data-paths.js'
 import { getService } from '../services.js'
 import { executeSaveCommand } from './chat/save-command.ts'
@@ -3367,7 +3367,7 @@ export function createTuiChat(
     if (!resolved.background) return { kind: 'success', text: messages().notices.bgDisabled }
     const argument = rawInput.trim()
     background ??= new BackgroundJobs({
-      dir: join(homedir(), '.dsh-pi', 'bg'),
+      dir: join(homeDirectory(), '.dsh-pi', 'bg'),
       cwd,
       onExit: (task) => {
         if (isDisposed()) return
@@ -3507,7 +3507,7 @@ export function createTuiChat(
     const { costBreakdown, costReport, readPricing } = await costModule()
     const route = agent.model.current()
     if (route === undefined) return { kind: 'error', text: messages().notices.noModel }
-    const file = join(homedir(), '.dsh-pi', 'pricing.json')
+    const file = join(homeDirectory(), '.dsh-pi', 'pricing.json')
     const key = `${route.provider}/${route.model}`
     const price = readPricing(file)[key]
     const report = costReport(tokens, price, key, file)
@@ -3573,7 +3573,7 @@ export function createTuiChat(
     if (argument === 'start') {
       if (recorder === undefined) {
         try {
-          recorder = ScreenRecorder.start({ dir: join(homedir(), '.dsh-pi', 'recordings'), columns: runtime.terminal.columns, rows: runtime.terminal.rows, shell: process.env['SHELL'], term: process.env['TERM'] })
+          recorder = ScreenRecorder.start({ dir: join(homeDirectory(), '.dsh-pi', 'recordings'), columns: runtime.terminal.columns, rows: runtime.terminal.rows, shell: process.env['SHELL'], term: process.env['TERM'] })
           return { kind: 'success', text: messages().notices.recordStarted(recorder.path) }
         } catch (error: unknown) {
           recorder = undefined
@@ -3590,7 +3590,7 @@ export function createTuiChat(
     }
     try {
       recorder = ScreenRecorder.start({
-        dir: join(homedir(), '.dsh-pi', 'recordings'),
+        dir: join(homeDirectory(), '.dsh-pi', 'recordings'),
         columns: runtime.terminal.columns,
         rows: runtime.terminal.rows,
         shell: process.env['SHELL'],
@@ -5571,7 +5571,7 @@ export function createTuiChat(
       description: 'Show how to update this installation',
       handler: () => ({
         kind: 'success',
-        text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: npm install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
+        text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: bun install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
       }),
     })
     register({

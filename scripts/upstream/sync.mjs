@@ -4,12 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { planNative } from './native-merge.mjs'
 
-export function runPnpm(args, cwd) {
-  if (process.env.npm_execpath?.endsWith('.cjs') && process.env.npm_execpath.includes('pnpm')) {
-    execFileSync(process.execPath, [process.env.npm_execpath, ...args], { cwd, stdio: 'inherit' })
-  } else {
-    execFileSync('pnpm', args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' })
-  }
+export function runBun(args, cwd) {
+  const executable = process.versions.bun !== undefined
+    ? process.execPath
+    : (process.platform === 'win32' ? 'bun.exe' : 'bun')
+  execFileSync(executable, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' })
 }
 
 export async function updateFiles(root, originals, changes) {
@@ -34,7 +33,7 @@ export async function updateFiles(root, originals, changes) {
   }
 }
 
-export async function sync(root, result, dryRun, resolve = runPnpm) {
+export async function sync(root, result, dryRun, resolve = runBun) {
   const { issues, current, target, packages, channel } = result
   if (issues.length) throw new Error(issues.join('\n'))
   const originals = new Map()
@@ -70,12 +69,12 @@ export async function sync(root, result, dryRun, resolve = runPnpm) {
   changes.set('package.json', JSON.stringify(pkg, null, 2) + '\n')
   const dir = await mkdtemp(join(tmpdir(), 'dsh-upgrade-'))
   try {
-    for (const path of ['package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml']) {
+    for (const path of ['package.json', 'bun.lock']) {
       await writeFile(join(dir, path), changes.get(path) ?? await read(path))
     }
-    await resolve(['install', '--lockfile-only', '--no-frozen-lockfile', '--ignore-scripts'], dir)
-    changes.set('pnpm-lock.yaml', await readFile(join(dir, 'pnpm-lock.yaml'), 'utf8'))
-    if (changes.get('pnpm-lock.yaml') === originals.get('pnpm-lock.yaml')) throw new Error('Resolver did not update pnpm-lock.yaml')
+    await resolve(['install', '--lockfile-only', '--ignore-scripts'], dir)
+    changes.set('bun.lock', await readFile(join(dir, 'bun.lock'), 'utf8'))
+    if (changes.get('bun.lock') === originals.get('bun.lock')) throw new Error('Resolver did not update bun.lock')
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
