@@ -47,6 +47,11 @@
     "node": "^22.19 || >=24",
     "dsh": ">=0.3.0-rc.2 <0.4.0"
   },
+  "upstreamLimits": {
+    "nativeBytes": 4194304,
+    "bundleBytes": 1572864,
+    "dependencies": 5
+  },
   "imports": {
     "#omp-tui": {
       "dsh-build": "@oh-my-pi/pi-tui",
@@ -60,9 +65,20 @@
     "test": "node --import tsx --test test/*.test.ts",
     "test:coverage": "node --import tsx --test --experimental-test-coverage test/*.test.ts",
     "check:arch": "node scripts/check-architecture.mjs",
+    "upstream:check": "node scripts/upstream/cli.mjs check all",
+    "upstream:verify": "node scripts/upstream/cli.mjs verify all",
+    "omp:check": "node scripts/upstream/cli.mjs check omp",
+    "omp:diff": "node scripts/upstream/cli.mjs diff omp",
+    "omp:natives": "node scripts/upstream/cli.mjs natives omp",
+    "omp:sync": "node scripts/upstream/cli.mjs sync omp",
+    "omp:verify": "node scripts/upstream/cli.mjs verify omp",
+    "dsh:check": "node scripts/upstream/cli.mjs check dsh",
+    "dsh:diff": "node scripts/upstream/cli.mjs diff dsh",
+    "dsh:sync": "node scripts/upstream/cli.mjs sync dsh",
+    "dsh:verify": "node scripts/upstream/cli.mjs verify dsh",
     "check:manifest": "node scripts/check-manifest.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "check": "pnpm run build && node scripts/check-native.mjs && pnpm run typecheck:test && pnpm run check:arch && pnpm run check:manifest && pnpm run check:package && pnpm run test",
+    "check": "pnpm run build && node scripts/check-native.mjs && pnpm run omp:natives && node --test test/*-upstream.test.mjs && pnpm run typecheck:test && pnpm run check:arch && pnpm run check:manifest && pnpm run check:package && pnpm run test",
     "pack:dry": "npm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
@@ -124,6 +140,8 @@
     "@oh-my-pi/pi-natives": "17.4.2",
     "@oh-my-pi/pi-tui": "17.4.2",
     "esbuild": "^0.27.0",
+    "semver": "^7.8.6",
+    "tar": "^8.1.9",
     "tsx": "^4.20.0",
     "color": "^5.0.0",
     "which": "^6.0.0",

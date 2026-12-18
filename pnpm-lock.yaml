@@ -306,6 +306,12 @@ importers:
       esbuild:
         specifier: ^0.27.0
         version: 0.27.7
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
+      tar:
+        specifier: ^8.1.9
+        version: 8.1.9
       tsx:
         specifier: ^4.20.0
         version: 4.23.16
@@ -1399,6 +1405,10 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  tar@8.1.9:
+    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
+    engines: {node: '>=22'}
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -2417,6 +2427,8 @@ snapshots:
       xmlchars: 2.2.0
 
   semver@7.8.6: {}
+
+  tar@8.1.9: {}
 
   tslib@2.9.1: {}
 

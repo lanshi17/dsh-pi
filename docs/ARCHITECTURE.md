@@ -60,6 +60,14 @@ fallback and skill roots through `bin/acp.patch.yml`, then overlays the saved
 automation client reaches the same configured route. Stdout carries only
 protocol traffic; build and catalog diagnostics stay on stderr.
 
+## Maintaining OMP and DSH
+
+`pnpm upstream:check` compares the pinned development packages against npm. `pnpm omp:diff` and `pnpm dsh:diff` inspect upstream declarations without installing the candidate. `pnpm omp:natives` compares the installed TUI's native calls with the built Node-API module. The implementation lives in [scripts/upstream](../scripts/upstream). These commands maintain the checkout. The launcher still manages its private DSH installation independently.
+
+`pnpm omp:sync` tracks stable patches within the current minor. Pass an exact same-major version to review a minor update. The Rust base is recorded in [native/upstream.json](../native/upstream.json). A three-way merge preserves local changes and stops on conflicts. `pnpm dsh:sync` follows the DSH CLI's release, requires every pinned core package at that exact version and keeps the existing peer and launcher support window. Both commands stage lockfile resolution in a temporary directory, respect pnpm's release-age policy and support `--dry-run`. After syncing, run `pnpm install --frozen-lockfile` and `pnpm upstream:verify` with the matching DSH CLI on PATH.
+
+The [upstream workflow](../.github/workflows/upstream.yml) checks both channels daily at 03:47 UTC and on manual dispatch. Each eligible update runs the build, size limits, native checks, TUI tests and a pinned DSH CLI smoke test before opening a separate pull request. GitHub Actions needs permission to create pull requests. Merging remains manual. Use `pnpm omp:diff --latest` to inspect releases outside the patch line and `pnpm dsh:diff <version>` to inspect a specific DSH release. `upstreamLimits` in [package.json](../package.json) controls the native and JavaScript byte limits and the maximum number of direct production dependencies.
+
 ## Default interactive terminal (`dsh-pi`)
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
