@@ -22,7 +22,7 @@ import {
   type Component,
   type Focusable,
   type SelectItem,
-} from '@earendil-works/pi-tui'
+} from '#omp-tui'
 import { PROVIDER_PROTOCOLS } from '../../provider-namespaces.js'
 import { renderDialog } from './dialogs.ts'
 import { displayText } from './text.ts'
@@ -466,7 +466,7 @@ export class ProviderWizard implements Component, Focusable {
     const marker = (key: RowKey): string => key === this.rowKey ? palette.accent('❯ ') : '  '
     const row = (key: RowKey, label: string, value: string, note?: string): string => {
       const padded = `${marker(key)}${label.padEnd(14)}${value}`
-      const clipped = truncateToWidth(padded, inner, '…')
+      const clipped = truncateToWidth(padded, inner)
       const trailing = note === undefined ? '' : `  ${palette.dim(note)}`
       return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(padded) - visibleWidth(trailing)))}${trailing}`
     }
@@ -475,9 +475,9 @@ export class ProviderWizard implements Component, Focusable {
       input.focused = key === this.rowKey
       // The note never squeezes the field: it gets at most a third of the row.
       const noteBudget = note === undefined ? 0 : Math.min(visibleWidth(note), Math.max(0, Math.floor(inner / 3)))
-      const trailing = note === undefined || noteBudget === 0 ? '' : `  ${palette.dim(truncateToWidth(note, noteBudget, '…'))}`
+      const trailing = note === undefined || noteBudget === 0 ? '' : `  ${palette.dim(truncateToWidth(note, noteBudget))}`
       const valueWidth = Math.max(1, inner - 16 - visibleWidth(trailing))
-      const rendered = truncateToWidth(input.render(valueWidth).join(''), valueWidth, '…')
+      const rendered = truncateToWidth(input.render(valueWidth).join(''), valueWidth)
       const clipped = `${marker(key)}${label.padEnd(14)}${rendered}`
       return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(clipped) - visibleWidth(trailing)))}${trailing}`
     }
@@ -491,7 +491,7 @@ export class ProviderWizard implements Component, Focusable {
       const entries = this.matches()
       for (const [index, entry] of entries.entries()) {
         const painted = index === this.suggestion ? palette.accent(`  ▸ ${entry}`) : palette.dim(`    ${entry}`)
-        body.push(truncateToWidth(painted, inner, '…'))
+        body.push(truncateToWidth(painted, inner))
       }
       if (entries.length === 0) body.push(palette.dim('    no match'))
     }
@@ -647,14 +647,14 @@ export class ProviderKeyPrompt implements Component, Focusable {
     const { preset, strings, palette } = this.deps
     const inner = Math.max(1, width - 4)
     const body: string[] = []
-    if (preset.baseUrl !== '') body.push(palette.dim(truncateToWidth(strings.endpoint(preset.baseUrl, preset.api), inner, '…')))
-    if (preset.defaultModel !== undefined) body.push(palette.dim(truncateToWidth(strings.defaultModel(preset.defaultModel), inner, '…')))
+    if (preset.baseUrl !== '') body.push(palette.dim(truncateToWidth(strings.endpoint(preset.baseUrl, preset.api), inner)))
+    if (preset.defaultModel !== undefined) body.push(palette.dim(truncateToWidth(strings.defaultModel(preset.defaultModel), inner)))
     if (this.reuseAvailable() && preset.apiKeyEnv !== '') {
-      body.push(palette.dim(truncateToWidth(strings.existingKey(preset.apiKeyEnv), inner, '…')))
+      body.push(palette.dim(truncateToWidth(strings.existingKey(preset.apiKeyEnv), inner)))
     }
     const masked = '•'.repeat(this.input.getValue().length)
     body.push(`${palette.accent(strings.keyLabel)}: ${masked}▏`)
-    if (this.status !== '') body.push(palette[this.statusTone](truncateToWidth(this.status, inner, '…')))
+    if (this.status !== '') body.push(palette[this.statusTone](truncateToWidth(this.status, inner)))
     body.push('', palette.dim(strings.hint))
     return renderDialog(strings.title(preset.label), body, width, palette)
   }

@@ -47,8 +47,15 @@
     "node": "^22.19 || >=24",
     "dsh": ">=0.3.0-rc.2 <0.4.0"
   },
+  "imports": {
+    "#omp-tui": {
+      "types": "@oh-my-pi/pi-tui",
+      "bun": "@oh-my-pi/pi-tui",
+      "default": "./lib/omp-tui.js"
+    }
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && bun scripts/build-tui.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:coverage": "node --import tsx --test --experimental-test-coverage test/*.test.ts",
@@ -78,7 +85,7 @@
     }
   },
   "dependencies": {
-    "@earendil-works/pi-tui": "^0.80.7",
+    "@oh-my-pi/pi-tui": "17.4.2",
     "diff": "^9.0.0",
     "saxes": "6.0.0",
     "yaml": "^2.9.1"
@@ -115,6 +122,11 @@
     "@deepseek-ai/schemastery": "^3.20.0"
   },
   "devDependencies": {
+    "@oh-my-pi/pi-natives": "17.4.2",
+    "esbuild": "^0.27.0",
+    "tsx": "^4.20.0",
+    "color": "^5.0.0",
+    "which": "^6.0.0",
     "@deepseek-ai/cordis": "^4.2.1",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.4",
     "@deepseek-ai/dsh-agent-default-model": "0.3.0-rc.4",
@@ -148,7 +160,6 @@
     "@deepseek-ai/dsh-user-questions": "0.3.0-rc.4",
     "@deepseek-ai/schemastery": "^3.20.1",
     "@types/node": "^22.0.0",
-    "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   },
   "exports": {

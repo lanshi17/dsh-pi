@@ -5,7 +5,7 @@
  * @module dsh-pi/terminal/components/transcript-viewport
  */
 
-import { truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
+import { Ellipsis, truncateToWidth, visibleWidth, type Component } from '#omp-tui'
 import { messages } from '../i18n.ts'
 import { FullscreenSelection } from '../chat/mouse.ts'
 import { skipAnsiSequence, stripAnsi } from './text.ts'
@@ -116,7 +116,7 @@ export class TranscriptViewport implements Component {
     private readonly state: TranscriptScrollState,
     /** Decorate the absolute line containing a search hit. */
     private readonly mark?: (line: string, needle: string, occurrence?: number) => string,
-    fullscreen?: { top(): number, render(): void, copy(text: string): void },
+    fullscreen?: { top(): number, render(): void, copy(text: string): void, highlight?(): string },
   ) {
     if (fullscreen) this.selection = new FullscreenSelection({
       ...fullscreen,
@@ -130,7 +130,7 @@ export class TranscriptViewport implements Component {
     this.source.invalidate?.()
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     return this.renderWindow(width, this.budget(width))
   }
 
@@ -141,7 +141,7 @@ export class TranscriptViewport implements Component {
    * @param requestedBudget - exact rows to fill.
    * @returns windowed lines.
    */
-  renderWindow(width: number, requestedBudget: number): string[] {
+  renderWindow(width: number, requestedBudget: number): readonly string[] {
     const budget = Math.max(1, requestedBudget)
     const lines = this.selection?.frame(width, budget, () => this.source.render(width)) ?? this.source.render(width)
     this.lastWidth = Math.max(10, width)
@@ -153,8 +153,14 @@ export class TranscriptViewport implements Component {
     }
     this.lastStart = this.state.offsetFromTop ?? maxStart
     // Only inline follow mode feeds the whole transcript to terminal scrollback.
-    if (!this.selection && !this.scrolled) return this.decorate(lines, 0)
-    const visible = this.decorate(lines.slice(this.lastStart, this.lastStart + budget), this.lastStart)
+    if (!this.selection && !this.scrolled) {
+      if (!this.mark || this.focusLine === undefined || this.focusLine >= lines.length) return lines
+      const marked = lines.slice()
+      this.decorate(marked, 0)
+      return marked
+    }
+    const visible = lines.slice(this.lastStart, this.lastStart + budget)
+    this.decorate(visible, this.lastStart)
     this.selection?.paint(visible, this.lastStart)
     while (visible.length < budget) visible.push('')
     return visible
@@ -301,11 +307,10 @@ export class TranscriptViewport implements Component {
   }
 
   /** Apply the optional highlight to one absolute source line. */
-  private decorate(lines: string[], start: number): string[] {
-    if (this.mark === undefined || this.focusLine === undefined) return lines
-    return lines.map((line, index) => start + index === this.focusLine
-      ? this.mark!(line, this.focusText, this.focusOccurrence)
-      : line)
+  private decorate(lines: string[], start: number): void {
+    if (!this.mark || this.focusLine === undefined) return
+    const index = this.focusLine - start
+    if (index >= 0 && index < lines.length) lines[index] = this.mark(lines[index]!, this.focusText, this.focusOccurrence)
   }
 
   /** Jump to the oldest retained row. */
@@ -338,6 +343,6 @@ export class ScrollIndicator implements Component {
     for (const prefix of [`${state}${count} · `, `↑ ${below} · `, '']) {
       if (visibleWidth(prefix) + visibleWidth(follow) <= width) return [this.palette.dim(prefix) + follow]
     }
-    return [truncateToWidth(this.palette.accent(key), width, '')]
+    return [truncateToWidth(this.palette.accent(key), width, Ellipsis.Omit)]
   }
 }

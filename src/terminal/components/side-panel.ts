@@ -6,7 +6,7 @@
  * @module dsh-pi/terminal/components/side-panel
  */
 
-import { truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component } from '@earendil-works/pi-tui'
+import { Ellipsis, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component } from '#omp-tui'
 import type { TranscriptViewport } from './transcript-viewport.ts'
 
 /** A live column of text lines, recomputed on every render. */
@@ -27,7 +27,7 @@ export class SidePanel implements Component {
         continue
       }
       const wrapped = wrapTextWithAnsi(line, usable)
-      for (const row of wrapped) output.push(truncateToWidth(row, usable, ''))
+      for (const row of wrapped) output.push(truncateToWidth(row, usable, Ellipsis.Omit))
       if (output.length >= height) break
     }
     while (output.length < height) output.push('')
@@ -62,7 +62,7 @@ export class SplitTranscript implements Component {
     return Math.max(8, Math.min(desired, width - 12))
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     if (!this.open()) return this.transcript.render(width)
     const height = Math.max(1, this.height())
     // A second column would leave fewer than 36 cells for the conversation.
@@ -85,7 +85,7 @@ export class SplitTranscript implements Component {
     const right = this.panel.render(panelWidth, height)
     const rows: string[] = []
     for (let index = 0; index < height; index += 1) {
-      const line = truncateToWidth(left[start + index] ?? '', leftWidth, '')
+      const line = truncateToWidth(left[start + index] ?? '', leftWidth, Ellipsis.Omit)
       const padding = ' '.repeat(Math.max(0, leftWidth - visibleWidth(line)))
       rows.push(`${line}${padding}${this.divider('│')} ${right[index] ?? ''}`)
     }

@@ -99,8 +99,9 @@ and 中文. The panel updates immediately. Both this setting and `/lang en` or
 `fullscreen` defaults to `true`. The editor stays at the bottom while the wheel
 scrolls the transcript. Drag anywhere to select visible text, including the
 header, dialogs and editor. To extend a selection across pages, start in the
-transcript and scroll or pause on its first or last row. Release to copy through
-the same clipboard route as `/copy`.
+transcript and scroll or pause on its first or last row. Releasing the button
+keeps the selection highlighted. Press `Ctrl+C` to copy through the same
+clipboard route as `/copy` and clear the selection, or click to deselect.
 Arrow keys still navigate prompt history. `Ctrl+End` returns to live output.
 
 For terminal-native selection and scrollback, turn off Full screen in `/settings`

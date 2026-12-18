@@ -54,7 +54,7 @@ function canBoot(): boolean {
 
 type ModelScript = (body: string) => Promise<string | { id: string, name: string, args: unknown }[]>
 /** OpenAI-compatible SSE server: plain text, or one `read` tool call first. */
-async function startFakeProvider(options: { readonly script?: ModelScript, readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] }, readonly expectedKey?: string, readonly reject?: boolean } = {}): Promise<{ port: number, server: Server }> {
+async function startFakeProvider(options: { readonly script?: ModelScript, readonly failFirst?: boolean, readonly toolFile?: string, readonly writeContent?: string, readonly toolCount?: number, readonly beforeToolReply?: () => Promise<void>, readonly streamText?: AsyncIterable<string>, readonly planReview?: boolean, readonly todoWrite?: boolean, readonly askUser?: boolean, readonly sequence?: readonly string[], readonly listModels?: boolean, readonly echoUserContent?: boolean, readonly slowCommand?: string, readonly afterSlowCommandFile?: string, readonly capture?: { bodies: string[] }, readonly expectedKey?: string, readonly reject?: boolean } = {}): Promise<{ port: number, server: Server }> {
   let calls = 0
   let modelLists = 0
   const server = createServer((request, response) => {
@@ -115,6 +115,13 @@ async function startFakeProvider(options: { readonly script?: ModelScript, reado
         // An unparsable request still gets a plain answer.
       }
       options.capture?.bodies.push(body)
+      if (options.streamText) {
+        response.write(chunk({ role: 'assistant', content: '' }))
+        for await (const content of options.streamText) response.write(chunk({ content }))
+        response.write(chunk({}, 'stop'))
+        response.end('data: [DONE]\n\n')
+        return
+      }
       if (options.script) {
         const result = await options.script(body)
         response.write(chunk({ role: 'assistant', content: '' }))
@@ -186,7 +193,7 @@ async function startFakeProvider(options: { readonly script?: ModelScript, reado
         return
       }
       if (options.toolFile !== undefined && !sawToolResult) {
-        response.write(chunk({ role: 'assistant', content: 'INTERMEDIATE PROSE MUST NOT RENDER' }))
+        response.write(chunk({ role: 'assistant', content: 'Checking the requested file' }))
         response.write(chunk({
           tool_calls: Array.from({ length: options.toolCount ?? 1 }, (_, index) => ({
             index,
@@ -1133,6 +1140,48 @@ test('chat secrets are masked before render, history, persisted inbox and provid
   } finally { db.close() }
 })
 
+test('the real app streams a single Agent row before the final Markdown report', { skip: !canBoot() }, async t => {
+  const next = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  async function* response() {
+    yield 'First part'
+    await next.promise
+    yield '\nsecond part'
+    await finish.promise
+    yield ' finished'
+  }
+  const provider = await startFakeProvider({ streamText: response() })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-stream-'))
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test')
+  t.after(() => {
+    next.resolve()
+    finish.resolve()
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('stream a reply\r')
+  await app.waitFor(text => stripAnsi(text).includes('Agent · First part'), 5000)
+  next.resolve()
+  const live = await app.waitFor(text => stripAnsi(text).includes('Agent · First part second part'), 5000)
+  assert.doesNotMatch(stripAnsi(live), /Final result · Completed/u)
+  app.write('\x0c')
+  await app.waitFor(text => stripAnsi(text.slice(live.length)).includes('Agent · First part second part'), 5000)
+  finish.resolve()
+  await app.waitFor(text => stripAnsi(text).includes('Final result · Completed') && text.includes('second part finished'), 5000)
+  const offset = app.output().length
+  app.write('\x0c')
+  const replay = await app.waitFor(text => text.slice(offset).includes('second part finished'), 5000)
+  assert.doesNotMatch(stripAnsi(replay.slice(offset)), /Agent · First part/u)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the real app shows tool progress before publishing only the completed report', { skip: !canBoot() }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   const probe = join(home, 'ws', 'probe.txt')
@@ -1147,16 +1196,15 @@ test('the real app shows tool progress before publishing only the completed repo
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
       const working = stripAnsi(await app.waitFor(text => /1 more action \(1 read\) · Ctrl\+O to expand/u.test(stripAnsi(text)) && stripAnsi(text).includes('● Explored ·')))
-      assert.match(working, /Agent · .*\./u)
-      assert.doesNotMatch(working, /INTERMEDIATE PROSE MUST NOT RENDER|TOOL DONE|PTY TOOL LINE|Model wait/u)
+      assert.match(working, /Agent · /u)
+      assert.doesNotMatch(working, /TOOL DONE|PTY TOOL LINE|Model wait/u)
       release.resolve()
-      const finished = stripAnsi(await app.waitFor(text => text.includes('TOOL DONE')))
-      assert.doesNotMatch(finished, /INTERMEDIATE PROSE MUST NOT RENDER/u)
+      await app.waitFor(text => text.includes('TOOL DONE') && stripAnsi(text).includes('Final result · Completed'))
+      const replayStart = app.output().length
       await sendCommand(app, '/details expanded')
       await app.waitFor(text => (stripAnsi(text).match(/Tool \/ read/gu) ?? []).length >= 5)
       assert.match(stripAnsi(app.output()), /Final result · Completed/u)
-      // Replay uses the same filtering, rather than exposing old model preambles.
-      assert.doesNotMatch(stripAnsi(app.output()), /INTERMEDIATE PROSE MUST NOT RENDER/u)
+      assert.doesNotMatch(stripAnsi(app.output().slice(replayStart)), /Checking the requested file/u)
       await sendCommand(app, '/tools list')
       await app.waitFor(text => /⬢ Tools · \d+/u.test(stripAnsi(text)))
       app.write('\u001B')
@@ -2740,28 +2788,33 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
-test('fullscreen copies the header and settings dialog over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
+test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
-  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test' })
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test', COLORTERM: 'truecolor' })
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-  const copy = async (start: string, end: string) => {
+  const copy = async (start: string, end: string, shortcut: string) => {
     const offset = app.output().length
     const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
     app.write(`\x1b[<0;${start}M\x1b[<32;${end}M\x1b[<0;${end}m`)
+    // OMP coalesces adjacent SGRs, e.g. bold and the selection background.
+    const highlighted = await app.waitFor(text => /\x1b\[(?:\d+;)*0;48;2;/u.test(text.slice(offset)), 5_000)
+    assert.doesNotMatch(highlighted.slice(offset), osc, 'releasing the mouse must leave the clipboard intact')
+    app.write(shortcut)
     const output = await app.waitFor(text => osc.test(text.slice(offset)), 5_000)
     return Buffer.from(osc.exec(output.slice(offset))![1]!, 'base64').toString('utf8')
   }
-  assert.equal(await copy('5;1', '20;1'), 'DeepSeek Harness')
+  assert.equal(await copy('5;1', '20;1', '\x03'), 'DeepSeek Harness')
   app.write('/settings\r')
   await app.waitFor(text => stripAnsi(text).includes('⬢ Settings'))
-  const dialog = await copy('1;1', '80;16')
+  const dialog = await copy('1;1', '80;16', '\x1b[57442;5u\x1b[99;5u\x1b[99;5:2u\x1b[99;5:3u')
   assert.match(dialog, /⬢ Settings/u)
   assert.match(dialog, /DeepSeek Harness/u)
   assert.doesNotMatch(dialog, /\x1b/u)
+  assert.doesNotMatch(stripAnsi(app.output()), /Press Ctrl\+C again to exit/u)
   const exit = app.waitExit()
   app.write('q/q\r')
   assert.equal(await exit, 0)
@@ -2781,7 +2834,7 @@ test('fullscreen scrolls and copies through the transcript while the prompt stay
   await app.waitFor(text => text.includes('ROW-059'))
   app.write('\x1b[<0;20;7M' + '\x1b[<64;1;4M'.repeat(6))
   await app.waitFor(text => /scrolled back/u.test(stripAnsi(text)))
-  app.write('\x1b[<0;1;4m')
+  app.write('\x1b[<0;1;4m\x03')
   const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
   const output = await app.waitFor(text => osc.test(text))
   const copied = Buffer.from(osc.exec(output)![1]!, 'base64').toString('utf8')
@@ -2815,7 +2868,9 @@ test('inline mode leaves mouse selection, copy and wheel to the terminal', { ski
       assert.equal(await exit, 0)
       // Check the whole session, including viewport changes and shutdown.
       const output = app.output()
-      assert.doesNotMatch(output, /\u001B\[\?(?:47|1047|1049|100[02367])[hl]/u, 'leave the primary buffer and mouse modes alone')
+      assert.doesNotMatch(output, /\u001B\[\?(?:47|1047|1049)[hl]/u, 'stay in the primary buffer')
+      // ProcessTerminal defensively disables mouse tracking on every stop.
+      assert.doesNotMatch(output, /\u001B\[\?100[02367]h/u, 'never take mouse ownership')
       assert.doesNotMatch(output, /\u001B\[3J/u, 'preserve saved lines for cross-screen selection')
     } finally {
       if (app.child.exitCode === null) app.child.kill('SIGKILL')

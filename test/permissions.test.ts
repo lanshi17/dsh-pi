@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { CombinedAutocompleteProvider } from '@earendil-works/pi-tui'
+import { CombinedAutocompleteProvider } from '#omp-tui'
 import { ReferenceAutocompleteProvider } from '../src/terminal/chat/autocomplete.ts'
 import { WorkspaceFileSearch } from '../src/terminal/chat/file-autocomplete.ts'
 import {
@@ -113,12 +113,11 @@ test('forced Tab on a slash command argument returns command completions instead
   }], process.cwd())
   const files = new WorkspaceFileSearch(process.cwd(), { maxEntries: 10, maxResults: 10, excludedDirectories: [] })
   const provider = new ReferenceAutocompleteProvider(base, files, undefined, {} as Agent)
-  const options = { signal: new AbortController().signal, force: true }
-  const result = await provider.getSuggestions(['/permission '], 0, 12, options)
+  const result = await provider.getForceFileSuggestions(['/permission '], 0, 12)
   assert.deepEqual(result?.items.map(item => item.value), [
     'read-only', 'workspace-write', 'danger-full-access',
   ])
   assert.equal(result?.prefix, '')
-  const filtered = await provider.getSuggestions(['/permission read'], 0, 16, options)
+  const filtered = await provider.getForceFileSuggestions(['/permission read'], 0, 16)
   assert.deepEqual(filtered?.items.map(item => item.value), ['read-only'])
 })

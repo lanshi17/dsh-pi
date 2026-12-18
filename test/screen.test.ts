@@ -52,6 +52,17 @@ test('fullscreen requests button motion once and releases it before restoring th
   assert.deepEqual(terminal.writes, [ENTER_SCREEN, LEAVE_SCREEN])
 })
 
+test('reattaching a client restores mouse modes without clearing the display or entering twice', () => {
+  const terminal = fakeTerminal()
+  const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: false })
+  screen.refreshPointer()
+  screen.enter()
+  screen.refreshPointer()
+  screen.leave()
+  screen.refreshPointer()
+  assert.deepEqual(terminal.writes, [ENTER_SCREEN, '\x1b[?1006h\x1b[?1002h', LEAVE_SCREEN])
+})
+
 test('leave restores the normal screen and replays the transcript above the prompt', () => {
   const terminal = fakeTerminal()
   const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: true })
@@ -93,6 +104,7 @@ test('inline mode never writes screen-control sequences', () => {
   const terminal = fakeTerminal()
   const screen = createScreenController(terminal, { fullscreen: false, exitTranscript: true })
   screen.enter()
+  screen.refreshPointer()
   assert.equal(screen.isActive(), false)
   screen.leave(['transcript'])
   assert.deepEqual(terminal.writes, [])

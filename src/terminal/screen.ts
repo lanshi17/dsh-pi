@@ -8,7 +8,7 @@
  * @module dsh-pi/terminal/screen
  */
 
-import { ProcessTerminal, type Terminal } from '@earendil-works/pi-tui'
+import { ProcessTerminal, type Terminal } from '#omp-tui'
 import { RemoteClipboard } from './chat/remote-clipboard.ts'
 import type { PastePayload } from './chat/paste-attachments.ts'
 
@@ -65,6 +65,8 @@ export interface ScreenController {
    * so a restart path can call it unconditionally.
    */
   enter(): void
+  /** Reassert input modes when a new client takes over an existing PTY. */
+  refreshPointer(): void
   /**
    * Give the window back and restore the normal screen. Idempotent.
    * @param transcript - rendered transcript rows to write into the restored
@@ -106,7 +108,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
   onRemotePaste?: (payload: PastePayload) => boolean
   onRemoteFailure?: () => void
 
-  override start(onInput: (data: string) => void, onResize: () => void): void {
+  override start(onInput: (data: string) => void, onResize: () => void, onDisconnect?: () => void): void {
     // Re-starting without an intervening stop must not leak the prior clipboard or exit listener.
     this.stopClipboard()
     const clipboard = new RemoteClipboard(data => this.write(data), onInput, payload => {
@@ -115,7 +117,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
       if (payload.kind === 'text') onInput(`\x1b[200~${payload.text}\x1b[201~`)
     }, () => this.onRemoteFailure?.())
     this.clipboard = clipboard
-    super.start(data => clipboard.handleInput(data), onResize)
+    super.start(data => clipboard.handleInput(data), onResize, onDisconnect)
     process.on('exit', this.stopClipboard)
     clipboard.start()
   }
@@ -195,6 +197,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     if (handlersInstalled) return
     handlersInstalled = true
     process.on('exit', restoreOnExit)
+    process.on('SIGWINCH', refreshPointer)
     for (const [signal, handler] of signalRestores) process.on(signal, handler)
   }
 
@@ -202,6 +205,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     if (!handlersInstalled) return
     handlersInstalled = false
     process.removeListener('exit', restoreOnExit)
+    process.removeListener('SIGWINCH', refreshPointer)
     for (const [signal, handler] of signalRestores) process.removeListener(signal, handler)
   }
 
@@ -211,6 +215,12 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
     } catch (error: unknown) {
       if (!isDetachedTtyError(error)) throw error
     }
+  }
+
+  // shpool signals a redraw on reattach, even when the final size matches.
+  // Replaying DECSET 1049 here would clear the user's alternate screen.
+  function refreshPointer(): void {
+    if (active) safeWrite(ENTER_POINTER)
   }
 
   const restore = (): boolean => {
@@ -224,6 +234,7 @@ export function createScreenController(terminal: ScreenTerminal, options: Screen
   return {
     fullscreen: options.fullscreen,
     isActive: () => active,
+    refreshPointer,
     enter(): void {
       if (!options.fullscreen || active) return
       active = true

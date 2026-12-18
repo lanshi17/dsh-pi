@@ -6,7 +6,7 @@
  * @module dsh-pi/terminal/components/queue
  */
 
-import { truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
+import { truncateToWidth, visibleWidth, type Component } from '#omp-tui'
 import type { InboxTarget } from '@deepseek-ai/dsh-agent'
 import { messages } from '../i18n.ts'
 import { displayInlineText } from './text.ts'
@@ -37,10 +37,10 @@ export class PendingQueueComponent implements Component {
       const label = row.target === 'next-step' ? t.queueSteering : t.queueNext
       const head = `${this.palette.accent('↳')} ${this.palette.dim(label)} `
       const preview = row.text === '' ? t.queueAttachment : row.text
-      const body = truncateToWidth(displayInlineText(preview), Math.max(1, width - visibleWidth(head)), '…')
+      const body = truncateToWidth(displayInlineText(preview), Math.max(1, width - visibleWidth(head)))
       lines.push(`${head}${this.palette.dim(body)}`)
     }
-    lines.push(this.palette.dim(truncateToWidth(t.queueHint('Alt+Up'), width, '…')))
+    lines.push(this.palette.dim(truncateToWidth(t.queueHint('Alt+Up'), width)))
     return lines
   }
 }

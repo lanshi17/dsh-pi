@@ -1,4 +1,4 @@
-import { Key, decodeKittyPrintable, matchesKey, truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
+import { Key, decodePrintableKey, matchesKey, truncateToWidth, visibleWidth, type Component } from '#omp-tui'
 import { renderDialog } from './dialogs.js'
 import { BRACKETED_PASTE_END, BRACKETED_PASTE_START, displayInlineText } from './text.js'
 import { createPalette } from './theme.js'
@@ -46,7 +46,7 @@ export class CredentialInput implements Component {
     } else if (matchesKey(data, Key.backspace)) {
       this.#value = this.#value.replace(/.$/u, '')
     } else {
-      const text = decodeKittyPrintable(data) ?? data
+      const text = decodePrintableKey(data) ?? data
       if (/\p{Cc}/u.test(text)) return
       this.invalid = false
       this.#value += text

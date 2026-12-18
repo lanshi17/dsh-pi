@@ -666,8 +666,12 @@ function buildIsStale() {
   const entry = join(ROOT, 'lib', 'types', 'index.js')
   if (!existsSync(entry)) return true
   if (!existsSync(join(ROOT, 'src'))) return false
+  const tui = join(ROOT, 'lib', 'omp-tui.js')
+  if (!existsSync(tui)) return true
   try {
-    return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs
+    return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs ||
+      ['package.json', 'scripts/build-tui.mjs', 'scripts/tui-runtime.mjs'].some(file =>
+        statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
   } catch {
     return true
   }
@@ -721,7 +725,7 @@ function pruneStaleOutputs() {
 /**
  * Compile the checkout.
  *
- * The package's build script is one `tsc` pass over `tsconfig.json`, but
+ * Run the local compiler and OMP bundle step directly because
  * `pnpm build` first verifies the dependency tree and reinstalls it when pnpm
  * considers it out of date — a writable package store and network access this
  * launcher does not need to compile a tree whose dependencies are already
@@ -737,6 +741,7 @@ function runBuild(output, options) {
     return
   }
   runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT })
+  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT })
   pruneStaleOutputs()
 }
 

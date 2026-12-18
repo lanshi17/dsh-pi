@@ -114,7 +114,7 @@ const missingFiles = packageFiles.filter(file => !existsSync(join(ROOT, file)))
 if (missingFiles.length === 0) record('PASS', 'package files', `${String(packageFiles.length)} prompts/skills`)
 else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 
-if (existsSync(join(ROOT, 'node_modules', '@earendil-works', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
+if (existsSync(join(ROOT, 'node_modules', '@oh-my-pi', 'pi-tui'))) record('PASS', 'dependencies', 'node_modules installed')
 else record('FAIL', 'dependencies', 'missing node_modules; run: pnpm install')
 
 for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js']) {

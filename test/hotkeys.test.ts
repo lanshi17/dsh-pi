@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { hotkeyRows } from '../src/terminal/chat/hotkeys.ts'
 import { HotkeyRegistry } from '../src/terminal/chat/hotkey-registry.ts'
 import { messages, setLocale } from '../src/terminal/i18n.ts'

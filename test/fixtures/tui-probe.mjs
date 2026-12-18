@@ -6,7 +6,7 @@
  *       c = set the accent override, q = quit.
  */
 import { spawnSync } from 'node:child_process'
-import { ProcessTerminal, TUI, Text } from '@earendil-works/pi-tui'
+import { ProcessTerminal, TUI, Text } from '#omp-tui'
 import { createPalette, setAccentOverride } from '../../src/terminal/components/theme.ts'
 import { withSuspendedUi } from '../../src/terminal/chat/suspend.ts'
 import { createScreenController } from '../../src/terminal/screen.ts'

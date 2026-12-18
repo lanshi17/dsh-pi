@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { sep } from 'node:path'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import { shortenCwd } from '../src/terminal/chat/helpers.ts'
 import { ModelDialog, PromptContextComponent } from '../src/terminal/components/dialogs.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'

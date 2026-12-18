@@ -11,12 +11,13 @@ import {
   Markdown,
   Spacer,
   Text,
+  sliceByColumn,
   truncateToWidth,
   visibleWidth,
   wrapTextWithAnsi,
   type Component,
   type MarkdownTheme,
-} from '@earendil-works/pi-tui'
+} from '#omp-tui'
 import { diffLines as compareLines } from 'diff'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
@@ -224,7 +225,7 @@ export class HeaderComponent implements Component {
       const detail = subtitle === undefined ? `v${pluginVersion()}` : displayInlineText(subtitle)
       const label = `${mark} ${name}`
       const extra = `${this.palette.dim(' · ')}${detail}`
-      return [truncateToWidth(` ${label}${visibleWidth(label) + 5 <= usable ? extra : ''}`, width, '…')]
+      return [truncateToWidth(` ${label}${visibleWidth(label) + 5 <= usable ? extra : ''}`, width)]
     }
     const lines = this.lockup(usable)
     const { tips } = messages()
@@ -358,18 +359,18 @@ export class AssistantReportComponent extends Container {
 }
 
 export const ACTIVITY_INTENTS = {
-  ttft: 'Preparing the next step.',
+  ttft: '…',
   thinking: 'Determining the next action.',
   tools: 'Executing tool actions.',
-  responding: 'Preparing the final result.',
+  responding: '…',
   settled: 'Final result ready.',
 }
 
 const ZH_ACTIVITY_INTENTS: Readonly<Record<keyof typeof ACTIVITY_INTENTS, string>> = {
-  ttft: '正在准备下一步…',
+  ttft: '…',
   thinking: '正在规划下一步操作…',
   tools: '正在执行工具调用…',
-  responding: '正在整理最终回复…',
+  responding: '…',
   settled: '最终结果已就绪。',
 }
 
@@ -389,7 +390,11 @@ export class ToolActivityComponent implements Component {
   /** Sealed by a mid-turn user message: no live phase line, no further cards. */
   sealed = false
 
-  constructor(private readonly palette: Palette, private readonly compact: () => boolean) {}
+  constructor(
+    private readonly palette: Palette,
+    private readonly compact: () => boolean,
+    private readonly liveText?: () => string,
+  ) {}
 
   add(card: ToolCardComponent): void {
     this.cards.push(card)
@@ -418,7 +423,7 @@ export class ToolActivityComponent implements Component {
     const line = zh
       ? `Agent · ${total} 项操作（${breakdown}）${suffix} · Ctrl+O 展开`
       : `Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`
-    return this.palette.dim(truncateToWidth(line, width, '…'))
+    return this.palette.dim(truncateToWidth(line, width))
   }
 
   render(width: number): string[] {
@@ -426,7 +431,7 @@ export class ToolActivityComponent implements Component {
     // Keep the same head and tail after settlement, including replay.
     if (this.phase === 'settled' && this.compact()) {
       if (!this.cards.length) {
-        return this.sealed ? [] : [this.palette.dim(truncateToWidth(zh ? 'Agent · 无工具调用' : 'Agent · No tool actions', width, '…'))]
+        return this.sealed ? [] : [this.palette.dim(truncateToWidth(zh ? 'Agent · 无工具调用' : 'Agent · No tool actions', width))]
       }
       return [this.summaryLine(width), ...this.rowLines(width)]
     }
@@ -434,9 +439,22 @@ export class ToolActivityComponent implements Component {
       if (this.cards.length === 0) return []
       return this.rowLines(width)
     }
-    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
-    const intent = zh ? ZH_ACTIVITY_INTENTS[this.phase] : ACTIVITY_INTENTS[this.phase]
-    const lines = [dim(`Agent · ${intent}`)]
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
+    const prefix = 'Agent · '
+    let intent = zh ? ZH_ACTIVITY_INTENTS[this.phase] : ACTIVITY_INTENTS[this.phase]
+    // The row previews streamed response text in every active phase, so output
+    // from a task step stays visible while its tool rows run.
+    const preview = this.liveText?.()
+    if (preview) {
+      const text = displayInlineText(preview.replace(/\s+/gu, ' ').trim())
+      // Same one-line width budget as the compact tool log rows below.
+      const budget = width - visibleWidth(prefix)
+      const cells = visibleWidth(text)
+      if (cells > budget && budget > 0) {
+        intent = `…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
+      } else if (text) intent = text
+    }
+    const lines = [dim(prefix + intent)]
     if (this.cards.length === 0) return lines
     lines.push(dim(zh ? '工具执行' : 'Tool execution'))
     return [...lines, ...this.rowLines(width)]
@@ -444,7 +462,7 @@ export class ToolActivityComponent implements Component {
 
   /** One row per card, folding the moving middle while the view is compact. */
   private rowLines(width: number): string[] {
-    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width, '…'))
+    const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const lines: string[] = []
     const folded = this.compact() && this.cards.length > 4
     for (let index = 0; index < this.cards.length; index++) {
@@ -744,7 +762,7 @@ export class ToolCardComponent extends CachedCardComponent {
           : explore ? pending ? 'Exploring' : 'Explored' : pending ? 'Running' : 'Used'
       const detail = terminal?.description || terminal?.title || this.bodyTitle() || this.name
       const label = failed && detail !== this.name ? `${this.name} · ${detail}` : detail
-      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width, '…'))]
+      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width))]
     }
     const isError = this.result?.isError ?? false
     // Distinct shapes for pending / ok / error so status is never colour-only:
@@ -1030,7 +1048,7 @@ export class ContextCardComponent extends CachedCardComponent {
     const suffix = this.summary !== undefined ? ` · ${displayText(this.summary)}`
       : !this.expanded && stripped !== '' ? (zh ? ' · Ctrl+O 展开' : ' · Ctrl+O to expand') : ''
     const prefix = zh ? '上下文' : 'Context'
-    const header = this.palette.dim(truncateToWidth(`${prefix} · ${displayText(this.label)}${suffix}`, width, '…'))
+    const header = this.palette.dim(truncateToWidth(`${prefix} · ${displayText(this.label)}${suffix}`, width))
     return !this.expanded || stripped === '' ? [header]
       : [header, ...new Text(this.palette.dim(displayText(stripped)), 0, 0).render(width)]
   }

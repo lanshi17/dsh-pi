@@ -8,7 +8,7 @@
  */
 
 import { mkdirSync } from 'node:fs'
-import type { TUI } from '@earendil-works/pi-tui'
+import type { TUI } from '#omp-tui'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { ChatChannelDeps, ChannelNotice } from './channel.ts'

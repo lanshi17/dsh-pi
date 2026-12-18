@@ -12,7 +12,7 @@
  */
 
 import { spawn } from 'node:child_process'
-import { getImageDimensions } from '@earendil-works/pi-tui'
+import { getImageDimensions } from '#omp-tui'
 import type { PastePayload } from '../../attachment-uri.js'
 
 export {

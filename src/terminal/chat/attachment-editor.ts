@@ -3,23 +3,16 @@
  * into compact numbered placeholders that render atomically, delete atomically
  * and never expand inline, while their payloads stay intact for submission.
  *
- * Two seams make this work over the stock pi-tui editor. Input first:
- * bracketed paste frames and the paste-image key are consumed ahead of the
- * vim layer, so the editor only ever receives the compact marker produced by
- * conversion — never the raw clipboard text. Deletion second: markers carry
- * the stock paste grammar (`[paste #N …]`), so pi-tui's segmentation treats
- * each as one atomic grapheme for wrapping and cursor movement. Deletion keys
- * that would cut a marker are intercepted here, before the stock backspace's
- * renumbering pass can run: the marker comes out atomically, its payload is
- * dropped, and every survivor keeps its id — stable numbering is the
- * contract, so the stock compaction must never execute.
+ * Bracketed pastes and clipboard reads run before the Vim layer. OMP's
+ * atomicTokenPattern handles deletion; the payload store owns numbering
+ * and expansion so a later deletion never renumbers surviving references.
  * @module dsh-pi/terminal/chat/attachment-editor
  */
 
 import { readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
-import { Key, matchesKey, truncateToWidth, visibleWidth, type EditorTheme, type TUI } from '@earendil-works/pi-tui'
+import { Editor, Ellipsis, getKeybindings, Key, matchesKey, truncateToWidth, visibleWidth, type EditorTheme, type TUI } from '#omp-tui'
 import { sanitizePastedText } from '../components/text.ts'
 import { maskSecretDraft } from '../../secrets.ts'
 import {
@@ -38,25 +31,8 @@ import {
 } from './paste-attachments.ts'
 import { HintEditor, type HintEditorOptions } from './helpers.ts'
 
-/**
- * Mirror value planted in the stock editor's paste registry. The stock
- * editor needs an entry keyed by the marker id for its segmentation to treat
- * the marker as one atomic grapheme; submission never expands through the
- * stock path, so the value carries this editor's own payload id instead of
- * content. Crucially the stock renumbering copies the value along with the
- * shifted key — so after a deletion the value still names the original
- * payload, which is exactly what the reconciliation pass needs to restore
- * stable numbering.
- */
-function mirrorValue(id: number): string {
-  return `dsh-pi-attachment:${id}`
-}
-
-/** Original payload id one mirror value names, or `undefined` for foreign content. */
-function mirrorId(value: string | undefined): number | undefined {
-  const match = /^dsh-pi-attachment:(\d+)$/u.exec(value ?? '')
-  return match === null ? undefined : Number(match[1])
-}
+/** Draft and queue markers; expansion belongs to the channel, not the editor. */
+const PASTE_MARKER = /\[paste #(\d+)( \+\d+ lines| \d+ chars)?\]/gu
 
 /** Result of reading one pasted image file. */
 export type PastedImageResult =
@@ -108,20 +84,9 @@ export interface PasteNotice {
   readonly detail: string
 }
 
-/** Marker spans in one line: the stock grammar `[paste #N]`, `[paste #N +M lines]` or `[paste #N M chars]`. */
-function markerSpans(line: string): { from: number; to: number; id: number }[] {
-  const spans: { from: number; to: number; id: number }[] = []
-  for (const match of line.matchAll(/\[paste #(\d+)(( \+\d+ lines)|( \d+ chars))?\]/gu)) {
-    spans.push({ from: match.index, to: match.index + match[0].length, id: Number(match[1]) })
-  }
-  return spans
-}
-
 /**
- * Compute the buffer and display form of one attachment marker at one
- * width. The buffer form is stock grammar — `[paste #N +M lines]` or
- * `[paste #N M chars]` — so pi-tui's atomic segmentation applies; the
- * display form is the user-facing `[kind #N · meta]`. Both are padded to
+ * Compute the draft/queue form and the user-facing `[kind #N · meta]`
+ * form of an attachment marker. Both are padded to
  * the same column count, which keeps the hardware cursor aligned when
  * `render` substitutes one for the other. The pair is frozen at insertion:
  * numbering is stable, so the label never lies.
@@ -142,13 +107,43 @@ function markerPair(id: number, payload: PastePayload): { buffer: string; displa
   return { buffer: `[paste #${id} ${'0'.repeat(digits)} chars]`, display }
 }
 
+/** Keep labels that fit on a row whole. OMP's deletion pattern does not
+ * affect its word wrapper, which otherwise breaks labels at their spaces. */
+function wrapMarkers(text: string, display: string, width: number, cursor: number): { display: string; cursor: number } {
+  let result = ''
+  let from = 0
+  let offset = cursor
+  const breakAt = (index: number): void => {
+    result += display.slice(from, index) + '\n'
+    from = index
+    if (index <= cursor) offset++
+  }
+  for (const match of text.matchAll(PASTE_MARKER)) {
+    const start = match.index
+    const end = start + match[0].length
+    const lineStart = Math.max(from, display.lastIndexOf('\n', start) + 1)
+    const labelWidth = end - start
+    let used = visibleWidth(display.slice(lineStart, start))
+    if (used > 0 && used + labelWidth > width) {
+      breakAt(start)
+      used = 0
+    }
+    // A word glued to the closing bracket can also pull the last part of
+    // the marker onto the next line. Give that word its own line instead.
+    let wordEnd = end
+    while (wordEnd < display.length && !/\s/u.test(display[wordEnd]!)) wordEnd++
+    if (wordEnd > end && used + labelWidth + visibleWidth(display.slice(end, wordEnd)) > width) breakAt(end)
+  }
+  return { display: from ? result + display.slice(from) : display, cursor: offset }
+}
+
 const CARD_INNER = 16
 const CARD_WIDTH = CARD_INNER + 2
 
 /** Four bounded rows, even for a many-megabyte single-line paste. */
 function previewCard(id: number, payload: PastePayload, label: string): string[] {
   const fit = (text: string, fill: string): string => {
-    const clipped = truncateToWidth(text, CARD_INNER, '…')
+    const clipped = truncateToWidth(text, CARD_INNER, Ellipsis.Unicode)
     const gap = CARD_INNER - visibleWidth(clipped)
     return fill.repeat(Math.floor(gap / 2)) + clipped + fill.repeat(Math.ceil(gap / 2))
   }
@@ -159,7 +154,7 @@ function previewCard(id: number, payload: PastePayload, label: string): string[]
     const sample = maskSecretDraft(payload.text).slice(0, 1024).replace(/\r\n?/gu, '\n').replaceAll('\t', '    ')
     const lines = sanitizePastedText(sample).split('\n', 4)
     for (let i = 0; i < 4; i++) {
-      const line = truncateToWidth(lines[i] ?? '', CARD_INNER, '…')
+      const line = truncateToWidth(lines[i] ?? '', CARD_INNER, Ellipsis.Unicode)
       rows.push(`│${line}${' '.repeat(CARD_INNER - visibleWidth(line))}│`)
     }
   } else {
@@ -171,17 +166,6 @@ function previewCard(id: number, payload: PastePayload, label: string): string[]
   return rows
 }
 
-/** The stock editor's private seams this class depends on, typed once. */
-interface StockSeams {
-  pastes: Map<number, string>
-  pasteCounter: number
-  state: { lines: string[]; cursorLine: number; cursorCol: number }
-  historyIndex: number
-  pushUndoSnapshot(): void
-  cancelAutocomplete(): void
-  exitHistoryBrowsing(): void
-}
-
 /**
  * The interactive prompt editor with collapsed clipboard attachments.
  *
@@ -189,9 +173,8 @@ interface StockSeams {
  * insertion order, and stable for the life of the message: deleting one
  * attachment never renumbers survivors, so `#2` means the same thing to the
  * user editing and to the agent resolving it. The counter resets only when
- * the message submits. The buffer keeps the stock paste grammar for
- * atomicity; the render pass rewrites each marker's label with its kind and
- * metadata before the row reaches the terminal.
+ * the message submits. The render pass substitutes labels with their kinds
+ * and metadata without changing the actual draft.
  */
 export class AttachmentEditor extends HintEditor {
   /** Payloads behind the live markers; ids never recycle within one message. */
@@ -202,7 +185,7 @@ export class AttachmentEditor extends HintEditor {
   clipboardProbe?: () => Promise<ClipboardImage | string | undefined>
   requestRemotePaste?: () => void
   private readonly previews = new WeakMap<PastePayload, string[]>()
-  private readonly previewColor: EditorTheme['borderColor']
+  private projection?: Editor
   /** Paste conversion reports, for status notices. */
   onPasteNotice?: (notice: PasteNotice) => void
   /** Workspace path pasted image paths resolve against; wired by the channel. */
@@ -216,138 +199,92 @@ export class AttachmentEditor extends HintEditor {
   /** Keys that arrived while an async clipboard probe ran, replayed in order. */
   private heldInput: string[] = []
   private pendingProbes = 0
-  /** Payloads parked while history browsing borrows the buffer; keyed by the ids the draft referenced. */
-  private historyPayloads: [number, PastePayload][] | undefined
+  private hasHistory = false
+  /** OMP normally returns to an empty buffer after history, not the original draft. */
+  private historyDraft: { text: string; entries: [number, PastePayload][] } | undefined
   /** Payloads of the submission currently being handed off, parked until the channel settles or restores the draft. */
   private submissionPayloads: { entries: [number, PastePayload][]; nextId: number } | undefined
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
     super(tui, theme, options)
-    this.previewColor = theme.borderColor
-    // The stock submit path expands paste markers through its own registry,
-    // which this class mirrors with bookkeeping values — without this
-    // override the mirror content would leak into submissions. Expansion is
-    // this class's own job, so the stock expansion is neutralized at the
-    // instance seam: the buffer text travels verbatim until the channel
-    // resolves references against the payload store.
-    const editor = this as unknown as { expandPasteMarkers: (text: string) => string }
-    editor.expandPasteMarkers = (text: string): string => text
-    // History browsing swaps the buffer through the stock editor's private
-    // state, not `setText`, so it would look exactly like a deletion to the
-    // reconciliation sweep. Wrap the navigation seam instead: entering history
-    // parks the draft's payloads with the draft; returning to the draft puts
-    // them back before the sweep can reap them.
-    const seam = this as unknown as { navigateHistory: (direction: number) => void }
-    const navigate = seam.navigateHistory.bind(this)
-    seam.navigateHistory = (direction: number): void => {
-      const stock = this.stock()
-      const wasComposing = stock.historyIndex === -1
-      if (wasComposing) this.historyPayloads = this.pasteStore.snapshotPayloads()
-      navigate(direction)
-      if (stock.historyIndex === -1 && this.historyPayloads !== undefined) {
-        this.pasteStore.restorePayloads(this.historyPayloads)
-        this.historyPayloads = undefined
-      }
-    }
+    this.atomicTokenPattern = PASTE_MARKER
   }
 
-  private stock(): StockSeams {
-    return this as unknown as StockSeams
-  }
-
-  /**
-   * Register one payload and insert its compact marker at the cursor.
-   * The buffer marker uses the stock paste grammar with the payload id, and
-   * the id is mirrored into the stock paste registry — that registration is
-   * what makes pi-tui treat the marker as one atomic grapheme for wrapping,
-   * cursor movement and deletion. The mirrored content is a sentinel:
-   * expansion never runs through the stock path.
-   * @returns the attachment id.
-   */
+  /** Insert without an automatic trailing space or a second expansion registry. */
   attachPayload(payload: PastePayload): number {
     const id = this.pasteStore.add(payload)
-    const stock = this.stock()
-    stock.pastes.set(id, mirrorValue(id))
-    stock.pasteCounter = Math.max(stock.pasteCounter, id)
-    // Buffer and display forms are computed together at one width. The
-    // stock grammar admits exactly ` +N lines`/` N chars` — anything else
-    // breaks atomic segmentation — so the buffer carries that shape; the
-    // display form is what `render` substitutes back. Both forms are padded
-    // to the same column count, which is what keeps the hardware cursor
-    // aligned with the text the user reads.
     const pair = markerPair(id, payload)
     this.displayForms.set(id, pair.display)
-    super.insertTextAtCursor(pair.buffer)
+    this.insertText(pair.buffer)
     return id
   }
 
-  /**
-   * Restore stable numbering after stock editing. The stock backspace
-   * compacts paste ids so a surviving `[paste #3]` reads `[paste #2]`; the
-   * mirror values travel with the shift, so each shifted key still names its
-   * original payload. This pass rewrites every renumbered marker back to its
-   * payload's id, rekeys the mirror to match, and drops the payload whose
-   * marker was deleted. Marker-oblivious edits (kill-line cuts, undo of the
-   * insertion) surface as ids missing from either side and reconcile the
-   * same way: the text is authoritative for references, the mirror and the
-   * store follow it.
-   */
-  private reconcilePasteIds(): void {
-    const stock = this.stock()
-    // 1. Renumbered survivors: mirror key → original payload id, from the value.
-    const renumbering = new Map<number, number>()
-    for (const [key, value] of stock.pastes) {
-      const original = mirrorId(value)
-      if (original !== undefined && original !== key) renumbering.set(key, original)
-    }
-    if (renumbering.size > 0) {
-      const state = stock.state
-      state.lines = state.lines.map(line => line.replace(
-        /\[paste #(\d+)(( \+\d+ lines)|( \d+ chars))?\]/gu,
-        (whole, idText: string, suffix: string | undefined) => {
-          const original = renumbering.get(Number(idText))
-          return original === undefined ? whole : `[paste #${original}${suffix ?? ''}]`
-        },
-      ))
-      const rebuilt = new Map<number, string>()
-      for (const [key, value] of stock.pastes) {
-        const original = renumbering.get(key) ?? key
-        rebuilt.set(original, mirrorValue(original))
+  override insertText(text: string): void {
+    this.historyDraft = undefined
+    super.insertText(text)
+  }
+
+  override addToHistory(text: string): void {
+    if (!this.hasHistory && text.trim()) this.hasHistory = true
+    super.addToHistory(text)
+  }
+
+  protected override handleEditorKey(data: string): void {
+    const kb = getKeybindings()
+    const up = this.hasHistory && kb.matches(data, 'tui.editor.cursorUp')
+    if (!up && !this.historyDraft && !this.displayForms.size) return super.handleEditorKey(data)
+    const navigating = (up || kb.matches(data, 'tui.editor.cursorDown')) && !this.isShowingAutocomplete()
+    const before = this.getCursor()
+    if (navigating && up && !this.historyDraft && before.line === 0 && before.col === 0) {
+      const text = this.getText()
+      this.historyDraft = { text, entries: this.pasteStore.snapshotPayloads() }
+      if (text !== '') {
+        this.pasteStore.clear()
+        super.setText('') // OMP starts history only from an empty prompt.
       }
-      stock.pastes.clear()
-      for (const [id, value] of rebuilt) stock.pastes.set(id, value)
-      stock.pasteCounter = Math.max(0, ...rebuilt.keys())
     }
-    // 2. The buffer text is authoritative: payloads and mirrors whose marker
-    //    no longer appears are dropped; markers missing their mirror (undo
-    //    restored text but not the registry) are re-registered so atomic
-    //    editing keeps applying.
-    //
-    //    Submission is the one gap: the stock submit clears the buffer and
-    //    the registry before firing `onSubmit`, so nothing references the
-    //    payloads anymore even though the channel is expanding them inside
-    //    that same callback. The sweep therefore skips the drop once after
-    //    the submit key — tracked in `submittedAt` — and the channel's
-    //    explicit `resetAttachments` owns the lifecycle from there.
-    const referenced = new Set(this.referencedPasteIds())
-    const skipDrop = this.submittedAt !== undefined && this.getText() === ''
-    if (skipDrop) {
-      // Park, not drop: the submission may still fail and restore the draft,
-      // and the user may type a fresh draft while images upload. `settle` and
-      // `restore` below own the two ends of that transaction.
-      this.submissionPayloads ??= { entries: this.pasteStore.snapshotPayloads(), nextId: this.pasteStore.nextId }
+    const recalled = this.historyDraft && !navigating ? this.getText() : undefined
+    super.handleEditorKey(data)
+    if (this.historyDraft && navigating && this.textEquals('')) {
+      const { text, entries } = this.historyDraft
+      this.historyDraft = undefined
+      this.pasteStore.restorePayloads(entries)
+      if (text !== '') super.setText(text)
+    } else if (recalled !== undefined && !this.textEquals(recalled)) {
+      this.historyDraft = undefined
     }
+
+    // OMP expands deletion ranges over atomic tokens, but moves the cursor by
+    // grapheme. Finish a motion landing inside a marker at its far edge.
+    if (!this.displayForms.size) return
+    const cursor = this.getCursor()
+    if (cursor.col === 0 || (cursor.line === before.line && cursor.col === before.col)) return
+    const line = this.getLines()[cursor.line]!
+    for (const match of line.matchAll(PASTE_MARKER)) {
+      const start = match.index
+      const end = start + match[0].length
+      if (cursor.col <= start) break
+      if (cursor.col >= end) continue
+      const left = cursor.line < before.line || (cursor.line === before.line && cursor.col < before.col)
+      const count = left ? cursor.col - start : end - cursor.col
+      for (let i = 0; i < count; i++) super.handleEditorKey(left ? '\x1b[D' : '\x1b[C')
+      break
+    }
+  }
+
+  /** Drop removed markers after any edit, including undo and Vim replay. */
+  private reconcilePasteIds(): void {
+    const submitted = this.submittedAt !== undefined && this.textEquals('')
     this.submittedAt = undefined
-    if (!skipDrop) {
-      for (const id of [...this.pasteStore.ids]) {
+    if (submitted) {
+      // onSubmit can synchronously park the draft. Otherwise retain the
+      // payloads until the handoff settles or the draft is restored.
+      this.submissionPayloads ??= { entries: this.pasteStore.snapshotPayloads(), nextId: this.pasteStore.nextId }
+    } else if (this.pasteStore.nextId > 1) {
+      const referenced = this.referencedPasteIds()
+      for (const id of this.pasteStore.ids) {
         if (!referenced.has(id)) this.pasteStore.remove(id)
       }
-    }
-    for (const id of [...stock.pastes.keys()]) {
-      if (!referenced.has(id)) stock.pastes.delete(id)
-    }
-    for (const id of referenced) {
-      if (!stock.pastes.has(id)) stock.pastes.set(id, mirrorValue(id))
     }
   }
 
@@ -357,7 +294,7 @@ export class AttachmentEditor extends HintEditor {
    * numbered attachment, and an image-shaped path attaches the file itself.
    * @param rawText - pasted text after bracketed-paste framing is stripped.
    */
-  pasteText(rawText: string): void {
+  override pasteText(rawText: string): void {
     const uri = rawText.trim()
     if (/^data:(?:image\/[^,\s]+;base64,|application\/x-dsh-(?:file|code);)/iu.test(uri)) {
       const payload = decodeAttachmentUri(uri)
@@ -393,7 +330,7 @@ export class AttachmentEditor extends HintEditor {
       // A missing path still lands as text: the user sees what they pasted
       // and can correct it, which beats silently swallowing the paste.
     }
-    super.insertTextAtCursor(text)
+    this.insertText(text)
   }
 
   /** Keep typing and Enter in order until a local clipboard read finishes. */
@@ -445,13 +382,9 @@ export class AttachmentEditor extends HintEditor {
       void this.pasteClipboard()
       return
     }
-    // The submit key is tracked before the fact: the stock submit clears
-    // text, mirrors and counter inside this call, so afterwards nothing
-    // distinguishes a handoff from a deletion — except this flag.
-    if (!this.disableSubmit && matchesKey(data, Key.enter)) this.submittedAt = data
+    // Submit clears the text before calling onSubmit; distinguish that from deletion.
+    if (!this.disableSubmit && data !== '\n' && getKeybindings().matches(data, 'tui.input.submit')) this.submittedAt = data
     super.handleInput(data)
-    // Stock editing may have renumbered or dropped paste ids; every path —
-    // direct keys, vim replays, kill-ring edits — converges on this sweep.
     this.reconcilePasteIds()
   }
 
@@ -508,7 +441,7 @@ export class AttachmentEditor extends HintEditor {
    */
   displayRewrite(text: string, pad = false): string {
     return text.replace(
-      /\[paste #(\d+)(( \+\d+ lines)|( \d+ chars))?\]/gu,
+      PASTE_MARKER,
       (whole, idText: string, suffix: string | undefined) => {
         const frozen = this.displayForms.get(Number(idText))
         if (frozen !== undefined) return pad ? frozen.padEnd(whole.length) : frozen
@@ -529,23 +462,48 @@ export class AttachmentEditor extends HintEditor {
     )
   }
 
-  override render(width: number): string[] {
-    // Mask logical lines before pi-tui wraps or decorates the cursor. Keep the editable draft intact.
-    const state = this.stock().state
-    const original = state.lines
+  protected override renderRows(width: number, height: number): readonly string[] {
     const draft = this.getText()
     const masked = maskSecretDraft(draft)
-    let rendered: string[]
-    try {
-      if (masked !== draft) state.lines = masked.split('\n')
-      rendered = super.render(width)
-    } finally {
-      state.lines = original
+    let display = this.displayForms.size ? this.displayRewrite(masked, true) : masked
+    // Keep OMP's navigation width and autocomplete in sync with the live editor.
+    const raw = super.renderRows(width, height)
+    if (display === draft) return raw
+
+    // OMP's decorateText sees only already-wrapped fragments on either side
+    // of the cursor. Lay out the masked draft instead, without touching live
+    // text, undo or history. Masking and live labels preserve UTF-16 offsets.
+    const view = this.projection ??= new Editor(this.theme)
+    view.setBorderStyle('pi')
+    view.setPaddingX(0)
+    view.setMaxHeight(height)
+    view.setUseTerminalCursor(this.getUseTerminalCursor())
+    view.focused = this.focused
+    view.borderColor = this.borderColor
+    const cursor = this.getCursor()
+    let offset = 0
+    for (let i = 0; i < cursor.line; i++) offset = display.indexOf('\n', offset) + 1
+    offset += cursor.col
+    if (this.displayForms.size && display.length > width && masked.length === display.length) {
+      const wrapped = wrapMarkers(masked, display, width, offset)
+      display = wrapped.display
+      offset = wrapped.cursor
     }
-    const ids = this.pasteStore.ids
-    if (!ids.length) return rendered
-    const lines = rendered.map(line => this.displayRewrite(line, true))
+    if (offset === display.length) view.setText(display)
+    else {
+      view.setText(display.slice(offset))
+      view.moveToMessageStart()
+      if (offset > 0) view.insertText(display.slice(0, offset))
+    }
+    const rows = view.render(width)
+    return this.isShowingAutocomplete() ? rows.concat(raw.slice(raw.lastIndexOf(raw[0]!) + 1)) : rows
+  }
+
+  override render(width: number): string[] {
+    const lines = super.render(width)
     if (!this.focused || width < CARD_WIDTH || this.tui.terminal.rows - lines.length < 14) return lines
+    const ids = this.pasteStore.ids
+    if (!ids.length) return lines
     // Only the newest cards that fit in a single strip; never wrap the prompt
     // off screen. Previews belong to the draft, not the submitted transcript.
     const count = Math.floor((width + 2) / (CARD_WIDTH + 2))
@@ -558,7 +516,7 @@ export class AttachmentEditor extends HintEditor {
       }
       return card
     })
-    const strip = cards[0]!.map((_, row) => this.previewColor(cards.map(card => card[row]).join('  ')))
+    const strip = cards[0]!.map((_, row) => this.theme.borderColor(cards.map(card => card[row]).join('  ')))
     return strip.concat(lines)
   }
 
@@ -572,6 +530,7 @@ export class AttachmentEditor extends HintEditor {
   }
 
   override setText(text: string): void {
+    this.historyDraft = undefined
     super.setText(text)
     // Keep the payload lifecycle tied to the text even when the replacement is
     // made outside ordinary key input. Failed submissions restore the exact
@@ -595,8 +554,6 @@ export class AttachmentEditor extends HintEditor {
     const max = Math.max(0, ...ids.filter(Number.isSafeInteger))
     if (max === 0) return
     this.pasteStore.reserveAbove(max)
-    const stock = this.stock()
-    stock.pasteCounter = Math.max(stock.pasteCounter, max)
   }
 
   /** Restore the parked submission payloads when a failed handoff restores its draft. */
@@ -612,11 +569,8 @@ export class AttachmentEditor extends HintEditor {
   resetAttachments(): void {
     this.pasteStore.reset()
     this.submissionPayloads = undefined
-    this.historyPayloads = undefined
+    this.historyDraft = undefined
     this.displayForms.clear()
-    const stock = this.stock()
-    stock.pastes.clear()
-    stock.pasteCounter = 0
   }
 
   /** The fresh draft is independent of the submission that just completed. */
@@ -627,16 +581,9 @@ export class AttachmentEditor extends HintEditor {
   }
 
   /** Attachment ids the buffer still references, in first-appearance order. */
-  referencedPasteIds(): number[] {
-    const ids: number[] = []
-    const seen = new Set<number>()
-    for (const line of this.getLines()) {
-      for (const span of markerSpans(line)) {
-        if (seen.has(span.id)) continue
-        seen.add(span.id)
-        ids.push(span.id)
-      }
-    }
+  private referencedPasteIds(): Set<number> {
+    const ids = new Set<number>()
+    for (const match of this.getText().matchAll(PASTE_MARKER)) ids.add(Number(match[1]))
     return ids
   }
 }

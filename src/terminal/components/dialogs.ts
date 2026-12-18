@@ -16,7 +16,7 @@ import {
   type Component,
   type Focusable,
   type SelectItem,
-} from '@earendil-works/pi-tui'
+} from '#omp-tui'
 import type { Context } from '@deepseek-ai/cordis'
 import { currentLocale, messages } from '../i18n.ts'
 import {
@@ -186,7 +186,7 @@ export class PromptContextComponent implements Component {
     // fields as complete units, reserving the queue and workspace first.
     if (this.status !== undefined && this.fitCwd !== undefined) {
       const status = this.status()
-      let right = truncateToWidth(this.resolve('queued') ?? '', width, '…')
+      let right = truncateToWidth(this.resolve('queued') ?? '', width)
       let available = width - visibleWidth(right) - (right === '' ? 0 : 2)
       const vim = this.resolve('vim') ?? ''
       if (vim !== '' && visibleWidth(vim) + 8 <= available) {
@@ -199,7 +199,7 @@ export class PromptContextComponent implements Component {
         right = right === '' ? context : `${context}  ${right}`
         available -= visibleWidth(context) + 2
       }
-      const model = truncateToWidth(this.resolve('model') ?? '', Math.max(0, available - (available >= 16 ? 8 : 0)), '…')
+      const model = truncateToWidth(this.resolve('model') ?? '', Math.max(0, available - (available >= 16 ? 8 : 0)))
       const room = available - visibleWidth(model)
       const branch = this.resolve('git/worktree') ?? ''
       const usage = status.usage ? this.resolve('token_meter/cache_hit_rate') ?? '' : ''
@@ -229,7 +229,7 @@ export class PromptContextComponent implements Component {
         const cwd = fitCwd(leftCapacity - visibleWidth(withoutPath))
         left = cwd === undefined ? withoutPath : renderTuiPromptTemplate(this.leftTemplate, name => name === 'cwd' ? cwd : this.resolve(name))
       }
-      left = truncateToWidth(left, leftCapacity, '…')
+      left = truncateToWidth(left, leftCapacity)
     }
     if (rightWidth === 0) return [left]
     const gap = ' '.repeat(Math.max(0, width - visibleWidth(left) - rightWidth))
@@ -258,7 +258,7 @@ export function renderDialog(
   palette: Palette,
 ): string[] {
   const innerWidth = Math.max(1, width - 4)
-  const topLabel = ` ${truncateToWidth(displayText(title), innerWidth, '…')} `
+  const topLabel = ` ${truncateToWidth(displayText(title), innerWidth)} `
   const top = `╭${topLabel}${'─'.repeat(Math.max(0, width - visibleWidth(topLabel) - 2))}╮`
   const lines: string[] = [palette.accent(top)]
   for (const line of body) {
@@ -360,8 +360,9 @@ export class ModelDialog implements Component {
     // ids carry an explicit ellipsis instead of vanishing mid-string.
     const cap = Math.max(24, Math.min(56, width - 18))
     const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette), {
+      overflowSearch: false,
       maxPrimaryColumnWidth: cap,
-      truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth, '…'),
+      truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth),
     })
     const index = selectValue === undefined ? 0 : items.findIndex(item => item.value === selectValue)
     list.setSelectedIndex(Math.max(0, index))
@@ -1007,7 +1008,7 @@ export class ResumePicker implements Component, Focusable {
     ))
     const end = Math.min(filtered.length, start + visibleCount)
     const push = (line: string): void => {
-      lines.push(`${indent}${truncateToWidth(line, contentWidth, '…')}`)
+      lines.push(`${indent}${truncateToWidth(line, contentWidth)}`)
     }
     for (let index = start; index < end; index += 1) {
       const candidate = filtered[index] as ResumeCandidate
@@ -1061,7 +1062,7 @@ export class ResumePicker implements Component, Focusable {
         ]
     const footer = `${indent}${this.palette.dim(footerParts.join(' · '))}`
     while (lines.length < height - 2) lines.push('')
-    lines.push(truncateToWidth(footer, width, '…'), '')
+    lines.push(truncateToWidth(footer, width), '')
     return lines.slice(0, height)
   }
 
@@ -1088,14 +1089,13 @@ export class ResumePicker implements Component, Focusable {
     const heading = truncateToWidth(
       displayText(`${this.previewTitle === '' ? messages().resume.preview : messages().resume.previewTitle(this.previewTitle)}${range}${workspace}`),
       width,
-      '…',
     )
     const lines = [
       `${indent}${this.palette.dim(heading)}`,
       `${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, width - 2))}╮`)}`,
     ]
     for (const line of body.slice(0, ResumePicker.PREVIEW_ROWS)) {
-      const clipped = truncateToWidth(line, innerWidth, '…')
+      const clipped = truncateToWidth(line, innerWidth)
       lines.push(`${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`)
     }
     lines.push(`${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, width - 2))}╯`)}`)
@@ -1121,8 +1121,8 @@ export class ConfirmPrompt implements Component, Focusable {
   render(width: number): string[] {
     const usable = Math.max(16, width)
     const detailWidth = Math.max(1, usable - 4)
-    const title = truncateToWidth(displayText(this.title), Math.max(1, usable - 2), '…')
-    const keys = truncateToWidth(`y/Enter ${this.confirmLabel} · n/Esc cancel`, Math.max(1, usable - 2), '…')
+    const title = truncateToWidth(displayText(this.title), Math.max(1, usable - 2))
+    const keys = truncateToWidth(`y/Enter ${this.confirmLabel} · n/Esc cancel`, Math.max(1, usable - 2))
     return [
       '',
       `  ${this.palette.bold(this.palette.warning(title))}`,
@@ -1337,7 +1337,7 @@ export class QuestionDialog implements Component, Focusable {
     this.done({ selected, ...(custom ? { custom } : {}) })
   }
 
-  private renderAnswer(width: number): string[] {
+  private renderAnswer(width: number): readonly string[] {
     const draft = this.input.getValue()
     const masked = maskSecretDraft(draft)
     if (draft === masked) return this.input.render(width)
@@ -1493,7 +1493,7 @@ export class QuestionDialog implements Component, Focusable {
       const compactFooter = [
         ...this.error === ''
           ? []
-          : [truncateToWidth(this.palette.error(`Error: ${this.error}`), innerWidth, '…')],
+          : [truncateToWidth(this.palette.error(`Error: ${this.error}`), innerWidth)],
         this.compactOptionControls(
           innerWidth,
           headerBudget === 1 && contentLines.length > headerBudget,
@@ -1507,7 +1507,7 @@ export class QuestionDialog implements Component, Focusable {
         this.compactCustomControls(innerWidth),
         ...this.error === ''
           ? []
-          : [truncateToWidth(this.palette.error(this.error), innerWidth, '…')],
+          : [truncateToWidth(this.palette.error(this.error), innerWidth)],
       ]
       const footerBudget = Math.max(1, maxHeight - 1)
       const compactFooter = compactFooterSource.length <= footerBudget
@@ -1534,7 +1534,7 @@ export class QuestionDialog implements Component, Focusable {
         ]
     }
     return visibleRows.map((line) => {
-      const bounded = truncateToWidth(line, innerWidth, '…')
+      const bounded = truncateToWidth(line, innerWidth)
       const pad = ' '.repeat(Math.max(0, innerWidth - visibleWidth(bounded)))
       const outerPad = ' '.repeat(horizontalPadding)
       return `${outerPad}${bounded}${pad}${outerPad}`
@@ -1605,7 +1605,6 @@ export class QuestionDialog implements Component, Focusable {
     return this.palette.dim(truncateToWidth(
       visibleWidth(full) <= innerWidth ? full : compact,
       innerWidth,
-      '…',
     ))
   }
 
@@ -1616,7 +1615,7 @@ export class QuestionDialog implements Component, Focusable {
       : 'Enter submit · Esc cancel'
     const fallback = this.options.length > 0 ? '↵ Esc options' : 'Enter Esc cancel'
     const line = visibleWidth(controls) <= innerWidth ? controls : fallback
-    return this.palette.dim(truncateToWidth(line, innerWidth, '…'))
+    return this.palette.dim(truncateToWidth(line, innerWidth))
   }
 
   /** Render a one-row option footer that retains every mode-specific control. */
@@ -1634,7 +1633,7 @@ export class QuestionDialog implements Component, Focusable {
       ? `P↑↓ ${optionNavigation}Tab${this.question.multiSelect ? ' S' : ''}↵Esc`
       : this.question.multiSelect ? `${optionNavigation}Tab Sp ↵Esc` : `${optionNavigation}Tab ↵ Esc`
     const line = visibleWidth(controls) <= innerWidth ? controls : fallback
-    return this.palette.dim(truncateToWidth(line, innerWidth, '…'))
+    return this.palette.dim(truncateToWidth(line, innerWidth))
   }
 
   /**

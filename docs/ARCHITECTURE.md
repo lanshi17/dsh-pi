@@ -64,7 +64,7 @@ protocol traffic; build and catalog diagnostics stay on stderr.
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
 application (`@deepseek-ai/dsh-tui`), removed upstream and maintained here.
-It renders through `@earendil-works/pi-tui`.
+It renders through `@oh-my-pi/pi-tui` 17 and the platform-specific OMP native module. The source build uses Bun to bundle the public TUI API for Node. DSH needs Node's V8 context to resolve plugins, so all published entry points run under Node.
 
 The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 `tools`, `llm`, `systemPrompt`, `tokenMeter` and `tuiPrompt`, and mounts only

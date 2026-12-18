@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CombinedAutocompleteProvider, visibleWidth } from '@earendil-works/pi-tui'
+import { CombinedAutocompleteProvider, visibleWidth } from '#omp-tui'
 import { CommandHelpComponent } from '../src/terminal/components/help.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import {
@@ -249,25 +249,24 @@ test('slash completion entries drive pi-tui argument completion', async () => {
     toSlashCompletion(command('permission', 'switch preset', '<preset>')),
   ]
   const provider = new CombinedAutocompleteProvider(commands, process.cwd())
-  const options = { signal: new AbortController().signal }
 
-  const piArgs = await provider.getSuggestions(['/dsh '], 0, 5, options)
+  const piArgs = await provider.getSuggestions(['/dsh '], 0, 5)
   assert.ok(piArgs !== null)
   assert.ok(piArgs.items.some(item => item.value === 'memory'))
   assert.equal(piArgs.prefix, '')
 
-  const partial = await provider.getSuggestions(['/dsh re'], 0, 7, options)
+  const partial = await provider.getSuggestions(['/dsh re'], 0, 7)
   assert.deepEqual(partial?.items.map(item => item.value), ['reload', 'review'])
 
   const applied = provider.applyCompletion(['/dsh '], 0, 5, { value: 'memory', label: 'memory' }, '')
   assert.deepEqual(applied.lines, ['/dsh memory'])
   assert.equal(applied.cursorCol, '/dsh memory'.length)
 
-  const details = await provider.getSuggestions(['/details reasoning '], 0, 19, options)
+  const details = await provider.getSuggestions(['/details reasoning '], 0, 19)
   assert.deepEqual(details?.items.map(item => item.value), ['reasoning on', 'reasoning off'])
 
-  assert.equal(await provider.getSuggestions(['/permission '], 0, 12, options), null)
-  assert.equal(await provider.getSuggestions(['/unknown '], 0, 9, options), null)
+  assert.equal(await provider.getSuggestions(['/permission '], 0, 12), null)
+  assert.equal(await provider.getSuggestions(['/unknown '], 0, 9), null)
 })
 
 test('helpCommandCompletions completes command names and skips aliases', () => {

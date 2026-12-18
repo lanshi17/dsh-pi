@@ -15,6 +15,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
   'lib/types/index.js',
+  'lib/omp-tui.js',
+  'lib/omp-tui.LICENSE.txt',
   'lib/types/database.js',
   'lib/types/sqlite-sessions.js',
   'lib/types/sqlite-credentials.js',

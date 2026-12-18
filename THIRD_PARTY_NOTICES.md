@@ -30,9 +30,10 @@ upstream and is maintained here as dsh-pi's own renderer, ported to the
 published 0.2.x service API.
 
 The terminal renders through
-[`@earendil-works/pi-tui`](https://github.com/earendil-works/pi-tui)
-(MIT-licensed, Copyright (c) 2025 Mario Zechner and contributors), the same
-rendering library the upstream DeepSeek Harness front door used.
+[`@oh-my-pi/pi-tui`](https://github.com/can1357/oh-my-pi/tree/main/packages/tui)
+(MIT-licensed), the terminal rendering library from oh-my-pi.
+The published package includes the licenses of the bundled terminal modules in
+`lib/omp-tui.LICENSE.txt`.
 
 The visual identity adapts oh-my-pi's palette values from
 `packages/tui/src/theme/data/{dark,light}.json`, the block mark and gradient

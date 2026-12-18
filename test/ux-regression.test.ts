@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { CombinedAutocompleteProvider, visibleWidth } from '#omp-tui'
 import { shortenCwd, HintEditor } from '../src/terminal/chat/helpers.ts'
 import { formatCompletionTime } from '../src/terminal/chat/timing.ts'
 import {
@@ -14,7 +14,7 @@ import {
 } from '../src/terminal/components/transcript.ts'
 import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { CommandHelpComponent } from '../src/terminal/components/help.ts'
-import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
+import { createPalette, dialogSelectTheme, editorTheme, markdownTheme } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 import { sep } from 'node:path'
 
@@ -23,50 +23,31 @@ setLocale('en')
 
 /* ---------- autocomplete Enter semantics ---------- */
 
-function makeEditor(): HintEditor {
-  // Minimal TUI double — the editor only reads terminal rows for sizing.
-  const tui = { terminal: { rows: 24, cols: 80 } } as never
-  const theme = {} as never
-  return new HintEditor(tui, theme)
+async function editorWithCompletion(text: string, command: string): Promise<HintEditor> {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  const tui = { terminal: { rows: 24, columns: 80 }, requestRender: resolve } as never
+  const editor = new HintEditor(tui, editorTheme(palette))
+  editor.setAutocompleteProvider(new CombinedAutocompleteProvider([{ name: command }]))
+  editor.insertText(text)
+  await promise
+  assert.ok(editor.isShowingAutocomplete())
+  return editor
 }
 
-test('enter with a pre-highlighted non-matching completion submits the typed text verbatim', () => {
-  const editor = makeEditor()
+test('enter with a pre-highlighted non-matching completion submits the typed text verbatim', async () => {
+  const editor = await editorWithCompletion('/usage', 'skill:skill-usage')
   let submitted: string | undefined
-  editor.onSubmit = (value: string) => { submitted = value }
-  editor.setText('/usage')
-  // Inject the open-menu state AFTER setText — setText cancels autocomplete
-  // upstream, so injecting before it would measure the test double instead of
-  // the implementation.
-  const self = editor as unknown as {
-    autocompleteState: string
-    autocompleteList: { getSelectedItem(): { value: string } }
-    cancelAutocomplete(): void
-  }
-  self.autocompleteState = 'open'
-  self.autocompleteList = { getSelectedItem: () => ({ value: 'skill:skill-usage' }) }
-  let cancelled = false
-  self.cancelAutocomplete = () => { cancelled = true }
+  editor.onSubmit = value => { submitted = value }
   editor.handleInput('\r')
-  assert.equal(cancelled, true, 'the menu must close instead of applying the completion')
+  assert.equal(editor.isShowingAutocomplete(), false)
   assert.equal(submitted, '/usage')
 })
 
-test('enter with an exact-match completion submits the typed text unchanged', () => {
-  const editor = makeEditor()
+test('enter with an exact-match completion submits the typed text unchanged', async () => {
+  const editor = await editorWithCompletion('/model', 'model')
   let submitted: string | undefined
-  editor.onSubmit = (value: string) => { submitted = value }
-  editor.setText('/model')
-  const self = editor as unknown as {
-    autocompleteState: string
-    autocompleteList: { getSelectedItem(): { value: string } }
-  }
-  self.autocompleteState = 'open'
-  self.autocompleteList = { getSelectedItem: () => ({ value: '/model' }) }
+  editor.onSubmit = value => { submitted = value }
   editor.handleInput('\r')
-  // The meaningful invariant is the submitted text, not menu bookkeeping:
-  // upstream applies the no-op completion and clears the menu itself as part
-  // of its normal confirm flow, so menu-cancellation cannot distinguish paths.
   assert.equal(submitted, '/model')
 })
 
@@ -302,13 +283,14 @@ test('a short model picker keeps the highlighted choice and keyboard hints visib
   rows = 8
   const short = dialog.render(54)
   assert.ok(short.length <= rows)
-  assert.match(short.join('\n'), /→ fixture\/model-6/u)
+  const highlighted = `${dialogSelectTheme(palette).symbols.cursor} fixture/model-6`
+  assert.ok(short.some(row => row.includes(highlighted)))
   assert.match(short.join('\n'), /Esc clear\/close/u)
   assert.match(short.at(-1) ?? '', /^╰.*╯$/u)
   rows = 4
   const shortest = dialog.render(54)
   assert.equal(shortest.length, rows)
-  assert.match(shortest.join('\n'), /→ fixture\/model-6/u)
+  assert.ok(shortest.some(row => row.includes(highlighted)))
   dialog.handleInput('\r')
   assert.equal(selected, 'model-6')
 })

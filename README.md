@@ -18,7 +18,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
-- **Fullscreen Pinned Composer & Cross-Screen Copy** — Drag to copy visible text anywhere, including the header, dialogs, side panel and pinned prompt. To select across pages, hold the left button in the transcript and scroll. Switch to inline mode in `/settings` for terminal-native selection.
+- **Fullscreen Pinned Composer & Cross-Screen Copy** — Drag to select visible text anywhere, including the header, dialogs, side panel and pinned prompt. Press `Ctrl+C` to copy. To select across pages, hold the left button in the transcript and scroll. Switch to inline mode in `/settings` for terminal-native selection.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
@@ -58,7 +58,7 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 ## Quick Start
 
-Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`.
+Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`. Building from source also requires [Bun](https://bun.sh/) ≥1.4.4. The npm package includes the Node build of OMP TUI.
 
 **Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
 

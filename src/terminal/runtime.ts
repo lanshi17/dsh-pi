@@ -6,7 +6,7 @@
  * @module dsh-pi/terminal/runtime
  */
 
-import type { Terminal } from '@earendil-works/pi-tui'
+import type { Terminal } from '#omp-tui'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 
 /** Process-lifecycle owner used by the shipped CLI for an atomic resume handoff. */

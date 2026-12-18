@@ -1,6 +1,6 @@
 /** In-band client clipboard reads over SSH. https://sw.kovidgoyal.net/kitty/clipboard/ */
 import { randomUUID } from 'node:crypto'
-import { Key, matchesKey } from '@earendil-works/pi-tui'
+import { Key, matchesKey } from '#omp-tui'
 import { classifyMultiplexer, type ClipboardMultiplexer } from './clipboard.ts'
 import { CLIPBOARD_IMAGE_TYPES, decodeBase64, MAX_PASTED_IMAGE_BYTES, rasterPayload, type PastePayload } from './paste-attachments.ts'
 

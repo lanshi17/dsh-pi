@@ -4,7 +4,7 @@
  * @module dsh-pi/terminal/components/help
  */
 
-import { visibleWidth, wrapTextWithAnsi, type Component } from '@earendil-works/pi-tui'
+import { visibleWidth, wrapTextWithAnsi, type Component } from '#omp-tui'
 import type { Palette } from './theme.ts'
 import { messages, sectionTitle } from '../i18n.ts'
 import type { HelpEntry, HelpSection } from '../chat/slash.ts'

@@ -7,7 +7,7 @@
  * @module dsh-pi/terminal/chat/hotkeys
  */
 
-import { visibleWidth } from '@earendil-works/pi-tui'
+import { visibleWidth } from '#omp-tui'
 import type { PanelRow } from '../pi.ts'
 
 /** One shortcut group. */
