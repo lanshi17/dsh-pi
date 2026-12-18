@@ -2,6 +2,26 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0-rc.1] — 2026-12-18
+
+Adds queued-message re-editing, F5 retry, and permission preset cycling on
+top of 0.17.0, with DSH 0.3.0-rc.4 compatibility.
+
+### Added
+
+- Pending steering and follow-up messages appear in a band above the composer; `Alt+Up`/`Shift+Up` or `/queue` restores one to the editor for re-editing while preserving its delivery boundary and attachments, and `/queue` can remove entries.
+- `F5` retries the most recent failed turn through the same flow as `/retry`.
+- `Shift+Tab` cycles host permission presets in the composer, and Tab completion lists `/permission` presets with descriptions and the current marker.
+
+### Changed
+
+- DSH dev dependencies move to 0.3.0-rc.4; blocking user-question dialogs show whole-second countdowns and hold on key press, and transcript cards accept optional bash runtime descriptions.
+
+### Fixed
+
+- Permission preset service data is parsed and deduplicated at the boundary so malformed catalog or current values cannot break cycling or completion.
+- The remote clipboard app test disables session-title generation so it cannot race the prompt's image request.
+
 ## [0.17.0] — 2026-12-17
 
 Adds model-generated prompt prediction in the chat composer with Tab and
