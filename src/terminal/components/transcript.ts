@@ -360,19 +360,11 @@ export class AssistantReportComponent extends Container {
 
 export const ACTIVITY_INTENTS = {
   ttft: '…',
-  thinking: 'Determining the next action.',
-  tools: 'Executing tool actions.',
+  thinking: '…',
+  tools: '…',
   responding: '…',
-  settled: 'Final result ready.',
-}
-
-const ZH_ACTIVITY_INTENTS: Readonly<Record<keyof typeof ACTIVITY_INTENTS, string>> = {
-  ttft: '…',
-  thinking: '正在规划下一步操作…',
-  tools: '正在执行工具调用…',
-  responding: '…',
-  settled: '最终结果已就绪。',
-}
+  settled: '…',
+} as const
 
 /**
  * One activity group; compact rendering visits only the head and tail.
@@ -441,20 +433,21 @@ export class ToolActivityComponent implements Component {
     }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const prefix = 'Agent · '
-    let intent = zh ? ZH_ACTIVITY_INTENTS[this.phase] : ACTIVITY_INTENTS[this.phase]
-    // The row previews streamed response text in every active phase, so output
-    // from a task step stays visible while its tool rows run.
+    // The row carries only streamed response text in active phases. A fixed
+    // phase label would read as stale prose while the model is thinking or a
+    // tool runs without matching narration; the status line already shows the
+    // active phase glyph, so keep this transcript row hidden until text lands.
     const preview = this.liveText?.()
-    if (preview) {
-      const text = displayInlineText(preview.replace(/\s+/gu, ' ').trim())
+    const text = preview ? displayInlineText(preview.replace(/\s+/gu, ' ').trim()) : ''
+    const lines: string[] = []
+    if (text) {
       // Same one-line width budget as the compact tool log rows below.
       const budget = width - visibleWidth(prefix)
       const cells = visibleWidth(text)
-      if (cells > budget && budget > 0) {
-        intent = `…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
-      } else if (text) intent = text
+      lines.push(dim(cells > budget && budget > 0
+        ? `${prefix}…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
+        : prefix + text))
     }
-    const lines = [dim(prefix + intent)]
     if (this.cards.length === 0) return lines
     lines.push(dim(zh ? '工具执行' : 'Tool execution'))
     return [...lines, ...this.rowLines(width)]

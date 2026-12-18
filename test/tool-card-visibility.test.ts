@@ -201,12 +201,12 @@ test('the live Agent row shares the compact tool row width budget', () => {
   assert.equal(visibleWidth(toolLine), 40)
 })
 
-test('the live activity phase survives rebuilding the feed component', () => {
+test('an active feed stays hidden until streamed response text arrives', () => {
   const palette = createPalette(false)
-  let phase: keyof typeof ACTIVITY_INTENTS = 'thinking'
+  const phase: keyof typeof ACTIVITY_INTENTS = 'thinking'
   const feed = new ToolActivityComponent(palette, () => true)
   feed.phase = phase
-  assert.match(feed.render(100).join('\n'), /Determining the next action\./u)
+  assert.deepEqual(feed.render(100), [])
 })
 
 test('a settled feed still opens its complete history outside the compact mode', () => {

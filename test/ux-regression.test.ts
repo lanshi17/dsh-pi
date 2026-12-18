@@ -121,7 +121,7 @@ test('transcript lifecycle headings localize cleanly in Chinese while preserving
 
     const activity = new ToolActivityComponent(palette, () => true)
     activity.phase = 'tools'
-    assert.match(activity.render(80).join('\n'), /Agent · 正在执行工具调用…/u)
+    assert.deepEqual(activity.render(80), [])
     activity.phase = 'settled'
     assert.match(activity.render(80).join('\n'), /Agent · 无工具调用/u)
 
