@@ -2,6 +2,16 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0-rc.4] — 2026-12-18
+
+### Added
+
+- `dsh-pi acp` serves DSH's shipped ACP profile over JSON-RPC stdio, mounting the shared `dsh-pi` host row, SQLite persistence, web-search fallback, skill roots and saved provider/model selection while keeping stdout protocol-only.
+
+### Fixed
+
+- Transient status notices and retry warnings show above the composer and clear after a short timeout or on the next action instead of accumulating in the transcript; errors, command reports and turn outcomes remain in scrollback.
+
 ## [0.17.0-rc.3] — 2026-12-18
 
 ### Fixed
