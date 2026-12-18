@@ -795,7 +795,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: 'Transcript', items: [
           { keys: 'Wheel', action: 'Scroll the transcript' },
-          { keys: 'Left drag', action: 'Scroll while dragging, release to copy (Shift+drag for native selection)' },
+          { keys: 'Left drag', action: 'Copy visible text, including headers and dialogs (Shift+drag for native selection)' },
           { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
           { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
           { keys: 'Ctrl+O', action: 'Cycle the tool-detail level' },
@@ -1257,7 +1257,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '滚动会话' },
-          { keys: 'Left drag', action: '全屏下可跨屏拖选复制（Shift+拖选走原生）' },
+          { keys: 'Left drag', action: '拖选可见文字，含标题和弹窗，松开复制（Shift+拖选使用终端原生选区）' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
           { keys: 'Ctrl+O', action: '切换工具详情级别' },

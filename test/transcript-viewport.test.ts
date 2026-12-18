@@ -52,9 +52,10 @@ function fullscreen(lines: string[], height = 4) {
     render: () => {},
     copy: text => copies.push(text),
   })
-  const send = (data: string) => view.selection!.handle(pointerReport(data)!)
-  view.render(40)
-  return { view, source, copies, send }
+  const send = (data: string, modal = false) => view.selection!.handle(pointerReport(data)!, modal)
+  const render = () => view.selection!.compose(['Title', ...view.render(40), 'Input'], 40, height + 2)
+  render()
+  return { view, source, copies, send, render }
 }
 
 test('fullscreen reserves a stable area above the prompt and follows the newest rows', () => {
@@ -90,7 +91,7 @@ test('held wheel drag includes off-screen rows across batched input and new outp
   assert.equal(copies[1], lines.slice(4, 14).join('\n'))
 })
 
-test('selection keeps entire styled wide glyphs and ignores clicks, footer and resize', () => {
+test('selection keeps entire styled wide glyphs and ignores clicks and resize', () => {
   const { view, copies, send } = fullscreen(['A\x1b[31m中文\x1b[0mZ'])
   send('\x1b[<0;3;2M')
   send('\x1b[<32;4;2M')
@@ -98,12 +99,49 @@ test('selection keeps entire styled wide glyphs and ignores clicks, footer and r
   send('\x1b[<0;4;2m')
   send('\x1b[<0;1;2M')
   send('\x1b[<0;1;2m')
-  send('\x1b[<0;1;6M')
-  send('\x1b[<0;5;2m')
   send('\x1b[<0;1;2M')
   view.render(20)
   send('\x1b[<0;5;2m')
   assert.deepEqual(copies, ['中文'])
+})
+
+test('fullscreen drag can cross the title, visible history and input in either direction', () => {
+  const { send, copies, render } = fullscreen(['hidden', 'first', 'last'], 2)
+  send('\x1b[<0;1;1M')
+  send('\x1b[<32;3;4M')
+  assert.match(render()[3]!, /\x1b\[0;7mInp\x1b\[0mut/u)
+  send('\x1b[<0;3;4m')
+  send('\x1b[<0;3;3M')
+  send('\x1b[<32;2;1M')
+  send('\x1b[<0;2;1m')
+  send('\x1b[<0;5;4M')
+  send('\x1b[<0;1;4m')
+  assert.deepEqual(copies, ['Title\nfirst\nlast\nInp', 'itle\nfirst\nlas', 'Input'])
+})
+
+test('modal drags use only visible cells, freeze on updates and never scroll the background', () => {
+  const { view, send, copies } = fullscreen(['hidden', 'covered', 'tail'], 2)
+  const selection = view.selection!
+  const modal = ['Title', '\x1b[31m设置\x1b[0m', 'tail', 'Input']
+  selection.compose(modal, 40, 4)
+  send('\x1b[<0;2;2M', true)
+  send('\x1b[<64;1;2M', true)
+  send('\x1b[<32;3;2M', true)
+  assert.match(selection.compose(['Title', 'updated', 'tail', 'Input'], 40, 4)[1]!, /\x1b\[0;7m设置/u)
+  send('\x1b[<0;3;2m', true)
+  assert.equal(view.linesBelow(), 0)
+  send('\x1b[<0;1;2M', true)
+  selection.invalidateScreen()
+  send('\x1b[<0;4;2m')
+  assert.deepEqual(copies, ['设置'])
+})
+
+test('short terminals select from the visible bottom of an oversized dialog', () => {
+  const { view, send, copies } = fullscreen(['behind'])
+  view.selection!.compose(['clipped', 'dialog', 'input'], 40, 2)
+  send('\x1b[<0;1;1M', true)
+  send('\x1b[<0;6;1m', true)
+  assert.deepEqual(copies, ['dialog'])
 })
 
 test('dragging at either edge scrolls until release or cancellation', t => {
@@ -111,14 +149,14 @@ test('dragging at either edge scrolls until release or cancellation', t => {
   const lines = Array.from({ length: 14 }, (_, i) => `row${i}`)
   const { view, copies, send } = fullscreen(lines)
   send('\x1b[<0;5;5M')
-  send('\x1b[<32;1;1M')
+  send('\x1b[<32;1;2M')
   t.mock.timers.tick(360)
-  send('\x1b[<0;1;1m')
+  send('\x1b[<0;1;2m')
   assert.deepEqual(copies, [lines.slice(4).join('\n')])
   t.mock.timers.tick(600)
   assert.equal(view.linesBelow(), 6)
   send('\x1b[<0;1;2M')
-  send('\x1b[<32;5;6M')
+  send('\x1b[<32;5;5M')
   t.mock.timers.tick(180)
   view.selection!.clear()
   t.mock.timers.tick(600)

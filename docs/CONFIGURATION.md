@@ -15,7 +15,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `skills` | `true` | Register the bundled skills. |
 | `advisor` | `false` | Start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
 | `orchestration` | `true` | Give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. Set `false` to use the original DSH tool surface without the extra policy. |
-| `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–64). DSH depth and simultaneous capacity still apply. |
+| `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–256). DSH depth and simultaneous capacity still apply. |
+| `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
 | `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
 | `customTools` | `false` | Load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
 | `lsp` | `false` | Register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
@@ -96,8 +97,10 @@ and 中文. The panel updates immediately. Both this setting and `/lang en` or
 `/lang zh` save the `lang` field in `~/.dsh-pi/settings.json`.
 
 `fullscreen` defaults to `true`. The editor stays at the bottom while the wheel
-scrolls the transcript. Hold the left button and scroll or drag to an edge to
-select across screens. Release to copy through the same clipboard route as `/copy`.
+scrolls the transcript. Drag anywhere to select visible text, including the
+header, dialogs and editor. To extend a selection across pages, start in the
+transcript and scroll or pause on its first or last row. Release to copy through
+the same clipboard route as `/copy`.
 Arrow keys still navigate prompt history. `Ctrl+End` returns to live output.
 
 For terminal-native selection and scrollback, turn off Full screen in `/settings`

@@ -38,6 +38,8 @@ needed. The launch starts the in-tree terminal directly.
 
 The [capability audit](ORCHESTRATION.md) describes the audited DSH profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
 
+The [Agent Swarm design and implementation notes (Chinese)](planned/agent-swarm/README.md) describe opt-in resource limits, backpressure and recovery for larger task graphs. The host admits dispatch waves through the same native tools only when `swarm.enabled` is true; the default remains the existing orchestration limits.
+
 ## Native DSH headless
 
 Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate

@@ -909,6 +909,7 @@ export function createTuiChat(
     } : undefined,
   )
   const selection = transcriptViewport.selection
+  selection?.attach(ui)
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
   /** Live facts for the side panel, recomputed on render. */
   const sidePanelLines = (width: number, height: number): string[] => {
@@ -1148,9 +1149,9 @@ export function createTuiChat(
     theme: () => extensionTheme,
     display: displayText,
     show: (component, options, placement) => {
-      selection?.clear()
+      selection?.invalidateScreen()
       if (placement === 'overlay') {
-        return ui.showOverlay(component, options === undefined
+        const overlay = ui.showOverlay(component, options === undefined
           ? undefined
           : {
             ...options,
@@ -1158,6 +1159,7 @@ export function createTuiChat(
               ? { margin: { ...options.margin } }
               : {},
           })
+        return { hide() { selection?.invalidateScreen(); overlay.hide() } }
       }
       const modal = new InlineModalComponent(
         component,
@@ -1169,6 +1171,7 @@ export function createTuiChat(
       ui.setFocus(component)
       return {
         hide(): void {
+          selection?.invalidateScreen()
           questionContainer.clear()
           ui.setFocus(editor)
         },
@@ -6526,9 +6529,10 @@ export function createTuiChat(
   const removeInputListener = ui.addInputListener((data) => {
     const pointer = pointerReport(data)
     if (pointer) {
-      if (!disposed && !overlayManager.hasActiveOverlay() && questionContainer.children.length === 0) {
-        if (selection) selection.handle(pointer)
-        else if (pointer.action === 'up' || pointer.action === 'down') {
+      if (!disposed) {
+        const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
+        if (selection) selection.handle(pointer, modal)
+        else if (!modal && (pointer.action === 'up' || pointer.action === 'down')) {
           if (transcriptViewport.scrollBy(pointer.action === 'up' ? -3 : 3)) ui.requestRender()
         }
       }

@@ -15,8 +15,8 @@ import { messages } from '../i18n.ts'
 /**
  * Render cadence of the status prompt while active, and while the glyph fades
  * out after work ends. ~20 fps so the truecolor glyph fade reads smoothly;
- * the same tick keeps the elapsed-time text (0.1 s resolution) current. Only
- * changed terminal cells are re-emitted, so the faster tick stays cheap.
+ * the same tick keeps the elapsed-time text (whole-second resolution) current.
+ * Only changed terminal cells are re-emitted, so the faster tick stays cheap.
  */
 export const STATUS_ANIMATION_INTERVAL_MS = 50
 
@@ -416,16 +416,15 @@ export function fadeGlyph(
 }
 
 /**
- * Format a non-negative elapsed span at 100 ms resolution.
+ * Format a non-negative elapsed span at whole-second resolution.
  * @param elapsedMs - Elapsed milliseconds.
- * @returns The formatted duration (e.g. `1.5s`, `2m03.4s`).
+ * @returns The formatted duration (e.g. `1s`, `2m03s`).
  */
 export function formatStatusDuration(elapsedMs: number): string {
-  const tenths = Math.floor(Math.max(0, elapsedMs) / 100)
-  const seconds = tenths / 10
-  if (seconds < 60) return `${seconds.toFixed(1)}s`
+  const seconds = Math.floor(Math.max(0, elapsedMs) / 1_000)
+  if (seconds < 60) return `${seconds}s`
   const minutes = Math.floor(seconds / 60)
-  return `${minutes}m${(seconds - minutes * 60).toFixed(1).padStart(4, '0')}s`
+  return `${minutes}m${(seconds - minutes * 60).toString().padStart(2, '0')}s`
 }
 
 /**

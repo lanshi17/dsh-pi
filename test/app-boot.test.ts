@@ -2740,6 +2740,33 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
+test('fullscreen copies the header and settings dialog over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test', SSH_CONNECTION: 'test' })
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  const copy = async (start: string, end: string) => {
+    const offset = app.output().length
+    const osc = /\x1b\]52;c;([A-Za-z0-9+/=]+)\x07/u
+    app.write(`\x1b[<0;${start}M\x1b[<32;${end}M\x1b[<0;${end}m`)
+    const output = await app.waitFor(text => osc.test(text.slice(offset)), 5_000)
+    return Buffer.from(osc.exec(output.slice(offset))![1]!, 'base64').toString('utf8')
+  }
+  assert.equal(await copy('5;1', '20;1'), 'DeepSeek Harness')
+  app.write('/settings\r')
+  await app.waitFor(text => stripAnsi(text).includes('⬢ Settings'))
+  const dialog = await copy('1;1', '80;16')
+  assert.match(dialog, /⬢ Settings/u)
+  assert.match(dialog, /DeepSeek Harness/u)
+  assert.doesNotMatch(dialog, /\x1b/u)
+  const exit = app.waitExit()
+  app.write('q/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('fullscreen scrolls and copies through the transcript while the prompt stays live', { skip: !canBoot() }, async t => {
   const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')}`)
   const provider = await startFakeProvider({ sequence: ['```text\n' + lines.join('\n') + '\n```'] })

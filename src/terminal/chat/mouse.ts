@@ -1,5 +1,5 @@
-/** Pointer input and selection over the fullscreen transcript. */
-import { sliceByColumn, visibleWidth } from '@earendil-works/pi-tui'
+/** Pointer input and selection over the fullscreen terminal. */
+import { sliceByColumn, visibleWidth, type TUI } from '@earendil-works/pi-tui'
 import { stripAnsi } from '../components/text.ts'
 
 export interface PointerReport {
@@ -28,7 +28,7 @@ export function pointerReport(data: string): PointerReport | undefined {
   return { action, row, column }
 }
 
-/** Rows are absolute in the rendered transcript, including off-screen rows. */
+/** Rows index either the composited screen or the entire scrollable transcript. */
 interface Cell { row: number, column: number }
 
 function before(a: Cell, b: Cell): boolean {
@@ -46,12 +46,18 @@ function selectedRow(line: string, row: number, start: Cell, end: Cell, paint: b
   if (!paint) return selected.trimEnd()
   if (!selected) return line
   const suffix = to === Infinity ? '' : sliceByColumn(line, to, Infinity)
-  return `${prefix}\x1b[0;7m${selected}\x1b[0m${suffix}`
+  // A full-row highlight can consume Pi's trailing OSC 8 hyperlink reset.
+  const close = prefix.includes('\x1b]8;') ? '\x1b]8;;\x07' : ''
+  return `${prefix}${close}\x1b[0;7m${selected}\x1b[0m${suffix}`
 }
 
 /** A held drag freezes the rendered rows, so streaming cannot change what
  * gets copied between press and release. Scrolling only moves the viewport. */
-export class TranscriptSelection {
+export class FullscreenSelection {
+  private screen: string[] = []
+  private screenWidth = 0
+  private screenHeight = 0
+  private scope: 'screen' | 'transcript' | 'scrolling' = 'screen'
   private lines: string[] = []
   private width = 0
   private height = 0
@@ -78,6 +84,44 @@ export class TranscriptSelection {
     return true
   }
 
+  /** Pi 0.80 composites overlays and removes the cursor marker after render().
+   * Its final reset pass is the only point where all visible cells are available
+   * before diffing. Keep this instance-local adapter out of inline sessions. */
+  attach(ui: TUI): void {
+    const reset: (lines: string[]) => string[] = ui['applyLineResets'].bind(ui)
+    ui['applyLineResets'] = (lines: string[]) => this.compose(reset(lines), ui.terminal.columns, ui.terminal.rows)
+  }
+
+  /** Never start a gesture on the previous dialog while a new frame is pending. */
+  invalidateScreen(): void {
+    this.clear()
+    this.screen = []
+  }
+
+  compose(lines: string[], width: number, height: number): string[] {
+    if (width !== this.screenWidth || height !== this.screenHeight || lines.length !== this.screen.length) this.clear()
+    this.screenWidth = width
+    this.screenHeight = height
+    if (!this.held || this.scope === 'scrolling') {
+      if (this.scope === 'screen') this.checkRows(lines, this.screen)
+      this.screen = lines
+    }
+    if (this.scope !== 'screen' || !this.anchor) return lines
+    // Pi retains the array for its next diff. Never paint into that frame.
+    const painted = this.screen.slice()
+    this.paintRows(painted, 0)
+    return painted
+  }
+
+  private checkRows(lines: string[], previous: string[]): void {
+    if (!this.anchor || !this.focus) return
+    const start = Math.min(this.anchor.row, this.focus.row)
+    const end = Math.max(this.anchor.row, this.focus.row)
+    for (let i = start; i <= end; i++) {
+      if (lines[i] !== previous[i]) { this.clear(); break }
+    }
+  }
+
   /** Reuse the last frame by reference during a drag, never copy the transcript. */
   frame(width: number, height: number, render: () => string[]): string[] {
     const top = this.host.top()
@@ -87,13 +131,7 @@ export class TranscriptSelection {
     this.top = top
     if (!this.held) {
       const lines = render()
-      if (this.anchor && this.focus) {
-        const start = Math.min(this.anchor.row, this.focus.row)
-        const end = Math.max(this.anchor.row, this.focus.row)
-        for (let i = start; i <= end; i++) {
-          if (lines[i] !== this.lines[i]) { this.clear(); break }
-        }
-      }
+      if (this.scope !== 'screen') this.checkRows(lines, this.lines)
       this.lines = lines
     }
     return this.lines
@@ -101,6 +139,10 @@ export class TranscriptSelection {
 
   /** The viewport owns this slice, so painting cannot mutate the source. */
   paint(rows: string[], first: number): void {
+    if (this.scope !== 'screen') this.paintRows(rows, first)
+  }
+
+  private paintRows(rows: string[], first: number): void {
     if (!this.anchor || !this.focus || this.anchor === this.focus) return
     const [start, end] = before(this.anchor, this.focus) ? [this.anchor, this.focus] : [this.focus, this.anchor]
     for (let row = Math.max(first, start.row); row <= Math.min(end.row, first + rows.length - 1); row++) {
@@ -108,7 +150,25 @@ export class TranscriptSelection {
     }
   }
 
+  private inTranscript(row: number, column: number): boolean {
+    return column >= 0 && column < this.width && row >= this.top && row < this.top + this.height
+      && this.host.firstRow() + row - this.top < this.lines.length
+  }
+
   private point(row: number, column: number): Cell {
+    // A drag can cross into pinned UI in either direction. Once scrolled,
+    // keep absolute history coordinates even when the pointer overshoots.
+    if (this.scope === 'transcript' && !this.inTranscript(row, column)) {
+      this.stopEdge()
+      this.anchor!.row += this.top - this.host.firstRow()
+      this.scope = 'screen'
+    }
+    if (this.scope === 'screen') {
+      return {
+        row: Math.min(this.screen.length - 1, Math.max(0, row) + Math.max(0, this.screen.length - this.screenHeight)),
+        column: Math.min(this.screenWidth - 1, Math.max(0, column)),
+      }
+    }
     const offset = Math.min(this.height - 1, Math.max(0, row - this.top))
     return {
       row: Math.min(this.lines.length - 1, this.host.firstRow() + offset),
@@ -130,30 +190,35 @@ export class TranscriptSelection {
     this.direction = direction
     this.timer = setInterval(() => {
       if (!this.host.scrollBy(direction)) return this.stopEdge()
+      this.scope = 'scrolling'
       this.focus = this.point(row, this.focus!.column)
       this.host.render()
     }, 60)
     this.timer.unref()
   }
 
-  handle({ action, row, column }: PointerReport): void {
+  handle({ action, row, column }: PointerReport, modal = false): void {
     if (action === 'up' || action === 'down') {
+      if (modal || (this.held && this.scope === 'screen')) return
       const changed = this.host.scrollBy(action === 'up' ? -3 : 3)
       if (!changed) return
       if (this.held) {
         this.stopEdge()
+        this.scope = 'scrolling'
         this.focus = this.point(row, column)
       } else this.clear()
     } else if (action === 'press') {
       this.clear()
-      if (column >= 0 && column < this.width && row >= this.top && row < this.top + this.height
-        && this.host.firstRow() + row - this.top < this.lines.length) {
+      if (column >= 0 && column < this.screenWidth && row >= 0 && row < Math.min(this.screen.length, this.screenHeight)) {
+        // In a short terminal Pi shows the last `rows` lines of an oversized frame.
+        this.scope = !modal && this.screen.length <= this.screenHeight && this.inTranscript(row, column)
+          ? 'transcript' : 'screen'
         this.held = true
         this.anchor = this.focus = this.point(row, column)
       }
     } else if (this.held && action === 'drag') {
       this.focus = this.point(row, column)
-      this.edge(row)
+      if (this.scope !== 'screen') this.edge(row)
     } else if (this.held && action === 'release') {
       this.stopEdge()
       this.held = false
@@ -163,7 +228,8 @@ export class TranscriptSelection {
       else {
         const [start, end] = before(anchor, focus) ? [anchor, focus] : [focus, anchor]
         const rows: string[] = []
-        for (let i = start.row; i <= end.row; i++) rows.push(selectedRow(this.lines[i]!, i, start, end, false))
+        const source = this.scope === 'screen' ? this.screen : this.lines
+        for (let i = start.row; i <= end.row; i++) rows.push(selectedRow(source[i]!, i, start, end, false))
         const text = rows.join('\n').replace(/^\n+|\n+$/gu, '')
         if (text) this.host.copy(text)
       }

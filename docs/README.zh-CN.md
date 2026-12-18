@@ -16,7 +16,7 @@
 
 ## 核心特性
 
-- **全屏固定输入框与跨屏拖选复制**：滚动回看长输出时，输入框与分割线始终锚定在底部；按住左键拖拽至边缘即可跨屏选中并原样复制，也可在 `/settings` 切换回终端原生回滚。
+- **全屏固定输入框与跨屏拖选复制**。标题、对话、弹窗、侧栏和底部输入框里的可见文字都能用左键拖选，松开即复制。在对话区按住左键滚动滚轮，还能跨屏选取长输出。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
@@ -194,7 +194,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
-| 滚动与复制 | 默认全屏，输入框固定在底部。滚轮回看会话，方向键翻历史输入。按住左键滚动滚轮或拖至会话上下边缘，松开即复制。`Ctrl+End` 回到最新消息。在 `/settings` 关闭「全屏（备用屏幕）」并重启可恢复终端原生回滚与选区。 |
+| 滚动与复制 | 全屏下可在任意区域拖选文字，松开即复制。要跨屏选择，在会话区按住左键滚动滚轮，或停在会话区首行或末行自动滚动。`Ctrl+End` 回到最新消息。在 `/settings` 关闭「全屏（备用屏幕）」并重启可恢复终端原生回滚与选区。 |
 
 本机和 SSH 都可以用终端原生快捷键复制、粘贴（通常是 `Ctrl+Shift+C/V` 或 `Cmd+C/V`）。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。SSH 下用 `/copy test` 后在本机粘贴，若得到 `dsh-pi-copy-test`，说明终端允许写入剪贴板。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
 
@@ -247,6 +247,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [智能体蜂群设计与实现](planned/agent-swarm/README.md) | 设计文档与默认关闭的 P1 资源准入实现：百任务调度、内存保护、任务状态机、流式有界输出与验收场景。不是当前版本的默认行为说明。 |
 | [CHANGELOG.md](../CHANGELOG.md) | 发布历史。 |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | 上游归属说明。 |
 

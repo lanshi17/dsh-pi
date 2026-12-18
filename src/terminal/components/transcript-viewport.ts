@@ -7,7 +7,7 @@
 
 import { truncateToWidth, visibleWidth, type Component } from '@earendil-works/pi-tui'
 import { messages } from '../i18n.ts'
-import { TranscriptSelection } from '../chat/mouse.ts'
+import { FullscreenSelection } from '../chat/mouse.ts'
 import { skipAnsiSequence, stripAnsi } from './text.ts'
 import type { Palette } from './theme.ts'
 
@@ -108,7 +108,7 @@ export class TranscriptViewport implements Component {
   private focusLine: number | undefined
   private focusOccurrence: number | undefined
   private focusText = ''
-  readonly selection?: TranscriptSelection
+  readonly selection?: FullscreenSelection
 
   constructor(
     private readonly source: Component,
@@ -118,7 +118,7 @@ export class TranscriptViewport implements Component {
     private readonly mark?: (line: string, needle: string, occurrence?: number) => string,
     fullscreen?: { top(): number, render(): void, copy(text: string): void },
   ) {
-    if (fullscreen) this.selection = new TranscriptSelection({
+    if (fullscreen) this.selection = new FullscreenSelection({
       ...fullscreen,
       // Mouse events can arrive faster than a frame. Use the pending scroll position.
       firstRow: () => this.state.offsetFromTop ?? Math.max(0, this.lastLineCount - this.lastBudget),
