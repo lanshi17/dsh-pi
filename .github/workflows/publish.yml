@@ -88,22 +88,22 @@ jobs:
             echo "::error::Refusing to publish prerelease ${version} to latest from ${GITHUB_REF_NAME}."
             exit 1
           fi
+          publish=false
           if [ "$tag" = 'next' ] && [[ "$version" != *-* ]]; then
-            echo "::warning::Publishing stable version ${version} to next from preview; bump a -rc/-next suffix if this is unintentional."
-          fi
-          published=false
-          if npm view "${name}@${version}" version >/dev/null 2>&1; then
-            published=true
+            echo "Stable version ${version} is reserved for the mainline release. Skipping preview publication."
+          elif npm view "${name}@${version}" version >/dev/null 2>&1; then
             echo "${name}@${version} is already published; skipping npm publish."
+          else
+            publish=true
           fi
           {
             echo "name=${name}"
             echo "version=${version}"
             echo "tag=${tag}"
-            echo "published=${published}"
+            echo "publish=${publish}"
           } >> "$GITHUB_OUTPUT"
       - name: Publish with repository token
-        if: steps.release.outputs.published == 'false' && env.NPM_TOKEN != ''
+        if: steps.release.outputs.publish == 'true' && env.NPM_TOKEN != ''
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
@@ -116,5 +116,5 @@ jobs:
       # short-lived publish credential (configure this workflow as a trusted
       # publisher for the package on npmjs.com).
       - name: Publish with OIDC trusted publishing
-        if: steps.release.outputs.published == 'false' && env.NPM_TOKEN == ''
+        if: steps.release.outputs.publish == 'true' && env.NPM_TOKEN == ''
         run: npm publish --provenance --access public --tag "${{ steps.release.outputs.tag }}"
