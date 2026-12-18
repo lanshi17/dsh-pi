@@ -53,7 +53,7 @@ case "$1" in
     [ "$2" = '@deepseek-ai/dsh@latest' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$LOOKUPS"
     [ "$OFFLINE" != '1' ] || exit 1
-    printf '"%s"\\n' "$LATEST"
+    if [ -n "$LATEST_JSON" ]; then printf '%s\\n' "$LATEST_JSON"; else printf '"%s"\\n' "$LATEST"; fi
     ;;
   install)
     for spec do :; done
@@ -86,6 +86,9 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
     assert.match(unsupported.stderr, /outside the supported/u)
+  }
+  for (const LATEST_JSON of ['[]', '["0.3.0-rc.2","0.3.1"]', '["0.4.0"]']) {
+    assert.match(update({ LATEST_JSON }).stderr, /outside the supported/u)
   }
   assert.equal(existsSync(installs), false)
 
@@ -131,7 +134,7 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   start('0.3.0', { DSH_PI_DSH: old, PATH_VERSION: '0.3.0' })
   assert.equal(existsSync(lookups), false)
 
-  start('0.3.0-rc.2')
+  start('0.3.0-rc.2', { LATEST_JSON: '["0.3.0-rc.2"]' })
   assert.deepEqual(history(), ['0.3.0-rc.2'])
   start('0.3.0-rc.2', { LATEST: '0.3.1' })
   assert.deepEqual(history(), ['0.3.0-rc.2'])
@@ -144,12 +147,14 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   expire()
   assert.match(start('0.3.0-rc.2', { LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0-rc.1' }), /automatic DSH update skipped/u)
   expire()
+  start('0.3.0-rc.3', { LATEST: '0.3.0-rc.3', LATEST_JSON: '["0.3.0-rc.3"]' })
+  expire()
   start('0.3.1', { LATEST: '0.3.1' })
   expire()
   start('0.3.2', { LATEST: '0.3.2' })
   expire()
   start('0.3.2', { LATEST: '0.3.2-rc.2' })
-  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.1', '0.3.2'])
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.0-rc.3', '0.3.1', '0.3.2'])
 })
 
 /**

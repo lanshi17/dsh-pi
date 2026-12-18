@@ -60,6 +60,8 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 Requires Node `^22.19 || >=24` and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`). Interactive profiles need `pnpm`.
 
+**Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
+
 ```sh
 npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
@@ -113,7 +115,9 @@ Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH 
 
 Open `/data` (or `/secrets`) for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Run `dsh-pi data --help` for offline CLI management.
 
-Persistent data lives under the path printed by `dsh-pi data` (`data/dsh/dsh-pi.sqlite` + `data/dsh/credentials.key`). Before upgrading or uninstalling, stop running instances and back up that whole directory. Use `dsh-pi import-data` to migrate legacy DSH data non-destructively.
+Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
+
+On first use, the packaged launcher copies a surviving package-local `data/` if the user store does not exist. To recover a trusted offline copy, run `dsh-pi migrate-data /path/to/old/data` **before starting the upgraded app**, then `dsh-pi setup` and `dsh-pi data summary`. Migration retains the original and refuses to overwrite an existing store. If a fresh store was already created, close all instances and move it aside first. `import-data` is for older DSH JSONL data, not SQLite.
 
 ---
 

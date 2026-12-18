@@ -52,6 +52,8 @@
 
 需要 Node `^22.19 || >=24` 和 DSH `>=0.3.0-rc.2 <0.4.0`。DSH 可能要求更高的 Node 版本，首次创建交互配置需要 `pnpm`。在项目目录中运行以下命令。
 
+**从旧版升级时，先退出所有实例，将 `dsh-pi data` 显示的整个目录备份到安装目录之外，再安装新版。** 包管理器可能删除旧目录。详见[升级与维护](#升级与维护)。
+
 ```sh
 npm install -g pnpm@12 @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
 dsh-pi
@@ -108,14 +110,14 @@ dsh-pi data restore <备份ID> --yes
 
 ## 数据存储
 
-运行 `dsh-pi data` 查看当前安装的 `data/` 绝对路径。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。安装目录需要可写。此约定适用于 `dsh-pi` 启动器，单独运行 `dsh` 使用宿主自己的目录。
+运行 `dsh-pi data` 查看当前 `data/` 绝对路径。npm、Bun、pnpm 等安装在 `node_modules` 下的版本共用宿主用户的 `~/.dsh-pi/data`，源码检出仍使用仓库自己的 `data/`。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。单独运行 `dsh` 使用宿主自己的目录。
 
 - `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置供热加载。会话文本和附件本身没有加密。
 - `data/dsh/credentials.key` 是本机自动解密用的主密钥。凭据使用 AES-256-GCM 加密和 HMAC-SHA-256 校验。能同时读取数据库和主密钥的人可以解密凭据，请保护整个目录。
 - `data/dsh/attachments/` 保存附件。`data/dsh/workspaces/<工作区路径摘要>/` 保存各项目的规则、记忆、导出文件和笔记。`/save`、`/export` 的文件名相对于该目录，不能指向目录外。
 - `data/.dsh-pi/` 保存界面设置、置顶列表、录屏和后台日志。工作区中的命令、技能等仍可作为输入。用户要求的项目编辑、Git 操作、外部程序及向模型发送请求不受存储目录约束。
 
-旧版用户可在停止旧进程后按需导入。三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
+使用 JSONL 的旧版用户可在停止旧进程后按需导入。**SQLite 数据请用下节的 `migrate-data`。** 三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
 
 ```sh
 dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
@@ -125,13 +127,17 @@ dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
 
 首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `data/dsh/profiles/dsh-pi`。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
 
-**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** npm 重装可能删除安装目录。升级后先恢复 `data/` 再运行 `dsh-pi setup`。丢失 `credentials.key` 会导致已保存的密钥无法恢复。
+**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 从安装目录存储的版本升级时，必须先将副本放在包管理器不会替换的位置。单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
+
+若 `~/.dsh-pi/data` 尚不存在，安装版首次运行会自动复制当前包内仍在的 `data/` 并保留原件。若使用备份，请在安装新版后、首次启动或执行 `setup`、`data` 前运行以下命令。参数是含 `dsh/` 子目录的可信离线副本，不是数据库文件。
 
 ```sh
-npm install -g @deepseek-harness-pi/dsh-pi@latest
-dsh-pi --version
+dsh-pi migrate-data /path/to/old/data
 dsh-pi setup
+dsh-pi data summary
 ```
+
+迁移会校验数据库和已保存的凭据，不会合并或覆盖已有的用户数据目录。如果已启动过新版，请先退出所有实例，将新目录整体另存到其他位置，再从旧副本迁移。确认历史和供应商正常后再处理副本。丢失 `credentials.key` 会导致已保存的密钥无法解密。若旧数据库已被删除且没有任何副本，重新安装不能找回会话。
 
 交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
 

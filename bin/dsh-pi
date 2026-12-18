@@ -22,7 +22,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { localEnvironment } from './local-data.mjs'
+import { localEnvironment, migrateData, packaged } from './local-data.mjs'
 import { removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
@@ -31,7 +31,11 @@ import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion, dshInvocation } from './dsh-child.mjs'
 
 const LAUNCHER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const HOST_HOME = resolve(process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir())
+const incomingHome = resolve(process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir())
+// A nested launcher inherits our private HOME. Do not nest another store inside it.
+const HOST_HOME = process.env.DSH_PI_HOST_HOME && incomingHome === process.env.DSH_PI_DATA
+  && incomingHome === resolve(process.env.DSH_PI_HOST_HOME, '.dsh-pi', 'data')
+  ? resolve(process.env.DSH_PI_HOST_HOME) : incomingHome
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
 /**
  * The package this invocation drives. It starts as the launcher's own install
@@ -63,8 +67,9 @@ Usage:
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
   dsh-pi update-dsh               install DSH from npm's latest channel for this launcher
-  dsh-pi data                     show this installation's private data directory
+  dsh-pi data                     show the active private data directory
   dsh-pi data --help              manage sessions, providers, models, keys and backups
+  dsh-pi migrate-data <old-data>  copy an offline data/ tree to ~/.dsh-pi/data without overwriting
   dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]
                                  copy legacy data into this installation
   dsh-pi doctor                   diagnose the installation
@@ -298,7 +303,8 @@ function updateDsh({ automatic = false, current } = {}) {
   })
   if (result.error !== undefined) throw result.error
   if (result.status !== 0) throw new Error('could not look up the latest DSH release')
-  const target = JSON.parse(result.stdout)
+  const latest = JSON.parse(result.stdout)
+  const target = Array.isArray(latest) && latest.length === 1 ? latest[0] : latest
   if (typeof target !== 'string' || !compatibleDshVersion(target)) {
     throw new Error(`npm latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
   }
@@ -588,7 +594,8 @@ function profileLinksThisCheckout(dir, name) {
  */
 function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
-  if (root === undefined) return
+  // A retained pnpm store may still contain the previous release, not a checkout.
+  if (root === undefined || packaged(root)) return
   if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
   ROOT = root
 }
@@ -795,7 +802,7 @@ function migrateLegacyProfile(dir, output) {
 }
 
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
-function ensureProfile(output = process.stdout, autoUpdate = false) {
+async function ensureProfile(output = process.stdout, autoUpdate = false) {
   const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
   let version
   try {
@@ -828,6 +835,11 @@ function ensureProfile(output = process.stdout, autoUpdate = false) {
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
     output.write('dsh-pi setup: clearing profile dependencies left on an old pnpm store\n')
   }
+  // DSH seeds a missing patch with an empty template. Project saved routes first,
+  // or the next catalog sync will interpret the template as a deliberate deletion.
+  if (!existsSync(join(dir, 'cordis.patch.yml')) && existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    await prepareModels()
+  }
   output.write(`dsh-pi setup: installing ${ROOT} into the ${PROFILE} profile\n`)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'add', ROOT], options)
   runChecked('dsh', ['plugin', '--profile', PROFILE, 'install'], options)
@@ -848,10 +860,10 @@ function runDoctor(argv) {
   process.exit(result.status ?? 1)
 }
 
-function runSetup() {
+async function runSetup() {
   // An explicit setup asks for this launcher's copy, not the linked checkout.
   ROOT = LAUNCHER_ROOT
-  ensureProfile()
+  await ensureProfile()
   process.stdout.write('dsh-pi setup: done. Start with: dsh-pi\n')
 }
 
@@ -876,7 +888,16 @@ try {
     await copyAttachment(args.slice(1))
     process.exit(0)
   }
-  localEnvironment(LAUNCHER_ROOT)
+  if (command === 'migrate-data') {
+    if (args.length !== 2 || !args[1].trim()) throw new Error('usage: dsh-pi migrate-data <old-data>')
+    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+    process.stdout.write(`${await migrateData(HOST_HOME, resolve(args[1]), true)}\n`)
+    process.exit(0)
+  }
+  if (command === 'import-data' && args[1] && (existsSync(resolve(args[1], 'dsh-pi.sqlite')) || existsSync(resolve(args[1], 'dsh', 'dsh-pi.sqlite')))) {
+    throw new Error('For a dsh-pi SQLite store use dsh-pi migrate-data <old-data> with the parent of the dsh/ directory.')
+  }
+  await localEnvironment(LAUNCHER_ROOT, HOST_HOME)
   process.env.DSH_PI_HOST_HOME = HOST_HOME
   if (command === 'data' && args.length === 1) {
     process.stdout.write(`${process.env.HOME}\n`)
@@ -914,7 +935,7 @@ try {
     runDoctor(args.slice(1))
   }
   if (command === 'setup') {
-    await exclusive(() => { runSetup() })
+    await exclusive(runSetup)
     process.exit(0)
   }
   if (command === 'omp' || command === 'legacy') {
@@ -944,7 +965,7 @@ try {
     }))
   }
   adoptProfilePackage()
-  ensureProfile(process.stderr, autoUpdate)
+  await ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
   if (invocation.resume !== undefined) {
     const workspace = sessionWorkspace(invocation.resume)

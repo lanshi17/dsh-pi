@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0-rc.3] — 2026-12-18
+
+### Fixed
+
+- Package installs keep sessions, providers, credentials and profiles in `~/.dsh-pi/data` across upgrades. Before upgrading an older installation, stop all instances and back up the directory printed by `dsh-pi data` outside the package. Use `dsh-pi migrate-data <old-data>` to recover a trusted offline copy before first launch.
+- Recreating a missing profile preserves saved model routes. DSH updates accept npm's single-element version arrays.
+
 ## [0.17.0-rc.2] — 2026-12-18
 
 Publishes the 0.17.0-rc.1 changes through the branch-driven npm release workflow to validate OIDC trusted publishing.

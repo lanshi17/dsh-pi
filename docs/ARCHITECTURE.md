@@ -23,7 +23,7 @@ a malformed answer never fails a request closed.
 
 `cordis.patch.yml` is the bundle patch applied after `dsh-base`:
 
-- replaces JSONL sessions and credentials with the install-local SQLite services. The terminal creates or resumes its Main Agent through `agent-loop`;
+- replaces JSONL sessions and credentials with SQLite services rooted in the launcher's private data directory. The terminal creates or resumes its Main Agent through `agent-loop`;
 - inserts `session-reference`, the terminal prompt provider, the terminal row,
   `tool-ask-user`, and the `dsh-pi` host row;
 - unions the current directory's `.agents/skills` with the launcher-resolved
