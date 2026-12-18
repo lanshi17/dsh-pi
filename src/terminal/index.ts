@@ -600,6 +600,8 @@ export function createTuiChat(
   const planModeStrip = new PlanModeComponent(palette)
   let planActive = false
   const compactionStatusLine = new Text('', 0, 0)
+  const statusNotice = new Text('', 0, 0)
+  let statusNoticeTimer: NodeJS.Timeout | undefined
   let showReasoning = resolved.showReasoning
   // Ctrl+O cycles collapsed -> expanded -> hidden. Codex-style: hidden leaves
   // one status row per call, collapsed previews, expanded shows full bodies.
@@ -888,6 +890,7 @@ export function createTuiChat(
       + composerDivider.render(width).length
       + todoContainer.render(width).length
       + compactionStatusLine.render(width).length
+      + statusNotice.render(width).length
       + promptContext.render(width).length
       + pendingQueue.render(width).length
       + questionContainer.render(width).length
@@ -969,6 +972,7 @@ export function createTuiChat(
   todoContainer.addChild(todo)
   ui.addChild(todoContainer)
   ui.addChild(compactionStatusLine)
+  ui.addChild(statusNotice)
   ui.addChild(promptContext)
   ui.addChild(pendingQueue)
   ui.addChild(questionContainer)
@@ -1005,10 +1009,26 @@ export function createTuiChat(
     requestRender()
   }
 
-  const appendNotice = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
+  const appendTranscript = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
     const color = kind === 'error' ? palette.error : kind === 'warning' ? palette.warning : palette.dim
     chat.addChild(new Spacer(1))
     chat.addChild(new Text(color(displayText(message)), 0, 0))
+    requestRender()
+  }
+
+  /**
+   * Short-lived interface feedback stays outside the scrollback and exit replay.
+   */
+  const appendNotice = (message: string, kind: 'info' | 'warning' | 'error' = 'info'): void => {
+    if (kind === 'error') return appendTranscript(message, kind)
+    if (disposed) return
+    const warning = kind === 'warning'
+    statusNotice.setText((warning ? palette.warning : palette.accent)(displayInlineText(message)))
+    clearTimeout(statusNoticeTimer)
+    statusNoticeTimer = setTimeout(() => {
+      statusNotice.setText('')
+      ui.requestRender()
+    }, warning ? 4_000 : 2_000).unref()
     requestRender()
   }
 
@@ -1325,6 +1345,8 @@ export function createTuiChat(
 
   /** Hard clear: drop every indicator, including a live compaction bracket. */
   const clearStatus = (): void => {
+    clearTimeout(statusNoticeTimer)
+    statusNotice.setText('')
     if (compacting !== undefined) {
       clearInterval(compacting.timer)
       compacting = undefined
@@ -1518,15 +1540,9 @@ export function createTuiChat(
       case 'assistant/message':
         pendingReport = event.data.message.content.some(block => block.type === 'tool-call') ? undefined : event.data
         break
-      case 'llm/retry': {
+      case 'llm/retry':
         pendingReport = undefined
-        const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
-        appendNotice(
-          `Retrying model request (${event.data.retry}/${retryLimit}) in ${Math.round(event.data.delayMs)}ms: ${event.data.failure.message}`,
-          'warning',
-        )
         break
-      }
       // Compact tool rows come without a transcript spacer.
       case 'tool/call':
         pendingReport = undefined
@@ -1593,26 +1609,26 @@ export function createTuiChat(
             break
           }
           case 'aborted':
-            appendNotice(reason.reason.kind === 'disposed'
+            appendTranscript(reason.reason.kind === 'disposed'
               ? 'Turn stopped: the agent was disposed.'
               : 'Turn cancelled.', 'warning')
             break
           case 'max-tokens':
-            appendNotice(messages().notices.turnLimit, 'warning')
+            appendTranscript(messages().notices.turnLimit, 'warning')
             break
           case 'blocked':
-            appendNotice(messages().notices.turnBlocked, 'warning')
+            appendTranscript(messages().notices.turnBlocked, 'warning')
             break
           case 'interrupted':
-            appendNotice(messages().notices.turnInterrupted, 'warning')
+            appendTranscript(messages().notices.turnInterrupted, 'warning')
             break
           case 'forked':
-            appendNotice(messages().notices.turnForkBoundary, 'warning')
+            appendTranscript(messages().notices.turnForkBoundary, 'warning')
             break
           default:
             // TurnEndReasonMap is merge-extensible: a plugin-added outcome
             // still names why the agent stopped rather than ending silently.
-            appendNotice(`Turn ended: ${(reason as { kind: string }).kind}.`, 'warning')
+            appendTranscript(`Turn ended: ${(reason as { kind: string }).kind}.`, 'warning')
             break
         }
         break
@@ -2629,7 +2645,7 @@ export function createTuiChat(
   const runTitle = (rawInput: string): CommandResult => {
     const title = rawInput.trim()
     if (title === '') {
-      appendNotice(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /title <text>`)
+      appendTranscript(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /title <text>`)
       return { kind: 'success' }
     }
     const service = ctx.get('sessionTitle')
@@ -2669,7 +2685,7 @@ export function createTuiChat(
   /** `/rename`: the same pinning as `/title`, with its own usage hint. */
   const runRename = (rawInput: string): CommandResult => {
     if (rawInput.trim() === '') {
-      appendNotice(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /rename <text>`)
+      appendTranscript(`Session title: ${displayText(sessionTitle ?? 'untitled')}. Usage: /rename <text>`)
       return { kind: 'success' }
     }
     return runTitle(rawInput)
@@ -3140,7 +3156,7 @@ export function createTuiChat(
         void (async () => {
           const { createProfileCommandRunner } = await marketplaceModule()
           const result = await createProfileCommandRunner()(command, args)
-          appendNotice(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
+          appendTranscript(profileCommandReport(request.verb, spec, result), result.code === 0 ? 'info' : 'error')
         })()
       },
       () => appendNotice(messages().notices.marketplaceCancelled),
@@ -3335,7 +3351,7 @@ export function createTuiChat(
       cwd,
       onExit: (task) => {
         if (isDisposed()) return
-        appendNotice(messages().notices.bgExited(task.id, task.exitCode ?? 1))
+        appendTranscript(messages().notices.bgExited(task.id, task.exitCode ?? 1))
         requestRender()
       },
     })
@@ -3497,7 +3513,7 @@ export function createTuiChat(
       if (message === '') return { kind: 'error', text: messages().notices.commitNoDraft }
     }
     if (disposed) return { kind: 'success' }
-    appendNotice(preview.stat.trim())
+    appendTranscript(preview.stat.trim())
     openConfirm(
       messages().notices.commitConfirmTitle(displayInlineText(message)),
       displayInlineText(preview.stat.trim().split('\n').at(-1) ?? ''),
@@ -3505,7 +3521,7 @@ export function createTuiChat(
         if (committing || agent.status !== 'idle') return appendNotice(messages().retryTurn.busy, 'warning')
         committing = true
         void preview.commit(message).then(
-          outcome => { if (!disposed) appendNotice(messages().notices.commitDone(outcome.hash, outcome.subject)) },
+          outcome => { if (!disposed) appendTranscript(messages().notices.commitDone(outcome.hash, outcome.subject)) },
           error => { if (!disposed) appendNotice(messages().notices.commitFailed(errorChain(error)), 'error') },
         ).finally(() => { committing = false; automation.wake() })
       },
@@ -3882,6 +3898,7 @@ export function createTuiChat(
       writeTuiSettings(settingsFilePath(), { activity: activityFlavor })
     } catch (error: unknown) {
       appendNotice(`Could not save the activity preset: ${errorChain(error)}`, 'warning')
+      return { kind: 'success' }
     }
     appendNotice(`Working indicator: ${activityFlavor}.`)
     requestRender()
@@ -3909,6 +3926,7 @@ export function createTuiChat(
       writeTuiSettings(settingsFilePath(), { vim: enabled })
     } catch (error: unknown) {
       appendNotice(`Could not save the vim setting: ${errorChain(error)}`, 'warning')
+      return { kind: 'success' }
     }
     appendNotice(enabled
       ? 'Vim mode on. Esc returns to normal; i/a/I/A/o/O insert; h j k l w b 0 $ x X d d D C u G g g.'
@@ -5718,7 +5736,12 @@ export function createTuiChat(
         if (execution === undefined) {
           appendNotice(unknownCommandNotice(text, helpCommands()), 'warning')
         } else if (execution.result.text !== undefined && execution.result.text !== '') {
-          appendNotice(execution.result.text, execution.result.kind === 'error' ? 'error' : 'info')
+          const message = execution.result.text
+          if (execution.result.kind === 'success' && /^\/(?:permission|lang|color|queue)\s+\S/u.test(text)) {
+            appendNotice(message)
+          } else {
+            appendTranscript(message, execution.result.kind === 'error' ? 'error' : 'info')
+          }
         }
       },
       (error: unknown) => {
@@ -5948,7 +5971,7 @@ export function createTuiChat(
           )
           return
         }
-        appendNotice(formatSkillRows(matched, { ...query === undefined ? {} : { query }, complete: snapshot.complete }))
+        appendTranscript(formatSkillRows(matched, { ...query === undefined ? {} : { query }, complete: snapshot.complete }))
       },
       (error: unknown) => {
         if (!disposed) appendNotice(`Could not list skills: ${errorChain(error)}`, 'error')
@@ -6108,7 +6131,7 @@ export function createTuiChat(
       editor.setText('')
       recalledQueue = undefined
       void interview.answer(text).then(result => {
-        if (!disposed && result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+        if (!disposed && result.text) appendTranscript(result.text, result.kind === 'error' ? 'error' : 'info')
       }, error => {
         if (!disposed) appendNotice(errorChain(error), 'error')
       }).finally(() => { requestRender(); automation.wake() })
@@ -6625,6 +6648,13 @@ export function createTuiChat(
       return
     }
     renderEvent(event, { addHistory: false })
+    if (event.type === 'llm/retry') {
+      const retryLimit = event.data.mode === 'always' ? '∞' : String(event.data.maxRetries)
+      appendNotice(
+        `Retrying model request (${event.data.retry}/${retryLimit}) in ${Math.round(event.data.delayMs)}ms: ${event.data.failure.message}`,
+        'warning',
+      )
+    }
     if (event.type === 'turn/end' && retryTurn === event.data.turn) appendNotice(messages().retryTurn.hint, 'warning')
     requestRender()
   })
@@ -6683,7 +6713,7 @@ export function createTuiChat(
     // intentionally presentation-silent: this disposal notice owns the
     // terminal outcome, and no animation may survive agent detachment.
     clearStatus()
-    appendNotice(`Agent "${agent.id}" was disposed.`, 'warning')
+    appendTranscript(`Agent "${agent.id}" was disposed.`, 'warning')
     automation.dispose()
     interview.cancel()
     disposed = true
@@ -6763,7 +6793,7 @@ export function createTuiChat(
   if (retry.kind === 'ready') retryTurn = retry.turn
   /* v8 ignore next -- goal replay coverage lives with the goal seam; the TUI only formats its startup notice. */
   if (restoredGoal !== undefined && restoredGoal.phase !== 'complete') {
-    appendNotice(
+    appendTranscript(
       `Goal restored (${restoredGoal.phase}) with automatic continuation disarmed. `
       + 'Human confirmation is required; send “继续” or run /goal resume.',
       'warning',

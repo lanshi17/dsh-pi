@@ -26,7 +26,7 @@ During execution, a single phase summary sits above the tool log. The default lo
 | --- | --- |
 | `/help [command\|text]` | List commands by source without dumping the skill catalog. `/help <command>` describes one command, and `/help <text>` searches commands and installed skills. |
 | `/model [model\|provider/model]` | Open the model picker, or select directly; Tab completes advertised routes. |
-| `/permission [<preset>]` | Show the current permission preset or switch it (sandbox mode + approval policy). In the composer, Tab after `/permission ` lists presets and `Shift+Tab` cycles them. |
+| `/permission [<preset>]` | Show the current permission preset or switch it (sandbox mode + approval policy). Tab after `/permission ` lists presets and `Shift+Tab` cycles them. Switch confirmations appear above the composer for two seconds; queries and errors stay in the transcript. |
 | `/new` | Start a new conversation in this workspace without leaving the terminal: a fresh agent/session is created in-process, the current one is checkpointed and stays resumable, and the transcript swaps to the new conversation. |
 | `/fork [title]` | Copy this conversation into a new session (seeded from the turn-closed log, `parentSession` recorded) and switch to it in-process; the source stays resumable. |
 | `/rewind [turn]` | Fork the log up to just before a chosen turn and switch to it; with no argument, lists the rewindable turns. The current session is untouched. |

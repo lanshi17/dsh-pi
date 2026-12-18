@@ -797,6 +797,51 @@ export function apply() {
   }
 })
 
+test('permission switches replace a temporary notice without adding rows to the exit transcript', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-permission-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  createProfile(home, 1)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await sendCommand(app, '/permission read-only')
+  await app.waitFor(text => stripAnsi(text).includes('preset read-only'), 5000)
+  for (const preset of ['workspace-write', 'danger-full-access']) {
+    const offset = app.output().length
+    app.write('\u001b[Z')
+    await app.waitFor(text => stripAnsi(text.slice(offset)).includes(`preset ${preset}`), 5000)
+  }
+  const redraw = async () => {
+    const offset = app.output().length
+    app.write('\u000c')
+    const output = await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(offset))), 5000)
+    return stripAnsi(output.slice(offset))
+  }
+  const current = await redraw()
+  assert.match(current, /preset danger-full-access/u)
+  assert.doesNotMatch(current, /preset (read-only|workspace-write)/u)
+  // Only the divider moves back over the expired row; the prompt stays pinned.
+  const beforeExpiry = app.output().length
+  await app.waitFor(text => text.includes('──', beforeExpiry), 5000)
+  assert.doesNotMatch(await redraw(), /preset danger-full-access/u)
+  app.write('\u000f')
+  await app.waitFor(text => stripAnsi(text).includes('Tool and context cards collapsed.'), 5000)
+  await sendCommand(app, '/unknown-feedback-command')
+  const warning = await redraw()
+  assert.match(warning, /unknown-feedback-command/u)
+  assert.doesNotMatch(warning, /Tool and context cards collapsed/u)
+  await sendCommand(app, '/permission')
+  await sendCommand(app, '/permission invalid-preset')
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+  const raw = app.output()
+  const replay = stripAnsi(raw.slice(raw.lastIndexOf('\u001B[?1049l')))
+  assert.match(replay, /current preset danger-full-access/u)
+  assert.doesNotMatch(replay, /unknown-feedback-command|Tool and context cards collapsed/u)
+  assert.match(replay, /unknown preset "invalid-preset"/u)
+  assert.doesNotMatch(replay, /^\s*preset (read-only|workspace-write|danger-full-access)/mu)
+})
+
 test('the real app runs language, help and collab commands', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
