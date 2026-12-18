@@ -18,10 +18,9 @@ export interface PermissionPresetCatalogOption {
 
 /** Minimal `ctx.permissionPresets` surface consumed by the terminal. */
 export interface PermissionPresetsLike {
-  readonly names?: readonly string[]
-  catalog?(): { readonly options: readonly PermissionPresetCatalogOption[] }
-  current?(session: unknown): string
-  set?(session: unknown, name: string): void
+  readonly names?: unknown
+  catalog?(): unknown
+  current?(session: unknown): unknown
 }
 
 /** One argument-completion row for `/permission <preset>`. */
@@ -31,16 +30,59 @@ export interface PermissionPresetChoice {
   readonly description: string
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined
+}
+
+function parseCatalogOption(value: unknown): PermissionPresetCatalogOption | undefined {
+  if (!isRecord(value)) return undefined
+  const key = nonEmptyString(value.value)
+  if (key === undefined) return undefined
+  const name = nonEmptyString(value.name)
+  const description = nonEmptyString(value.description)
+  return {
+    value: key,
+    ...(name === undefined ? {} : { name }),
+    ...(description === undefined ? {} : { description }),
+  }
+}
+
+function uniqueOptions(options: readonly PermissionPresetCatalogOption[]): PermissionPresetCatalogOption[] {
+  const seen = new Set<string>()
+  const result: PermissionPresetCatalogOption[] = []
+  for (const option of options) {
+    if (seen.has(option.value)) continue
+    seen.add(option.value)
+    result.push(option)
+  }
+  return result
+}
+
 function catalogOptions(service: PermissionPresetsLike | undefined): readonly PermissionPresetCatalogOption[] {
   if (service === undefined) return []
   try {
     const catalog = service.catalog?.()
-    if (catalog !== undefined && catalog.options.length > 0) return catalog.options
+    if (isRecord(catalog) && Array.isArray(catalog.options)) {
+      const options = uniqueOptions(catalog.options.flatMap(option => {
+        const parsed = parseCatalogOption(option)
+        return parsed === undefined ? [] : [parsed]
+      }))
+      if (options.length > 0) return options
+    }
   } catch {
     // Fall back to the advertised names below when the catalog is not ready.
   }
   try {
-    return (service.names ?? []).map(value => ({ value }))
+    if (!Array.isArray(service.names)) return []
+    const names = service.names.flatMap(value => {
+      const name = nonEmptyString(value)
+      return name === undefined ? [] : [name]
+    })
+    return uniqueOptions(names.map(value => ({ value })))
   } catch {
     return []
   }
@@ -53,7 +95,6 @@ function catalogOptions(service: PermissionPresetsLike | undefined): readonly Pe
  */
 export function permissionPresetChoices(service: PermissionPresetsLike | undefined): PermissionPresetChoice[] {
   return catalogOptions(service)
-    .filter(option => option.value !== '')
     .map(option => ({
       value: option.value,
       label: option.name ?? option.value,
@@ -90,7 +131,7 @@ export function currentPermissionPreset(
 ): string | undefined {
   if (service === undefined || typeof service.current !== 'function') return undefined
   try {
-    return service.current(session)
+    return nonEmptyString(service.current(session))
   } catch {
     return undefined
   }

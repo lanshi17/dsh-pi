@@ -63,6 +63,34 @@ test('permission presets fall back to names when the catalog is unavailable', ()
   assert.deepEqual(permissionPresetCompletions(presets, undefined, 'two words'), [])
 })
 
+test('malformed permission service data is validated at the boundary', () => {
+  const malformed: PermissionPresetsLike = {
+    catalog: () => ({
+      options: [
+        null,
+        { value: 42 },
+        { value: '  ' },
+        { value: 'read-only', name: 7, description: false },
+        { value: 'read-only' },
+        { value: 'danger-full-access', description: '' },
+      ],
+    }),
+  }
+  assert.deepEqual(permissionPresetChoices(malformed), [
+    { value: 'read-only', label: 'read-only', description: 'permission preset' },
+    { value: 'danger-full-access', label: 'danger-full-access', description: 'permission preset' },
+  ])
+  assert.deepEqual(permissionPresetChoices({ names: 'not-an-array' }), [])
+  assert.deepEqual(permissionPresetChoices({
+    catalog: () => ({ options: 'not-an-array' }),
+    names: ['read-only', 7, 'read-only'],
+  }), [
+    { value: 'read-only', label: 'read-only', description: 'permission preset' },
+  ])
+  assert.equal(currentPermissionPreset({ current: () => 42 }, {}), undefined)
+  assert.equal(currentPermissionPreset({ current: () => '  ' }, {}), undefined)
+})
+
 test('/permission argument completions mark the current preset', () => {
   const choices = permissionPresetCompletions(service(), 'workspace-write', '')
   assert.equal(choices.find(option => option.value === 'workspace-write')?.description, 'current · Write in the workspace.')
