@@ -406,6 +406,7 @@ export interface Messages {
     }
     readonly question: {
       readonly header: (position: number, total: number, unanswered: number, label: string | undefined) => string
+      readonly rejectCountdown: (seconds: number) => string
       readonly selected: (count: number) => string
       readonly submit: string
       readonly escOptions: string
@@ -850,6 +851,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       question: {
         header: (position, total, unanswered, label) => `Question ${String(position)}/${String(total)} (${String(unanswered)} unanswered)${label === undefined ? '' : ` · ${label}`}`,
+        rejectCountdown: seconds => `Rejecting in ${String(seconds)}s`,
         selected: count => `${String(count)} selected`,
         submit: 'Enter submit',
         escOptions: 'Esc options',
@@ -1301,6 +1303,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       question: {
         header: (position, total, unanswered, label) => `问题 ${String(position)}/${String(total)}（${String(unanswered)} 个未回答）${label === undefined ? '' : ` · ${label}`}`,
+        rejectCountdown: seconds => `${String(seconds)} 秒后超时拒绝`,
         selected: count => `已选 ${String(count)} 项`,
         submit: 'Enter 提交',
         escOptions: 'Esc 返回选项',

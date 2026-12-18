@@ -24,8 +24,8 @@ import type {
   AskUserQuestionAnswer,
   AskUserQuestionAnswerItem,
   AskUserQuestionItem,
-  AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions'
+import type { AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ResolvedConfig, TypesafeMode } from './config.js'
 import { loadPrompt, renderPrompt } from './prompts.js'
@@ -359,7 +359,7 @@ export function registerTypesafeJudge(
   }
 
   const answerQuestions = async (
-    request: AskUserQuestionRequest,
+    request: AskUserQuestionRequestEvent,
     next: () => Promise<AskUserQuestionAnswer>,
   ): Promise<AskUserQuestionAnswer> => {
     if (!config.typesafeQuestions) return next()

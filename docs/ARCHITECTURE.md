@@ -36,7 +36,7 @@ needed. The launch starts the in-tree terminal directly.
 
 ## Autonomous delegation
 
-The [capability audit](ORCHESTRATION.md) describes the installed rc.2 profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
+The [capability audit](ORCHESTRATION.md) describes the audited DSH profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
 
 ## Native DSH headless
 
@@ -68,6 +68,13 @@ selection. Both modes protect saved rows from scrollback erasure on redraw.
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar
 is a template, not hard-coded rows.
+
+Blocking questions may carry a DSH 0.3.0-rc.4 Host deadline (`timeout`).
+`src/terminal/chat/question-timeout.ts` observes the remaining time through
+`ctx.userQuestions.watchTimeout`, shows it in the question dialog, and holds
+the deadline on the first key press through `holdTimeout`; expiry and
+cancellation still belong to DSH. Bash cards also accept the optional runtime
+description DSH 0.3.0-rc.4 permits.
 
 `src/terminal/compat.ts` holds the few seams DSH does not publish as standalone
 packages (the compaction-checkpoint predicate, the ask-user-question types, the

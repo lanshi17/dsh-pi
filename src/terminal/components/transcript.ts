@@ -851,14 +851,13 @@ export class ToolCardComponent extends CachedCardComponent {
       const prelude: string[] = []
       const lines: string[] = []
       // The command shows as a $-line here whenever it is not the header: either a
-      // description headlines the row (the command still belongs somewhere) or the row
-      // is a pending undescribed call (the classic running-command echo). A completed
-      // undescribed row keeps the command only in the header.
+      // description headlines the row (the command still belongs somewhere) or the
+      // tool call omits its optional runtime description (DSH 0.3.0-rc.4 allows that
+      // for bash calls), so the command stays visible before and after it settles.
       // The command and cwd are each a single card row, so escape a multi-line
       // command inline (displayInlineText) — a real newline would break onto extra
       // rows and collide with the output below.
-      const headlined = pending?.description !== undefined && pending.description !== ''
-      const commandInBody = pending !== undefined && (headlined || this.result === undefined)
+      const commandInBody = pending !== undefined
       if (commandInBody) prelude.push(this.palette.dim(`$ ${displayInlineText(pending.title)}`))
       if (pending?.cwd) prelude.push(this.palette.dim(displayInlineText(pending.cwd)))
       if (this.resultView?.card === 'terminal') {

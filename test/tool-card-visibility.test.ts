@@ -100,6 +100,32 @@ test('ToolCardComponent renders one compact row while hidden and reopens expande
   assert.ok(target.render(80).length > 0)
 })
 
+test('bash cards accept calls without a runtime description', () => {
+  const palette = createPalette(false)
+  const definition = {
+    name: 'bash',
+    presentCall: () => ({ card: 'terminal' as const, title: 'ls', rawInput: 'ls' }),
+  } as unknown as ToolDefinition
+  const target = new ToolCardComponent(
+    'bash',
+    { value: { command: 'ls' }, valid: true },
+    definition,
+    6,
+    1000,
+    palette,
+    markdownTheme(palette),
+  )
+  target.setVisibility('hidden')
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Running · ls'])
+  target.updateResult(result(false))
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Ran · ls'])
+  target.toggleExpanded()
+  const expanded = target.render(80).join('\n')
+  assert.match(expanded, /Tool \/ bash/u)
+  assert.match(expanded, /\$ ls/u)
+  assert.doesNotMatch(expanded, /undefined/u)
+})
+
 test('activity shows all four entries, folds the moving middle, and reopens history', () => {
   const palette = createPalette(false)
   let compact = true

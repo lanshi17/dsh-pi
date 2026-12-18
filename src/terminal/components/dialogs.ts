@@ -1221,6 +1221,14 @@ interface SelectedBlockPage {
   maxOffset: number
 }
 
+/** Countdown and hold action for a Host-enforced blocking-question deadline. */
+export interface QuestionTimeoutView {
+  /** Remaining milliseconds before auto-rejection, or `undefined` while held/inactive. */
+  remainingMs(): number | undefined
+  /** Permanently disable the Host deadline. */
+  hold(): void
+}
+
 /** Inline dialog for one user question with option or custom-answer modes. */
 export class QuestionDialog implements Component, Focusable {
   private selectedIndex = 0
@@ -1243,6 +1251,7 @@ export class QuestionDialog implements Component, Focusable {
     private readonly palette: Palette,
     private readonly done: (selection: QuestionSelection) => void,
     private readonly cancel: () => void,
+    private readonly timeout?: QuestionTimeoutView,
   ) {
     this.options = question.options ?? []
     this.mode = this.options.length > 0 ? 'options' : 'custom'
@@ -1262,6 +1271,9 @@ export class QuestionDialog implements Component, Focusable {
   }
 
   handleInput(data: string): void {
+    // Any key press in the card is user interaction, mirroring the Web/Desktop
+    // card's pointer/focus/key hold: stop the Host auto-reject before handling it.
+    this.timeout?.hold()
     this.invalidate()
     if (matchesKey(data, Key.pageUp)) {
       this.pageBackward()
@@ -1385,7 +1397,16 @@ export class QuestionDialog implements Component, Focusable {
     this.input.focused = this.focused
     const horizontalPadding = Math.min(2, Math.max(0, Math.floor((width - 1) / 2)))
     const innerWidth = Math.max(1, width - horizontalPadding * 2)
-    const header = messages().pickers.question.header(this.position, this.total, this.unanswered, this.question.header === undefined ? undefined : displayText(this.question.header))
+    const remainingMs = this.timeout?.remainingMs()
+    const questionHeader = messages().pickers.question.header(
+      this.position,
+      this.total,
+      this.unanswered,
+      this.question.header === undefined ? undefined : displayText(this.question.header),
+    )
+    const header = remainingMs === undefined
+      ? questionHeader
+      : `${questionHeader} · ${messages().pickers.question.rejectCountdown(Math.max(0, Math.ceil(remainingMs / 1000)))}`
     const questionLines = wrapTextWithAnsi(
       this.palette.text(displayText(this.question.question)),
       innerWidth,

@@ -12,21 +12,23 @@ import {
   UserQuestionError,
   type AskUserQuestionAnswer,
   type AskUserQuestionAnswerItem,
-  type AskUserQuestionRequest,
 } from '@deepseek-ai/dsh-user-questions'
+import type { AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
 import type { TuiOverlaySession } from '../extension/types.ts'
 import { QuestionDialog } from '../components/dialogs.ts'
 import type { ChatChannelDeps } from './channel.ts'
+import { watchQuestionTimeout, type QuestionCountdown } from './question-timeout.ts'
 
 /** One queued or active ask-user-question request and its running answers. */
 interface PendingQuestion {
-  request: AskUserQuestionRequest
+  request: AskUserQuestionRequestEvent
   index: number
   answers: AskUserQuestionAnswerItem[]
   resolve(answer: AskUserQuestionAnswer): void
   reject(error: unknown): void
   onAbort: () => void
   overlay: TuiOverlaySession | undefined
+  timeout: QuestionCountdown | undefined
 }
 
 /** Collaborators the question queue needs from the chat channel. */
@@ -59,10 +61,16 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
     pending.request.signal?.removeEventListener('abort', pending.onAbort)
   }
 
+  const releasePending = (pending: PendingQuestion): void => {
+    removeAbortListener(pending)
+    pending.timeout?.dispose()
+    pending.timeout = undefined
+  }
+
   const rejectQuestion = (pending: PendingQuestion): void => {
     void pending.overlay?.close()
     pending.overlay = undefined
-    removeAbortListener(pending)
+    releasePending(pending)
     pending.reject(new UserQuestionError(
       'ask_user_question was interrupted before the user answered',
       'ASK_ABORTED',
@@ -78,7 +86,7 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
       const question = pending.request.questions[pending.index]
       if (question === undefined) {
         activeQuestion = undefined
-        removeAbortListener(pending)
+        releasePending(pending)
         pending.resolve({ answers: pending.answers })
         startNextQuestion()
         return
@@ -105,6 +113,7 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
             rejectQuestion(pending)
             startNextQuestion()
           },
+          pending.timeout,
         ),
         options: {
           width: resolved.questionDialogWidth,
@@ -118,7 +127,7 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
         /* v8 ignore next 2 -- close, abort, and shutdown settle the owner before this callback */
         if (result.reason !== 'error') return
         activeQuestion = undefined
-        removeAbortListener(pending)
+        releasePending(pending)
         pending.reject(new UserQuestionError(
           `ask_user_question TUI failed: ${errorChain(result.error)}`,
           'ASK_ABORTED',
@@ -135,6 +144,14 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
   const disposeAnswerer = ctx.on('user-questions/request', async (request, next) => {
     if (request.agent !== agent) return next()
     return new Promise<AskUserQuestionAnswer>((resolveAnswer, reject) => {
+      const timeout = request.timeout === undefined ? undefined : watchQuestionTimeout({
+        service: ctx.get('userQuestions', false),
+        agent,
+        id: request.timeout.id,
+        onChange: () => {
+          if (!deps.isDisposed()) deps.requestRender()
+        },
+      })
       const pending: PendingQuestion = {
         request,
         index: 0,
@@ -142,6 +159,7 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
         resolve: resolveAnswer,
         reject,
         overlay: undefined,
+        timeout,
         onAbort: () => {
           if (activeQuestion === pending) {
             activeQuestion = undefined
