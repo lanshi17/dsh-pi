@@ -219,6 +219,19 @@ export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[]
   }
 }
 
+/** The complete saved default provider/model selection in prepared catalog entries. */
+export function catalogSelection(
+  entries: readonly { readonly id: string, readonly config: Record<string, unknown> }[],
+): { readonly provider: string, readonly model: string } | undefined {
+  const config = entries.find(entry => entry.id === DEFAULT_MODEL_NAMESPACE)?.config
+  const provider = config?.provider
+  const model = config?.model
+  return typeof provider === 'string' && provider.trim() !== ''
+    && typeof model === 'string' && model.trim() !== ''
+    ? { provider, model }
+    : undefined
+}
+
 export function apply(ctx: Context): void {
   const profile = getService<{ name: string }>(ctx, 'profileContext')?.name
   if (!profile) return

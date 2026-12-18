@@ -3387,6 +3387,113 @@ test('native DSH headless reports a failed provider with nonzero exit', { skip: 
   assert.match(result.stderr, /DSH route rejected the prompt/u)
 })
 
+test('dsh-pi acp serves ACP sessions with the host row and saved model', { skip: !canBoot() }, async t => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    capture: { bodies: seen },
+    script: async () => 'ACP REPLY 42',
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-acp-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  const child = spawn(process.execPath, [installedLauncher(home), 'acp'], {
+    cwd: join(home, 'ws'),
+    env: testEnv(home),
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  let stdout = ''
+  let stderr = ''
+  let pending = ''
+  let nonJson = ''
+  const messages: Record<string, any>[] = []
+  const waiters = new Map<number, (message: Record<string, any>) => void>()
+  const deliver = (message: Record<string, any>): void => {
+    messages.push(message)
+    if (typeof message.id !== 'number') return
+    const waiter = waiters.get(message.id)
+    if (waiter === undefined) return
+    waiters.delete(message.id)
+    waiter(message)
+  }
+  child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+    stdout += chunk
+    pending += chunk
+    for (;;) {
+      const end = pending.indexOf('\n')
+      if (end < 0) break
+      const line = pending.slice(0, end).trim()
+      pending = pending.slice(end + 1)
+      if (line === '') continue
+      try {
+        deliver(JSON.parse(line) as Record<string, any>)
+      } catch {
+        nonJson += `${line}\n`
+      }
+    }
+  })
+  child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk })
+  child.once('exit', (code, signal) => {
+    for (const waiter of waiters.values()) waiter({ error: { message: `exited early (${String(code ?? signal)})\n${stderr}` } })
+    waiters.clear()
+  })
+  const request = (id: number, method: string, params: unknown) => new Promise<Record<string, any>>((resolve, reject) => {
+    const existing = messages.find(message => message.id === id)
+    if (existing !== undefined) {
+      resolve(existing)
+      return
+    }
+    const timer = setTimeout(() => {
+      waiters.delete(id)
+      reject(new Error(`timed out waiting for ${method}\n${stderr}\n${stdout}`))
+    }, 20_000)
+    waiters.set(id, message => {
+      clearTimeout(timer)
+      resolve(message)
+    })
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
+  })
+  try {
+    const initialized = await request(1, 'initialize', { protocolVersion: 1, clientCapabilities: {} })
+    assert.equal(initialized.error, undefined)
+    assert.equal(initialized.result.protocolVersion, 1)
+    const created = await request(2, 'session/new', { cwd: join(home, 'ws'), mcpServers: [] })
+    assert.equal(created.error, undefined)
+    assert.equal(typeof created.result.sessionId, 'string')
+    assert.match(JSON.stringify(created.result.configOptions), /fake-model/u)
+    const turned = await request(3, 'session/prompt', {
+      sessionId: created.result.sessionId,
+      prompt: [{ type: 'text', text: 'hello acp' }],
+    })
+    assert.equal(turned.error, undefined)
+    assert.equal(turned.result.stopReason, 'end_turn')
+    assert.match(JSON.stringify(messages.filter(message => message.method === 'session/update')), /ACP REPLY 42/u)
+    assert.ok(seen.some(body => body.includes('hello acp')))
+    assert.ok(seen.some(body => body.includes('dsh-pi, a coding agent for DeepSeek Harness')))
+    assert.equal(nonJson, '', `stdout must carry only ACP JSON-RPC\n${nonJson}`)
+  } finally {
+    child.stdin.end()
+    const exit = await new Promise<number | null>((resolve, reject) => {
+      if (child.exitCode !== null) {
+        resolve(child.exitCode)
+        return
+      }
+      const timer = setTimeout(() => {
+        child.kill('SIGKILL')
+        reject(new Error(`ACP server did not exit after stdin closed\n${stderr}\n${stdout}`))
+      }, 20_000)
+      child.once('exit', code => {
+        clearTimeout(timer)
+        resolve(code)
+      })
+    })
+    assert.equal(exit, 0, stderr)
+  }
+})
+
 test('prompt prediction renders model-generated ghost text and fills on Tab', { skip: !canBoot() }, async () => {
   const seen: string[] = []
   const provider = await startFakeProvider({

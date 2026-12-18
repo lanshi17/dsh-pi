@@ -34,6 +34,7 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.equal(help.status, 0)
   assert.match(help.stdout, /dsh-pi setup/u)
   assert.match(help.stdout, /dsh-pi doctor/u)
+  assert.match(help.stdout, /dsh-pi acp/u)
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
   assert.doesNotMatch(help.stdout, /dsh-pi (?:omp|legacy)/u)
@@ -356,6 +357,62 @@ test('non-interactive runs inherit native argv, streams and exit status', { skip
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('acp serves the shipped profile with the host overlay and saved route', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-acp-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  mkdirSync(profile, { recursive: true })
+  writeFileSync(join(profile, 'cordis.patch.yml'), [
+    '- id: llm-pi-ai',
+    '  config:',
+    '    providers:',
+    '      fake:',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    '        baseURL: http://127.0.0.1:1/v1',
+    '        models:',
+    '          - id: fake-model',
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: fake',
+    '    model: fake-model',
+    '',
+  ].join('\n'))
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}
+const fs = require('node:fs');
+const argv = process.argv.slice(2);
+const patches = [];
+for (let index = 0; index < argv.length; index += 1) {
+  if (argv[index] !== '--patch') continue;
+  const file = argv[++index];
+  patches.push(file.endsWith('acp.patch.yml')
+    ? { file }
+    : { file, rows: JSON.parse(fs.readFileSync(file, 'utf8')) });
+}
+process.stdout.write(JSON.stringify({ argv, patches }));
+process.stderr.write('acp diagnostic\\n');
+process.exitCode = 7;
+`, { mode: 0o755 })
+  const result = spawnSync(process.execPath, [installedLauncher(dir), 'acp', '--help'], {
+    encoding: 'utf8', timeout: 15_000,
+    env: { ...process.env, DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0' },
+  })
+  assert.equal(result.status, 7, result.stderr)
+  assert.equal(result.stderr, 'acp diagnostic\n')
+  const launch = JSON.parse(result.stdout) as {
+    argv: string[]
+    patches: { file: string; rows?: { id: string; config: { provider?: string; model?: string } }[] }[]
+  }
+  assert.deepEqual(launch.argv.slice(0, 4), ['--profile', 'acp', '--patch', join(dir, 'bin', 'acp.patch.yml')])
+  assert.equal(launch.argv.at(-1), '--help')
+  assert.equal(launch.patches.length, 2)
+  const rows = launch.patches[1]?.rows ?? []
+  assert.ok(rows.some(row => row.id === 'llm-pi-ai'))
+  assert.deepEqual(rows.find(row => row.id === 'acp')?.config, { provider: 'fake', model: 'fake-model' })
 })
 
 test('launcher passes the host general skill library to DSH while isolating data', { skip: process.platform === 'win32' }, () => {

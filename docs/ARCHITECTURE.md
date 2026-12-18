@@ -47,6 +47,17 @@ permissions, output format and exit status. The launcher mounts the same
 skills, prompts, hooks, `dsh_rule`/`dsh_memory`/`dsh_ocr` and the judge) so non-interactive
 surfaces behave like the interactive one; only the terminal rows are absent.
 
+## Native DSH ACP
+
+`dsh-pi acp` delegates to `dsh --profile acp`, DSH's automation-only Agent
+Client Protocol server over JSON-RPC stdio. DSH owns the protocol surface,
+session lifecycle, MCP mounts, permissions and cancellation. The launcher
+mounts the shared `dsh-pi` host row, SQLite sessions/credentials, web-search
+fallback and skill roots through `bin/acp.patch.yml`, then overlays the saved
+`dsh-pi` provider/model selection onto the `acp` row so an editor or
+automation client reaches the same configured route. Stdout carries only
+protocol traffic; build and catalog diagnostics stay on stderr.
+
 ## Default interactive terminal (`dsh-pi`)
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal

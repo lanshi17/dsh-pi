@@ -1,0 +1,41 @@
+# The built-in ACP profile has no link to the terminal package.
+- id: session-persistence-jsonl
+  disabled: true
+- id: credentials
+  disabled: true
+
+# Match the interactive profile: prefer the model provider's native search,
+# then dsh-pi's pi-style Public Web fallback.
+- id: web
+  config:
+    fetchProvider: http
+    searchProvider: !!js >-
+      process.env.DSH_WEB_SEARCH_PROVIDER
+        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
+- insert:
+    - id: dsh-pi-sessions
+      name: ../lib/types/sqlite-sessions.js
+    - id: dsh-pi-credentials
+      name: ../lib/types/sqlite-credentials.js
+
+# Match the interactive profile: union the current directory's .agents/skills
+# with the launcher-resolved shared skill library.
+- id: skill-filesystem
+  config:
+    customSkillDirs: !!js >-
+      [
+        process.getBuiltinModule('node:path').join(process.cwd(), '.agents', 'skills'),
+        ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
+      ]
+
+# ACP clients never mount the terminal, but the shared host row (persona,
+# rules, memory, skills, prompts, hooks, tools and judge) still belongs to
+# every dsh-pi surface. Stdout stays protocol-only: nothing here writes to it.
+- insert:
+    - id: dsh-pi
+      name: ../lib/types/index.js
+      config:
+        persona: true
+        rules: true
+        skills: true
+        magicKeywords: true

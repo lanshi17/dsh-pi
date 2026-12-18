@@ -68,7 +68,7 @@ or a later profile patch still override the selection.
 The launcher also mounts the current directory's `.agents/skills` and the
 invoking user's shared skill library at `<host-home>/.agents/skills` as extra
 `skill-filesystem` roots (`customSkillDirs`), both in the interactive profile
-and in headless runs. Discovery is a union of these roots with DSH's workspace
+and in headless/ACP runs. Discovery is a union of these roots with DSH's workspace
 roots; the current directory precedes the shared library, so its entry wins a
 duplicate name. Even though launched processes redirect `~` into the private
 data directory, the shared root keeps the absolute host path. Set

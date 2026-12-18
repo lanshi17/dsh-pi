@@ -141,4 +141,4 @@ Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe` defaul
 `/dsh judge status` reports the provider (`typesafe`), source (explicit or
 auto OpenCode route), endpoint, model, credential variable and per-process
 counters (allowed, rejected, escalated, failed, answered). The judge lives in the host row, so it runs in both the
-interactive terminal and headless profiles.
+interactive terminal, headless runs and ACP sessions.

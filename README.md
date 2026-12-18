@@ -103,11 +103,18 @@ dsh-pi                                       # interactive terminal, or pass an 
 dsh-pi -p 'Summarize this repository'        # native DSH one-shot answer
 git diff | dsh-pi                            # native DSH reads stdin
 dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
+dsh-pi acp                                   # Agent Client Protocol server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
 ```
 
 Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, hooks, and tools.
+`dsh-pi acp` serves the shipped DSH `acp` profile over JSON-RPC stdio while
+mounting the same `dsh-pi` host row (persona, rules, memory, skills, hooks and
+tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
+`dsh-pi` with argument `acp`; the saved provider/model selection supplies the
+default route, clients can create, list, resume and cancel persistent sessions,
+and stdout carries only protocol traffic.
 
 ---
 

@@ -61,6 +61,7 @@ Usage:
   dsh-pi -p [prompt]              run DSH headless and print the answer
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
+  dsh-pi acp [arguments]          serve Agent Client Protocol over stdio
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
   dsh-pi --cwd <directory>        start in a different workspace
@@ -196,6 +197,38 @@ async function runHeadless(argv, { latest = false, defaultWorkspace = false } = 
   }
   const { command, args, ...options } = dshInvocation(['--profile', 'headless', ...patches, ...argv])
   const launch = launchChild(command, args, options, 'could not start DSH headless')
+  try {
+    return await launch.done
+  } finally {
+    launch.release()
+    if (catalog) rmSync(catalog, { force: true })
+  }
+}
+
+/**
+ * Serve the shipped DSH ACP profile with the dsh-pi host row and saved model
+ * selection mounted. Stdout carries only ACP JSON-RPC traffic, so setup and
+ * catalog diagnostics go to stderr.
+ */
+async function runAcp(argv) {
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  const patches = ['--patch', join(ROOT, 'bin', 'acp.patch.yml')]
+  let catalog
+  if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    const entries = await prepareModels()
+    if (entries.length) {
+      const { catalogSelection } = await import('../lib/types/sqlite-catalog.js')
+      const selection = catalogSelection(entries)
+      const overlay = selection === undefined
+        ? entries
+        : [...entries, { id: 'acp', config: { provider: selection.provider, model: selection.model } }]
+      catalog = join(process.env.TMPDIR, `acp-models-${process.pid}-${randomUUID()}.yml`)
+      writeFileSync(catalog, JSON.stringify(overlay), { mode: 0o600, flag: 'wx' })
+      patches.push('--patch', catalog)
+    }
+  }
+  const { command, args, ...options } = dshInvocation(['--profile', 'acp', ...patches, ...argv])
+  const launch = launchChild(command, args, options, 'could not start DSH ACP')
   try {
     return await launch.done
   } finally {
@@ -944,6 +977,9 @@ try {
   if (command === 'headless') {
     const headlessArgs = args.slice(1)
     process.exit(await runHeadless(headlessArgs, { defaultWorkspace: headlessStartsNewSession(headlessArgs) }))
+  }
+  if (command === 'acp') {
+    process.exit(await runAcp(args.slice(1)))
   }
   const invocation = parseInvocation(args)
   // `--cwd` reaches any child — headless or terminal — through the launcher's

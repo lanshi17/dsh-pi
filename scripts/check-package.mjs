@@ -28,6 +28,7 @@ const REQUIRED = [
   'lib/types/terminal/components/credential-input.js',
   'bin/import-data.mjs',
   'bin/headless.patch.yml',
+  'bin/acp.patch.yml',
   'lib/types/terminal/index.js',
   'lib/types/session-workspace.js',
   'lib/types/workspace-default.js',
