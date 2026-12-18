@@ -2,6 +2,17 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1] — 2026-12-18
+
+### Changed
+
+- The terminal uses OMP TUI with a smaller native module for text, keyboard input, file completion and SIXEL images. The npm package includes prebuilt modules for Linux and macOS on x64 and arm64, and Windows on x64.
+- Source builds now require Bun, rustup and a system linker. See the [setup instructions](README.md).
+
+### Added
+
+- Maintainers can check OMP and DSH releases with `pnpm upstream:check`. Scheduled checks test compatible updates before opening separate pull requests.
+
 ## [0.17.0-rc.5] — 2026-12-18
 
 ### Added
