@@ -2,6 +2,10 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.0-rc.2] — 2026-12-18
+
+Publishes the 0.17.0-rc.1 changes through the branch-driven npm release workflow to validate OIDC trusted publishing.
+
 ## [0.17.0-rc.1] — 2026-12-18
 
 Adds queued-message re-editing, F5 retry, and permission preset cycling on
