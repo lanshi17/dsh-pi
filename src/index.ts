@@ -53,6 +53,8 @@ import { probeProfile } from './profile.js'
 import { contributionState } from './registry-state.js'
 import { getService, whenService } from './services.js'
 import { registerBundledSkills } from './skills.js'
+import { registerEvolution } from './evolution/index.js'
+import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
 import { protectChatText } from './sqlite-credentials.js'
@@ -70,6 +72,7 @@ export const name = 'dsh-pi'
 export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
+  setPromptOverlayDirs(promptOverlayDirs(config, process.cwd()))
   registerResponses(ctx, config)
   registerAnthropic(ctx, config)
   registerTransportRecovery(ctx, config, logger)
@@ -129,6 +132,10 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     },
   })
 
+  ctx.on('agent/created', (payload: { readonly agent?: unknown }): undefined => {
+    setPromptOverlayDirs(promptOverlayDirs(config, sessionCwdOf(payload.agent)))
+    return undefined
+  })
   // rc.2 persists inbox splices before agent/pre-step. Decorate the public
   // ingress on each root so non-terminal clients get the same protection.
   const wrappedInboxes = new WeakSet<object>()
@@ -170,6 +177,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
+  const evolution = registerEvolution(ctx, config, logger)
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
   setCollabEnabled(config.collab)
@@ -181,7 +189,10 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     if (!reloadingSkills) refreshSkillCatalog()
   })
   ctx.on('dsh-pi/cwd', (cwd: unknown) => {
-    if (typeof cwd === 'string' && cwd.trim() !== '') refreshSkillCatalog(cwd)
+    if (typeof cwd === 'string' && cwd.trim() !== '') {
+      setPromptOverlayDirs(promptOverlayDirs(config, cwd))
+      refreshSkillCatalog(cwd)
+    }
   })
 
   whenService<CommandsLike>(ctx, 'commands', service => {
@@ -269,6 +280,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         commands: customCommands,
         skillsCatalog: skillCatalog?.length,
       }),
+      evolve: evolution,
       probeTools: agent => {
         const tools = getService<ToolCatalogLike>(ctx, 'tools')
         if (tools === undefined) return []

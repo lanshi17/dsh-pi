@@ -34,6 +34,10 @@ The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
 needed. The launch starts the in-tree terminal directly.
 
+## Self-evolution service
+
+When `evolution: true`, the host row mounts `src/evolution/`: `/dsh evolve`, the `dsh_evolve` model tool, and an opt-in background timer. The service calls the external `06_skill-registry` CLI to stage `optimization` proposals (`evolution stage`), validate prompt/skill bundles, approve or reject them (`evolution decide`), materialize released skills and roll releases back; shared skills live in the SkillRegistry checkout state, while prompt and prompt-command assets live in a workspace-scoped prompt registry under the evolution data directory. dsh-pi still resolves prompt overrides (`projectPromptsDir`, `userPromptsDir`) ahead of packaged `prompts/*.md`, evaluates candidates with an optional external evaluator command, and keeps the local candidate mapping, apply record and rollback drift guard in the workspace ledger.
+
 ## Autonomous delegation
 
 The [capability audit](ORCHESTRATION.md) describes the audited DSH profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.

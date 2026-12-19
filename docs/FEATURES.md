@@ -158,6 +158,16 @@ Markdown files in `.dsh-pi/commands/*.md` and `~/.dsh-pi/commands/*.md` become
 arguments; project commands shadow user commands with the same name. The
 command queues its expanded template as the next user turn.
 
+## Self-evolution service
+
+The opt-in `evolution` host row adds `/dsh evolve`, the `dsh_evolve` tool and a configurable background loop. SkillRegistry (for example `/mnt/data/Projects/Research/06_skill-registry`) owns the evolution lifecycle: it stages externally produced proposals as pending candidates with version tags, records the experiment ledger, validates prompt and skill bundles, promotes candidates only through `evolution decide`, materializes released skills and rolls release pointers back. dsh-pi keeps a workspace ledger mapping each local candidate to its SkillRegistry experiment plus the local evaluation result and apply record.
+
+- **Targets** — built-in system prompts under `prompts/*.md` with workspace `.dsh-pi/prompts/*.md` and user `~/.dsh-pi/prompts/*.md` override precedence, prompt commands from `.dsh-pi/commands` and `~/.dsh-pi/commands`, and skills from the workspace/shared `.agents/skills` library. The persona and web-search sections read overlays live.
+- **Proposals** — `evolutionOptimizerCommand` runs an external wrapper with one JSON request (`asset_kind`, `target_kind`, `target_id`, `base_files`, `feedback`, `signals`) on stdin and expects `{"files": {...}, "rationale": "..."}` on stdout; when unset, one-shot `ctx.llm.stream()` proposes on the active session route with `prompts/evolution-propose.md` as the system prompt. dsh-pi writes the candidate bundle to a temporary directory and calls `skill-registry evolution stage --kind prompt|skill`, which validates the bundle and commits a pending candidate. Prompt and prompt-command assets live in a workspace-scoped prompt registry; the current local prompt is seeded as an approved baseline when absent or changed. Skill targets must already exist as a released SkillRegistry skill whose files match the local skill directory; a drift error asks you to sync and approve it first.
+- **Gates** — candidates start `pending`; the optional local evaluator receives base/candidate files and returns `{"approved": bool, "reason": ..., "quality": ...}`. Approval and rejection call `skill-registry evolution decide` with the reviewer and reason; the model tool cannot approve, apply or roll back. `evolutionAutoApprove` only fires inside the background loop after an approving evaluation.
+- **Apply and rollback** — prompt candidates write the released `PROMPT.md` from the workspace prompt registry to the project or user override file; skill candidates call `skill-registry materialize` after checking the local base bundle did not drift. Rollback verifies the applied local files were not edited, calls the SkillRegistry rollback for the asset, materializes or restores the previous local override, and records the rolled-back state.
+- **Automation** — `evolutionAuto`, `evolutionIntervalMs`, `evolutionAutoBatch` and `evolutionAutoTargets` control background cycles; pending/approved candidates block their target so one target never accumulates concurrent candidates.
+
 ## TypeSafe judge
 
 TypeSafe's System One answers small typed decisions over one JSON state, and

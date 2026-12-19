@@ -24,6 +24,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
 - **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU, or PaddleOCR via `/settings ocr` and built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
+- **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted keys in `/data` and `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
 
 ---

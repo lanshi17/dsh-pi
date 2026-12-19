@@ -59,6 +59,21 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `projectHooksPath` / `userHooksPath` | `''` (`.dsh-pi/hooks.json` / `~/.dsh-pi/hooks.json`) | Optional hook-file overrides. |
 | `hooksTrustPath` / `toolsTrustPath` | `''` (`~/.dsh-pi/hooks-trust.json` / `~/.dsh-pi/tools-trust.json`) | Optional hash-trust record overrides. |
 | `hookEvents` | all four | Enabled host hook seams (`session-start`, `pre-tool`, `post-tool`, `turn-end`). |
+| `evolution` | `false` | Enable the self-evolution service: `/dsh evolve`, the model-callable `dsh_evolve` tool and the optional background loop. |
+| `evolutionServicePath` | unset (`DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME`) | SkillRegistry checkout (for example `/mnt/data/Projects/Research/06_skill-registry`). Its CLI owns versioned candidate staging (`evolution stage`), independent approval (`evolution decide`), skill materialization (`materialize`), rollbacks, usage/search signals and prompt/skill validation; dsh-pi prefers `<path>/.venv/bin/skill-registry`, then `uv run --directory <path> skill-registry`. Skill candidates use the shared skills registry in that checkout; prompt and prompt-command candidates use a workspace-scoped prompt registry under the evolution data directory. |
+| `evolutionCommand` | unset | Explicit SkillRegistry CLI command prefix (argv, no shell); overrides the path/venv/uv resolution. |
+| `evolutionSkillsRoot` | unset | Skill library root for `skill:` targets and `materialize`; empty discovers the workspace `.agents/skills` then the shared library (`DSH_PI_GENERAL_SKILLS_DIR` or the invoking user's `~/.agents/skills`). A skill target must already be registered with a released version in SkillRegistry and match the released bundle before it can be proposed. |
+| `evolutionOptimizerCommand` | unset | External optimizer command (JSON request on stdin, `{files, rationale}` JSON on stdout). Empty uses one-shot `ctx.llm.stream()` on the active session route. |
+| `evolutionEvaluatorCommand` | unset | Optional evaluator command (JSON candidate request on stdin, `{approved, reason?, quality?}` JSON on stdout). Without it candidates stay pending for manual approval and auto-approve never fires. |
+| `evolutionAuto` | `false` | Start the background evolution loop at activation (takes the first eligible target per `evolutionAutoBatch`, default 1, every `evolutionIntervalMs`). |
+| `evolutionIntervalMs` | `3600000` | Background cycle interval in milliseconds (50–86,400,000). |
+| `evolutionAutoBatch` | `1` | Targets proposed per background cycle (1–16). |
+| `evolutionAutoTargets` | `[]` | Target ids or kind prefixes (`skill:*`, `prompt:*`, `command:*`) eligible for the background loop; empty means every target. |
+| `evolutionAutoApprove` | `false` | In the background loop only, approve and apply a proposed candidate when its local evaluation returns `approved: true`; approval still goes through `skill-registry evolution decide` and apply through materialize or the released prompt bundle. Manual approval/apply remains `/dsh evolve approve|apply`; the model tool never approves or publishes. |
+| `evolutionReviewer` | `dsh-pi-evolution` | Reviewer recorded on approval records and used by the auto-approve policy. |
+| `evolutionTimeoutMs` | `600000` | Per-call timeout for one optimizer, evaluator or SkillRegistry invocation (100–3,600,000 ms). |
+| `evolutionMaxFiles` / `evolutionMaxFileBytes` / `evolutionMaxBytes` | `64` / `131072` / `524288` | Candidate bundle file-count, per-file and total byte caps. |
+| `projectPromptsDir` / `userPromptsDir` | `.dsh-pi/prompts` / `~/.dsh-pi/prompts` | System-prompt override directories; project wins over user, then packaged `prompts/*.md`. The persona and web-search sections read live overlays, and `/dsh persona` reports the effective source. |
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider
@@ -188,6 +203,7 @@ Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to configure OCR providers, 
 | --- | --- |
 | `DSH_HOME` | The `dsh` subdirectory of the path printed by `dsh-pi data`. External overrides are ignored. |
 | `DSH_PI_GENERAL_SKILLS_DIR` | Shared skill library loaded by default; defaults to the invoking user's `~/.agents/skills` before `HOME` is redirected. |
+| `DSH_PI_SKILL_REGISTRY_HOME`, `SKILL_REGISTRY_HOME` | SkillRegistry checkout used by the self-evolution service when `evolutionServicePath` is empty. |
 | `DEEPSEEK_API_KEY` | DeepSeek credential for the default route when not stored in the DSH profile. |
 | `TYPESAFE_API_KEY` | TypeSafe judge credential; `typesafeApiKeyEnv` changes the variable name. |
 | `TYPESAFE_BASE_URL` | Overrides the TypeSafe endpoint (`typesafeBaseUrl` also overrides it). |

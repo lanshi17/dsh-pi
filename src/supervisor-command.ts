@@ -333,7 +333,7 @@ async function planWorkers(
     provider: route.provider,
     model: route.model,
     ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort as GenerateOptions['reasoningEffort'] },
-    system: SUPERVISOR_PLAN_SYSTEM,
+    system: loadPrompt('supervisor-plan'),
     messages: [{ role: 'user', content: [{ type: 'text', text: planPrompt(task, workers) }] }],
     maxTokens: 2_000,
     signal,

@@ -61,14 +61,6 @@ const SUMMARIES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
   jevify: 'jevify · bulk classification requested',
 })
 
-const NOTICES: Readonly<Record<MagicKeyword, string>> = Object.freeze({
-  ultrathink: loadPrompt('magic-keywords/ultrathink'),
-  chillax: loadPrompt('magic-keywords/chillax'),
-  orchestrate: loadPrompt('magic-keywords/orchestrate'),
-  workflowz: loadPrompt('magic-keywords/workflowz'),
-  jevify: loadPrompt('magic-keywords/jevify'),
-})
-
 /** A message this listener can safely inject. */
 export interface InjectedNotice {
   readonly id: MessageId
@@ -427,7 +419,7 @@ export function createNotice(keyword: MagicKeyword): InjectedNotice {
   const notice: InjectedNotice = {
     id: MessageId(randomUUID()),
     role: 'user',
-    content: Object.freeze([Object.freeze({ type: 'text' as const, text: `<system-reminder>\n${NOTICES[keyword]}\n</system-reminder>` })]),
+    content: Object.freeze([Object.freeze({ type: 'text' as const, text: `<system-reminder>\n${loadPrompt(`magic-keywords/${keyword}`)}\n</system-reminder>` })]),
     source: Object.freeze({
       kind: NOTICE_SOURCE,
       keyword,

@@ -11,7 +11,7 @@
 
 import type { ResolvedConfig } from './config.js'
 import type { AssembleContextLike, PromptSectionLike, SystemPromptLike } from './contracts.js'
-import { loadPrompt } from './prompts.js'
+import { loadPrompt, promptOverlayDirs, resolvePromptAsset } from './prompts.js'
 import { formatMemorySection, loadMemory } from './memory.js'
 import { formatRulesSection, loadRules } from './rules.js'
 
@@ -42,10 +42,21 @@ export function loadBundledPersona(): string {
 /**
  * Effective persona text: config override, else the packaged prompt.
  * @param config - resolved plugin config.
+ * @param cwd - session workspace when resolving workspace prompt overlays.
  * @returns prompt text.
  */
-export function resolvePersona(config: ResolvedConfig): string {
-  return config.personaText !== '' ? config.personaText : loadBundledPersona()
+export function resolvePersona(config: ResolvedConfig, cwd?: string): string {
+  if (config.personaText !== '') return config.personaText
+  return cwd === undefined ? loadPrompt('persona') : loadPrompt('persona', promptOverlayDirs(config, cwd))
+}
+
+/** Human-readable source of the effective persona for `/dsh persona` and diagnostics. */
+export function describePersonaSource(config: ResolvedConfig, cwd: string = process.cwd()): string {
+  if (config.personaText !== '') return 'config personaText'
+  const asset = resolvePromptAsset('persona', promptOverlayDirs(config, cwd))
+  if (asset?.source === 'project') return 'project prompt override'
+  if (asset?.source === 'user') return 'user prompt override'
+  return 'packaged prompts/persona.md'
 }
 
 /**
@@ -65,7 +76,7 @@ export function registerPromptSections(
   const persona: PromptSectionLike = {
     name: PERSONA_SECTION,
     order: PERSONA_ORDER,
-    text: () => (config.persona ? resolvePersona(config) : ''),
+    text: (context: AssembleContextLike) => (config.persona ? resolvePersona(config, sessionCwd(context)) : ''),
     // Dense prose, no template variables.
     interpolate: false,
   }
@@ -84,7 +95,11 @@ export function registerPromptSections(
   const webSearch: PromptSectionLike = {
     name: WEB_SEARCH_SECTION,
     order: WEB_SEARCH_ORDER,
-    text: () => (config.webSearchGuidance ? loadPrompt('web-search') : ''),
+    text: (context: AssembleContextLike) => (
+      config.webSearchGuidance
+        ? loadPrompt('web-search', promptOverlayDirs(config, sessionCwd(context)))
+        : ''
+    ),
     interpolate: false,
   }
   const disposers: (() => void)[] = []

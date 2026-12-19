@@ -5427,7 +5427,7 @@ export function createTuiChat(
       name: 'recap',
       description: 'Queue a recap turn over this session so far',
       handler: () => {
-        deliver(RECAP_PROMPT)
+        deliver(loadPrompt('session-recap'))
         return { kind: 'success', text: 'Queued a recap of this session.' }
       },
     })
@@ -5435,7 +5435,7 @@ export function createTuiChat(
       name: 'init',
       description: 'Queue a turn that writes this workspace\'s AGENTS.md',
       handler: () => {
-        deliver(INIT_PROMPT)
+        deliver(loadPrompt('session-init'))
         return { kind: 'success', text: 'Queued AGENTS.md initialization.' }
       },
     })
@@ -5792,7 +5792,7 @@ export function createTuiChat(
       // Tool visibility can change dynamically or by agent scope. Empty
       // sections are omitted by renderPrompt, so guidance never names a tool
       // that this agent cannot call.
-      text: () => agent.ctx.tools.get('read', agent) === undefined ? '' : FILE_REFERENCE_PROMPT,
+      text: () => agent.ctx.tools.get('read', agent) === undefined ? '' : loadPrompt('file-reference'),
     })
   })
 

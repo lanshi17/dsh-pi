@@ -168,6 +168,27 @@ The slash menu shows the current model, context use, jobs, tools, follow-up queu
 | `/dsh doctor` | Diagnostics for the host row, profile and package. |
 | `/dsh review`, `/dsh commit`, `/dsh handoff` | Queue one structured user turn for that workflow. |
 | `/dsh help` | Full usage. |
+| `/dsh evolve …` | Self-evolution service: targets, signals, propose, evaluate, approve, reject, apply, rollback, cycle and auto toggle (see below). |
+
+### `/dsh evolve`
+
+`/dsh evolve` is available when the host row enables `evolution: true` and a SkillRegistry checkout or `evolutionCommand` is configured. It evolves system-prompt assets (`prompt:<name>`), prompt commands (`command:<scope>:<name>`) and skill library skills (`skill:<name>`) through a candidate ledger in the workspace data directory. The model can inspect and propose with `dsh_evolve`; approval, rejection, apply and rollback are operator-only commands.
+
+| Subcommand | Meaning |
+| --- | --- |
+| `/dsh evolve status` | Probe the SkillRegistry CLI, show the resolved path/command, candidate counts and auto-loop state. |
+| `/dsh evolve targets` | List discoverable prompt, prompt-command and skill targets. |
+| `/dsh evolve signals [target]` | Show merged SkillRegistry usage/search signals, optionally scoped to a skill target. |
+| `/dsh evolve list` / `show <id>` | Candidate ledger rows, and one candidate's rationale, signals, evaluation and unified diff. |
+| `/dsh evolve propose <target> [feedback] [--scope project\|user]` | Generate a candidate from the external optimizer or the active model route and stage it in SkillRegistry with `evolution stage` (bundle validation, version tags and experiment ledger included). Prompt baselines are seeded in the workspace prompt registry; skill targets must be released in the skills registry. |
+| `/dsh evolve evaluate <id>` | Run `evolutionEvaluatorCommand` against the base/candidate bundle. |
+| `/dsh evolve approve <id> [--reviewer NAME] [--reason TEXT]` | Independent approval through `skill-registry evolution decide`; records reviewer and reason in both registries. |
+| `/dsh evolve reject <id> [--reason TEXT] [--reviewer NAME]` | Reject a pending candidate through `evolution decide --reject`. |
+| `/dsh evolve apply <id>` | Apply an approved candidate after a base-drift check: write the released prompt to the override/command file, or materialize the released skill with `skill-registry materialize`. |
+| `/dsh evolve rollback <id>` | Verify the applied local files were not edited, roll the SkillRegistry release pointer back to the pre-candidate version, and materialize or restore the local override. |
+| `/dsh evolve cycle` | Run one automatic cycle now (respects `evolutionAutoTargets`, `evolutionAutoBatch`, evaluator approval and `evolutionAutoApprove`). |
+| `/dsh evolve auto [on\|off\|status]` | Toggle and inspect the background loop. |
+| `/dsh evolve help` | Full subcommand reference. |
 
 `/dsh-agents list|send|interrupt` exposes the Agent Hub actions a terminal alone
 cannot: roster, steer and cancel subagents. `/supervisor` is the inverse: it

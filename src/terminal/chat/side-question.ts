@@ -125,7 +125,7 @@ export async function askSideQuestion(
     provider: route.provider,
     model: route.model,
     ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-    system: SIDE_QUESTION_SYSTEM,
+    system: loadPrompt('side-question'),
     messages: [{
       role: 'user',
       content: [{ type: 'text', text: buildSideQuestionPrompt(options.conversation ?? '', question) }],

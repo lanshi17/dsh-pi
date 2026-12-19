@@ -51,13 +51,14 @@ import {
   removeMemory,
   type MemoryScope,
 } from './memory.js'
+import type { EvolutionControl } from './evolution/command.js'
 import type { ProfileProbe } from './profile.js'
 import { contributionState } from './registry-state.js'
 import { closestMatches, joinChoices } from './suggest.js'
 import { PI_MEMORY_SUBCOMMANDS, PI_SUBCOMMANDS, PI_SUBCOMMAND_HINT } from './pi-grammar.js'
 export { PI_MEMORY_SUBCOMMANDS, PI_SUBCOMMANDS } from './pi-grammar.js'
 import { findPackageFile } from './package-files.js'
-import { resolvePersona } from './persona.js'
+import { describePersonaSource, resolvePersona } from './persona.js'
 import {
   addRule,
   clearRules,
@@ -132,6 +133,8 @@ export interface PiCommandOptions {
   readonly webSearchSettings?: () => WebSearchSettingsBridge | undefined
   /** Inspect credential availability without revealing secrets. */
   readonly describeCredential?: (ref: string) => Promise<CredentialStatus>
+  /** Self-evolution service control when enabled by config. */
+  readonly evolve?: EvolutionControl
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -211,7 +214,9 @@ export function registerPiCommand(ctx: Context, options: PiCommandOptions): (() 
  * @param options - config and logger.
  * @returns a command result with transcript-visible text.
  */
-export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions): CommandResultLike {
+export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions & { readonly evolve?: undefined }): CommandResultLike
+export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions): CommandResultLike | Promise<CommandResultLike>
+export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions): CommandResultLike | Promise<CommandResultLike> {
   const cwd = invocationCwd(invocation)
   options.setCwd?.(cwd)
   const input = invocation.rawInput.trim()
@@ -266,8 +271,16 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
           : { kind: 'error', text: 'DSH Stats is unavailable: this terminal build does not mount the stats scene.' }
       case 'skills':
         return skillsCommand(rest, options)
+      case 'evolve':
+        if (options.evolve === undefined) {
+          return {
+            kind: 'error',
+            text: 'The self-evolution service is not enabled. Set evolution: true and evolutionServicePath in the profile patch (cordis.patch.yml).',
+          }
+        }
+        return options.evolve.runCommand(rest, invocation)
       case 'persona':
-        return success(personaText(options))
+        return success(personaText(options, cwd))
       case 'keywords':
         return success(keywordsText(options, invocation))
       case 'doctor':
@@ -390,6 +403,13 @@ export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): s
     '  /dsh persona             print the effective working style',
     '  /dsh keywords            list magic keywords and their tool gating',
     '',
+    'Self-evolution',
+    '  /dsh evolve status       service probe, targets, candidates and auto loop',
+    '  /dsh evolve propose <target> [feedback]   stage a pending candidate',
+    '  /dsh evolve approve <id> / reject <id>    independent approval gate',
+    '  /dsh evolve apply <id> / rollback <id>    write or restore approved candidates',
+    '  /dsh evolve help         full subcommand reference',
+    '',
     'Subagents',
     '  /dsh-agents list|show|send|interrupt   human controls for the subagent tree',
     '',
@@ -433,7 +453,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
 function contextText(options: PiCommandOptions, invocation: CommandInvocationLike, cwd: string): string {
   const config = options.config
   const host = safeHostProbe(options.probeHost)
-  const persona = config.persona ? resolvePersona(config) : ''
+  const persona = config.persona ? resolvePersona(config, cwd) : ''
   const rules = loadRules(config, cwd)
   const memory = loadMemory(config, cwd)
   const ruleB = ruleBudget(rules)
@@ -456,7 +476,7 @@ function contextText(options: PiCommandOptions, invocation: CommandInvocationLik
     : 'disabled'
   return [
     'dsh-pi context injection',
-    `persona   ${onOff(config.persona)} · ${formatBytes(Buffer.byteLength(persona, 'utf8'))}${config.personaText === '' ? ' (packaged)' : ' (override)'}`,
+    `persona   ${onOff(config.persona)} · ${formatBytes(Buffer.byteLength(persona, 'utf8'))} (${config.personaText !== '' ? 'override' : describePersonaSource(config, cwd) === 'packaged prompts/persona.md' ? 'packaged' : describePersonaSource(config, cwd)})`,
     `rules     ${onOff(config.rules)} · ${String(rules.all.length)} entries · ${formatBytes(ruleB.bytes)} / ${formatBytes(MAX_PROMPT_BYTES)} · project ${String(rules.project.length)}, user ${String(rules.user.length)} · conditional ${String(rules.all.filter(rule => rule.when !== undefined).length)}${ruleB.over ? ` · over budget (${String(MAX_PROMPT_RULES)} entries / ${formatBytes(MAX_PROMPT_BYTES)})` : ''}`,
     `memory    ${onOff(config.memory)} · ${String(memory.all.length)} entries · ${formatBytes(memoryB.bytes)} / ${formatBytes(MEMORY_PROMPT_BYTES)} · project ${String(memory.project.length)}, user ${String(memory.user.length)}${memoryB.over ? ` · over budget (${String(MEMORY_PROMPT_ENTRIES)} entries / ${formatBytes(MEMORY_PROMPT_BYTES)})` : ''}`,
     `skills    ${onOff(config.skills)} · ${String(BUNDLED_SKILLS.length)} bundled · ${host?.skills === undefined ? 'not registered' : `${String(host.skills)} registered`} · ${catalog === undefined ? 'catalog not read' : `${String(catalog.length)} discovered`}`,
@@ -1006,12 +1026,12 @@ function keywordsText(options: PiCommandOptions, invocation: CommandInvocationLi
   ].join('\n')
 }
 
-function personaText(options: PiCommandOptions): string {
+function personaText(options: PiCommandOptions, cwd: string = process.cwd()): string {
   if (!options.config.persona) {
     return 'The dsh-pi working style is off (config persona: false).\nEnable it in the profile patch (cordis.patch.yml).'
   }
-  const source = options.config.personaText !== '' ? 'config personaText' : 'packaged prompts/persona.md'
-  return [`Working style — ${source}`, '', resolvePersona(options.config)].join('\n')
+  const source = describePersonaSource(options.config, cwd)
+  return [`Working style — ${source}`, '', resolvePersona(options.config, cwd)].join('\n')
 }
 
 function doctorText(options: PiCommandOptions, cwd: string): string {

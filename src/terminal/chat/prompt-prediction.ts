@@ -173,7 +173,7 @@ export async function predictNextPrompt(
     const request: GenerateOptions = {
       provider: route.provider,
       model: route.model,
-      system: PROMPT_PREDICTION_SYSTEM,
+      system: loadPrompt('prompt-predict'),
       messages: [{
         role: 'user',
         content: [{ type: 'text', text: buildPromptPredictionInput(conversation, draft) }],
