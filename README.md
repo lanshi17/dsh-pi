@@ -20,14 +20,14 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
-- **File previews** — Press `F4` to browse Git changes, or run `/changes chat` to review edits in the conversation. `Tab` switches between the patch and the file on disk. Open a document with `/preview README.md:20` or [Command-click a path](docs/FEATURES.md#previewing-files) with full-screen mouse capture enabled.
+- **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
 - **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
-- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted keys in `/data` and `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
+- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
 
 ---
 
@@ -37,7 +37,7 @@ Every recording below is captured directly from real `dsh-pi v0.17.1-rc.1` PTY s
 
 ### 1. File Previews & Git Change Review (`F4`, `/changes`, `/preview`)
 
-Press `F4` or run `/changes` to review staged, unstaged and untracked files. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
+Press `F4` or run `/changes` to review staged, unstaged and untracked files in the embedded right-hand panel (one third of the screen); completed tasks open their changed files there automatically. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
 
 ![Real-machine demo of F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
 
@@ -49,7 +49,7 @@ After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`
 
 ### 3. Live Side Panel, Context Meter, Settings & Diagnostics
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `TypeSafe`, `OCR providers`, `Web Search providers`), and browse the `DSH stats` and `Session status` overlays with full pagination.
+Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`), and browse the `DSH stats` and `Session status` overlays with full pagination.
 
 ![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
@@ -130,7 +130,7 @@ and stdout carries only protocol traffic.
 
 ## Data, Credentials & Backups
 
-Open `/data` (or `/secrets`) for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Run `dsh-pi data --help` for offline CLI management.
+Open `/data` for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Use `/secrets` (with `list`, `add [name]` and `rm <ref|name>` subcommands, plus an optional temporary variable name in the masked add flow) for temporary keys or passwords kept in memory for the current conversation only. Run `dsh-pi data --help` for offline CLI management.
 
 Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
 

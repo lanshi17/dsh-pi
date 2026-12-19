@@ -54,13 +54,28 @@ test('the open panel keeps the latest message visible and stacks below narrow co
   const panel = new SidePanel(() => ['Session'], () => 3)
   const split = new SplitTranscript(transcript, panel, () => 3, text => text, () => true)
   assert.deepEqual(split.render(42), ['recent', 'latest at 42', 'Session'])
-  assert.match(split.render(80).at(-1) ?? '', /^latest at 54\s+│/u)
+  assert.match(split.render(80).at(-1) ?? '', /^latest at 52\s+│/u)
 
   const tallPanel = new SidePanel(() => ['Session', 'Model'], () => 8)
   const tallSplit = new SplitTranscript(transcript, tallPanel, () => 8, text => text, () => true)
   const stacked = tallSplit.render(42)
   assert.equal(stacked.length, 8)
   assert.ok(stacked.includes('─'.repeat(42)), 'stacked narrow panel must carry a horizontal hairline divider')
+})
+
+test('the right-hand rail reserves one third of the screen and reports its bounds', () => {
+  const transcript = {
+    render: () => [''],
+    renderWindow: (width: number, height: number) => Array.from({ length: height }, () => 'x'.repeat(width)),
+    invalidate: () => {},
+  } as unknown as TranscriptViewport
+  const panel = new SidePanel(() => ['P'], () => 4)
+  const split = new SplitTranscript(transcript, panel, () => 4, text => text, () => true)
+  assert.equal(split.panelWidth(120), 40)
+  assert.equal(split.panelWidth(96), 32)
+  assert.equal(split.panelWidth(80), 26)
+  assert.deepEqual(split.panelBounds(120), { x: 80, y: 0, width: 40, height: 4 })
+  assert.deepEqual(split.panelBounds(42), { x: 0, y: 2, width: 42, height: 2 })
 })
 
 test('every split row fits the terminal width exactly', () => {

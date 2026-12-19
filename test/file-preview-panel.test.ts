@@ -64,7 +64,7 @@ test('the split and stacked views select edits, expand, switch to a file, refres
   p.view.handleInput('\x1b')
   assert.equal(p.closed, false)
   const split = p.render()
-  const row = split.split('\n').findIndex(line => line.includes('第二.md') && !line.includes('File ·'))
+  const row = split.split('\n').findIndex(line => line.includes('❯') && line.includes('第二.md'))
   assert.ok(row > 0)
   assert.equal(p.view.handlePointer({ action: 'press', modifier: 'super', column: 9, row }), true)
   assert.doesNotMatch((await p.until(/updated copy/u)), /first\.md/u)
@@ -191,4 +191,28 @@ test('empty, unavailable and non-repository states stay readable in a small Chin
   } finally {
     setLocale('en')
   }
+})
+
+test('the embedded preview owns its panel size without a dialog frame', async t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'dsh-preview-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  writeFileSync(join(cwd, 'a.md'), 'first line\nsecond line\n')
+  const p = panel({ cwd, source: { path: 'a.md' }, cards: [] })
+  await p.until(/first line/u, 32)
+  const lines = p.view.render(32, 9)
+  assert.equal(lines.length, 9)
+  for (const line of lines) assert.equal(visibleWidth(line), 32)
+  const page = lines.map(stripAnsi).join('\n')
+  assert.doesNotMatch(page, /[╭╮╰╯]/u)
+  assert.match(page, /a\.md/u)
+  assert.match(page, /first line/u)
+})
+
+test('task previews label edges from the completed task cards only', async () => {
+  const p = panel({ source: 'task', cards: [{ appliedDiffs: [
+    { path: 'task.ts', oldText: 'old', newText: 'new' },
+  ] }] })
+  const text = await p.until(/\+ new/u)
+  assert.match(text, /Task edits/u)
+  assert.match(text, /task\.ts/u)
 })

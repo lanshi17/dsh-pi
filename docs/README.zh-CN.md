@@ -18,13 +18,13 @@
 
 ## 核心特性
 
-- **文件预览与改动浏览（`v0.17.1-rc.1` 新增）**：按 `F4` 或输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
+- **内嵌文件预览与改动浏览**：预览内嵌在主界面右侧三分之一栏，不再弹出居中窗口。每次任务完成且有文件改动时，默认自动打开本轮「任务改动」供查阅（可在 `/settings` 关闭「任务完成后自动打开改动」）。按 `F4` 切换 Git 改动，输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，`Esc` 关闭预览并回到草稿，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
 - **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
-- **数据中心与多智能体编排**：`/data` 与 `/secrets` 集中管理跨工作区会话、快照备份与加密密钥；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
+- **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 
 ## 实机演示
 
@@ -32,7 +32,7 @@
 
 ### 1. 文件预览与 Git 改动浏览（`F4` / `/changes` / `/preview`）
 
-按 `F4` 或输入 `/changes` 浏览已暂存、未暂存与未跟踪文件：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，全程不提交草稿。
+按 `F4` 或输入 `/changes` 在主界面右侧三分之一栏浏览已暂存、未暂存与未跟踪文件；任务完成且产生文件改动时，该栏默认自动打开本轮改动：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，`Esc` 关闭并回到草稿，全程不提交草稿。
 
 ![dsh-pi v0.17.1-rc.1 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
 
@@ -44,7 +44,7 @@
 
 ### 3. 实时会话侧栏、上下文分析、设置与诊断面板
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
 
 ![dsh-pi v0.17.1-rc.1 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
@@ -197,7 +197,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 | 方面 | 要点 |
 | --- | --- |
 | 转录 | 轮次执行期间显示紧凑的操作日志，完成后发布一条最终 Markdown 报告，失败以警告形式呈现。`/details`、`/view`、`/tool` 用于查看输出与历史轮次。 |
-| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）。`!<command>` 在工作区执行 shell 命令，`/bg` 运行后台命令。 |
+| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）。`!<command>` 在工作区执行 shell 命令；当命令请求 sudo 密码、SSH 口令或其他密码时，终端显示 `*` 遮罩输入框等待手动输入并将密码仅发送给子进程，也可用 `↑`/`↓` 选择 `/secrets` 中当前会话已保存的密钥复用（`Esc` 取消）；`/bg` 运行后台命令。 |
 | 会话 | `/new` 在进程内新开会话，`/resume` 选择已持久化的会话；`/fork`、`/rewind`、`/tree`、`/pin`、`/title` 管理谱系与标题。 |
 | 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
@@ -232,7 +232,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 
 `/changes` 和 `/git status` 分组显示冲突、已暂存、未暂存和未跟踪文件。同一文件如果有两种改动，会在两个分组中分别显示。非 Git 目录中的 `/changes` 自动转到会话改动。用 `/view 1` 固定某一轮后，`/changes chat` 只看这一轮的工具编辑。
 
-用 `↑↓` 选择文件，`Tab` 切换差异与磁盘上的当前原文，`Enter` 展开预览。`PgUp`、`PgDn` 翻页，`Home`、`End` 跳到首尾，`r` 刷新，`Esc` 返回或关闭。键盘操作也适用于非全屏模式。直接预览仅读取工作区内的 UTF-8 普通文件，最多显示前 256 KiB 或 5,000 行。预览内容不会作为消息发给模型。
+右侧预览栏默认占屏幕三分之一：用 `↑↓` 选择文件，`Tab` 切换差异与磁盘上的当前原文，`Enter` 展开预览。`PgUp`、`PgDn` 翻页，`Home`、`End` 跳到首尾，`r` 刷新，`Esc` 返回或关闭并把焦点还给输入框。每次任务完成且有文件改动时会自动打开本轮的「任务改动」预览；可在 `/settings` 中用「任务完成后自动打开改动」（`autoPreview`）关闭。按 `F4` 开关预览，按 `Ctrl+B` 切换到右侧会话面板。键盘操作也适用于非全屏模式。直接预览仅读取工作区内的 UTF-8 普通文件，最多显示前 256 KiB 或 5,000 行。预览内容不会作为消息发给模型。
 
 直接打开 Markdown 文档时默认显示排版，指定行号时显示原文。按 `m` 在两种视图间切换。用 `⌘+左键` 或 `Ctrl+左键` 点击文档内的本地链接可继续阅读，相对路径从当前文件所在目录解析。按 `Esc` 返回上一页。
 

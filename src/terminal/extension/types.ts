@@ -66,6 +66,11 @@ export interface TuiComponent {
   wantsKeyRelease?: boolean
   /** Drop cached rendering derived from theme, size, or component state. */
   invalidate(): void
+  /**
+   * Bind periodic repaint requests and overlay lifetime to a blinking cursor.
+   * The host stops calling `redraw` once `signal` aborts on overlay close.
+   */
+  attachDialogCursor?(redraw: () => void, signal: AbortSignal): void
 }
 
 /** Optional focus state forwarded by the host to a component. */

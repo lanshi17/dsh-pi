@@ -9,9 +9,9 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Transcript | During a turn, the `Agent ·` row previews the latest streamed response text above compact action logs such as `Explored`, `Edited`, and `Ran` in every active phase, including while tool rows run. It appears only once streamed text arrives, without a static phase placeholder. Reasoning and tool arguments stay hidden. The preview is bounded to the same one-line width as the compact action log and disappears when the turn settles; it is omitted from history. A successful turn publishes its final Markdown report once, and the action log above it keeps a one-line summary plus the first two and last two actions (`Ctrl+O` expands the middle) — failures still surface inside the report in warning tone. Failures and cancellations keep their notices. A steering message closes the action log above it, so the rest of the turn renders below the message instead of updating a block that sits above it. Use `/details` or the tool panel to inspect tool output. A compaction checkpoint leaves a dim marker without erasing the history. |
 | Screen | Inline startup clears the visible screen and earlier terminal scrollback. The prompt sits at the bottom of the live view. Inline mode uses native wheel scrolling and selection by default. Set `fullscreen: true` for the alternate buffer and exit replay. |
 | Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, hint-driven argument completion (`/dsh ` including nested `/dsh memory`/`/dsh rule` arguments, `/details `, `/goal `, `/plan `, `/permission` presets — Tab lists them and `Shift+Tab` cycles them in the composer, `/find --role` values, `/save` flags), and bracketed paste. Submitting while the agent runs steers the turn; pending steering and follow-up messages appear in a band above the composer, where `/queue` shows a panel to edit (`Enter`) or remove (`d`) one and `Alt+Up`/`Shift+Up` pulls the last one back into the editor for re-editing at the same delivery boundary. `F5` retries the most recent failed turn like `/retry`. With no selection, `Ctrl+C` or `Esc` cancels a turn; `Ctrl+C` on an idle prompt clears the buffer together with any open completion list, and on an empty idle prompt it only arms the exit — the placeholder row says `Press Ctrl+C again to exit.` and a second press leaves, while any other key disarms it (`Ctrl+D` still exits from an empty prompt). Holding `Ctrl+C` never leaves: the terminal's autorepeat and the key-up of the arming press are not presses, and a confirming press only counts once it stops repeating. |
-| Shell lines | `!<command>` runs the line with `sh -c` in the session workspace and streams stdout/stderr into a transcript card (bounded tail buffer, tail-skewed folding for long output, exit status on completion); the editor stays live while it runs, and the output never reaches the model unless you quote it. Only a typed line runs: a launcher-seeded initial prompt that starts with `!` is placed in the editor instead, and closing the session stops a line still running. `/bg` runs commands detached instead. |
+| Shell lines | `!<command>` runs the line with `sh -c` in the session workspace and streams stdout/stderr into a transcript card (bounded tail buffer, tail-skewed folding for long output, exit status on completion); the editor stays live while it runs, and the output never reaches the model unless you quote it. When the command requests a password (for example `[sudo] password for …:`, `Password:`, an SSH passphrase or a Chinese password prompt), the terminal waits for manual input in a `Password required` overlay that masks every character with `*`, then forwards the password only to the child process; saved `/secrets` entries for the current session are listed there and can be selected with `↑`/`↓` + `Enter` instead of typing the value again; `Esc` cancels the command. Only a typed line runs: a launcher-seeded initial prompt that starts with `!` is placed in the editor instead, and closing the session stops a line still running. `/bg` runs commands detached instead. |
 | Scrolling and selection | Drag to select with your terminal by default. Arrows navigate history. `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` and `/scroll` move the viewport. For in-app wheel scrolling and cross-page selection, enable **Capture mouse in full screen** in `/settings` and restart. |
-| Status line | The default layout keeps the model and workspace together, with usage and context on the right once available. The Git branch label follows HEAD checkouts live (from shell lines or another terminal), and `/setup`/the DSH Hub read the refreshed branch. Narrow terminals prioritize queued instructions and context over token counts. `Ctrl+B` shows session details beside the conversation or below it in a narrow window. |
+| Status line | The default layout keeps the model and workspace together, with usage and context on the right once available. The Git branch label follows HEAD checkouts live (from shell lines or another terminal), and `/setup`/the DSH Hub read the refreshed branch. Narrow terminals prioritize queued instructions and context over token counts. `Ctrl+B` shows session details in the right-hand rail or below the conversation in a narrow window. |
 | Model picker | `/model` lists the advisory `ctx.llm` catalog with a fuzzy, ranked filter over routes, model ids, display names and descriptions; `Tab` completes a known `provider/model` route from the same cached catalog with the same ranking; `Shift+Tab` cycles the focused model's advertised reasoning efforts. A new session starts on the host's stored default (`agent-default-model`), and selecting a route persists it as that default, so a restart keeps it. |
 | Sessions | `/resume` scans persisted sessions in the current workspace or across workspaces, using the projection cache when the profile mounts it. `Ctrl+P` opens a preview of the highlighted session's last messages (each row stamped with its local `MM-DD HH:MM` time); `PgUp`/`PgDn` page further back, `Ctrl+E` returns to the newest messages, `Ctrl+R` forces a fresh read, the heading shows the visible range (and the workspace in all-workspaces scope), and previews are cached (15 s TTL, 10 sessions) while the picker is open. `/new` starts a fresh conversation in the same workspace in-process: the app creates the agent/session through the same factory the loop uses at boot, checkpoints the conversation it is leaving, swaps the mounted transcript to the new one, and the previous conversation stays in `/resume`. A session that is still live in this process (the boot conversation, or one a previous `/new` left behind) is adopted in place instead of restarting. Hidden aliases are listed at the bottom of `/help`: `/search`, `/hist`, `/cls`; `/hotkeys` shows every keybinding. `/title <text>` pins a session title. |
 | Questions | `ask_user_question` renders inline between the transcript and the editor with numbered options, descriptions and paging. Blocking questions with a Host deadline (DSH 0.3.0-rc.4, such as Computer Use approvals) show a live `Rejecting in Ns` / `N 秒后超时拒绝` countdown; the first key press holds the deadline through `holdTimeout`, so the question stays answerable instead of auto-rejecting. |
@@ -40,11 +40,22 @@ application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
 
 ### Previewing files
 
-Press `F4` or run `/changes` to review files in the repository. The list groups
-conflicts, staged, unstaged and untracked files. A file with both staged and
-unstaged edits has a separate patch in each group. `/changes chat` shows
-successful tool edits in the current transcript view, including a turn selected
-with `/view`. Outside Git, `/changes` opens that view automatically.
+Previews open embedded in the main interface instead of as a modal window: the
+right-hand rail takes one third of the screen while the transcript keeps the
+left two thirds. Press `F4` or run `/changes` to review files in the
+repository. The list groups conflicts, staged, unstaged and untracked files. A
+file with both staged and unstaged edits has a separate patch in each group.
+`/changes chat` shows successful tool edits in the current transcript view,
+including a turn selected with `/view`. Outside Git, `/changes` opens that view
+automatically.
+
+When a task completes with file edits, the panel opens automatically with that
+turn's changed files (labelled **Task edits**) and takes the keyboard for
+review. This is the default; turn **Auto-open changed files** off in `/settings`
+(or set `autoPreview: false`) to keep the rail closed after tasks. Press `F4`
+to toggle the preview, `Ctrl+B` to switch the rail to the session panel, and
+`Esc` or `q` to close the preview and return to the draft. The draft is never
+submitted or discarded by preview navigation.
 
 | Action | Controls |
 | --- | --- |
@@ -54,7 +65,7 @@ with `/view`. Outside Git, `/changes` opens that view automatically.
 | Expand the preview and return to the list | `Enter` |
 | Scroll the preview | `PgUp`, `PgDn`, `Home`, `End`, or the wheel over the preview |
 | Reload the list and selected file | `r` |
-| Return or close | `Esc`, or `q` to close directly |
+| Return or close | `Esc`, or `q` to close the embedded panel and return focus to the composer |
 
 Run `/preview src/index.ts:42` to open a workspace file at line 42. With
 **Full screen** and **Capture mouse in full screen** enabled in `/settings`,

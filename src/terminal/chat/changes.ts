@@ -40,7 +40,11 @@ export async function gitChanges(runner: GitRunner, cwd: string): Promise<Change
 }
 
 /** Both live and replayed cards expose only successful result-time diffs. */
-export function chatChanges(root: string, cards: Iterable<{ readonly appliedDiffs: readonly FileDiff[] }>): Changes {
+export function chatChanges(
+  root: string,
+  cards: Iterable<{ readonly appliedDiffs: readonly FileDiff[] }>,
+  title?: string,
+): Changes {
   const paths = new Map<string, FileDiff[]>()
   for (const card of cards) {
     for (const diff of card.appliedDiffs) {
@@ -51,7 +55,7 @@ export function chatChanges(root: string, cards: Iterable<{ readonly appliedDiff
   }
   const files = Array.from(paths, ([path, hunks]): ChangedFile => ({ path, scope: 'chat', code: '±', hunks }))
   const t = messages().filePreview
-  return { root, files, title: t.chat, empty: t.noEdits }
+  return { root, files, title: title ?? t.chat, empty: t.noEdits }
 }
 
 /** The panel already names the file. Keep mode/rename metadata and the actual hunks. */

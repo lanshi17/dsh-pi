@@ -386,7 +386,7 @@ export interface Messages {
     }[]
   }
   readonly filePreview: Readonly<Record<
-    'files' | 'changes' | 'chat' | 'task' | 'diff' | 'file' | 'expand' | 'back' | 'refresh' | 'scroll' | 'close'
+    'files' | 'changes' | 'chat' | 'task' | 'preview' | 'diff' | 'file' | 'expand' | 'back' | 'refresh' | 'scroll' | 'close'
     | 'clean' | 'noEdits' | 'empty' | 'noDiff' | 'loading' | 'binary' | 'unavailable' | 'outside'
     | 'truncated' | 'invalid' | 'staged' | 'unstaged' | 'untracked' | 'conflicts' | 'noGit',
     string
@@ -853,7 +853,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       ],
     },
     filePreview: {
-      files: 'Files', changes: 'Changes', chat: 'Chat edits', task: 'Task edits', diff: 'Diff', file: 'File',
+      files: 'Files', changes: 'Changes', chat: 'Chat edits', task: 'Task edits', preview: 'Preview', diff: 'Diff', file: 'File',
       expand: 'expand', back: 'back', refresh: 'refresh', scroll: 'scroll', close: 'close',
       clean: 'Working tree clean.', noEdits: 'No completed file edits in this chat view.',
       empty: 'Empty file.', noDiff: 'No patch for this file.', loading: 'Loading preview…',
@@ -1349,7 +1349,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       ],
     },
     filePreview: {
-      files: '文件', changes: '文件改动', chat: '会话改动', task: '任务改动', diff: '差异', file: '原文',
+      files: '文件', changes: '文件改动', chat: '会话改动', task: '任务改动', preview: '预览', diff: '差异', file: '原文',
       expand: '展开', back: '返回', refresh: '刷新', scroll: '滚动', close: '关闭',
       clean: '工作区没有改动。', noEdits: '当前会话视图中没有已完成的文件编辑。',
       empty: '空文件。', noDiff: '这个文件没有可显示的差异。', loading: '正在加载预览…',

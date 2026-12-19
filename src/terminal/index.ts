@@ -5,7 +5,7 @@
  * @module dsh-pi/terminal
  */
 
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -68,7 +68,7 @@ import {
   type QueuedUserMessage,
 } from './chat/queue.ts'
 import { PendingQueueComponent } from './components/queue.ts'
-import { protectChatText } from '../sqlite-credentials.js'
+import { clearSessionSecrets, listSessionSecrets, protectChatText, resolveSessionSecret } from '../session-secrets.js'
 import { redactSecrets } from '../memory.js'
 import {
   EXIT_CONFIRM_SETTLE_MS,
@@ -80,7 +80,7 @@ import {
 } from './chat/exit-confirm.ts'
 import { CommandKey, pointerReport } from './chat/mouse.ts'
 import { parseFileLocation, pathAtPosition } from './chat/file-preview.ts'
-import type { PreviewOptions } from './components/file-preview.ts'
+import type { FilePreview as FilePreviewInstance, PreviewOptions } from './components/file-preview.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -201,6 +201,8 @@ import {
   type PermissionPresetsLike,
 } from './chat/permissions.ts'
 import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_PAINT_INTERVAL_MS, shellOutputRows, type ShellLineOutput } from './chat/shell-line.ts'
+import { detectShellPasswordPrompt, normalizeShellChunk } from './chat/shell-password.ts'
+import { PasswordPrompt } from './components/password-prompt.ts'
 import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock, writeTmuxClipboard } from './chat/clipboard.ts'
@@ -252,6 +254,7 @@ import { createQuestionQueue } from './chat/questions.ts'
 import { checkpointSessionCache } from './chat/checkpoint.ts'
 import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff } from './chat/handoff.ts'
 import { openDataCenter } from './chat/data-center.ts'
+import { runSessionSecretsCommand, sessionSecretChoiceLabel } from './chat/session-secrets.ts'
 import { installPause } from './chat/pause.ts'
 import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
@@ -398,6 +401,12 @@ export interface MainSessionIdentity {
    * an existing log and fails loud when absent; `false` creates it fresh.
    */
   readonly resume: boolean
+}
+
+/** One resolved manual skill invocation ready to dispatch as a user turn. */
+interface PreparedSkillInvocation {
+  readonly prompt: string
+  readonly context: UserMessage
 }
 
 /**
@@ -751,6 +760,11 @@ export function createTuiChat(
 
   // Keep the full mark for the welcome screen and reclaim its rows during work.
   let sidePanelOpen = false
+  /** Embedded right-rail preview; `undefined` shows the session panel or closes the rail. */
+  let preview: FilePreviewInstance | undefined
+  let previewAbort: AbortController | undefined
+  /** Auto-open the task's changed files in the right rail after a completed turn. */
+  let autoPreview = resolved.autoPreview
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   /** Desktop-notification transport; `/settings` owns it after mount. */
   let notificationMode: 'off' | 'osc9' | 'bell' = resolved.notify
@@ -758,7 +772,7 @@ export function createTuiChat(
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
   const compactHeader = (): boolean => runtime.terminal.rows < 18 || runtime.terminal.columns < 48
-    || sidePanelOpen || chat.children.length > 0 || sessionTitle !== undefined
+    || sidePanelOpen || preview !== undefined || chat.children.length > 0 || sessionTitle !== undefined
   const header = new HeaderComponent(
     () => sessionTitle ?? config.welcome,
     palette,
@@ -1001,7 +1015,22 @@ export function createTuiChat(
   }
   const sidePanelHeight = (): number => Math.max(1, runtime.terminal.rows - fixedTranscriptRows(runtime.terminal.columns))
   const sidePanel = new SidePanel(sidePanelLines, sidePanelHeight)
-  const splitTranscript = new SplitTranscript(transcriptViewport, sidePanel, sidePanelHeight, text => palette.dim(text), () => sidePanelOpen)
+  const rightPanel = {
+    invalidate(): void {
+      preview?.invalidate()
+      sidePanel.invalidate()
+    },
+    render(width: number, height = sidePanelHeight()): readonly string[] {
+      return preview !== undefined ? preview.render(width, height) : sidePanel.render(width, height)
+    },
+  }
+  const splitTranscript = new SplitTranscript(
+    transcriptViewport,
+    rightPanel,
+    sidePanelHeight,
+    text => palette.dim(text),
+    () => sidePanelOpen || preview !== undefined,
+  )
   screenContent.addChild(header)
   screenContent.addChild(viewStatus)
   screenContent.addChild(splitTranscript)
@@ -2828,15 +2857,73 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
-  const openFilePreview = async (source: PreviewOptions['source']): Promise<CommandResult> => {
-    const { FilePreview, PREVIEW_LAYOUT } = await filePreviewModule()
-    if (!isDisposed() && !overlayManager.hasActiveOverlay()) overlayManager.open({
-      options: PREVIEW_LAYOUT,
-      create: host => new FilePreview(host, palette, {
-        source, cwd, cards: allToolCards, runner: gitRunner, maxDiffEditLength: resolved.maxDiffEditLength,
-      }),
+  /** Close the embedded preview rail and optionally hand the keyboard back to the editor. */
+  const closePreview = (restoreFocus = true): void => {
+    const active = preview
+    if (active === undefined) return
+    preview = undefined
+    previewAbort?.abort()
+    previewAbort = undefined
+    if (restoreFocus && ui.getFocused() === active) ui.setFocus(editor)
+    ui.requestRender(true)
+  }
+
+  /** Switch the right rail between the live session facts and an open preview. */
+  const toggleSessionPanel = (): void => {
+    if (preview !== undefined) {
+      closePreview()
+      sidePanelOpen = true
+    } else {
+      sidePanelOpen = !sidePanelOpen
+    }
+    ui.requestRender(true)
+  }
+
+  const openFilePreview = async (
+    source: PreviewOptions['source'],
+    options: { readonly cards?: Iterable<ToolCardComponent> } = {},
+  ): Promise<CommandResult> => {
+    const { FilePreview } = await filePreviewModule()
+    if (isDisposed()) return { kind: 'success' }
+    const previous = preview
+    if (previous !== undefined) closePreview(false)
+    const controller = new AbortController()
+    const holder: { current?: FilePreviewInstance } = {}
+    const host = {
+      signal: controller.signal,
+      get viewport() {
+        return { columns: runtime.terminal.columns, rows: runtime.terminal.rows }
+      },
+      display: displayText,
+      invalidate: () => { requestRender() },
+      close: () => {
+        if (holder.current !== undefined && preview === holder.current) closePreview()
+      },
+    }
+    const instance = new FilePreview(host, palette, {
+      source,
+      cwd,
+      cards: options.cards ?? allToolCards,
+      runner: gitRunner,
+      maxDiffEditLength: resolved.maxDiffEditLength,
     })
+    holder.current = instance
+    preview = instance
+    previewAbort = controller
+    if (!overlayManager.hasActiveOverlay()) {
+      ui.setFocus(instance)
+    } else if (previous !== undefined && ui.getFocused() === previous) {
+      ui.setFocus(editor)
+    }
+    ui.requestRender(true)
     return { kind: 'success' }
+  }
+
+  /** Open the completed turn's changed files beside the transcript when enabled. */
+  const openTaskPreview = async (cards: readonly ToolCardComponent[]): Promise<void> => {
+    if (!autoPreview || disposed || viewRange !== undefined || overlayManager.hasActiveOverlay()) return
+    if (!cards.some(card => card.appliedDiffs.length > 0)) return
+    await openFilePreview('task', { cards })
   }
 
   /** `/git`: read-only status, diff or log for this session's repository. */
@@ -3445,13 +3532,13 @@ export function createTuiChat(
    * nobody typed at the prompt, so it may not start a child process.
    */
   let acceptingShellLines = true
-  /** Children still running, so session teardown cannot leave one behind. */
-  const shellChildren = new Set<ChildProcess>()
+  /** Running shell lines, so session teardown cannot leave one behind. */
+  const shellStops = new Set<() => void>()
   sessionCleanups.push({
     label: 'shell lines',
     run: () => {
-      for (const child of shellChildren) child.kill('SIGTERM')
-      shellChildren.clear()
+      for (const stop of shellStops) stop()
+      shellStops.clear()
     },
   })
 
@@ -3500,25 +3587,181 @@ export function createTuiChat(
         paint()
       }, SHELL_LINE_PAINT_INTERVAL_MS)
     }
-    const child = spawn('sh', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
-    shellChildren.add(child)
-    child.stdout.on('data', (chunk: Buffer) => {
-      output = appendShellOutput(output, chunk.toString('utf8'))
-      schedulePaint()
-    })
-    child.stderr.on('data', (chunk: Buffer) => {
-      output = appendShellOutput(output, chunk.toString('utf8'))
-      schedulePaint()
-    })
-    child.once('error', (error) => {
-      shellChildren.delete(child)
+    let finished = false
+    let waitingForPassword = false
+    let detection = ''
+    type PasswordOverlay = { close(): Promise<unknown>; readonly closed: Promise<unknown> }
+    let passwordOverlay: PasswordOverlay | undefined
+    let writeInput: (text: string) => void = () => {}
+    let invokeStop: () => void = () => {}
+    const stop = (): void => {
+      if (passwordOverlay !== undefined) {
+        const overlay = passwordOverlay
+        passwordOverlay = undefined
+        void overlay.close()
+      }
+      waitingForPassword = false
+      invokeStop()
+    }
+    shellStops.add(stop)
+    const closeOverlay = (): void => {
+      if (passwordOverlay === undefined) return
+      const overlay = passwordOverlay
+      passwordOverlay = undefined
+      void overlay.close()
+    }
+    const finish = (code: number | null, signal: NodeJS.Signals | null): void => {
+      if (finished) return
+      finished = true
+      shellStops.delete(stop)
+      closeOverlay()
+      waitingForPassword = false
+      detection = ''
+      paint({ code, signal })
+    }
+    const finishError = (error: unknown): void => {
+      if (finished) return
+      finished = true
+      shellStops.delete(stop)
+      closeOverlay()
+      waitingForPassword = false
       output = appendShellOutput(output, `${output.text === '' ? '' : '\n'}${errorChain(error)}`)
       paint({ code: 1, signal: null })
-    })
-    child.once('close', (code, signal) => {
-      shellChildren.delete(child)
-      paint({ code, signal })
-    })
+    }
+    const requestPassword = (label: string): void => {
+      if (finished || waitingForPassword || disposed) return
+      waitingForPassword = true
+      let settled = false
+      let overlay: PasswordOverlay | undefined
+      const finishInput = (value: string | undefined): void => {
+        if (settled) return
+        settled = true
+        waitingForPassword = false
+        detection = ''
+        if (overlay !== undefined) {
+          const current = overlay
+          overlay = undefined
+          if (passwordOverlay === current) passwordOverlay = undefined
+          void current.close()
+        }
+        if (value === undefined) {
+          output = appendShellOutput(output, '^C\n')
+          schedulePaint()
+          invokeStop()
+        } else {
+          output = appendShellOutput(output, `${'*'.repeat(Math.max(1, Math.min(value.length, 32)))}\n`)
+          schedulePaint()
+          try {
+            writeInput(`${value}\n`)
+          } catch (error) {
+            output = appendShellOutput(output, `${errorChain(error)}\n`)
+            schedulePaint()
+          }
+        }
+        requestRender()
+      }
+      try {
+        const zh = currentLocale() === 'zh'
+        const sessionId = String(agent.session.id)
+        const saved = listSessionSecrets(sessionId).map(entry => ({
+          ref: entry.ref,
+          label: sessionSecretChoiceLabel(entry, zh),
+        }))
+        overlay = overlayManager.open({
+          create: () => new PasswordPrompt(
+            label,
+            value => finishInput(value),
+            () => finishInput(undefined),
+            zh,
+            palette,
+            saved,
+            ref => resolveSessionSecret(ref, sessionId),
+          ),
+          options: { anchor: 'center', width: '64%', minWidth: 38, maxHeight: 16, margin: 1 },
+        })
+      } catch (error) {
+        waitingForPassword = false
+        invokeStop()
+        finishError(error)
+        return
+      }
+      passwordOverlay = overlay
+      void overlay.closed.then(() => {
+        if (passwordOverlay === overlay) passwordOverlay = undefined
+      })
+      requestRender()
+    }
+    const onChunk = (chunk: Buffer | string): void => {
+      if (finished) return
+      const text = normalizeShellChunk(typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
+      output = appendShellOutput(output, text)
+      schedulePaint()
+      if (waitingForPassword || finished) return
+      detection = (detection + text).slice(-4096)
+      const prompt = detectShellPasswordPrompt(detection)
+      if (prompt !== undefined) {
+        detection = ''
+        requestPassword(prompt)
+      }
+    }
+    const spawnPiped = (): void => {
+      const child = spawn('sh', ['-c', command], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+      invokeStop = () => { child.kill('SIGTERM') }
+      writeInput = (text) => {
+        if (!child.stdin.destroyed) child.stdin.write(text)
+      }
+      child.stdin.on('error', () => {})
+      child.stdout.on('data', onChunk)
+      child.stderr.on('data', onChunk)
+      child.once('error', finishError)
+      child.once('close', finish)
+    }
+    type PtyHandle = {
+      readonly output: { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown }
+      readonly done: Promise<{ readonly exitCode: number | null; readonly signal: string | null }>
+      write(data: string): Promise<void>
+      terminate(): Promise<void>
+    }
+    const subprocess = ctx.get('subprocess', false) as unknown as {
+      spawnTerminal?(spec: {
+        argv: readonly string[]
+        cwd: string
+        rows: number
+        cols: number
+        terminalType: string
+        graceMs: number
+      }): Promise<PtyHandle>
+    } | undefined
+    if (disposed) return
+    if (typeof subprocess?.spawnTerminal === 'function') {
+      void subprocess.spawnTerminal({
+        argv: ['sh', '-c', 'stty -echo 2>/dev/null; exec sh -c "$1"', 'dsh-pi-shell-line', command],
+        cwd,
+        rows: Math.max(1, runtime.terminal.rows || 24),
+        cols: Math.max(1, runtime.terminal.columns || 80),
+        terminalType: 'dumb',
+        graceMs: 3_000,
+      }).then((handle) => {
+        if (disposed || finished) {
+          void handle.terminate().catch(() => {})
+          return
+        }
+        invokeStop = () => { void handle.terminate().catch(() => {}) }
+        writeInput = (text) => {
+          void handle.write(text).catch((error: unknown) => {
+            output = appendShellOutput(output, `${errorChain(error)}\n`)
+            schedulePaint()
+          })
+        }
+        handle.output.on('data', onChunk)
+        handle.done.then(
+          outcome => finish(outcome.exitCode, outcome.signal as NodeJS.Signals | null),
+          error => finishError(error),
+        )
+      }, error => finishError(error))
+      return
+    }
+    spawnPiped()
   }
 
   /** `/cost`: estimate this session's spend from the logged usage and the user's price table. */
@@ -3830,6 +4073,7 @@ export function createTuiChat(
       showHardwareCursor: resolved.showHardwareCursor,
       vim: resolved.vim,
       promptPrediction: promptPredictor.enabled,
+      autoPreview,
       notify: resolved.notify,
       activity: resolved.activity,
       theme: { palette: resolved.theme.palette },
@@ -3909,6 +4153,11 @@ export function createTuiChat(
           appendNotice(currentLocale() === 'zh'
             ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
             : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
+        } else if (row.key === 'autoPreview' && patch.autoPreview !== undefined) {
+          autoPreview = patch.autoPreview
+          appendNotice(currentLocale() === 'zh'
+            ? `任务完成后自动打开改动预览：${patch.autoPreview ? '开' : '关'}。`
+            : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
           appendNotice(`Task notifications: ${patch.notify}.`)
@@ -3949,7 +4198,12 @@ export function createTuiChat(
   const runPanel = (rawInput: string): CommandResult => {
     const argument = rawInput.trim().toLowerCase()
     if (argument !== '' && argument !== 'on' && argument !== 'off') return { kind: 'error', text: 'Usage: /panel [on|off]' }
-    sidePanelOpen = argument === '' ? !sidePanelOpen : argument === 'on'
+    if (argument === '') {
+      toggleSessionPanel()
+      return { kind: 'success' }
+    }
+    closePreview()
+    sidePanelOpen = argument === 'on'
     ui.requestRender(true)
     return { kind: 'success' }
   }
@@ -5598,10 +5852,13 @@ export function createTuiChat(
     })
     register({
       name: 'secrets',
-      description: currentLocale() === 'zh' ? '管理对话中自动加密的密钥及其他凭据' : 'Manage encrypted chat secrets and credentials',
-      handler: ({ rawInput }) => rawInput.trim()
-        ? { kind: 'error', text: currentLocale() === 'zh' ? '请单独运行 /secrets，在面板中输入密钥。' : 'Run /secrets alone and enter credentials in the masked field.' }
-        : dataCenter('keys'),
+      description: currentLocale() === 'zh' ? '管理当前会话的临时密钥或密码' : 'Manage temporary secrets for the current session',
+      input: { hint: '[list|add [name]|rm <ref|name>]' },
+      handler: ({ rawInput }) => runSessionSecretsCommand(
+        piPanelDeps,
+        { notice: appendNotice, confirm: openConfirm },
+        rawInput,
+      ),
     })
     register({
       name: 'login',
@@ -5936,43 +6193,50 @@ export function createTuiChat(
     dispatchMessage([{ type: 'text', text: payload }], undefined, source)
   }
 
-  /** Load a manually invoked skill and deliver its rendered body as a user turn, reporting lookup outcomes as notices. */
-  const invokeSkill = (name: string, instructions: string): void => {
+  /**
+   * Resolve one manually invoked skill and build its context message. Reports
+   * lookup and invocation failures as notices and resolves `undefined` when no
+   * message should be sent.
+   */
+  const loadSkillInvocation = (
+    name: string,
+    instructions: string,
+  ): Promise<PreparedSkillInvocation | undefined> => {
     const registry = skills
     if (registry === undefined) {
       appendNotice(messages().notices.skillsUnavailable, 'warning')
-      return
+      return Promise.resolve(undefined)
     }
     const lookup = { cwd, signal: skillAbort.signal, scope: agent }
-    const reportFailure = (error: unknown): void => {
-      if (disposed) return
-      appendNotice(`Skill "${name}" failed to load: ${errorChain(error)}`, 'error')
+    const reportFailure = (error: unknown): undefined => {
+      if (!disposed) appendNotice(`Skill "${name}" failed to load: ${errorChain(error)}`, 'error')
+      return undefined
     }
-    registry.list(lookup).then(
+    return registry.list(lookup).then(
       (summaries) => {
-        if (disposed) return
+        if (disposed) return undefined
         const summary = summaries.find(skill => skill.name === name)
         if (summary === undefined) {
           const suggestions = closestMatches(name, summaries.map(skill => skill.name))
           appendNotice(suggestions.length === 0
             ? `Unknown skill: ${name}`
             : `Unknown skill: ${name}. Did you mean ${joinChoices(suggestions.map(candidate => `/skill:${candidate}`))}?`, 'warning')
-          return
+          return undefined
         }
         if (!summary.invocation.userInvocable) {
           appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
-          return
+          return undefined
         }
-        registry.get(name, lookup).then(
+        return registry.get(name, lookup).then(
           (skill) => {
-            if (disposed) return
+            if (disposed) return undefined
             if (skill === undefined) {
               appendNotice(`Unknown skill: ${name}`, 'warning')
-              return
+              return undefined
             }
             if (!skill.invocation.userInvocable) {
               appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
-              return
+              return undefined
             }
             // Keep the user message compact: the transcript shows only what the
             // user typed, while the complete skill body rides an injected
@@ -5989,13 +6253,23 @@ export function createTuiChat(
               content: [{ type: 'text', text: renderSkillContent(skill) }],
               source,
             })
-            dispatchMessage([{ type: 'text', text: prompt }], context)
+            return { prompt, context }
           },
           reportFailure,
         )
       },
       reportFailure,
     )
+  }
+
+  /** Load a manually invoked skill and deliver its rendered body as a user turn, reporting lookup outcomes as notices. */
+  const invokeSkill = (name: string, instructions: string): void => {
+    void loadSkillInvocation(name, instructions).then((resolved) => {
+      if (resolved === undefined || disposed) return
+      dispatchMessage([{ type: 'text', text: resolved.prompt }], resolved.context)
+    }).catch((error: unknown) => {
+      if (!disposed) appendNotice(`Skill "${name}" failed to load: ${errorChain(error)}`, 'error')
+    })
   }
 
   /**
@@ -6168,13 +6442,18 @@ export function createTuiChat(
       appendNotice(messages().notices.reloadRunning, 'warning')
       return
     }
-    if ((text.startsWith('/') || text.startsWith('!')) && editor.pasteStore.ids.length) {
+    const skillInvocation = text.startsWith(SKILL_COMMAND_PREFIX)
+      || (editor.pasteStore.ids.length > 0
+        && /^\/skills(?:\s|$)/u.test(text)
+        && parseSkillRequest(text.slice('/skills'.length)).kind === 'load')
+    if ((text.startsWith('/') || text.startsWith('!')) && !skillInvocation && editor.pasteStore.ids.length) {
       restoreSubmittedInput()
       appendNotice(messages().notices.attachmentCommand, 'warning')
       return
     }
-    if (/^\/secrets\s/iu.test(text)) {
-      appendNotice(currentLocale() === 'zh' ? '请单独运行 /secrets，在面板中输入密钥。' : 'Run /secrets alone and enter credentials in the masked field.', 'warning')
+    if (/^\/secrets(?:\s|$)/iu.test(text) && redactSecrets(text) !== text) {
+      restoreSubmittedInput()
+      appendNotice(currentLocale() === 'zh' ? '检测到密钥，请在遮罩输入框中输入。' : 'Secret detected. Enter it in the masked field.', 'warning')
       return
     }
     if (!interview.active && text.startsWith('!') && redactSecrets(text) !== text) {
@@ -6183,11 +6462,11 @@ export function createTuiChat(
       return
     }
     try {
-      value = protectChatText(value)
+      value = protectChatText(value, String(agent.session.id))
       text = value.trim()
     } catch {
       restoreSubmittedInput()
-      appendNotice(currentLocale() === 'zh' ? '密钥加密失败，消息未发送。请检查 /secrets 和 credentials.key。' : 'Could not encrypt chat secrets. Message not sent. Check /secrets and credentials.key.', 'error')
+      appendNotice(currentLocale() === 'zh' ? '临时密钥处理失败，消息未发送。' : 'Could not protect chat secrets. Message not sent.', 'error')
       return
     }
     if (interview.active && !text.startsWith('/')) {
@@ -6219,7 +6498,7 @@ export function createTuiChat(
     }
     // `/skill:<name>` carries a colon, which the command registry's name
     // grammar rejects, so it is intercepted before generic command routing.
-    if (text.startsWith(SKILL_COMMAND_PREFIX)) {
+    if (skillInvocation && editor.pasteStore.ids.length === 0) {
       editor.addToHistory(text)
       editor.setText('')
       recalledQueue = undefined
@@ -6253,7 +6532,7 @@ export function createTuiChat(
       runShellLine(command)
       return
     }
-    if (value.startsWith('/')) {
+    if (!skillInvocation && value.startsWith('/')) {
       editor.addToHistory(text)
       editor.setText('')
       recalledQueue = undefined
@@ -6278,10 +6557,10 @@ export function createTuiChat(
     const hasAttachments = expansion.parts.length > 0
     let attachmentContext: string
     try {
-      attachmentContext = protectChatText(pasteAttachmentContext(expansion.parts))
+      attachmentContext = protectChatText(pasteAttachmentContext(expansion.parts), String(agent.session.id))
     } catch {
       restoreSubmittedInput()
-      appendNotice(currentLocale() === 'zh' ? '密钥加密失败，消息未发送。请检查 /secrets 和 credentials.key。' : 'Could not encrypt chat secrets. Message not sent. Check /secrets and credentials.key.', 'error')
+      appendNotice(currentLocale() === 'zh' ? '临时密钥处理失败，消息未发送。' : 'Could not protect chat secrets. Message not sent.', 'error')
       return
     }
     const beginHandoff = (): void => {
@@ -6296,9 +6575,9 @@ export function createTuiChat(
      * after the text. The agent reads numbered references inline and
      * resolves it against these blocks; nothing is ever truncated.
      */
-    const buildSubmissionContent = async (): Promise<{ content: ContentBlock[]; context: string } | { error: string }> => {
+    const buildSubmissionContent = async (userText: string): Promise<{ content: ContentBlock[]; context: string } | { error: string }> => {
       const content: ContentBlock[] = []
-      if (parsed.text !== '') content.push({ type: 'text', text: parsed.text })
+      if (userText !== '') content.push({ type: 'text', text: userText })
       const imagePayloads = expansion.parts.flatMap(part => part.payload.kind === 'image' ? [part.payload] : [])
       if (imagePayloads.length || expansion.parts.some(part => part.payload.kind === 'file')) {
         const store = ctx.get('attachments')
@@ -6349,6 +6628,53 @@ export function createTuiChat(
       editor.settleSubmissionAttachments()
     }
 
+    if (skillInvocation) {
+      const request = text.startsWith(SKILL_COMMAND_PREFIX)
+        ? parseSkillCommand(expansion.text)
+        : (() => {
+          const parsed = parseSkillRequest(expansion.text.slice('/skills'.length))
+          return parsed.kind === 'load'
+            ? { name: parsed.name, instructions: parsed.instructions }
+            : { name: '', instructions: '' }
+        })()
+      if (request.name === '') {
+        restoreSubmittedInput()
+        appendNotice(messages().notices.skillUsage, 'warning')
+        return
+      }
+      recalledQueue = undefined
+      beginHandoff()
+      void (async () => {
+        const resolved = await loadSkillInvocation(request.name, request.instructions)
+        if (resolved === undefined) return undefined
+        const built = await buildSubmissionContent(resolved.prompt)
+        if ('error' in built) return built
+        return { resolved, built }
+      })().then((settled) => {
+        if (disposed) return
+        if (settled === undefined) {
+          restoreSubmittedInput()
+          return
+        }
+        if ('error' in settled) {
+          restoreSubmittedInput()
+          appendNotice(settled.error, 'error')
+          return
+        }
+        settleSubmittedEditor()
+        dispatchSubmission(settled.built.content, settled.built.context, settled.resolved.context)
+      }, (error: unknown) => {
+        if (disposed) return
+        restoreSubmittedInput()
+        appendNotice(`Skill "${request.name}" failed to load: ${errorChain(error)}`, 'error')
+      }).finally(() => {
+        editor.disableSubmit = false
+        automation.wake()
+        requestRender()
+      })
+      return
+    }
+
     promptHistory = rememberPrompt(promptHistory, displayPrompt)
     try { historyStore.append(displayPrompt) } catch (error) {
       appendNotice(`Could not save prompt history: ${errorChain(error)}`, 'warning')
@@ -6368,7 +6694,7 @@ export function createTuiChat(
         return
       }
       beginHandoff()
-      void buildSubmissionContent().then((built) => {
+      void buildSubmissionContent(parsed.text).then((built) => {
         if (disposed) return
         if ('error' in built) {
           restoreSubmittedInput()
@@ -6404,7 +6730,7 @@ export function createTuiChat(
     void (async () => {
       let base: { content: ContentBlock[]; context: string } | undefined
       if (hasAttachments) {
-        const built = await buildSubmissionContent()
+        const built = await buildSubmissionContent(parsed.text)
         if ('error' in built) return built
         base = built
       }
@@ -6568,13 +6894,16 @@ export function createTuiChat(
     () => { scrollTranscriptTo('bottom') })
   registerBuiltinHotkey('panel.side', 'Ctrl+B', 'Toggle the session panel',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('b')),
-    () => { sidePanelOpen = !sidePanelOpen; ui.requestRender(true) })
+    () => { toggleSessionPanel() })
   registerBuiltinHotkey('panel.tools', 'Ctrl+T', 'Open the tool panel',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t')),
     () => { openToolPanel() })
   registerBuiltinHotkey('panel.changes', 'F4', 'Preview changed files',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.f4),
-    () => { runCommand('/changes') })
+    () => {
+      if (preview !== undefined) closePreview()
+      else runCommand('/changes')
+    })
   registerBuiltinHotkey('tools.detail', 'Ctrl+O', 'Cycle tool detail', data => matchesKey(data, Key.ctrl('o')), () => { toggleTools() })
   registerBuiltinHotkey('reasoning.toggle', 'Ctrl+R', 'Toggle the reasoning phase indicator',
     data => matchesKey(data, Key.ctrl('r')), () => { toggleReasoning() })
@@ -6603,6 +6932,19 @@ export function createTuiChat(
     if (pointer) {
       if (!disposed) {
         const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
+        if (!modal && preview !== undefined) {
+          const bounds = splitTranscript.panelBounds(runtime.terminal.columns)
+          if (bounds !== undefined) {
+            const column = pointer.column - bounds.x
+            const row = pointer.row - (transcriptTop + bounds.y)
+            if (
+              column >= 0 && column < bounds.width && row >= 0 && row < bounds.height
+              && preview.handlePointer({ ...pointer, column, row })
+            ) {
+              return { consume: true }
+            }
+          }
+        }
         if (selection) {
           // Ignore stray reports from a multiplexer when the terminal owns selection.
           if (resolved.mouseTracking) {
@@ -6656,6 +6998,13 @@ export function createTuiChat(
     if (overlayManager.hasActiveOverlay()) {
       lastDialogKeyAt = now()
       return undefined
+    }
+    if (preview !== undefined && ui.getFocused() === preview) {
+      if (matchesKey(data, Key.f4) || matchesKey(data, Key.ctrl('b')) || matchesKey(data, Key.ctrl('l'))) {
+        if (hotkeyRegistry.dispatch(data)) return { consume: true }
+      }
+      preview.handleInput(data)
+      return { consume: true }
     }
     if (hotkeyRegistry.dispatch(data)) return { consume: true }
     return undefined
@@ -6779,6 +7128,12 @@ export function createTuiChat(
       )
     }
     if (event.type === 'turn/end' && retryTurn === event.data.turn) appendNotice(messages().retryTurn.hint, 'warning')
+    if (event.type === 'turn/end' && event.data.reason.kind === 'completed') {
+      const cards = [...allToolCards].filter(card => toolCardInfo.get(card)?.turn === event.data.turn)
+      void openTaskPreview(cards).catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: auto preview failed: ${errorChain(error)}`)
+      })
+    }
     requestRender()
   })
   const settlePendingSteering = (id: MessageId): void => {
@@ -6828,6 +7183,7 @@ export function createTuiChat(
   })
   const disposeAgent = ctx.on('agent/disposed', ({ agent: subject }) => {
     if (subject !== agent) return
+    clearSessionSecrets(String(agent.session.id))
     // The agent left the registry (e.g. an agent-loop-only reload) while the
     // TUI stays mounted. Retained agents accept deliveries after detachment, so
     // without this a later send would drive a zombie agent/session; mark
@@ -6843,7 +7199,11 @@ export function createTuiChat(
   })
 
   const detachListeners = (): void => {
+    clearSessionSecrets(String(agent.session.id))
     restoreTerminalWrite()
+    previewAbort?.abort()
+    previewAbort = undefined
+    preview = undefined
     clearPendingAttachments()
     automation.dispose()
     interview.cancel()

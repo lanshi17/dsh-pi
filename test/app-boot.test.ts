@@ -648,6 +648,9 @@ test('paused model turns resume into an attributed /commit without staging other
   assert.equal(capture.bodies.length, 0)
   app.write('/pause off\r')
   await app.waitFor(text => text.includes('TOOL DONE'), 6500)
+  // The completed edit opens the task review rail; close it to return to the composer.
+  await app.waitFor(text => stripAnsi(text).includes('Task edits'), 6000)
+  app.write('q')
   assert.match(capture.bodies[0]!, /write the example/u)
   app.write('/commit add example\r')
   await app.waitFor(text => stripAnsi(text).includes('y/Enter commit'), 4000)
@@ -1128,12 +1131,50 @@ test('chat secrets are masked before render, history, persisted inbox and provid
   app.write('\x1b[B')
   const beforePanel = app.output().length
   app.write('/secrets\r')
-  await app.waitFor(text => stripAnsi(text.slice(beforePanel)).includes('Add API key'), 5000)
-  assert.match(stripAnsi(app.output().slice(beforePanel)), /DSH_CHAT_[A-F0-9]{16}/u)
+  await app.waitFor(text => stripAnsi(text.slice(beforePanel)).includes('Add secret'), 5000)
+  const panelText = stripAnsi(app.output().slice(beforePanel))
+  assert.match(panelText, /DSH_CHAT_[A-F0-9]{16}/u)
+  assert.doesNotMatch(panelText, /Add API key|DEEPSEEK_API_KEY|Environment/u)
+  const beforeAdd = app.output().length
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeAdd)).includes('Temporary variable name'), 5000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeAdd)).includes('Variable'), 5000)
+  const manualSecret = 'manual-session-password-9911'
+  app.write(`${manualSecret}\r`)
+  await app.waitFor(
+    text => new Set(stripAnsi(text).match(/DSH_CHAT_[A-F0-9]{16}/gu) ?? []).size >= 3,
+    5000,
+  )
+  assert.ok(!stripAnsi(app.output()).includes(manualSecret))
+  const beforeClose = app.output().length
+  app.write('\x1b')
+  await app.waitFor(text => text.length > beforeClose, 3000)
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const namedSecret = 'named-session-secret-7712'
+  const beforeNamed = app.output().length
+  app.write('/secrets add MY_TEMP_KEY\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeNamed))
+    return added.includes('Session secret') && added.includes('MY_TEMP_KEY')
+  }, 5000)
+  app.write(`${namedSecret}\r`)
+  await app.waitFor(
+    text => stripAnsi(text.slice(beforeNamed)).includes('Stored [secret'),
+    5000,
+  )
+  assert.ok(!stripAnsi(app.output()).includes(namedSecret))
+  const beforeList = app.output().length
+  app.write('/secrets list\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeList)).includes('MY_TEMP_KEY'), 5000)
+  assert.match(stripAnsi(app.output().slice(beforeList)), /\[secret DSH_CHAT_[A-F0-9]{16}\]/u)
+  const beforeRemove = app.output().length
+  app.write('/secrets rm MY_TEMP_KEY\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeRemove)).includes('Removed'), 5000)
   const path = join(home, 'dsh-pi.sqlite')
   const db = new DatabaseSync(path, { readOnly: true })
   try {
-    assert.equal(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 2)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 0)
     assert.match(JSON.stringify(db.prepare('SELECT prompt FROM prompt_history').all()), /DSH_CHAT_/u)
     assert.match(JSON.stringify(db.prepare('SELECT event FROM session_events').all()), /DSH_CHAT_/u)
     for (const value of [apiKey, other]) {
@@ -1144,7 +1185,7 @@ test('chat secrets are masked before render, history, persisted inbox and provid
   } finally { db.close() }
   // Let the terminal close its log before the temporary home is removed.
   const exit = app.waitExit()
-  app.write('q/q\r')
+  app.write('/q\r')
   assert.equal(await exit, 0)
 })
 
@@ -1260,6 +1301,60 @@ test('the real app runs a shell line without starting a model turn', { skip: !ca
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('a shell line waits for a password in a masked prompt', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-shell-password-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  writeFileSync(join(home, 'ws', 'prompt-fixture.sh'), [
+    '#!/bin/sh',
+    "printf 'Password: '",
+    'IFS= read -r pw',
+    `printf 'TTY=%s LEN=%s\\n' "$([ -t 0 ] && echo yes || echo no)" "\${#pw}"`,
+    '',
+  ].join('\n'))
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  const before = app.output().length
+  await sendCommand(app, '!sh prompt-fixture.sh')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('Password required'), 6000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(before)), /secret-42/u)
+  app.write('secret-42')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('*********'), 4000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(before)), /secret-42/u)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('LEN=9'), 6000)
+  const rendered = stripAnsi(app.output().slice(before))
+  assert.match(rendered, /TTY=yes/u)
+  assert.doesNotMatch(rendered, /secret-42/u)
+  const beforeSecret = app.output().length
+  app.write('/secrets add SUDO_PASSWORD\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeSecret))
+    return added.includes('Session secret') && added.includes('SUDO_PASSWORD')
+  }, 5000)
+  const savedPassword = 'reuse-sudo-pass'
+  app.write(`${savedPassword}\r`)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSecret)).includes('Stored [secret'), 5000)
+  const beforeSaved = app.output().length
+  await sendCommand(app, '!sh prompt-fixture.sh')
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('Password required'), 6000)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('SUDO_PASSWORD'), 5000)
+  app.write('\x1b[B')
+  await app.waitFor(text => /❯\s+SUDO_PASSWORD/u.test(stripAnsi(text.slice(beforeSaved))), 4000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('LEN=15'), 6000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(beforeSaved)), new RegExp(savedPassword, 'u'))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('a suggested skill never replaces a typed command on Enter', { skip: !canBoot() }, async (t) => {
@@ -1531,6 +1626,51 @@ test('/skill:<name> keeps the transcript compact while the model receives the sk
   assert.ok(transcript.includes('/skill:usage-evidence do the thing'), 'the typed prompt is shown')
   assert.ok(transcript.includes('Skill · usage-evidence'), 'the injection is a compact chip')
   assert.doesNotMatch(transcript, /SECRET SKILL BODY LINE/u, 'the skill body is never expanded in the transcript')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('/skill:<name> carries pasted attachments with the skill body', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-skill-attachment-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'usage-evidence')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: usage-evidence\ndescription: Isolated fixture skill.\n---\n\nSECRET SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  const payload = Array.from({ length: 20 }, (_, index) => `skill-attachment-line-${index}`).join('\n')
+  app.write('/skill:usage-evidence ')
+  app.write(`\x1b[200~${payload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 20 lines]'), 4_000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('SECRET SKILL BODY LINE'), 'the model receives the full skill body')
+  assert.ok(request.includes('skill-attachment-line-0') && request.includes('skill-attachment-line-19'), 'the model receives the pasted payload whole')
+  assert.ok(request.includes('[paste #1') && request.includes('attachment'), 'the attachment association reaches the model')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('/skill:usage-evidence'), 'the typed skill prompt is shown')
+  assert.ok(transcript.includes('Skill · usage-evidence'), 'the injection is a compact chip')
+  assert.ok(transcript.includes('[paste #1 · 20 lines]'), 'the attachment stays compact in the transcript')
+  assert.doesNotMatch(transcript, /Send attachments in a chat message|attachment missing/u, 'the submission is accepted with its attachment')
+  assert.doesNotMatch(transcript, /skill-attachment-line-10/u, 'the transcript never expands the paste')
+  const firstBodies = capture.bodies.length
+  const secondPayload = Array.from({ length: 21 }, (_, index) => `skills-attachment-line-${index}`).join('\n')
+  app.write('/skills usage-evidence ')
+  app.write(`\x1b[200~${secondPayload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 21 lines]'), 4_000)
+  app.write('\r')
+  await app.waitFor(() => capture.bodies.length > firstBodies, 10_000)
+  const secondRequest = capture.bodies.slice(firstBodies).join('\n')
+  assert.ok(secondRequest.includes('SECRET SKILL BODY LINE'), '/skills loads the full skill body')
+  assert.ok(secondRequest.includes('skills-attachment-line-0') && secondRequest.includes('skills-attachment-line-20'), '/skills carries the pasted payload whole')
+  assert.doesNotMatch(stripAnsi(app.output()), /Send attachments in a chat message|attachment missing/u, '/skills is accepted with its attachment')
   const exit = app.waitExit()
   app.write('/exit\r')
   assert.equal(await exit, 0)
@@ -2441,7 +2581,7 @@ test('the real app previews Git changes, direct paths and Command-clicks without
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
   await press('/changes\r', /\+ SOURCE-ROW-1/u)
   await press('\t', /1 │ SOURCE-ROW-1/u)
-  await press('\x1b[<65;60;5M', /SOURCE-ROW-15/u)
+  await press('\x1b[<65;84;7M', /SOURCE-ROW-9/u)
   await press('q', /dsh\s+>/u)
   await press('/preview guide.md:47\r', /SOURCE-ROW-47/u)
   await press('q', /dsh\s+>/u)
@@ -2503,6 +2643,8 @@ test('the real app previews completed edits in live and rebuilt chat views outsi
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
   app.write('write my note\r')
   await app.waitFor(text => text.includes('TOOL DONE'), 8500)
+  await app.waitFor(text => stripAnsi(text).includes('Task edits'), 6000)
+  app.write('q')
   for (const command of ['/changes chat\r', '\x1bOS']) {
     const start = app.output().length
     app.write(command)

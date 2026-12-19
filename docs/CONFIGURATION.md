@@ -105,8 +105,13 @@ from one of those root directories.
 
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
-`showReasoning`, `maxToolOutputLines`, dialog sizes, `color`, `title` and the
-`theme` prompt templates.
+`showReasoning`, `maxToolOutputLines`, `autoPreview`, dialog sizes, `color`,
+`title` and the `theme` prompt templates.
+
+`autoPreview` defaults to `true`: when a completed task changed files, their
+diff opens in the embedded right-hand panel (one third of the screen) for
+review. Toggle **Auto-open changed files** in `/settings` to switch it live; the
+choice persists as `autoPreview` in `~/.dsh-pi/settings.json`.
 
 The interface defaults to English regardless of the system locale. In
 `/settings`, select **Language** and press `Enter` to switch between English

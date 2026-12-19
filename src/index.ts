@@ -57,7 +57,7 @@ import { registerEvolution } from './evolution/index.js'
 import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
-import { protectChatText } from './sqlite-credentials.js'
+import { clearSessionSecrets, protectChatText } from './session-secrets.js'
 
 export { Config } from './config.js'
 
@@ -142,6 +142,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   ctx.on('agent/created', ({ agent }): undefined => {
     if (agent.session.header.origin === 'subagent' || !agent.inbox || wrappedInboxes.has(agent.inbox)) return
     const { inbox } = agent
+    const sessionId = String(agent.session.id)
     wrappedInboxes.add(inbox)
     const insert = inbox.splice
     inbox.splice = function (target, start, count, incoming) {
@@ -151,7 +152,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         let content = message.content
         for (const [position, block] of message.content.entries()) {
           if (block.type !== 'text') continue
-          const text = protectChatText(block.text)
+          const text = protectChatText(block.text, sessionId)
           if (text === block.text) continue
           content = content.with(position, { ...block, text })
         }
@@ -159,6 +160,11 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       }
       return insert.call(this, target, start, count, safe)
     }
+  })
+  ctx.on('agent/disposed', ({ agent }): undefined => {
+    const session = agent?.session?.id
+    if (session !== undefined) clearSessionSecrets(String(session))
+    return undefined
   })
   registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)

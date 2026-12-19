@@ -411,11 +411,20 @@ export function editorTheme(palette: Palette): EditorTheme {
 /**
  * Derive the reverse-video dialog select-list theme from a role palette.
  * @param palette - Active role palette.
+ * @param cursor - Live selection-cursor glyph; omitted keeps the static symbol.
  * @returns The dialog select-list theme with a reverse-video selection.
  */
-export function dialogSelectTheme(palette: Palette): SelectListTheme {
+export function dialogSelectTheme(palette: Palette, cursor?: () => string): SelectListTheme {
   return {
     ...selectTheme(palette),
+    symbols: cursor === undefined
+      ? symbols
+      : {
+          ...symbols,
+          get cursor(): string {
+            return cursor()
+          },
+        },
     selectedText: text => palette.selected(palette.accent(text)),
   }
 }

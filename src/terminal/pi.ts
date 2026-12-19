@@ -23,6 +23,7 @@ import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { currentLocale, messages, panelName } from './i18n.ts'
 import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
+import { DialogCursor } from './components/dialog-cursor.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
 import type { TuiOverlayManager } from './extension/overlay-manager.ts'
@@ -320,6 +321,7 @@ export class PiPanel implements TuiComponent {
   private selected = 0
   private lastLineCount = 0
   private rows: readonly PanelRow[]
+  private readonly cursor: DialogCursor | undefined
 
   constructor(
     rows: readonly PanelRow[],
@@ -333,6 +335,12 @@ export class PiPanel implements TuiComponent {
     this.selected = actions?.initialIndex === undefined
       ? this.firstSelectable()
       : this.clampSelectable(actions.initialIndex)
+    this.cursor = actions?.activate === undefined
+      ? undefined
+      : new DialogCursor({
+          redraw: () => { this.host.invalidate() },
+          signal: this.host.signal,
+        })
   }
 
   private viewportRows(): number {
@@ -354,6 +362,11 @@ export class PiPanel implements TuiComponent {
 
   invalidate(): void {}
 
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor?.attach(redraw, signal)
+  }
+
   render(width: number): string[] {
     const usable = Math.max(10, width)
     const innerWidth = Math.max(6, usable - 4)
@@ -370,7 +383,7 @@ export class PiPanel implements TuiComponent {
           const marker = !interactive
             ? ''
             : active && lineIndex === 0
-              ? this.palette.accent('❯ ')
+              ? this.palette.accent(`${this.cursor?.glyph('❯') ?? '❯'} `)
               : '  '
           const painted = active
             ? this.palette.bold(this.paint(row, line))

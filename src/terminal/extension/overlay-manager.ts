@@ -268,6 +268,17 @@ export class TuiOverlayManager {
       return
     }
     if (this.active !== entry) return
+    if (typeof component.attachDialogCursor === 'function') {
+      try {
+        component.attachDialogCursor(() => {
+          if (this.active !== entry || entry.failing === true) return
+          this.driver.invalidate()
+        }, entry.signal)
+      } catch (error) {
+        this.fail(entry, error)
+        return
+      }
+    }
     const guarded = new GuardedOverlayComponent(component, (error) => {
       this.fail(entry, error)
     })

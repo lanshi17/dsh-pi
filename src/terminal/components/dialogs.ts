@@ -26,11 +26,12 @@ import {
 import type { LlmModelInfo, LlmModelReasoningInfo, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import { mergeDeclaredModels, readDeclaredProviderModels } from '../../model-catalog.ts'
 import { maskSecretDraft } from '../../secrets.ts'
-import { protectChatText } from '../../sqlite-credentials.ts'
+import { protectChatText } from '../../session-secrets.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
 import type { AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions'
 import { BRACKETED_PASTE_END, BRACKETED_PASTE_START, displayText, sanitizePastedText } from './text.ts'
+import { DialogCursor, DialogInput } from './dialog-cursor.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
 import type { ToolCardVisibility } from './transcript.ts'
 import { rankModelChoices } from '../chat/search-rank.ts'
@@ -309,7 +310,8 @@ export class ModelDialog implements Component {
   private list: SelectList
   private listMaxVisible: number
   private matchCount = 0
-  private readonly filter = new Input()
+  private readonly cursor = new DialogCursor()
+  private readonly filter = new DialogInput(this.cursor)
   private readonly items: Map<string, SelectItem>
   private readonly choices: Map<string, ModelChoice>
   private readonly efforts: Map<string, ReasoningEffortId | undefined>
@@ -396,7 +398,7 @@ export class ModelDialog implements Component {
     // and narrow ones trade route width for a surviving description. Clipped
     // ids carry an explicit ellipsis instead of vanishing mid-string.
     const cap = Math.max(24, Math.min(56, width - 18))
-    const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette), {
+    const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette, () => this.cursor.glyph('❯')), {
       overflowSearch: false,
       minPrimaryColumnWidth: 24,
       maxPrimaryColumnWidth: cap,
@@ -461,6 +463,11 @@ export class ModelDialog implements Component {
   invalidate(): void {
     this.filter.invalidate()
     this.list.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   handleInput(data: string): void {
@@ -545,6 +552,7 @@ const TOOL_CARD_PHASES: readonly ToolCardVisibility[] = ['collapsed', 'expanded'
  * preview; Enter, Esc, or Ctrl+C closes.
  */
 export class DetailsDialog implements Component {
+  private readonly cursor = new DialogCursor()
   private readonly list: SelectList
   private readonly toolsItem: SelectItem
   private readonly reasoningItem: SelectItem
@@ -558,7 +566,7 @@ export class DetailsDialog implements Component {
   ) {
     this.toolsItem = { value: 'tools', label: 'Tool cards', description: visibility }
     this.reasoningItem = { value: 'reasoning', label: 'Reasoning phase indicator', description: this.reasoningLabel() }
-    this.list = new SelectList([this.toolsItem, this.reasoningItem], 2, dialogSelectTheme(palette))
+    this.list = new SelectList([this.toolsItem, this.reasoningItem], 2, dialogSelectTheme(palette, () => this.cursor.glyph('❯')))
     this.list.onSelect = close
   }
 
@@ -584,6 +592,11 @@ export class DetailsDialog implements Component {
 
   invalidate(): void {
     this.list.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   handleInput(data: string): void {
@@ -677,7 +690,8 @@ export class ResumePicker implements Component, Focusable {
   private static readonly PREVIEW_ROWS = 5
   /** Heading + border + preview rows + border. */
   private static readonly PREVIEW_HEIGHT = ResumePicker.PREVIEW_ROWS + 3
-  private readonly search = new Input()
+  private readonly cursor = new DialogCursor()
+  private readonly search = new DialogInput(this.cursor)
   private pasteBuffer: string | undefined
   private selectedIndex = 0
   private error = ''
@@ -715,6 +729,11 @@ export class ResumePicker implements Component, Focusable {
 
   invalidate(): void {
     this.search.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   /**
@@ -1092,7 +1111,7 @@ export class ResumePicker implements Component, Focusable {
         candidate.record.live ? (zh ? '活跃' : 'live') : undefined,
         candidate.record.persisted ? (zh ? '已保存' : 'persisted') : undefined,
       ].filter((value): value is string => value !== undefined).join(' · ')
-      const lead = `${active ? '❯' : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
+      const lead = `${active ? this.cursor.glyph('❯') : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
       push(active ? this.palette.bold(this.palette.accent(lead)) : lead)
       push(this.palette.dim(`  ${formatResumeTimestamp(candidate.lastActivityAt)} · ${status} · ${displayText(candidate.record.header.id)}`))
       // Only the all-workspaces scope mixes directories, so the per-row
@@ -1193,7 +1212,8 @@ export class ConfirmPrompt implements Component, Focusable {
 
 /** Centered search box for the session transcript (`/find`, `Ctrl+F`). */
 export class FindPrompt implements Component, Focusable {
-  private readonly input = new Input()
+  private readonly cursor = new DialogCursor()
+  private readonly input = new DialogInput(this.cursor)
   private error = ''
   focused = false
 
@@ -1204,6 +1224,8 @@ export class FindPrompt implements Component, Focusable {
     initial = '',
     private readonly title = messages().pickers.find.title,
     private readonly footer = messages().pickers.find.footer,
+    private readonly allowEmpty = false,
+    private readonly marker = '⌕ ',
   ) {
     if (initial !== '') {
       this.input.setValue(initial)
@@ -1212,7 +1234,7 @@ export class FindPrompt implements Component, Focusable {
     }
     this.input.onSubmit = (value) => {
       const query = value.trim()
-      if (query === '') {
+      if (query === '' && !this.allowEmpty) {
         this.error = messages().pickers.find.empty
         return
       }
@@ -1225,10 +1247,15 @@ export class FindPrompt implements Component, Focusable {
     this.input.invalidate()
   }
 
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
+  }
+
   render(width: number): string[] {
     this.input.focused = this.focused
     const innerWidth = Math.max(1, width - 4)
-    const searchContent = this.input.render(innerWidth).join('').replace(/^> /u, '⌕ ')
+    const searchContent = this.input.render(innerWidth).join('').replace(/^> /u, this.marker)
     const clipped = truncateToWidth(searchContent, innerWidth, '')
     const body: string[] = [clipped]
     if (this.error !== '') {
@@ -1273,7 +1300,8 @@ export class QuestionDialog implements Component, Focusable {
   private selectedBlockPage: SelectedBlockPage = { offset: 0, size: 1, maxOffset: 0 }
   private mode: 'options' | 'custom'
   private error = ''
-  private readonly input = new Input()
+  private readonly cursor = new DialogCursor()
+  private readonly input = new DialogInput(this.cursor)
   private readonly options: NonNullable<AskUserQuestionItem['options']>
   focused = false
 
@@ -1288,6 +1316,7 @@ export class QuestionDialog implements Component, Focusable {
     private readonly done: (selection: QuestionSelection) => void,
     private readonly cancel: () => void,
     private readonly timeout?: QuestionTimeoutView,
+    private readonly sessionId?: string,
   ) {
     this.options = question.options ?? []
     this.mode = this.options.length > 0 ? 'options' : 'custom'
@@ -1304,6 +1333,11 @@ export class QuestionDialog implements Component, Focusable {
 
   invalidate(): void {
     this.input.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   handleInput(data: string): void {
@@ -1365,7 +1399,7 @@ export class QuestionDialog implements Component, Focusable {
   private complete(selected: string[], value: string): void {
     let custom: string
     try {
-      custom = protectChatText(value)
+      custom = protectChatText(value, this.sessionId)
     } catch (error) {
       this.error = (error as Error).message
       return
@@ -1583,7 +1617,7 @@ export class QuestionDialog implements Component, Focusable {
     index: number,
     innerWidth: number,
   ): string[] {
-    const cursor = index === this.selectedIndex ? '›' : ' '
+    const cursor = index === this.selectedIndex ? this.cursor.glyph('›') : ' '
     const number = `${index + 1}. `
     const mark = this.question.multiSelect
       ? this.selected.has(index) ? '[x] ' : '[ ] '

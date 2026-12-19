@@ -37,8 +37,10 @@ test('native scrollback is the default and fullscreen remains available', () => 
   assert.equal(resolveTuiConfig({ fullscreen: true }).fullscreen, true)
   const resolved = resolveTuiConfig(undefined)
   assert.equal(resolved.fullscreen, false)
+  assert.equal(resolved.autoPreview, true)
   assert.equal(resolved.fullscreenExitTranscript, true)
   assert.equal(resolveTuiConfig({ fullscreenExitTranscript: false }).fullscreenExitTranscript, false)
+  assert.equal(resolveTuiConfig({ autoPreview: false }).autoPreview, false)
 })
 
 test('fullscreen leaves the mouse with the terminal across redraw and resume by default', () => {

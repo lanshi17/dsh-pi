@@ -25,6 +25,7 @@ import {
   type SelectItem,
 } from '#omp-tui'
 import { PROVIDER_PROTOCOLS } from '../../provider-namespaces.js'
+import { DialogCursor, DialogInput } from './dialog-cursor.ts'
 import { renderDialog, renderFilterRow } from './dialogs.ts'
 import { displayText } from './text.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
@@ -162,6 +163,7 @@ function validate(
 
 /** Keyboard form for one provider route; see the module comment for the keys. */
 export class ProviderWizard implements Component, Focusable {
+  private readonly cursor = new DialogCursor()
   private readonly secret = new Input()
   private editingSecret = false
   focused = false
@@ -186,7 +188,7 @@ export class ProviderWizard implements Component, Focusable {
   constructor(private readonly deps: ProviderWizardDeps) {
     const initial = deps.initial ?? {}
     const text = (value: string): Input => {
-      const input = new Input()
+      const input = new DialogInput(this.cursor)
       input.setValue(value)
       if (value !== '') input.handleInput(END_OF_LINE)
       return input
@@ -211,6 +213,11 @@ export class ProviderWizard implements Component, Focusable {
 
   invalidate(): void {
     for (const input of Object.values(this.texts)) input.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   private get rowKey(): RowKey { return this.rows[this.row] ?? 'name' }
@@ -468,13 +475,13 @@ export class ProviderWizard implements Component, Focusable {
     const strings = this.deps.strings
     const palette = this.deps.palette
     if (this.editingSecret) {
-      const masked = `${strings.secret.label}: ${'•'.repeat(this.secret.getValue().length)}`
+      const masked = `${strings.secret.label}: ${'•'.repeat(this.secret.getValue().length)}${this.cursor.glyph('▏')}`
       return renderDialog(strings.title, [
         truncateToWidth(masked, inner, ''),
         strings.secret.dialogHint,
       ], width, palette)
     }
-    const marker = (key: RowKey): string => key === this.rowKey ? palette.accent('❯ ') : '  '
+    const marker = (key: RowKey): string => key === this.rowKey ? palette.accent(`${this.cursor.glyph('❯')} `) : '  '
     const labelCell = (label: string): string => {
       const clipped = truncateToWidth(label, FORM_LABEL_WIDTH)
       return `${clipped}${' '.repeat(Math.max(0, FORM_LABEL_WIDTH - visibleWidth(clipped)))}`
@@ -600,6 +607,7 @@ export interface ProviderKeyPromptDeps {
  */
 export class ProviderKeyPrompt implements Component, Focusable {
   focused = true
+  private readonly cursor = new DialogCursor()
   private readonly input = new Input()
   private stored = false
   private saving = false
@@ -618,6 +626,11 @@ export class ProviderKeyPrompt implements Component, Focusable {
 
   invalidate(): void {
     this.input.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   /** Whether a credential is available without typing a new one. */
@@ -701,7 +714,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
       for (const line of wrapTextWithAnsi(palette.dim(strings.existingKey(preset.apiKeyEnv)), inner)) body.push(line)
     }
     const masked = '•'.repeat(this.input.getValue().length)
-    body.push(`${palette.accent(strings.keyLabel)}: ${masked}▏`)
+    body.push(`${palette.accent(strings.keyLabel)}: ${masked}${this.cursor.glyph('▏')}`)
     if (this.status !== '') {
       for (const line of wrapTextWithAnsi(palette[this.statusTone](this.status), inner)) body.push(line)
     }
@@ -751,20 +764,26 @@ const GROUP_ROUTE_ITEM_PREFIX = '__group__:'
  */
 export class ProviderPresetPicker implements Component, Focusable {
   focused = false
-  private readonly filter = new Input()
+  private readonly cursor = new DialogCursor()
+  private readonly filter = new DialogInput(this.cursor)
   private readonly expanded = new Set<string>()
   private list: SelectList
   private hasMatches = false
   private matchCount = 0
 
   constructor(private readonly deps: ProviderPickerDeps) {
-    this.list = new SelectList([], 12, dialogSelectTheme(deps.palette), { overflowSearch: false })
+    this.list = new SelectList([], 12, dialogSelectTheme(deps.palette, () => this.cursor.glyph('❯')), { overflowSearch: false })
     this.rebuild()
   }
 
   invalidate(): void {
     this.filter.invalidate()
     this.list.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
   }
 
   /** Re-run the search and replace the list for the current filter text. */
@@ -833,7 +852,7 @@ export class ProviderPresetPicker implements Component, Focusable {
         }
       }
     }
-    const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette), { overflowSearch: false })
+    const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette, () => this.cursor.glyph('❯')), { overflowSearch: false })
     if (preserveValue !== undefined) {
       const index = items.findIndex(item => item.value === preserveValue)
       if (index >= 0) list.setSelectedIndex(index)

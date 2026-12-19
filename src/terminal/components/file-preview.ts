@@ -1,4 +1,7 @@
-/** A single overlay owns file selection, patch browsing and document navigation. */
+/**
+ * A single embedded right-hand panel owns file selection, patch browsing and
+ * document navigation beside the live transcript.
+ */
 import { dirname, relative, resolve } from 'node:path'
 import { Key, Markdown, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '#omp-tui'
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
@@ -7,19 +10,25 @@ import { pathAtPosition, readPreviewFile, type FileLocation, type PreviewDocumen
 import { resolveGitDirectory } from '../chat/git-branch.ts'
 import type { GitRunner } from '../chat/git.ts'
 import { actionHints, shortenCwd } from '../chat/helpers.ts'
-import type { TuiComponent, TuiOverlayHost, TuiPointerEvent } from '../extension/types.ts'
+import type { TuiComponent, TuiFocusable, TuiPointerEvent } from '../extension/types.ts'
 import { messages } from '../i18n.ts'
-import { panelViewportRows } from '../pi.ts'
-import { renderDialog } from './dialogs.ts'
 import { displayInlineText } from './text.ts'
 import { markdownTheme, type Palette } from './theme.ts'
 import { collapseBlankLines } from './transcript.ts'
 
-export const PREVIEW_LAYOUT = { anchor: 'center', width: '96%', minWidth: 56, maxHeight: '96%', margin: 1 } as const
+/** Host surface required by the embedded preview panel. */
+export interface PreviewHost {
+  readonly signal: AbortSignal
+  /** Current terminal size; used only when a caller omits the panel height. */
+  readonly viewport?: { readonly columns: number, readonly rows: number }
+  display?(value: string): string
+  invalidate(): void
+  close(): void
+}
 
 export interface PreviewOptions {
   cwd: string
-  source: 'changes' | 'chat' | 'git' | FileLocation
+  source: 'changes' | 'chat' | 'git' | 'task' | FileLocation
   runner: GitRunner
   cards: Iterable<{ readonly appliedDiffs: readonly FileDiff[] }>
   maxDiffEditLength: number
@@ -32,7 +41,9 @@ interface Bookmark {
   targetLine?: number
 }
 
-export class FilePreview implements TuiComponent {
+export class FilePreview implements TuiComponent, TuiFocusable {
+  /** Set by the TUI focus controller while the preview owns the keyboard. */
+  focused = false
   private changes?: Changes
   private selected = 0
   private document?: PreviewDocument
@@ -55,7 +66,7 @@ export class FilePreview implements TuiComponent {
   private fileRows: number[] = []
   private pressed?: TuiPointerEvent
 
-  constructor(private readonly host: TuiOverlayHost, private readonly palette: Palette, private readonly options: PreviewOptions) {
+  constructor(private readonly host: PreviewHost, private readonly palette: Palette, private readonly options: PreviewOptions) {
     if (typeof options.source === 'object') this.location = options.source
     this.fileMode = !!this.location
     this.formatted = this.markdown && this.location?.line === undefined
@@ -63,6 +74,9 @@ export class FilePreview implements TuiComponent {
   }
 
   invalidate(): void {}
+
+  /** The preview renders no cursor glyph or input; the terminal cursor stays out of the rail. */
+  setUseTerminalCursor(_enabled: boolean): void {}
 
   private get current(): ChangedFile | undefined {
     return this.location ? undefined : this.changes?.files[this.selected]
@@ -79,6 +93,7 @@ export class FilePreview implements TuiComponent {
   private async list(runner: GitRunner): Promise<Changes> {
     const { source, cwd, cards } = this.options
     if (source === 'chat') return chatChanges(cwd, cards)
+    if (source === 'task') return chatChanges(cwd, cards, messages().filePreview.task)
     try {
       return await gitChanges(runner, cwd)
     } catch (error) {
@@ -205,7 +220,7 @@ export class FilePreview implements TuiComponent {
   }
 
   handlePointer(event: TuiPointerEvent): boolean {
-    const index = event.column >= 2 && event.column < this.listWidth + 2 ? this.listRows.get(event.row) : undefined
+    const index = event.column >= 0 && event.column < this.listWidth ? this.listRows.get(event.row) : undefined
     const pressed = this.pressed
     this.pressed = undefined
     if (event.action === 'up' || event.action === 'down') {
@@ -250,7 +265,7 @@ export class FilePreview implements TuiComponent {
   }
 
   /** Reuse the rendered page while scrolling. */
-  private preview(width: number): string[] {
+  private preview(width: number, page: number): string[] {
     const { palette, document } = this
     const t = messages().filePreview
     if (this.error) return wrapTextWithAnsi(palette.error(this.error), width)
@@ -264,11 +279,11 @@ export class FilePreview implements TuiComponent {
       if (document.truncated) this.wrapped.push(palette.warning(t.truncated))
       if (!this.wrapped.length) this.wrapped.push(palette.dim(this.fileMode ? t.empty : t.noDiff))
     }
-    this.offset = Math.max(0, Math.min(this.offset, this.wrapped.length - this.page))
-    return this.wrapped.slice(this.offset, this.offset + this.page)
+    this.offset = Math.max(0, Math.min(this.offset, this.wrapped.length - page))
+    return this.wrapped.slice(this.offset, this.offset + page)
   }
 
-  private fileList(width: number, height: number): string[] {
+  private fileList(width: number, height: number, topRow: number): string[] {
     const { palette, selected } = this
     const files = this.changes!.files
     const center = this.fileRows[selected]!
@@ -277,7 +292,7 @@ export class FilePreview implements TuiComponent {
     return this.listItems.slice(first, first + height).map((item, i) => {
       if (typeof item === 'string') return this.palette.dim(truncateToWidth(item, width))
       const file = files[item]!
-      this.listRows.set(i + 2, item)
+      this.listRows.set(topRow + i, item)
       const active = selected === item
       const tone = file.scope === 'staged' ? palette.success : file.scope === 'conflicts' ? palette.error
         : file.scope === 'unstaged' ? palette.warning : palette.dim
@@ -289,46 +304,111 @@ export class FilePreview implements TuiComponent {
     })
   }
 
-  render(width: number): string[] {
+  private renderHeader(width: number, title: string, count: string): string {
+    const { palette } = this
+    const icon = palette.accent('⬢')
+    const countWidth = count === '' ? 0 : visibleWidth(count) + 1
+    const titleWidth = Math.max(1, width - 2 - countWidth)
+    const plainTitle = truncateToWidth(title, titleWidth)
+    const gap = Math.max(0, width - 2 - visibleWidth(plainTitle) - countWidth)
+    const line = `${icon} ${palette.bold(plainTitle)}${count === '' ? '' : `${' '.repeat(gap)} ${palette.dim(count)}`}`
+    return truncateToWidth(line, width, '')
+  }
+
+  /** Path plus metadata rows for the preview pane; they stay above the document body. */
+  private metaLines(width: number, rows: number, pageLines: number): string[] {
+    if (this.path === '' || rows <= 0) return []
     const t = messages().filePreview
-    const { current, palette } = this
-    const inner = Math.max(1, width - 4)
-    const height = panelViewportRows(this.host.viewport.rows, PREVIEW_LAYOUT)
-    const list = current && !this.expanded && height >= 3
-    const split = list && inner >= 72
-    const left = split ? Math.min(42, Math.floor(inner * 0.34)) : 0
-    const stacked = list && !split ? Math.max(1, Math.min(6, Math.floor(height / 3), this.listItems.length)) : 0
-    this.page = height - (stacked ? stacked + 1 : 0)
-    this.listRows.clear()
-    const files = list ? this.fileList(left || inner, stacked || height) : []
-    const right = split ? inner - left - 3 : inner
-    const lines = this.preview(right)
-    this.content = this.fileMode && this.document ? { x: split ? left + 5 : 2, y: stacked ? stacked + 3 : 2, lines } : undefined
-    const path = this.path
+    const { palette, current } = this
     const mode = this.markdown && this.formatted ? 'Markdown' : t.file
-    const title = displayInlineText(this.location ? mode : this.changes?.title ?? t.changes)
-    const count = current ? ' · ' + (this.selected + 1) + '/' + this.changes!.files.length : ''
-    const label = !current ? '' : this.fileMode ? mode + ' · ' : t.diff + ' · ' + t[current.scope] + ' · '
-    const position = this.wrapped.length > this.page
-      ? '  ' + (this.offset + 1) + '–' + (this.offset + lines.length) + '/' + this.wrapped.length : ''
+    const plainPath = shortenCwd(displayInlineText(this.path), Math.max(1, width - 2))
+    const pathLine = palette.bold(`${palette.accent('▸ ')}${truncateToWidth(plainPath, Math.max(1, width - 2))}`)
+    if (rows === 1) return [truncateToWidth(pathLine, width, '')]
+    const label = !current ? (this.location ? mode : '') : this.fileMode ? mode : `${t.diff} · ${t[current.scope]}`
     const stats = this.document?.stats
-    const counts = this.document?.truncated ? palette.warning('  ' + t.truncated)
-      : stats ? '  ' + palette.success('+' + stats.added) + ' ' + palette.error('−' + stats.removed) : ''
-    const suffix = counts + (visibleWidth(label + counts + position) + 10 <= right ? palette.dim(position) : '')
-    const name = shortenCwd(displayInlineText(path), Math.max(1, right - visibleWidth(label + suffix)))
-    const header = palette.accent(label + name) + suffix
-    const body: string[] = []
-    const join = (a: string, b: string) => a.padEnd(a.length + Math.max(0, left - visibleWidth(a))) + palette.dim(' │ ') + b
-    if (stacked) body.push(palette.bold(t.files + count), ...files)
-    body.push(split ? join(palette.bold(t.files + count), header) : header)
-    for (let i = 0; i < this.page; i++) body.push(split ? join(files[i] ?? '', lines[i] ?? '') : lines[i] ?? '')
+    const counts = this.document?.truncated ? palette.warning(t.truncated)
+      : stats ? `${palette.success('+' + stats.added)} ${palette.error('−' + stats.removed)}` : ''
+    const labelText = label === '' ? '' : palette.dim(label)
+    const statsText = counts === '' ? '' : `${labelText === '' ? '' : '  '}${counts}`
+    let meta = `${labelText}${statsText}`
+    const total = this.wrapped.length
+    const position = total > this.page ? `${this.offset + 1}–${this.offset + pageLines}/${total}` : ''
+    if (position !== '' && visibleWidth(meta) + position.length + 2 <= width) {
+      meta += `${' '.repeat(width - visibleWidth(meta) - position.length)}${palette.dim(position)}`
+    }
+    return [truncateToWidth(pathLine, width, ''), truncateToWidth(meta, width, '')]
+  }
+
+  private renderHints(width: number, list: boolean): string {
+    const t = messages().filePreview
     const hints: [string, string][] = []
-    if (current) hints.push(['Tab', this.fileMode ? t.diff : t.file])
+    if (this.current) hints.push(['Tab', this.fileMode ? t.diff : t.file])
     hints.push(['Esc', this.expanded || this.history.length ? t.back : t.close])
     if (this.markdown) hints.push(['m', this.formatted ? t.file : 'Markdown'])
-    if (current) hints.push(['Enter', this.expanded ? t.back : t.expand])
+    if (this.current) hints.push(['Enter', this.expanded ? t.back : t.expand])
     hints.push(['↑↓', list ? t.files : t.scroll], ['PgUp/Dn', t.scroll], ['r', t.refresh])
-    body.push(actionHints(inner, palette, hints))
-    return renderDialog('⬢ ' + title + (this.expanded ? count : ''), body, width, palette)
+    return actionHints(width, this.palette, hints)
+  }
+
+  /**
+   * Render the embedded preview panel for one column/row budget. Rows are
+   * clipped to the column width so the split can compose an exact full-width
+   * terminal line without a dialog frame.
+   */
+  render(width: number, height?: number): string[] {
+    const rows = Math.max(1, height ?? Math.max(4, (this.host.viewport?.rows ?? 24) - 2))
+    const usable = Math.max(1, width)
+    const t = messages().filePreview
+    const { current, palette } = this
+    const title = displayInlineText(this.location ? t.preview : this.changes?.title ?? t.changes)
+    const count = current ? `${this.selected + 1}/${this.changes!.files.length}` : ''
+    const header = this.renderHeader(usable, title, count)
+    const listMode = current !== undefined && !this.expanded
+    const split = listMode && usable >= 60 && rows >= 8
+    const stacked = listMode && !split && rows >= 10
+    const footer = this.renderHints(usable, listMode)
+    this.listRows.clear()
+    this.listWidth = 0
+    const body: string[] = []
+    if (split) {
+      const bodyHeight = Math.max(1, rows - 2)
+      const leftWidth = Math.min(32, Math.max(18, Math.floor(usable * 0.32)))
+      const rightWidth = Math.max(1, usable - leftWidth - 3)
+      const metaRows = this.path === '' ? 0 : bodyHeight >= 7 ? 2 : 1
+      const page = Math.max(1, bodyHeight - metaRows)
+      this.page = page
+      const files = this.fileList(leftWidth, bodyHeight, 1)
+      const lines = this.preview(rightWidth, page)
+      const meta = this.metaLines(rightWidth, metaRows, lines.length)
+      this.content = this.fileMode && this.document ? { x: leftWidth + 3, y: 1 + meta.length, lines } : undefined
+      const rightLines = [...meta, ...lines]
+      const divider = palette.dim(' │ ')
+      for (let i = 0; i < bodyHeight; i++) {
+        const left = truncateToWidth(files[i] ?? '', leftWidth, '')
+        const padding = ' '.repeat(Math.max(0, leftWidth - visibleWidth(left)))
+        body.push(`${left}${padding}${divider}${rightLines[i] ?? ''}`)
+      }
+    } else {
+      const metaRows = this.path === '' ? 0 : rows >= 9 ? 2 : 1
+      let listRows = stacked ? Math.min(5, Math.max(1, Math.floor((rows - 2) / 4)), this.listItems.length) : 0
+      if (listRows > 0 && rows - 2 - metaRows - listRows - 1 < 1) listRows = 0
+      const separator = listRows > 0 ? 1 : 0
+      const page = Math.max(1, rows - 2 - metaRows - listRows - separator)
+      this.page = page
+      const files = listRows > 0 ? this.fileList(usable, listRows, 1) : []
+      const lines = this.preview(usable, page)
+      const meta = this.metaLines(usable, metaRows, lines.length)
+      this.content = this.fileMode && this.document ? { x: 0, y: 1 + listRows + separator + meta.length, lines } : undefined
+      if (listRows > 0) body.push(...files)
+      if (separator) body.push(palette.dim('─'.repeat(usable)))
+      body.push(...meta, ...lines)
+    }
+    const result = [header, ...body, footer]
+    const clipped: string[] = []
+    for (let i = 0; i < rows; i++) {
+      const line = truncateToWidth(result[i] ?? '', usable, '')
+      clipped.push(line + ' '.repeat(Math.max(0, usable - visibleWidth(line))))
+    }
+    return clipped
   }
 }
