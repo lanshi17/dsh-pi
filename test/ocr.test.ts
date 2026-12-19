@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { deflateRawSync } from 'node:zlib'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -9,7 +10,13 @@ import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { resolveConfig } from '../src/config.js'
 import { apply } from '../src/index.js'
-import { createOcrTool } from '../src/ocr.js'
+import {
+  createOcrTool,
+  mineruEffectiveEndpoint,
+  mineruKeyRef,
+  paddleEffectiveEndpoint,
+  paddleKeyRef,
+} from '../src/ocr.js'
 import { createFakeContext, createFakeHost } from './helpers.js'
 
 const pdf = Buffer.from('%PDF-1.7\n% test')
@@ -70,6 +77,310 @@ test('active native OCR wins, sends exactly two fields and preserves ordered tex
   const file = form.get('file') as File
   assert.equal(file.name, input.path)
   assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf)
+})
+
+function makeZip(name: string, text: string, method: 0 | 8): Buffer {
+  const content = Buffer.from(text)
+  const compressed = method === 8 ? deflateRawSync(content) : content
+  const nameBytes = Buffer.from(name)
+  const local = Buffer.alloc(30)
+  local.writeUInt32LE(0x04034b50, 0)
+  local.writeUInt16LE(20, 4)
+  local.writeUInt16LE(0x0800, 6)
+  local.writeUInt16LE(method, 8)
+  local.writeUInt32LE(0, 14)
+  local.writeUInt32LE(compressed.length, 18)
+  local.writeUInt32LE(content.length, 22)
+  local.writeUInt16LE(nameBytes.length, 26)
+  const central = Buffer.alloc(46)
+  central.writeUInt32LE(0x02014b50, 0)
+  central.writeUInt16LE(20, 4)
+  central.writeUInt16LE(20, 6)
+  central.writeUInt16LE(0x0800, 8)
+  central.writeUInt16LE(method, 10)
+  central.writeUInt32LE(compressed.length, 20)
+  central.writeUInt32LE(content.length, 24)
+  central.writeUInt16LE(nameBytes.length, 28)
+  const centralSize = 46 + nameBytes.length
+  const eocd = Buffer.alloc(22)
+  eocd.writeUInt32LE(0x06054b50, 0)
+  eocd.writeUInt16LE(1, 8)
+  eocd.writeUInt16LE(1, 10)
+  eocd.writeUInt32LE(centralSize, 12)
+  eocd.writeUInt32LE(30 + nameBytes.length + compressed.length, 16)
+  return Buffer.concat([local, nameBytes, compressed, central, nameBytes, eocd])
+}
+
+async function cloudFixture(t: TestContext, mode: 'precise' | 'agent', zipMethod: 0 | 8 = 8) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-mineru-'))
+  const cwd = join(dir, 'workspace')
+  mkdirSync(cwd)
+  writeFileSync(join(cwd, input.path), pdf)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const requests: Request[] = []
+  const uploads: Buffer[] = []
+  const state = {
+    zipMethod,
+    createError: false,
+    pollFailed: false,
+    pollPending: 0,
+  }
+  let origin = ''
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(chunk)
+    const body = Buffer.concat(chunks)
+    requests.push(new Request(`http://localhost${req.url}`, {
+      method: req.method, headers: req.headers as Record<string, string>, body,
+    }))
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+    const json = (data: unknown) => {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(data))
+    }
+    if (req.method === 'PUT' && url.pathname.startsWith('/upload/')) {
+      uploads.push(body)
+      res.writeHead(200)
+      res.end()
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/result.zip') {
+      const zip = makeZip('full.md', '# Precise result\n', state.zipMethod)
+      res.writeHead(200, { 'content-type': 'application/zip', 'content-length': String(zip.length) })
+      res.end(zip)
+      return
+    }
+    if (req.method === 'GET' && url.pathname === '/result.md') {
+      res.writeHead(200, { 'content-type': 'text/markdown' })
+      res.end('# Agent result\n')
+      return
+    }
+    if (mode === 'precise') {
+      if (req.method === 'POST' && url.pathname === '/api/v4/file-urls/batch') {
+        if (state.createError) return json({ code: 'A0202', msg: 'Token error' })
+        return json({ code: 0, msg: 'ok', data: { batch_id: 'batch-1', file_urls: [`${origin}/upload/batch-1`] } })
+      }
+      if (req.method === 'GET' && url.pathname === '/api/v4/extract-results/batch/batch-1') {
+        if (state.pollFailed) {
+          return json({ code: 0, msg: 'ok', data: { batch_id: 'batch-1', extract_result: [{ file_name: 'report.pdf', state: 'failed', err_msg: 'bad pdf', err_code: -60010 }] } })
+        }
+        if (state.pollPending > 0) {
+          state.pollPending -= 1
+          return json({ code: 0, msg: 'ok', data: { batch_id: 'batch-1', extract_result: [{ file_name: 'report.pdf', state: 'running', err_msg: '' }] } })
+        }
+        return json({ code: 0, msg: 'ok', data: { batch_id: 'batch-1', extract_result: [{ file_name: 'report.pdf', state: 'done', err_msg: '', full_zip_url: `${origin}/result.zip` }] } })
+      }
+    } else {
+      if (req.method === 'POST' && url.pathname === '/api/v1/agent/parse/file') {
+        if (state.createError) return json({ code: -30002, msg: 'unsupported' })
+        return json({ code: 0, msg: 'ok', data: { task_id: 'agent-task-1', file_url: `${origin}/upload/agent-1` } })
+      }
+      if (req.method === 'GET' && url.pathname === '/api/v1/agent/parse/agent-task-1') {
+        return json({ code: 0, msg: 'ok', data: { task_id: 'agent-task-1', state: 'done', markdown_url: `${origin}/result.md` } })
+      }
+    }
+    json({ code: 404, msg: 'not found' })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close() })
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const ctx = createFakeContext({
+    credentials: { resolve: async (name: string) => name === 'OCR_TEST_KEY' ? { value: 'external-test' } : undefined },
+  }).ctx
+  const exec = () => ({ agent: { session: { header: { cwd } }, model: { current: () => ({ provider: 'other' }) } } })
+  return { ctx, exec, cwd, origin, requests, uploads, state }
+}
+
+test('MinerU preset helpers resolve default endpoints, keyless agent mode, and key references', () => {
+  assert.equal(mineruEffectiveEndpoint({ ocrMineruPreset: 'custom', ocrMineruEndpoint: '' }), '')
+  assert.equal(mineruEffectiveEndpoint({ ocrMineruPreset: 'precise', ocrMineruEndpoint: '' }), 'https://mineru.net/api/v4/file-urls/batch')
+  assert.equal(mineruEffectiveEndpoint({ ocrMineruPreset: 'agent', ocrMineruEndpoint: '' }), 'https://mineru.net/api/v1/agent/parse/file')
+  assert.equal(mineruEffectiveEndpoint({ ocrMineruPreset: 'agent', ocrMineruEndpoint: 'https://gateway.example/parse' }), 'https://gateway.example/parse')
+  assert.equal(mineruKeyRef({ ocrMineruPreset: 'custom', ocrMineruEndpoint: '', ocrMineruApiKeyEnv: '' }), '')
+  assert.equal(mineruKeyRef({ ocrMineruPreset: 'custom', ocrMineruEndpoint: '', ocrMineruApiKeyEnv: 'CUSTOM_KEY' }), 'CUSTOM_KEY')
+  assert.equal(mineruKeyRef({ ocrMineruPreset: 'precise', ocrMineruEndpoint: '', ocrMineruApiKeyEnv: '' }), 'MINERU_API_KEY')
+  assert.equal(mineruKeyRef({ ocrMineruPreset: 'precise', ocrMineruEndpoint: '', ocrMineruApiKeyEnv: 'OTHER_KEY' }), 'OTHER_KEY')
+  assert.equal(mineruKeyRef({ ocrMineruPreset: 'agent', ocrMineruEndpoint: '', ocrMineruApiKeyEnv: 'OTHER_KEY' }), '')
+  assert.equal(paddleEffectiveEndpoint({ ocrPaddlePreset: 'custom', ocrPaddleEndpoint: '' }), '')
+  assert.equal(paddleEffectiveEndpoint({ ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: '' }), 'https://paddleocr.aistudio-app.com/api/v2/ocr/jobs')
+  assert.equal(paddleEffectiveEndpoint({ ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: 'https://gateway.example/jobs' }), 'https://gateway.example/jobs')
+  assert.equal(paddleKeyRef({ ocrPaddlePreset: 'custom', ocrPaddleEndpoint: '', ocrPaddleApiKeyEnv: '' }), '')
+  assert.equal(paddleKeyRef({ ocrPaddlePreset: 'custom', ocrPaddleEndpoint: '', ocrPaddleApiKeyEnv: 'CUSTOM_KEY' }), 'CUSTOM_KEY')
+  assert.equal(paddleKeyRef({ ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: '', ocrPaddleApiKeyEnv: '' }), 'PADDLEOCR_API_KEY')
+  assert.equal(paddleKeyRef({ ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: '', ocrPaddleApiKeyEnv: 'OTHER_KEY' }), 'OTHER_KEY')
+})
+
+test('MinerU precise preset uploads the file, polls the batch API, and extracts full.md from stored and deflated ZIPs', async t => {
+  const { ctx, exec, origin, requests, uploads, state } = await cloudFixture(t, 'precise')
+  const endpoint = `${origin}/api/v4/file-urls/batch`
+  const tool = createOcrTool(ctx, resolveConfig({
+    ocrProvider: 'mineru', ocrMineruPreset: 'precise', ocrMineruEndpoint: endpoint, ocrMineruApiKeyEnv: 'OCR_TEST_KEY',
+  }))
+  assert.equal(await tool.execute(input, exec()), 'MinerU OCR\n# Precise result\n')
+  assert.deepEqual(requests.map(request => `${request.method} ${new URL(request.url).pathname}`), [
+    'POST /api/v4/file-urls/batch',
+    'PUT /upload/batch-1',
+    'GET /api/v4/extract-results/batch/batch-1',
+    'GET /result.zip',
+  ])
+  assert.equal(requests[0]!.headers.get('authorization'), 'Bearer external-test')
+  assert.deepEqual(await requests[0]!.json(), { files: [{ name: 'report.pdf' }], model_version: 'vlm', is_ocr: true })
+  assert.deepEqual(uploads[0], pdf)
+  assert.equal(requests[2]!.headers.get('authorization'), 'Bearer external-test')
+
+  state.zipMethod = 0
+  assert.equal(await tool.execute(input, exec()), 'MinerU OCR\n# Precise result\n')
+
+  const pendingStart = requests.length
+  state.pollPending = 1
+  assert.equal(await tool.execute(input, exec()), 'MinerU OCR\n# Precise result\n')
+  assert.deepEqual(requests.slice(pendingStart).map(request => `${request.method} ${new URL(request.url).pathname}`), [
+    'POST /api/v4/file-urls/batch',
+    'PUT /upload/batch-1',
+    'GET /api/v4/extract-results/batch/batch-1',
+    'GET /api/v4/extract-results/batch/batch-1',
+    'GET /result.zip',
+  ])
+
+  state.pollPending = 5
+  await assert.rejects(tool.execute(input, { ...exec(), signal: AbortSignal.timeout(500) }), { name: 'TimeoutError' })
+  state.pollPending = 0
+
+  const before = requests.length
+  const missing = createOcrTool(ctx, resolveConfig({ ocrProvider: 'mineru', ocrMineruPreset: 'precise', ocrMineruEndpoint: endpoint }))
+  await assert.rejects(missing.execute(input, exec()), /Missing mineru OCR credential MINERU_API_KEY/u)
+  assert.equal(requests.length, before)
+
+  state.createError = true
+  await assert.rejects(tool.execute(input, exec()), /Token error/u)
+  state.createError = false
+  state.pollFailed = true
+  await assert.rejects(tool.execute(input, exec()), /bad pdf/u)
+})
+
+test('MinerU agent preset is keyless, uploads through the signed URL, and enforces its 10 MiB limit', async t => {
+  const { ctx, exec, cwd, origin, requests, uploads } = await cloudFixture(t, 'agent')
+  const endpoint = `${origin}/api/v1/agent/parse/file`
+  const tool = createOcrTool(ctx, resolveConfig({
+    ocrProvider: 'mineru', ocrMineruPreset: 'agent', ocrMineruEndpoint: endpoint, ocrMineruApiKeyEnv: 'OCR_TEST_KEY',
+  }))
+  assert.equal(await tool.execute(input, exec()), 'MinerU OCR\n# Agent result\n')
+  assert.deepEqual(requests.map(request => `${request.method} ${new URL(request.url).pathname}`), [
+    'POST /api/v1/agent/parse/file',
+    'PUT /upload/agent-1',
+    'GET /api/v1/agent/parse/agent-task-1',
+    'GET /result.md',
+  ])
+  assert.equal(requests[0]!.headers.has('authorization'), false)
+  assert.deepEqual(await requests[0]!.json(), { file_name: 'report.pdf' })
+  assert.deepEqual(uploads[0], pdf)
+
+  const before = requests.length
+  writeFileSync(join(cwd, 'large.pdf'), pdf)
+  truncateSync(join(cwd, 'large.pdf'), 10 * 1024 * 1024 + 1)
+  await assert.rejects(tool.execute({ path: 'large.pdf' }, exec()), /10 MiB/u)
+  assert.equal(requests.length, before)
+})
+
+async function paddleCloudFixture(t: TestContext) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-paddle-cloud-'))
+  const cwd = join(dir, 'workspace')
+  mkdirSync(cwd)
+  writeFileSync(join(cwd, input.path), pdf)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const requests: Request[] = []
+  const state = { pollPending: 0, failed: false, createError: false }
+  let origin = ''
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) chunks.push(chunk)
+    const body = Buffer.concat(chunks)
+    requests.push(new Request(`http://localhost${req.url}`, {
+      method: req.method, headers: req.headers as Record<string, string>, body,
+    }))
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+    const json = (status: number, data: unknown) => {
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(data))
+    }
+    if (req.method === 'POST' && url.pathname === '/api/v2/ocr/jobs') {
+      if (state.createError) return json(401, { message: 'invalid token' })
+      return json(200, { data: { jobId: 'job-1' } })
+    }
+    if (req.method === 'GET' && url.pathname === '/api/v2/ocr/jobs/job-1') {
+      if (state.failed) return json(200, { data: { state: 'failed', errorMsg: 'bad scan' } })
+      if (state.pollPending > 0) {
+        state.pollPending -= 1
+        return json(200, { data: { state: 'running' } })
+      }
+      return json(200, { data: { state: 'done', resultUrl: { jsonUrl: `${origin}/result.jsonl` } } })
+    }
+    if (req.method === 'GET' && url.pathname === '/result.jsonl') {
+      res.writeHead(200, { 'content-type': 'application/x-ndjson' })
+      res.end([
+        JSON.stringify({ result: { layoutParsingResults: [{ markdown: { text: '# Page one' } }] } }),
+        JSON.stringify({ result: { layoutParsingResults: [{ markdown: { text: '# Page two' } }] } }),
+        '',
+      ].join('\n'))
+      return
+    }
+    json(404, { message: 'not found' })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => { server.close() })
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const ctx = createFakeContext({
+    credentials: { resolve: async (name: string) => name === 'OCR_TEST_KEY' ? { value: 'external-test' } : undefined },
+  }).ctx
+  const exec = () => ({ agent: { session: { header: { cwd } }, model: { current: () => ({ provider: 'other' }) } } })
+  return { ctx, exec, origin, requests, state }
+}
+
+test('PaddleOCR cloud preset submits a multipart job, polls it, and converts JSONL pages to Markdown', async t => {
+  const { ctx, exec, origin, requests, state } = await paddleCloudFixture(t)
+  const endpoint = `${origin}/api/v2/ocr/jobs`
+  const tool = createOcrTool(ctx, resolveConfig({
+    ocrProvider: 'paddle', ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: endpoint, ocrPaddleApiKeyEnv: 'OCR_TEST_KEY',
+  }))
+  assert.equal(await tool.execute(input, exec()), 'PaddleOCR\nPage 1/2\n# Page one\n\nPage 2/2\n# Page two')
+  assert.deepEqual(requests.map(request => `${request.method} ${new URL(request.url).pathname}`), [
+    'POST /api/v2/ocr/jobs',
+    'GET /api/v2/ocr/jobs/job-1',
+    'GET /result.jsonl',
+  ])
+  assert.equal(requests[0]!.headers.get('authorization'), 'bearer external-test')
+  const form = await requests[0]!.formData()
+  assert.equal(form.get('model'), 'PaddleOCR-VL-1.8')
+  assert.deepEqual(JSON.parse(String(form.get('optionalPayload'))), {
+    useDocOrientationClassify: false,
+    useDocUnwarping: false,
+    useChartRecognition: false,
+  })
+  const file = form.get('file') as File
+  assert.equal(file.name, 'report.pdf')
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf)
+  assert.equal(requests[1]!.headers.get('authorization'), 'bearer external-test')
+
+  const before = requests.length
+  const missing = createOcrTool(ctx, resolveConfig({
+    ocrProvider: 'paddle', ocrPaddlePreset: 'cloud', ocrPaddleEndpoint: endpoint, ocrPaddleApiKeyEnv: 'OCR_TEST_ABSENT_KEY',
+  }))
+  await assert.rejects(missing.execute(input, exec()), /Missing paddle OCR credential OCR_TEST_ABSENT_KEY/u)
+  assert.equal(requests.length, before)
+
+  state.failed = true
+  await assert.rejects(tool.execute(input, exec()), /bad scan/u)
+  state.failed = false
+
+  state.pollPending = 5
+  await assert.rejects(tool.execute(input, { ...exec(), signal: AbortSignal.timeout(500) }), { name: 'TimeoutError' })
+  state.pollPending = 0
+
+  state.createError = true
+  await assert.rejects(tool.execute(input, exec()), /PaddleOCR HTTP 401: invalid token/u)
+  state.createError = false
 })
 
 test('rich layout accepts Office and image formats and honors the 1000-page boundary', async t => {

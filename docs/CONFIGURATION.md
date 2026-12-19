@@ -48,8 +48,10 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
 | `ruleTool` | `true` | Register the `dsh_rule` tool. |
 | `ocrProvider` | `auto` | Prefer the selected model route. Choose `native`, `mineru` or `paddle` to use one service exclusively, or `off` to remove `dsh_ocr`. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
-| `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
-| `ocrMineruApiKeyEnv` / `ocrPaddleApiKeyEnv` | unset | Optional credential reference, for example `MINERU_API_KEY` or `PADDLEOCR_API_KEY`. Store or rotate encrypted keys directly in `/provider ocr` or `/data keys`, or export them before launch. Leave empty for keyless/local endpoints. |
+| `ocrMineruPreset` | `custom` | MinerU API preset: `custom` for a self-hosted `/file_parse` endpoint, `precise` for the MinerU Cloud precise task API (Bearer token required), or `agent` for the keyless MinerU Cloud lightweight agent API. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
+| `ocrPaddlePreset` | `custom` | PaddleOCR API preset: `custom` for a self-hosted `/layout-parsing` or `/ocr` endpoint, or `cloud` for the PaddleOCR-VL cloud jobs API (bearer token required). Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
+| `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. For cloud presets, an explicit value overrides the preset's default endpoint for compatible gateways. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
+| `ocrMineruApiKeyEnv` / `ocrPaddleApiKeyEnv` | unset | Optional credential reference, for example `MINERU_API_KEY` or `PADDLEOCR_API_KEY`. The MinerU `precise` preset defaults to `MINERU_API_KEY` and requires a token; `agent` is keyless; `custom` is optional. The PaddleOCR `cloud` preset defaults to `PADDLEOCR_API_KEY` and requires a token. Store or rotate encrypted keys directly in `/provider ocr` or `/data keys`, or export them before launch. |
 | `customToolMaxFiles` / `customToolMaxBytes` | `20` / `131072` | Custom-tool module count and size caps. |
 | `customCommandMaxFiles` / `customCommandMaxBytes` | `32` / `64000` | Prompt-command file count and size caps. |
 | `customCommandMaxBodyChars` / `customCommandMaxArgChars` | `32000` / `2000` | Expanded prompt-command body and argument length caps. |
@@ -178,24 +180,51 @@ The existing paste transfer limit is 8 MiB. Native attachments go to [Files API]
 
 Ask the model to use `dsh_ocr` with a file in the current workspace. The entire file goes to the selected service and the recognized text enters the conversation. DeepSeek accepts PDFs, Word, PowerPoint and common images up to 100 MiB and 1,000 pages. `purpose` defaults to `text_recognition`. Use `rich_layout_recognition` to request page layout for all documents. Both modes preserve raw text and coordinates when present. Page labels start at 1 and show when the service cut a page short.
 
-`auto` prefers native OCR when the active route is a DeepSeek API connection. A missing native credential or non-DeepSeek route falls through to MinerU, then PaddleOCR, when the corresponding external endpoint is configured. Provider selection happens before upload and an OCR request is never retried at another provider: a timeout or disconnect may still leave a completed, billable recognition running remotely.
+`auto` prefers native OCR when the active route is a DeepSeek API connection. A missing native credential or non-DeepSeek route falls through to MinerU, then PaddleOCR, when the corresponding external endpoint or MinerU preset is configured. Provider selection happens before upload and an OCR request is never retried at another provider: a timeout or disconnect may still leave a completed, billable recognition running remotely.
 
-For example, add these settings to the `dsh-pi` row's `config` for a keyless local [MinerU FastAPI](https://github.com/opendatalab/MinerU/blob/release-2.5.4/mineru/cli/fast_api.py) fallback. MinerU returns a single Markdown document. A gateway can require a Bearer key via `ocrMineruApiKeyEnv`.
+MinerU ships three presets. Switch them live with `/provider ocr`, `/settings ocr`, or `/dsh ocr mineru <precise|agent|custom>`:
+
+- **`custom` (default)** — a self-hosted or compatible endpoint such as [MinerU FastAPI](https://github.com/opendatalab/MinerU/blob/release-2.5.4/mineru/cli/fast_api.py) at `ocrMineruEndpoint` using multipart upload and a synchronous Markdown response. A gateway can require a Bearer key via `ocrMineruApiKeyEnv`.
+- **`precise`** — [MinerU precise parsing API](https://mineru.net) (`https://mineru.net/api/v4/file-urls/batch` by default). Requires a token through `ocrMineruApiKeyEnv` (defaults to `MINERU_API_KEY`). dsh-pi requests a signed upload URL, uploads the workspace file, polls `/api/v4/extract-results/batch/{batch_id}`, and extracts `full.md` from the returned result ZIP. MinerU accepts PDF, Office and image files up to 200 MB / 200 pages; `dsh_ocr` keeps its own 100 MiB upload bound.
+- **`agent`** — MinerU's keyless lightweight Agent API (`https://mineru.net/api/v1/agent/parse/file` by default), with no token and IP rate limiting. dsh-pi uses the signed upload URL, polls `/api/v1/agent/parse/{task_id}`, and downloads the Markdown result. MinerU limits this preset to PDF, Office and image files up to 10 MiB / 20 pages; `dsh_ocr` rejects larger files before upload.
+
+For example, add these settings to the `dsh-pi` row's `config` for a keyless local MinerU fallback:
 
 ```yaml
 ocrProvider: auto
+ocrMineruPreset: custom
 ocrMineruEndpoint: http://127.0.0.1:8000/file_parse
 ```
 
-To select [PaddleOCR](https://paddlepaddle.github.io/PaddleOCR/v3.3.1/en/version3.x/pipeline_usage/PP-StructureV3.html) directly, use your deployment's `/layout-parsing` URL for Markdown or `/ocr` for plain text. Both accept PDFs and images. For token authentication, add `PADDLEOCR_API_KEY` in `/data` under Credentials or export it before launch. Omit the key reference for a keyless service.
+Or select the official MinerU cloud presets. `precise` needs a token stored in `/data keys` or exported in the launching environment; `agent` is keyless:
+
+```yaml
+ocrProvider: auto
+ocrMineruPreset: precise
+ocrMineruApiKeyEnv: MINERU_API_KEY
+```
+
+```yaml
+ocrProvider: auto
+ocrMineruPreset: agent
+```
+
+PaddleOCR has two presets. `custom` (default) selects your deployment's [PaddleOCR](https://paddlepaddle.github.io/PaddleOCR/v3.3.1/en/version3.x/pipeline_usage/PP-StructureV3.html) `/layout-parsing` URL for Markdown or `/ocr` for plain text; both accept PDFs and images, and a keyless service can omit `ocrPaddleApiKeyEnv`. `cloud` selects the PaddleOCR-VL jobs API (`https://paddleocr.aistudio-app.com/api/v2/ocr/jobs` by default, model `PaddleOCR-VL-1.8`). It requires a bearer token through `ocrPaddleApiKeyEnv` (defaults to `PADDLEOCR_API_KEY`), uploads the workspace file as multipart form data, polls the job until it reports `done`, and converts the returned JSONL pages to Markdown.
 
 ```yaml
 ocrProvider: paddle
+ocrPaddlePreset: custom
 ocrPaddleEndpoint: https://ocr.example.org/layout-parsing
 ocrPaddleApiKeyEnv: PADDLEOCR_API_KEY
 ```
 
-Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to configure OCR providers, external endpoints, and encrypted API keys live without restarting. Use `/provider search`, `/settings search`, or `/dsh search` to configure DSH's `web.searchProvider`, the `dsh-pi-public` fallback engine order, and encrypted search API keys (`EXA_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `OPENALEX_API_KEY`). Use `/dsh config` to inspect the active state. Keep keys out of chat and configuration files. Only configure endpoints you trust.
+```yaml
+ocrProvider: paddle
+ocrPaddlePreset: cloud
+ocrPaddleApiKeyEnv: PADDLEOCR_API_KEY
+```
+
+Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to select OCR providers and MinerU/PaddleOCR presets, override external endpoints, and manage encrypted API keys live without restarting. Use `/provider search`, `/settings search`, or `/dsh search` to configure DSH's `web.searchProvider`, the `dsh-pi-public` fallback engine order, and encrypted search API keys (`EXA_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `OPENALEX_API_KEY`). Use `/dsh config` to inspect the active state. Keep keys out of chat and configuration files. Only configure endpoints you trust.
 
 ## Environment variables
 

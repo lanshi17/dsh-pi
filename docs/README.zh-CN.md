@@ -23,7 +23,7 @@
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
-- **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR / MinerU / PaddleOCR 及多引擎回退搜索链。
+- **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 与 `/secrets` 集中管理跨工作区会话、快照备份与加密密钥；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 
 ## 实机演示
@@ -168,7 +168,7 @@ TypeSafe 默认 `auto`：配置了 `opencode-zen` 或 `opencode-go` 供应商路
 
 在对话中输入“用 `dsh_ocr` 识别 `合同.pdf`，逐页列出付款条件”。默认优先使用当前 DeepSeek 路由的 API Key。需要保留版面坐标时，可指定 `rich_layout_recognition`。工具会上传工作区内的整份文件，识别结果会进入对话。DeepSeek 按页计费，断开连接后仍可能计费。
 
-可在 `dsh-pi` 配置中设置 `ocrMineruEndpoint` 或 `ocrPaddleEndpoint` 接入外部服务。免密服务只需填写地址。需要密钥时，在 `/data` 的密钥管理中添加凭据，把引用名称填入对应的 `ocrMineruApiKeyEnv` 或 `ocrPaddleApiKeyEnv`。用 `/dsh config` 查看当前策略。详见[配置示例](CONFIGURATION.md#document-ocr)。
+可在 `dsh-pi` 配置或 `/provider ocr` 中选择 MinerU 预设：`custom` 指向自建 `/file_parse`（`ocrMineruEndpoint`）；`precise` 使用 MinerU 云端精准解析接口，需通过 `ocrMineruApiKeyEnv`（默认 `MINERU_API_KEY`）提供 Token，dsh-pi 会自动申请上传地址、轮询批量任务并读取结果 ZIP 中的 `full.md`；`agent` 使用免 Token 的轻量化 Agent 接口（文件需不超过 10 MiB）。PaddleOCR 同样提供 `custom` 与 `cloud` 预设：`cloud` 调用 PaddleOCR-VL（默认 `PaddleOCR-VL-1.8`）云端任务接口，通过 `ocrPaddleApiKeyEnv`（默认 `PADDLEOCR_API_KEY`）提供 Token，dsh-pi 上传文件并轮询任务后将结果 JSONL 转为 Markdown 页面；`custom` 仍可填写 `ocrPaddleEndpoint` 接入自建服务。免密服务只需填写地址；需要密钥时，在 `/data` 的密钥管理中添加凭据并填写对应引用名称。用 `/dsh config` 查看当前策略。详见[配置示例](CONFIGURATION.md#document-ocr)。
 
 ## 用法
 
@@ -270,7 +270,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.1-rc.2` |
+| **当前版本** | `0.17.1-rc.3` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |

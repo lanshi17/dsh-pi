@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.3] — 2026-12-19
+
+### Added
+
+- MinerU OCR presets in `/provider ocr`, `/settings ocr`, `/dsh ocr`, and configuration: `precise` uses the MinerU Cloud task API with a Bearer token, signed upload, batch polling and `full.md` extraction from the result ZIP; `agent` uses the keyless lightweight API with its 10 MiB limit; `custom` keeps the existing self-hosted `/file_parse` endpoint.
+- PaddleOCR presets in `/provider ocr`, `/settings ocr`, `/dsh ocr`, and configuration: `cloud` uses the PaddleOCR-VL jobs API with a bearer token, multipart upload, polling and JSONL-to-Markdown conversion; `custom` keeps the existing self-hosted `/layout-parsing` and `/ocr` endpoints.
+
 ## [0.17.1-rc.2] — 2026-12-19
 
 ### Added

@@ -80,6 +80,10 @@ export const DEFAULT_SWARM_CONFIG: SwarmConfig = Object.freeze({
 })
 
 export const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
+/** MinerU API presets: self-hosted, official precise cloud or keyless agent cloud. */
+export const OCR_MINERU_PRESETS = ['custom', 'precise', 'agent'] as const
+/** PaddleOCR API presets: self-hosted endpoint or official cloud jobs API. */
+export const OCR_PADDLE_PRESETS = ['custom', 'cloud'] as const
 export const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
 export const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
 export const WEB_SEARCH_MODES = ['auto', 'native', 'external', 'off'] as const
@@ -99,6 +103,8 @@ export const WEB_SEARCH_ENGINES = [
 const SAFETY_LEVELS = ['off', 'low', 'high'] as const
 
 export type OcrProvider = typeof OCR_PROVIDERS[number]
+export type OcrMineruPreset = typeof OCR_MINERU_PRESETS[number]
+export type OcrPaddlePreset = typeof OCR_PADDLE_PRESETS[number]
 export type MediaMode = typeof MEDIA_MODES[number]
 export type FilePurpose = typeof FILE_PURPOSES[number]
 export type WebSearchMode = typeof WEB_SEARCH_MODES[number]
@@ -159,6 +165,10 @@ export interface Config {
   evolutionMaxFiles?: number
   /** Automatic selection prefers the model deployment, then configured external services. */
   ocrProvider?: OcrProvider
+  /** MinerU API preset: custom self-hosted endpoint, official precise API, or keyless agent API. */
+  ocrMineruPreset?: OcrMineruPreset
+  /** PaddleOCR API preset: custom self-hosted endpoint or official cloud jobs API. */
+  ocrPaddlePreset?: OcrPaddlePreset
   /** Full service URLs. An empty credential reference selects keyless access. */
   ocrMineruEndpoint?: string
   ocrMineruApiKeyEnv?: string
@@ -348,6 +358,8 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   promptCommandPrefix: str(DEFAULT_PROMPT_COMMAND_PREFIX),
   ruleTool: bool(true),
   ocrProvider: oneOf(OCR_PROVIDERS, 'auto', true),
+  ocrMineruPreset: oneOf(OCR_MINERU_PRESETS, 'custom', true),
+  ocrPaddlePreset: oneOf(OCR_PADDLE_PRESETS, 'custom', true),
   ocrMineruEndpoint: pathSpec(''),
   ocrMineruApiKeyEnv: pathSpec(''),
   ocrPaddleEndpoint: pathSpec(''),

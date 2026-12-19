@@ -153,7 +153,7 @@ The slash menu shows the current model, context use, jobs, tools, follow-up queu
 | `/dsh context` | The prompt sections dsh-pi injects, with sizes. |
 | `/dsh advisor [on\|off\|status]` | Second-model reviewer: reviews each finished turn and injects the review at the next step. |
 | `/dsh judge [on\|off\|status]` | TypeSafe judge: provider, model, credential and counters for the automatic approval gate and question answerer. |
-| `/dsh ocr [status\|auto\|native\|mineru\|paddle\|off]` | Show or update OCR provider mode, MinerU/PaddleOCR endpoints & key references, and Responses/Anthropic media modes live across all surfaces. |
+| `/dsh ocr [status\|auto\|native\|mineru\|paddle\|off]` | Show or update OCR provider mode, presets (`/dsh ocr mineru <precise\|agent\|custom\|url\|off> [KEY_REF\|keyless]`, `/dsh ocr paddle <cloud\|custom\|url\|off> [KEY_REF\|keyless]`), external endpoints & key references, and Responses/Anthropic media modes live across all surfaces. MinerU `precise` and PaddleOCR `cloud` use token cloud APIs; MinerU `agent` is keyless; `custom` targets self-hosted endpoints. |
 | `/dsh search [status\|on\|off\|provider\|engines\|mode]` | Show or update DSH `web.searchProvider`, `dsh-pi-public` fallback toggle, ordered search engines, and Responses/Anthropic native web search modes live across all surfaces. |
 | `/dsh rules` | List project and user rules, and their budget. |
 | `/dsh rule <text>` | Add a rule. |
