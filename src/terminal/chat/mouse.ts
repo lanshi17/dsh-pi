@@ -1,15 +1,46 @@
 /** Pointer input and selection over the fullscreen terminal. */
-import { CURSOR_MARKER, parseSgrMouse, sliceByColumn, visibleWidth } from '#omp-tui'
+import { createRequire } from 'node:module'
+import { CURSOR_MARKER, parseKittySequence, parseSgrMouse, sliceByColumn, visibleWidth } from '#omp-tui'
 import { stripAnsi } from '../components/text.ts'
+import type { TuiPointerEvent } from '../extension/types.ts'
+import { clipboardIsLocal } from './paste-attachments.ts'
 
-export interface PointerReport {
-  readonly action: 'press' | 'drag' | 'release' | 'up' | 'down' | 'other'
-  readonly row: number
-  readonly column: number
+export type PointerReport = TuiPointerEvent
+
+/** SGR only carries Shift, Meta and Ctrl. Local macOS can also sample Command. */
+function localCommandProbe(): (() => boolean) | undefined {
+  if (process.platform !== 'darwin' || !clipboardIsLocal()) return undefined
+  try {
+    const load = createRequire(import.meta.resolve('#omp-tui'))
+    return load('./dsh-tui.darwin-' + process.arch + '.node').commandKeyDown
+  } catch {
+    return undefined
+  }
+}
+
+/** Terminals reporting Kitty modifier events can forward Super even over SSH. */
+export class CommandKey {
+  private held = false
+
+  constructor(private readonly probe = localCommandProbe()) {}
+
+  observe(data: string): boolean {
+    // Plain input or focus loss also ends a chord if a multiplexer lost the release.
+    if (data === '\x1b[O' || !data.startsWith('\x1b')) this.held = false
+    if (!data.startsWith('\x1b[574')) return false
+    const key = parseKittySequence(data)
+    if (key?.codepoint !== 57444 && key?.codepoint !== 57450) return false
+    this.held = key.eventType !== 3
+    return true
+  }
+
+  down(): boolean {
+    return this.held || this.probe?.() === true
+  }
 }
 
 /** pi-tui's stdin buffer emits one complete SGR or legacy X10 event per call. */
-export function pointerReport(data: string): PointerReport | undefined {
+export function pointerReport(data: string, command?: CommandKey): PointerReport | undefined {
   if (!data.startsWith('\x1b[')) return undefined
   const sgr = data.startsWith('\x1b[<') ? parseSgrMouse(data) : null
   if (!sgr && !(data.startsWith('\x1b[M') && data.length === 6)) return undefined
@@ -25,7 +56,9 @@ export function pointerReport(data: string): PointerReport | undefined {
   // Leave horizontal trackpad drift (66/67) alone.
   else if ((base & ~32) === 64) action = 'up'
   else if ((base & ~32) === 65) action = 'down'
-  else if (button === 0) action = 'press'
+  else if (button === 8 || button === 16 || (button === 0 && command?.down())) {
+    return { action: 'press', row, column, modifier: button === 8 ? 'meta' : button === 16 ? 'ctrl' : 'super' }
+  } else if (button === 0) action = 'press'
   else if (base === 32) action = 'drag'
   return { action, row, column }
 }
@@ -120,6 +153,12 @@ export class FullscreenSelection {
   invalidateScreen(): void {
     this.clear()
     this.screen = []
+  }
+
+  /** Hit-test against the screen the user saw, even during a pending scroll. */
+  rowAt(row: number): string | undefined {
+    if (row < 0 || row >= this.screenHeight) return undefined
+    return this.screen[row + Math.max(0, this.screen.length - this.screenHeight)]
   }
 
   compose(lines: readonly string[], width: number, height: number): readonly string[] {

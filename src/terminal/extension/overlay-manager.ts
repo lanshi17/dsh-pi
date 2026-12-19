@@ -27,6 +27,7 @@ import type {
   TuiOverlayRequest,
   TuiOverlaySession,
   TuiOverlayState,
+  TuiPointerEvent,
   TuiTheme,
   TuiViewport,
 } from './types.ts'
@@ -138,6 +139,15 @@ class GuardedOverlayComponent implements Component, Focusable {
       this.component.handleInput?.(data)
     } catch (error) {
       this.fail(error)
+    }
+  }
+
+  handlePointer(event: TuiPointerEvent): boolean {
+    try {
+      return this.component.handlePointer?.(event) === true
+    } catch (error) {
+      this.fail(error)
+      return true
     }
   }
 

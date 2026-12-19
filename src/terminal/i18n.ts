@@ -375,6 +375,12 @@ export interface Messages {
       readonly items: readonly { readonly keys: string, readonly action: string }[]
     }[]
   }
+  readonly filePreview: Readonly<Record<
+    'files' | 'changes' | 'chat' | 'diff' | 'file' | 'expand' | 'back' | 'refresh' | 'scroll' | 'close'
+    | 'clean' | 'noEdits' | 'empty' | 'noDiff' | 'loading' | 'binary' | 'unavailable' | 'outside'
+    | 'truncated' | 'invalid' | 'staged' | 'unstaged' | 'untracked' | 'conflicts' | 'noGit',
+    string
+  >>
   /** Resume picker strings. */
   readonly resume: {
     readonly title: string
@@ -795,6 +801,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: 'Transcript', items: [
           { keys: 'Wheel', action: 'Scroll the transcript when mouse capture is enabled in /settings' },
+          { keys: '⌘/Ctrl + click', action: 'Preview a local path with mouse capture enabled, or use /preview <path>' },
           { keys: 'Left drag', action: 'Select with your terminal by default. With mouse capture on, press Ctrl+C to copy' },
           { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
           { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
@@ -806,6 +813,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: 'Panels and pickers', items: [
           { keys: 'Ctrl+B', action: 'Toggle the right-hand session panel' },
           { keys: 'Ctrl+T', action: 'Open the tool panel' },
+          { keys: 'F4', action: 'Preview changed files in /changes' },
           { keys: 'Ctrl+P', action: 'Browse prompt history, or preview a session in /resume' },
           { keys: 'Alt+P', action: 'Pin or unpin the highlighted session' },
           { keys: 'Ctrl+R', action: 'Toggle the reasoning phase indicator' },
@@ -817,6 +825,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Ctrl+D', action: 'Exit from an empty prompt' },
         ] },
       ],
+    },
+    filePreview: {
+      files: 'Files', changes: 'Changes', chat: 'Chat edits', diff: 'Diff', file: 'File',
+      expand: 'expand', back: 'back', refresh: 'refresh', scroll: 'scroll', close: 'close',
+      clean: 'Working tree clean.', noEdits: 'No completed file edits in this chat view.',
+      empty: 'Empty file.', noDiff: 'No patch for this file.', loading: 'Loading preview…',
+      binary: 'Cannot preview binary or non-UTF-8 data.', unavailable: 'File unavailable or not a regular file.',
+      outside: 'Preview is limited to files inside this workspace.', truncated: 'Preview truncated.',
+      invalid: 'Use /preview <local path>[:line].', staged: 'Staged', unstaged: 'Unstaged',
+      untracked: 'Untracked', conflicts: 'Conflicts', noGit: 'No Git repository. Try /changes chat.',
     },
     resume: {
       title: 'Resume session',
@@ -1258,6 +1276,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '在 /settings 开启「全屏时接管鼠标」后可滚动会话' },
+          { keys: '⌘/Ctrl + click', action: '开启鼠标接管后左键点击路径可预览文件，也可使用 /preview <路径>' },
           { keys: 'Left drag', action: '默认使用终端原生选区和复制快捷键。开启鼠标接管后按 Ctrl+C 复制' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
@@ -1269,6 +1288,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: '面板与选择器', items: [
           { keys: 'Ctrl+B', action: '切换右侧会话面板' },
           { keys: 'Ctrl+T', action: '打开工具面板' },
+          { keys: 'F4', action: '打开 /changes 预览文件改动' },
           { keys: 'Ctrl+P', action: '打开输入历史，在 /resume 中预览会话' },
           { keys: 'Alt+P', action: '置顶或取消置顶高亮会话' },
           { keys: 'Ctrl+R', action: '显示或隐藏推理阶段提示' },
@@ -1280,6 +1300,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Ctrl+D', action: '空输入时退出' },
         ] },
       ],
+    },
+    filePreview: {
+      files: '文件', changes: '文件改动', chat: '会话改动', diff: '差异', file: '原文',
+      expand: '展开', back: '返回', refresh: '刷新', scroll: '滚动', close: '关闭',
+      clean: '工作区没有改动。', noEdits: '当前会话视图中没有已完成的文件编辑。',
+      empty: '空文件。', noDiff: '这个文件没有可显示的差异。', loading: '正在加载预览…',
+      binary: '无法预览二进制或非 UTF-8 文件。', unavailable: '文件不可读、不存在或不是普通文件。',
+      outside: '只能预览当前工作区内的文件。', truncated: '预览已截断。',
+      invalid: '用法：/preview <本地路径>[:行号]。', staged: '已暂存', unstaged: '未暂存',
+      untracked: '未跟踪', conflicts: '冲突', noGit: '当前目录不是 Git 仓库，可使用 /changes chat 查看会话改动。',
     },
     resume: {
       title: '恢复会话',

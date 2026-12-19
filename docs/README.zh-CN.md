@@ -193,10 +193,13 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 | 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
+| 文件预览 | 按 `F4` 或输入 `/changes` 浏览 Git 改动。`/changes chat` 按文件汇总当前会话视图中成功执行的工具编辑。`/preview docs/README.zh-CN.md:20` 直接跳到第 20 行。 |
 | 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
 | 滚动与复制 | 默认使用终端原生回滚、拖选和复制。默认模式启动时清空当前屏幕和旧回滚记录，之后保留本次会话的输出。输入框固定在实时视图底部，向上回滚时可查看较早的输出。部分终端在全屏时会把滚轮转换为方向键，可用 `PgUp`、`PgDn` 翻页。 |
 
 如需在应用内滚动和跨屏拖选，在 `/settings` 开启「全屏（备用屏幕）」和「全屏时接管鼠标」（`mouseTracking`，默认关闭）并重启。以下说明仅适用于开启接管后的全屏会话。
+
+按住 `⌘`（Command）并用左键点击会话、输入框或改动列表中的文件路径，可在终端内只读预览。支持 `src/app.ts:42:3`、`README.md#L20` 和带引号的空格路径。如果终端拦截了组合键，或 SSH、tmux 没有转发修饰键，请用 `Ctrl+左键` 或 `/preview 路径`。
 
 在 Mac 的 Ghostty 里通过 SSH 使用 shpool 或 tmux 时，保持鼠标上报开启。在会话区按住左键拖选并滚动滚轮，松开后按 `Ctrl+C` 复制，再到本机其他窗口按 `Cmd+V` 粘贴。
 
@@ -215,6 +218,14 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 - `/sampling temperature 0.3 maxTokens 512` 设置采样参数。`/modelpreset save careful` 保存当前模型、推理强度和采样参数，`/modelpreset careful` 恢复。`/prewalk 提供商/模型` 只切换下一轮的模型。
 - `/shake` 精简旧工具输出和粘贴上下文，保留最近一轮和原始会话日志。`/export` 导出离线 HTML，`/save` 导出 Markdown。
 - `/commit` 只提交当前打开的聊天及子智能体通过编辑、写入或补丁工具完成且能确认归属的改动。终端脚本修改、恢复会话前的修改需要手动处理。
+
+### 浏览文件改动
+
+`/changes` 和 `/git status` 分组显示冲突、已暂存、未暂存和未跟踪文件。同一文件如果有两种改动，会在两个分组中分别显示。非 Git 目录中的 `/changes` 自动转到会话改动。用 `/view 1` 固定某一轮后，`/changes chat` 只看这一轮的工具编辑。
+
+用 `↑↓` 选择文件，`Tab` 切换差异与磁盘上的当前原文，`Enter` 展开预览。`PgUp`、`PgDn` 翻页，`Home`、`End` 跳到首尾，`r` 刷新，`Esc` 返回或关闭。键盘操作也适用于非全屏模式。直接预览仅读取工作区内的 UTF-8 普通文件，最多显示前 256 KiB 或 5,000 行。预览内容不会作为消息发给模型。
+
+直接打开 Markdown 文档时默认显示排版，指定行号时显示原文。按 `m` 在两种视图间切换。用 `⌘+左键` 或 `Ctrl+左键` 点击文档内的本地链接可继续阅读，相对路径从当前文件所在目录解析。按 `Esc` 返回上一页。
 
 SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、Prompt 命令与 TypeSafe judge 见 [功能文档](FEATURES.md)。
 

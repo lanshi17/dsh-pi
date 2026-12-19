@@ -38,6 +38,41 @@ The terminal is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
+### Previewing files
+
+Press `F4` or run `/changes` to review files in the repository. The list groups
+conflicts, staged, unstaged and untracked files. A file with both staged and
+unstaged edits has a separate patch in each group. `/changes chat` shows
+successful tool edits in the current transcript view, including a turn selected
+with `/view`. Outside Git, `/changes` opens that view automatically.
+
+| Action | Controls |
+| --- | --- |
+| Select a file | `↑` or `↓`, or click a file in the list |
+| Switch between the patch and the file currently on disk | `Tab` |
+| Toggle formatted Markdown and numbered source in a document | `m` |
+| Expand the preview and return to the list | `Enter` |
+| Scroll the preview | `PgUp`, `PgDn`, `Home`, `End`, or the wheel over the preview |
+| Reload the list and selected file | `r` |
+| Return or close | `Esc`, or `q` to close directly |
+
+Run `/preview src/index.ts:42` to open a workspace file at line 42. With
+**Full screen** and **Capture mouse in full screen** enabled in `/settings`,
+restart and use `Command+left click` or `Ctrl+left click` on a path in the
+transcript, composer or changes list. The terminal must forward the click.
+If the terminal or a multiplexer intercepts Command, use Ctrl or `/preview`.
+Paths can include `:line:column` or `#L42`. Quote paths with spaces in chat.
+
+Opening a Markdown file directly shows the formatted document unless you
+specify a line number. Command-click or Ctrl-click local links inside the
+document to follow them. Relative links resolve beside the open file.
+Press `Esc` to return to the previous document.
+
+Direct previews resolve paths from the session workspace. Git list entries
+use the repository root. The viewer reads regular UTF-8 files in that root,
+limits the preview to the first 256 KiB or 5,000 lines, and indicates truncation.
+Previewing a file leaves the draft intact and sends no file contents to the model.
+
 ### Selecting and copying over SSH
 
 Native selection works locally in the client terminal. The following steps

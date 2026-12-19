@@ -33,7 +33,7 @@ export interface GitCommandOutput {
 }
 
 /** Runs one git invocation in a working directory. */
-export type GitRunner = (args: readonly string[], cwd: string) => Promise<GitCommandOutput>
+export type GitRunner = (args: readonly string[], cwd: string, signal?: AbortSignal) => Promise<GitCommandOutput>
 
 /** One `git status --porcelain=v1` entry. */
 export interface GitStatusEntry {
@@ -177,7 +177,7 @@ export function parseGitStatus(stdout: string): GitStatus {
     const indexLetter = record[0] ?? ' '
     const worktreeLetter = record[1] ?? ' '
     const path = record.slice(3)
-    if (indexLetter === 'R' || indexLetter === 'C') {
+    if (indexLetter === 'R' || indexLetter === 'C' || worktreeLetter === 'R' || worktreeLetter === 'C') {
       const origin = records[index + 1]
       if (origin !== undefined) index += 1
       entries.push({ index: indexLetter, worktree: worktreeLetter, path, ...origin === undefined ? {} : { origin } })
@@ -208,31 +208,42 @@ function parseStatusHeader(header: string): { branch: string, upstream?: string,
   }
 }
 
-/** Run `git status` and build the status panel. */
+/** The file picker needs individual paths even in wholly untracked directories. */
+export async function readGitStatus(runner: GitRunner, cwd: string, untracked: 'normal' | 'all'): Promise<GitStatus> {
+  return parseGitStatus(await runGitCommand(runner, cwd, ['status', '--branch', '--porcelain=v1', '-z', '--untracked-files=' + untracked]))
+}
+
 async function statusView(runner: GitRunner, cwd: string): Promise<GitPanelView> {
-  const status = await runGitCommand(runner, cwd, ['status', '--branch', '--porcelain=v1', '-z', '--untracked-files=normal'])
-  const parsed = parseGitStatus(status)
+  const parsed = await readGitStatus(runner, cwd, 'normal')
   const title = `⬢ Git · ${parsed.branch}`
   return { title, rows: statusRows(parsed) }
 }
 
-/** Build the status rows: branch/divergence, then staged, unstaged and untracked groups. */
-export function statusRows(status: GitStatus): PanelRow[] {
+export function gitStatusGroups(status: GitStatus) {
   const conflicts = status.entries.filter(conflict)
   const staged = status.entries.filter(entry => !conflict(entry) && entry.index !== ' ' && entry.index !== '?')
   const unstaged = status.entries.filter(entry => !conflict(entry) && entry.index !== '?' && entry.worktree !== ' ')
   const untracked = status.entries.filter(entry => entry.index === '?')
+  return { conflicts, staged, unstaged, untracked }
+}
+
+export function branchSummary(status: GitStatus): string {
   const divergence = [
     status.ahead === 0 ? undefined : `ahead ${String(status.ahead)}`,
     status.behind === 0 ? undefined : `behind ${String(status.behind)}`,
   ].filter((part): part is string => part !== undefined)
-  const branch = [
+  return [
     status.branch,
     ...status.upstream === undefined ? [] : [`→ ${status.upstream}`],
     ...divergence,
   ].join(' · ')
+}
+
+/** Build the status rows: branch/divergence, then staged, unstaged and untracked groups. */
+export function statusRows(status: GitStatus): PanelRow[] {
+  const { conflicts, staged, unstaged, untracked } = gitStatusGroups(status)
   const fields: { readonly label: string, readonly value: string }[] = [
-    { label: 'Branch', value: branch },
+    { label: 'Branch', value: branchSummary(status) },
     {
       label: 'Changes',
       value: [
@@ -265,7 +276,7 @@ export function statusRows(status: GitStatus): PanelRow[] {
       rows.push({ text: entryText(entry), tone: group.tone, selectable: false })
     }
   }
-  const omitted = status.entries.length - shown
+  const omitted = groups.reduce((total, group) => total + group.entries.length, 0) - shown
   if (omitted > 0) rows.push({ text: `… ${formatCount(omitted, 'entry', 'entries')} omitted (panel cap)`, tone: 'dim', selectable: false })
   return rows
 }
@@ -317,7 +328,7 @@ async function diffView(runner: GitRunner, cwd: string, request: GitRequest): Pr
 }
 
 /** Tone for one unified-diff line. */
-function patchTone(line: string): PanelRow['tone'] {
+export function patchTone(line: string): PanelRow['tone'] {
   if (line.startsWith('@@')) return 'accent'
   if (line.startsWith('+++') || line.startsWith('---')) return 'dim'
   if (line.startsWith('+')) return 'success'
@@ -370,10 +381,11 @@ function formatCount(value: number, singular: string, plural = `${singular}s`): 
  * @returns the runner used by `/git`.
  */
 export function createGitRunner(): GitRunner {
-  return (args, cwd) => new Promise<GitCommandOutput>((resolve, reject) => {
+  return (args, cwd, signal) => new Promise<GitCommandOutput>((resolve, reject) => {
     execFile('git', [...args], {
       cwd,
-      env: scrubbedParentEnv(),
+      signal,
+      env: { ...scrubbedParentEnv(), GIT_OPTIONAL_LOCKS: '0' },
       encoding: 'utf8',
       timeout: 5_000,
       maxBuffer: 4 * 1024 * 1024,

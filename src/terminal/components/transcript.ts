@@ -83,10 +83,8 @@ function diffContentLines(text: string): string[] {
  * change totals. Comparisons beyond the edit-distance budget fall back to
  * whole-side rendering so a model-authored pending edit cannot stall the TUI.
  */
-function renderDiff(diff: FileDiff, maxDiffEditLength: number, palette: Palette): RenderedDiff {
-  // The card header is a fixed `Tool / <name>` frame that never names a file, so
-  // each hunk always carries its own path header (no redundancy to suppress).
-  const lines = [palette.bold(displayText(diff.path))]
+export function renderDiff(diff: Pick<FileDiff, 'oldText' | 'newText'>, maxDiffEditLength: number, palette: Palette): RenderedDiff {
+  const lines: string[] = []
   let added = 0
   let removed = 0
   if (diff.oldText === null) {
@@ -902,7 +900,8 @@ export class ToolCardComponent extends CachedCardComponent {
       const removed = renderedDiffs.reduce((total, rendered) => total + rendered.removed, 0)
       const approximate = renderedDiffs.some(rendered => rendered.approximate)
       const hunks = renderedDiffs.flatMap((rendered, index) => {
-        return [...index > 0 ? [''] : [], ...rendered.lines]
+        const path = this.palette.bold(displayText(view.diffs[index]!.path))
+        return [...index > 0 ? [''] : [], path, ...rendered.lines]
       })
       const files = new Set(view.diffs.map(diff => diff.path)).size
       const footer = this.palette.dim(

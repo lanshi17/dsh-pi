@@ -51,7 +51,9 @@ During execution, a single `Agent ·` row sits above the tool log and previews t
 | `/color [#rrggbb\|reset]` | Override the accent color for this session (read at paint time, so the repaint is instant), or reset it to the active flavor. |
 | `/tokens` | Show input, output including reasoning, cache reads/writes and hit rate, server web search/fetch/image-search counts, and context occupancy. |
 | `/context` | Open the context panel: window occupancy, the provider/estimate anchor, system-vs-conversation composition, cache and session totals, and the six heaviest surface messages with a one-line preview. |
-| `/git [status\|diff [--staged] [path]\|log [n]]` | Read-only repository panel: branch and divergence, staged/unstaged/untracked entries, a stat plus tone-colored patch, or the recent log. Never stages, discards or commits. |
+| `/changes [chat]` | `F4` opens the [file browser](FEATURES.md#previewing-files) for Git changes. `chat` shows completed tool edits from the current transcript view and is the default outside Git. |
+| `/preview [path[:line]]` | Read a workspace file. Try `/preview docs/FEATURES.md:20` to jump to a line or `/preview "my notes.md"` to view formatted Markdown. Press `m` to toggle the source. Omit the path to browse changes. |
+| `/git [status\|diff [--staged] [path]\|log [n]]` | Browse changed files by Git status, inspect a patch with its summary, or view recent commits. All views are read-only. |
 | `/commit [message]` | Preview and confirm a commit of verified edits from this open chat and its subagents. An omitted subject is drafted from that diff. Leaves other staged and unstaged changes in place. |
 | `/todo` | Show the agent's current todo list (the latest `todo/write` snapshot of this turn; the host resets it at each turn boundary): counts plus one line per entry. Read-only; the model owns the list. |
 | `/changelog [full\|last [N]]` | Show this package's release entries: the last release by default, the last N, or the whole changelog, rendered in a panel. |

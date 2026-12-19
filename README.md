@@ -18,6 +18,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
+- **File previews** — Press `F4` to browse Git changes, or run `/changes chat` to review edits in the conversation. `Tab` switches between the patch and the file on disk. Open a document with `/preview README.md:20` or [Command-click a path](docs/FEATURES.md#previewing-files) with full-screen mouse capture enabled.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.

@@ -87,6 +87,14 @@ fullscreen restores the primary buffer and replays the conversation unless
 `fullscreenExitTranscript` is disabled. Inline mode uses native scrollback and
 selection. Both modes protect saved rows from scrollback erasure on redraw.
 
+Fullscreen overlays can implement `TuiComponent.handlePointer(event)`.
+The host maps the last painted frame to zero-based overlay cells and guards
+extension callbacks. Returning `true` consumes the report before text selection.
+The changes browser uses this same hook. Local macOS sessions sample the
+Command flag on a left press through CoreGraphics. Remote sessions rely on
+forwarded terminal modifiers. File previews share the terminal Git reader
+and completed tool cards, and stay outside the agent loop and session log.
+
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar
 is a template, not hard-coded rows.

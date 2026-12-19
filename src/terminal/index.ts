@@ -78,7 +78,9 @@ import {
   isTerminalReport,
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
-import { pointerReport } from './chat/mouse.ts'
+import { CommandKey, pointerReport } from './chat/mouse.ts'
+import { parseFileLocation, pathAtPosition } from './chat/file-preview.ts'
+import type { PreviewOptions } from './components/file-preview.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -326,6 +328,7 @@ export type {
   TuiOverlayRequest,
   TuiOverlaySession,
   TuiOverlayState,
+  TuiPointerEvent,
   TuiTheme,
   TuiViewport,
 } from './extension/types.ts'
@@ -341,6 +344,7 @@ export type {
  * imports stay static — they are erased at compile time.
  */
 const worktreeModule = lazyModule(() => import('./chat/worktree.ts'))
+const filePreviewModule = lazyModule(() => import('./components/file-preview.ts'))
 const localFilesModule = lazyModule(() => import('./chat/local-file.ts'))
 const moveModule = lazyModule(() => import('./chat/move.ts'))
 const costModule = lazyModule(() => import('../cost.ts'))
@@ -891,6 +895,7 @@ export function createTuiChat(
   let lastFindQuery = ''
   /** Inspection commands that should not drop the turn in view. */
   const VIEW_PRESERVING_COMMANDS = new Set([
+    'changes', 'git', 'preview',
     'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
   ])
   // Keep the cursor row for the draft. Dock only complete shortcuts on pi-tui's rule.
@@ -900,7 +905,9 @@ export function createTuiChat(
       const idle = editor.focused && editor.textEquals('') && editor.vimMode === 'insert'
         && !runningStatus && !exitConfirm.isArmed && !editor.isShowingAutocomplete()
       const t = messages().composer
-      const hints = idle ? actionHints(width - 8, palette, [['/', t.commands], ['@', t.files], ['/keys', t.shortcuts]]) : ''
+      const hints = idle ? actionHints(width - 8, palette, [
+        ['/', t.commands], ['@', t.files], ['/keys', t.shortcuts], ['F4', messages().filePreview.changes],
+      ]) : ''
       return [renderTopRule({
         width, paddingX: 0, box: inputTheme.symbols.boxRound,
         borderColor: inputTheme.borderColor, accentColor: palette.accent, surfaceColor: palette.text,
@@ -2821,10 +2828,22 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
+  const openFilePreview = async (source: PreviewOptions['source']): Promise<CommandResult> => {
+    const { FilePreview, PREVIEW_LAYOUT } = await filePreviewModule()
+    if (!isDisposed() && !overlayManager.hasActiveOverlay()) overlayManager.open({
+      options: PREVIEW_LAYOUT,
+      create: host => new FilePreview(host, palette, {
+        source, cwd, cards: allToolCards, runner: gitRunner, maxDiffEditLength: resolved.maxDiffEditLength,
+      }),
+    })
+    return { kind: 'success' }
+  }
+
   /** `/git`: read-only status, diff or log for this session's repository. */
   const runGitView = async (rawInput: string): Promise<CommandResult> => {
     const parsed = parseGitRequest(rawInput)
     if ('error' in parsed) return { kind: 'error', text: parsed.error }
+    if (parsed.request.view === 'status') return openFilePreview('git')
     try {
       const view = await gitViewRows(gitRunner, cwd, parsed.request)
       openRowsPanel(piPanelDeps, view.title, view.rows, {
@@ -4916,6 +4935,15 @@ export function createTuiChat(
               },
             }
           }
+          if (command.name === 'preview') {
+            return {
+              ...completion,
+              getArgumentCompletions: (prefix: string) => {
+                const items = pathArgumentCompletions(prefix, cwd)
+                return items.length ? items : null
+              },
+            }
+          }
           if (command.name === 'save') {
             return {
               ...completion,
@@ -5347,6 +5375,26 @@ export function createTuiChat(
       description: 'Alias for /wt',
       input: { hint: '[list|add [branch]|switch <target>|remove <target>]' },
       handler: ({ rawInput }) => runWorktree(rawInput),
+    })
+    register({
+      name: 'changes',
+      description: currentLocale() === 'zh' ? '预览 Git 或会话中的文件改动' : 'Browse Git changes or completed edits in this chat',
+      input: { hint: '[chat]' },
+      handler: ({ rawInput }) => {
+        const scope = rawInput.trim()
+        if (scope && scope !== 'chat') return { kind: 'error', text: '/changes [chat]' }
+        return openFilePreview(scope === 'chat' ? 'chat' : 'changes')
+      },
+    })
+    register({
+      name: 'preview',
+      description: currentLocale() === 'zh' ? '按路径和行号预览工作区文件' : 'Preview a workspace file at an optional line number',
+      input: { hint: '[path[:line]]' },
+      handler: ({ rawInput }) => {
+        if (!rawInput.trim()) return openFilePreview('changes')
+        const target = parseFileLocation(rawInput)
+        return target ? openFilePreview(target) : { kind: 'error', text: messages().filePreview.invalid }
+      },
     })
     register({
       name: 'git',
@@ -6524,6 +6572,9 @@ export function createTuiChat(
   registerBuiltinHotkey('panel.tools', 'Ctrl+T', 'Open the tool panel',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.ctrl('t')),
     () => { openToolPanel() })
+  registerBuiltinHotkey('panel.changes', 'F4', 'Preview changed files',
+    data => questionContainer.children.length === 0 && matchesKey(data, Key.f4),
+    () => { runCommand('/changes') })
   registerBuiltinHotkey('tools.detail', 'Ctrl+O', 'Cycle tool detail', data => matchesKey(data, Key.ctrl('o')), () => { toggleTools() })
   registerBuiltinHotkey('reasoning.toggle', 'Ctrl+R', 'Toggle the reasoning phase indicator',
     data => matchesKey(data, Key.ctrl('r')), () => { toggleReasoning() })
@@ -6545,14 +6596,25 @@ export function createTuiChat(
     })
 
   let copyingSelection = false
+  const commandKey = selection && resolved.mouseTracking ? new CommandKey() : undefined
   const removeInputListener = ui.addInputListener((data) => {
-    const pointer = pointerReport(data)
+    if (commandKey?.observe(data)) return { consume: true }
+    const pointer = pointerReport(data, commandKey)
     if (pointer) {
       if (!disposed) {
         const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
         if (selection) {
           // Ignore stray reports from a multiplexer when the terminal owns selection.
-          if (resolved.mouseTracking) selection.handle(pointer, modal)
+          if (resolved.mouseTracking) {
+            if (modal && fullscreenLayout?.routePointer(pointer)) {
+              if (selection.clear()) ui.requestRender()
+            } else if (pointer.modifier) {
+              const target = !modal && pathAtPosition(
+                row => selection.rowAt(row), pointer.row, pointer.column, runtime.terminal.columns, palette,
+              )
+              if (target) void openFilePreview(target).catch(error => appendNotice(errorChain(error), 'warning'))
+            } else selection.handle(pointer, modal)
+          }
         } else if (!modal && (pointer.action === 'up' || pointer.action === 'down')) {
           if (transcriptViewport.scrollBy(pointer.action === 'up' ? -3 : 3)) ui.requestRender()
         }

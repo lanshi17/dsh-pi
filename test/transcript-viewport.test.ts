@@ -8,7 +8,7 @@ import {
 } from '../src/terminal/components/transcript-viewport.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { CURSOR_MARKER, TUI, type Component, type Terminal } from '#omp-tui'
-import { pointerReport } from '../src/terminal/chat/mouse.ts'
+import { CommandKey, pointerReport } from '../src/terminal/chat/mouse.ts'
 import { FullscreenLayout } from '../src/terminal/components/fullscreen-layout.ts'
 import { stripAnsi } from '../src/terminal/components/text.ts'
 
@@ -51,6 +51,30 @@ test('terminal input distinguishes history arrows, wheel notches and left drags'
   assert.deepEqual(pointerReport('\x1b[<32;10;5M'), { action: 'drag', row: 4, column: 9 })
 })
 
+test('only modified left presses request a preview, including Command reported separately from the mouse', () => {
+  const key = new CommandKey(() => false)
+  assert.equal(key.observe('\x1b[57444;9u'), true)
+  assert.deepEqual(pointerReport('\x1b[<0;10;5M', key), { action: 'press', row: 4, column: 9, modifier: 'super' })
+  assert.equal(key.observe('\x1b[57444;1:3u'), true)
+  assert.equal(pointerReport('\x1b[<0;10;5M', key)?.modifier, undefined)
+  key.observe('\x1b[57450;9u')
+  key.observe('\x1b[57450;9:3u')
+  assert.equal(pointerReport('\x1b[<0;10;5M', key)?.modifier, undefined)
+  key.observe('\x1b[57444;9u')
+  assert.equal(key.observe('a'), false)
+  assert.equal(pointerReport('\x1b[<0;10;5M', key)?.modifier, undefined)
+  key.observe('\x1b[57450;9u')
+  key.observe('\x1b[O')
+  assert.equal(pointerReport('\x1b[<0;10;5M', key)?.modifier, undefined)
+  assert.equal(pointerReport('\x1b[<0;10;5M', new CommandKey(() => true))?.modifier, 'super')
+  assert.equal(pointerReport('\x1b[<8;10;5M')?.modifier, 'meta')
+  assert.equal(pointerReport('\x1b[<16;10;5M')?.modifier, 'ctrl')
+  assert.equal(pointerReport('\x1b[M0!!')?.modifier, 'ctrl')
+  for (const data of ['\x1b[<16;2;3m', '\x1b[<48;2;3M', '\x1b[<18;2;3M', '\x1b[<4;2;3M', '\x1b[<80;2;3M']) {
+    assert.equal(pointerReport(data, key)?.modifier, undefined)
+  }
+})
+
 function fullscreen(lines: string[], height = 4) {
   const source = new Source()
   source.lines = lines
@@ -65,6 +89,46 @@ function fullscreen(lines: string[], height = 4) {
   render()
   return { view, source, copies, send, render, selection: view.selection! }
 }
+
+test('a modified click uses the painted frame, including pinned rows, scrolling and clipping', () => {
+  const { selection, send, render } = fullscreen(['a.ts', 'b.ts', 'c.ts'], 2)
+  assert.equal(selection.rowAt(1), 'b.ts')
+  send('\x1b[<64;4;2M')
+  assert.equal(selection.rowAt(1), 'b.ts')
+  render()
+  assert.equal(selection.rowAt(1), 'a.ts')
+  selection.compose(['hidden', 'alpha', 'beta'], 20, 2)
+  assert.equal(selection.rowAt(0), 'alpha')
+  assert.equal(selection.rowAt(2), undefined)
+  assert.equal(selection.rowAt(-1), undefined)
+  selection.invalidateScreen()
+  assert.equal(selection.rowAt(0), undefined)
+})
+
+test('fullscreen routes pointer events in overlay coordinates only inside the painted panel', () => {
+  const { selection } = fullscreen([])
+  const layout = new FullscreenLayout({
+    terminal: { rows: 12 }, setFocus() {}, getFocused: () => null,
+  }, selection)
+  const received: unknown[] = []
+  const handle = layout.showOverlay({
+    render: () => ['a', 'b', 'c'], invalidate() {},
+    handlePointer(event) { received.push(event); return true },
+  }, { width: 10, anchor: 'bottom-right', margin: 1, maxHeight: 2 })
+  const mouse = { action: 'press', row: 9, column: 20, modifier: 'ctrl' } as const
+  assert.equal(layout.routePointer(mouse), false)
+  layout.render(30)
+  assert.equal(layout.routePointer({ ...mouse, row: 8 }), false)
+  assert.equal(layout.routePointer(mouse), true)
+  assert.deepEqual(received, [{ ...mouse, row: 1, column: 1 }])
+  handle.hide()
+  assert.equal(layout.routePointer(mouse), false)
+  const closing = layout.showOverlay({
+    render() { closing.hide(); return [] }, invalidate() {},
+  })
+  assert.doesNotThrow(() => layout.render(30))
+  assert.equal(layout.routePointer(mouse), false)
+})
 
 test('fullscreen reserves a stable area above the prompt and follows the newest rows', () => {
   const { view, source, send } = fullscreen(['first'])

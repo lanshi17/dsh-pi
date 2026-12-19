@@ -2417,6 +2417,107 @@ test('the real app shows the git panel for the workspace', { skip: !canBoot() },
   }
 })
 
+test('the real app previews Git changes, direct paths and Command-clicks without submitting a draft', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-preview-'))
+  createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
+  const cwd = join(home, 'ws')
+  execFileSync('git', ['init', '-q'], { cwd })
+  const file = join(cwd, 'guide.md')
+  writeFileSync(file, Array.from({ length: 80 }, (_, i) => 'SOURCE-ROW-' + (i + 1)).join('\n'))
+  const app = startApp(home, 'stty rows 18 cols 96 && dsh --profile dsh-pi-test')
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const press = async (keys: string, expected: RegExp) => {
+    const offset = app.output().length
+    app.write(keys)
+    return stripAnsi((await app.waitFor(text => expected.test(stripAnsi(text.slice(offset))), 6000)).slice(offset))
+  }
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  await press('/changes\r', /\+ SOURCE-ROW-1/u)
+  await press('\t', /1 │ SOURCE-ROW-1/u)
+  await press('\x1b[<65;60;5M', /SOURCE-ROW-15/u)
+  await press('q', /dsh\s+>/u)
+  await press('/preview guide.md:47\r', /SOURCE-ROW-47/u)
+  await press('q', /dsh\s+>/u)
+  await press('see guide.md:64', /guide\.md:64/u)
+  await press('\x1b[57444;9u\x1b[<0;15;18M\x1b[<0;15;18m\x1b[57444;1:3u', /SOURCE-ROW-64/u)
+  // The composer is below the overlay. Edit it to verify focus and the retained draft.
+  await press('q!', /guide\.md:64!/u)
+  assert.equal(capture.bodies.length, 0)
+  const exit = app.waitExit()
+  app.write('\x03/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('modified clicks on a rendered assistant path open the local file over SSH', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-chat-link-'))
+  const capture = { bodies: [] as string[] }
+  const reply = Array.from({ length: 28 }, (_, i) => '- `docs/中文 guide.md:32` item-' + i).join('\n')
+  const provider = await startFakeProvider({ capture, sequence: [reply] })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
+  const docs = join(home, 'ws', 'docs')
+  mkdirSync(docs)
+  writeFileSync(join(docs, '中文 guide.md'), 'before\n'.repeat(31) + 'LOCAL-PREVIEW-ONLY\n')
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test' })
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('where is the guide?\r')
+  await app.waitFor(text => text.includes('item-27'), 8000)
+  for (const click of ['\x1b[<16;16;6M\x1b[<16;16;6m', '\x1b[57444;9u\x1b[<0;10;6M\x1b[<0;10;6m\x1b[57444;1:3u']) {
+    const start = app.output().length
+    app.write(click)
+    await app.waitFor(text => /32 › LOCAL-PREVIEW-ONLY/u.test(stripAnsi(text.slice(start))), 5000)
+    const close = app.output().length
+    app.write('q')
+    await app.waitFor(text => text.slice(close).includes('guide.md:32'), 5000)
+  }
+  assert.equal(capture.bodies.length, 1)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('the real app previews completed edits in live and rebuilt chat views outside Git', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-chat-preview-'))
+  const provider = await startFakeProvider({ toolFile: join(home, 'ws', 'note.md'), writeContent: 'text from a completed edit\n' })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home, 'stty rows 22 cols 94 && dsh --profile dsh-pi-test')
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('write my note\r')
+  await app.waitFor(text => text.includes('TOOL DONE'), 8500)
+  for (const command of ['/changes chat\r', '\x1bOS']) {
+    const start = app.output().length
+    app.write(command)
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('+ text from a completed edit'), 6000)
+    app.write('q')
+    if (command.startsWith('/')) {
+      app.write('/view 1\r')
+      await app.waitFor(text => text.includes('viewing turn 1'), 5000)
+    }
+  }
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the real app finds transcript matches', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))

@@ -2,6 +2,14 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.1] — 2026-12-19
+
+### Added
+
+- Press `F4` or run `/changes` to review Git changes by file. Use `Tab` to switch between the patch and the current file, or `/changes chat` to review completed edits in the current conversation.
+- Open a workspace document with `/preview README.md` or jump to a line with `/preview src/index.ts:42`. Press `m` to switch between formatted Markdown and numbered source.
+- With full-screen mouse capture enabled, Command-click or Ctrl-click a local path to preview it without losing your draft. Follow local links inside a document and press `Esc` to go back. See [Previewing files](docs/FEATURES.md#previewing-files) for setup and terminal support.
+
 ## [0.17.1] — 2026-12-18
 
 **Before upgrading an install-local copy**, stop all instances and back up the directory printed by `dsh-pi data` outside the package. See [Data, Credentials & Backups](README.md#data-credentials--backups) for migration steps.
