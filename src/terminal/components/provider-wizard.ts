@@ -19,16 +19,18 @@ import {
   matchesKey,
   truncateToWidth,
   visibleWidth,
+  wrapTextWithAnsi,
   type Component,
   type Focusable,
   type SelectItem,
 } from '#omp-tui'
 import { PROVIDER_PROTOCOLS } from '../../provider-namespaces.js'
-import { renderDialog } from './dialogs.ts'
+import { renderDialog, renderFilterRow } from './dialogs.ts'
 import { displayText } from './text.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
 import { searchProviderPresets, type ProviderPreset } from '../chat/provider-presets.ts'
 import { validProviderUrl } from '../chat/provider-add.ts'
+import { rankModelIds } from '../chat/search-rank.ts'
 
 /** One route as the form collected it. */
 export interface ProviderDraft {
@@ -54,6 +56,13 @@ export interface ProviderWizardStrings {
   }
   readonly navHint: string
   readonly probeHint: string
+  /** Empty model-match guidance, when the caller supplies localized copy. */
+  readonly modelNoMatch?: string
+  readonly yes?: string
+  readonly no?: string
+  readonly cycleHint?: string
+  readonly toggleHint?: string
+  readonly gatewayCount?: (count: number) => string
   readonly probing: string
   readonly saving: string
   readonly saveFailed: string
@@ -103,6 +112,8 @@ const END_OF_LINE = '\x1b[F'
 
 /** Most model suggestions the form shows below the model row. */
 const MAX_SUGGESTIONS = 6
+/** Display width reserved for the form's label column. */
+const FORM_LABEL_WIDTH = 14
 
 /**
  * Normalize a pasted endpoint into the route's base URL: users copy
@@ -341,10 +352,10 @@ export class ProviderWizard implements Component, Focusable {
     }
   }
 
-  /** Catalog entries matching the model text, best-effort substring. */
+  /** Catalog entries matching the model text, best fuzzy matches first. */
   private matches(): readonly string[] {
-    const query = this.texts.model.getValue().trim().toLowerCase()
-    const entries = query === '' ? this.catalog : this.catalog.filter(id => id.toLowerCase().includes(query))
+    const query = this.texts.model.getValue().trim()
+    const entries = query === '' ? this.catalog : rankModelIds(this.catalog, query)
     return entries.slice(0, MAX_SUGGESTIONS)
   }
 
@@ -464,28 +475,45 @@ export class ProviderWizard implements Component, Focusable {
       ], width, palette)
     }
     const marker = (key: RowKey): string => key === this.rowKey ? palette.accent('❯ ') : '  '
-    const row = (key: RowKey, label: string, value: string, note?: string): string => {
-      const padded = `${marker(key)}${label.padEnd(14)}${value}`
-      const clipped = truncateToWidth(padded, inner)
-      const trailing = note === undefined ? '' : `  ${palette.dim(note)}`
-      return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(padded) - visibleWidth(trailing)))}${trailing}`
+    const labelCell = (label: string): string => {
+      const clipped = truncateToWidth(label, FORM_LABEL_WIDTH)
+      return `${clipped}${' '.repeat(Math.max(0, FORM_LABEL_WIDTH - visibleWidth(clipped)))}`
     }
+    const trailingNote = (note: string | undefined): string => {
+      // The note never squeezes the field: it gets at most a third of the row.
+      const noteBudget = note === undefined ? 0 : Math.min(visibleWidth(note), Math.max(0, Math.floor(inner / 3)))
+      return note === undefined || noteBudget === 0
+        ? ''
+        : `  ${palette.dim(truncateToWidth(note, noteBudget))}`
+    }
+    const composeRow = (key: RowKey, label: string, value: string, note?: string): string => {
+      const trailing = trailingNote(note)
+      const valueWidth = Math.max(1, inner - 2 - FORM_LABEL_WIDTH - visibleWidth(trailing))
+      const clippedValue = truncateToWidth(value, valueWidth)
+      const clipped = `${marker(key)}${labelCell(label)}${clippedValue}`
+      return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(clipped) - visibleWidth(trailing)))}${trailing}`
+    }
+    const row = (key: RowKey, label: string, value: string, note?: string): string =>
+      composeRow(key, label, value, note)
     const textRow = (key: 'name' | 'baseUrl' | 'model' | 'context', label: string, note?: string): string => {
       const input = this.texts[key]
       input.focused = key === this.rowKey
-      // The note never squeezes the field: it gets at most a third of the row.
-      const noteBudget = note === undefined ? 0 : Math.min(visibleWidth(note), Math.max(0, Math.floor(inner / 3)))
-      const trailing = note === undefined || noteBudget === 0 ? '' : `  ${palette.dim(truncateToWidth(note, noteBudget))}`
-      const valueWidth = Math.max(1, inner - 16 - visibleWidth(trailing))
+      const trailing = trailingNote(note)
+      const valueWidth = Math.max(1, inner - 2 - FORM_LABEL_WIDTH - visibleWidth(trailing))
       const rendered = truncateToWidth(input.render(valueWidth).join(''), valueWidth)
-      const clipped = `${marker(key)}${label.padEnd(14)}${rendered}`
-      return `${clipped}${' '.repeat(Math.max(0, inner - visibleWidth(clipped) - visibleWidth(trailing)))}${trailing}`
+      return composeRow(key, label, rendered, note)
     }
     const body: string[] = [
       this.deps.editing ? row('name', strings.labels.name, this.texts.name.getValue()) : textRow('name', strings.labels.name),
       textRow('baseUrl', strings.labels.baseUrl),
-      row('api', strings.labels.api, this.protocols[this.apiIndex] ?? '', 'space cycles'),
-      textRow('model', strings.labels.model, this.catalog.length > 0 ? `${String(this.catalog.length)} from gateway` : undefined),
+      row('api', strings.labels.api, this.protocols[this.apiIndex] ?? '', strings.cycleHint ?? 'space cycles'),
+      textRow(
+        'model',
+        strings.labels.model,
+        this.catalog.length > 0
+          ? strings.gatewayCount?.(this.catalog.length) ?? `${String(this.catalog.length)} from gateway`
+          : undefined,
+      ),
     ]
     if (this.rowKey === 'model' && this.catalog.length > 0) {
       const entries = this.matches()
@@ -493,15 +521,31 @@ export class ProviderWizard implements Component, Focusable {
         const painted = index === this.suggestion ? palette.accent(`  ▸ ${entry}`) : palette.dim(`    ${entry}`)
         body.push(truncateToWidth(painted, inner))
       }
-      if (entries.length === 0) body.push(palette.dim('    no match'))
+      if (entries.length === 0) {
+        for (const line of wrapTextWithAnsi(palette.dim(strings.modelNoMatch ?? 'no match'), Math.max(1, inner - 4))) {
+          body.push(`    ${line}`)
+        }
+      }
     }
     body.push(
       textRow('context', strings.labels.context),
-      row('asDefault', strings.labels.asDefault, this.asDefault ? 'yes' : 'no', 'space toggles'),
+      row(
+        'asDefault',
+        strings.labels.asDefault,
+        this.asDefault ? strings.yes ?? 'yes' : strings.no ?? 'no',
+        strings.toggleHint ?? 'space toggles',
+      ),
     )
-    if (this.problem !== undefined) body.push('', palette.error(`✗ ${this.problem.text}`))
-    if (this.status !== '') body.push(palette[this.statusTone](this.status))
-    body.push('', palette.dim(`${strings.secret.openHint} · ${strings.probeHint}`), palette.dim(strings.navHint))
+    if (this.problem !== undefined) {
+      body.push('')
+      for (const line of wrapTextWithAnsi(palette.error(`✗ ${this.problem.text}`), inner)) body.push(line)
+    }
+    if (this.status !== '') {
+      for (const line of wrapTextWithAnsi(palette[this.statusTone](this.status), inner)) body.push(line)
+    }
+    body.push('')
+    for (const line of wrapTextWithAnsi(palette.dim(`${strings.secret.openHint} · ${strings.probeHint}`), inner)) body.push(line)
+    for (const line of wrapTextWithAnsi(palette.dim(strings.navHint), inner)) body.push(line)
     return renderDialog(strings.title, body, width, palette)
   }
 }
@@ -647,15 +691,22 @@ export class ProviderKeyPrompt implements Component, Focusable {
     const { preset, strings, palette } = this.deps
     const inner = Math.max(1, width - 4)
     const body: string[] = []
-    if (preset.baseUrl !== '') body.push(palette.dim(truncateToWidth(strings.endpoint(preset.baseUrl, preset.api), inner)))
-    if (preset.defaultModel !== undefined) body.push(palette.dim(truncateToWidth(strings.defaultModel(preset.defaultModel), inner)))
+    if (preset.baseUrl !== '') {
+      for (const line of wrapTextWithAnsi(palette.dim(strings.endpoint(preset.baseUrl, preset.api)), inner)) body.push(line)
+    }
+    if (preset.defaultModel !== undefined) {
+      for (const line of wrapTextWithAnsi(palette.dim(strings.defaultModel(preset.defaultModel)), inner)) body.push(line)
+    }
     if (this.reuseAvailable() && preset.apiKeyEnv !== '') {
-      body.push(palette.dim(truncateToWidth(strings.existingKey(preset.apiKeyEnv), inner)))
+      for (const line of wrapTextWithAnsi(palette.dim(strings.existingKey(preset.apiKeyEnv)), inner)) body.push(line)
     }
     const masked = '•'.repeat(this.input.getValue().length)
     body.push(`${palette.accent(strings.keyLabel)}: ${masked}▏`)
-    if (this.status !== '') body.push(palette[this.statusTone](truncateToWidth(this.status, inner)))
-    body.push('', palette.dim(strings.hint))
+    if (this.status !== '') {
+      for (const line of wrapTextWithAnsi(palette[this.statusTone](this.status), inner)) body.push(line)
+    }
+    body.push('')
+    for (const line of wrapTextWithAnsi(palette.dim(strings.hint), inner)) body.push(line)
     return renderDialog(strings.title(preset.label), body, width, palette)
   }
 }
@@ -667,6 +718,12 @@ export interface ProviderPickerStrings {
   readonly customHint: string
   readonly noMatch: string
   readonly footer: string
+  /** Persistent filter label, when supplied by the host strings. */
+  readonly filterLabel?: string
+  /** Result-count note shown at the right of the filter row. */
+  readonly count?: (shown: number, total: number) => string
+  /** Label for a catalog-only preset with no protocol in its entry. */
+  readonly builtInCatalog?: string
 }
 
 /** Collaborators the picker calls. */
@@ -698,9 +755,10 @@ export class ProviderPresetPicker implements Component, Focusable {
   private readonly expanded = new Set<string>()
   private list: SelectList
   private hasMatches = false
+  private matchCount = 0
 
   constructor(private readonly deps: ProviderPickerDeps) {
-    this.list = new SelectList([], 12, dialogSelectTheme(deps.palette))
+    this.list = new SelectList([], 12, dialogSelectTheme(deps.palette), { overflowSearch: false })
     this.rebuild()
   }
 
@@ -713,6 +771,7 @@ export class ProviderPresetPicker implements Component, Focusable {
   private rebuild(preserveValue?: string): void {
     const matched = searchProviderPresets(this.filter.getValue(), this.deps.presets)
     this.hasMatches = matched.length > 0
+    this.matchCount = matched.length
     this.list = this.buildList(matched, preserveValue)
   }
 
@@ -724,7 +783,7 @@ export class ProviderPresetPicker implements Component, Focusable {
     }
     const presetItem = (preset: ProviderPreset, prefix = ''): SelectItem => {
       const host = providerHost(preset.baseUrl)
-      const transport = preset.api === '' ? 'built-in catalog' : preset.api
+      const transport = preset.api === '' ? this.deps.strings.builtInCatalog ?? 'built-in catalog' : preset.api
       return {
         value: preset.id,
         label: displayText(`${prefix}${host === '' ? preset.label : `${preset.label} · ${host}`}`),
@@ -774,7 +833,7 @@ export class ProviderPresetPicker implements Component, Focusable {
         }
       }
     }
-    const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette))
+    const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette), { overflowSearch: false })
     if (preserveValue !== undefined) {
       const index = items.findIndex(item => item.value === preserveValue)
       if (index >= 0) list.setSelectedIndex(index)
@@ -831,16 +890,25 @@ export class ProviderPresetPicker implements Component, Focusable {
   render(width: number): string[] {
     const inner = Math.max(1, width - 4)
     this.filter.focused = true
-    const filterLine = truncateToWidth(this.filter.render(inner).join(''), inner, '')
+    const query = this.filter.getValue().trim()
+    const note = this.deps.strings.count?.(this.matchCount, this.deps.presets.length)
+      ?? `${String(this.matchCount)}/${String(this.deps.presets.length)}`
+    const filterLine = renderFilterRow(
+      this.deps.palette,
+      this.filter,
+      this.deps.strings.filterLabel ?? '',
+      note,
+      inner,
+    )
     return renderDialog(this.deps.strings.title, [
       filterLine,
       '',
-      ...!this.hasMatches && this.filter.getValue().trim() !== ''
+      ...!this.hasMatches && query !== ''
         ? [this.deps.palette.dim(this.deps.strings.noMatch)]
         : [],
       ...this.list.render(inner),
       '',
-      this.deps.palette.dim(this.deps.strings.footer),
+      ...wrapTextWithAnsi(this.deps.palette.dim(this.deps.strings.footer), inner),
     ], width, this.deps.palette)
   }
 }

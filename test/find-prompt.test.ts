@@ -19,6 +19,8 @@ test('FindPrompt renders the search box and hint', () => {
   const { component } = prompt()
   const lines = component.render(60)
   const text = lines.join('\n')
+  assert.ok(lines[0]?.startsWith('╭'), 'find prompt uses the shared rounded dialog frame')
+  assert.ok(lines.at(-1)?.startsWith('╰'), 'find prompt closes its frame')
   assert.match(text, /Search transcript/u)
   assert.match(text, /⌕/u)
   assert.match(text, /Enter search · Esc close/u)

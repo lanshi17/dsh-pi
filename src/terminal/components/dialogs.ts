@@ -33,6 +33,7 @@ import type { AskUserQuestionItem } from '@deepseek-ai/dsh-user-questions'
 import { BRACKETED_PASTE_END, BRACKETED_PASTE_START, displayText, sanitizePastedText } from './text.ts'
 import { dialogSelectTheme, type Palette } from './theme.ts'
 import type { ToolCardVisibility } from './transcript.ts'
+import { rankModelChoices } from '../chat/search-rank.ts'
 import {
   renderTuiPromptTemplate,
   type TuiPromptTemplateToken,
@@ -271,10 +272,43 @@ export function renderDialog(
   return lines
 }
 
+/**
+ * Render a search/filter input with a persistent label and an optional
+ * right-aligned result count. On narrow widths the count is dropped before the
+ * input is squeezed below a usable size.
+ * @param palette - active role palette.
+ * @param input - focused filter input component.
+ * @param labelText - localized field label.
+ * @param note - localized count or status note.
+ * @param width - available inner width.
+ * @returns the composed filter row.
+ */
+export function renderFilterRow(
+  palette: Palette,
+  input: Input,
+  labelText: string,
+  note: string,
+  width: number,
+): string {
+  const label = labelText === '' ? '' : `${palette.dim(labelText)}  `
+  const labelWidth = visibleWidth(label)
+  const noteText = note === '' ? undefined : palette.dim(note)
+  const noteWidth = noteText === undefined ? 0 : visibleWidth(noteText)
+  const gapWidth = 2
+  const showNote = noteText !== undefined && width >= labelWidth + noteWidth + gapWidth + 12
+  const inputWidth = Math.max(8, width - labelWidth - (showNote ? noteWidth + gapWidth : 0))
+  const inputText = truncateToWidth(input.render(inputWidth).join(''), inputWidth, '')
+  const line = `${label}${inputText}`
+  if (!showNote || noteText === undefined) return line
+  const gap = Math.max(gapWidth, width - visibleWidth(line) - noteWidth)
+  return `${line}${' '.repeat(gap)}${noteText}`
+}
+
 /** Keyboard model selector rendered as a bordered overlay, with a filter box and per-model reasoning-effort cycling. */
 export class ModelDialog implements Component {
   private list: SelectList
   private listMaxVisible: number
+  private matchCount = 0
   private readonly filter = new Input()
   private readonly items: Map<string, SelectItem>
   private readonly choices: Map<string, ModelChoice>
@@ -326,7 +360,7 @@ export class ModelDialog implements Component {
       )
       this.items.set(value, {
         value,
-        label: displayText(value),
+        label: displayText(isCurrent ? `● ${value}` : value),
         description: this.describeChoice(choice, isCurrent),
       })
     }
@@ -355,6 +389,7 @@ export class ModelDialog implements Component {
   /** Build a SelectList over the currently filtered items, selecting `selectValue` when present. */
   private buildList(selectValue: string | undefined, width: number): SelectList {
     const items = this.filteredItems()
+    this.matchCount = items.length
     // pi-tui drops the description column when the primary column leaves less
     // than ten columns for it, so the cap scales with the dialog's actual
     // width: wide terminals keep full `provider/model` routes (34-51 columns)
@@ -363,6 +398,7 @@ export class ModelDialog implements Component {
     const cap = Math.max(24, Math.min(56, width - 18))
     const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette), {
       overflowSearch: false,
+      minPrimaryColumnWidth: 24,
       maxPrimaryColumnWidth: cap,
       truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth),
     })
@@ -376,17 +412,13 @@ export class ModelDialog implements Component {
   /** Width the list was last built for; undefined until the first render measures it. */
   private listWidth: number | undefined
 
-  /** Items matching the filter box, as a case-insensitive substring over the label, model name, and description. */
+  /** Items matching the filter box, best fuzzy route/name/description match first. */
   private filteredItems(): SelectItem[] {
-    const query = this.filter.getValue().trim().toLocaleLowerCase()
+    const query = this.filter.getValue().trim()
     if (query === '') return [...this.items.values()]
-    return [...this.items.values()].filter((item) => {
-      const choice = this.choices.get(item.value)
-      /* v8 ignore next -- items and choices share the same keys. */
-      if (choice === undefined) return false
-      return [item.value, choice.modelName, choice.description ?? '']
-        .some(field => field.toLocaleLowerCase().includes(query))
-    })
+    return rankModelChoices([...this.choices.values()], query)
+      .map(choice => this.items.get(targetLabel(choice)))
+      .filter((item): item is SelectItem => item !== undefined)
   }
 
   private confirm(item: SelectItem): void {
@@ -476,14 +508,21 @@ export class ModelDialog implements Component {
       this.list = this.buildList(current?.value, innerWidth)
     }
     const selected = this.list.getSelectedItem()
-    const filterContent = truncateToWidth(this.filter.render(innerWidth).join(''), innerWidth, '')
     const pickerStrings = messages().pickers.model
+    const filterLine = renderFilterRow(
+      this.palette,
+      this.filter,
+      pickerStrings.filterLabel,
+      pickerStrings.count(this.matchCount, this.items.size),
+      innerWidth,
+    )
+    const query = displayText(this.filter.getValue().trim())
     const title = this.refreshing ? `${pickerStrings.title} · ${pickerStrings.refreshing}` : pickerStrings.title
     return renderDialog(title, [
-      filterContent,
+      filterLine,
       ...spacious ? [''] : [],
       ...selected === null
-        ? [this.palette.dim(pickerStrings.noMatch)]
+        ? [this.palette.dim(`  ${pickerStrings.noMatch(query)}`)]
         : this.list.render(innerWidth).slice(0, choiceRows),
       ...spacious ? [''] : [],
       ...hints,
@@ -559,7 +598,7 @@ export class DetailsDialog implements Component {
     return renderDialog('Transcript details', [
       ...this.list.render(innerWidth),
       '',
-      this.palette.dim('↑/↓ move · Tab toggle · Enter/Esc close'),
+      ...wrapTextWithAnsi(this.palette.dim('↑/↓ move · Tab toggle · Enter/Esc close'), innerWidth),
     ], width, this.palette)
   }
 }
@@ -653,6 +692,8 @@ export class ResumePicker implements Component, Focusable {
   private previewLoaded = false
   private previewOffset = 0
   private previewWorkspace = ''
+  /** Footer and error rows currently reserved at the bottom of the picker. */
+  private footerRows = 1
   focused = false
 
   constructor(
@@ -815,8 +856,9 @@ export class ResumePicker implements Component, Focusable {
     // one more terminal row there than in the single-workspace scope.
     const rowHeight = this.scope === 'all' ? 4 : 3
     const previewRows = this.previewMode ? ResumePicker.PREVIEW_HEIGHT : 0
+    const footerExtra = Math.max(0, this.footerRows - 1)
     const candidateBudget = Math.max(1, Math.floor(
-      (Math.max(1, this.viewportRows()) - 13 - previewRows) / rowHeight,
+      (Math.max(1, this.viewportRows()) - 11 - previewRows - footerExtra) / rowHeight,
     ))
     return Math.min(this.maxVisible, candidateBudget)
   }
@@ -978,30 +1020,59 @@ export class ResumePicker implements Component, Focusable {
     const horizontalPadding = width >= 12 ? 2 : 0
     const contentWidth = Math.max(1, width - horizontalPadding * 2)
     const indent = ' '.repeat(horizontalPadding)
+    const strings = messages().resume
     const filtered = this.filtered()
     if (this.selectedIndex >= filtered.length) this.selectedIndex = Math.max(0, filtered.length - 1)
     const selected = filtered[this.selectedIndex]
     const position = selected === undefined ? 0 : this.selectedIndex + 1
     const title = this.candidates === undefined
-      ? messages().resume.title
-      : messages().resume.titlePosition(position, filtered.length)
+      ? strings.title
+      : strings.titlePosition(position, filtered.length)
     const lines: string[] = [
       '',
       `${indent}${this.palette.bold(this.palette.accent(title))}`,
       '',
     ]
-
-    const searchInnerWidth = Math.max(1, contentWidth - 4)
-    lines.push(`${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, contentWidth - 2))}╮`)}`)
-    const searchContent = this.search.render(searchInnerWidth).join('').replace(/^> /u, '⌕ ')
-    const clippedSearch = truncateToWidth(searchContent, searchInnerWidth, '')
+    const searchLine = renderFilterRow(
+      this.palette,
+      this.search,
+      strings.searchLabel,
+      strings.count(filtered.length, this.scoped().length),
+      contentWidth,
+    )
     lines.push(
-      `${indent}${this.palette.dim('│')} ${clippedSearch}${' '.repeat(Math.max(0, searchInnerWidth - visibleWidth(clippedSearch)))} ${this.palette.dim('│')}`,
-      `${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, contentWidth - 2))}╯`)}`,
+      `${indent}${searchLine}`,
       '',
       `${indent}${this.renderScopeLine()}`,
       '',
     )
+
+    const paging = this.previewMode && this.previewLines.length > ResumePicker.PREVIEW_ROWS
+    const footerParts = this.previewMode
+      ? [
+          strings.footer.move,
+          strings.footer.previewHide,
+          strings.footer.refresh,
+          ...paging ? [strings.footer.page] : [],
+          ...this.previewOffset > 0 ? [strings.footer.latest] : [],
+          ...this.togglePin === undefined ? [] : [strings.footer.pin],
+          strings.footer.enterResume,
+          strings.footer.escape,
+        ]
+      : [
+          strings.footer.search,
+          strings.footer.move,
+          strings.footer.scope,
+          ...this.preview === undefined ? [] : [strings.footer.preview],
+          ...this.togglePin === undefined ? [] : [strings.footer.pin],
+          strings.footer.enterResume,
+          strings.footer.escapeClear,
+        ]
+    const footerLines = wrapTextWithAnsi(this.palette.dim(footerParts.join(' · ')), contentWidth)
+    const errorLines = this.error === ''
+      ? []
+      : wrapTextWithAnsi(this.palette.error(displayText(this.error)), contentWidth)
+    this.footerRows = footerLines.length + (errorLines.length === 0 ? 0 : errorLines.length + 1)
 
     const visibleCount = this.visibleCandidateCount()
     const start = Math.max(0, Math.min(
@@ -1033,38 +1104,16 @@ export class ResumePicker implements Component, Focusable {
         push(this.palette.warning(`  ${messages().resume.unavailable(displayText(candidate.disabledReason))}`))
       }
     }
-    if (this.candidates === undefined) push(this.palette.dim(messages().resume.loading))
-    else if (filtered.length === 0) push(this.palette.warning(messages().resume.noMatches))
+    if (this.candidates === undefined) push(this.palette.dim(strings.loading))
+    else if (filtered.length === 0) push(this.palette.warning(strings.noMatches))
     if (this.previewMode) lines.push(...this.renderPreview(contentWidth, indent))
-    if (this.error !== '') {
+    if (errorLines.length > 0) {
       lines.push('')
-      push(this.palette.error(displayText(this.error)))
+      for (const line of errorLines) lines.push(`${indent}${line}`)
     }
-
-    const paging = this.previewMode && this.previewLines.length > ResumePicker.PREVIEW_ROWS
-    const footerParts = this.previewMode
-      ? [
-          messages().resume.footer.move,
-          messages().resume.footer.previewHide,
-          messages().resume.footer.refresh,
-          ...paging ? [messages().resume.footer.page] : [],
-          ...this.previewOffset > 0 ? [messages().resume.footer.latest] : [],
-          ...this.togglePin === undefined ? [] : [messages().resume.footer.pin],
-          messages().resume.footer.enterResume,
-          messages().resume.footer.escape,
-        ]
-      : [
-          messages().resume.footer.search,
-          messages().resume.footer.move,
-          messages().resume.footer.scope,
-          ...this.preview === undefined ? [] : [messages().resume.footer.preview],
-          ...this.togglePin === undefined ? [] : [messages().resume.footer.pin],
-          messages().resume.footer.enterResume,
-          messages().resume.footer.escapeClear,
-        ]
-    const footer = `${indent}${this.palette.dim(footerParts.join(' · '))}`
-    while (lines.length < height - 2) lines.push('')
-    lines.push(truncateToWidth(footer, width), '')
+    while (lines.length < height - footerLines.length - 1) lines.push('')
+    for (const line of footerLines) lines.push(`${indent}${line}`)
+    lines.push('')
     return lines.slice(0, height)
   }
 
@@ -1121,19 +1170,13 @@ export class ConfirmPrompt implements Component, Focusable {
   invalidate(): void {}
 
   render(width: number): string[] {
-    const usable = Math.max(16, width)
-    const detailWidth = Math.max(1, usable - 4)
-    const title = truncateToWidth(displayText(this.title), Math.max(1, usable - 2))
-    const keys = truncateToWidth(`y/Enter ${this.confirmLabel} · n/Esc cancel`, Math.max(1, usable - 2))
-    return [
+    const innerWidth = Math.max(1, width - 4)
+    const body = [
+      ...wrapTextWithAnsi(displayText(this.detail), innerWidth),
       '',
-      `  ${this.palette.bold(this.palette.warning(title))}`,
-      '',
-      ...wrapTextWithAnsi(displayText(this.detail), detailWidth).map(line => `  ${line}`),
-      '',
-      `  ${this.palette.dim(keys)}`,
-      '',
+      ...wrapTextWithAnsi(this.palette.dim(`y/Enter ${this.confirmLabel} · n/Esc cancel`), innerWidth),
     ]
+    return renderDialog(displayText(this.title), body, width, this.palette)
   }
 
   handleInput(data: string): void {
@@ -1184,25 +1227,16 @@ export class FindPrompt implements Component, Focusable {
 
   render(width: number): string[] {
     this.input.focused = this.focused
-    const usable = Math.max(12, width)
-    const horizontalPadding = usable >= 16 ? 2 : 0
-    const contentWidth = Math.max(1, usable - horizontalPadding * 2)
-    const indent = ' '.repeat(horizontalPadding)
-    const innerWidth = Math.max(1, contentWidth - 4)
+    const innerWidth = Math.max(1, width - 4)
     const searchContent = this.input.render(innerWidth).join('').replace(/^> /u, '⌕ ')
     const clipped = truncateToWidth(searchContent, innerWidth, '')
-    return [
-      '',
-      `${indent}${this.palette.bold(this.palette.accent(this.title))}`,
-      '',
-      `${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, contentWidth - 2))}╮`)}`,
-      `${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`,
-      `${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, contentWidth - 2))}╯`)}`,
-      '',
-      `${indent}${this.palette.dim(this.footer)}`,
-      ...(this.error === '' ? [] : ['', `${indent}${this.palette.warning(this.error)}`]),
-      '',
-    ]
+    const body: string[] = [clipped]
+    if (this.error !== '') {
+      for (const line of wrapTextWithAnsi(this.palette.warning(this.error), innerWidth)) body.push(line)
+    }
+    body.push('')
+    for (const line of wrapTextWithAnsi(this.palette.dim(this.footer), innerWidth)) body.push(line)
+    return renderDialog(this.title, body, width, this.palette)
   }
 
   handleInput(data: string): void {

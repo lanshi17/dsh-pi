@@ -1,9 +1,9 @@
-import { Key, decodePrintableKey, matchesKey, truncateToWidth, visibleWidth, type Component } from '#omp-tui'
+import { Key, decodePrintableKey, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Component } from '#omp-tui'
 import { renderDialog } from './dialogs.js'
 import { BRACKETED_PASTE_END, BRACKETED_PASTE_START, displayInlineText } from './text.js'
-import { createPalette } from './theme.js'
+import { createPalette, type Palette } from './theme.js'
 
-const palette = createPalette(false)
+const defaultPalette = createPalette(false)
 
 /** Append-only secret entry: no editor history, undo stack, kill ring or plaintext rendering. */
 export class CredentialInput implements Component {
@@ -16,6 +16,7 @@ export class CredentialInput implements Component {
     private readonly submit: (value: string) => void,
     private readonly cancel: () => void,
     private readonly zh: boolean,
+    private readonly palette: Palette = defaultPalette,
   ) {}
 
   invalidate(): void { /* Rendered from current input on every frame. */ }
@@ -57,9 +58,15 @@ export class CredentialInput implements Component {
     const title = this.zh ? 'API 密钥' : 'API key'
     const hint = this.zh ? 'Enter 保存 · Esc 取消' : 'Enter save · Esc cancel'
     const error = this.zh ? '请输入单行密钥' : 'Enter a non-empty, single-line key'
+    const referenceLabel = this.zh ? '密钥引用' : 'Reference'
+    const inner = Math.max(1, width - 4)
     const mask = '•'.repeat(Math.max(0, Math.min(this.#value.length, width - 7)))
-    const body = [displayInlineText(this.ref), `❯ ${mask}▏`, this.invalid ? error : hint]
+    const body = [
+      ...wrapTextWithAnsi(`${this.palette.dim(referenceLabel)}  ${displayInlineText(this.ref)}`, inner),
+      `❯ ${mask}▏`,
+      ...wrapTextWithAnsi(this.invalid ? this.palette.error(error) : this.palette.dim(hint), inner),
+    ]
     if (width < visibleWidth(title) + 4) return body.map(line => truncateToWidth(line, width, ''))
-    return renderDialog(title, body, width, palette)
+    return renderDialog(title, body, width, this.palette)
   }
 }

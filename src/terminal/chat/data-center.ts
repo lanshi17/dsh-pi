@@ -238,7 +238,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
         create: () => new CredentialInput(ref, value => {
           void overlay.close()
           void execute(async () => { setStoredKey(ref, value); await keys() })
-        }, () => { void overlay.close(); void execute(keys) }, zh),
+        }, () => { void overlay.close(); void execute(keys) }, zh, palette),
         options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
       })
     }, 'accent'))

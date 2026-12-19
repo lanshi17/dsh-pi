@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Key } from '#omp-tui'
+import { Key, visibleWidth } from '#omp-tui'
 import {
   normalizeBaseUrl,
   ProviderKeyPrompt,
@@ -65,6 +65,7 @@ function harness(options: {
   readonly failProbe?: string
   readonly initial?: Partial<ProviderDraft>
   readonly editing?: boolean
+  readonly strings?: ProviderWizardStrings
 } = {}): {
   readonly wizard: ProviderWizard
   readonly submitted: ProviderDraft[]
@@ -79,7 +80,7 @@ function harness(options: {
   const probeCalls: { baseUrl: string, apiKeyEnv: string }[] = []
   const wizard = new ProviderWizard({
     palette: createPalette(false, 'dark', 'violet'),
-    strings,
+    strings: options.strings ?? strings,
     envPresent: variable => (options.env ?? {})[variable] !== undefined,
     hasStoredKey: async () => {
       if (options.storedKeyError !== undefined) throw new Error(options.storedKeyError)
@@ -256,10 +257,14 @@ test('every row is reachable and the footer advertises the shortcuts', () => {
 
 test('the preset catalog searches id, label, credential variable and keywords', () => {
   assert.ok(searchProviderPresets('token').some(preset => preset.id === 'tokensplus'))
+  assert.equal(searchProviderPresets('token')[0]?.id, 'tokensplus', 'prefix match ranks first')
   assert.ok(searchProviderPresets('TOKENSPLUS_API_KEY').some(preset => preset.id === 'tokensplus'))
   assert.deepEqual(searchProviderPresets('API.TOKENPLUS.CN').map(preset => preset.id), ['tokensplus'])
+  assert.deepEqual(searchProviderPresets('gpt-5.6-luna').map(preset => preset.id), ['openai-codex'])
   assert.ok(searchProviderPresets('聚合').some(preset => preset.id === 'tokensplus'))
   assert.ok(searchProviderPresets('claude').some(preset => preset.id === 'anthropic'))
+  assert.equal(searchProviderPresets('anthopic')[0]?.id, 'anthropic', 'fuzzy typo still finds the provider')
+  assert.equal(searchProviderPresets('oauth')[0]?.id, 'xai-oauth', 'id prefix beats category hits')
   assert.deepEqual(
     PROVIDER_PRESETS.filter(preset => preset.group === 'OpenAI').map(preset => preset.id),
     ['openai', 'openai-codex'],
@@ -267,6 +272,75 @@ test('the preset catalog searches id, label, credential variable and keywords', 
   assert.ok(searchProviderPresets('Qwen / Alibaba').some(preset => preset.id === 'alibaba-coding-plan'))
   assert.deepEqual(searchProviderPresets('no-such-gateway'), [])
   assert.equal(searchProviderPresets('').length, PROVIDER_PRESETS.length)
+})
+
+test('model suggestions rank fuzzy matches ahead of gateway order', async () => {
+  const h = harness({
+    env: { TOKENSPLUS_API_KEY: 'key' },
+    models: ['alpha-4o-mini', 'alpha-4o', 'other/model'],
+  })
+  h.type('tokensplus')
+  h.key(Key.tab)
+  h.type('https://api.tokenplus.cn/v1')
+  h.key(Key.tab, Key.tab)
+  h.key(Key.ctrl('t'))
+  await h.wizard.probeDone
+  h.type('alpha4o')
+  const frame = h.text()
+  assert.ok(frame.indexOf('alpha-4o') < frame.indexOf('alpha-4o-mini'), 'exact match comes before a longer catalog peer')
+  assert.doesNotMatch(frame, /other\/model/u)
+  h.key(Key.enter) // accept the highlighted suggestion
+  h.key(Key.enter) // leave model
+  h.key(Key.enter) // context
+  h.key(Key.enter) // default row: submit
+  assert.equal(h.submitted[0]?.model, 'alpha-4o')
+})
+
+test('the route form wraps long hints and empty model states at narrow widths', async () => {
+  const h = harness({
+    env: { TOKENSPLUS_API_KEY: 'key' },
+    models: ['alpha-4o'],
+    strings: {
+      ...strings,
+      navHint: 'Tab/Shift+Tab move · Enter on the last row saves · Esc cancels',
+      modelNoMatch: 'No matching models · type another query or Esc closes the list',
+    },
+  })
+  h.type('tokensplus')
+  h.key(Key.tab)
+  h.type('https://api.tokenplus.cn/v1')
+  h.key(Key.tab, Key.tab)
+  h.key(Key.ctrl('t'))
+  await h.wizard.probeDone
+  h.type('zzz')
+  const rows = h.wizard.render(52)
+  assert.ok(rows.every(row => visibleWidth(row) <= 52))
+  const frame = rows.join('\n')
+  assert.match(frame, /No matching models/u)
+  assert.match(frame, /closes the list/u)
+  assert.match(frame, /Esc cancels/u)
+})
+
+test('Chinese route labels align their values by terminal display width', () => {
+  const h = harness({
+    strings: {
+      ...strings,
+      labels: {
+        name: '名称', baseUrl: '接口地址', api: '协议',
+        model: '模型', context: '上下文窗口', asDefault: '设为默认',
+      },
+    },
+  })
+  const rows = h.wizard.render(72)
+  const valueColumn = (label: string): number => {
+    const row = rows.find(line => line.includes(label))
+    assert.ok(row !== undefined, `missing row ${label}`)
+    const marker = row.indexOf('>')
+    assert.ok(marker >= 0, `missing input marker in ${label}`)
+    return visibleWidth(row.slice(0, marker))
+  }
+  assert.equal(valueColumn('名称'), valueColumn('接口地址'))
+  assert.equal(valueColumn('名称'), valueColumn('模型'))
 })
 
 test('typing a provider search makes Enter select the first match', () => {
@@ -316,6 +390,32 @@ test('the picker offers the custom route when nothing matches', () => {
   assert.match(picker.render(76).join('\n'), /no preset matches/u)
   picker.handleInput('\r')
   assert.equal(custom, 1, 'Enter on the custom row starts a blank form')
+})
+
+test('the picker shows a result count and wraps its footer without duplicate search status', () => {
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: {
+      title: 'Add a model provider', custom: '＋ Custom route…', customHint: 'blank form',
+      noMatch: 'no preset matches',
+      footer: 'Type to search · ↑/↓ choose · Enter opens/expands · ←/→ collapse/expand · Esc clears search or closes',
+      filterLabel: 'Filter',
+      count: (shown, total) => `${String(shown)} of ${String(total)} providers`,
+    },
+    presets: PROVIDER_PRESETS,
+    choose: () => {},
+    chooseCustom: () => {},
+    cancel: () => {},
+  })
+  let frame = picker.render(88).join('\n')
+  assert.match(frame, /Filter/u)
+  assert.match(frame, new RegExp(`${String(PROVIDER_PRESETS.length)} of ${String(PROVIDER_PRESETS.length)} providers`, 'u'))
+  assert.match(frame, /search or closes/u)
+  assert.equal((frame.match(/Type to search/gu) ?? []).length, 1, 'the list must not add a second search hint')
+  for (const char of 'token') picker.handleInput(char)
+  frame = picker.render(88).join('\n')
+  const matched = searchProviderPresets('token').length
+  assert.match(frame, new RegExp(`${String(matched)} of ${String(PROVIDER_PRESETS.length)} providers`, 'u'))
 })
 
 test('the picker collapses same-vendor plans into expandable tree branches', () => {
@@ -496,6 +596,30 @@ test('key prompt masks input, saves one key and opens the full form on Tab', asy
   assert.equal(advanced, 1)
   prompt.handleInput('\x1b')
   assert.equal(cancelled, 1)
+})
+
+test('key prompt wraps its endpoint and hint at narrow widths', () => {
+  const prompt = new ProviderKeyPrompt({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: keyStrings,
+    preset: {
+      id: 'long', label: 'Long Gateway', baseUrl: 'https://api.generativelanguage.example.test/v1beta',
+      api: 'google-generative-ai', apiKeyEnv: 'LONG_GATEWAY_API_KEY', defaultModel: 'gemini-4-neon',
+    },
+    envPresent: () => false,
+    hasStoredKey: async () => false,
+    render: () => {},
+    submit: () => {},
+    advanced: () => {},
+    cancel: () => {},
+  })
+  const rows = prompt.render(52)
+  assert.ok(rows.every(row => visibleWidth(row) <= 52))
+  const frame = rows.join('\n')
+  assert.match(frame, /generativelanguage\.example\.test/u)
+  assert.match(frame, /Tab opens the/u)
+  assert.match(frame, /full form/u)
+  assert.match(frame, /Esc cancels/u)
 })
 
 test('key prompt requires a key unless a credential already exists, and reports save errors', async () => {

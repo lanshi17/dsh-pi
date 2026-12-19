@@ -158,7 +158,7 @@ export async function openOcrSettings(
           await store.set(credentialRef(ref), value)
           if (extraPatch) await save(extraPatch)
         }, index)
-      }, () => { void overlay.close(); reopen(index) }, zh),
+      }, () => { void overlay.close(); reopen(index) }, zh, palette),
       options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
     })
   }

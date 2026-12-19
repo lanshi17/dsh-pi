@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '#omp-tui'
 import { ResumePicker, summarizeResumeCandidate, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
@@ -237,4 +238,16 @@ test('the resume picker renders in Chinese', () => {
   } finally {
     setLocale('en')
   }
+})
+
+test('ResumePicker shows a labeled search row and wraps its footer instead of clipping hints', () => {
+  const { component } = picker()
+  component.handleInput('First')
+  const lines = component.render(60)
+  const text = lines.join('\n')
+  assert.match(text, /Search/u)
+  assert.match(text, /1 of 2 sessions/u)
+  assert.ok(lines.every(line => visibleWidth(line) <= 60), 'wrapped picker stays inside its viewport width')
+  assert.match(text, /Esc/u)
+  assert.match(text, /clear\/cancel/u)
 })

@@ -66,7 +66,7 @@ export async function openJudgeSettings(
       create: () => new CredentialInput(ref, value => {
         void overlay.close()
         void persist(() => store.set(credentialRef(ref), value))
-      }, () => { void overlay.close(); reopen() }, zh),
+      }, () => { void overlay.close(); reopen() }, zh, palette),
       options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
     })
   } })
