@@ -6,7 +6,7 @@ import test from 'node:test'
 import { pinned, plan } from '../scripts/upstream/releases.mjs'
 import { apiChanges } from '../scripts/upstream/diff.mjs'
 import { sync, updateFiles } from '../scripts/upstream/sync.mjs'
-import { budgets } from '../scripts/upstream/verify.mjs'
+import { budgets, completeSmoke } from '../scripts/upstream/verify.mjs'
 
 const agent = '@deepseek-ai/dsh-agent'
 const loop = '@deepseek-ai/dsh-agent-loop'
@@ -97,4 +97,10 @@ test('budgets allow exact limits and reject larger binaries, bundles and new pro
   assert.throws(() => budgets(pkg, 100, 201), /bundleBytes/)
   assert.throws(() => budgets({ ...pkg, dependencies: { ...pkg.dependencies, extra: '1' } }, 100, 200), /dependencies/)
   assert.throws(() => budgets({ ...pkg, dependencies: { [tui]: '17.4.2' } }, 100, 200), /devDependencies/)
+})
+test('smoke coverage reads Bun summaries from stderr and rejects mismatched counts', () => {
+  assert.equal(completeSmoke('bun test v1.4.5\n', ' 3 pass\n 0 fail\n', 3), true)
+  assert.equal(completeSmoke(' 3 pass\n 0 fail\n', '', 3), true)
+  assert.equal(completeSmoke('bun test v1.4.5\n', ' 2 pass\n 0 fail\n', 3), false)
+  assert.equal(completeSmoke('bun test v1.4.5\n', ' 3 pass\n 1 fail\n', 3), false)
 })

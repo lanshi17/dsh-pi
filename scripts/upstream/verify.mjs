@@ -17,6 +17,12 @@ export function budgets(pkg, nativeBytes, bundleBytes) {
   return values
 }
 
+/** Bun prints the test summary on stderr; require the exact expected count. */
+export function completeSmoke(stdout, stderr, count) {
+  const output = `${stdout}\n${stderr}`
+  return new RegExp(`^\\s*${String(count)} pass$`, 'mu').test(output) && /^\s*0 fail$/mu.test(output)
+}
+
 export async function verifyBuild(root, pkg) {
   let lock
   try {
@@ -67,13 +73,12 @@ export async function verify(root, pkg, channel) {
       'native DSH headless reports a failed provider with nonzero exit', 'dsh-pi acp serves ACP sessions with the host row and saved model']
     const bunBin = process.versions.bun !== undefined ? process.execPath : 'bun'
     const smoke = spawnSync(bunBin, ['test', '--timeout', '120000', '-t', `^(${cases.join('|')})$`, 'test/app-boot.test.ts'], {
-      cwd: root, encoding: 'utf8', env: { ...process.env, DSH_PI_REQUIRE_APP_BOOT: '1' }, stdio: ['ignore', 'pipe', 'inherit'],
+      cwd: root, encoding: 'utf8', env: { ...process.env, DSH_PI_REQUIRE_APP_BOOT: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
     })
     if (smoke.error) throw smoke.error
-    console.log(smoke.stdout)
-    const passed = new RegExp(`^\\s*${cases.length} pass$`, 'mu').test(smoke.stdout)
-    const failed = /^\s*0 fail$/mu.test(smoke.stdout)
-    if (smoke.status !== 0 || !passed || !failed) {
+    process.stdout.write(smoke.stdout)
+    process.stderr.write(smoke.stderr)
+    if (smoke.status !== 0 || !completeSmoke(smoke.stdout, smoke.stderr, cases.length)) {
       throw new Error('Incomplete DSH host coverage')
     }
   }
