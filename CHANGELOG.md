@@ -2,6 +2,17 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.2] — 2026-12-19
+
+### Added
+
+- Opt-in self-evolution service: the `evolution` host row adds `/dsh evolve`, the model-callable `dsh_evolve` tool, a workspace candidate ledger, evaluator gate, SkillRegistry-backed candidate staging, validation, approval, materialization and rollback, plus an optional background loop. See [Self-evolution service](docs/ARCHITECTURE.md#self-evolution-service) and [Configuration](docs/CONFIGURATION.md).
+
+### Changed
+
+- Refresh the live demos for v0.17.1-rc.1—file previews (`F4`/`/changes`/`/preview`), prompt prediction, panels and provider onboarding—in English and Chinese, and enrich both READMEs with repository details, architecture, layout and verification guidance.
+- Update the npm package description and keywords for file previews, Git change review and ACP support.
+
 ## [0.17.1-rc.1] — 2026-12-19
 
 ### Added

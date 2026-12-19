@@ -3,19 +3,22 @@
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](../LICENSE)
 [![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
+[![CI](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml)
+[![DSH](https://img.shields.io/badge/DSH-0.3.x-5B58FF)](https://github.com/deepseek-ai/deepseek-harness)
 
-[English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [命令速查](#常用命令) · [配置](#配置)
+[English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [仓库详情](#仓库详情) · [命令速查](#常用命令) · [配置](#配置)
 
 **面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的原生全屏交互终端与插件。**
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.17.0 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash 引用 @shipping.mjs 输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.17.1-rc.1 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
-*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后直接引用 `@shipping.mjs` 让模型核对并输出 Markdown 结论表格。*
+*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
 
 ## 核心特性
 
+- **文件预览与改动浏览（`v0.17.1-rc.1` 新增）**：按 `F4` 或输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
 - **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
@@ -25,24 +28,30 @@
 
 ## 实机演示
 
-以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.0` 终端与 `deepseek-v4.1-flash` 的实时对话录制。
+以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.1-rc.1` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash` 上。
 
-### 1. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
+### 1. 文件预览与 Git 改动浏览（`F4` / `/changes` / `/preview`）
 
-首轮解释完 `shipping.mjs` 后，模型自动在输入框预测下一句（`把包邮门槛改成 99。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行读取、打补丁与回归测试全流程。
+按 `F4` 或输入 `/changes` 浏览已暂存、未暂存与未跟踪文件：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，全程不提交草稿。
 
-![dsh-pi v0.17.0 中文实机演示：模型预测下一句、按 Tab 填充并真实执行多步修改与测试](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
+![dsh-pi v0.17.1-rc.1 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
 
-### 2. 实时会话侧栏、上下文分析、设置与诊断面板
+### 2. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 实时开关（含「输入预测补全」、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats` 统计与 `/status` 会话诊断。
+首轮解释完 `shipping.mjs` 后，模型自动在输入框预测下一句（`把边界改成大于等于 50 时包邮。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行读取、编辑 `shipping.mjs` 并运行边界验证命令。
 
-![dsh-pi v0.17.0 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.17.1-rc.1 中文实机演示：模型预测下一句、按 Tab 填充并真实执行编辑与验证](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
 
-### 3. 供应商目录引导与遮罩密钥录入
+### 3. 实时会话侧栏、上下文分析、设置与诊断面板
+
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+
+![dsh-pi v0.17.1-rc.1 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+
+### 4. 供应商目录引导与遮罩密钥录入
 
 <details>
-<summary>查看供应商接入实机演示 · 目录搜索、掩码密钥录入与自动选模</summary>
+<summary>查看供应商接入实机演示 · 目录搜索、掩码密钥录入、保存并设为默认模型</summary>
 
 ![搜索 DeepSeek，在掩码框中输入 API 密钥并自动选择模型](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
 
@@ -256,6 +265,48 @@ DSH_HOME=/tmp/dshpi dsh plugin --profile dsh-pi add "$PWD"
 DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 ```
 
+## 仓库详情
+
+| 项目 | 内容 |
+| --- | --- |
+| **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
+| **当前版本** | `0.17.1-rc.2` |
+| **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
+| **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
+| **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
+| **发布平台** | 预构建原生 TUI 模块覆盖 Linux x64/arm64、macOS x64/arm64 与 Windows x64；源码构建另需 rustup 和系统链接器 |
+| **存储** | 安装版使用 `~/.dsh-pi/data`，源码检出使用仓库内 `data/`：SQLite 会话、路由、备份与 AES-256-GCM 加密凭据 |
+| **终端栈** | 基于 `@oh-my-pi/pi-tui` 的仓库内终端前端，加上 `native/` 中精简的 Rust Node-API 模块（ANSI 文本、键盘输入、补全与 SIXEL） |
+| **上游来源** | DSH 宿主行以及改编自 MIT 许可 oh-my-pi / Pi 的终端、技能与提示资源，详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) |
+
+### 架构概览
+
+```mermaid
+flowchart LR
+  CLI["bin/dsh-pi 启动器"] --> TUI["src/terminal 交互终端"]
+  CLI --> HEADLESS["headless / ACP patch 覆盖层"]
+  TUI --> HOST["src 宿主行：persona · 规则 · 记忆 · 技能 · 工具"]
+  HEADLESS --> HOST
+  HOST --> LOOP["DSH 智能体循环 · 工具 · 权限 · 会话"]
+  LOOP --> SQLITE[("SQLite 会话 + 加密凭据")]
+  TUI --> NATIVE["native Rust Node-API"]
+```
+
+交互终端、headless 与 ACP 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+
+### 仓库结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`workspace`）、更新与迁移入口 |
+| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、编排与自进化服务 |
+| `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
+| `native/` | Rust Node-API 模块，实现 TUI 快速路径（文本、按键、补全与 SIXEL 帧） |
+| `prompts/`、`skills/` | 静态 Handlebars 提示模板与内置技能 |
+| `scripts/` | 构建、原生/打包/架构/manifest 检查、doctor 与上游同步验证工具 |
+| `test/` | Bun 单元测试、PTY 应用启动集成测试、预览、供应商接入、编排与上游检查 |
+| `docs/` | 功能、命令、配置、架构、编排参考与演示素材 |
+
 ## 文档
 
 | 文档 | 内容 |
@@ -264,6 +315,8 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [ORCHESTRATION.md](ORCHESTRATION.md) | 多智能体委派、编排审计与默认关闭的蜂群准入实现。 |
+| [GLOSSARY.md](GLOSSARY.md) | 领域术语的规范定义与主要源码位置。 |
 | [智能体蜂群设计与实现](planned/agent-swarm/README.md) | 设计文档与默认关闭的 P1 资源准入实现：百任务调度、内存保护、任务状态机、流式有界输出与验收场景。不是当前版本的默认行为说明。 |
 | [CHANGELOG.md](../CHANGELOG.md) | 发布历史。 |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | 上游归属说明。 |
@@ -272,9 +325,16 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 
 ```sh
 bun install
-bun run check           # build + test type-check + manifest + package + tests
-bun scripts/doctor.mjs
+bun run check           # build + native/size + upstream + 类型检查 + 架构/manifest/打包检查 + 测试
+bun run test            # 完整 Bun 测试套件，包含 PTY 应用启动测试
+bun run typecheck
+bun run pack:dry        # 查看发布包内容
+bun scripts/doctor.mjs  # 检查运行时、profile 与包健康状态
+bun run omp:check       # 对比锁定的 OMP/Pi 包与 registry
+bun run dsh:check       # 对比锁定的 DSH 包与 registry
 ```
+
+CI 在 Bun `1.4.4` 与 `1.4.5` 上运行完整检查矩阵，并包含真实 PTY 启动冒烟测试与定时 DSH 最新版启动检查。上游同步与验证步骤见 [`ARCHITECTURE.md`](ARCHITECTURE.md#maintaining-omp-and-dsh)。欢迎通过 issue 与 pull request 参与；提交前请运行 `bun run check`。
 
 ## 许可
 
