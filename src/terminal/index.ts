@@ -5324,6 +5324,10 @@ export function createTuiChat(
     restarting = true
     editor.disableSubmit = true
     appendNotice(t.restartSave)
+    // Paint the restart notice before stopping the UI for the handoff; a
+    // throttled repaint could otherwise be dropped if the host switches fast.
+    ui.requestRender(true)
+    await new Promise<void>(resolve => { setImmediate(resolve) })
     try {
       if (!await ctx.sessions.flush(agent.session)) return { kind: 'error', text: t.restartVolatile }
       await checkpointSessionCache(ctx, agent.session, ctx.logger)
