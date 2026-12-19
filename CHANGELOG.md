@@ -2,6 +2,25 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.4] — 2026-12-19
+
+### Added
+
+- Embed file change previews in the right-hand rail instead of a modal window: the panel occupies one third of the screen, completed tasks open their **Task edits** automatically (`autoPreview`, default on, toggle **Auto-open changed files** in `/settings`), and navigation keeps working with `F4`, `Tab`, `Ctrl+B`, `Esc`/`q` and pointer events without discarding the draft.
+- Temporary session secrets: detected keys, tokens, private keys and labeled passwords/passphrases stay in a per-session memory vault cleared when the conversation ends; `/secrets [list|add [name]|rm <ref|name>]` lists entries, adds a masked value under an optional temporary variable name, and removes entries.
+- Running `!` shell lines detect password prompts (`sudo`, SSH passphrases and Chinese prompts) and ask for the value in a masked **Password required** overlay; saved session secrets can be selected with arrow keys, and shell lines run in a PTY when the host provides one.
+- Shared slow cursor blink across modal inputs and selection markers in `/model`, `/resume`, `/find`, `/dsh hub`, provider and credential dialogs.
+- Ranked fuzzy search across model, provider, OCR and web-search settings pickers.
+
+### Changed
+
+- Document embedded previews, temporary session secrets, shell password prompts and the auto-open setting in English and Chinese.
+- Treat paste attachment markers appended directly to `/skill:` or `/skills` invocations as instructions, and let skill invocations carry attachments.
+
+### Fixed
+
+- Harden secret detection for private key blocks and labeled passphrases/private keys, and keep detected chat values out of the durable SQLite credential store.
+
 ## [0.17.1-rc.3] — 2026-12-19
 
 ### Added
