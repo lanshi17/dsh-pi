@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { maskSecretDraft } from '../src/secrets.js'
 import {
   addSessionSecret, clearSessionSecrets, isSessionSecretName, listSessionSecrets, protectChatText,
-  removeSessionSecret, resolveSessionSecret,
+  removeSessionSecret, resolveSessionSecret, sessionSecretEnvironment,
 } from '../src/session-secrets.js'
 import { runSessionSecretsCommand } from '../src/terminal/chat/session-secrets.ts'
 import type { PiPanelDeps } from '../src/terminal/pi.ts'
@@ -107,4 +107,16 @@ test('/secrets list and rm work by reference or temporary name without exposing 
   assert.doesNotMatch(extra.text, /secret-value/u)
   assert.equal(runSessionSecretsCommand(deps, actions, 'unknown').kind, 'error')
   assert.equal(runSessionSecretsCommand(deps, actions, 'list extra').kind, 'error')
+})
+
+test('named session secrets become child environment variables only', t => {
+  clearSessionSecrets('env')
+  t.after(() => clearSessionSecrets('env'))
+  addSessionSecret('unnamed-value', 'env')
+  addSessionSecret('first-value', 'env', 'MY_EXPORT')
+  addSessionSecret('rotated-value', 'env', 'MY_EXPORT')
+  assert.deepEqual(sessionSecretEnvironment('env'), { MY_EXPORT: 'rotated-value' })
+  assert.deepEqual(sessionSecretEnvironment('other'), {})
+  removeSessionSecret('MY_EXPORT', 'env')
+  assert.deepEqual(sessionSecretEnvironment('env'), {})
 })

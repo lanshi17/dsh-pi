@@ -158,3 +158,17 @@ export function clearSessionSecrets(sessionId: string = DEFAULT_SESSION): void {
 export function resolveSessionSecret(ref: string, sessionId: string = DEFAULT_SESSION): string | undefined {
   return vaults.get(sessionId)?.entries.get(ref)?.value
 }
+
+/**
+ * Named session secrets exported as environment variables for one child
+ * process. Unnamed secrets stay private to the masked password prompt.
+ */
+export function sessionSecretEnvironment(sessionId: string = DEFAULT_SESSION): Record<string, string> {
+  const vault = vaults.get(sessionId)
+  if (vault === undefined) return {}
+  const entries: [string, string][] = []
+  for (const stored of vault.entries.values()) {
+    if (stored.name !== undefined) entries.push([stored.name, stored.value])
+  }
+  return Object.fromEntries(entries)
+}

@@ -1357,6 +1357,46 @@ test('a shell line waits for a password in a masked prompt', { skip: !canBoot() 
   assert.equal(await exit, 0)
 })
 
+test('a shell line exports named session secrets to its child environment only', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-shell-env-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  writeFileSync(join(home, 'ws', 'export-fixture.sh'), [
+    '#!/bin/sh',
+    'printf "%s" "${SHELL_EXPORT_KEY:-unset}" > exported.txt',
+    '',
+  ].join('\n'))
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  const secretValue = 'exported-session-value-8241'
+  const beforeSecret = app.output().length
+  app.write('/secrets add SHELL_EXPORT_KEY\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeSecret))
+    return added.includes('Session secret') && added.includes('SHELL_EXPORT_KEY')
+  }, 5000)
+  app.write(`${secretValue}\r`)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSecret)).includes('Stored [secret'), 5000)
+  const exported = join(home, 'ws', 'exported.txt')
+  await sendCommand(app, '!sh export-fixture.sh')
+  await app.waitFor(() => existsSync(exported) && readFileSync(exported, 'utf8') === secretValue, 6000)
+  assert.ok(!stripAnsi(app.output()).includes(secretValue), 'the masked secret never enters the transcript')
+  const beforeRemove = app.output().length
+  app.write('/secrets rm SHELL_EXPORT_KEY\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeRemove)).includes('Removed'), 5000)
+  await sendCommand(app, '!sh export-fixture.sh')
+  await app.waitFor(() => readFileSync(exported, 'utf8') === 'unset', 6000)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('a suggested skill never replaces a typed command on Enter', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-usage-'))

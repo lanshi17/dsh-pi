@@ -68,7 +68,13 @@ import {
   type QueuedUserMessage,
 } from './chat/queue.ts'
 import { PendingQueueComponent } from './components/queue.ts'
-import { clearSessionSecrets, listSessionSecrets, protectChatText, resolveSessionSecret } from '../session-secrets.js'
+import {
+  clearSessionSecrets,
+  listSessionSecrets,
+  protectChatText,
+  resolveSessionSecret,
+  sessionSecretEnvironment,
+} from '../session-secrets.js'
 import { redactSecrets } from '../memory.js'
 import {
   EXIT_CONFIRM_SETTLE_MS,
@@ -3551,6 +3557,8 @@ export function createTuiChat(
    * so a chatty command cannot outgrow memory or starve the render loop.
    */
   const runShellLine = (command: string): void => {
+    const sessionId = String(agent.session.id)
+    const secretEnvironment = sessionSecretEnvironment(sessionId)
     const header = new Text(palette.accent(`$ ${displayText(command)}`), 0, 0)
     const body = new Text('', 0, 0)
     const status = new Text(palette.dim('running…'), 0, 0)
@@ -3662,7 +3670,6 @@ export function createTuiChat(
       }
       try {
         const zh = currentLocale() === 'zh'
-        const sessionId = String(agent.session.id)
         const saved = listSessionSecrets(sessionId).map(entry => ({
           ref: entry.ref,
           label: sessionSecretChoiceLabel(entry, zh),
@@ -3705,7 +3712,11 @@ export function createTuiChat(
       }
     }
     const spawnPiped = (): void => {
-      const child = spawn('sh', ['-c', command], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+      const child = spawn('sh', ['-c', command], {
+        cwd,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, ...secretEnvironment },
+      })
       invokeStop = () => { child.kill('SIGTERM') }
       writeInput = (text) => {
         if (!child.stdin.destroyed) child.stdin.write(text)
@@ -3726,6 +3737,7 @@ export function createTuiChat(
       spawnTerminal?(spec: {
         argv: readonly string[]
         cwd: string
+        env?: Record<string, string>
         rows: number
         cols: number
         terminalType: string
@@ -3737,6 +3749,7 @@ export function createTuiChat(
       void subprocess.spawnTerminal({
         argv: ['sh', '-c', 'stty -echo 2>/dev/null; exec sh -c "$1"', 'dsh-pi-shell-line', command],
         cwd,
+        env: secretEnvironment,
         rows: Math.max(1, runtime.terminal.rows || 24),
         cols: Math.max(1, runtime.terminal.columns || 80),
         terminalType: 'dumb',

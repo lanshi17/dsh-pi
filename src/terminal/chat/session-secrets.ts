@@ -208,6 +208,10 @@ function createSessionSecretsUi(deps: PiPanelDeps, actions: SessionSecretsAction
         'Pasted keys, private keys and passwords are recognized and stored here automatically.',
         '对话中粘贴的密钥、私钥和密码会自动识别并保存在这里。',
       )),
+      detail(t(
+        'Named entries are exported as environment variables to each ! shell line for that command only.',
+        '带变量名的条目仅在每条 ! shell 命令的子进程中临时导出为环境变量。',
+      )),
       action(t('Add secret', '添加密钥或密码'), () => promptAdd(undefined, () => main(), () => main()), 'accent'),
     ]
     if (entries.length === 0) choices.push(detail(t('No session secrets yet.', '当前会话还没有临时密钥。')))
