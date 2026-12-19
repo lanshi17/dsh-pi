@@ -17,7 +17,7 @@ import { watchQuestionTimeout, type QuestionTimeoutService } from '../src/termin
 import type { TuiOverlayManager } from '../src/terminal/extension/overlay-manager.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 
-const AGENT = { id: 'agent-1' } as unknown as Agent
+const AGENT = { id: 'agent-1', session: { id: 'session-1' } } as unknown as Agent
 const TIMEOUT_ID = 'timeout-1' as QuestionTimeoutId
 
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
