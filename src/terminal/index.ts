@@ -200,7 +200,6 @@ import { providerDefaults } from '../provider-catalog.js'
 import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
-import { compactArgumentCompletions, shakeArgumentCompletions, COMPACT_MODES, SHAKE_MODES } from './chat/compact-command.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
 import {
   currentPermissionPreset,
@@ -268,7 +267,6 @@ import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
 import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
 import { bootAgent } from '../agent-start.js'
-import { ensureShakeProjection } from '../shake.js'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
@@ -2130,15 +2128,6 @@ export function createTuiChat(
       chat.addChild(new CommandHelpComponent([
         { title: commandGroupTitle(command.name, ownedCommands), entries: [helpEntry(command)] },
       ], palette))
-      const modeRows = command.name === 'compact'
-        ? COMPACT_MODES
-        : command.name === 'shake' ? SHAKE_MODES : undefined
-      if (modeRows !== undefined) {
-        chat.addChild(new Spacer(1))
-        chat.addChild(new Text(modeRows
-          .map(mode => `${palette.accent(mode.name.padEnd(12))} ${palette.dim(mode.description)}`)
-          .join('\n'), 0, 0))
-      }
       const completable = command.name === 'help'
         || command.name === 'model' || command.name === 'switch'
         || argumentCompletions(command.hint, '').length > 0
@@ -5138,24 +5127,6 @@ export function createTuiChat(
         // also feeds `/help <name>` completion, so drop its copies here.
         ...helpCommands.filter(command => !command.name.startsWith('skill:')).map((command) => {
           const completion = toSlashCompletion(command)
-          if (command.name === 'compact') {
-            return {
-              ...completion,
-              getArgumentCompletions: (argumentPrefix: string) => {
-                const items = compactArgumentCompletions(argumentPrefix)
-                return items.length === 0 ? null : items
-              },
-            }
-          }
-          if (command.name === 'shake') {
-            return {
-              ...completion,
-              getArgumentCompletions: (argumentPrefix: string) => {
-                const items = shakeArgumentCompletions(argumentPrefix)
-                return items.length === 0 ? null : items
-              },
-            }
-          }
           if (command.name === 'dsh') {
             // The advertised hint stays short; completion uses the full nested
             // grammar so `/dsh memory ` and `/dsh rule ` reach their own arguments.
@@ -5587,7 +5558,6 @@ export function createTuiChat(
     register({
       name: 'compact',
       description: 'Compact older conversation history',
-      input: { hint: '[remote|snapcompact|handoff|shake|smolscan|soft] [focus]' },
       handler: async ({ rawInput, signal, commandId }) => {
         const { runCompact } = await contextActions()
         if (disposed || agent.status !== 'idle' || compacting) return { kind: 'error', text: messages().retryTurn.busy }
@@ -5596,8 +5566,7 @@ export function createTuiChat(
     })
     register({
       name: 'shake',
-      description: 'Drop heavy content from context: tool results, large blocks, images or thinking',
-      input: { hint: '[elide|images|thinking]' },
+      description: 'Trim old large tool results and pasted context without deleting history',
       handler: async ({ rawInput }) => {
         const { runShake } = await contextActions()
         if (disposed || agent.status !== 'idle' || compacting) return { kind: 'error', text: messages().retryTurn.busy }
@@ -7694,9 +7663,6 @@ export function apply(ctx: Context, config: Config): void {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error('ui-tui: both stdin and stdout must be TTYs; use dsh-pi -p or dsh-pi headless for non-interactive runs')
   }
-  // Register replay projections before the terminal resumes any session that
-  // contains a `/shake images` or `/shake thinking` record.
-  ensureShakeProjection(ctx)
   // Truecolor is a terminal capability, so detect it here at the process
   // boundary from COLORTERM; an explicit theme value still wins.
   const truecolor = config.theme?.truecolor ?? ['truecolor', '24bit'].includes(process.env.COLORTERM ?? '')

@@ -129,7 +129,6 @@
     "@deepseek-ai/dsh-session-projection-cache": ">=0.3.0-rc.2 <0.4.0",
     "@deepseek-ai/dsh-session-query": ">=0.3.0-rc.2 <0.4.0",
     "@deepseek-ai/dsh-session-reference": ">=0.3.0-rc.2 <0.4.0",
-    "@deepseek-ai/dsh-session-store": ">=0.3.0-rc.2 <0.4.0",
     "@deepseek-ai/dsh-session-title": ">=0.3.0-rc.2 <0.4.0",
     "@deepseek-ai/dsh-skill": ">=0.3.0-rc.2 <0.4.0",
     "@deepseek-ai/dsh-subagent": ">=0.3.0-rc.2 <0.4.0",

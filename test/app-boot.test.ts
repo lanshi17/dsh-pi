@@ -4065,7 +4065,7 @@ test('prompt prediction renders model-generated ghost text and fills on Tab', { 
   }
 })
 
-test('/compact reports a token arrow and /shake exposes its modes in the live app', { skip: !canBoot() }, async () => {
+test('/compact reports a token arrow and rejects arguments in the live app', { skip: !canBoot() }, async () => {
   let calls = 0
   const provider = await startFakeProvider({
     script: async () => {
@@ -4082,14 +4082,14 @@ test('/compact reports a token arrow and /shake exposes its modes in the live ap
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write(`please compact ${'context '.repeat(3000)}\r`)
       await app.waitFor(text => stripAnsi(text).includes('FIRST ANSWER'), 15_000)
-      app.write('/compact soft\r')
+      app.write('/compact\r')
       await app.waitFor(text => /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.test(stripAnsi(text)), 15_000)
       const arrow = /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.exec(stripAnsi(app.output()))
       assert.ok(arrow)
+      app.write('/compact soft\r')
+      await app.waitFor(text => stripAnsi(text).includes('Usage: /compact (no arguments)'), 4000)
       app.write('/shake bogus\r')
-      await app.waitFor(text => stripAnsi(text).includes('Unknown /shake mode'), 4000)
-      app.write('/help compact\r')
-      await app.waitFor(text => stripAnsi(text).includes('Archive history onto dense bitmap images'), 4000)
+      await app.waitFor(text => stripAnsi(text).includes('用法：/shake'), 4000)
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)

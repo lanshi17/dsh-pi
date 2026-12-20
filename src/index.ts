@@ -58,7 +58,6 @@ import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
 import { clearSessionSecrets, protectChatText } from './session-secrets.js'
-import { ensureShakeProjection } from './shake.js'
 
 export { Config } from './config.js'
 
@@ -178,9 +177,6 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // The fallback search provider is always registered and reads the live
   // toggle, so enabling it in settings takes effect without a reload.
   registerWebSearch(ctx, config, logger)
-  // Replay projections for `/shake images` and `/shake thinking` must be ready
-  // before sessions are restored so persisted records hide the same blocks.
-  whenService(ctx, 'sessions', () => { ensureShakeProjection(ctx) })
   // OCR settings stay reachable even when OCR starts off, so enabling an OCR
   // provider mid-session registers `dsh_ocr` without a reload.
   registerOcrSettings(ctx, config, syncOcrTool)
