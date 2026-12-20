@@ -1441,7 +1441,7 @@ test('model shell calls receive named session secrets for the session without ex
   const exported = join(home, 'ws', 'model-secret.txt')
   await app.waitFor(() => existsSync(exported) && readFileSync(exported, 'utf8') === `${secretValue}|unset`, 12000)
   await app.waitFor(text => stripAnsi(text).includes('MODEL SECRET DONE'), 12000)
-  assert.ok(seen.some(body => body.includes('Session secret variables available to shell child processes')))
+  assert.ok(seen.some(body => body.includes('Session secret variables available in your shell tool child environments')))
   assert.ok(seen.some(body => body.includes('$MODEL_SHELL_KEY')))
   assert.ok(!seen.join('\n').includes(secretValue), 'the secret value never reaches the model')
   assert.ok(!stripAnsi(app.output()).includes(secretValue), 'the masked secret never enters the transcript')
