@@ -105,8 +105,10 @@ from one of those root directories.
 
 The legacy `tui` row accepts the terminal settings from
 [`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
-`showReasoning`, `maxToolOutputLines`, `autoPreview`, dialog sizes, `color`,
-`title` and the `theme` prompt templates.
+`showReasoning`, `maxToolOutputLines`, `autoPreview`, `initSkill` (default
+`btae-coding-agent`, the skill `/init` loads; empty dispatches the packaged
+`session-init` prompt directly), dialog sizes, `color`, `title` and the
+`theme` prompt templates.
 
 `autoPreview` defaults to `true`: when a completed task changed files, their
 diff opens in the embedded right-hand panel (one third of the screen) for

@@ -158,6 +158,7 @@ import {
   type StepPosition,
 } from './chat/timing.ts'
 import {
+  DEFAULT_INIT_SKILL,
   DEFAULT_INPUT_PLACEHOLDER,
   DEFAULT_LEFT_PROMPT,
   DEFAULT_RIGHT_PROMPT,
@@ -199,6 +200,7 @@ import { providerDefaults } from '../provider-catalog.js'
 import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
+import { compactArgumentCompletions, shakeArgumentCompletions, COMPACT_MODES, SHAKE_MODES } from './chat/compact-command.ts'
 import { ReferenceAutocompleteProvider } from './chat/autocomplete.ts'
 import {
   currentPermissionPreset,
@@ -266,9 +268,10 @@ import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
 import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
 import { bootAgent } from '../agent-start.js'
+import { ensureShakeProjection } from '../shake.js'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
-import { clockLabel, INIT_PROMPT, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
+import { clockLabel, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
 
 import { createGitRunner, GitError, gitViewRows, parseGitRequest } from './chat/git.ts'
 import { watchGitBranch } from './chat/git-branch.ts'
@@ -2127,6 +2130,15 @@ export function createTuiChat(
       chat.addChild(new CommandHelpComponent([
         { title: commandGroupTitle(command.name, ownedCommands), entries: [helpEntry(command)] },
       ], palette))
+      const modeRows = command.name === 'compact'
+        ? COMPACT_MODES
+        : command.name === 'shake' ? SHAKE_MODES : undefined
+      if (modeRows !== undefined) {
+        chat.addChild(new Spacer(1))
+        chat.addChild(new Text(modeRows
+          .map(mode => `${palette.accent(mode.name.padEnd(12))} ${palette.dim(mode.description)}`)
+          .join('\n'), 0, 0))
+      }
       const completable = command.name === 'help'
         || command.name === 'model' || command.name === 'switch'
         || argumentCompletions(command.hint, '').length > 0
@@ -5126,6 +5138,24 @@ export function createTuiChat(
         // also feeds `/help <name>` completion, so drop its copies here.
         ...helpCommands.filter(command => !command.name.startsWith('skill:')).map((command) => {
           const completion = toSlashCompletion(command)
+          if (command.name === 'compact') {
+            return {
+              ...completion,
+              getArgumentCompletions: (argumentPrefix: string) => {
+                const items = compactArgumentCompletions(argumentPrefix)
+                return items.length === 0 ? null : items
+              },
+            }
+          }
+          if (command.name === 'shake') {
+            return {
+              ...completion,
+              getArgumentCompletions: (argumentPrefix: string) => {
+                const items = shakeArgumentCompletions(argumentPrefix)
+                return items.length === 0 ? null : items
+              },
+            }
+          }
           if (command.name === 'dsh') {
             // The advertised hint stays short; completion uses the full nested
             // grammar so `/dsh memory ` and `/dsh rule ` reach their own arguments.
@@ -5555,8 +5585,19 @@ export function createTuiChat(
       handler: async ({ rawInput }) => (await contextActions()).runExport(agent.session, rawInput, { cwd, title: sessionTitle ?? '', exportedAt: now() }),
     })
     register({
+      name: 'compact',
+      description: 'Compact older conversation history',
+      input: { hint: '[remote|snapcompact|handoff|shake|smolscan|soft] [focus]' },
+      handler: async ({ rawInput, signal, commandId }) => {
+        const { runCompact } = await contextActions()
+        if (disposed || agent.status !== 'idle' || compacting) return { kind: 'error', text: messages().retryTurn.busy }
+        return runCompact(ctx, agent.session, rawInput, { agent, signal, commandId })
+      },
+    })
+    register({
       name: 'shake',
-      description: 'Trim old large tool results and pasted context without deleting history',
+      description: 'Drop heavy content from context: tool results, large blocks, images or thinking',
+      input: { hint: '[elide|images|thinking]' },
       handler: async ({ rawInput }) => {
         const { runShake } = await contextActions()
         if (disposed || agent.status !== 'idle' || compacting) return { kind: 'error', text: messages().retryTurn.busy }
@@ -5704,10 +5745,25 @@ export function createTuiChat(
     })
     register({
       name: 'init',
-      description: 'Queue a turn that writes this workspace\'s AGENTS.md',
-      handler: () => {
-        deliver(loadPrompt('session-init'))
-        return { kind: 'success', text: 'Queued AGENTS.md initialization.' }
+      description: 'Initialize this workspace with BTAE: AGENTS.md, SPEC.md and task/ADR templates',
+      input: { hint: '[focus]' },
+      handler: async ({ rawInput }) => {
+        const prompt = loadPrompt('session-init')
+        const focus = rawInput.trim()
+        const instructions = focus === '' ? prompt : `${prompt}\n\nAdditional focus for this initialization: ${focus}`
+        const skill = (config.initSkill ?? DEFAULT_INIT_SKILL).trim()
+        if (skill !== '') {
+          const prepared = await loadSkillInvocation(skill, focus === '' ? '/init' : `/init ${focus}`, {
+            quietMissing: true,
+            contextSuffix: instructions,
+          }).catch(() => undefined)
+          if (prepared !== undefined && !disposed) {
+            dispatchMessage([{ type: 'text', text: prepared.prompt }], prepared.context)
+            return { kind: 'success', text: `Queued BTAE initialization via skill ${skill}.` }
+          }
+        }
+        deliver(instructions)
+        return { kind: 'success', text: 'Queued BTAE project initialization.' }
       },
     })
     register({
@@ -6214,14 +6270,20 @@ export function createTuiChat(
    * Resolve one manually invoked skill and build its context message. Reports
    * lookup and invocation failures as notices and resolves `undefined` when no
    * message should be sent.
+   * @param options - `quietMissing` suppresses unknown or non-invocable
+   *   notices so command defaults can fall back silently; `contextSuffix`
+   *   appends command instructions to the model-facing skill content while the
+   *   visible prompt stays compact.
    */
   const loadSkillInvocation = (
     name: string,
     instructions: string,
+    options: { readonly quietMissing?: boolean; readonly contextSuffix?: string } = {},
   ): Promise<PreparedSkillInvocation | undefined> => {
     const registry = skills
+    const quietMissing = options.quietMissing === true
     if (registry === undefined) {
-      appendNotice(messages().notices.skillsUnavailable, 'warning')
+      if (!quietMissing) appendNotice(messages().notices.skillsUnavailable, 'warning')
       return Promise.resolve(undefined)
     }
     const lookup = { cwd, signal: skillAbort.signal, scope: agent }
@@ -6234,25 +6296,27 @@ export function createTuiChat(
         if (disposed) return undefined
         const summary = summaries.find(skill => skill.name === name)
         if (summary === undefined) {
-          const suggestions = closestMatches(name, summaries.map(skill => skill.name))
-          appendNotice(suggestions.length === 0
-            ? `Unknown skill: ${name}`
-            : `Unknown skill: ${name}. Did you mean ${joinChoices(suggestions.map(candidate => `/skill:${candidate}`))}?`, 'warning')
+          if (!quietMissing) {
+            const suggestions = closestMatches(name, summaries.map(skill => skill.name))
+            appendNotice(suggestions.length === 0
+              ? `Unknown skill: ${name}`
+              : `Unknown skill: ${name}. Did you mean ${joinChoices(suggestions.map(candidate => `/skill:${candidate}`))}?`, 'warning')
+          }
           return undefined
         }
         if (!summary.invocation.userInvocable) {
-          appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
+          if (!quietMissing) appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
           return undefined
         }
         return registry.get(name, lookup).then(
           (skill) => {
             if (disposed) return undefined
             if (skill === undefined) {
-              appendNotice(`Unknown skill: ${name}`, 'warning')
+              if (!quietMissing) appendNotice(`Unknown skill: ${name}`, 'warning')
               return undefined
             }
             if (!skill.invocation.userInvocable) {
-              appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
+              if (!quietMissing) appendNotice(`Skill "${name}" is not available for user invocation.`, 'warning')
               return undefined
             }
             // Keep the user message compact: the transcript shows only what the
@@ -6266,8 +6330,12 @@ export function createTuiChat(
             const source = {
               kind: 'skill-invocation', name: skill.name, form: 'instructions',
             } as unknown as MessageSource
+            const skillContent = renderSkillContent(skill)
+            const contextText = options.contextSuffix === undefined || options.contextSuffix.trim() === ''
+              ? skillContent
+              : `${skillContent}\n\n${options.contextSuffix}`
             const context = createUserMessage({
-              content: [{ type: 'text', text: renderSkillContent(skill) }],
+              content: [{ type: 'text', text: contextText }],
               source,
             })
             return { prompt, context }
@@ -7626,6 +7694,9 @@ export function apply(ctx: Context, config: Config): void {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error('ui-tui: both stdin and stdout must be TTYs; use dsh-pi -p or dsh-pi headless for non-interactive runs')
   }
+  // Register replay projections before the terminal resumes any session that
+  // contains a `/shake images` or `/shake thinking` record.
+  ensureShakeProjection(ctx)
   // Truecolor is a terminal capability, so detect it here at the process
   // boundary from COLORTERM; an explicit theme value still wins.
   const truecolor = config.theme?.truecolor ?? ['truecolor', '24bit'].includes(process.env.COLORTERM ?? '')

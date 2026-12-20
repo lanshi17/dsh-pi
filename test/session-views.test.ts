@@ -17,6 +17,7 @@ import {
   traceEntries,
   traceRows,
 } from '../src/terminal/chat/session-views.ts'
+import { DEFAULT_INIT_SKILL } from '../src/terminal/config.ts'
 
 function event(seq: number, type: string, time = 1_700_000_000_000 + seq * 1_000): SessionEvent {
   return { seq, type, time } as unknown as SessionEvent
@@ -52,8 +53,13 @@ test('the token summary reports usage, cache and context', () => {
 test('recap and init prompts state their boundaries', () => {
   assert.match(RECAP_PROMPT, /Recap this session/u)
   assert.match(RECAP_PROMPT, /Do not edit files/u)
+  assert.match(INIT_PROMPT, /BTAE project/u)
+  assert.match(INIT_PROMPT, /btae-coding-agent/u)
+  assert.match(INIT_PROMPT, /epe init/u)
   assert.match(INIT_PROMPT, /AGENTS\.md/u)
   assert.match(INIT_PROMPT, /merge into it instead of overwriting/u)
+  assert.match(INIT_PROMPT, /git check-ignore/u)
+  assert.equal(DEFAULT_INIT_SKILL, 'btae-coding-agent')
 })
 
 test('tips render as bullets', () => {

@@ -1716,6 +1716,64 @@ test('/skill:<name> carries pasted attachments with the skill body', { skip: !ca
   assert.equal(await exit, 0)
 })
 
+test('/init loads the btae-coding-agent skill by default', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-init-skill-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'btae-coding-agent')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: btae-coding-agent\ndescription: Isolated BTAE bootstrap fixture.\n---\n\nBTAE SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/init inspect the tests\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('BTAE SKILL BODY LINE'), 'the model receives the btae skill body')
+  assert.ok(request.includes('/skill:btae-coding-agent /init inspect the tests'), 'the visible prompt stays compact')
+  assert.ok(request.includes('Initialize this workspace as a BTAE project'), 'the init instructions ride the skill context')
+  assert.ok(request.includes('epe init'), 'the init instructions keep the EPE probe')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('Queued BTAE initialization via skill btae-coding-agent.'))
+  assert.ok(transcript.includes('Skill · btae-coding-agent'))
+  assert.doesNotMatch(transcript, /BTAE SKILL BODY LINE|git check-ignore/u, 'the skill context is not expanded in the transcript')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('/init falls back to the packaged prompt when initSkill is empty', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-init-fallback-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+  writeFileSync(patch, readFileSync(patch, 'utf8').replace('    promptPrediction: false', "    promptPrediction: false\n    initSkill: ''"), 'utf8')
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'btae-coding-agent')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: btae-coding-agent\ndescription: Isolated BTAE bootstrap fixture.\n---\n\nBTAE SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/init\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('Initialize this workspace as a BTAE project'), 'the packaged prompt is delivered directly')
+  assert.ok(request.includes('git check-ignore'), 'the packaged prompt carries the bootstrap checks')
+  assert.ok(!request.includes('BTAE SKILL BODY LINE'), 'an empty initSkill ignores the installed skill')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('Queued BTAE project initialization.'))
+  assert.ok(!transcript.includes('Skill · btae-coding-agent'))
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('a launcher-seeded initial prompt cannot run a shell line', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   let requests = 0
@@ -3995,6 +4053,43 @@ test('prompt prediction renders model-generated ghost text and fills on Tab', { 
       await new Promise(resolve => setTimeout(resolve, 250))
       app.write('\r')
       await app.waitFor(text => stripAnsi(text).includes('PREDICTED TURN CONFIRMED'), 15_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('/compact reports a token arrow and /shake exposes its modes in the live app', { skip: !canBoot() }, async () => {
+  let calls = 0
+  const provider = await startFakeProvider({
+    script: async () => {
+      calls += 1
+      return calls === 1 ? 'FIRST ANSWER' : 'SHORT SUMMARY'
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-compact-'))
+  try {
+    createProfile(home, provider.port, 'dsh-pi-test', 131072)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write(`please compact ${'context '.repeat(3000)}\r`)
+      await app.waitFor(text => stripAnsi(text).includes('FIRST ANSWER'), 15_000)
+      app.write('/compact soft\r')
+      await app.waitFor(text => /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.test(stripAnsi(text)), 15_000)
+      const arrow = /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.exec(stripAnsi(app.output()))
+      assert.ok(arrow)
+      app.write('/shake bogus\r')
+      await app.waitFor(text => stripAnsi(text).includes('Unknown /shake mode'), 4000)
+      app.write('/help compact\r')
+      await app.waitFor(text => stripAnsi(text).includes('Archive history onto dense bitmap images'), 4000)
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)

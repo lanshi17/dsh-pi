@@ -225,7 +225,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 - `/loop 3 检查未通过的测试` 最多执行三轮。省略次数则持续运行，`/loop off` 停止后续轮次。`/autoresearch 3 降低解析耗时` 使用基线和验证结果比较实验。自动轮次会消耗模型额度，关闭或切换聊天会清除任务。
 - `/guided-goal 改进解析器` 让模型询问范围与验收标准。回答后用 `/guided-goal start` 创建目标，或用 `/guided-goal cancel` 取消。
 - `/sampling temperature 0.3 maxTokens 512` 设置采样参数。`/modelpreset save careful` 保存当前模型、推理强度和采样参数，`/modelpreset careful` 恢复。`/prewalk 提供商/模型` 只切换下一轮的模型。
-- `/shake` 精简旧工具输出和粘贴上下文，保留最近一轮和原始会话日志。`/export` 导出离线 HTML，`/save` 导出 Markdown。
+- `/compact [remote|snapcompact|handoff|shake|smolscan|soft] [focus]` 压缩较早历史，结果显示为 `284K → 224K tokens` 箭头；`/shake [elide|images|thinking]` 分别精简旧工具输出与粘贴上下文、图片块或思考块，保留原始会话日志。`/export` 导出离线 HTML，`/save` 导出 Markdown。
 - `/commit` 只提交当前打开的聊天及子智能体通过编辑、写入或补丁工具完成且能确认归属的改动。终端脚本修改、恢复会话前的修改需要手动处理。
 
 ### 浏览文件改动

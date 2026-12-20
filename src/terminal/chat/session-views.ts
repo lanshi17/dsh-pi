@@ -116,7 +116,7 @@ export function tokenSummary(totals: SessionTokenTotals, context: TokenContext =
 /** Prompt for `/recap`: a summary turn over the conversation so far. */
 export const RECAP_PROMPT = loadPrompt('session-recap')
 
-/** Prompt for `/init`: write the workspace's AGENTS.md. */
+/** Prompt for `/init`: bootstrap the workspace's BTAE authority documents. */
 export const INIT_PROMPT = loadPrompt('session-init')
 
 /**

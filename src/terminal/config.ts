@@ -14,6 +14,9 @@ import {
   DEFAULT_FILE_SEARCH_MAX_RESULTS,
 } from './chat/file-autocomplete.ts'
 
+/** Default skill `/init` loads to bootstrap a workspace as a BTAE project. */
+export const DEFAULT_INIT_SKILL = 'btae-coding-agent'
+
 /** Theme and prompt-template settings for the pi-tui terminal mode. */
 export interface TuiThemeConfig {
   /** Apply the built-in color palette. */
@@ -202,6 +205,12 @@ export interface Config extends TuiConfig {
    * leaves the first turn to the user.
    */
   initialSkill?: string
+  /**
+   * Skill `/init` loads to bootstrap the workspace. Defaults to BTAE's
+   * `btae-coding-agent`; set empty to dispatch the packaged `session-init`
+   * prompt without a skill.
+   */
+  initSkill?: string
 }
 
 /** Schemastery schema for the full plugin configuration. */
@@ -209,6 +218,7 @@ export const Config: z<Config> = z.object({
   welcome: z.string(),
   sessionId: z.string().default('main'),
   initialSkill: z.string(),
+  initSkill: z.string().default(DEFAULT_INIT_SKILL),
   showReasoning: tuiConfigSchemaFields.showReasoning,
   maxToolOutputLines: tuiConfigSchemaFields.maxToolOutputLines,
   maxDiffEditLength: tuiConfigSchemaFields.maxDiffEditLength,

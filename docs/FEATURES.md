@@ -153,7 +153,9 @@ directory's `.agents/skills` and the invoking user's shared skill library
 (`~/.agents/skills` on the host home, configurable with
 `DSH_PI_GENERAL_SKILLS_DIR`), taking the union with the workspace roots. They
 merge with the host's discovered catalog, and `/dsh skills <name>` prints
-details.
+details. `/init` loads the `btae-coding-agent` skill by default to bootstrap
+the workspace as a BTAE project, falling back to the packaged
+`prompts/session-init.md` prompt when the skill is not installed.
 
 Magic keywords inject a hidden per-turn notice on `agent/pre-step`:
 `ultrathink`, `chillax`, `orchestrate`, `workflowz`, `jevify`. The ones that

@@ -3,13 +3,28 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
-import { createUserMessage, errorChain, type ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEventInput } from '@deepseek-ai/dsh-session'
+import { createUserMessage, errorChain, type ContentBlock, type Message } from '@deepseek-ai/dsh-llm'
+import type { Session, SessionEventInput, SessionSeq } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-reference'
 import type {} from '@deepseek-ai/dsh-token-meter'
 import { workspaceDataPath } from '../../data-paths.js'
 import { displayInlineText } from '../components/text.ts'
+import { getService } from '../../services.js'
+import { appendShakeRecord, ensureShakeProjection } from '../../shake.js'
+import {
+  compactArgumentCompletions,
+  findCompactMode,
+  parseCompactArgs,
+  parseShakeMode,
+  shakeArgumentCompletions,
+  COMPACT_MODES,
+  SHAKE_MODES,
+  type CompactMode,
+  type CompactModeDef,
+  type ShakeMode,
+} from './compact-command.ts'
 import { renderSessionHtml } from './session-html.ts'
+import { formatCompactTokens, formatTokenArrow } from './tokens.ts'
 
 const TOOL_LIMIT = 2_048
 const CONTEXT_LIMIT = 8_192
@@ -90,9 +105,70 @@ function planShake(session: Session) {
   return { changes, tools, blocks }
 }
 
-/** Commit a single validated DSH batch so observers always see a complete request history. */
-export async function runShake(ctx: Context, session: Session, rawInput: string): Promise<CommandResult> {
-  if (rawInput.trim()) return { kind: 'error', text: '用法：/shake' }
+/** Count the message blocks a projection mode would remove from the current surface. */
+function countShakeBlocks(session: Session, mode: 'images' | 'thinking'): number {
+  let count = 0
+  for (const message of session.deriveMessages()) {
+    for (const block of message.content) {
+      if (mode === 'images' ? block.type === 'image' : block.type === 'reasoning') count += 1
+    }
+  }
+  return count
+}
+
+/** Price the projected message list, which includes derived projection rewrites. */
+function measureProjectedSurface(ctx: Context, session: Session): number {
+  const meter = getService<{
+    measure(session: Session): { surfaceTokens: number }
+    estimateMessage?(message: Message): number
+  }>(ctx, 'tokenMeter')
+  if (meter?.estimateMessage === undefined) return meter?.measure(session).surfaceTokens ?? 0
+  let total = 0
+  for (const message of session.deriveMessages()) total += meter.estimateMessage(message)
+  return total
+}
+
+/**
+ * Plan replacement events for images in replaceable input nodes. Assistant
+ * model output cannot be replaced through the surface contract, so any image
+ * it carries is handled by the durable projection record instead.
+ */
+function planShakeImages(session: Session) {
+  const events = session.snapshotEvents()
+  const changes: SessionEventInput[] = []
+  let images = 0
+  let needsProjection = false
+  for (const seq of session.surface.nodes) {
+    const event = events[seq]!
+    if (event.type !== 'user/message' && event.type !== 'tool/result' && event.type !== 'assistant/message') continue
+    const message = session.deriveEventMessage(event)
+    if (message === null) continue
+    const found = message.content.filter(block => block.type === 'image').length
+    if (found === 0) continue
+    images += found
+    if (event.type === 'assistant/message') {
+      needsProjection = true
+      continue
+    }
+    const kept = message.content.filter(block => block.type !== 'image')
+    const content = kept.length > 0 ? kept : [{ type: 'text' as const, text: '[image removed]' }]
+    const intent = { surfaceOp: { op: 'replace' as const, startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] }
+    if (event.type === 'tool/result') {
+      changes.push(['tool/result', { ...event.data, message: { ...event.data.message, content } }, intent])
+    } else {
+      changes.push(['user/message', createUserMessage({ source: event.data.source, content }), intent])
+    }
+  }
+  return { changes, images, needsProjection }
+}
+
+/** Read the full routed context size (tool envelope included) when a meter is mounted. */
+function measureContext(ctx: Context, session: Session): number {
+  return getService<{ measure(session: Session): { totalTokens: number } }>(ctx, 'tokenMeter')
+    ?.measure(session).totalTokens ?? 0
+}
+
+async function runShakeElide(ctx: Context, session: Session): Promise<CommandResult> {
   let report: string | undefined
   try {
     const { changes, tools, blocks } = planShake(session)
@@ -101,13 +177,156 @@ export async function runShake(ctx: Context, session: Session, rawInput: string)
     session.append(changes)
     report = `已精简 ${tools} 条工具结果、${blocks} 个上下文块，保留最近一轮和原始会话日志。`
     const after = ctx.tokenMeter.measure(session).surfaceTokens
-    report += ` 预计节省 ${Math.round(before - after)} tokens（${Math.round(before)} → ${Math.round(after)}）。`
+    report += ` ${formatTokenArrow(before, after)}（节省 ${formatCompactTokens(before - after)}）。`
     await ctx.sessions.flush(session)
     return { kind: 'success', text: report }
   } catch (error) {
     const detail = displayInlineText(errorChain(error))
     return { kind: 'error', text: report === undefined ? `上下文精简失败：${detail}` : `${report} 未能确认持久化：${detail}` }
   }
+}
+
+async function runShakeImages(ctx: Context, session: Session): Promise<CommandResult> {
+  let report: string | undefined
+  try {
+    const { changes, images, needsProjection } = planShakeImages(session)
+    if (images === 0) return { kind: 'success', text: '上下文未变化。没有图片块（No images in this session）。' }
+    const before = measureProjectedSurface(ctx, session)
+    if (changes.length > 0) session.append(changes)
+    if (needsProjection) appendShakeRecord(session, 'images')
+    const after = measureProjectedSurface(ctx, session)
+    report = `已移除 ${String(images)} 个图片块（Dropped ${String(images)} image${images === 1 ? '' : 's'} from this session），保留原始会话日志。`
+    report += ` ${formatTokenArrow(before, after)}（节省 ${formatCompactTokens(before - after)}）。`
+    await ctx.sessions.flush(session)
+    return { kind: 'success', text: report }
+  } catch (error) {
+    const detail = displayInlineText(errorChain(error))
+    return { kind: 'error', text: report === undefined ? `上下文精简失败：${detail}` : `${report} 未能确认持久化：${detail}` }
+  }
+}
+
+async function runShakeThinking(ctx: Context, session: Session): Promise<CommandResult> {
+  let report: string | undefined
+  try {
+    const count = countShakeBlocks(session, 'thinking')
+    if (count === 0) return { kind: 'success', text: '上下文未变化。没有思考块（No thinking blocks in this session）。' }
+    const before = measureProjectedSurface(ctx, session)
+    appendShakeRecord(session, 'thinking')
+    const after = measureProjectedSurface(ctx, session)
+    report = `已移除 ${String(count)} 个思考块（Dropped ${String(count)} thinking block${count === 1 ? '' : 's'} from this session），保留原始会话日志。`
+    report += ` ${formatTokenArrow(before, after)}（节省 ${formatCompactTokens(before - after)}）。`
+    await ctx.sessions.flush(session)
+    return { kind: 'success', text: report }
+  } catch (error) {
+    const detail = displayInlineText(errorChain(error))
+    return { kind: 'error', text: report === undefined ? `上下文精简失败：${detail}` : `${report} 未能确认持久化：${detail}` }
+  }
+}
+
+/** Commit a single validated DSH batch so observers always see a complete request history. */
+export async function runShake(ctx: Context, session: Session, rawInput: string): Promise<CommandResult> {
+  const mode = parseShakeMode(rawInput)
+  if (typeof mode !== 'string') return { kind: 'error', text: mode.error }
+  ensureShakeProjection(ctx)
+  if (mode === 'elide') return runShakeElide(ctx, session)
+  return mode === 'images' ? runShakeImages(ctx, session) : runShakeThinking(ctx, session)
+}
+
+/** Compaction capabilities this terminal consumes without depending on the backend package. */
+interface CompactionServiceLike {
+  compactNow(agent: unknown, signal: AbortSignal, sourceCommandId?: string): Promise<{ summarySeq?: SessionSeq } | null>
+}
+
+/** Options a `/compact` invocation passes to the host compaction service. */
+export interface CompactCommandOptions {
+  readonly agent?: unknown
+  readonly signal?: AbortSignal
+  readonly commandId?: string
+}
+
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined
+}
+
+/** Translate expected host compaction failures into concise command outcomes. */
+function compactFailure(error: unknown): string {
+  const record = recordOf(error)
+  if (record?.['name'] === 'ManualCompactionError' && record['code'] !== undefined) {
+    switch (record['code']) {
+      case 'busy':
+        return 'Compaction is unavailable because this process has an active compaction, or the agent is not idle.'
+      case 'cancelled':
+        return 'Compaction cancelled.'
+      case 'changed':
+        return 'The history selected for compaction changed before it could be replaced. The attempt is recorded in the session log.'
+      case 'summary':
+        return 'Compaction could not produce a useful summary. The attempt is recorded in the session log.'
+      case 'commit':
+        return 'Compaction did not finish cleanly; some session history may have changed. Inspect the current session state before retrying.'
+      case 'persistence':
+        return 'Compaction finished, but the session could not be saved.'
+    }
+  }
+  return `Compaction failed: ${displayInlineText(errorChain(error))}`
+}
+
+/**
+ * Execute one `/compact [mode] [focus]` invocation.
+ *
+ * Modes DSH's compaction service can summarize share `compactNow`; server
+ * compaction falls back to that local summary, and modes that produce no LLM
+ * summary fall back to local elision when the host lacks their dedicated
+ * backend. The outcome reports the direct before → after token arrow.
+ */
+export async function runCompact(
+  ctx: Context,
+  session: Session,
+  rawInput: string,
+  options: CompactCommandOptions = {},
+): Promise<CommandResult> {
+  const parsed = parseCompactArgs(rawInput)
+  if ('error' in parsed) return { kind: 'error', text: parsed.error }
+  const mode: CompactMode = parsed.mode ?? 'soft'
+  if (mode === 'shake') return runShake(ctx, session, 'elide')
+  if (mode === 'snapcompact') return runShake(ctx, session, 'elide')
+
+  const engine = getService<CompactionServiceLike>(ctx, 'compaction')
+  if (engine === undefined) {
+    return { kind: 'error', text: 'Compaction is unavailable: this host does not expose the compaction service.' }
+  }
+  if (options.agent === undefined) return { kind: 'error', text: 'Compaction requires an active agent.' }
+  const signal = options.signal ?? new AbortController().signal
+  const before = measureContext(ctx, session)
+  try {
+    const result = await engine.compactNow(options.agent, signal, options.commandId)
+    if (result === null) return { kind: 'success', text: '没有可压缩的历史 — No compactable history yet.' }
+    const after = measureContext(ctx, session)
+    return {
+      kind: 'success',
+      text: formatTokenArrow(before, after),
+      ...result.summarySeq === undefined ? {} : { sourceEventSeq: result.summarySeq },
+    }
+  } catch (error) {
+    if (signal.aborted) return { kind: 'error', text: 'Compaction cancelled.' }
+    return { kind: 'error', text: compactFailure(error) }
+  }
+}
+
+export {
+  compactArgumentCompletions,
+  findCompactMode,
+  parseCompactArgs,
+  parseShakeMode,
+  shakeArgumentCompletions,
+  COMPACT_MODES,
+  SHAKE_MODES,
+  formatCompactTokens,
+  formatTokenArrow,
+  type CompactMode,
+  type CompactModeDef,
+  type ShakeMode,
 }
 
 interface ExportOptions {
