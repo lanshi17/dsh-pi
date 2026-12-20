@@ -270,7 +270,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.1-rc.4` |
+| **当前版本** | `0.17.1-rc.5` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |

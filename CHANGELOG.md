@@ -2,6 +2,20 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.5] — 2026-12-20
+
+### Added
+
+- `/compact [remote|snapcompact|handoff|shake|smolscan|soft] [focus]` dispatches compaction modes to the host compaction service (with elision and local-summary fallbacks), exposes mode arguments in completion and `/help`, and reports the token change as a compact arrow such as `284K → 224K tokens`.
+- `/shake [elide|images|thinking]` adds image-block and reasoning-block removal on top of the default elision; `images` and `thinking` persist replayable projection records so restored sessions hide the same blocks while the original log stays intact.
+- `/init [focus]` bootstraps a workspace as a BTAE project, loading the `btae-coding-agent` skill by default (`initSkill`, empty for the packaged prompt), probing for `epe init`, and writing or merging `AGENTS.md`, `SPEC.md`, and task-record/ADR templates without overwriting existing files.
+- Named `/secrets` entries are exported as environment variables into each typed `!` shell-line child process over both PTY and piped paths; unnamed entries stay limited to the masked password prompt, and the model or model-invoked tools never receive the variables.
+
+### Changed
+
+- Document `/compact`, `/shake` modes, BTAE initialization, `initSkill`, and session-secret environment export in English and Chinese.
+- Declare `@deepseek-ai/dsh-session-store` as a peer dependency for durable shake projections.
+
 ## [0.17.1-rc.4] — 2026-12-19
 
 ### Added
