@@ -1716,6 +1716,37 @@ test('/skill:<name> carries pasted attachments with the skill body', { skip: !ca
   assert.equal(await exit, 0)
 })
 
+test('a command rejects a pasted attachment and keeps it for a chat message', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-command-attachment-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  const payload = Array.from({ length: 12 }, (_, index) => `command-attachment-line-${index}`).join('\n')
+  app.write('/goal ')
+  app.write(`\x1b[200~${payload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 12 lines]'), 5_000)
+  const submittedAt = app.output().length
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(submittedAt)).includes('Send attachments in a chat message. Commands cannot carry attachments.'), 5_000)
+  await new Promise(resolve => setTimeout(resolve, 400))
+  assert.doesNotMatch(stripAnsi(app.output().slice(submittedAt)), /attachment missing/u)
+  // Remove the command prefix and submit the same draft as a normal chat message.
+  app.write('\x01')
+  for (let index = 0; index < '/goal '.length; index++) app.write('\x1b[3~')
+  await new Promise(resolve => setTimeout(resolve, 200))
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('command-attachment-line-0') && request.includes('command-attachment-line-11'), 'the restored attachment reaches the model through a chat message')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('/init loads the btae-coding-agent skill by default', { skip: !canBoot() }, async t => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ capture })
@@ -1889,8 +1920,15 @@ test('the launcher resumes a persisted session from the picker', { skip: !canBoo
       await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('Resume session'), 30_000)
       second.write('\u001B[B')
       await new Promise(resolve => setTimeout(resolve, 250))
+      const switched = second.output().length
       second.write('\r')
-      await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('FAKE REPLY 42'), 60_000)
+      // The handoff relaunches the UI; wait for the new screen's paste-mode
+      // marker so keystrokes land in the resumed app instead of the transition.
+      await second.waitFor(() => {
+        const tail = second.output().slice(switched)
+        const ready = tail.lastIndexOf('\x1B[?2004h')
+        return ready >= 0 && stripAnsi(tail.slice(ready)).includes('FAKE REPLY 42')
+      }, 60_000)
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const exit = second.waitExit()
       second.write('/q\r')

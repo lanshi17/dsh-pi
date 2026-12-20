@@ -87,7 +87,7 @@ import {
 import { CommandKey, pointerReport } from './chat/mouse.ts'
 import { parseFileLocation, pathAtPosition } from './chat/file-preview.ts'
 import type { FilePreview as FilePreviewInstance, PreviewOptions } from './components/file-preview.ts'
-import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText } from './chat/paste-attachments.ts'
+import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText, referencesAttachments } from './chat/paste-attachments.ts'
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-agent-loop'
 import type {} from '@deepseek-ai/dsh-jobs'
@@ -6496,11 +6496,12 @@ export function createTuiChat(
       appendNotice(messages().notices.reloadRunning, 'warning')
       return
     }
+    const attachmentInDraft = editor.pasteStore.ids.length > 0 || referencesAttachments(editor.displayRewrite(value))
     const skillInvocation = text.startsWith(SKILL_COMMAND_PREFIX)
       || (editor.pasteStore.ids.length > 0
         && /^\/skills(?:\s|$)/u.test(text)
         && parseSkillRequest(text.slice('/skills'.length)).kind === 'load')
-    if ((text.startsWith('/') || text.startsWith('!')) && !skillInvocation && editor.pasteStore.ids.length) {
+    if ((text.startsWith('/') || text.startsWith('!')) && !skillInvocation && attachmentInDraft) {
       restoreSubmittedInput()
       appendNotice(messages().notices.attachmentCommand, 'warning')
       return

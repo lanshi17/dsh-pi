@@ -730,13 +730,16 @@ function pruneStaleOutputs() {
  */
 function runBuild(output, options) {
   output.write('dsh-pi setup: building the package\n')
+  // localEnvironment gives child commands a private HOME; the compiler needs
+  // the invoking user's toolchain (~/.cargo, ~/.rustup) to build the native TUI.
+  const env = { ...process.env, HOME: HOST_HOME, USERPROFILE: HOST_HOME }
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {
-    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT })
+    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT, env })
     return
   }
-  runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT })
-  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT })
+  runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT, env })
+  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT, env })
   pruneStaleOutputs()
 }
 
