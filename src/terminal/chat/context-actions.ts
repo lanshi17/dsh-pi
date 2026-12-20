@@ -4,12 +4,14 @@ import { dirname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { createUserMessage, errorChain, type ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEventInput } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEventInput, SessionSeq } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-reference'
 import type {} from '@deepseek-ai/dsh-token-meter'
 import { workspaceDataPath } from '../../data-paths.js'
 import { displayInlineText } from '../components/text.ts'
+import { getService } from '../../services.js'
 import { renderSessionHtml } from './session-html.ts'
+import { formatCompactTokens, formatTokenArrow } from './tokens.ts'
 
 const TOOL_LIMIT = 2_048
 const CONTEXT_LIMIT = 8_192
@@ -90,6 +92,12 @@ function planShake(session: Session) {
   return { changes, tools, blocks }
 }
 
+/** Read the full routed context size (tool envelope included) when a meter is mounted. */
+function measureContext(ctx: Context, session: Session): number {
+  return getService<{ measure(session: Session): { totalTokens: number } }>(ctx, 'tokenMeter')
+    ?.measure(session).totalTokens ?? 0
+}
+
 /** Commit a single validated DSH batch so observers always see a complete request history. */
 export async function runShake(ctx: Context, session: Session, rawInput: string): Promise<CommandResult> {
   if (rawInput.trim()) return { kind: 'error', text: '用法：/shake' }
@@ -101,12 +109,85 @@ export async function runShake(ctx: Context, session: Session, rawInput: string)
     session.append(changes)
     report = `已精简 ${tools} 条工具结果、${blocks} 个上下文块，保留最近一轮和原始会话日志。`
     const after = ctx.tokenMeter.measure(session).surfaceTokens
-    report += ` 预计节省 ${Math.round(before - after)} tokens（${Math.round(before)} → ${Math.round(after)}）。`
+    report += ` ${formatTokenArrow(before, after)}（节省 ${formatCompactTokens(before - after)}）。`
     await ctx.sessions.flush(session)
     return { kind: 'success', text: report }
   } catch (error) {
     const detail = displayInlineText(errorChain(error))
     return { kind: 'error', text: report === undefined ? `上下文精简失败：${detail}` : `${report} 未能确认持久化：${detail}` }
+  }
+}
+
+/** Compaction capabilities this terminal consumes without depending on the backend package. */
+interface CompactionServiceLike {
+  compactNow(agent: unknown, signal: AbortSignal, sourceCommandId?: string): Promise<{ summarySeq?: SessionSeq } | null>
+}
+
+/** Options a `/compact` invocation passes to the host compaction service. */
+export interface CompactCommandOptions {
+  readonly agent?: unknown
+  readonly signal?: AbortSignal
+  readonly commandId?: string
+}
+
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined
+}
+
+/** Translate expected host compaction failures into concise command outcomes. */
+function compactFailure(error: unknown): string {
+  const record = recordOf(error)
+  if (record?.['name'] === 'ManualCompactionError' && record['code'] !== undefined) {
+    switch (record['code']) {
+      case 'busy':
+        return 'Compaction is unavailable because this process has an active compaction, or the agent is not idle.'
+      case 'cancelled':
+        return 'Compaction cancelled.'
+      case 'changed':
+        return 'The history selected for compaction changed before it could be replaced. The attempt is recorded in the session log.'
+      case 'summary':
+        return 'Compaction could not produce a useful summary. The attempt is recorded in the session log.'
+      case 'commit':
+        return 'Compaction did not finish cleanly; some session history may have changed. Inspect the current session state before retrying.'
+      case 'persistence':
+        return 'Compaction finished, but the session could not be saved.'
+    }
+  }
+  return `Compaction failed: ${displayInlineText(errorChain(error))}`
+}
+
+/**
+ * Execute one argument-free `/compact` invocation through the host
+ * compaction service and report the direct before → after token arrow.
+ */
+export async function runCompact(
+  ctx: Context,
+  session: Session,
+  rawInput: string,
+  options: CompactCommandOptions = {},
+): Promise<CommandResult> {
+  if (rawInput.trim() !== '') return { kind: 'error', text: 'Usage: /compact (no arguments)' }
+  const engine = getService<CompactionServiceLike>(ctx, 'compaction')
+  if (engine === undefined) {
+    return { kind: 'error', text: 'Compaction is unavailable: this host does not expose the compaction service.' }
+  }
+  if (options.agent === undefined) return { kind: 'error', text: 'Compaction requires an active agent.' }
+  const signal = options.signal ?? new AbortController().signal
+  const before = measureContext(ctx, session)
+  try {
+    const result = await engine.compactNow(options.agent, signal, options.commandId)
+    if (result === null) return { kind: 'success', text: '没有可压缩的历史 — No compactable history yet.' }
+    const after = measureContext(ctx, session)
+    return {
+      kind: 'success',
+      text: formatTokenArrow(before, after),
+      ...result.summarySeq === undefined ? {} : { sourceEventSeq: result.summarySeq },
+    }
+  } catch (error) {
+    if (signal.aborted) return { kind: 'error', text: 'Compaction cancelled.' }
+    return { kind: 'error', text: compactFailure(error) }
   }
 }
 

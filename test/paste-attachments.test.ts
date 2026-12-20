@@ -21,6 +21,7 @@ import {
   pasteAttachmentContext,
   pasteLinesMeta,
   pastedImagePath,
+  referencesAttachments,
   shouldCollapsePaste,
 } from '../src/terminal/chat/paste-attachments.ts'
 
@@ -92,6 +93,22 @@ test('expansion degrades missing payloads to a visible note', () => {
   const expansion = expandPasteSubmission('gone [paste #3 · 9 lines] here', store)
   assert.equal(expansion.text, 'gone [paste #3 — attachment missing] here')
   assert.equal(expansion.parts.length, 0)
+})
+
+test('attachment references include buffer, display and recalled markers', () => {
+  for (const text of [
+    '/goal [paste #1 +0557 lines]',
+    '/goal [paste #1 000 chars]',
+    '/goal [paste #1 · 557 lines]',
+    '/goal [image #2 · 4×4]',
+    '/goal [code #3 · 12 lines]',
+    '/goal [file #4 · 128 bytes]',
+    '/goal [paste #1 — attachment missing]',
+  ]) {
+    assert.equal(referencesAttachments(text), true, text)
+  }
+  assert.equal(referencesAttachments('/goal ship parity'), false)
+  assert.equal(referencesAttachments('/goal discuss [paste syntax]'), false)
 })
 
 test('paste context carries complete text payloads verbatim', () => {

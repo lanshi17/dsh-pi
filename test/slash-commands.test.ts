@@ -160,6 +160,10 @@ test('parseSkillRequest reads the two verbs and falls back to a skill name', () 
     parseSkillRequest('proof-skill focus on section 2'),
     { kind: 'load', name: 'proof-skill', instructions: 'focus on section 2' },
   )
+  assert.deepEqual(
+    parseSkillRequest('proof-skill[paste #1 · 20 lines]'),
+    { kind: 'load', name: 'proof-skill', instructions: '[paste #1 · 20 lines]' },
+  )
 })
 
 test('/skills completes subcommand verbs alongside skill names', () => {

@@ -34,6 +34,10 @@ The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
 needed. The launch starts the in-tree terminal directly.
 
+## Self-evolution service
+
+When `evolution: true`, the host row mounts `src/evolution/`: `/dsh evolve`, the `dsh_evolve` model tool, and an opt-in background timer. The service calls the external `06_skill-registry` CLI to stage `optimization` proposals (`evolution stage`), validate prompt/skill bundles, approve or reject them (`evolution decide`), materialize released skills and roll releases back; shared skills live in the SkillRegistry checkout state, while prompt and prompt-command assets live in a workspace-scoped prompt registry under the evolution data directory. dsh-pi still resolves prompt overrides (`projectPromptsDir`, `userPromptsDir`) ahead of packaged `prompts/*.md`, evaluates candidates with an optional external evaluator command, and keeps the local candidate mapping, apply record and rollback drift guard in the workspace ledger.
+
 ## Autonomous delegation
 
 The [capability audit](ORCHESTRATION.md) describes the audited DSH profile and limits. The shared host contributes structured tool decisions, scoped guards and a replayable view of native session events. The model selects a strategy; DSH still owns every tool call, permission check, child and notification. The terminal displays the assignment, child progress, settlement and the Main Agent's assessment separately. `/supervisor` remains the explicit command with caller delivery.
@@ -86,6 +90,14 @@ the prompt pinned and maps drag endpoints to absolute transcript rows. On exit,
 fullscreen restores the primary buffer and replays the conversation unless
 `fullscreenExitTranscript` is disabled. Inline mode uses native scrollback and
 selection. Both modes protect saved rows from scrollback erasure on redraw.
+
+Fullscreen overlays can implement `TuiComponent.handlePointer(event)`.
+The host maps the last painted frame to zero-based overlay cells and guards
+extension callbacks. Returning `true` consumes the report before text selection.
+The changes browser uses this same hook. Local macOS sessions sample the
+Command flag on a left press through CoreGraphics. Remote sessions rely on
+forwarded terminal modifiers. File previews share the terminal Git reader
+and completed tool cards, and stay outside the agent loop and session log.
 
 `src/terminal/prompt.ts` provides the `tuiPrompt` service: the prompt templates
 and their live values (cwd, git branch, model, tokens, context). The status bar

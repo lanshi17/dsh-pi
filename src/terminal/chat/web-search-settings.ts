@@ -64,7 +64,7 @@ async function openEnginesPanel(
   returnToParent: () => void,
   selected = 0,
 ): Promise<void> {
-  const { ctx, overlayManager } = deps
+  const { ctx, palette, overlayManager } = deps
   const zh = currentLocale() === 'zh'
   const t = (en: string, cn: string) => zh ? cn : en
   const bridge = ctx.bail('dsh-pi/web-search-settings')
@@ -124,7 +124,7 @@ async function openEnginesPanel(
                 create: () => new CredentialInput(ref, value => {
                   void overlay.close()
                   void persist(() => store.set(credentialRef(ref), value), currentIndex)
-                }, () => { void overlay.close(); reopen(currentIndex) }, zh),
+                }, () => { void overlay.close(); reopen(currentIndex) }, zh, palette),
                 options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
               })
             },

@@ -2,6 +2,106 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.2] — 2026-12-20
+
+Adds embedded file previews and Git change review, temporary session secrets,
+MinerU and PaddleOCR cloud presets, the opt-in self-evolution service, and a
+bundled context-management skill on top of 0.17.1.
+
+### Added
+
+- Embedded file previews and Git change review: press `F4` or run `/changes` to review staged, unstaged and untracked files in the right-hand rail, use `/changes chat` for edits completed in the conversation, and open workspace files with `/preview <path>[:line]`; `Tab` switches between patch and file, `m` toggles formatted Markdown and numbered source, and completed tasks with file edits open their **Task edits** automatically (`autoPreview`, default on, toggle in `/settings`).
+- Temporary session secrets kept in a per-session memory vault cleared when the conversation ends: detected keys, tokens, private keys and labeled passwords/passphrases stay out of the durable credential store; `/secrets [list|add [name]|rm <ref|name>]` manages entries, `!` shell lines prompt for masked passwords and substitute saved secrets, and named entries are exported only into each shell-line child environment.
+- MinerU OCR presets (`precise` cloud task API and keyless `agent` lightweight API) and PaddleOCR presets (`cloud` PaddleOCR-VL jobs API), alongside the existing `custom` endpoints, in `/provider ocr`, `/settings ocr`, `/dsh ocr` and configuration.
+- Opt-in self-evolution service: the `evolution` host row adds `/dsh evolve`, the `dsh_evolve` tool, a workspace candidate ledger, evaluator gate, SkillRegistry-backed staging, validation, approval, materialization and rollback, and an optional background loop.
+- `/init [focus]` bootstraps a workspace as a BTAE project, writing or merging `AGENTS.md`, `SPEC.md`, and task-record/ADR templates without overwriting existing files, with configurable `initSkill`.
+- `/compact` dispatches compaction through the host compaction service; `/shake` trims old tool results and pasted or recalled context through public surface replacements.
+- Bundled `context-management` skill documenting the Outcome-Oriented Compaction protocol.
+- Ranked fuzzy search across model, provider, OCR and web-search settings pickers, and a shared slow cursor blink across modal inputs and selection markers.
+
+### Changed
+
+- Paste attachment markers appended directly to `/skill:` or `/skills` invocations act as instructions, and skill invocations can carry attachments.
+- Refresh live demos, README/Chinese documentation and package metadata for file previews, session secrets, OCR presets and evolution.
+- Drop the `@deepseek-ai/dsh-session-store` peer dependency that existed only for the removed `/shake images` and `/shake thinking` projections; sessions saved by 0.17.1-rc.5 stay readable because the old records remain ignorable and are skipped.
+
+### Fixed
+
+- Reject command submissions that reference pasted attachments even when the payload lives beside a recalled prompt, keeping the draft for a chat message.
+- Harden secret detection for private-key blocks and labeled passphrases/private keys, keeping detected chat values out of the durable SQLite credential store.
+- Render terminal restart notices before handing off the session.
+- Run launcher rebuilds with the host `HOME` so cargo and rustup find the local toolchain.
+
+## [0.17.1-rc.6] — 2026-12-20
+
+### Fixed
+
+- Make `/compact` argument-free and dispatch it only through the host compaction service: removed the advertised `remote`, `snapcompact`, `handoff`, `shake`, `smolscan` and `soft` modes, the ignored `focus` text, and the argument completion and help rows the host API cannot implement.
+- Remove `/shake images` and `/shake thinking` along with their plugin-record message projections; `/shake` again only trims old tool results and pasted context through public surface replacements. Sessions saved by 0.17.1-rc.5 stay readable because the old records remain ignorable and are skipped.
+
+### Changed
+
+- Drop the `@deepseek-ai/dsh-session-store` peer dependency that existed only for the removed projections.
+
+## [0.17.1-rc.5] — 2026-12-20
+
+### Added
+
+- `/compact [remote|snapcompact|handoff|shake|smolscan|soft] [focus]` dispatches compaction modes to the host compaction service (with elision and local-summary fallbacks), exposes mode arguments in completion and `/help`, and reports the token change as a compact arrow such as `284K → 224K tokens`.
+- `/shake [elide|images|thinking]` adds image-block and reasoning-block removal on top of the default elision; `images` and `thinking` persist replayable projection records so restored sessions hide the same blocks while the original log stays intact.
+- `/init [focus]` bootstraps a workspace as a BTAE project, loading the `btae-coding-agent` skill by default (`initSkill`, empty for the packaged prompt), probing for `epe init`, and writing or merging `AGENTS.md`, `SPEC.md`, and task-record/ADR templates without overwriting existing files.
+- Named `/secrets` entries are exported as environment variables into each typed `!` shell-line child process over both PTY and piped paths; unnamed entries stay limited to the masked password prompt, and the model or model-invoked tools never receive the variables.
+
+### Changed
+
+- Document `/compact`, `/shake` modes, BTAE initialization, `initSkill`, and session-secret environment export in English and Chinese.
+- Declare `@deepseek-ai/dsh-session-store` as a peer dependency for durable shake projections.
+
+## [0.17.1-rc.4] — 2026-12-19
+
+### Added
+
+- Embed file change previews in the right-hand rail instead of a modal window: the panel occupies one third of the screen, completed tasks open their **Task edits** automatically (`autoPreview`, default on, toggle **Auto-open changed files** in `/settings`), and navigation keeps working with `F4`, `Tab`, `Ctrl+B`, `Esc`/`q` and pointer events without discarding the draft.
+- Temporary session secrets: detected keys, tokens, private keys and labeled passwords/passphrases stay in a per-session memory vault cleared when the conversation ends; `/secrets [list|add [name]|rm <ref|name>]` lists entries, adds a masked value under an optional temporary variable name, and removes entries.
+- Running `!` shell lines detect password prompts (`sudo`, SSH passphrases and Chinese prompts) and ask for the value in a masked **Password required** overlay; saved session secrets can be selected with arrow keys, and shell lines run in a PTY when the host provides one.
+- Shared slow cursor blink across modal inputs and selection markers in `/model`, `/resume`, `/find`, `/dsh hub`, provider and credential dialogs.
+- Ranked fuzzy search across model, provider, OCR and web-search settings pickers.
+
+### Changed
+
+- Document embedded previews, temporary session secrets, shell password prompts and the auto-open setting in English and Chinese.
+- Treat paste attachment markers appended directly to `/skill:` or `/skills` invocations as instructions, and let skill invocations carry attachments.
+
+### Fixed
+
+- Harden secret detection for private key blocks and labeled passphrases/private keys, and keep detected chat values out of the durable SQLite credential store.
+
+## [0.17.1-rc.3] — 2026-12-19
+
+### Added
+
+- MinerU OCR presets in `/provider ocr`, `/settings ocr`, `/dsh ocr`, and configuration: `precise` uses the MinerU Cloud task API with a Bearer token, signed upload, batch polling and `full.md` extraction from the result ZIP; `agent` uses the keyless lightweight API with its 10 MiB limit; `custom` keeps the existing self-hosted `/file_parse` endpoint.
+- PaddleOCR presets in `/provider ocr`, `/settings ocr`, `/dsh ocr`, and configuration: `cloud` uses the PaddleOCR-VL jobs API with a bearer token, multipart upload, polling and JSONL-to-Markdown conversion; `custom` keeps the existing self-hosted `/layout-parsing` and `/ocr` endpoints.
+
+## [0.17.1-rc.2] — 2026-12-19
+
+### Added
+
+- Opt-in self-evolution service: the `evolution` host row adds `/dsh evolve`, the model-callable `dsh_evolve` tool, a workspace candidate ledger, evaluator gate, SkillRegistry-backed candidate staging, validation, approval, materialization and rollback, plus an optional background loop. See [Self-evolution service](docs/ARCHITECTURE.md#self-evolution-service) and [Configuration](docs/CONFIGURATION.md).
+
+### Changed
+
+- Refresh the live demos for v0.17.1-rc.1—file previews (`F4`/`/changes`/`/preview`), prompt prediction, panels and provider onboarding—in English and Chinese, and enrich both READMEs with repository details, architecture, layout and verification guidance.
+- Update the npm package description and keywords for file previews, Git change review and ACP support.
+
+## [0.17.1-rc.1] — 2026-12-19
+
+### Added
+
+- Press `F4` or run `/changes` to review Git changes by file. Use `Tab` to switch between the patch and the current file, or `/changes chat` to review completed edits in the current conversation.
+- Open a workspace document with `/preview README.md` or jump to a line with `/preview src/index.ts:42`. Press `m` to switch between formatted Markdown and numbered source.
+- With full-screen mouse capture enabled, Command-click or Ctrl-click a local path to preview it without losing your draft. Follow local links inside a document and press `Esc` to go back. See [Previewing files](docs/FEATURES.md#previewing-files) for setup and terminal support.
+
 ## [0.17.1] — 2026-12-18
 
 **Before upgrading an install-local copy**, stop all instances and back up the directory printed by `dsh-pi data` outside the package. See [Data, Credentials & Backups](README.md#data-credentials--backups) for migration steps.

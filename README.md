@@ -3,54 +3,64 @@
 [![npm version](https://img.shields.io/npm/v/%40deepseek-harness-pi%2Fdsh-pi?color=5B58FF)](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi)
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](https://github.com/lanshi17/dsh-pi/blob/master/LICENSE)
 [![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
+[![CI](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml)
+[![DSH](https://img.shields.io/badge/DSH-0.3.x-5B58FF)](https://github.com/deepseek-ai/deepseek-harness)
 
-**English** · [中文](https://github.com/lanshi17/dsh-pi/blob/master/docs/README.zh-CN.md) · [Live Demos](#live-demos) · [Quick Start](#quick-start) · [Commands](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) · [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md)
+**English** · [中文](https://github.com/lanshi17/dsh-pi/blob/master/docs/README.zh-CN.md) · [Live Demos](#live-demos) · [Quick Start](#quick-start) · [Details](#repository-details) · [Commands](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) · [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md)
 
 **A native fullscreen coding terminal and plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH).**
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.17.0 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash conversation referencing @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.17.1-rc.1 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
-*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` to summarize the boundary table.*
+*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
 
 ---
 
 ## Highlights
 
+- **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
-- **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU, or PaddleOCR via `/settings ocr` and built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
-- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted keys in `/data` and `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
+- **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
+- **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
+- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
 
 ---
 
 ## Live Demos
 
-Every recording below is captured directly from a real `dsh-pi v0.17.0` PTY session running live conversations on `deepseek-v4.1-flash`.
+Every recording below is captured directly from real `dsh-pi v0.17.1-rc.1` PTY sessions; conversation demos run live on `deepseek-v4.1-flash`.
 
-### 1. Model-Generated Prompt Prediction (`Tab` / `→` Ghost Completion)
+### 1. File Previews & Git Change Review (`F4`, `/changes`, `/preview`)
 
-After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`Change the free-shipping threshold to 75. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real multi-step edit + verification turn.
+Press `F4` or run `/changes` to review staged, unstaged and untracked files in the embedded right-hand panel (one third of the screen); completed tasks open their changed files there automatically. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
 
-![Real-machine demo of v0.17.0 model-generated prompt prediction and Tab acceptance](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
+![Real-machine demo of F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
 
-### 2. Live Side Panel, Context Meter, Settings & Diagnostics
+### 2. Model-Generated Prompt Prediction (`Tab` / `→` Ghost Completion)
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, adjust live toggles in `/settings` (`Prompt prediction`, `TypeSafe`, `OCR`, `Web Search`), and browse `/dsh stats` and `/status` with full pagination.
+After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`Change the condition to >= 50. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real edit + verification command; the next prediction (`Add a test covering the boundary at 50.`) appears as the turn settles.
+
+![Real-machine demo of v0.17.1-rc.1 model-generated prompt prediction and Tab acceptance](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
+
+### 3. Live Side Panel, Context Meter, Settings & Diagnostics
+
+Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`), and browse the `DSH stats` and `Session status` overlays with full pagination.
 
 ![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
-### 3. Guided Provider Setup & Masked Key Entry
+### 4. Guided Provider Setup & Masked Key Entry
 
 Search the built-in catalog via `/provider add`, enter your API key in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically.
 
 <details>
 <summary>Watch provider onboarding · catalog search, masked API key entry, and model selection</summary>
 
-![Real-machine demo of /provider add catalog search and masked API key entry](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
+![Real-machine demo of /provider add catalog search, masked API key entry, and default model selection](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
 
 </details>
 
@@ -120,11 +130,70 @@ and stdout carries only protocol traffic.
 
 ## Data, Credentials & Backups
 
-Open `/data` (or `/secrets`) for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Run `dsh-pi data --help` for offline CLI management.
+Open `/data` for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Use `/secrets` (with `list`, `add [name]` and `rm <ref|name>` subcommands, plus an optional temporary variable name in the masked add flow) for temporary keys or passwords kept in memory for the current conversation only. Named `!` shell-line environment variables are exported only to that command's child process; the model and its tools do not receive them. Run `dsh-pi data --help` for offline CLI management.
 
 Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
 
 On first use, the packaged launcher copies a surviving package-local `data/` if the user store does not exist. To recover a trusted offline copy, run `dsh-pi migrate-data /path/to/old/data` **before starting the upgraded app**, then `dsh-pi setup` and `dsh-pi data summary`. Migration retains the original and refuses to overwrite an existing store. If a fresh store was already created, close all instances and move it aside first. `import-data` is for older DSH JSONL data, not SQLite.
+
+---
+
+## Repository Details
+
+| | |
+| --- | --- |
+| **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
+| **Current version** | `0.17.2` |
+| **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
+| **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
+| **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |
+| **Release platforms** | Prebuilt native TUI modules for Linux x64/arm64, macOS x64/arm64, and Windows x64; source builds add rustup and a system linker |
+| **Storage** | `~/.dsh-pi/data` for package installs or repo-local `data/` for source checkouts: SQLite sessions, routes, backups, and AES-256-GCM credentials |
+| **Terminal stack** | In-tree front end on `@oh-my-pi/pi-tui` plus a compact Rust Node-API module (`native/`) for ANSI text, input, completion, and SIXEL |
+| **Upstream lineage** | DSH host row with terminal, skills, and prompt assets adapted from MIT-licensed oh-my-pi / Pi; see [THIRD_PARTY_NOTICES.md](https://github.com/lanshi17/dsh-pi/blob/master/THIRD_PARTY_NOTICES.md) |
+
+### Architecture at a Glance
+
+```mermaid
+flowchart LR
+  CLI["bin/dsh-pi launcher"] --> TUI["src/terminal TUI"]
+  CLI --> HEADLESS["headless / ACP patch overlays"]
+  TUI --> HOST["src host row: persona · rules · memory · skills · tools"]
+  HEADLESS --> HOST
+  HOST --> LOOP["DSH agent loop · tools · permissions · sessions"]
+  LOOP --> SQLITE[("SQLite sessions + encrypted credentials")]
+  TUI --> NATIVE["native Rust Node-API"]
+```
+
+The interactive terminal, headless modes, and ACP mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
+
+### Repository Layout
+
+| Path | Contents |
+| --- | --- |
+| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `workspace`), update and migration entry points |
+| `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, orchestration, evolution service |
+| `src/terminal/` | Interactive TUI: transcript, composer, overlays, file previews, settings, localization, input handling |
+| `native/` | Rust Node-API module implementing the TUI fast path (text, keys, completion, SIXEL framing) |
+| `prompts/`, `skills/` | Static Handlebars prompt templates and bundled skills |
+| `scripts/` | Build, native/package/architecture/manifest checks, doctor, and upstream sync/verification CLIs |
+| `test/` | Bun unit tests, PTY app-boot integration tests, previews, provider onboarding, orchestration, and upstream checks |
+| `docs/` | Feature, command, configuration, architecture, orchestration references and demo assets |
+
+### Development & Verification
+
+```sh
+bun install
+bun run check           # build + native/size + upstream + typecheck + arch + manifest + package + tests
+bun run test            # full Bun test suite, including PTY app-boot tests
+bun run typecheck
+bun run pack:dry        # inspect the published package contents
+bun scripts/doctor.mjs  # check runtime, profile, and package health
+bun run omp:check       # compare pinned OMP/Pi packages with the registry
+bun run dsh:check       # compare pinned DSH packages with the registry
+```
+
+CI runs the full check matrix on Bun `1.4.4` and `1.4.5`, a real PTY boot smoke test, and scheduled DSH-latest startup checks. Upstream sync and verification steps live in [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md#maintaining-omp-and-dsh). Contributions via issues and pull requests are welcome; run `bun run check` before opening one.
 
 ---
 
@@ -137,6 +206,8 @@ On first use, the packaged launcher copies a surviving package-local `data/` if 
 | [docs/COMMANDS.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) | All terminal slash commands and `/dsh` subcommands |
 | [docs/CONFIGURATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md) | Configuration schema, defaults, and environment variables |
 | [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) | Architecture map, profile layout, and package invariants |
+| [docs/ORCHESTRATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ORCHESTRATION.md) | Multi-agent delegation, orchestration audit, and opt-in swarm admission |
+| [docs/GLOSSARY.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/GLOSSARY.md) | Canonical domain terms and their primary sources |
 | [CHANGELOG.md](https://github.com/lanshi17/dsh-pi/blob/master/CHANGELOG.md) | Release history |
 | [THIRD_PARTY_NOTICES.md](https://github.com/lanshi17/dsh-pi/blob/master/THIRD_PARTY_NOTICES.md) | Upstream attribution |
 

@@ -5,7 +5,7 @@
  *   - a dsh-pi working-style system-prompt section;
  *   - project and user rules, injected as a dynamic system-prompt section;
  *   - agent-curated project and user memory, injected as a dynamic section;
- *   - four bundled skills, including dsh-workflow;
+ *   - five bundled skills, including dsh-workflow;
  *   - magic-keyword notices (`ultrathink`, `chillax`, `orchestrate`,
  *     `workflowz`, `jevify`) on `agent/pre-step`;
  *   - `/dsh` for status, diagnostics and rule management;
@@ -53,9 +53,11 @@ import { probeProfile } from './profile.js'
 import { contributionState } from './registry-state.js'
 import { getService, whenService } from './services.js'
 import { registerBundledSkills } from './skills.js'
+import { registerEvolution } from './evolution/index.js'
+import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
-import { protectChatText } from './sqlite-credentials.js'
+import { clearSessionSecrets, protectChatText } from './session-secrets.js'
 
 export { Config } from './config.js'
 
@@ -70,6 +72,7 @@ export const name = 'dsh-pi'
 export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
+  setPromptOverlayDirs(promptOverlayDirs(config, process.cwd()))
   registerResponses(ctx, config)
   registerAnthropic(ctx, config)
   registerTransportRecovery(ctx, config, logger)
@@ -129,12 +132,17 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     },
   })
 
+  ctx.on('agent/created', (payload: { readonly agent?: unknown }): undefined => {
+    setPromptOverlayDirs(promptOverlayDirs(config, sessionCwdOf(payload.agent)))
+    return undefined
+  })
   // rc.2 persists inbox splices before agent/pre-step. Decorate the public
   // ingress on each root so non-terminal clients get the same protection.
   const wrappedInboxes = new WeakSet<object>()
   ctx.on('agent/created', ({ agent }): undefined => {
     if (agent.session.header.origin === 'subagent' || !agent.inbox || wrappedInboxes.has(agent.inbox)) return
     const { inbox } = agent
+    const sessionId = String(agent.session.id)
     wrappedInboxes.add(inbox)
     const insert = inbox.splice
     inbox.splice = function (target, start, count, incoming) {
@@ -144,7 +152,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         let content = message.content
         for (const [position, block] of message.content.entries()) {
           if (block.type !== 'text') continue
-          const text = protectChatText(block.text)
+          const text = protectChatText(block.text, sessionId)
           if (text === block.text) continue
           content = content.with(position, { ...block, text })
         }
@@ -152,6 +160,11 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       }
       return insert.call(this, target, start, count, safe)
     }
+  })
+  ctx.on('agent/disposed', ({ agent }): undefined => {
+    const session = agent?.session?.id
+    if (session !== undefined) clearSessionSecrets(String(session))
+    return undefined
   })
   registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)
@@ -170,6 +183,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
+  const evolution = registerEvolution(ctx, config, logger)
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
   setCollabEnabled(config.collab)
@@ -181,7 +195,10 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     if (!reloadingSkills) refreshSkillCatalog()
   })
   ctx.on('dsh-pi/cwd', (cwd: unknown) => {
-    if (typeof cwd === 'string' && cwd.trim() !== '') refreshSkillCatalog(cwd)
+    if (typeof cwd === 'string' && cwd.trim() !== '') {
+      setPromptOverlayDirs(promptOverlayDirs(config, cwd))
+      refreshSkillCatalog(cwd)
+    }
   })
 
   whenService<CommandsLike>(ctx, 'commands', service => {
@@ -269,6 +286,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         commands: customCommands,
         skillsCatalog: skillCatalog?.length,
       }),
+      evolve: evolution,
       probeTools: agent => {
         const tools = getService<ToolCatalogLike>(ctx, 'tools')
         if (tools === undefined) return []

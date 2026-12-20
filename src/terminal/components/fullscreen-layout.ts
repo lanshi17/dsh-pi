@@ -1,11 +1,14 @@
 /** The visible fullscreen frame shared by pi-tui and the selection controller. */
 import { Container, sliceWithWidth, TERMINAL, type Component, type TUI } from '#omp-tui'
 import type { FullscreenSelection } from '../chat/mouse.ts'
-import type { TuiOverlayOptions } from '../extension/types.ts'
+import type { TuiComponent, TuiOverlayOptions, TuiPointerEvent } from '../extension/types.ts'
+
+type OverlayComponent = Component & Pick<TuiComponent, 'handlePointer'>
 
 interface Dialog {
-  component: Component
+  component: OverlayComponent
   options: TuiOverlayOptions
+  bounds?: { x: number, y: number, width: number, height: number, first: number }
 }
 
 function size(value: number | `${number}%` | undefined, total: number, fallback: number): number {
@@ -28,7 +31,7 @@ export class FullscreenLayout extends Container {
     super()
   }
 
-  showOverlay(component: Component, options: TuiOverlayOptions = {}): { hide(): void } {
+  showOverlay(component: OverlayComponent, options: TuiOverlayOptions = {}): { hide(): void } {
     const previous = this.ui.getFocused()
     const dialog = this.dialog = { component, options }
     this.selection.invalidateScreen()
@@ -43,6 +46,17 @@ export class FullscreenLayout extends Container {
     }
   }
 
+  /** Use the painted rectangle, including any clipping of bottom-anchored rows. */
+  routePointer(event: TuiPointerEvent): boolean {
+    const dialog = this.dialog
+    const bounds = dialog?.bounds
+    if (!bounds || !dialog?.component.handlePointer) return false
+    const column = event.column - bounds.x
+    const row = event.row - bounds.y
+    if (column < 0 || column >= bounds.width || row < 0 || row >= bounds.height) return false
+    return dialog.component.handlePointer({ ...event, column, row: row + bounds.first })
+  }
+
   override invalidate(): void {
     super.invalidate()
     this.dialog?.component.invalidate?.()
@@ -54,7 +68,8 @@ export class FullscreenLayout extends Container {
     if (!this.dialog) return this.selection.compose(base, width, height)
     const frame = base.slice(-height)
     while (frame.length < height) frame.push('')
-    const { component, options } = this.dialog
+    const dialog = this.dialog
+    const { component, options } = dialog
     const { margin = 0, anchor = 'center' } = options
     const inset = (side: 'top' | 'bottom' | 'left' | 'right') =>
       Math.max(0, typeof margin === 'number' ? margin : margin[side] ?? 0)
@@ -65,11 +80,16 @@ export class FullscreenLayout extends Container {
     const columns = Math.min(availableWidth, Math.max(1, options.minWidth ?? 0, size(options.width, width, 80)))
     const limit = Math.min(availableHeight, Math.max(1, size(options.maxHeight, height, availableHeight)))
     const content = component.render(columns)
+    if (this.dialog !== dialog) return this.selection.compose(base, width, height)
     const rows = anchor.startsWith('bottom') ? content.slice(-limit) : content.slice(0, limit)
     const dx = availableWidth - columns
     const dy = availableHeight - rows.length
     const x = left + (anchor.includes('left') ? 0 : anchor.includes('right') ? dx : Math.floor(dx / 2))
     const y = top + (anchor.startsWith('top') ? 0 : anchor.startsWith('bottom') ? dy : Math.floor(dy / 2))
+    dialog.bounds = {
+      x, y, width: columns, height: rows.length,
+      first: anchor.startsWith('bottom') ? content.length - rows.length : 0,
+    }
     // Close background hyperlinks and attributes at both dialog edges.
     const reset = '\x1b[0m\x1b]8;;\x07'
     for (const [i, line] of rows.entries()) {

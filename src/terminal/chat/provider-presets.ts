@@ -11,6 +11,7 @@
  */
 
 import { providerCatalog, providerDefaults } from '../../provider-catalog.js'
+import { rankSearch } from './search-rank.ts'
 
 /** Grouping of a built-in provider, matching the catalog's onboarding sections. */
 export type ProviderCategory =
@@ -155,26 +156,34 @@ export function selectPresetModel(
   return preset.defaultModel
 }
 
+/** Searchable fields of a provider preset, from most to least authoritative. */
+function presetSearchFields(preset: ProviderPreset) {
+  const endpoint = preset.baseUrl.replace(/^[a-z][a-z0-9+.-]*:\/\//iu, '')
+  return [
+    { text: preset.id, penalty: 0 },
+    { text: preset.label, penalty: 10 },
+    { text: preset.keywords.join(' '), penalty: 30 },
+    { text: preset.group ?? '', penalty: 40 },
+    { text: preset.defaultModel ?? '', penalty: 60 },
+    { text: endpoint, penalty: 90 },
+    { text: preset.apiKeyEnv, penalty: 110 },
+    { text: preset.category ?? '', penalty: 130 },
+  ]
+}
+
 /**
- * Filter the catalog for one query: case-insensitive substring over the id,
- * label, endpoint, credential variable and keywords, in catalog order.
+ * Search the catalog with fuzzy token matching across the id, label, aliases,
+ * vendor group, default model, endpoint, credential variable and category.
+ * Exact and prefix field matches rank ahead of loose fuzzy hits; equal-quality
+ * matches keep catalog order.
  * @param query - whatever the user typed.
  * @param presets - catalog to search; defaults to the shipped list.
- * @returns matching presets.
+ * @returns matching presets, best first.
  */
 export function searchProviderPresets(
   query: string,
   presets: readonly ProviderPreset[] = PROVIDER_PRESETS,
 ): readonly ProviderPreset[] {
-  const needle = query.trim().toLowerCase()
-  if (needle === '') return presets
-  return presets.filter(preset => [
-    preset.id,
-    preset.label,
-    preset.baseUrl,
-    preset.apiKeyEnv,
-    ...(preset.group === undefined ? [] : [preset.group]),
-    ...preset.keywords,
-  ]
-    .some(field => field.toLowerCase().includes(needle)))
+  if (query.trim() === '') return presets
+  return rankSearch(presets, query, presetSearchFields)
 }

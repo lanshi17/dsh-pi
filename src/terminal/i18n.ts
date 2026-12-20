@@ -180,6 +180,7 @@ export interface Messages {
     readonly remove: string
     readonly toggleHidden: string
     readonly run: string
+    readonly empty: string
   }
   /** Notices emitted by commands. */
   readonly notices: {
@@ -290,6 +291,9 @@ export interface Messages {
       readonly customHint: string
       readonly noMatch: string
       readonly footer: string
+      readonly filterLabel?: string
+      readonly count?: (shown: number, total: number) => string
+      readonly builtInCatalog?: string
     }
     /** `/provider add` built-in key-only onboarding. */
     readonly providerKey: {
@@ -316,6 +320,12 @@ export interface Messages {
       }
       readonly navHint: string
       readonly probeHint: string
+      readonly modelNoMatch?: string
+      readonly yes?: string
+      readonly no?: string
+      readonly cycleHint?: string
+      readonly toggleHint?: string
+      readonly gatewayCount?: (count: number) => string
       readonly probing: string
       readonly saving: string
       readonly saveFailed: string
@@ -375,10 +385,18 @@ export interface Messages {
       readonly items: readonly { readonly keys: string, readonly action: string }[]
     }[]
   }
+  readonly filePreview: Readonly<Record<
+    'files' | 'changes' | 'chat' | 'task' | 'preview' | 'diff' | 'file' | 'expand' | 'back' | 'refresh' | 'scroll' | 'close'
+    | 'clean' | 'noEdits' | 'empty' | 'noDiff' | 'loading' | 'binary' | 'unavailable' | 'outside'
+    | 'truncated' | 'invalid' | 'staged' | 'unstaged' | 'untracked' | 'conflicts' | 'noGit',
+    string
+  >>
   /** Resume picker strings. */
   readonly resume: {
     readonly title: string
     readonly titlePosition: (position: number, total: number) => string
+    readonly searchLabel: string
+    readonly count: (shown: number, total: number) => string
     readonly loading: string
     readonly noMatches: string
     readonly noSelection: string
@@ -403,7 +421,9 @@ export interface Messages {
   readonly pickers: {
     readonly model: {
       readonly title: string
-      readonly noMatch: string
+      readonly filterLabel: string
+      readonly count: (shown: number, total: number) => string
+      readonly noMatch: (query: string) => string
       readonly current: string
       readonly refreshing: string
       readonly footer: string
@@ -433,7 +453,7 @@ export interface Messages {
     readonly title: string
     readonly languageName: string
     readonly nextLaunch: string
-    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'mouseTracking' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'notify' | 'activity', string>>
+    readonly labels: Readonly<Record<'lang' | 'fullscreen' | 'mouseTracking' | 'fullscreenExitTranscript' | 'showReasoning' | 'palette' | 'showHardwareCursor' | 'vim' | 'promptPrediction' | 'autoPreview' | 'notify' | 'activity', string>>
   }
 }
 
@@ -603,6 +623,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       remove: 'd remove',
       toggleHidden: 'h hide/show',
       run: 'r run',
+      empty: 'No items',
     },
     notices: {
       collabDisabled: 'Collaboration is disabled (set collab: true in the profile patch).',
@@ -708,6 +729,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         customHint: 'start from an empty form',
         noMatch: 'No preset matches; use the custom route.',
         footer: 'Type to search · ↑/↓ choose · Enter opens/expands · ←/→ collapse/expand · Esc clears search or closes',
+        filterLabel: 'Filter',
+        count: (shown, total) => shown === total
+          ? `${String(total)} ${total === 1 ? 'provider' : 'providers'}`
+          : `${String(shown)} of ${String(total)} providers`,
+        builtInCatalog: 'built-in catalog',
       },
       providerKey: {
         title: label => `Add provider · ${label}`,
@@ -728,6 +754,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         },
         navHint: 'Tab/Shift+Tab move · Enter on the last row saves · Esc cancels',
         probeHint: 'Ctrl+T fetches the model list',
+        modelNoMatch: 'No matching models · type another query or Esc closes the list',
+        yes: 'yes',
+        no: 'no',
+        cycleHint: 'space cycles',
+        toggleHint: 'space toggles',
+        gatewayCount: count => `${String(count)} from gateway`,
         probing: 'fetching models…',
         saving: 'Saving provider…',
         saveFailed: 'Could not save the provider.',
@@ -795,6 +827,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: 'Transcript', items: [
           { keys: 'Wheel', action: 'Scroll the transcript when mouse capture is enabled in /settings' },
+          { keys: '⌘/Ctrl + click', action: 'Preview a local path with mouse capture enabled, or use /preview <path>' },
           { keys: 'Left drag', action: 'Select with your terminal by default. With mouse capture on, press Ctrl+C to copy' },
           { keys: 'PageUp / PageDown', action: 'Scroll the transcript' },
           { keys: 'Ctrl+Home / Ctrl+End', action: 'Jump to the top or bottom' },
@@ -806,6 +839,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: 'Panels and pickers', items: [
           { keys: 'Ctrl+B', action: 'Toggle the right-hand session panel' },
           { keys: 'Ctrl+T', action: 'Open the tool panel' },
+          { keys: 'F4', action: 'Preview changed files in /changes' },
           { keys: 'Ctrl+P', action: 'Browse prompt history, or preview a session in /resume' },
           { keys: 'Alt+P', action: 'Pin or unpin the highlighted session' },
           { keys: 'Ctrl+R', action: 'Toggle the reasoning phase indicator' },
@@ -818,9 +852,23 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
       ],
     },
+    filePreview: {
+      files: 'Files', changes: 'Changes', chat: 'Chat edits', task: 'Task edits', preview: 'Preview', diff: 'Diff', file: 'File',
+      expand: 'expand', back: 'back', refresh: 'refresh', scroll: 'scroll', close: 'close',
+      clean: 'Working tree clean.', noEdits: 'No completed file edits in this chat view.',
+      empty: 'Empty file.', noDiff: 'No patch for this file.', loading: 'Loading preview…',
+      binary: 'Cannot preview binary or non-UTF-8 data.', unavailable: 'File unavailable or not a regular file.',
+      outside: 'Preview is limited to files inside this workspace.', truncated: 'Preview truncated.',
+      invalid: 'Use /preview <local path>[:line].', staged: 'Staged', unstaged: 'Unstaged',
+      untracked: 'Untracked', conflicts: 'Conflicts', noGit: 'No Git repository. Try /changes chat.',
+    },
     resume: {
       title: 'Resume session',
       titlePosition: (position, total) => `Resume session (${String(position)} of ${String(total)})`,
+      searchLabel: 'Search',
+      count: (shown, total) => shown === total
+        ? `${String(total)} ${total === 1 ? 'session' : 'sessions'}`
+        : `${String(shown)} of ${String(total)} sessions`,
       loading: 'Loading sessions…',
       noMatches: 'No matching sessions.',
       noSelection: 'No session selected.',
@@ -858,7 +906,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     pickers: {
       model: {
         title: 'Select model',
-        noMatch: '  No models match the filter',
+        filterLabel: 'Filter',
+        count: (shown, total) => shown === total
+          ? `${String(total)} ${total === 1 ? 'model' : 'models'}`
+          : `${String(shown)} of ${String(total)} models`,
+        noMatch: query => query === '' ? 'No models match the filter' : `No models match the filter “${query}”`,
         current: 'current',
         refreshing: 'Refreshing…',
         footer: 'Type to filter · ↑/↓ move · Shift+Tab reasoning · Enter select · Esc clear/close',
@@ -897,6 +949,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         showHardwareCursor: 'Hardware cursor',
         vim: 'Vim keybindings',
         promptPrediction: 'Prompt prediction',
+        autoPreview: 'Auto-open changed files',
         notify: 'Task notifications',
         activity: 'Working indicator',
       },
@@ -1066,6 +1119,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       remove: 'd 删除',
       toggleHidden: 'h 隐藏/显示',
       run: 'r 运行',
+      empty: '暂无内容',
     },
     notices: {
       collabDisabled: '协作已禁用（在 profile patch 中设置 collab: true）。',
@@ -1171,6 +1225,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         customHint: '从空白表单开始',
         noMatch: '没有匹配的预置，请使用自定义路由。',
         footer: '输入搜索 · ↑/↓ 选择 · Enter 打开/展开 · ←/→ 折叠/展开 · Esc 清空搜索或关闭',
+        filterLabel: '筛选',
+        count: (shown, total) => shown === total
+          ? `${String(total)} 个供应商`
+          : `${String(shown)}/${String(total)} 个供应商`,
+        builtInCatalog: '内置目录',
       },
       providerKey: {
         title: label => `添加供应商 · ${label}`,
@@ -1191,6 +1250,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         },
         navHint: 'Tab/Shift+Tab 切换 · 最后一行按 Enter 保存 · Esc 取消',
         probeHint: 'Ctrl+T 获取模型列表',
+        modelNoMatch: '没有匹配的模型 · 换个关键词，或按 Esc 关闭列表',
+        yes: '是',
+        no: '否',
+        cycleHint: '空格切换',
+        toggleHint: '空格切换',
+        gatewayCount: count => `已获取 ${String(count)} 个`,
         probing: '正在获取模型…',
         saving: '正在保存供应商…',
         saveFailed: '无法保存供应商。',
@@ -1258,6 +1323,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
         { title: '会话记录', items: [
           { keys: 'Wheel', action: '在 /settings 开启「全屏时接管鼠标」后可滚动会话' },
+          { keys: '⌘/Ctrl + click', action: '开启鼠标接管后左键点击路径可预览文件，也可使用 /preview <路径>' },
           { keys: 'Left drag', action: '默认使用终端原生选区和复制快捷键。开启鼠标接管后按 Ctrl+C 复制' },
           { keys: 'PageUp / PageDown', action: '滚动会话' },
           { keys: 'Ctrl+Home / Ctrl+End', action: '跳到顶部或底部' },
@@ -1269,6 +1335,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         { title: '面板与选择器', items: [
           { keys: 'Ctrl+B', action: '切换右侧会话面板' },
           { keys: 'Ctrl+T', action: '打开工具面板' },
+          { keys: 'F4', action: '打开 /changes 预览文件改动' },
           { keys: 'Ctrl+P', action: '打开输入历史，在 /resume 中预览会话' },
           { keys: 'Alt+P', action: '置顶或取消置顶高亮会话' },
           { keys: 'Ctrl+R', action: '显示或隐藏推理阶段提示' },
@@ -1281,9 +1348,23 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         ] },
       ],
     },
+    filePreview: {
+      files: '文件', changes: '文件改动', chat: '会话改动', task: '任务改动', preview: '预览', diff: '差异', file: '原文',
+      expand: '展开', back: '返回', refresh: '刷新', scroll: '滚动', close: '关闭',
+      clean: '工作区没有改动。', noEdits: '当前会话视图中没有已完成的文件编辑。',
+      empty: '空文件。', noDiff: '这个文件没有可显示的差异。', loading: '正在加载预览…',
+      binary: '无法预览二进制或非 UTF-8 文件。', unavailable: '文件不可读、不存在或不是普通文件。',
+      outside: '只能预览当前工作区内的文件。', truncated: '预览已截断。',
+      invalid: '用法：/preview <本地路径>[:行号]。', staged: '已暂存', unstaged: '未暂存',
+      untracked: '未跟踪', conflicts: '冲突', noGit: '当前目录不是 Git 仓库，可使用 /changes chat 查看会话改动。',
+    },
     resume: {
       title: '恢复会话',
       titlePosition: (position, total) => `恢复会话（${String(position)}/${String(total)}）`,
+      searchLabel: '搜索',
+      count: (shown, total) => shown === total
+        ? `${String(total)} 个会话`
+        : `${String(shown)}/${String(total)} 个会话`,
       loading: '正在加载会话…',
       noMatches: '没有匹配的会话。',
       noSelection: '未选择会话。',
@@ -1321,7 +1402,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     pickers: {
       model: {
         title: '选择模型',
-        noMatch: '  没有匹配的模型',
+        filterLabel: '筛选',
+        count: (shown, total) => shown === total
+          ? `${String(total)} 个模型`
+          : `${String(shown)}/${String(total)} 个模型`,
+        noMatch: query => query === '' ? '没有匹配的模型' : `没有匹配的模型：“${query}”`,
         current: '当前',
         refreshing: '正在刷新…',
         footer: '输入以过滤 · ↑/↓ 移动 · Shift+Tab 推理档位 · Enter 选择 · Esc 清除/关闭',
@@ -1360,6 +1445,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         showHardwareCursor: '硬件光标',
         vim: 'Vim 键位',
         promptPrediction: '输入预测补全',
+        autoPreview: '任务完成后自动打开改动',
         notify: '任务通知',
         activity: '工作指示器',
       },

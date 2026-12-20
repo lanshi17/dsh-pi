@@ -137,6 +137,17 @@ export interface ExpandedPastePart {
 }
 
 /**
+ * Whether submitted text names at least one attachment, either in the stock
+ * buffer form (`[paste #1 +20 lines]`, `[paste #1 000 chars]`) or the display
+ * form (`[paste #1 · 20 lines]`, `[image #2 · 1 KB]`). Commands use this to
+ * refuse attachment-bearing input even when the payload lives only beside a
+ * recalled queued message or an old prompt-history entry.
+ */
+export function referencesAttachments(text: string): boolean {
+  return /\[(?:paste|image|file|code) #\d+(?: [^\]\r\n]*)?\]/u.test(text)
+}
+
+/**
  * Expand the markers surviving in submitted text against the payload store.
  * Keep display metadata in the durable prompt. Each referenced payload
  * is returned once, in insertion order, so the

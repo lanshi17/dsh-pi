@@ -14,6 +14,7 @@ test('typed keys stay masked even in narrow dialogs and submit only after editin
   input.handleInput('\x7f')
   input.handleInput('\x1b[D')
   const frame = input.render(50).join('\n')
+  assert.match(frame, /Reference\s+MY_API_KEY/u)
   assert.match(frame, /MY_API_KEY/)
   assert.match(frame, /•+/u)
   assert.doesNotMatch(frame + inspect(input) + JSON.stringify(input), /sk-|private|错/)

@@ -23,7 +23,17 @@ import {
   type WebSearchMode,
 } from './config.js'
 import type { CommandResultLike } from './contracts.js'
-import { isValidOcrEndpoint, type OcrSettingsBridge, type OcrSettingsValues } from './ocr.js'
+import {
+  isValidOcrEndpoint,
+  mineruEffectiveEndpoint,
+  mineruKeyRef,
+  MINERU_DEFAULT_KEY_REF,
+  paddleEffectiveEndpoint,
+  paddleKeyRef,
+  PADDLE_DEFAULT_KEY_REF,
+  type OcrSettingsBridge,
+  type OcrSettingsValues,
+} from './ocr.js'
 import { getService } from './services.js'
 import { closestMatches, joinChoices } from './suggest.js'
 import { messageOf } from './utils.js'
@@ -63,6 +73,8 @@ export interface ProviderCommandContext {
   readonly ocrToolRegistered?: () => boolean
 }
 
+type OcrSettingsPatch = { -readonly [K in keyof OcrSettingsValues]?: OcrSettingsValues[K] }
+
 function ok(text: string): CommandResultLike {
   return { kind: 'success', text }
 }
@@ -80,13 +92,21 @@ async function formatOcrStatus(
   describeKey: (ref: string) => Promise<CredentialStatus>,
   toolRegistered: boolean,
 ): Promise<string> {
-  const mineruKey = await describeKey(values.ocrMineruApiKeyEnv)
-  const paddleKey = await describeKey(values.ocrPaddleApiKeyEnv)
-  const mineruLine = values.ocrMineruEndpoint
-    ? `${values.ocrMineruEndpoint} · key ${values.ocrMineruApiKeyEnv || 'keyless'} (${mineruKey})`
+  const mineruPreset = values.ocrMineruPreset
+  const mineruEndpoint = mineruEffectiveEndpoint(values)
+  const mineruRef = mineruKeyRef(values)
+  const mineruKey = await describeKey(mineruPreset === 'agent' ? '' : mineruRef || values.ocrMineruApiKeyEnv)
+  const paddlePreset = values.ocrPaddlePreset
+  const paddleEndpoint = paddleEffectiveEndpoint(values)
+  const paddleRef = paddleKeyRef(values)
+  const paddleKey = await describeKey(paddleRef || values.ocrPaddleApiKeyEnv)
+  const mineruLine = mineruEndpoint
+    ? `${mineruPreset === 'custom' ? '' : `${mineruPreset} · `}${mineruEndpoint} · ${
+      mineruPreset === 'agent' ? 'keyless' : `key ${mineruRef || 'keyless'} (${mineruKey})`
+    }`
     : `off${values.ocrMineruApiKeyEnv ? ` · key ${values.ocrMineruApiKeyEnv} (${mineruKey})` : ''}`
-  const paddleLine = values.ocrPaddleEndpoint
-    ? `${values.ocrPaddleEndpoint} · key ${values.ocrPaddleApiKeyEnv || 'keyless'} (${paddleKey})`
+  const paddleLine = paddleEndpoint
+    ? `${paddlePreset === 'custom' ? '' : `${paddlePreset} · `}${paddleEndpoint} · key ${paddleRef || 'keyless'} (${paddleKey})`
     : `off${values.ocrPaddleApiKeyEnv ? ` · key ${values.ocrPaddleApiKeyEnv} (${paddleKey})` : ''}`
   return [
     `OCR            ${values.ocrProvider} · dsh_ocr tool ${toolRegistered ? 'registered' : 'off'}`,
@@ -97,8 +117,8 @@ async function formatOcrStatus(
     '',
     'Usage:',
     '  /dsh ocr [status|auto|native|mineru|paddle|off]',
-    '  /dsh ocr mineru <https-or-localhost-url|off> [KEY_REF|keyless]',
-    '  /dsh ocr paddle <https-or-localhost-url|off> [KEY_REF|keyless]',
+    '  /dsh ocr mineru <https-or-localhost-url|precise|agent|custom|off> [KEY_REF|keyless]',
+    '  /dsh ocr paddle <https-or-localhost-url|cloud|custom|off> [KEY_REF|keyless]',
     `  /dsh ocr responses|anthropic <${MEDIA_MODES.join('|')}> [${FILE_PURPOSES.join('|')}]`,
     'Interactive TUI: /provider ocr or /settings ocr (encrypted keys: /data keys).',
   ].join('\n')
@@ -119,35 +139,79 @@ export async function runOcrCommand(rest: string, context: ProviderCommandContex
   try {
     if (verb === 'mineru' || verb === 'paddle') {
       const target = parts[1]
+      const keyArg = parts[2]
       if (target === undefined) {
         await bridge.save({ ocrProvider: verb })
         const updated = context.ocrSettings?.()?.values ?? { ...bridge.values, ocrProvider: verb }
         return ok(await formatOcrStatus(updated, describeKey, toolRegistered()))
       }
-      const patch: Partial<OcrSettingsValues> = {}
-      if (target.toLowerCase() === 'off' || target.toLowerCase() === 'clear') {
-        if (verb === 'mineru') Object.assign(patch, { ocrMineruEndpoint: '' })
-        else Object.assign(patch, { ocrPaddleEndpoint: '' })
+      const patch: OcrSettingsPatch = {}
+      const lowerTarget = target.toLowerCase()
+      const keyless = (value: string) => ['keyless', 'none', 'off'].includes(value.toLowerCase())
+      const applyKey = (): CommandResultLike | undefined => {
+        if (keyArg === undefined) return undefined
+        const keyField = verb === 'mineru' ? 'ocrMineruApiKeyEnv' : 'ocrPaddleApiKeyEnv'
+        if (keyless(keyArg)) {
+          patch[keyField] = ''
+          return undefined
+        }
+        if (!isCredentialRefName(keyArg)) {
+          return err(`Invalid credential reference "${keyArg}". Use an environment variable name such as ${verb === 'mineru' ? MINERU_DEFAULT_KEY_REF : PADDLE_DEFAULT_KEY_REF}, or "keyless".`)
+        }
+        patch[keyField] = keyArg
+        return undefined
+      }
+      if (verb === 'mineru' && (lowerTarget === 'precise' || lowerTarget === 'agent' || lowerTarget === 'custom')) {
+        patch.ocrMineruPreset = lowerTarget
+        if (lowerTarget !== 'custom') patch.ocrMineruEndpoint = ''
+        if (lowerTarget === 'precise') {
+          if (keyArg !== undefined) {
+            if (keyless(keyArg)) return err('MinerU precise OCR requires a token credential reference, for example MINERU_API_KEY.')
+            if (!isCredentialRefName(keyArg)) {
+              return err(`Invalid credential reference "${keyArg}". Use an environment variable name such as MINERU_API_KEY, or omit it to keep the current reference.`)
+            }
+            patch.ocrMineruApiKeyEnv = keyArg
+          } else if (!bridge.values.ocrMineruApiKeyEnv) {
+            patch.ocrMineruApiKeyEnv = MINERU_DEFAULT_KEY_REF
+          }
+        } else if (lowerTarget === 'agent') {
+          if (keyArg !== undefined && !keyless(keyArg)) {
+            return err('MinerU agent OCR is keyless and does not use a token credential reference.')
+          }
+        } else {
+          const invalid = applyKey()
+          if (invalid) return invalid
+        }
+      } else if (verb === 'paddle' && (lowerTarget === 'cloud' || lowerTarget === 'custom')) {
+        patch.ocrPaddlePreset = lowerTarget
+        if (lowerTarget === 'cloud') {
+          patch.ocrPaddleEndpoint = ''
+          if (keyArg !== undefined) {
+            if (keyless(keyArg)) return err('PaddleOCR cloud preset requires a token credential reference, for example PADDLEOCR_API_KEY.')
+            if (!isCredentialRefName(keyArg)) {
+              return err(`Invalid credential reference "${keyArg}". Use an environment variable name such as PADDLEOCR_API_KEY, or omit it to keep the current reference.`)
+            }
+            patch.ocrPaddleApiKeyEnv = keyArg
+          } else if (!bridge.values.ocrPaddleApiKeyEnv) {
+            patch.ocrPaddleApiKeyEnv = PADDLE_DEFAULT_KEY_REF
+          }
+        } else {
+          const invalid = applyKey()
+          if (invalid) return invalid
+        }
+      } else if (lowerTarget === 'off' || lowerTarget === 'clear') {
+        if (verb === 'mineru') Object.assign(patch, { ocrMineruEndpoint: '', ocrMineruPreset: 'custom' })
+        else Object.assign(patch, { ocrPaddleEndpoint: '', ocrPaddlePreset: 'custom' })
+        const invalid = applyKey()
+        if (invalid) return invalid
       } else {
         if (!isValidOcrEndpoint(target)) {
           return err(`Invalid ${verb} OCR endpoint "${target}". Use an HTTPS URL (or localhost HTTP) without credentials, query, or fragment.`)
         }
-        if (verb === 'mineru') Object.assign(patch, { ocrMineruEndpoint: target })
-        else Object.assign(patch, { ocrPaddleEndpoint: target })
-      }
-      const keyArg = parts[2]
-      if (keyArg !== undefined) {
-        const lowerKey = keyArg.toLowerCase()
-        if (lowerKey === 'keyless' || lowerKey === 'none' || lowerKey === 'off') {
-          if (verb === 'mineru') Object.assign(patch, { ocrMineruApiKeyEnv: '' })
-          else Object.assign(patch, { ocrPaddleApiKeyEnv: '' })
-        } else {
-          if (!isCredentialRefName(keyArg)) {
-            return err(`Invalid credential reference "${keyArg}". Use an environment variable name such as ${verb === 'mineru' ? 'MINERU_API_KEY' : 'PADDLEOCR_API_KEY'}, or "keyless".`)
-          }
-          if (verb === 'mineru') Object.assign(patch, { ocrMineruApiKeyEnv: keyArg })
-          else Object.assign(patch, { ocrPaddleApiKeyEnv: keyArg })
-        }
+        if (verb === 'mineru') Object.assign(patch, { ocrMineruPreset: 'custom', ocrMineruEndpoint: target })
+        else Object.assign(patch, { ocrPaddlePreset: 'custom', ocrPaddleEndpoint: target })
+        const invalid = applyKey()
+        if (invalid) return invalid
       }
       await bridge.save(patch)
       const updated = context.ocrSettings?.()?.values ?? { ...bridge.values, ...patch }

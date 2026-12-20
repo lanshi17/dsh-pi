@@ -109,6 +109,38 @@ export function formatTokens(value: number): string {
   return `${(value / 1_000_000).toFixed(1)}m`
 }
 
+/**
+ * Format a token count with the compact uppercase suffix used in one-line
+ * compaction notices (`284K`, `9.5K`, `1.2M`).
+ * @param value - Token count.
+ * @returns The compact display string with no trailing `.0`.
+ */
+export function formatCompactTokens(value: number): string {
+  const n = Math.max(0, Math.round(value))
+  if (n < 1_000) return String(n)
+  if (n < 10_000) return `${trimOneDecimal(n / 1_000)}K`
+  if (n < 1_000_000) return `${Math.round(n / 1_000)}K`
+  if (n < 10_000_000) return `${trimOneDecimal(n / 1_000_000)}M`
+  if (n < 1_000_000_000) return `${Math.round(n / 1_000_000)}M`
+  if (n < 10_000_000_000) return `${trimOneDecimal(n / 1_000_000_000)}B`
+  return `${Math.round(n / 1_000_000_000)}B`
+}
+
+function trimOneDecimal(value: number): string {
+  const text = value.toFixed(1)
+  return text.endsWith('.0') ? text.slice(0, -2) : text
+}
+
+/**
+ * Format before → after compaction sizes as a direct arrow phrase.
+ * @param before - Token count before compaction.
+ * @param after - Token count after compaction.
+ * @returns For example `284K → 224K tokens`.
+ */
+export function formatTokenArrow(before: number, after: number): string {
+  return `${formatCompactTokens(before)} → ${formatCompactTokens(after)} tokens`
+}
+
 /** Shared by the session summary and both stats panels. */
 export function usageLines(totals: UsageCounts): string[] {
   const t = messages().usage

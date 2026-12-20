@@ -13,6 +13,7 @@ import { createHash, randomUUID, type Hash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { open, rename, mkdir, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
+import { prefixBytes } from '../../utils.ts'
 
 export class OutputBudgetError extends Error {
   constructor(message: string) {
@@ -73,20 +74,6 @@ export interface BoundedOutputOptions {
 
 function byteLength(value: string): number {
   return Buffer.byteLength(value, 'utf8')
-}
-
-function prefixBytes(value: string, limit: number): string {
-  if (limit <= 0 || value === '') return ''
-  if (byteLength(value) <= limit) return value
-  let used = 0
-  let index = 0
-  for (const char of value) {
-    const size = byteLength(char)
-    if (used + size > limit) break
-    used += size
-    index += char.length
-  }
-  return value.slice(0, index)
 }
 
 function suffixBytes(value: string, limit: number): string {

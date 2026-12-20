@@ -55,6 +55,7 @@ export interface SlashCompletion {
 
 /** Commands the terminal itself registers, listed first in `/help`. */
 const TERMINAL_COMMANDS: ReadonlySet<string> = new Set([
+  'changes', 'git', 'preview',
   'clear', 'cls', 'copy', 'details', 'exit', 'find', 'help', 'hist', 'history', 'keys', 'model',
   'palette', 'reload', 'resume', 'save', 'scroll', 'search', 'status', 'theme', 'title', 'tool', 'view',
 ])

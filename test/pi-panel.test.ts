@@ -263,3 +263,29 @@ test('PiPanel honors overlay maxHeight and margin so bottom border and footer ar
   assert.match(lines.at(-2) ?? '', /1–26\/80/u, 'footer with scroll range stays visible')
   assert.ok(lines.at(-1)?.startsWith('╰'), 'bottom border never clipped')
 })
+
+test('PiPanel shows an empty state and fits its footer at medium widths', () => {
+  const empty = panel([], 12, 80)
+  const emptyText = empty.render(40).join('\n')
+  assert.match(emptyText, /No items/u)
+  assert.ok(empty.render(40).every(line => visibleWidth(line) <= 40))
+
+  const { host } = interactiveHost(12)
+  const component = new PiPanel(
+    [{ text: 'one' }],
+    createPalette(false),
+    host,
+    'Panel',
+    {
+      actionLabel: 'an exceptionally long action label',
+      activate: () => {},
+      remove: () => {},
+      toggleHidden: () => {},
+      run: () => {},
+    },
+  )
+  const lines = component.render(48)
+  assert.ok(lines.every(line => visibleWidth(line) <= 48))
+  assert.match(lines.join('\n'), /Enter/u, 'essential action remains visible when secondary hints do not fit')
+  assert.match(lines.join('\n'), /Esc/u)
+})

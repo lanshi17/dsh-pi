@@ -23,6 +23,7 @@ import { formatTokens, usageLines } from './chat/tokens.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { currentLocale, messages, panelName } from './i18n.ts'
 import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
+import { DialogCursor } from './components/dialog-cursor.ts'
 import { displayText } from './components/text.ts'
 import type { Palette } from './components/theme.ts'
 import type { TuiOverlayManager } from './extension/overlay-manager.ts'
@@ -320,6 +321,7 @@ export class PiPanel implements TuiComponent {
   private selected = 0
   private lastLineCount = 0
   private rows: readonly PanelRow[]
+  private readonly cursor: DialogCursor | undefined
 
   constructor(
     rows: readonly PanelRow[],
@@ -333,6 +335,12 @@ export class PiPanel implements TuiComponent {
     this.selected = actions?.initialIndex === undefined
       ? this.firstSelectable()
       : this.clampSelectable(actions.initialIndex)
+    this.cursor = actions?.activate === undefined
+      ? undefined
+      : new DialogCursor({
+          redraw: () => { this.host.invalidate() },
+          signal: this.host.signal,
+        })
   }
 
   private viewportRows(): number {
@@ -354,6 +362,11 @@ export class PiPanel implements TuiComponent {
 
   invalidate(): void {}
 
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor?.attach(redraw, signal)
+  }
+
   render(width: number): string[] {
     const usable = Math.max(10, width)
     const innerWidth = Math.max(6, usable - 4)
@@ -362,19 +375,21 @@ export class PiPanel implements TuiComponent {
     const contentWidth = Math.max(4, innerWidth - (interactive ? 2 : 0))
     // Rows wrap to the panel width before scrolling: a long goal, session title
     // or search snippet stays readable instead of being cut at the right edge.
-    const rowLines = this.rows.map((row, rowIndex) => wrapTextWithAnsi(row.text, contentWidth)
-      .map((line, lineIndex) => {
-        const active = interactive && rowIndex === this.selected && this.isSelectable(rowIndex)
-        const marker = !interactive
-          ? ''
-          : active && lineIndex === 0
-            ? this.palette.accent('❯ ')
-            : '  '
-        const painted = active
-          ? this.palette.bold(this.paint(row, line))
-          : this.paint(row, line)
-        return `${marker}${painted}`
-      }))
+    const rowLines = this.rows.length === 0
+      ? [[this.palette.dim(`  ${messages().panelHints.empty}`)]]
+      : this.rows.map((row, rowIndex) => wrapTextWithAnsi(row.text, contentWidth)
+        .map((line, lineIndex) => {
+          const active = interactive && rowIndex === this.selected && this.isSelectable(rowIndex)
+          const marker = !interactive
+            ? ''
+            : active && lineIndex === 0
+              ? this.palette.accent(`${this.cursor?.glyph('❯') ?? '❯'} `)
+              : '  '
+          const painted = active
+            ? this.palette.bold(this.paint(row, line))
+            : this.paint(row, line)
+          return `${marker}${painted}`
+        }))
     const starts: number[] = []
     let total = 0
     for (const lines of rowLines) {
@@ -399,20 +414,21 @@ export class PiPanel implements TuiComponent {
       : ` ${String(this.offset + 1)}–${String(Math.min(total, this.offset + viewport))}/${String(total)}`
     const hints = messages().panelHints
     const actionLabel = localizeActionLabel(this.actions?.actionLabel ?? hints.view)
-    // Narrow panels drop the paging keys before the essential close hint.
-    const hint = interactive
-      ? innerWidth < 26
-        ? '↑/↓ · Enter · Esc'
-        : innerWidth < 46
-          ? `↑/↓ · Enter ${actionLabel}${this.actionHints()}${position} · Esc ${hints.close}`
-          : `↑/↓ ${hints.select} · Enter ${actionLabel}${this.actionHints()}${position} · Home/End · Esc ${hints.close}`
-      : innerWidth < 26
-        ? '↑/↓ · Esc'
-        : innerWidth < 46 ? `↑/↓ · Esc ${hints.close}${position}` : `↑/↓ PgUp/PgDn Home/End${position} · Esc ${hints.close}`
+    // Keep the full footer while it fits, then drop paging and secondary action
+    // hints before squeezing out Enter and Esc.
+    const hint = [
+      interactive
+        ? `↑/↓ ${hints.select} · Enter ${actionLabel}${this.actionHints()}${position} · Home/End · Esc ${hints.close}`
+        : `↑/↓ PgUp/PgDn Home/End${position} · Esc ${hints.close}`,
+      interactive
+        ? `↑/↓ · Enter ${actionLabel}${this.actionHints()}${position} · Esc ${hints.close}`
+        : `↑/↓ · Esc ${hints.close}${position}`,
+      interactive ? '↑/↓ · Enter · Esc' : '↑/↓ · Esc',
+    ].find(candidate => visibleWidth(candidate) <= innerWidth)
     return renderDialog(this.title, [
       ...visible,
       '',
-      truncateToWidth(this.palette.dim(hint), innerWidth, ''),
+      this.palette.dim(hint ?? (interactive ? '↑/↓ · Enter · Esc' : '↑/↓ · Esc')),
     ], usable, this.palette)
   }
 

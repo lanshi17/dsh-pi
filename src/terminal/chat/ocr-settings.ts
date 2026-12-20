@@ -2,14 +2,24 @@ import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials
 import {
   FILE_PURPOSES,
   MEDIA_MODES,
+  OCR_MINERU_PRESETS,
+  OCR_PADDLE_PRESETS,
   OCR_PROVIDERS,
   type FilePurpose,
   type MediaMode,
+  type OcrMineruPreset,
+  type OcrPaddlePreset,
   type OcrProvider,
 } from '../../config.js'
 import {
   isValidOcrEndpoint,
+  mineruConfigured,
+  mineruEffectiveEndpoint,
+  mineruKeyRef,
   OCR_SERVICE_SPECS,
+  paddleConfigured,
+  paddleEffectiveEndpoint,
+  paddleKeyRef,
   type OcrServiceSpec,
   type OcrSettingsValues,
 } from '../../ocr.js'
@@ -30,8 +40,8 @@ function nextInCycle<T>(list: readonly T[], current: T): T {
 export function formatOcrSummary(values: OcrSettingsValues, zh: boolean): string {
   if (values.ocrProvider === 'off') return zh ? '已关闭' : 'off'
   const external: string[] = []
-  if (values.ocrMineruEndpoint) external.push('MinerU')
-  if (values.ocrPaddleEndpoint) external.push('PaddleOCR')
+  if (mineruConfigured(values)) external.push(values.ocrMineruPreset === 'custom' ? 'MinerU' : `MinerU (${values.ocrMineruPreset})`)
+  if (paddleConfigured(values)) external.push(values.ocrPaddlePreset === 'custom' ? 'PaddleOCR' : `PaddleOCR (${values.ocrPaddlePreset})`)
   return external.length > 0 ? `${values.ocrProvider} · ${external.join(' + ')}` : values.ocrProvider
 }
 
@@ -91,8 +101,8 @@ export async function openOcrSettings(
       : undefined
   )
   const [mineruInfo, paddleInfo] = await Promise.all([
-    describe(values.ocrMineruApiKeyEnv),
-    describe(values.ocrPaddleApiKeyEnv),
+    describe(mineruKeyRef(values)),
+    describe(paddleKeyRef(values)),
   ])
   if (deps.isDisposed()) return
 
@@ -113,6 +123,15 @@ export async function openOcrSettings(
     mineru: t('mineru (MinerU only)', 'mineru（仅使用 MinerU）'),
     paddle: t('paddle (PaddleOCR only)', 'paddle（仅使用 PaddleOCR）'),
     off: t('off (dsh_ocr tool disabled)', 'off（关闭 dsh_ocr 工具）'),
+  }
+  const mineruPresetDescriptions: Readonly<Record<OcrMineruPreset, string>> = {
+    custom: t('custom (self-hosted /file_parse)', '自定义（自建 /file_parse）'),
+    precise: t('precise (MinerU Cloud · token · ≤200 MB)', '精准解析（MinerU 云 · 需 Token · ≤200 MB）'),
+    agent: t('agent (MinerU Cloud lightweight · keyless · ≤10 MB)', 'Agent 轻量（MinerU 云 · 免 Token · ≤10 MB）'),
+  }
+  const paddlePresetDescriptions: Readonly<Record<OcrPaddlePreset, string>> = {
+    custom: t('custom (self-hosted /layout-parsing or /ocr)', '自定义（自建 /layout-parsing 或 /ocr）'),
+    cloud: t('cloud (PaddleOCR-VL · token · jobs API)', '云端（PaddleOCR-VL · 需 Token · 任务接口）'),
   }
   rows.push({
     text: `${t('OCR provider', 'OCR 供应商')}  ${providerDescriptions[values.ocrProvider]}`,
@@ -139,7 +158,7 @@ export async function openOcrSettings(
           await store.set(credentialRef(ref), value)
           if (extraPatch) await save(extraPatch)
         }, index)
-      }, () => { void overlay.close(); reopen(index) }, zh),
+      }, () => { void overlay.close(); reopen(index) }, zh, palette),
       options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
     })
   }
@@ -149,20 +168,65 @@ export async function openOcrSettings(
     endpoint: string,
     keyRef: string,
     info: { readonly configured?: boolean, readonly source?: string, readonly writable?: boolean } | undefined,
+    preset?: OcrMineruPreset,
+    paddlePreset?: OcrPaddlePreset,
   ) => {
+    const isMineru = spec.id === 'mineru'
+    const isPaddle = spec.id === 'paddle'
+    const activePreset: OcrMineruPreset = preset ?? 'custom'
+    const activePaddle: OcrPaddlePreset = paddlePreset ?? 'custom'
     const endpointField = spec.id === 'mineru' ? 'ocrMineruEndpoint' : 'ocrPaddleEndpoint'
     const keyField = spec.id === 'mineru' ? 'ocrMineruApiKeyEnv' : 'ocrPaddleApiKeyEnv'
+    const effectiveEndpoint = isMineru
+      ? mineruEffectiveEndpoint({ ocrMineruPreset: activePreset, ocrMineruEndpoint: endpoint })
+      : isPaddle
+        ? paddleEffectiveEndpoint({ ocrPaddlePreset: activePaddle, ocrPaddleEndpoint: endpoint })
+        : endpoint
+    const effectiveKeyRef = isMineru
+      ? mineruKeyRef({ ocrMineruPreset: activePreset, ocrMineruEndpoint: endpoint, ocrMineruApiKeyEnv: keyRef })
+      : isPaddle
+        ? paddleKeyRef({ ocrPaddlePreset: activePaddle, ocrPaddleEndpoint: endpoint, ocrPaddleApiKeyEnv: keyRef })
+        : keyRef
+
+    if (isMineru) {
+      rows.push({
+        text: `${spec.title} ${t('preset', '预设')}  ${mineruPresetDescriptions[activePreset]}`,
+        tone: 'accent',
+        activate() {
+          const next = nextInCycle(OCR_MINERU_PRESETS, activePreset)
+          const patch: { -readonly [K in keyof OcrSettingsValues]?: OcrSettingsValues[K] } = { ocrMineruPreset: next, ocrMineruEndpoint: '' }
+          if (next === 'precise' && !keyRef) patch.ocrMineruApiKeyEnv = spec.defaultApiKeyEnv
+          void persist(() => save(patch))
+        },
+      })
+    }
+    if (isPaddle) {
+      rows.push({
+        text: `${spec.title} ${t('preset', '预设')}  ${paddlePresetDescriptions[activePaddle]}`,
+        tone: 'accent',
+        activate() {
+          const next = nextInCycle(OCR_PADDLE_PRESETS, activePaddle)
+          const patch: { -readonly [K in keyof OcrSettingsValues]?: OcrSettingsValues[K] } = { ocrPaddlePreset: next, ocrPaddleEndpoint: '' }
+          if (next === 'cloud' && !keyRef) patch.ocrPaddleApiKeyEnv = spec.defaultApiKeyEnv
+          void persist(() => save(patch))
+        },
+      })
+    }
 
     rows.push({
-      text: `${spec.title} ${t('endpoint', '接口地址')}  ${endpoint ? displayInlineText(endpoint) : t('Not set', '未配置')}`,
-      tone: endpoint ? 'success' : 'dim',
+      text: `${spec.title} ${t('endpoint', '接口地址')}  ${effectiveEndpoint ? displayInlineText(effectiveEndpoint) : t('Not set', '未配置')}`,
+      tone: effectiveEndpoint ? 'success' : 'dim',
       activate() {
         const currentIndex = selected
+        const initial = endpoint || effectiveEndpoint
+        const endpointHint = (isMineru && activePreset !== 'custom') || (isPaddle && activePaddle !== 'custom')
+          ? initial
+          : spec.endpointHint
         const overlay = overlayManager.open({
           create: () => new FindPrompt(palette, text => {
             void overlay.close()
             const trimmed = text.trim()
-            if (trimmed === endpoint) return reopen(currentIndex)
+            if (trimmed === initial) return reopen(currentIndex)
             if (trimmed === '') {
               void persist(() => save({ [endpointField]: '' }), currentIndex)
               return
@@ -181,19 +245,22 @@ export async function openOcrSettings(
               () => reopen(currentIndex),
               t('save', '保存'),
             )
-          }, () => { void overlay.close(); reopen(currentIndex) }, endpoint, `${spec.title} ${t('endpoint', '接口地址')} (${spec.endpointHint})`, t('Enter save · empty clears · Esc cancel', 'Enter 保存 · 留空清除 · Esc 取消')),
+          }, () => { void overlay.close(); reopen(currentIndex) }, initial, `${spec.title} ${t('endpoint', '接口地址')} (${endpointHint})`, t('Enter save · empty clears · Esc cancel', 'Enter 保存 · 留空清除 · Esc 取消')),
           options: { anchor: 'center', width: '78%', minWidth: 44, maxHeight: 12, margin: 1 },
         })
       },
     })
 
-    const keyRow = formatOcrKeyRow(spec, keyRef, info, Boolean(store), zh)
+    if (isMineru && activePreset === 'agent') return
+
+    const tokenRequiredPreset = (isMineru && activePreset === 'precise') || (isPaddle && activePaddle === 'cloud')
+    const keyRow = formatOcrKeyRow(spec, effectiveKeyRef, info, Boolean(store), zh)
     rows.push({
       text: keyRow.text,
       tone: keyRow.tone,
       activate() {
         const currentIndex = selected
-        const targetRef = keyRef || spec.defaultApiKeyEnv
+        const targetRef = effectiveKeyRef || spec.defaultApiKeyEnv
         const extraPatch = keyRef ? undefined : { [keyField]: spec.defaultApiKeyEnv }
         if (!store || !isCredentialRefName(targetRef)) {
           notice(messages().notices.providerCredentialUnavailable, 'error')
@@ -238,7 +305,7 @@ export async function openOcrSettings(
     })
 
     rows.push({
-      text: `${spec.title} ${t('key ref', '密钥引用')}  ${keyRef ? displayInlineText(keyRef) : t('Keyless', '无密钥')}`,
+      text: `${spec.title} ${t('key ref', '密钥引用')}  ${effectiveKeyRef ? displayInlineText(effectiveKeyRef) : t('Keyless', '无密钥')}`,
       tone: 'dim',
       activate() {
         const currentIndex = selected
@@ -246,24 +313,33 @@ export async function openOcrSettings(
           create: () => new FindPrompt(palette, text => {
             void overlay.close()
             const trimmed = text.trim()
-            if (trimmed === keyRef) return reopen(currentIndex)
+            if (trimmed === effectiveKeyRef) return reopen(currentIndex)
+            if (trimmed === '' && tokenRequiredPreset) {
+              notice(t(
+                `${spec.title} ${isMineru ? activePreset : activePaddle} preset requires a token credential reference, for example ${spec.defaultApiKeyEnv}.`,
+                `${spec.title} ${isMineru ? activePreset : activePaddle} 预设需要 Token 密钥引用，例如 ${spec.defaultApiKeyEnv}。`,
+              ), 'error')
+              return reopen(currentIndex)
+            }
             if (trimmed !== '' && !isCredentialRefName(trimmed)) {
               notice(t(
-                `Invalid credential reference. Use an env var name like ${spec.defaultApiKeyEnv}, or leave empty for keyless.`,
-                `密钥引用无效。请输入类似 ${spec.defaultApiKeyEnv} 的环境变量名，或留空以无密钥调用。`,
+                `Invalid credential reference. Use an env var name like ${spec.defaultApiKeyEnv}.`,
+                `密钥引用无效。请输入类似 ${spec.defaultApiKeyEnv} 的环境变量名。`,
               ), 'error')
               return reopen(currentIndex)
             }
             void persist(() => save({ [keyField]: trimmed }), currentIndex)
-          }, () => { void overlay.close(); reopen(currentIndex) }, keyRef, `${spec.title} ${t('key reference', '密钥引用')} (${spec.defaultApiKeyEnv})`, t('Enter save · empty = keyless · Esc cancel', 'Enter 保存 · 留空为无密钥 · Esc 取消')),
+          }, () => { void overlay.close(); reopen(currentIndex) }, effectiveKeyRef, `${spec.title} ${t('key reference', '密钥引用')} (${spec.defaultApiKeyEnv})`, tokenRequiredPreset
+            ? t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')
+            : t('Enter save · empty = keyless · Esc cancel', 'Enter 保存 · 留空为无密钥 · Esc 取消')),
           options: { anchor: 'center', width: '74%', minWidth: 44, maxHeight: 12, margin: 1 },
         })
       },
     })
   }
 
-  addServiceRows(OCR_SERVICE_SPECS[0]!, values.ocrMineruEndpoint, values.ocrMineruApiKeyEnv, mineruInfo)
-  addServiceRows(OCR_SERVICE_SPECS[1]!, values.ocrPaddleEndpoint, values.ocrPaddleApiKeyEnv, paddleInfo)
+  addServiceRows(OCR_SERVICE_SPECS[0]!, values.ocrMineruEndpoint, values.ocrMineruApiKeyEnv, mineruInfo, values.ocrMineruPreset)
+  addServiceRows(OCR_SERVICE_SPECS[1]!, values.ocrPaddleEndpoint, values.ocrPaddleApiKeyEnv, paddleInfo, undefined, values.ocrPaddlePreset)
 
   const addCycle = <K extends 'responsesMedia' | 'responsesFilePurpose' | 'anthropicMedia' | 'anthropicFilePurpose'>(
     key: K,

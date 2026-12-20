@@ -9,10 +9,10 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Transcript | During a turn, the `Agent ·` row previews the latest streamed response text above compact action logs such as `Explored`, `Edited`, and `Ran` in every active phase, including while tool rows run. It appears only once streamed text arrives, without a static phase placeholder. Reasoning and tool arguments stay hidden. The preview is bounded to the same one-line width as the compact action log and disappears when the turn settles; it is omitted from history. A successful turn publishes its final Markdown report once, and the action log above it keeps a one-line summary plus the first two and last two actions (`Ctrl+O` expands the middle) — failures still surface inside the report in warning tone. Failures and cancellations keep their notices. A steering message closes the action log above it, so the rest of the turn renders below the message instead of updating a block that sits above it. Use `/details` or the tool panel to inspect tool output. A compaction checkpoint leaves a dim marker without erasing the history. |
 | Screen | Inline startup clears the visible screen and earlier terminal scrollback. The prompt sits at the bottom of the live view. Inline mode uses native wheel scrolling and selection by default. Set `fullscreen: true` for the alternate buffer and exit replay. |
 | Editor | Multiline editing with history, `@file` completion over the session workspace, slash-command and `/skill:` completion, hint-driven argument completion (`/dsh ` including nested `/dsh memory`/`/dsh rule` arguments, `/details `, `/goal `, `/plan `, `/permission` presets — Tab lists them and `Shift+Tab` cycles them in the composer, `/find --role` values, `/save` flags), and bracketed paste. Submitting while the agent runs steers the turn; pending steering and follow-up messages appear in a band above the composer, where `/queue` shows a panel to edit (`Enter`) or remove (`d`) one and `Alt+Up`/`Shift+Up` pulls the last one back into the editor for re-editing at the same delivery boundary. `F5` retries the most recent failed turn like `/retry`. With no selection, `Ctrl+C` or `Esc` cancels a turn; `Ctrl+C` on an idle prompt clears the buffer together with any open completion list, and on an empty idle prompt it only arms the exit — the placeholder row says `Press Ctrl+C again to exit.` and a second press leaves, while any other key disarms it (`Ctrl+D` still exits from an empty prompt). Holding `Ctrl+C` never leaves: the terminal's autorepeat and the key-up of the arming press are not presses, and a confirming press only counts once it stops repeating. |
-| Shell lines | `!<command>` runs the line with `sh -c` in the session workspace and streams stdout/stderr into a transcript card (bounded tail buffer, tail-skewed folding for long output, exit status on completion); the editor stays live while it runs, and the output never reaches the model unless you quote it. Only a typed line runs: a launcher-seeded initial prompt that starts with `!` is placed in the editor instead, and closing the session stops a line still running. `/bg` runs commands detached instead. |
+| Shell lines | `!<command>` runs the line with `sh -c` in the session workspace and streams stdout/stderr into a transcript card (bounded tail buffer, tail-skewed folding for long output, exit status on completion); the editor stays live while it runs, and the output never reaches the model unless you quote it. Named `/secrets` entries for the current session are exported as environment variables into that child process only (`$NAME` works in the command); unnamed entries are not exported, and the model or model-invoked tools do not receive these variables. When the command requests a password (for example `[sudo] password for …:`, `Password:`, an SSH passphrase or a Chinese password prompt), the terminal waits for manual input in a `Password required` overlay that masks every character with `*`, then forwards the password only to the child process; saved `/secrets` entries for the current session are listed there and can be selected with `↑`/`↓` + `Enter` instead of typing the value again; `Esc` cancels the command. Only a typed line runs: a launcher-seeded initial prompt that starts with `!` is placed in the editor instead, and closing the session stops a line still running. `/bg` runs commands detached instead. |
 | Scrolling and selection | Drag to select with your terminal by default. Arrows navigate history. `PgUp`/`PgDn`, `Ctrl+Home`/`Ctrl+End` and `/scroll` move the viewport. For in-app wheel scrolling and cross-page selection, enable **Capture mouse in full screen** in `/settings` and restart. |
-| Status line | The default layout keeps the model and workspace together, with usage and context on the right once available. The Git branch label follows HEAD checkouts live (from shell lines or another terminal), and `/setup`/the DSH Hub read the refreshed branch. Narrow terminals prioritize queued instructions and context over token counts. `Ctrl+B` shows session details beside the conversation or below it in a narrow window. |
-| Model picker | `/model` lists the advisory `ctx.llm` catalog with a filter box; `Tab` completes a known `provider/model` route from the same cached catalog; `Shift+Tab` cycles the focused model's advertised reasoning efforts. A new session starts on the host's stored default (`agent-default-model`), and selecting a route persists it as that default, so a restart keeps it. |
+| Status line | The default layout keeps the model and workspace together, with usage and context on the right once available. The Git branch label follows HEAD checkouts live (from shell lines or another terminal), and `/setup`/the DSH Hub read the refreshed branch. Narrow terminals prioritize queued instructions and context over token counts. `Ctrl+B` shows session details in the right-hand rail or below the conversation in a narrow window. |
+| Model picker | `/model` lists the advisory `ctx.llm` catalog with a fuzzy, ranked filter over routes, model ids, display names and descriptions; `Tab` completes a known `provider/model` route from the same cached catalog with the same ranking; `Shift+Tab` cycles the focused model's advertised reasoning efforts. A new session starts on the host's stored default (`agent-default-model`), and selecting a route persists it as that default, so a restart keeps it. |
 | Sessions | `/resume` scans persisted sessions in the current workspace or across workspaces, using the projection cache when the profile mounts it. `Ctrl+P` opens a preview of the highlighted session's last messages (each row stamped with its local `MM-DD HH:MM` time); `PgUp`/`PgDn` page further back, `Ctrl+E` returns to the newest messages, `Ctrl+R` forces a fresh read, the heading shows the visible range (and the workspace in all-workspaces scope), and previews are cached (15 s TTL, 10 sessions) while the picker is open. `/new` starts a fresh conversation in the same workspace in-process: the app creates the agent/session through the same factory the loop uses at boot, checkpoints the conversation it is leaving, swaps the mounted transcript to the new one, and the previous conversation stays in `/resume`. A session that is still live in this process (the boot conversation, or one a previous `/new` left behind) is adopted in place instead of restarting. Hidden aliases are listed at the bottom of `/help`: `/search`, `/hist`, `/cls`; `/hotkeys` shows every keybinding. `/title <text>` pins a session title. |
 | Questions | `ask_user_question` renders inline between the transcript and the editor with numbered options, descriptions and paging. Blocking questions with a Host deadline (DSH 0.3.0-rc.4, such as Computer Use approvals) show a live `Rejecting in Ns` / `N 秒后超时拒绝` countdown; the first key press holds the deadline through `holdTimeout`, so the question stays answerable instead of auto-rejecting. |
 | History | `/history [query]` or `Ctrl+P` opens a searchable list of submitted prompts, seeded from the session log and SQLite (redacted, capped at 100 per workspace); `Enter` inserts the full prompt into the editor (including original line breaks), and `r` runs the selected prompt immediately. `/history --clear` asks for confirmation and removes this workspace’s persisted prompts. Row numbers are positions in the full history, so a filtered view still agrees with `/history --delete <n>`; `--delete` removes that entry from both the picker and disk, and `d`/Delete removes the selected row inside the panel. |
@@ -37,6 +37,52 @@ Detailed reference for the interactive terminal and plugin features. For every c
 The terminal is a port of DeepSeek Harness's former official terminal
 application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+### Previewing files
+
+Previews open embedded in the main interface instead of as a modal window: the
+right-hand rail takes one third of the screen while the transcript keeps the
+left two thirds. Press `F4` or run `/changes` to review files in the
+repository. The list groups conflicts, staged, unstaged and untracked files. A
+file with both staged and unstaged edits has a separate patch in each group.
+`/changes chat` shows successful tool edits in the current transcript view,
+including a turn selected with `/view`. Outside Git, `/changes` opens that view
+automatically.
+
+When a task completes with file edits, the panel opens automatically with that
+turn's changed files (labelled **Task edits**) and takes the keyboard for
+review. This is the default; turn **Auto-open changed files** off in `/settings`
+(or set `autoPreview: false`) to keep the rail closed after tasks. Press `F4`
+to toggle the preview, `Ctrl+B` to switch the rail to the session panel, and
+`Esc` or `q` to close the preview and return to the draft. The draft is never
+submitted or discarded by preview navigation.
+
+| Action | Controls |
+| --- | --- |
+| Select a file | `↑` or `↓`, or click a file in the list |
+| Switch between the patch and the file currently on disk | `Tab` |
+| Toggle formatted Markdown and numbered source in a document | `m` |
+| Expand the preview and return to the list | `Enter` |
+| Scroll the preview | `PgUp`, `PgDn`, `Home`, `End`, or the wheel over the preview |
+| Reload the list and selected file | `r` |
+| Return or close | `Esc`, or `q` to close the embedded panel and return focus to the composer |
+
+Run `/preview src/index.ts:42` to open a workspace file at line 42. With
+**Full screen** and **Capture mouse in full screen** enabled in `/settings`,
+restart and use `Command+left click` or `Ctrl+left click` on a path in the
+transcript, composer or changes list. The terminal must forward the click.
+If the terminal or a multiplexer intercepts Command, use Ctrl or `/preview`.
+Paths can include `:line:column` or `#L42`. Quote paths with spaces in chat.
+
+Opening a Markdown file directly shows the formatted document unless you
+specify a line number. Command-click or Ctrl-click local links inside the
+document to follow them. Relative links resolve beside the open file.
+Press `Esc` to return to the previous document.
+
+Direct previews resolve paths from the session workspace. Git list entries
+use the repository root. The viewer reads regular UTF-8 files in that root,
+limits the preview to the first 256 KiB or 5,000 lines, and indicates truncation.
+Previewing a file leaves the draft intact and sends no file contents to the model.
 
 ### Selecting and copying over SSH
 
@@ -101,13 +147,16 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
 
 ## Skills and magic keywords
 
-Bundled skills: `dsh-workflow`, `system-prompts`, `semantic-compression` and
-`tool-prompt-optimization`. By default the launcher also mounts the current
-directory's `.agents/skills` and the invoking user's shared skill library
+Bundled skills: `dsh-workflow`, `context-management`, `system-prompts`,
+`semantic-compression` and `tool-prompt-optimization`. By default the launcher
+also mounts the current directory's `.agents/skills` and the invoking user's
+shared skill library
 (`~/.agents/skills` on the host home, configurable with
 `DSH_PI_GENERAL_SKILLS_DIR`), taking the union with the workspace roots. They
 merge with the host's discovered catalog, and `/dsh skills <name>` prints
-details.
+details. `/init` loads the `btae-coding-agent` skill by default to bootstrap
+the workspace as a BTAE project, falling back to the packaged
+`prompts/session-init.md` prompt when the skill is not installed.
 
 Magic keywords inject a hidden per-turn notice on `agent/pre-step`:
 `ultrathink`, `chillax`, `orchestrate`, `workflowz`, `jevify`. The ones that
@@ -122,6 +171,16 @@ Markdown files in `.dsh-pi/commands/*.md` and `~/.dsh-pi/commands/*.md` become
 `/dsh-<name>` commands. `$ARGUMENTS` and `$1`…`$9` expand from the typed
 arguments; project commands shadow user commands with the same name. The
 command queues its expanded template as the next user turn.
+
+## Self-evolution service
+
+The opt-in `evolution` host row adds `/dsh evolve`, the `dsh_evolve` tool and a configurable background loop. SkillRegistry (for example `/mnt/data/Projects/Research/06_skill-registry`) owns the evolution lifecycle: it stages externally produced proposals as pending candidates with version tags, records the experiment ledger, validates prompt and skill bundles, promotes candidates only through `evolution decide`, materializes released skills and rolls release pointers back. dsh-pi keeps a workspace ledger mapping each local candidate to its SkillRegistry experiment plus the local evaluation result and apply record.
+
+- **Targets** — built-in system prompts under `prompts/*.md` with workspace `.dsh-pi/prompts/*.md` and user `~/.dsh-pi/prompts/*.md` override precedence, prompt commands from `.dsh-pi/commands` and `~/.dsh-pi/commands`, and skills from the workspace/shared `.agents/skills` library. The persona and web-search sections read overlays live.
+- **Proposals** — `evolutionOptimizerCommand` runs an external wrapper with one JSON request (`asset_kind`, `target_kind`, `target_id`, `base_files`, `feedback`, `signals`) on stdin and expects `{"files": {...}, "rationale": "..."}` on stdout; when unset, one-shot `ctx.llm.stream()` proposes on the active session route with `prompts/evolution-propose.md` as the system prompt. dsh-pi writes the candidate bundle to a temporary directory and calls `skill-registry evolution stage --kind prompt|skill`, which validates the bundle and commits a pending candidate. Prompt and prompt-command assets live in a workspace-scoped prompt registry; the current local prompt is seeded as an approved baseline when absent or changed. Skill targets must already exist as a released SkillRegistry skill whose files match the local skill directory; a drift error asks you to sync and approve it first.
+- **Gates** — candidates start `pending`; the optional local evaluator receives base/candidate files and returns `{"approved": bool, "reason": ..., "quality": ...}`. Approval and rejection call `skill-registry evolution decide` with the reviewer and reason; the model tool cannot approve, apply or roll back. `evolutionAutoApprove` only fires inside the background loop after an approving evaluation.
+- **Apply and rollback** — prompt candidates write the released `PROMPT.md` from the workspace prompt registry to the project or user override file; skill candidates call `skill-registry materialize` after checking the local base bundle did not drift. Rollback verifies the applied local files were not edited, calls the SkillRegistry rollback for the asset, materializes or restores the previous local override, and records the rolled-back state.
+- **Automation** — `evolutionAuto`, `evolutionIntervalMs`, `evolutionAutoBatch` and `evolutionAutoTargets` control background cycles; pending/approved candidates block their target so one target never accumulates concurrent candidates.
 
 ## TypeSafe judge
 

@@ -23,6 +23,9 @@ export const DEFAULT_WEB_SEARCH_ENDPOINT = 'https://www.bing.com/search'
 export const DEFAULT_PROJECT_COMMANDS = '.dsh-pi/commands'
 export const DEFAULT_USER_COMMANDS = '~/.dsh-pi/commands'
 export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
+/** Where dsh-pi reads workspace and user system-prompt overrides. */
+export const DEFAULT_PROJECT_PROMPTS = '.dsh-pi/prompts'
+export const DEFAULT_USER_PROMPTS = '~/.dsh-pi/prompts'
 
 /** Per-operation in-flight caps for the opt-in swarm scheduler. */
 export interface SwarmPoolsConfig {
@@ -77,6 +80,10 @@ export const DEFAULT_SWARM_CONFIG: SwarmConfig = Object.freeze({
 })
 
 export const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
+/** MinerU API presets: self-hosted, official precise cloud or keyless agent cloud. */
+export const OCR_MINERU_PRESETS = ['custom', 'precise', 'agent'] as const
+/** PaddleOCR API presets: self-hosted endpoint or official cloud jobs API. */
+export const OCR_PADDLE_PRESETS = ['custom', 'cloud'] as const
 export const MEDIA_MODES = ['auto', 'ocr', 'off'] as const
 export const FILE_PURPOSES = ['text_recognition', 'rich_layout_recognition'] as const
 export const WEB_SEARCH_MODES = ['auto', 'native', 'external', 'off'] as const
@@ -96,6 +103,8 @@ export const WEB_SEARCH_ENGINES = [
 const SAFETY_LEVELS = ['off', 'low', 'high'] as const
 
 export type OcrProvider = typeof OCR_PROVIDERS[number]
+export type OcrMineruPreset = typeof OCR_MINERU_PRESETS[number]
+export type OcrPaddlePreset = typeof OCR_PADDLE_PRESETS[number]
 export type MediaMode = typeof MEDIA_MODES[number]
 export type FilePurpose = typeof FILE_PURPOSES[number]
 export type WebSearchMode = typeof WEB_SEARCH_MODES[number]
@@ -122,8 +131,44 @@ export interface Config {
   promptCommandPrefix?: string
   /** Register the model-callable `dsh_rule` tool. */
   ruleTool?: boolean
+  /** Register the self-evolution service (`/dsh evolve`, `dsh_evolve`, optional loop). */
+  evolution?: boolean
+  /** SkillRegistry checkout that supplies usage signals and validation. */
+  evolutionServicePath?: string
+  /** Override the SkillRegistry CLI command prefix (argv, no shell). */
+  evolutionCommand?: string
+  /** Skill library root; empty discovers workspace and shared `.agents/skills`. */
+  evolutionSkillsRoot?: string
+  /** External optimizer command; empty proposes with the current model route. */
+  evolutionOptimizerCommand?: string
+  /** External candidate evaluator; empty records evaluation as not configured. */
+  evolutionEvaluatorCommand?: string
+  /** Start the background evolution loop at activation. */
+  evolutionAuto?: boolean
+  /** Delay between background evolution cycles, in milliseconds. */
+  evolutionIntervalMs?: number
+  /** Candidates proposed per background cycle. */
+  evolutionAutoBatch?: number
+  /** Restrict background cycles to target ids or kind prefixes (`skill:*`, `prompt:*`); empty means all. */
+  evolutionAutoTargets?: string[]
+  /** Auto-approve and apply measured-like candidates in the background loop. */
+  evolutionAutoApprove?: boolean
+  /** Reviewer recorded on approval decisions. */
+  evolutionReviewer?: string
+  /** Timeout for one optimizer, evaluator or SkillRegistry call. */
+  evolutionTimeoutMs?: number
+  /** Largest candidate bundle, in bytes. */
+  evolutionMaxBytes?: number
+  /** Largest single candidate file, in bytes. */
+  evolutionMaxFileBytes?: number
+  /** Most files in one candidate bundle. */
+  evolutionMaxFiles?: number
   /** Automatic selection prefers the model deployment, then configured external services. */
   ocrProvider?: OcrProvider
+  /** MinerU API preset: custom self-hosted endpoint, official precise API, or keyless agent API. */
+  ocrMineruPreset?: OcrMineruPreset
+  /** PaddleOCR API preset: custom self-hosted endpoint or official cloud jobs API. */
+  ocrPaddlePreset?: OcrPaddlePreset
   /** Full service URLs. An empty credential reference selects keyless access. */
   ocrMineruEndpoint?: string
   ocrMineruApiKeyEnv?: string
@@ -253,6 +298,10 @@ export interface Config {
   projectCommandsDir?: string
   /** User prompt-command directory; a leading `~` expands to the home directory. */
   userCommandsDir?: string
+  /** Workspace system-prompt override directory, relative to the session cwd. */
+  projectPromptsDir?: string
+  /** User system-prompt override directory; a leading `~` expands to the home directory. */
+  userPromptsDir?: string
   /** Extra slow-backoff recovery attempts for transient TLS/socket transport drops (0 disables). */
   transportRecoveryRetries?: number
   /** Base wait in milliseconds between extended transport recovery attempts. */
@@ -282,6 +331,7 @@ type FieldSpec =
   | { readonly kind: 'ratio', readonly fallback: number, readonly volatile: boolean }
   | { readonly kind: 'hookEvents', readonly fallback: readonly HookEventName[], readonly volatile: boolean }
   | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
+  | { readonly kind: 'strings', readonly fallback: readonly string[], readonly volatile: boolean }
   | { readonly kind: 'swarm', readonly fallback: SwarmConfig, readonly volatile: boolean }
 
 const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
@@ -308,6 +358,8 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   promptCommandPrefix: str(DEFAULT_PROMPT_COMMAND_PREFIX),
   ruleTool: bool(true),
   ocrProvider: oneOf(OCR_PROVIDERS, 'auto', true),
+  ocrMineruPreset: oneOf(OCR_MINERU_PRESETS, 'custom', true),
+  ocrPaddlePreset: oneOf(OCR_PADDLE_PRESETS, 'custom', true),
   ocrMineruEndpoint: pathSpec(''),
   ocrMineruApiKeyEnv: pathSpec(''),
   ocrPaddleEndpoint: pathSpec(''),
@@ -376,6 +428,24 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   userMemoryPath: pathSpec(DEFAULT_USER_MEMORY),
   projectCommandsDir: pathSpec(DEFAULT_PROJECT_COMMANDS),
   userCommandsDir: pathSpec(DEFAULT_USER_COMMANDS),
+  projectPromptsDir: pathSpec(DEFAULT_PROJECT_PROMPTS),
+  userPromptsDir: pathSpec(DEFAULT_USER_PROMPTS),
+  evolution: bool(false, false),
+  evolutionServicePath: pathSpec('', false),
+  evolutionCommand: trimmed('', false),
+  evolutionSkillsRoot: pathSpec('', false),
+  evolutionOptimizerCommand: trimmed('', false),
+  evolutionEvaluatorCommand: trimmed('', false),
+  evolutionAuto: bool(false),
+  evolutionIntervalMs: pos(3_600_000, true, { min: 50, max: 86_400_000 }),
+  evolutionAutoBatch: pos(1, true, { min: 1, max: 16 }),
+  evolutionAutoApprove: bool(false),
+  evolutionAutoTargets: { kind: 'strings', fallback: [], volatile: true },
+  evolutionReviewer: trimmed('dsh-pi-evolution', true),
+  evolutionTimeoutMs: pos(600_000, true, { min: 100, max: 3_600_000 }),
+  evolutionMaxBytes: pos(512 * 1024, true, { min: 1024 }),
+  evolutionMaxFileBytes: pos(128 * 1024, true, { min: 256 }),
+  evolutionMaxFiles: pos(64, true, { min: 1, max: 256 }),
   transportRecoveryRetries: nonNeg(3, true, 10),
   transportRecoveryDelayMs: pos(12_000, true, { min: 1_000, max: 60_000 }),
 }
@@ -409,6 +479,8 @@ function buildFieldSchema(spec: FieldSpec) {
       return apply(z.array(z.union([...HOOK_EVENT_NAMES])).default([...spec.fallback]))
     case 'webSearchEngines':
       return apply(z.array(z.union([...WEB_SEARCH_ENGINES])).default([...spec.fallback]))
+    case 'strings':
+      return apply(z.array(z.string()).default([...spec.fallback]))
     case 'swarm': {
       const fallback = spec.fallback
       const pool = (name: keyof SwarmPoolsConfig) => z.number().min(1).step(1).default(fallback.pools[name])
@@ -486,6 +558,16 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
         }
       }
       return unique.length > 0 ? unique : spec.fallback
+    }
+    case 'strings': {
+      if (!Array.isArray(value)) return spec.fallback
+      const unique: string[] = []
+      for (const item of value) {
+        if (typeof item !== 'string') continue
+        const cleaned = item.trim()
+        if (cleaned !== '' && !unique.includes(cleaned)) unique.push(cleaned)
+      }
+      return unique
     }
     case 'swarm':
       return parseSwarmConfig(value, spec.fallback)

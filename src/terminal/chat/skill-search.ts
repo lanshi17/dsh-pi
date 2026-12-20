@@ -46,9 +46,9 @@ export const SKILL_UNSUPPORTED_VERBS: readonly string[] = ['install', 'update', 
  */
 export function parseSkillRequest(raw: string): SkillRequest {
   const trimmed = raw.trim()
-  const space = trimmed.indexOf(' ')
-  const first = space === -1 ? trimmed : trimmed.slice(0, space)
-  const rest = space === -1 ? '' : trimmed.slice(space + 1).trim()
+  const separator = /[\s\[]/u.exec(trimmed)
+  const first = separator === null ? trimmed : trimmed.slice(0, separator.index)
+  const rest = separator === null ? '' : trimmed.slice(separator.index).trim()
   const verb = first.toLowerCase()
   switch (verb) {
     case '':

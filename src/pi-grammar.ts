@@ -14,7 +14,7 @@
 export const PI_SUBCOMMANDS = [
   'status', 'config', 'context', 'reload', 'rules', 'rule', 'memory', 'advisor', 'judge',
   'ocr', 'search', 'review', 'commit', 'handoff', 'clear', 'hub', 'stats', 'skills',
-  'persona', 'keywords', 'doctor', 'help',
+  'persona', 'keywords', 'evolve', 'doctor', 'help',
 ] as const
 
 /** Every `/dsh memory` verb. */
@@ -24,7 +24,11 @@ export const PI_MEMORY_SUBCOMMANDS = [
 
 /** Short hint advertised through the command registry and rendered by `/help`. */
 export const PI_SUBCOMMAND_HINT = PI_SUBCOMMANDS
-  .map(verb => verb === 'rule' ? 'rule <text>' : verb)
+  .map(verb => verb === 'rule'
+    ? 'rule <text>'
+    : verb === 'evolve'
+      ? 'evolve [status|targets|list|show <id>|propose <target>|evaluate <id>|approve <id>|reject <id>|apply <id>|rollback <id>|cycle|auto [on|off|status]]'
+      : verb)
   .join('|')
 
 /**
@@ -54,6 +58,7 @@ export const PI_COMPLETION_HINT = [
   '|skills <name>',
   '|persona',
   '|keywords',
+  '|evolve [status|targets|signals [target]|list|show <id>|propose <target> [feedback] [--scope project|user]|evaluate <id>|approve <id> [--reviewer <name>] [--reason <text>]|reject <id> [--reason <text>]|apply <id>|rollback <id>|cycle|auto [on|off|status]|help]',
   '|doctor',
   '|help',
   ']',

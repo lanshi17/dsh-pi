@@ -38,6 +38,15 @@ export interface TuiSlashCommand {
   readonly handler: (args: string) => boolean | void | Promise<boolean | void>
 }
 
+/** A captured pointer report with zero-based cells relative to the overlay. */
+export interface TuiPointerEvent {
+  readonly action: 'press' | 'drag' | 'release' | 'up' | 'down' | 'other'
+  readonly row: number
+  readonly column: number
+  /** Modifier on a left press. Super is Command on macOS. */
+  readonly modifier?: 'super' | 'meta' | 'ctrl'
+}
+
 /** Terminal component shape accepted from a trusted TUI extension. */
 export interface TuiComponent {
   /**
@@ -51,10 +60,17 @@ export interface TuiComponent {
    * @param data - Raw terminal input sequence.
    */
   handleInput?(data: string): void
+  /** In fullscreen mouse capture, return true to consume a report before selection. */
+  handlePointer?(event: TuiPointerEvent): boolean
   /** Receive key-release events instead of having them filtered by the host. */
   wantsKeyRelease?: boolean
   /** Drop cached rendering derived from theme, size, or component state. */
   invalidate(): void
+  /**
+   * Bind periodic repaint requests and overlay lifetime to a blinking cursor.
+   * The host stops calling `redraw` once `signal` aborts on overlay close.
+   */
+  attachDialogCursor?(redraw: () => void, signal: AbortSignal): void
 }
 
 /** Optional focus state forwarded by the host to a component. */

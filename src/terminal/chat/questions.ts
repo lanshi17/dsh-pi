@@ -114,6 +114,7 @@ export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
             startNextQuestion()
           },
           pending.timeout,
+          String(agent.session.id),
         ),
         options: {
           width: resolved.questionDialogWidth,

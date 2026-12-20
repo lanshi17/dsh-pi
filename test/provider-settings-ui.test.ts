@@ -41,8 +41,10 @@ function createHarness() {
 
   let ocrValues: OcrSettingsValues = {
     ocrProvider: 'auto',
+    ocrMineruPreset: 'custom',
     ocrMineruEndpoint: '',
     ocrMineruApiKeyEnv: '',
+    ocrPaddlePreset: 'custom',
     ocrPaddleEndpoint: '',
     ocrPaddleApiKeyEnv: '',
     responsesMedia: 'auto',
@@ -155,6 +157,7 @@ test('openOcrSettings cycles provider, validates & confirms external endpoint, a
   const panel0 = h.activeOverlay()
   const rendered0 = panel0.component.render(90).join('\n')
   assert.match(rendered0, /OCR Providers/u)
+  assert.match(rendered0, /MinerU preset/u)
   assert.match(rendered0, /MinerU endpoint/u)
   assert.match(rendered0, /PaddleOCR endpoint/u)
   panel0.component.handleInput?.('\r')
@@ -163,6 +166,7 @@ test('openOcrSettings cycles provider, validates & confirms external endpoint, a
 
   // Row 1: MinerU endpoint — reject insecure remote HTTP, then accept HTTPS after confirmation
   const panel1 = h.activeOverlay()
+  panel1.component.handleInput?.('\x1b[B') // down to MinerU preset
   panel1.component.handleInput?.('\x1b[B') // down to MinerU endpoint
   panel1.component.handleInput?.('\r')
   const badPrompt = h.activeOverlay()
@@ -172,7 +176,7 @@ test('openOcrSettings cycles provider, validates & confirms external endpoint, a
   assert.equal(h.getOcr().ocrMineruEndpoint, '')
 
   const panel2 = h.activeOverlay()
-  panel2.component.handleInput?.('\r') // already at selected index 1
+  panel2.component.handleInput?.('\r') // already at selected index 2
   const goodPrompt = h.activeOverlay()
   h.typeAndSubmit(goodPrompt, 'https://mineru.example/file_parse')
   assert.equal(h.confirms.length, 1)
@@ -190,6 +194,90 @@ test('openOcrSettings cycles provider, validates & confirms external endpoint, a
   await h.tick()
   assert.equal(h.stored.get('MINERU_API_KEY'), 'secret-mineru-token')
   assert.equal(h.getOcr().ocrMineruApiKeyEnv, 'MINERU_API_KEY')
+})
+
+test('openOcrSettings switches MinerU cloud presets and hides token rows for the keyless agent preset', async () => {
+  setLocale('en')
+  const h = createHarness()
+  await openOcrSettings(h.deps, h.confirm, h.notice)
+
+  // Row 0 provider, row 1 MinerU preset: custom -> precise.
+  const panel0 = h.activeOverlay()
+  panel0.component.handleInput?.('\x1b[B')
+  panel0.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrMineruPreset, 'precise')
+  assert.equal(h.getOcr().ocrMineruEndpoint, '')
+  assert.equal(h.getOcr().ocrMineruApiKeyEnv, 'MINERU_API_KEY')
+  assert.equal(formatOcrSummary(h.getOcr(), false), 'auto · MinerU (precise)')
+  const precisePanel = h.activeOverlay()
+  const preciseText = precisePanel.component.render(90).join('\n')
+  assert.match(preciseText, /MinerU preset\s+precise \(MinerU Cloud · token/u)
+  assert.match(preciseText, /MinerU endpoint\s+https:\/\/mineru\.net\/api\/v4\/file-urls\/batch/u)
+  assert.match(preciseText, /MinerU API key/u)
+
+  // Precise -> agent: keyless preset hides token rows.
+  precisePanel.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrMineruPreset, 'agent')
+  assert.equal(formatOcrSummary(h.getOcr(), false), 'auto · MinerU (agent)')
+  const agentPanel = h.activeOverlay()
+  const agentText = agentPanel.component.render(90).join('\n')
+  assert.match(agentText, /MinerU preset\s+agent \(MinerU Cloud lightweight · keyless/u)
+  assert.match(agentText, /MinerU endpoint\s+https:\/\/mineru\.net\/api\/v1\/agent\/parse\/file/u)
+  assert.doesNotMatch(agentText, /MinerU API key|MinerU key ref/u)
+
+  // Agent -> custom: endpoint is unset but key rows return.
+  agentPanel.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrMineruPreset, 'custom')
+  assert.equal(h.getOcr().ocrMineruEndpoint, '')
+  assert.equal(formatOcrSummary(h.getOcr(), false), 'auto')
+  const customText = h.activeOverlay().component.render(90).join('\n')
+  assert.match(customText, /MinerU preset\s+custom/u)
+  assert.match(customText, /MinerU API key/u)
+})
+
+test('openOcrSettings switches PaddleOCR to the cloud jobs preset and validates its key reference', async () => {
+  setLocale('en')
+  const h = createHarness()
+  await openOcrSettings(h.deps, h.confirm, h.notice)
+
+  // Rows: provider 0, MinerU preset 1, MinerU endpoint 2, MinerU key 3, MinerU ref 4, PaddleOCR preset 5.
+  const panel0 = h.activeOverlay()
+  for (let i = 0; i < 5; i++) panel0.component.handleInput?.('\x1b[B')
+  panel0.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrPaddlePreset, 'cloud')
+  assert.equal(h.getOcr().ocrPaddleEndpoint, '')
+  assert.equal(h.getOcr().ocrPaddleApiKeyEnv, 'PADDLEOCR_API_KEY')
+  assert.equal(formatOcrSummary(h.getOcr(), false), 'auto · PaddleOCR (cloud)')
+  const cloudText = h.activeOverlay().component.render(90).join('\n')
+  assert.match(cloudText, /PaddleOCR preset\s+cloud \(PaddleOCR-VL · token/u)
+  assert.match(cloudText, /PaddleOCR endpoint\s+https:\/\/paddleocr\.aistudio-app\.com\/api\/v2\/ocr\/jobs/u)
+  assert.match(cloudText, /PaddleOCR API key/u)
+
+  // Cloud -> custom -> cloud, keeping the generated default endpoint and key reference.
+  const panel1 = h.activeOverlay()
+  panel1.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrPaddlePreset, 'custom')
+  assert.equal(formatOcrSummary(h.getOcr(), false), 'auto')
+  const panel2 = h.activeOverlay()
+  panel2.component.handleInput?.('\r')
+  await h.tick()
+  assert.equal(h.getOcr().ocrPaddlePreset, 'cloud')
+  assert.equal(h.getOcr().ocrPaddleApiKeyEnv, 'PADDLEOCR_API_KEY')
+
+  // Row 8 is the PaddleOCR key-reference row; invalid references report a notice.
+  const panel3 = h.activeOverlay()
+  for (let i = 0; i < 3; i++) panel3.component.handleInput?.('\x1b[B')
+  panel3.component.handleInput?.('\r')
+  const refPrompt = h.activeOverlay()
+  h.typeAndSubmit(refPrompt, 'not-an-env')
+  await h.tick()
+  assert.equal(h.notices.length, 1)
+  assert.match(h.notices[0]!.text, /Invalid credential reference/u)
 })
 
 test('openWebSearchSettings switches DSH provider, manages engine priority, and stores encrypted search keys', async () => {

@@ -26,6 +26,7 @@ export interface TuiSettings {
   readonly showHardwareCursor?: boolean
   readonly vim?: boolean
   readonly promptPrediction?: boolean
+  readonly autoPreview?: boolean
   readonly notify?: 'off' | 'osc9' | 'bell'
   readonly activity?: 'ohm' | 'dots' | 'braille'
   readonly lang?: Locale
@@ -42,6 +43,7 @@ export interface SettingsSnapshot {
   readonly showHardwareCursor: boolean
   readonly vim: boolean
   readonly promptPrediction: boolean
+  readonly autoPreview: boolean
   readonly notify: 'off' | 'osc9' | 'bell'
   readonly activity: 'ohm' | 'dots' | 'braille'
   readonly palette: NonNullable<TuiThemeConfig['palette']>
@@ -85,7 +87,7 @@ export function readTuiSettings(file: string): TuiSettings {
   const record = recordOf(parsed)
   if (record === undefined) return {}
   const settings: { -readonly [K in keyof TuiSettings]: TuiSettings[K] } = {}
-  for (const key of ['fullscreen', 'mouseTracking', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction'] as const) {
+  for (const key of ['fullscreen', 'mouseTracking', 'fullscreenExitTranscript', 'showReasoning', 'showHardwareCursor', 'vim', 'promptPrediction', 'autoPreview'] as const) {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
   if (isLocale(record.lang)) settings.lang = record.lang
@@ -112,6 +114,7 @@ export function mergeTuiSettings(config: Config, settings: TuiSettings): Config 
   if (settings.showHardwareCursor !== undefined) merged.showHardwareCursor = settings.showHardwareCursor
   if (settings.vim !== undefined) merged.vim = settings.vim
   if (settings.promptPrediction !== undefined) merged.promptPrediction = settings.promptPrediction
+  if (settings.autoPreview !== undefined) merged.autoPreview = settings.autoPreview
   if (settings.notify !== undefined) merged.notify = settings.notify
   if (settings.activity !== undefined) merged.activity = settings.activity
   if (settings.palette !== undefined) merged.theme = { ...config.theme, palette: settings.palette }
@@ -156,6 +159,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
     showHardwareCursor: config.showHardwareCursor ?? false,
     vim: config.vim ?? false,
     promptPrediction: config.promptPrediction ?? true,
+    autoPreview: config.autoPreview ?? true,
     notify: config.notify ?? 'off',
     activity: config.activity ?? 'ohm',
     palette: config.theme?.palette ?? 'violet',
@@ -178,6 +182,7 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
     case 'showHardwareCursor': return { showHardwareCursor: !snapshot.showHardwareCursor }
     case 'vim': return { vim: !snapshot.vim }
     case 'promptPrediction': return { promptPrediction: !snapshot.promptPrediction }
+    case 'autoPreview': return { autoPreview: !snapshot.autoPreview }
     case 'notify': return { notify: snapshot.notify === 'off' ? 'osc9' : snapshot.notify === 'osc9' ? 'bell' : 'off' }
     case 'activity': return { activity: snapshot.activity === 'ohm' ? 'dots' : snapshot.activity === 'dots' ? 'braille' : 'ohm' }
     case 'palette': {
@@ -204,6 +209,7 @@ export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
     { key: 'showHardwareCursor', label: labels.showHardwareCursor, value: snapshot.showHardwareCursor ? values.on : values.off, live: false },
     { key: 'vim', label: labels.vim, value: snapshot.vim ? values.on : values.off, live: true },
     { key: 'promptPrediction', label: labels.promptPrediction, value: snapshot.promptPrediction ? values.on : values.off, live: true },
+    { key: 'autoPreview', label: labels.autoPreview, value: snapshot.autoPreview ? values.on : values.off, live: true },
     { key: 'notify', label: labels.notify, value: snapshot.notify === 'off' ? values.off : snapshot.notify, live: true },
     { key: 'activity', label: labels.activity, value: snapshot.activity, live: true },
     { key: 'mouseTracking', label: labels.mouseTracking, value: snapshot.mouseTracking ? values.on : values.off, live: false },

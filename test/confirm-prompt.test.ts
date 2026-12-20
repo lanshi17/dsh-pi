@@ -20,7 +20,10 @@ function prompt(): { component: ConfirmPrompt; confirmed: () => number; cancelle
 
 test('ConfirmPrompt renders the title, path and keys', () => {
   const { component } = prompt()
-  const text = component.render(80).join('\n')
+  const lines = component.render(80)
+  const text = lines.join('\n')
+  assert.ok(lines[0]?.startsWith('╭'), 'confirmation uses the shared rounded dialog frame')
+  assert.ok(lines.at(-1)?.startsWith('╰'), 'confirmation closes its frame')
   assert.match(text, /Overwrite existing file\?/u)
   assert.match(text, /\/workspace\/\.dsh-pi\/exports\/session\.md/u)
   assert.match(text, /y\/Enter overwrite · n\/Esc cancel/u)

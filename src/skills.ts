@@ -25,6 +25,11 @@ export const BUNDLED_SKILLS: readonly BundledSkill[] = Object.freeze([
     file: 'dsh-workflow/SKILL.md',
   },
   {
+    name: 'context-management',
+    description: 'Outcome-oriented context compaction for long-running, interrupted, and multi-session coding tasks and agent handoffs: preserve engineering state and verified outcomes, maintain TASK_STATE.md and TASK_HISTORY.md, protect Git state, and report evidence-based status.',
+    file: 'context-management/SKILL.md',
+  },
+  {
     name: 'system-prompts',
     description: 'Write system prompts, tool docs, and agent definitions. Project tag conventions, RFC 2119 keywords, dense compression. Use when authoring or editing any prompt the model reads.',
     file: 'system-prompts/SKILL.md',
@@ -118,4 +123,3 @@ export function stripFrontmatter(raw: string): string {
   const after = raw.indexOf('\n', end + 4)
   return after === -1 ? '' : raw.slice(after + 1)
 }
-

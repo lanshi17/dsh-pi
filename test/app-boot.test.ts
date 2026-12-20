@@ -648,6 +648,9 @@ test('paused model turns resume into an attributed /commit without staging other
   assert.equal(capture.bodies.length, 0)
   app.write('/pause off\r')
   await app.waitFor(text => text.includes('TOOL DONE'), 6500)
+  // The completed edit opens the task review rail; close it to return to the composer.
+  await app.waitFor(text => stripAnsi(text).includes('Task edits'), 6000)
+  app.write('q')
   assert.match(capture.bodies[0]!, /write the example/u)
   app.write('/commit add example\r')
   await app.waitFor(text => stripAnsi(text).includes('y/Enter commit'), 4000)
@@ -1128,12 +1131,50 @@ test('chat secrets are masked before render, history, persisted inbox and provid
   app.write('\x1b[B')
   const beforePanel = app.output().length
   app.write('/secrets\r')
-  await app.waitFor(text => stripAnsi(text.slice(beforePanel)).includes('Add API key'), 5000)
-  assert.match(stripAnsi(app.output().slice(beforePanel)), /DSH_CHAT_[A-F0-9]{16}/u)
+  await app.waitFor(text => stripAnsi(text.slice(beforePanel)).includes('Add secret'), 5000)
+  const panelText = stripAnsi(app.output().slice(beforePanel))
+  assert.match(panelText, /DSH_CHAT_[A-F0-9]{16}/u)
+  assert.doesNotMatch(panelText, /Add API key|DEEPSEEK_API_KEY|Environment/u)
+  const beforeAdd = app.output().length
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeAdd)).includes('Temporary variable name'), 5000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeAdd)).includes('Variable'), 5000)
+  const manualSecret = 'manual-session-password-9911'
+  app.write(`${manualSecret}\r`)
+  await app.waitFor(
+    text => new Set(stripAnsi(text).match(/DSH_CHAT_[A-F0-9]{16}/gu) ?? []).size >= 3,
+    5000,
+  )
+  assert.ok(!stripAnsi(app.output()).includes(manualSecret))
+  const beforeClose = app.output().length
+  app.write('\x1b')
+  await app.waitFor(text => text.length > beforeClose, 3000)
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const namedSecret = 'named-session-secret-7712'
+  const beforeNamed = app.output().length
+  app.write('/secrets add MY_TEMP_KEY\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeNamed))
+    return added.includes('Session secret') && added.includes('MY_TEMP_KEY')
+  }, 5000)
+  app.write(`${namedSecret}\r`)
+  await app.waitFor(
+    text => stripAnsi(text.slice(beforeNamed)).includes('Stored [secret'),
+    5000,
+  )
+  assert.ok(!stripAnsi(app.output()).includes(namedSecret))
+  const beforeList = app.output().length
+  app.write('/secrets list\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeList)).includes('MY_TEMP_KEY'), 5000)
+  assert.match(stripAnsi(app.output().slice(beforeList)), /\[secret DSH_CHAT_[A-F0-9]{16}\]/u)
+  const beforeRemove = app.output().length
+  app.write('/secrets rm MY_TEMP_KEY\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeRemove)).includes('Removed'), 5000)
   const path = join(home, 'dsh-pi.sqlite')
   const db = new DatabaseSync(path, { readOnly: true })
   try {
-    assert.equal(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 2)
+    assert.equal(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 0)
     assert.match(JSON.stringify(db.prepare('SELECT prompt FROM prompt_history').all()), /DSH_CHAT_/u)
     assert.match(JSON.stringify(db.prepare('SELECT event FROM session_events').all()), /DSH_CHAT_/u)
     for (const value of [apiKey, other]) {
@@ -1144,7 +1185,7 @@ test('chat secrets are masked before render, history, persisted inbox and provid
   } finally { db.close() }
   // Let the terminal close its log before the temporary home is removed.
   const exit = app.waitExit()
-  app.write('q/q\r')
+  app.write('/q\r')
   assert.equal(await exit, 0)
 })
 
@@ -1260,6 +1301,100 @@ test('the real app runs a shell line without starting a model turn', { skip: !ca
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('a shell line waits for a password in a masked prompt', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-shell-password-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  writeFileSync(join(home, 'ws', 'prompt-fixture.sh'), [
+    '#!/bin/sh',
+    "printf 'Password: '",
+    'IFS= read -r pw',
+    `printf 'TTY=%s LEN=%s\\n' "$([ -t 0 ] && echo yes || echo no)" "\${#pw}"`,
+    '',
+  ].join('\n'))
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  const before = app.output().length
+  await sendCommand(app, '!sh prompt-fixture.sh')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('Password required'), 6000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(before)), /secret-42/u)
+  app.write('secret-42')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('*********'), 4000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(before)), /secret-42/u)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(before)).includes('LEN=9'), 6000)
+  const rendered = stripAnsi(app.output().slice(before))
+  assert.match(rendered, /TTY=yes/u)
+  assert.doesNotMatch(rendered, /secret-42/u)
+  const beforeSecret = app.output().length
+  app.write('/secrets add SUDO_PASSWORD\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeSecret))
+    return added.includes('Session secret') && added.includes('SUDO_PASSWORD')
+  }, 5000)
+  const savedPassword = 'reuse-sudo-pass'
+  app.write(`${savedPassword}\r`)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSecret)).includes('Stored [secret'), 5000)
+  const beforeSaved = app.output().length
+  await sendCommand(app, '!sh prompt-fixture.sh')
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('Password required'), 6000)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('SUDO_PASSWORD'), 5000)
+  app.write('\x1b[B')
+  await app.waitFor(text => /❯\s+SUDO_PASSWORD/u.test(stripAnsi(text.slice(beforeSaved))), 4000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeSaved)).includes('LEN=15'), 6000)
+  assert.doesNotMatch(stripAnsi(app.output().slice(beforeSaved)), new RegExp(savedPassword, 'u'))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('a shell line exports named session secrets to its child environment only', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-shell-env-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  writeFileSync(join(home, 'ws', 'export-fixture.sh'), [
+    '#!/bin/sh',
+    'printf "%s" "${SHELL_EXPORT_KEY:-unset}" > exported.txt',
+    '',
+  ].join('\n'))
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  const secretValue = 'exported-session-value-8241'
+  const beforeSecret = app.output().length
+  app.write('/secrets add SHELL_EXPORT_KEY\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeSecret))
+    return added.includes('Session secret') && added.includes('SHELL_EXPORT_KEY')
+  }, 5000)
+  app.write(`${secretValue}\r`)
+  await app.waitFor(text => stripAnsi(text.slice(beforeSecret)).includes('Stored [secret'), 5000)
+  const exported = join(home, 'ws', 'exported.txt')
+  await sendCommand(app, '!sh export-fixture.sh')
+  await app.waitFor(() => existsSync(exported) && readFileSync(exported, 'utf8') === secretValue, 6000)
+  assert.ok(!stripAnsi(app.output()).includes(secretValue), 'the masked secret never enters the transcript')
+  const beforeRemove = app.output().length
+  app.write('/secrets rm SHELL_EXPORT_KEY\r')
+  await app.waitFor(text => stripAnsi(text.slice(beforeRemove)).includes('Removed'), 5000)
+  await sendCommand(app, '!sh export-fixture.sh')
+  await app.waitFor(() => readFileSync(exported, 'utf8') === 'unset', 6000)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('a suggested skill never replaces a typed command on Enter', { skip: !canBoot() }, async (t) => {
@@ -1405,7 +1540,7 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   writeFileSync(join(skill, 'SKILL.md'), '---\nname: reloaded-example\ndescription: Newly discovered example\n---\nReloaded skill body')
   app.write('/reload-plugins\r')
   await app.waitFor(text => stripAnsi(text).includes('Available skills:'), 8000)
-  assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 4 bundled skills/u)
+  assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 5 bundled skills/u)
   app.write('/dsh-obsolete\r')
   await app.waitFor(text => stripAnsi(text).includes('Unknown command "/dsh-obsolete"'), 4000)
   app.write('/help skill:reloaded-example\r')
@@ -1536,6 +1671,140 @@ test('/skill:<name> keeps the transcript compact while the model receives the sk
   assert.equal(await exit, 0)
 })
 
+test('/skill:<name> carries pasted attachments with the skill body', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-skill-attachment-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'usage-evidence')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: usage-evidence\ndescription: Isolated fixture skill.\n---\n\nSECRET SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  const payload = Array.from({ length: 20 }, (_, index) => `skill-attachment-line-${index}`).join('\n')
+  app.write('/skill:usage-evidence ')
+  app.write(`\x1b[200~${payload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 20 lines]'), 4_000)
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('SECRET SKILL BODY LINE'), 'the model receives the full skill body')
+  assert.ok(request.includes('skill-attachment-line-0') && request.includes('skill-attachment-line-19'), 'the model receives the pasted payload whole')
+  assert.ok(request.includes('[paste #1') && request.includes('attachment'), 'the attachment association reaches the model')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('/skill:usage-evidence'), 'the typed skill prompt is shown')
+  assert.ok(transcript.includes('Skill · usage-evidence'), 'the injection is a compact chip')
+  assert.ok(transcript.includes('[paste #1 · 20 lines]'), 'the attachment stays compact in the transcript')
+  assert.doesNotMatch(transcript, /Send attachments in a chat message|attachment missing/u, 'the submission is accepted with its attachment')
+  assert.doesNotMatch(transcript, /skill-attachment-line-10/u, 'the transcript never expands the paste')
+  const firstBodies = capture.bodies.length
+  const secondPayload = Array.from({ length: 21 }, (_, index) => `skills-attachment-line-${index}`).join('\n')
+  app.write('/skills usage-evidence ')
+  app.write(`\x1b[200~${secondPayload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 21 lines]'), 4_000)
+  app.write('\r')
+  await app.waitFor(() => capture.bodies.length > firstBodies, 10_000)
+  const secondRequest = capture.bodies.slice(firstBodies).join('\n')
+  assert.ok(secondRequest.includes('SECRET SKILL BODY LINE'), '/skills loads the full skill body')
+  assert.ok(secondRequest.includes('skills-attachment-line-0') && secondRequest.includes('skills-attachment-line-20'), '/skills carries the pasted payload whole')
+  assert.doesNotMatch(stripAnsi(app.output()), /Send attachments in a chat message|attachment missing/u, '/skills is accepted with its attachment')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('a command rejects a pasted attachment and keeps it for a chat message', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-command-attachment-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  const payload = Array.from({ length: 12 }, (_, index) => `command-attachment-line-${index}`).join('\n')
+  app.write('/goal ')
+  app.write(`\x1b[200~${payload}\x1b[201~`)
+  await app.waitFor(text => stripAnsi(text).includes('[paste #1 · 12 lines]'), 5_000)
+  const submittedAt = app.output().length
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text.slice(submittedAt)).includes('Send attachments in a chat message. Commands cannot carry attachments.'), 5_000)
+  await new Promise(resolve => setTimeout(resolve, 400))
+  assert.doesNotMatch(stripAnsi(app.output().slice(submittedAt)), /attachment missing/u)
+  // Remove the command prefix and submit the same draft as a normal chat message.
+  app.write('\x01')
+  for (let index = 0; index < '/goal '.length; index++) app.write('\x1b[3~')
+  await new Promise(resolve => setTimeout(resolve, 200))
+  app.write('\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('command-attachment-line-0') && request.includes('command-attachment-line-11'), 'the restored attachment reaches the model through a chat message')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('/init loads the btae-coding-agent skill by default', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-init-skill-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'btae-coding-agent')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: btae-coding-agent\ndescription: Isolated BTAE bootstrap fixture.\n---\n\nBTAE SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/init inspect the tests\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('BTAE SKILL BODY LINE'), 'the model receives the btae skill body')
+  assert.ok(request.includes('/skill:btae-coding-agent /init inspect the tests'), 'the visible prompt stays compact')
+  assert.ok(request.includes('Initialize this workspace as a BTAE project'), 'the init instructions ride the skill context')
+  assert.ok(request.includes('epe init'), 'the init instructions keep the EPE probe')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('Queued BTAE initialization via skill btae-coding-agent.'))
+  assert.ok(transcript.includes('Skill · btae-coding-agent'))
+  assert.doesNotMatch(transcript, /BTAE SKILL BODY LINE|git check-ignore/u, 'the skill context is not expanded in the transcript')
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
+test('/init falls back to the packaged prompt when initSkill is empty', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-init-fallback-'))
+  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+  writeFileSync(patch, readFileSync(patch, 'utf8').replace('    promptPrediction: false', "    promptPrediction: false\n    initSkill: ''"), 'utf8')
+  mkdirSync(join(home, 'ws', '.git'))
+  const skill = join(home, 'ws', '.dsh', 'skills', 'btae-coding-agent')
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: btae-coding-agent\ndescription: Isolated BTAE bootstrap fixture.\n---\n\nBTAE SKILL BODY LINE\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 5_000)
+  app.write('/init\r')
+  await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'), 10_000)
+  const request = capture.bodies.join('\n')
+  assert.ok(request.includes('Initialize this workspace as a BTAE project'), 'the packaged prompt is delivered directly')
+  assert.ok(request.includes('git check-ignore'), 'the packaged prompt carries the bootstrap checks')
+  assert.ok(!request.includes('BTAE SKILL BODY LINE'), 'an empty initSkill ignores the installed skill')
+  const transcript = stripAnsi(app.output())
+  assert.ok(transcript.includes('Queued BTAE project initialization.'))
+  assert.ok(!transcript.includes('Skill · btae-coding-agent'))
+  const exit = app.waitExit()
+  app.write('/exit\r')
+  assert.equal(await exit, 0)
+})
+
 test('a launcher-seeded initial prompt cannot run a shell line', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   let requests = 0
@@ -1651,8 +1920,15 @@ test('the launcher resumes a persisted session from the picker', { skip: !canBoo
       await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('Resume session'), 30_000)
       second.write('\u001B[B')
       await new Promise(resolve => setTimeout(resolve, 250))
+      const switched = second.output().length
       second.write('\r')
-      await second.waitFor(() => stripAnsi(second.output().slice(before)).includes('FAKE REPLY 42'), 60_000)
+      // The handoff relaunches the UI; wait for the new screen's paste-mode
+      // marker so keystrokes land in the resumed app instead of the transition.
+      await second.waitFor(() => {
+        const tail = second.output().slice(switched)
+        const ready = tail.lastIndexOf('\x1B[?2004h')
+        return ready >= 0 && stripAnsi(tail.slice(ready)).includes('FAKE REPLY 42')
+      }, 60_000)
       await new Promise(resolve => setTimeout(resolve, 1_500))
       const exit = second.waitExit()
       second.write('/q\r')
@@ -2415,6 +2691,109 @@ test('the real app shows the git panel for the workspace', { skip: !canBoot() },
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('the real app previews Git changes, direct paths and Command-clicks without submitting a draft', { skip: !canBoot() }, async t => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-preview-'))
+  createProfile(home, provider.port)
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
+  const cwd = join(home, 'ws')
+  execFileSync('git', ['init', '-q'], { cwd })
+  const file = join(cwd, 'guide.md')
+  writeFileSync(file, Array.from({ length: 80 }, (_, i) => 'SOURCE-ROW-' + (i + 1)).join('\n'))
+  const app = startApp(home, 'stty rows 18 cols 96 && dsh --profile dsh-pi-test')
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  const press = async (keys: string, expected: RegExp) => {
+    const offset = app.output().length
+    app.write(keys)
+    return stripAnsi((await app.waitFor(text => expected.test(stripAnsi(text.slice(offset))), 6000)).slice(offset))
+  }
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  await press('/changes\r', /\+ SOURCE-ROW-1/u)
+  await press('\t', /1 │ SOURCE-ROW-1/u)
+  await press('\x1b[<65;84;7M', /SOURCE-ROW-9/u)
+  await press('q', /dsh\s+>/u)
+  await press('/preview guide.md:47\r', /SOURCE-ROW-47/u)
+  await press('q', /dsh\s+>/u)
+  await press('see guide.md:64', /guide\.md:64/u)
+  await press('\x1b[57444;9u\x1b[<0;15;18M\x1b[<0;15;18m\x1b[57444;1:3u', /SOURCE-ROW-64/u)
+  // The composer is below the overlay. Edit it to verify focus and the retained draft.
+  await press('q!', /guide\.md:64!/u)
+  assert.equal(capture.bodies.length, 0)
+  const exit = app.waitExit()
+  app.write('\x03/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('modified clicks on a rendered assistant path open the local file over SSH', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-chat-link-'))
+  const capture = { bodies: [] as string[] }
+  const reply = Array.from({ length: 28 }, (_, i) => '- `docs/中文 guide.md:32` item-' + i).join('\n')
+  const provider = await startFakeProvider({ capture, sequence: [reply] })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  writeTuiSettings(settingsFilePath(home), { fullscreen: true, mouseTracking: true })
+  const docs = join(home, 'ws', 'docs')
+  mkdirSync(docs)
+  writeFileSync(join(docs, '中文 guide.md'), 'before\n'.repeat(31) + 'LOCAL-PREVIEW-ONLY\n')
+  const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test', { SSH_TTY: '/dev/pts/test' })
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('where is the guide?\r')
+  await app.waitFor(text => text.includes('item-27'), 8000)
+  for (const click of ['\x1b[<16;16;6M\x1b[<16;16;6m', '\x1b[57444;9u\x1b[<0;10;6M\x1b[<0;10;6m\x1b[57444;1:3u']) {
+    const start = app.output().length
+    app.write(click)
+    await app.waitFor(text => /32 › LOCAL-PREVIEW-ONLY/u.test(stripAnsi(text.slice(start))), 5000)
+    const close = app.output().length
+    app.write('q')
+    await app.waitFor(text => text.slice(close).includes('guide.md:32'), 5000)
+  }
+  assert.equal(capture.bodies.length, 1)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('the real app previews completed edits in live and rebuilt chat views outside Git', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-chat-preview-'))
+  const provider = await startFakeProvider({ toolFile: join(home, 'ws', 'note.md'), writeContent: 'text from a completed edit\n' })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home, 'stty rows 22 cols 94 && dsh --profile dsh-pi-test')
+  t.after(() => {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('write my note\r')
+  await app.waitFor(text => text.includes('TOOL DONE'), 8500)
+  await app.waitFor(text => stripAnsi(text).includes('Task edits'), 6000)
+  app.write('q')
+  for (const command of ['/changes chat\r', '\x1bOS']) {
+    const start = app.output().length
+    app.write(command)
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('+ text from a completed edit'), 6000)
+    app.write('q')
+    if (command.startsWith('/')) {
+      app.write('/view 1\r')
+      await app.waitFor(text => text.includes('viewing turn 1'), 5000)
+    }
+  }
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('the real app finds transcript matches', { skip: !canBoot() }, async () => {
@@ -3712,6 +4091,43 @@ test('prompt prediction renders model-generated ghost text and fills on Tab', { 
       await new Promise(resolve => setTimeout(resolve, 250))
       app.write('\r')
       await app.waitFor(text => stripAnsi(text).includes('PREDICTED TURN CONFIRMED'), 15_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('/compact reports a token arrow and rejects arguments in the live app', { skip: !canBoot() }, async () => {
+  let calls = 0
+  const provider = await startFakeProvider({
+    script: async () => {
+      calls += 1
+      return calls === 1 ? 'FIRST ANSWER' : 'SHORT SUMMARY'
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-compact-'))
+  try {
+    createProfile(home, provider.port, 'dsh-pi-test', 131072)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write(`please compact ${'context '.repeat(3000)}\r`)
+      await app.waitFor(text => stripAnsi(text).includes('FIRST ANSWER'), 15_000)
+      app.write('/compact\r')
+      await app.waitFor(text => /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.test(stripAnsi(text)), 15_000)
+      const arrow = /(\d+(?:\.\d+)?[KMB]?) → (\d+(?:\.\d+)?[KMB]?) tokens/u.exec(stripAnsi(app.output()))
+      assert.ok(arrow)
+      app.write('/compact soft\r')
+      await app.waitFor(text => stripAnsi(text).includes('Usage: /compact (no arguments)'), 4000)
+      app.write('/shake bogus\r')
+      await app.waitFor(text => stripAnsi(text).includes('用法：/shake'), 4000)
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)

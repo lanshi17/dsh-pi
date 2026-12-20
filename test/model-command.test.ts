@@ -59,6 +59,15 @@ test('/model completion drops a route the user already typed in full', () => {
   assert.equal(modelArgumentCompletions(choices, 'deepseek-v4.1-flash').length, 2)
 })
 
+test('/model completion ranks fuzzy route matches', () => {
+  assert.deepEqual(modelArgumentCompletions(choices, 'anthopic').map(item => item.value), [
+    'anthropic/claude-sonnet-4',
+  ])
+  assert.deepEqual(modelArgumentCompletions(choices, 'deep flash'), [])
+  assert.deepEqual(modelArgumentCompletions(choices, 'deepseek-v4.1')[0]?.value, 'deepseek/deepseek-v4.1-flash')
+  assert.deepEqual(modelArgumentCompletions(choices, 'openrouter').map(item => item.value), ['local/or-1'])
+})
+
 test('/effort matches an advertised level by id and by name', () => {
   const efforts = [
     { id: 'low', name: 'Low' },
@@ -115,4 +124,79 @@ test('ModelDialog opens immediately with refreshing title and updates choices in
 
   dialog.handleInput('\r')
   assert.deepEqual(picked, { provider: 'p', model: 'alpha-1', effort: 'high' })
+})
+
+test('ModelDialog ranks fuzzy matches across route, model id and display name', () => {
+  setLocale('en')
+  const palette = createPalette(false)
+  let picked: string | undefined
+  const dialog = new ModelDialog(
+    [
+      { provider: 'local', model: 'or-1', modelName: 'OpenRouter Prime' },
+      { provider: 'opencode-go', model: 'deepseek-v4.1-flash', modelName: 'DeepSeek V4.1 Flash' },
+      { provider: 'deepseek', model: 'deepseek-v4.1-flash', modelName: 'DeepSeek V4.1 Flash', description: 'fast' },
+      { provider: 'anthropic', model: 'claude-sonnet-4', modelName: 'Claude Sonnet 4' },
+    ],
+    undefined,
+    6,
+    palette,
+    selection => { picked = `${selection.choice.provider}/${selection.choice.model}` },
+    () => {},
+    () => 20,
+  )
+  for (const char of 'deep flash') dialog.handleInput(char)
+  const rendered = dialog.render(80).join('\n')
+  assert.ok(
+    rendered.indexOf('deepseek/deepseek-v4.1-flash') < rendered.indexOf('opencode-go/deepseek-v4.1-flash'),
+    'provider prefix breaks a tie between shared model names',
+  )
+  assert.doesNotMatch(rendered, /anthropic\/claude-sonnet-4/u)
+  dialog.handleInput('\r')
+  assert.equal(picked, 'deepseek/deepseek-v4.1-flash')
+
+  const typoDialog = new ModelDialog(
+    [
+      { provider: 'deepseek', model: 'deepseek-v4.1-flash', modelName: 'DeepSeek V4.1 Flash' },
+      { provider: 'anthropic', model: 'claude-sonnet-4', modelName: 'Claude Sonnet 4' },
+    ],
+    undefined,
+    6,
+    palette,
+    selection => { picked = `${selection.choice.provider}/${selection.choice.model}` },
+    () => {},
+    () => 20,
+  )
+  for (const char of 'anthopic') typoDialog.handleInput(char)
+  typoDialog.handleInput('\r')
+  assert.equal(picked, 'anthropic/claude-sonnet-4')
+})
+
+test('ModelDialog shows filter label, result count, current marker and query-specific empty state', () => {
+  setLocale('en')
+  const palette = createPalette(false)
+  const dialog = new ModelDialog(
+    [
+      { provider: 'p', model: 'alpha-1', modelName: 'Alpha 1' },
+      { provider: 'p', model: 'alpha-2', modelName: 'Alpha 2' },
+    ],
+    { provider: 'p', model: 'alpha-1' },
+    6,
+    palette,
+    () => {},
+    () => {},
+    () => 20,
+  )
+  const rendered = dialog.render(88).join('\n')
+  assert.match(rendered, /Filter/u)
+  assert.match(rendered, /2 models/u)
+  assert.match(rendered, /● p\/alpha-1/u)
+  assert.match(rendered, /Alpha 1 · current/u)
+  for (const char of 'zzz') dialog.handleInput(char)
+  const empty = dialog.render(88).join('\n')
+  assert.match(empty, /0 of 2 models/u)
+  assert.match(empty, /No models match the filter “zzz”/u)
+  assert.match(empty, /Esc clear\/close/u)
+  dialog.handleInput('\x1b')
+  dialog.handleInput('\x1b')
+  assert.match(dialog.render(88).join('\n'), /2 models/u)
 })

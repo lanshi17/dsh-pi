@@ -76,7 +76,7 @@ export async function draftCommitMessage(
       provider: route.provider,
       model: route.model,
       ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-      system: COMMIT_SYSTEM,
+      system: loadPrompt('commit'),
       messages: [{
         role: 'user',
         content: [{ type: 'text', text: `Diff:\n\n${diff}` }],

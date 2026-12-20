@@ -32,6 +32,8 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.typesafe, 'auto', 'judge auto-enables for configured OpenCode judge routes')
   assert.equal(resolved.ruleTool, true)
   assert.equal(resolved.ocrProvider, 'auto')
+  assert.equal(resolved.ocrMineruPreset, 'custom')
+  assert.equal(resolved.ocrPaddlePreset, 'custom')
   assert.equal(resolved.ocrMineruEndpoint, '')
   assert.equal(resolved.ocrPaddleEndpoint, '')
   assert.equal(resolved.webSearch, true)
@@ -114,6 +116,8 @@ test('resolveConfig ignores malformed row values', () => {
 test('resolveConfig validates union fields and hookEvents against their declared allowlists', () => {
   const config = resolveConfig({
     ocrProvider: 'invalid' as unknown as 'auto',
+    ocrMineruPreset: 'invalid' as unknown as 'custom',
+    ocrPaddlePreset: 'invalid' as unknown as 'custom',
     responsesMedia: 'nope' as unknown as 'auto',
     responsesFilePurpose: 'bad' as unknown as 'text_recognition',
     responsesWebSearch: 'weird' as unknown as 'auto',
@@ -124,6 +128,8 @@ test('resolveConfig validates union fields and hookEvents against their declared
     hookEvents: ['not-a-real-hook'],
   })
   assert.equal(config.ocrProvider, 'auto')
+  assert.equal(config.ocrMineruPreset, 'custom')
+  assert.equal(config.ocrPaddlePreset, 'custom')
   assert.equal(config.responsesMedia, 'auto')
   assert.equal(config.responsesFilePurpose, 'text_recognition')
   assert.equal(config.responsesWebSearch, 'auto')
@@ -136,25 +142,35 @@ test('resolveConfig validates union fields and hookEvents against their declared
 
 test('OCR and web search provider fields read volatile references live and validate engine lists', () => {
   let ocr: 'auto' | 'mineru' | 'off' = 'auto'
+  let mineruPreset: 'custom' | 'precise' = 'custom'
+  let paddlePreset: 'custom' | 'cloud' = 'custom'
   let webMode: 'auto' | 'native' | 'external' = 'auto'
   let engines: string[] = ['tavily', 'duckduckgo', 'tavily', 'not-an-engine']
   let mailto = 'ops@example.test'
   const config = resolveConfig({
     ocrProvider: { get: () => ocr } as unknown as 'auto',
+    ocrMineruPreset: { get: () => mineruPreset } as unknown as 'custom',
+    ocrPaddlePreset: { get: () => paddlePreset } as unknown as 'custom',
     responsesWebSearch: { get: () => webMode } as unknown as 'auto',
     webSearchEngines: { get: () => engines } as unknown as string[],
     webSearchOpenAlexMailto: { get: () => mailto } as unknown as string,
   })
   assert.equal(config.ocrProvider, 'auto')
+  assert.equal(config.ocrMineruPreset, 'custom')
+  assert.equal(config.ocrPaddlePreset, 'custom')
   assert.equal(config.responsesWebSearch, 'auto')
   assert.deepEqual(config.webSearchEngines, ['tavily', 'duckduckgo'])
   assert.equal(config.webSearchOpenAlexMailto, 'ops@example.test')
 
   ocr = 'mineru'
+  mineruPreset = 'precise'
+  paddlePreset = 'cloud'
   webMode = 'external'
   engines = ['exa', 'bing']
   mailto = ''
   assert.equal(config.ocrProvider, 'mineru')
+  assert.equal(config.ocrMineruPreset, 'precise')
+  assert.equal(config.ocrPaddlePreset, 'cloud')
   assert.equal(config.responsesWebSearch, 'external')
   assert.deepEqual(config.webSearchEngines, ['exa', 'bing'])
   assert.equal(config.webSearchOpenAlexMailto, '')

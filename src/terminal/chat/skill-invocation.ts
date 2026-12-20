@@ -23,7 +23,10 @@ export interface ParsedSkillCommand {
  */
 export function parseSkillCommand(text: string): ParsedSkillCommand {
   const rest = text.slice(SKILL_COMMAND_PREFIX.length)
-  const spaceIndex = rest.indexOf(' ')
-  if (spaceIndex === -1) return { name: rest, instructions: '' }
-  return { name: rest.slice(0, spaceIndex), instructions: rest.slice(spaceIndex + 1).trim() }
+  // A pasted attachment marker may land directly after the skill name when
+  // the editor inserts it at the cursor. Treat the marker as instructions,
+  // not as part of the name.
+  const separator = /[\s\[]/u.exec(rest)
+  if (separator === null) return { name: rest, instructions: '' }
+  return { name: rest.slice(0, separator.index), instructions: rest.slice(separator.index).trim() }
 }

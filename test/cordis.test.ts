@@ -99,7 +99,7 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   const tools = ctx.get('tools') as unknown as FakeTools
 
   assert.deepEqual(systemPrompt.sections.map(section => section.name), ['dsh-pi:persona', 'dsh-pi:rules', 'dsh-pi:memory', 'dsh-pi:web-search'])
-  assert.equal(skills.skills.length, 4)
+  assert.equal(skills.skills.length, 5)
   assert.equal(commands.commands.length, 3)
   assert.deepEqual(commands.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
   assert.deepEqual(tools.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])

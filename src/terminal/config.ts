@@ -14,6 +14,9 @@ import {
   DEFAULT_FILE_SEARCH_MAX_RESULTS,
 } from './chat/file-autocomplete.ts'
 
+/** Default skill `/init` loads to bootstrap a workspace as a BTAE project. */
+export const DEFAULT_INIT_SKILL = 'btae-coding-agent'
+
 /** Theme and prompt-template settings for the pi-tui terminal mode. */
 export interface TuiThemeConfig {
   /** Apply the built-in color palette. */
@@ -70,6 +73,8 @@ export interface TuiConfig {
   vim?: boolean
   /** Predict the next prompt as ghost text in the composer (accept with Tab or Right Arrow). */
   promptPrediction?: boolean
+  /** Open changed files in the right-hand panel when a task completes with file edits. */
+  autoPreview?: boolean
   /** Desktop notification when a turn completes: off, OSC 9, or a bell. */
   notify?: 'off' | 'osc9' | 'bell'
   /** Working-indicator glyph preset. */
@@ -122,6 +127,7 @@ const fileSearchExcludedDirectoriesSchema = z.array(z.string()).default([...DEFA
 const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
 const promptPredictionSchema = z.boolean().default(true)
+const autoPreviewSchema = z.boolean().default(true)
 const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 // Some terminals translate wheel motion into history arrows in the alternate buffer.
@@ -170,6 +176,7 @@ const tuiConfigSchemaFields = {
   showHardwareCursor: showHardwareCursorSchema,
   vim: vimSchema,
   promptPrediction: promptPredictionSchema,
+  autoPreview: autoPreviewSchema,
   notify: notifySchema,
   activity: activitySchema,
   fullscreen: fullscreenSchema,
@@ -198,6 +205,12 @@ export interface Config extends TuiConfig {
    * leaves the first turn to the user.
    */
   initialSkill?: string
+  /**
+   * Skill `/init` loads to bootstrap the workspace. Defaults to BTAE's
+   * `btae-coding-agent`; set empty to dispatch the packaged `session-init`
+   * prompt without a skill.
+   */
+  initSkill?: string
 }
 
 /** Schemastery schema for the full plugin configuration. */
@@ -205,6 +218,7 @@ export const Config: z<Config> = z.object({
   welcome: z.string(),
   sessionId: z.string().default('main'),
   initialSkill: z.string(),
+  initSkill: z.string().default(DEFAULT_INIT_SKILL),
   showReasoning: tuiConfigSchemaFields.showReasoning,
   maxToolOutputLines: tuiConfigSchemaFields.maxToolOutputLines,
   maxDiffEditLength: tuiConfigSchemaFields.maxDiffEditLength,
@@ -221,6 +235,7 @@ export const Config: z<Config> = z.object({
   fileSearchExcludedDirectories: tuiConfigSchemaFields.fileSearchExcludedDirectories,
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   promptPrediction: tuiConfigSchemaFields.promptPrediction,
+  autoPreview: tuiConfigSchemaFields.autoPreview,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   mouseTracking: tuiConfigSchemaFields.mouseTracking,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
@@ -262,6 +277,7 @@ export interface ResolvedTuiConfig {
   showHardwareCursor: boolean
   vim: boolean
   promptPrediction: boolean
+  autoPreview: boolean
   notify: 'off' | 'osc9' | 'bell'
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
@@ -300,6 +316,7 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     showHardwareCursor: config?.showHardwareCursor ?? false,
     vim: config?.vim ?? false,
     promptPrediction: config?.promptPrediction ?? true,
+    autoPreview: config?.autoPreview ?? true,
     notify: config?.notify ?? 'off',
     activity: config?.activity ?? 'ohm',
     fullscreen: config?.fullscreen ?? DEFAULT_FULLSCREEN,

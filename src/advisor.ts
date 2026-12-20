@@ -314,7 +314,7 @@ async function askReview(
     provider: route.provider,
     model: route.model,
     ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
-    system: ADVISOR_SYSTEM,
+    system: loadPrompt('advisor-system'),
     messages: [{ role: 'user', content: [{ type: 'text', text: buildReviewPrompt(material) }] }],
     signal: AbortSignal.timeout(ADVISOR_TIMEOUT_MS),
   }

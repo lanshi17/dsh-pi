@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.17.1",
-  "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
+  "version": "0.17.2",
+  "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with file previews, Git change review, model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -16,7 +16,12 @@
     "web-search",
     "ocr",
     "mcp",
-    "pi-tui"
+    "pi-tui",
+    "file-preview",
+    "git-diff",
+    "review",
+    "acp",
+    "deepseek-api"
   ],
   "type": "module",
   "main": "lib/types/index.js",

@@ -25,6 +25,7 @@ import {
 } from '../components/dialogs.ts'
 import type { ChannelNotice, ChatChannelDeps } from './channel.ts'
 import { createModelOptions, matchModelChoice, type ModelOptionName } from './model-options.ts'
+import { rankModelChoices } from './search-rank.ts'
 
 /** Collaborators the model controller needs from the chat channel. */
 export interface ModelControllerDeps extends ChatChannelDeps, ChannelNotice {
@@ -58,7 +59,7 @@ type ContextResolution =
   | { readonly kind: 'resolved'; readonly contextWindow: number | undefined }
   | { readonly kind: 'error'; readonly error: unknown }
 
-/** Filter the advertised catalog for a typed `/model` route token. */
+/** Rank the advertised catalog for a typed `/model` route token. */
 export function modelArgumentCompletions(
   choices: readonly ModelChoice[],
   prefix: string,
@@ -67,18 +68,15 @@ export function modelArgumentCompletions(
   // `/model` accepts at most one route token; a second token is free text.
   if (/\s/u.test(argument)) return []
   const needle = argument.toLowerCase()
-  return choices
-    .filter((choice) => {
-      const qualified = `${choice.provider}/${choice.model}`.toLowerCase()
-      // A route the user already typed in full leaves nothing to complete:
-      // offering it would make Enter accept a no-op instead of running the
-      // command. `/model <provider>/<model>` is the exact-match form the
-      // command resolves, so only that form suppresses the suggestion.
-      if (qualified === needle) return false
-      return qualified.startsWith(needle)
-        || choice.model.toLowerCase().startsWith(needle)
-        || choice.modelName.toLowerCase().startsWith(needle)
-    })
+  const offered = choices.filter((choice) => {
+    const qualified = `${choice.provider}/${choice.model}`.toLowerCase()
+    // A route the user already typed in full leaves nothing to complete:
+    // offering it would make Enter accept a no-op instead of running the
+    // command. `/model <provider>/<model>` is the exact-match form the
+    // command resolves, so only that form suppresses the suggestion.
+    return qualified !== needle
+  })
+  return rankModelChoices(offered, argument)
     .map(choice => ({
       value: targetLabel(choice),
       label: choice.modelName === '' ? choice.model : choice.modelName,

@@ -14,6 +14,7 @@ function createInteractiveHost(initial: Record<string, unknown> = {}) {
   }
   const storedKeys = new Map<string, string>([
     ['MINERU_API_KEY', 'mineru-secret'],
+    ['PADDLEOCR_API_KEY', 'paddle-secret'],
     ['TAVILY_API_KEY', 'tavily-secret'],
   ])
   const credentials = {
@@ -55,6 +56,8 @@ function createInteractiveHost(initial: Record<string, unknown> = {}) {
   const fake = createFakeContext({ ...host.services, settings, credentials, web })
   apply(fake.ctx, {
     ocrProvider: liveRef('ocrProvider', 'auto'),
+    ocrMineruPreset: liveRef('ocrMineruPreset', 'custom'),
+    ocrPaddlePreset: liveRef('ocrPaddlePreset', 'custom'),
     ocrMineruEndpoint: liveRef('ocrMineruEndpoint', ''),
     ocrMineruApiKeyEnv: liveRef('ocrMineruApiKeyEnv', ''),
     ocrPaddleEndpoint: liveRef('ocrPaddleEndpoint', ''),
@@ -99,6 +102,7 @@ test('/dsh ocr reports status, validates endpoints/keys, and persists live chang
 
   const configured = await run('ocr mineru https://mineru.example/file_parse MINERU_API_KEY')
   assert.equal(configured.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrMineruPreset, 'custom')
   assert.equal(store['dsh-pi']!.ocrMineruEndpoint, 'https://mineru.example/file_parse')
   assert.equal(store['dsh-pi']!.ocrMineruApiKeyEnv, 'MINERU_API_KEY')
   assert.match(configured.text ?? '', /encrypted/iu)
@@ -116,6 +120,63 @@ test('/dsh ocr reports status, validates endpoints/keys, and persists live chang
   const cleared = await run('ocr mineru off')
   assert.equal(cleared.kind, 'success')
   assert.equal(store['dsh-pi']!.ocrMineruEndpoint, '')
+  assert.equal(store['dsh-pi']!.ocrMineruPreset, 'custom')
+
+  const precise = await run('ocr mineru precise')
+  assert.equal(precise.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrMineruPreset, 'precise')
+  assert.equal(store['dsh-pi']!.ocrMineruEndpoint, '')
+  assert.equal(store['dsh-pi']!.ocrMineruApiKeyEnv, 'MINERU_API_KEY')
+  assert.match(precise.text ?? '', /precise · https:\/\/mineru\.net\/api\/v4\/file-urls\/batch/u)
+  assert.match(precise.text ?? '', /key MINERU_API_KEY \(encrypted\)/u)
+
+  const preciseKeyless = await run('ocr mineru precise keyless')
+  assert.equal(preciseKeyless.kind, 'error')
+  assert.match(preciseKeyless.text ?? '', /token|credential/iu)
+
+  const preciseBadKey = await run('ocr mineru precise not-valid-env')
+  assert.equal(preciseBadKey.kind, 'error')
+  assert.match(preciseBadKey.text ?? '', /credential|environment variable/iu)
+
+  const agent = await run('ocr mineru agent')
+  assert.equal(agent.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrMineruPreset, 'agent')
+  assert.equal(store['dsh-pi']!.ocrMineruEndpoint, '')
+  assert.match(agent.text ?? '', /agent · https:\/\/mineru\.net\/api\/v1\/agent\/parse\/file · keyless/u)
+
+  const agentKey = await run('ocr mineru agent MINERU_API_KEY')
+  assert.equal(agentKey.kind, 'error')
+  assert.match(agentKey.text ?? '', /keyless/u)
+
+  const custom = await run('ocr mineru custom')
+  assert.equal(custom.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrMineruPreset, 'custom')
+
+  const paddleCloud = await run('ocr paddle cloud')
+  assert.equal(paddleCloud.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrPaddlePreset, 'cloud')
+  assert.equal(store['dsh-pi']!.ocrPaddleEndpoint, '')
+  assert.equal(store['dsh-pi']!.ocrPaddleApiKeyEnv, 'PADDLEOCR_API_KEY')
+  assert.match(paddleCloud.text ?? '', /cloud · https:\/\/paddleocr\.aistudio-app\.com\/api\/v2\/ocr\/jobs/u)
+  assert.match(paddleCloud.text ?? '', /key PADDLEOCR_API_KEY \(encrypted\)/u)
+
+  const paddleKeyless = await run('ocr paddle cloud keyless')
+  assert.equal(paddleKeyless.kind, 'error')
+  assert.match(paddleKeyless.text ?? '', /token|credential/iu)
+
+  const paddleBadKey = await run('ocr paddle cloud not-valid-env')
+  assert.equal(paddleBadKey.kind, 'error')
+  assert.match(paddleBadKey.text ?? '', /credential|environment variable/iu)
+
+  const paddleUrl = await run('ocr paddle https://paddle.example/layout-parsing PADDLEOCR_API_KEY')
+  assert.equal(paddleUrl.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrPaddlePreset, 'custom')
+  assert.equal(store['dsh-pi']!.ocrPaddleEndpoint, 'https://paddle.example/layout-parsing')
+
+  const paddleOff = await run('ocr paddle off')
+  assert.equal(paddleOff.kind, 'success')
+  assert.equal(store['dsh-pi']!.ocrPaddlePreset, 'custom')
+  assert.equal(store['dsh-pi']!.ocrPaddleEndpoint, '')
 })
 
 test('/dsh search reports status, switches DSH provider, reorders engines, and updates model modes', async t => {

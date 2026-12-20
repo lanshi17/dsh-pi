@@ -57,8 +57,9 @@ test('writing merges with what is already on disk', () => {
     const file = join(dir, 'nested', 'settings.json')
     writeTuiSettings(file, { fullscreen: false })
     writeTuiSettings(file, { showReasoning: false })
-    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { fullscreen: false, showReasoning: false })
-    assert.deepEqual(readTuiSettings(file), { fullscreen: false, showReasoning: false })
+    writeTuiSettings(file, { autoPreview: false })
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { fullscreen: false, showReasoning: false, autoPreview: false })
+    assert.deepEqual(readTuiSettings(file), { fullscreen: false, showReasoning: false, autoPreview: false })
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -73,6 +74,7 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.deepEqual(toggleSetting(snapshot, 'showReasoning'), { showReasoning: false })
   assert.deepEqual(toggleSetting(snapshot, 'vim'), { vim: true })
   assert.deepEqual(toggleSetting(snapshot, 'promptPrediction'), { promptPrediction: false })
+  assert.deepEqual(toggleSetting(snapshot, 'autoPreview'), { autoPreview: false })
   assert.deepEqual(toggleSetting(snapshot, 'notify'), { notify: 'osc9' })
   assert.deepEqual(toggleSetting(snapshot, 'activity'), { activity: 'dots' })
   assert.deepEqual(toggleSetting({ ...snapshot, activity: 'braille' }, 'activity'), { activity: 'ohm' })
@@ -83,6 +85,8 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.equal(rows.find(row => row.key === 'showReasoning')?.live, true)
   assert.equal(rows.find(row => row.key === 'fullscreen')?.live, false)
   assert.equal(rows.find(row => row.key === 'vim')?.live, true)
+  assert.equal(rows.find(row => row.key === 'autoPreview')?.live, true)
+  assert.equal(rows.find(row => row.key === 'autoPreview')?.value, 'on')
   assert.equal(rows.find(row => row.key === 'notify')?.value, 'off')
   assert.equal(rows.find(row => row.key === 'activity')?.value, 'ohm')
   assert.equal(rows.find(row => row.key === 'palette')?.value, 'violet')

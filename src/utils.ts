@@ -22,6 +22,21 @@ export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** Keep the longest prefix within a UTF-8 byte budget, never splitting a code point. */
+export function prefixBytes(value: string, limit: number): string {
+  if (limit <= 0 || value === '') return ''
+  if (Buffer.byteLength(value) <= limit) return value
+  let used = 0
+  let index = 0
+  for (const char of value) {
+    const size = Buffer.byteLength(char)
+    if (used + size > limit) break
+    used += size
+    index += char.length
+  }
+  return value.slice(0, index)
+}
+
 /**
  * Check whether an OS process ID is alive.
  * Non-positive or non-integer PIDs return `false` without signalling process groups.
