@@ -2,6 +2,17 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.1-rc.6] — 2026-12-20
+
+### Fixed
+
+- Make `/compact` argument-free and dispatch it only through the host compaction service: removed the advertised `remote`, `snapcompact`, `handoff`, `shake`, `smolscan` and `soft` modes, the ignored `focus` text, and the argument completion and help rows the host API cannot implement.
+- Remove `/shake images` and `/shake thinking` along with their plugin-record message projections; `/shake` again only trims old tool results and pasted context through public surface replacements. Sessions saved by 0.17.1-rc.5 stay readable because the old records remain ignorable and are skipped.
+
+### Changed
+
+- Drop the `@deepseek-ai/dsh-session-store` peer dependency that existed only for the removed projections.
+
 ## [0.17.1-rc.5] — 2026-12-20
 
 ### Added
