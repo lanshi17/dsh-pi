@@ -5,7 +5,7 @@
  *   - a dsh-pi working-style system-prompt section;
  *   - project and user rules, injected as a dynamic system-prompt section;
  *   - agent-curated project and user memory, injected as a dynamic section;
- *   - four bundled skills, including dsh-workflow;
+ *   - five bundled skills, including dsh-workflow;
  *   - magic-keyword notices (`ultrathink`, `chillax`, `orchestrate`,
  *     `workflowz`, `jevify`) on `agent/pre-step`;
  *   - `/dsh` for status, diagnostics and rule management;

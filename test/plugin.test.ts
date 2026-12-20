@@ -53,8 +53,9 @@ test('apply registers persona, rules, memory, skills, /dsh and the shared tools'
   const persona = host.sections[0]?.text
   assert.equal(typeof persona, 'function')
   assert.equal((persona as () => string)(), 'TEST PERSONA')
-  assert.equal(host.skills.length, 4)
+  assert.equal(host.skills.length, 5)
   assert.deepEqual(host.skills.map(skill => skill.name).sort(), [
+    'context-management',
     'dsh-workflow',
     'semantic-compression',
     'system-prompts',
@@ -136,7 +137,7 @@ test('/dsh manages rules and reports status without a UI', t => {
   assert.match(contextText, /persona\s+on · \d+(?:\.\d)? (?:B|KB) \(packaged\)/u)
   assert.match(contextText, /rules\s+on · 1 entries · \d+ B \/ 24\.0 KB · project 0, user 1/u)
   assert.match(contextText, /memory\s+on · 0 entries/u)
-  assert.match(contextText, /skills\s+on · 4 bundled/u)
+  assert.match(contextText, /skills\s+on · 5 bundled/u)
   assert.match(contextText, /keywords\s+on · \d\/5 enabled/u)
 
   const doctor = command.handler(invocation(root, ' doctor')) as CommandResultLike
@@ -150,7 +151,7 @@ test('/dsh manages rules and reports status without a UI', t => {
 
   const skills = command.handler(invocation(root, ' skills')) as CommandResultLike
   assert.equal(skills.kind, 'success')
-  assert.match(skills.kind === 'success' ? skills.text ?? '' : '', /4, 4 registered/u)
+  assert.match(skills.kind === 'success' ? skills.text ?? '' : '', /5, 5 registered/u)
 
   const persona = command.handler(invocation(root, ' persona')) as CommandResultLike
   assert.equal(persona.kind, 'success')

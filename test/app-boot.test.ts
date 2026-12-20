@@ -1540,7 +1540,7 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   writeFileSync(join(skill, 'SKILL.md'), '---\nname: reloaded-example\ndescription: Newly discovered example\n---\nReloaded skill body')
   app.write('/reload-plugins\r')
   await app.waitFor(text => stripAnsi(text).includes('Available skills:'), 8000)
-  assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 4 bundled skills/u)
+  assert.match(stripAnsi(app.output()), /Reloaded 1 prompt commands and 5 bundled skills/u)
   app.write('/dsh-obsolete\r')
   await app.waitFor(text => stripAnsi(text).includes('Unknown command "/dsh-obsolete"'), 4000)
   app.write('/help skill:reloaded-example\r')
