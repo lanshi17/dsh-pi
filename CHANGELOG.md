@@ -11,7 +11,7 @@ bundled context-management skill on top of 0.17.1.
 ### Added
 
 - Embedded file previews and Git change review: press `F4` or run `/changes` to review staged, unstaged and untracked files in the right-hand rail, use `/changes chat` for edits completed in the conversation, and open workspace files with `/preview <path>[:line]`; `Tab` switches between patch and file, `m` toggles formatted Markdown and numbered source, and completed tasks with file edits open their **Task edits** automatically (`autoPreview`, default on, toggle in `/settings`).
-- Temporary session secrets kept in a per-session memory vault cleared when the conversation ends: detected keys, tokens, private keys and labeled passwords/passphrases stay out of the durable credential store; `/secrets [list|add [name]|rm <ref|name>]` manages entries, `!` shell lines prompt for masked passwords and substitute saved secrets, and named entries are exported only into each shell-line child environment.
+- Temporary session secrets kept in a per-session memory vault cleared when the conversation ends: detected keys, tokens, private keys and labeled passwords/passphrases stay out of the durable credential store; `/secrets [list|add [name]|rm <ref|name>]` manages entries, `!` shell lines prompt for masked passwords and substitute saved secrets, and named entries are exported into shell child environments (typed `!` lines and model shell tool calls) with only their variable names visible to the model.
 - MinerU OCR presets (`precise` cloud task API and keyless `agent` lightweight API) and PaddleOCR presets (`cloud` PaddleOCR-VL jobs API), alongside the existing `custom` endpoints, in `/provider ocr`, `/settings ocr`, `/dsh ocr` and configuration.
 - Opt-in self-evolution service: the `evolution` host row adds `/dsh evolve`, the `dsh_evolve` tool, a workspace candidate ledger, evaluator gate, SkillRegistry-backed staging, validation, approval, materialization and rollback, and an optional background loop.
 - `/init [focus]` bootstraps a workspace as a BTAE project, writing or merging `AGENTS.md`, `SPEC.md`, and task-record/ADR templates without overwriting existing files, with configurable `initSkill`.
@@ -29,6 +29,7 @@ bundled context-management skill on top of 0.17.1.
 
 - Reject command submissions that reference pasted attachments even when the payload lives beside a recalled prompt, keeping the draft for a chat message.
 - Harden secret detection for private-key blocks and labeled passphrases/private keys, keeping detected chat values out of the durable SQLite credential store.
+- Expose named `/secrets` variables to model-invoked shell tools for the same session and list their variable names in the system prompt so the model can reference `$NAME` without receiving the value.
 - Render terminal restart notices before handing off the session.
 - Run launcher rebuilds with the host `HOME` so cargo and rustup find the local toolchain.
 

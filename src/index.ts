@@ -57,6 +57,7 @@ import { registerEvolution } from './evolution/index.js'
 import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
+import { registerShellSessionSecrets } from './shell-secrets.js'
 import { clearSessionSecrets, protectChatText } from './session-secrets.js'
 
 export { Config } from './config.js'
@@ -76,6 +77,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   registerResponses(ctx, config)
   registerAnthropic(ctx, config)
   registerTransportRecovery(ctx, config, logger)
+  registerShellSessionSecrets(ctx, logger)
   let registeredSkills: number | undefined
   let reloadBundledSkills: (() => void) | undefined
   let reloadingSkills = false

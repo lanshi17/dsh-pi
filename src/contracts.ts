@@ -20,6 +20,7 @@ export interface PromptSectionLike {
 /** Minimal shape of the assembly context the section provider receives. */
 export interface AssembleContextLike {
   readonly session?: {
+    readonly id?: unknown
     readonly header?: { readonly cwd?: string }
   }
 }

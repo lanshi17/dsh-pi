@@ -1397,6 +1397,59 @@ test('a shell line exports named session secrets to its child environment only',
   assert.equal(await exit, 0)
 })
 
+test('model shell calls receive named session secrets for the session without exposing values', { skip: !canBoot() }, async t => {
+  const secretValue = 'model-shell-secret-58291'
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    capture: { bodies: seen },
+    script: async body => {
+      const messages = (JSON.parse(body) as { messages?: { role?: string }[] }).messages ?? []
+      if (!messages.some(message => message.role === 'tool')) {
+        return [{
+          id: 'call_secret_env',
+          name: 'bash',
+          args: {
+            description: 'Read session secret environment',
+            command: 'printf "%s|%s" "${MODEL_SHELL_KEY:-unset}" "${UNNAMED_SHELL_KEY:-unset}" > model-secret.txt',
+          },
+        }]
+      }
+      return 'MODEL SECRET DONE'
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-model-secret-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 10000)
+  const beforeAdd = app.output().length
+  app.write('/secrets add MODEL_SHELL_KEY\r')
+  await app.waitFor(text => {
+    const added = stripAnsi(text.slice(beforeAdd))
+    return added.includes('Session secret') && added.includes('MODEL_SHELL_KEY')
+  }, 5000)
+  app.write(`${secretValue}\r`)
+  await app.waitFor(text => stripAnsi(text.slice(beforeAdd)).includes('Stored [secret'), 5000)
+  assert.ok(!stripAnsi(app.output()).includes(secretValue), 'the masked secret never enters the transcript')
+  await sendCommand(app, 'read the session secret variable')
+  const exported = join(home, 'ws', 'model-secret.txt')
+  await app.waitFor(() => existsSync(exported) && readFileSync(exported, 'utf8') === `${secretValue}|unset`, 12000)
+  await app.waitFor(text => stripAnsi(text).includes('MODEL SECRET DONE'), 12000)
+  assert.ok(seen.some(body => body.includes('Session secret variables available to shell child processes')))
+  assert.ok(seen.some(body => body.includes('$MODEL_SHELL_KEY')))
+  assert.ok(!seen.join('\n').includes(secretValue), 'the secret value never reaches the model')
+  assert.ok(!stripAnsi(app.output()).includes(secretValue), 'the masked secret never enters the transcript')
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('a suggested skill never replaces a typed command on Enter', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-usage-'))

@@ -14,6 +14,7 @@ import type { AssembleContextLike, PromptSectionLike, SystemPromptLike } from '.
 import { loadPrompt, promptOverlayDirs, resolvePromptAsset } from './prompts.js'
 import { formatMemorySection, loadMemory } from './memory.js'
 import { formatRulesSection, loadRules } from './rules.js'
+import { formatSessionSecretVariables } from './session-secrets.js'
 
 /** Stable section name for the working style. */
 export const PERSONA_SECTION = 'dsh-pi:persona'
@@ -23,12 +24,15 @@ export const RULES_SECTION = 'dsh-pi:rules'
 export const MEMORY_SECTION = 'dsh-pi:memory'
 /** Stable section name for web-search guidance. */
 export const WEB_SEARCH_SECTION = 'dsh-pi:web-search'
+/** Stable section name for named session secret variables. */
+export const SESSION_SECRETS_SECTION = 'dsh-pi:session-secrets'
 
 /** Section order: after identity/persona, before plan and tool guidance. */
 const PERSONA_ORDER = 60
 const RULES_ORDER = 61
 const MEMORY_ORDER = 62
 const WEB_SEARCH_ORDER = 63
+const SESSION_SECRETS_ORDER = 64
 
 /**
  * Read the packaged persona prompt. The prompt loader caches the file, so
@@ -102,11 +106,17 @@ export function registerPromptSections(
     ),
     interpolate: false,
   }
+  const sessionSecrets: PromptSectionLike = {
+    name: SESSION_SECRETS_SECTION,
+    order: SESSION_SECRETS_ORDER,
+    text: (context: AssembleContextLike) => formatSessionSecretVariables(sessionId(context)),
+    interpolate: false,
+  }
   const disposers: (() => void)[] = []
   try {
     // Register all or none: a registry that refuses a later section must not
     // leave the earlier ones active for the rest of the session.
-    for (const section of [persona, rules, memory, webSearch]) disposers.push(prompt.section(section))
+    for (const section of [persona, rules, memory, webSearch, sessionSecrets]) disposers.push(prompt.section(section))
   } catch (error) {
     for (const dispose of disposers) {
       try {
@@ -133,4 +143,15 @@ export function sessionCwd(context: AssembleContextLike | undefined): string {
     // A malformed or foreign Session object must not break prompt assembly.
   }
   return process.cwd()
+}
+
+function sessionId(context: AssembleContextLike | undefined): string | undefined {
+  try {
+    const id = context?.session?.id
+    if (typeof id === 'string' && id !== '') return id
+    if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+  } catch {
+    // A malformed or foreign Session object must not break prompt assembly.
+  }
+  return undefined
 }

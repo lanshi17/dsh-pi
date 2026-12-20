@@ -209,8 +209,8 @@ function createSessionSecretsUi(deps: PiPanelDeps, actions: SessionSecretsAction
         '对话中粘贴的密钥、私钥和密码会自动识别并保存在这里。',
       )),
       detail(t(
-        'Named entries are exported as environment variables to each ! shell line for that command only.',
-        '带变量名的条目仅在每条 ! shell 命令的子进程中临时导出为环境变量。',
+        'Named entries are exported as environment variables into shell children only: this session\'s ! lines and the model\'s shell tool calls.',
+        '带变量名的条目仅导出到 shell 子进程的环境变量：当前会话的 ! 命令行和模型调用的 shell 工具。',
       )),
       action(t('Add secret', '添加密钥或密码'), () => promptAdd(undefined, () => main(), () => main()), 'accent'),
     ]

@@ -130,7 +130,7 @@ and stdout carries only protocol traffic.
 
 ## Data, Credentials & Backups
 
-Open `/data` for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Use `/secrets` (with `list`, `add [name]` and `rm <ref|name>` subcommands, plus an optional temporary variable name in the masked add flow) for temporary keys or passwords kept in memory for the current conversation only. Named `!` shell-line environment variables are exported only to that command's child process; the model and its tools do not receive them. Run `dsh-pi data --help` for offline CLI management.
+Open `/data` for cross-workspace session search, archiving, provider/model editing, masked AES-256-GCM API key storage, and SQLite snapshots. Use `/secrets` (with `list`, `add [name]` and `rm <ref|name>` subcommands, plus an optional temporary variable name in the masked add flow) for temporary keys or passwords kept in memory for the current conversation only. Named entries are exported as environment variables into shell child processes only — typed `!` shell lines and the model's shell tool calls for that session; the model sees only the variable names, never their values. Run `dsh-pi data --help` for offline CLI management.
 
 Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
 

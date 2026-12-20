@@ -160,8 +160,8 @@ export function resolveSessionSecret(ref: string, sessionId: string = DEFAULT_SE
 }
 
 /**
- * Named session secrets exported as environment variables for one child
- * process. Unnamed secrets stay private to the masked password prompt.
+ * Named session secrets exported as environment variables for child processes.
+ * Unnamed secrets stay private to the masked password prompt.
  */
 export function sessionSecretEnvironment(sessionId: string = DEFAULT_SESSION): Record<string, string> {
   const vault = vaults.get(sessionId)
@@ -171,4 +171,26 @@ export function sessionSecretEnvironment(sessionId: string = DEFAULT_SESSION): R
     if (stored.name !== undefined) entries.push([stored.name, stored.value])
   }
   return Object.fromEntries(entries)
+}
+
+/** Variable names (never values) a session makes available to its shell children. */
+export function sessionSecretVariableNames(sessionId: string = DEFAULT_SESSION): string[] {
+  const vault = vaults.get(sessionId)
+  if (vault === undefined) return []
+  return [...vault.entries.values()].flatMap(stored => stored.name === undefined ? [] : [stored.name])
+}
+
+/**
+ * Model-facing guidance for the current session's named secret variables.
+ * Lists variable names only so the model can reference shell environment
+ * variables without receiving their values.
+ */
+export function formatSessionSecretVariables(sessionId: string | undefined): string {
+  if (sessionId === undefined) return ''
+  const names = sessionSecretVariableNames(sessionId)
+  if (names.length === 0) return ''
+  const variables = names.map(name => `\`$${name}\``).join(', ')
+  return `Session secret variables available in your shell tool child environments: ${variables}. `
+    + 'Use them directly in your own shell tool commands as `$NAME`; do not ask the user to run a `!` command for these variables. '
+    + 'Their values are injected into shell child environments only; reference them by variable name and never print or echo them.'
 }

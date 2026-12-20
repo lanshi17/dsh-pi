@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { maskSecretDraft } from '../src/secrets.js'
 import {
   addSessionSecret, clearSessionSecrets, isSessionSecretName, listSessionSecrets, protectChatText,
-  removeSessionSecret, resolveSessionSecret, sessionSecretEnvironment,
+  formatSessionSecretVariables, removeSessionSecret, resolveSessionSecret, sessionSecretEnvironment,
+  sessionSecretVariableNames,
 } from '../src/session-secrets.js'
 import { runSessionSecretsCommand } from '../src/terminal/chat/session-secrets.ts'
 import type { PiPanelDeps } from '../src/terminal/pi.ts'
@@ -119,4 +120,18 @@ test('named session secrets become child environment variables only', t => {
   assert.deepEqual(sessionSecretEnvironment('other'), {})
   removeSessionSecret('MY_EXPORT', 'env')
   assert.deepEqual(sessionSecretEnvironment('env'), {})
+})
+
+test('named session secret discovery exposes variable names without values', t => {
+  clearSessionSecrets('prompt')
+  t.after(() => clearSessionSecrets('prompt'))
+  addSessionSecret('unnamed-value', 'prompt')
+  addSessionSecret('named-value', 'prompt', 'PYPI_TOKEN')
+  assert.deepEqual(sessionSecretVariableNames('prompt'), ['PYPI_TOKEN'])
+  assert.deepEqual(sessionSecretVariableNames('other'), [])
+  const prompt = formatSessionSecretVariables('prompt')
+  assert.match(prompt, /\$PYPI_TOKEN/u)
+  assert.doesNotMatch(prompt, /named-value|unnamed-value/u)
+  assert.equal(formatSessionSecretVariables('other'), '')
+  assert.equal(formatSessionSecretVariables(undefined), '')
 })

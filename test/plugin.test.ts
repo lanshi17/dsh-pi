@@ -49,7 +49,9 @@ test('apply registers persona, rules, memory, skills, /dsh and the shared tools'
     userRulesPath,
   })
 
-  assert.deepEqual(host.sections.map(section => section.name), ['dsh-pi:persona', 'dsh-pi:rules', 'dsh-pi:memory', 'dsh-pi:web-search'])
+  assert.deepEqual(host.sections.map(section => section.name), [
+    'dsh-pi:persona', 'dsh-pi:rules', 'dsh-pi:memory', 'dsh-pi:web-search', 'dsh-pi:session-secrets',
+  ])
   const persona = host.sections[0]?.text
   assert.equal(typeof persona, 'function')
   assert.equal((persona as () => string)(), 'TEST PERSONA')
@@ -145,8 +147,8 @@ test('/dsh manages rules and reports status without a UI', t => {
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /dsh-pi .* doctor/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /terminal/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /project rules/u)
-  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /prompt sections 4 registered \(persona \+ rules \+ memory \+ web-search\)/u)
-  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /4 registered/u)
+  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /prompt sections 5 registered \(persona \+ rules \+ memory \+ web-search \+ session secrets\)/u)
+  assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /5 registered/u)
   assert.match(doctor.kind === 'success' ? doctor.text ?? '' : '', /dsh_rule \+ dsh_memory/u)
 
   const skills = command.handler(invocation(root, ' skills')) as CommandResultLike

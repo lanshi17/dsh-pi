@@ -1056,7 +1056,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
       : `${String(registeredSkills)} registered`
   const sectionStatus = host?.promptSections === undefined
     ? 'not mounted'
-    : `${String(host.promptSections)} registered (persona + rules + memory + web-search)`
+    : `${String(host.promptSections)} registered (persona + rules + memory + web-search + session secrets)`
   return [
     `dsh-pi ${pluginVersion()} doctor`,
     `node            v${node}${nodeSupported(node) ? '' : ' (UNSUPPORTED: need ^22.19 or >=24)'}`,
