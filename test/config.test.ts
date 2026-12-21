@@ -29,7 +29,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.projectCommandsDir, DEFAULT_PROJECT_COMMANDS)
   assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
-  assert.equal(resolved.typesafe, 'auto', 'judge auto-enables for configured OpenCode judge routes')
+  assert.equal(resolved.typesafe, 'auto', 'judge auto-enables for configured free judge routes')
   assert.equal(resolved.ruleTool, true)
   assert.equal(resolved.ocrProvider, 'auto')
   assert.equal(resolved.ocrMineruPreset, 'custom')

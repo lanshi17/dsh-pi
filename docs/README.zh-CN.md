@@ -154,7 +154,7 @@ dsh-pi data summary
 
 通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe 默认 `auto`：配置了 `opencode-zen` 或 `opencode-go` 供应商路由时，会自动启用其免费 `jev-1.13-free` System One 判断模型（通过该路由的 `OPENCODE_API_KEY` 鉴权；免费期限可能随时结束）。没有 OpenCode 路由时保持关闭；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 默认 `auto`：配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，会自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；没有已配置的判断供应商路由时保持关闭；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 

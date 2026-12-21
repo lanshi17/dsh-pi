@@ -465,8 +465,8 @@ export function registerTypesafeJudge(
       const lines = [
         `TypeSafe judge: ${state} · provider ${JUDGE_PROVIDER} · model ${settings.model} · ${settings.baseURL}`,
         ...source.kind === 'auto'
-          ? [`source: auto · ${source.provider} free Jev (limited-time availability)`]
-          : config.typesafe === 'auto' ? ['source: auto · no OpenCode Zen/Go provider route configured'] : [],
+          ? [`source: auto · ${source.provider} free judge (limited-time availability)`]
+          : config.typesafe === 'auto' ? ['source: auto · no configured free judge provider route'] : [],
         `documented models: ${TYPESAFE_MODELS.join(', ')} (the endpoint accepts any id it serves)`,
         `judgments requested: ${counters.judgments} (excludes retries)`,
         !hasKey

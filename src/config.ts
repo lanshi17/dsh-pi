@@ -223,9 +223,9 @@ export interface Config {
   collab?: boolean
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
-   * `auto` (default) enables it when an OpenCode Zen/Go provider route is
-   * configured; `true` forces the configured TypeSafe endpoint; `false` turns
-   * it off.
+   * `auto` (default) enables it when a provider route with a packaged judge
+   * entry is configured; `true` forces the configured TypeSafe endpoint;
+   * `false` turns it off.
    */
   typesafe?: TypesafeMode
   /** Let the judge grant or refuse approvals below human attention. */

@@ -145,6 +145,41 @@ test('auto mode uses the configured OpenCode Zen free Jev judge', async () => {
   judge.dispose()
 })
 
+test('auto mode uses the configured AntDigital MaaS free judge', async () => {
+  const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
+  const ctx = createFakeContext({
+    settings: {
+      describe: () => [{
+        ns: 'llm-pi-ai',
+        value: {
+          providers: {
+            antdigital: {
+              api: 'openai-completions',
+              baseURL: 'https://maas-api.antdigital.com/v1',
+              apiKeyEnv: 'ANTDIGITAL_API_KEY',
+              models: [{ id: 'qwen3.6-plus' }],
+            },
+          },
+        },
+      }],
+    },
+  })
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+    env: { ANTDIGITAL_API_KEY: 'antdigital-key' },
+    fetch,
+  })
+  assert.equal(judge.enabled, true)
+  assert.match(judge.statusText(), /TypeSafe judge: on · provider typesafe · model lingdt-decision-1\.0 · https:\/\/maas-api\.antdigital\.com/u)
+  assert.match(judge.statusText(), /source: auto · antdigital free judge/u)
+  assert.equal(await listener<ApprovalListener>(ctx, 'approval/request')(approvalRequest, async () => 'rejected'), 'allowed-once')
+  assert.equal(calls[0]?.url, 'https://maas-api.antdigital.com/v1/systemone')
+  assert.equal(new Headers(calls[0]?.init.headers).get('Authorization'), 'Bearer antdigital-key')
+  const body = JSON.parse(String(calls[0]?.init.body)) as { model: string; state: { tool: string } }
+  assert.equal(body.model, 'lingdt-decision-1.0')
+  assert.equal(body.state.tool, 'bash')
+  judge.dispose()
+})
+
 test('auto mode routes OpenCode Go to the Console System One endpoint and prefers the active route', async () => {
   const { fetch, calls } = fetchQueue([() => json(ALLOW_BODY)])
   const ctx = createFakeContext({
@@ -189,7 +224,7 @@ test('auto mode stays off without an OpenCode route, honors explicit off, and fa
     fetch: fetchQueue([]).fetch,
   })
   assert.equal(off.enabled, false)
-  assert.match(off.statusText(), /source: auto · no OpenCode Zen\/Go provider route configured/u)
+  assert.match(off.statusText(), /source: auto · no configured free judge provider route/u)
   assert.equal(await listener<ApprovalListener>(bare, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
   off.dispose()
 

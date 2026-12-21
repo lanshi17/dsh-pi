@@ -1367,6 +1367,29 @@
     "defaultModel": "Ling-3.0-flash"
   },
   {
+    "id": "antdigital",
+    "label": "AntDigital MaaS",
+    "category": "hosted-inference",
+    "baseUrl": "https://maas-api.antdigital.com/v1",
+    "api": "openai-completions",
+    "apiKeyEnv": "ANTDIGITAL_API_KEY",
+    "keywords": [
+      "antdigital",
+      "ant digital",
+      "lingdt",
+      "dtmaas",
+      "maas",
+      "蚂蚁数科",
+      "qwen"
+    ],
+    "defaultModel": "qwen3.6-plus",
+    "judge": {
+      "baseUrl": "https://maas-api.antdigital.com",
+      "model": "lingdt-decision-1.0",
+      "priority": 3
+    }
+  },
+  {
     "id": "kimi-coding",
     "label": "Kimi For Coding",
     "group": "Moonshot / Kimi",
