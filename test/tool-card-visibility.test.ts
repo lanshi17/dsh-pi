@@ -127,6 +127,42 @@ test('bash cards accept calls without a runtime description', () => {
   assert.doesNotMatch(expanded, /undefined/u)
 })
 
+test('a settled tool card renders and expands from its structured result without keeping duplicate payloads', () => {
+  const palette = createPalette(false)
+  const definition = {
+    name: 'write',
+    presentCall: () => ({ card: 'diff' as const, title: 'Write big.txt', diffs: [{ path: 'big.txt', oldText: null, newText: 'x'.repeat(64) }] }),
+    presentResult: () => ({
+      card: 'diff' as const,
+      title: 'Write big.txt',
+      diffs: [{ path: 'big.txt', oldText: null, newText: 'y'.repeat(64) }],
+    }),
+  } as unknown as ToolDefinition
+  const target = new ToolCardComponent(
+    'write',
+    { value: { file_path: 'big.txt', content: 'x'.repeat(64) }, valid: true },
+    definition,
+    6,
+    1000,
+    palette,
+    markdownTheme(palette),
+  )
+  target.updateResult({
+    turn: 0,
+    step: 0,
+    meta: { diffs: [{ path: 'big.txt', oldText: null, newText: 'y'.repeat(64) }] },
+    message: { source: { callId: 'c2' }, content: [{ type: 'text', text: 'wrote big.txt' }], isError: false },
+  } as unknown as Parameters<ToolCardComponent['updateResult']>[0])
+  assert.equal(target.hasResult, true)
+  assert.equal(target.title, 'Write big.txt')
+  assert.deepEqual(target.appliedDiffs, [{ path: 'big.txt', oldText: null, newText: 'y'.repeat(64) }])
+  target.setVisibility('expanded')
+  const expanded = target.render(80).join('\n')
+  assert.match(expanded, /big\.txt/u)
+  assert.match(expanded, /y{64}/u)
+  assert.doesNotMatch(expanded, /x{64}/u)
+})
+
 test('activity shows all four entries, folds the moving middle, and reopens history', () => {
   const palette = createPalette(false)
   let compact = true

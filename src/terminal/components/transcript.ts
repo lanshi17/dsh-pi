@@ -617,11 +617,10 @@ export class ToolCardComponent extends CachedCardComponent {
   private visibility: ToolCardVisibility = 'collapsed'
   private callView: ToolCallView
   private resultView: ToolResultView | undefined
-  private diffBodyCache: { view: ToolCallView | ToolResultView; body: CardBody } | undefined
 
   constructor(
     private readonly name: string,
-    private readonly parsed: ParsedArguments,
+    private parsed: ParsedArguments,
     private readonly definition: ToolDefinition | undefined,
     private readonly maxOutputLines: number,
     private readonly maxDiffEditLength: number,
@@ -649,7 +648,6 @@ export class ToolCardComponent extends CachedCardComponent {
    * @param event - The `tool/result` event payload.
    */
   updateResult(event: Extract<SessionEvent, { type: 'tool/result' }>['data']): void {
-    this.diffBodyCache = undefined
     this.dropLines()
     this.errorInfo = event.error
     const message = event.message
@@ -665,6 +663,25 @@ export class ToolCardComponent extends CachedCardComponent {
       } catch (error: unknown) {
         this.resultView = { card: 'generic', content: [{ type: 'text', text: `Presenter failed: ${String(error)}` }] }
       }
+    }
+    // Keep only the settled view's data. Pending call arguments, raw input and
+    // the raw result text duplicated by a structured result view can be large;
+    // retaining them for every historical card makes long sessions grow without
+    // bound. Rendering, expansion and the tool picker only need the compact
+    // fields below.
+    const view = this.resultView
+    const ownsContent = view !== undefined && (
+      view.card === 'terminal' || view.card === 'diff'
+      || ((view.card === 'generic' || view.card === 'read') && view.content !== undefined)
+    )
+    if (ownsContent) this.result = { content: [], isError: this.result.isError }
+    else if (this.result.meta !== undefined) this.result = { content: this.result.content, isError: this.result.isError }
+    this.parsed = { value: undefined, valid: false }
+    if (this.callView.card === 'generic' && this.callView.rawInput !== undefined) {
+      const { rawInput: _rawInput, ...head } = this.callView
+      this.callView = head
+    } else if (this.callView.card === 'diff' && view !== undefined) {
+      this.callView = { ...this.callView, diffs: [] }
     }
   }
 
@@ -889,7 +906,6 @@ export class ToolCardComponent extends CachedCardComponent {
       return { prelude: prelude.filter(Boolean), lines: lines.filter(Boolean) }
     }
     if (view.card === 'diff') {
-      if (this.diffBodyCache?.view === view) return this.diffBodyCache.body
       // The header no longer names the file, so each diff keeps its own path
       // header. A trailing footer summarizes the exact changed rows when the
       // bounded comparison succeeds (`+A -R · N file(s)`).
@@ -909,9 +925,7 @@ export class ToolCardComponent extends CachedCardComponent {
       )
       // A diff's own `+`/`-` colors carry its meaning, so it renders verbatim
       // rather than under the dim result-output color.
-      const body = { prelude: [...hunks, footer], lines: [] }
-      this.diffBodyCache = { view, body }
-      return body
+      return { prelude: [...hunks, footer], lines: [] }
     }
     // A generic or read card carries its own envelope-stripped `content`; a
     // search or web card carries no `content` copy and falls back to the raw

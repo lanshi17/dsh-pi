@@ -1060,12 +1060,34 @@ export function createTuiChat(
   }
   updateTerminalTitle()
 
-  const requestRender = (): void => {
-    if (disposed) return
+  const updatePromptSurface = (): void => {
     updatePromptValues()
     const inputPrompt = renderInputPrompt()
     editor.setPrompt({ first: inputPrompt, continuation: ' '.repeat(visibleWidth(inputPrompt)) })
     promptContext.invalidate()
+  }
+  const requestRender = (): void => {
+    if (disposed) return
+    updatePromptSurface()
+    ui.requestRender()
+  }
+  /**
+   * Repaint only the animated composer surface. Status glyphs, elapsed
+   * compaction time and prompt values change at animation rate without
+   * touching the transcript; a scoped component render lets pi-tui reuse the
+   * previous transcript rows instead of walking/rebuilding a long session frame.
+   * Fullscreen mode composes its window through the layout container, so it
+   * keeps the full render path.
+   */
+  const requestStatusRender = (): void => {
+    if (disposed) return
+    updatePromptSurface()
+    if (fullscreenLayout === undefined) {
+      ui.requestComponentRender(editor)
+      ui.requestComponentRender(promptContext)
+      ui.requestComponentRender(compactionStatusLine)
+      return
+    }
     ui.requestRender()
   }
   // A prompt value that changes on its own schedule (e.g. a plugin-owned
@@ -1394,7 +1416,7 @@ export function createTuiChat(
   ]
 
   const renderStatus = (): void => {
-    requestRender()
+    requestStatusRender()
   }
 
   /** Stop the turn-phase running and fade-out timers and drop both states. */
