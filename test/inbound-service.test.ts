@@ -192,7 +192,7 @@ test('host service evaluates declarative triggers before queueing', () => {
       receivedAt: new Date(0).toISOString(),
     }
     assert.equal(service.enqueue(unmatched), 'ignored')
-    assert.deepEqual(accepted, [])
+    assert.equal(accepted.length, 0)
 
     const notifyTask: InboundTask = {
       id: 'n1',

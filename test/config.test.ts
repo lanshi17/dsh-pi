@@ -11,6 +11,7 @@ import {
   DEFAULT_WEB_SEARCH_ENDPOINT,
   resolveConfig,
 } from '../src/config.js'
+import type { TriggerRuleConfig } from '../src/triggers.js'
 
 test('schema defaults match the resolved view', () => {
   const resolved = resolveConfig({})
@@ -173,7 +174,7 @@ test('trigger rules normalize conditions and default actions', () => {
         promptTemplate: ' triggers/ops-alert ',
       },
       { action: 'bogus', reply: 'bogus', promptTemplate: '' },
-    ],
+    ] as unknown as TriggerRuleConfig[],
     triggersDefaultAction: 'ignore',
   })
   assert.equal(config.triggersDefaultAction, 'ignore')
