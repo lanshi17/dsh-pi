@@ -58,6 +58,7 @@ import { registerEvolution } from './evolution/index.js'
 import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
+import { registerNotifyWebhookSettings } from './notify-webhook.js'
 import { registerShellSessionSecrets } from './shell-secrets.js'
 import { clearSessionSecrets, protectChatText } from './session-secrets.js'
 
@@ -183,6 +184,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // OCR settings stay reachable even when OCR starts off, so enabling an OCR
   // provider mid-session registers `dsh_ocr` without a reload.
   registerOcrSettings(ctx, config, syncOcrTool)
+  // The webhook notification target stays editable in `/settings webhook`;
+  // delivery stays off until task notifications select the webhook mode.
+  registerNotifyWebhookSettings(ctx, config)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)

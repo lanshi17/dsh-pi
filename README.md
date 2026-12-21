@@ -29,6 +29,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
 - **Local Webhook Event-Driven Operations** — Opt in with `webhook: true` plus `webhookSecret` (or `DSH_PI_WEBHOOK_SECRET`) to run a loopback-only receiver (`127.0.0.1:8788/hooks/notify` by default). It verifies notification-hub-compatible HMAC-SHA256 signatures and timestamp windows, deduplicates action ids, and queues signed events as operations tasks in the active chat.
+- **Webhook Task Notifications** — Configure an outbound notification-hub / MagicPush target in `/settings webhook` (URL plus an encrypted bearer token), send a test notification from the panel, and select `webhook` for **Task notifications** to POST a `{title, content, level, tags, metadata}` message after each completed turn.
 
 ---
 

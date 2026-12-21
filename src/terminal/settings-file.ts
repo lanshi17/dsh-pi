@@ -27,7 +27,7 @@ export interface TuiSettings {
   readonly vim?: boolean
   readonly promptPrediction?: boolean
   readonly autoPreview?: boolean
-  readonly notify?: 'off' | 'osc9' | 'bell'
+  readonly notify?: 'off' | 'osc9' | 'bell' | 'webhook'
   readonly activity?: 'ohm' | 'dots' | 'braille'
   readonly lang?: Locale
   readonly palette?: PaletteFlavor
@@ -44,7 +44,7 @@ export interface SettingsSnapshot {
   readonly vim: boolean
   readonly promptPrediction: boolean
   readonly autoPreview: boolean
-  readonly notify: 'off' | 'osc9' | 'bell'
+  readonly notify: 'off' | 'osc9' | 'bell' | 'webhook'
   readonly activity: 'ohm' | 'dots' | 'braille'
   readonly palette: NonNullable<TuiThemeConfig['palette']>
 }
@@ -91,7 +91,7 @@ export function readTuiSettings(file: string): TuiSettings {
     if (typeof record[key] === 'boolean') settings[key] = record[key]
   }
   if (isLocale(record.lang)) settings.lang = record.lang
-  if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell') settings.notify = record.notify
+  if (record.notify === 'off' || record.notify === 'osc9' || record.notify === 'bell' || record.notify === 'webhook') settings.notify = record.notify
   if (record.activity === 'ohm' || record.activity === 'dots' || record.activity === 'braille') settings.activity = record.activity
   if (typeof record.palette === 'string' && (PALETTE_FLAVORS as readonly string[]).includes(record.palette)) {
     settings.palette = record.palette as PaletteFlavor
@@ -183,7 +183,13 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
     case 'vim': return { vim: !snapshot.vim }
     case 'promptPrediction': return { promptPrediction: !snapshot.promptPrediction }
     case 'autoPreview': return { autoPreview: !snapshot.autoPreview }
-    case 'notify': return { notify: snapshot.notify === 'off' ? 'osc9' : snapshot.notify === 'osc9' ? 'bell' : 'off' }
+    case 'notify': return {
+      notify: snapshot.notify === 'off'
+        ? 'osc9'
+        : snapshot.notify === 'osc9'
+          ? 'bell'
+          : snapshot.notify === 'bell' ? 'webhook' : 'off',
+    }
     case 'activity': return { activity: snapshot.activity === 'ohm' ? 'dots' : snapshot.activity === 'dots' ? 'braille' : 'ohm' }
     case 'palette': {
       const index = PALETTE_FLAVORS.indexOf(snapshot.palette)

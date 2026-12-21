@@ -45,3 +45,11 @@
 6. **安全模型透明**：Pi 不内建权限系统，默认继承启动用户权限；需要隔离就容器化/沙箱化（Gondolin、Docker、OpenShell）。二创若加审批/权限层，应作为显式扩展或独立产品边界，不能宣称原内核提供沙箱，也不能让默认行为静默改变。
 
 7. **多表面同核**：interactive、print/JSON、RPC、SDK 共用同一 agent loop；不要为某个表面复制一份独立逻辑。
+
+## 长任务与中断防护
+
+长时间下载、训练、推理等关键任务必须提交到远端调度器（`sbatch`）或用远端 `tmux`/`nohup` 脱离会话运行；DSH 的 `run_in_background` bash job 只用于短命任务。若必须等待，轮询状态日志而不是把唯一进度留在 DSH 后台 job 中。
+
+- 本机长任务用外部 supervisor（systemd user service / `systemd-run --user`）启动，或由用户使用 dsh-pi 已启用的 `/bg`；关键步骤落盘到状态文件/日志，保证进程被中断后能依据已有产物续跑。
+- 运行中的 dsh-pi 会话不要修改 profile 配置（如 `~/.dsh-pi/data/dsh/profiles/dsh-pi/cordis.patch.yml`）或触发插件重载；改配置或重载请在空闲时进行或重启后生效。终端尽量用 tmux/shpool/screen 托管，避免关闭窗口或发送 SIGTERM/SIGINT 导致进程销毁。
+- 被中断的会话用 `dsh-pi --resume <session-id>`（或 `dsh-pi -c` 恢复当前工作区最近会话）恢复；恢复后先检查被中断的工具调用与后台任务的结果，再重跑被杀的作业。

@@ -75,8 +75,8 @@ export interface TuiConfig {
   promptPrediction?: boolean
   /** Open changed files in the right-hand panel when a task completes with file edits. */
   autoPreview?: boolean
-  /** Desktop notification when a turn completes: off, OSC 9, or a bell. */
-  notify?: 'off' | 'osc9' | 'bell'
+  /** Task notification when a turn completes: off, OSC 9, bell, or an outbound webhook POST. */
+  notify?: 'off' | 'osc9' | 'bell' | 'webhook'
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
@@ -128,7 +128,7 @@ const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
 const promptPredictionSchema = z.boolean().default(true)
 const autoPreviewSchema = z.boolean().default(true)
-const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
+const notifySchema = z.union(['off', 'osc9', 'bell', 'webhook'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 // Some terminals translate wheel motion into history arrows in the alternate buffer.
 export const DEFAULT_FULLSCREEN = false
@@ -236,6 +236,7 @@ export const Config: z<Config> = z.object({
   showHardwareCursor: tuiConfigSchemaFields.showHardwareCursor,
   promptPrediction: tuiConfigSchemaFields.promptPrediction,
   autoPreview: tuiConfigSchemaFields.autoPreview,
+  notify: tuiConfigSchemaFields.notify,
   fullscreen: tuiConfigSchemaFields.fullscreen,
   mouseTracking: tuiConfigSchemaFields.mouseTracking,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
@@ -278,7 +279,7 @@ export interface ResolvedTuiConfig {
   vim: boolean
   promptPrediction: boolean
   autoPreview: boolean
-  notify: 'off' | 'osc9' | 'bell'
+  notify: 'off' | 'osc9' | 'bell' | 'webhook'
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   mouseTracking: boolean

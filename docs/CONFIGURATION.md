@@ -34,6 +34,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webhookPath` | `/hooks/notify` | HTTP path accepted by the webhook receiver. Must start with `/`; invalid values fall back to the default. |
 | `webhookSecret` | unset (`DSH_PI_WEBHOOK_SECRET`) | HMAC-SHA256 signing secret for `X-Notify-Signature`. Prefer the environment variable; enabled receivers refuse to start without a secret. |
 | `webhookMaxSkewSeconds` | `300` | Maximum accepted clock skew for `X-Notify-Timestamp` (1–3600 seconds). |
+| `notifyWebhookUrl` | `''` | Outbound task-completion webhook URL for notification-hub / MagicPush (`POST /notify`). HTTPS, or loopback HTTP; must not contain credentials, query or fragment. Empty disables delivery. Configure live in `/settings webhook`. |
+| `notifyWebhookTokenEnv` | `DSH_PI_NOTIFY_WEBHOOK_TOKEN` | DSH credential reference holding the webhook bearer token. Store or rotate the token in `/settings webhook`; a stored token wins over the launch environment. |
+| `notifyWebhookTimeoutMs` | `10000` | Network bound for one outbound webhook notification in milliseconds (100–60000). |
 | `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without a configured judge provider route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
@@ -43,7 +46,7 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `typesafeApprovalThreshold` | `0.9` | Minimum confidence before an approval is settled without you. |
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
-| `background` | `false` | Enable `/bg` background shell commands. |
+| `background` | `true` in the shipped dsh-pi profile (schema default `false`) | Enable `/bg` background shell commands. |
 | `magicKeywords` | `true` | Install the `agent/pre-step` keyword listener. |
 | `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
 | `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
@@ -117,6 +120,20 @@ rejects stale or invalid signatures and never logs request bodies, query strings
 signatures or secrets. A retry with the same action id returns `200` with
 `duplicate: true` without queuing a second task. Signed but unactionable requests
 return a non-2xx status so the sender can retry.
+
+### Outbound task-completion webhook
+
+The **Task notifications** row in `/settings` cycles through `off`, `osc9`,
+`bell` and `webhook`. Selecting `webhook` POSTs one notification after each
+completed turn to `notifyWebhookUrl` with
+`Authorization: Bearer <token>` (token resolved through the credential reference
+in `notifyWebhookTokenEnv`). The JSON body uses the notification-hub / MagicPush
+shape: `title`, `content`, `level` (`info`), `tags` and `metadata`. Configure the
+URL, token and token reference live from `/settings` or `/settings webhook`; the
+panel also has a **Send test notification** action that reports the HTTP status
+and request id. Delivery failures log one warning and never fail or block the
+turn. Notification bodies carry only the session title, workspace path and a
+`turn-complete` event marker — never model output, tool arguments or secrets.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

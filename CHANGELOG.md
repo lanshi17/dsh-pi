@@ -8,6 +8,7 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 - Add the AntDigital MaaS provider preset with its OpenAI-compatible endpoint and default `qwen3.6-plus` model, and wire its limited-time free `lingdt-decision-1.0` System One judge into TypeSafe auto mode authenticated by `ANTDIGITAL_API_KEY`.
 - Add an opt-in loopback HTTP webhook receiver for notification-hub-compatible HMAC-SHA256 signed events: verify `X-Notify-Timestamp` skew and `X-Notify-Signature`, deduplicate `X-Notify-Action-Id` retries, cap body size, and queue validated events as operations tasks in the active chat via `ChatAutomation`. Configure with `webhook`, `webhookPort`, `webhookPath`, `webhookSecret`/`DSH_PI_WEBHOOK_SECRET` and `webhookMaxSkewSeconds`; docs and an app-boot end-to-end test cover the flow.
+- Add outbound task-completion webhook notifications compatible with notification-hub / MagicPush `POST /notify`: configure `notifyWebhookUrl`, the encrypted bearer token reference `notifyWebhookTokenEnv` (default `DSH_PI_NOTIFY_WEBHOOK_TOKEN`) and `notifyWebhookTimeoutMs`, or edit them live from `/settings` / `/settings webhook` including a test-send action. **Task notifications** gains the `webhook` mode, which POSTs `{title, content, level, tags, metadata}` after a completed turn and logs delivery failures without blocking the turn.
 
 ## [0.17.2-rc.2] — 2026-12-21
 

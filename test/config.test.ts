@@ -50,6 +50,9 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.webhookPath, '/hooks/notify')
   assert.equal(resolved.webhookSecret, '')
   assert.equal(resolved.webhookMaxSkewSeconds, 300)
+  assert.equal(resolved.notifyWebhookUrl, '')
+  assert.equal(resolved.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
+  assert.equal(resolved.notifyWebhookTimeoutMs, 10_000)
 })
 
 test('webhook config keeps valid custom values and bounds', () => {
@@ -72,6 +75,21 @@ test('webhook config keeps valid custom values and bounds', () => {
   })
   assert.equal(invalid.webhookPort, 8788)
   assert.equal(invalid.webhookMaxSkewSeconds, 300)
+})
+
+test('outbound notification webhook config keeps values and clamps the timeout', () => {
+  const config = resolveConfig({
+    notifyWebhookUrl: 'https://notify.lanshi.dev/notify',
+    notifyWebhookTokenEnv: 'CUSTOM_WEBHOOK_TOKEN',
+    notifyWebhookTimeoutMs: 2_500,
+  })
+  assert.equal(config.notifyWebhookUrl, 'https://notify.lanshi.dev/notify')
+  assert.equal(config.notifyWebhookTokenEnv, 'CUSTOM_WEBHOOK_TOKEN')
+  assert.equal(config.notifyWebhookTimeoutMs, 2_500)
+
+  const clamped = resolveConfig({ notifyWebhookTimeoutMs: 1, notifyWebhookTokenEnv: '' })
+  assert.equal(clamped.notifyWebhookTimeoutMs, 100)
+  assert.equal(clamped.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
 })
 
 test('resolveConfig reads DSH volatile references live', () => {

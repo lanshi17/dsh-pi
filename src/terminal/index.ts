@@ -42,9 +42,16 @@ import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
+import { formatNotifyWebhookSummary, openNotifyWebhookSettings } from './chat/notify-webhook-settings.js'
 import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
 import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
+import {
+  buildTurnCompleteNotification,
+  DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
+  isValidNotifyWebhookUrl,
+  sendNotifyWebhook,
+} from '../notify-webhook.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
@@ -776,7 +783,7 @@ export function createTuiChat(
   let autoPreview = resolved.autoPreview
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   /** Desktop-notification transport; `/settings` owns it after mount. */
-  let notificationMode: 'off' | 'osc9' | 'bell' = resolved.notify
+  let notificationMode: 'off' | 'osc9' | 'bell' | 'webhook' = resolved.notify
   /** Working-indicator preset; `/activity` and `/settings` own it after mount. */
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
@@ -4101,7 +4108,11 @@ export function createTuiChat(
       void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
-    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search]' }
+    if (argument === 'webhook') {
+      void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|webhook]' }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -4138,6 +4149,13 @@ export function createTuiChat(
         extras.push({
           entry: { label: zh ? 'Web Search 供应商' : 'Web Search providers', value: `${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
           open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+        })
+      }
+      const webhook = ctx.bail('dsh-pi/notify-webhook-settings')
+      if (webhook) {
+        extras.push({
+          entry: { label: 'Webhook', value: `${formatNotifyWebhookSummary(webhook.values, zh)}  ›`, tone: 'accent' },
+          open: () => { void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
       return extras
@@ -4198,7 +4216,9 @@ export function createTuiChat(
             : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
-          appendNotice(`Task notifications: ${patch.notify}.`)
+          appendNotice(patch.notify === 'webhook'
+            ? 'Task notifications: webhook (configure URL and token in /settings webhook).'
+            : `Task notifications: ${patch.notify}.`)
         } else if (row.key === 'activity' && patch.activity !== undefined) {
           activityFlavor = patch.activity
           appendNotice(`Working indicator: ${patch.activity}.`)
@@ -6151,6 +6171,39 @@ export function createTuiChat(
   /** Emit the configured completion notification without drawing anything. */
   const notifyTurnComplete = (): void => {
     if (notificationMode === 'off') return
+    if (notificationMode === 'webhook') {
+      const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
+      if (!bridge) {
+        ctx.logger.warn('ui-tui: webhook notifications are unavailable; settings bridge is not mounted')
+        return
+      }
+      const values = bridge.values
+      if (!isValidNotifyWebhookUrl(values.url)) {
+        ctx.logger.warn('ui-tui: webhook notification skipped; configure the URL in /settings webhook')
+        return
+      }
+      const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
+      void (async () => {
+        const token = (await resolveRouteKey(ctx, ref))?.trim() ?? ''
+        if (token === '') {
+          ctx.logger.warn('ui-tui: webhook notification skipped; the token is not configured')
+          return
+        }
+        const delivery = await sendNotifyWebhook({
+          url: values.url,
+          token,
+          timeoutMs: values.timeoutMs,
+          message: buildTurnCompleteNotification({
+            ...sessionTitle === undefined ? {} : { sessionTitle },
+            cwd,
+          }),
+        })
+        ctx.logger.info?.(`ui-tui: webhook notification delivered (HTTP ${String(delivery.status)})`)
+      })().catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: webhook notification failed: ${errorChain(error)}`)
+      })
+      return
+    }
     // OSC 9 is line-bounded: strip controls and newlines, like every other
     // terminal-bound string, or a crafted title can escape the sequence.
     const text = displayText(`${sessionTitle ?? 'DeepSeek Harness'} · turn complete`).replace(/[\r\n]+/gu, ' ')

@@ -15,6 +15,10 @@ import {
   DEFAULT_WEBHOOK_PATH,
   DEFAULT_WEBHOOK_PORT,
 } from './webhook.js'
+import {
+  DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS,
+  DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
+} from './notify-webhook.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -236,6 +240,12 @@ export interface Config {
   webhookSecret?: string
   /** Maximum accepted clock skew for `X-Notify-Timestamp`, in seconds. */
   webhookMaxSkewSeconds?: number
+  /** Outbound task-completion webhook URL (HTTPS or loopback HTTP); empty disables delivery. */
+  notifyWebhookUrl?: string
+  /** Credential reference holding the outbound webhook bearer token; empty uses `DSH_PI_NOTIFY_WEBHOOK_TOKEN`. */
+  notifyWebhookTokenEnv?: string
+  /** Network bound for one outbound webhook notification, in milliseconds. */
+  notifyWebhookTimeoutMs?: number
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
    * `auto` (default) enables it when a provider route with a packaged judge
@@ -418,6 +428,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, false),
   webhookSecret: trimmed('', false),
   webhookMaxSkewSeconds: pos(DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
+  notifyWebhookUrl: pathSpec(''),
+  notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
+  notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
   typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),

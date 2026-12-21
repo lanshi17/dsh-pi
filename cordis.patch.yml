@@ -64,6 +64,7 @@
         sessionId: main
         showReasoning: true
         maxToolOutputLines: 6
+        background: true
         title: DeepSeek Harness
 
     - id: tool-ask-user
