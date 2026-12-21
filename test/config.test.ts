@@ -49,10 +49,19 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.webhookPort, 8788)
   assert.equal(resolved.webhookPath, '/hooks/notify')
   assert.equal(resolved.webhookSecret, '')
+  assert.equal(resolved.webhookToken, '')
+  assert.equal(resolved.webhookRequireLoopbackHost, true)
   assert.equal(resolved.webhookMaxSkewSeconds, 300)
   assert.equal(resolved.notifyWebhookUrl, '')
   assert.equal(resolved.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
   assert.equal(resolved.notifyWebhookTimeoutMs, 10_000)
+  assert.equal(resolved.feishuEvents, false)
+  assert.equal(resolved.feishuEventsPort, 8790)
+  assert.equal(resolved.feishuEventsPath, '/feishu/events')
+  assert.equal(resolved.feishuEncryptKey, '')
+  assert.equal(resolved.feishuVerificationToken, '')
+  assert.deepEqual(resolved.feishuAllowedChats, [])
+  assert.equal(resolved.feishuEventsMaxSkewSeconds, 300)
 })
 
 test('webhook config keeps valid custom values and bounds', () => {
@@ -61,12 +70,16 @@ test('webhook config keeps valid custom values and bounds', () => {
     webhookPort: 9000,
     webhookPath: '/hooks/ops',
     webhookSecret: 'secret-value',
+    webhookToken: 'token-value',
+    webhookRequireLoopbackHost: false,
     webhookMaxSkewSeconds: 60,
   })
   assert.equal(config.webhook, true)
   assert.equal(config.webhookPort, 9000)
   assert.equal(config.webhookPath, '/hooks/ops')
   assert.equal(config.webhookSecret, 'secret-value')
+  assert.equal(config.webhookToken, 'token-value')
+  assert.equal(config.webhookRequireLoopbackHost, false)
   assert.equal(config.webhookMaxSkewSeconds, 60)
 
   const invalid = resolveConfig({
@@ -90,6 +103,32 @@ test('outbound notification webhook config keeps values and clamps the timeout',
   const clamped = resolveConfig({ notifyWebhookTimeoutMs: 1, notifyWebhookTokenEnv: '' })
   assert.equal(clamped.notifyWebhookTimeoutMs, 100)
   assert.equal(clamped.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
+})
+
+test('Feishu event receiver config keeps valid values, filters chats and clamps bounds', () => {
+  const config = resolveConfig({
+    feishuEvents: true,
+    feishuEventsPort: 9002,
+    feishuEventsPath: '/feishu/hooks',
+    feishuEncryptKey: 'encrypt-key',
+    feishuVerificationToken: 'verify-token',
+    feishuAllowedChats: ['oc 1', 'oc 1', '  ', 'oc 2'],
+    feishuEventsMaxSkewSeconds: 600,
+  })
+  assert.equal(config.feishuEvents, true)
+  assert.equal(config.feishuEventsPort, 9002)
+  assert.equal(config.feishuEventsPath, '/feishu/hooks')
+  assert.equal(config.feishuEncryptKey, 'encrypt-key')
+  assert.equal(config.feishuVerificationToken, 'verify-token')
+  assert.deepEqual(config.feishuAllowedChats, ['oc 1', 'oc 2'])
+  assert.equal(config.feishuEventsMaxSkewSeconds, 600)
+
+  const invalid = resolveConfig({
+    feishuEventsPort: 0,
+    feishuEventsMaxSkewSeconds: 0,
+  })
+  assert.equal(invalid.feishuEventsPort, 8790)
+  assert.equal(invalid.feishuEventsMaxSkewSeconds, 300)
 })
 
 test('resolveConfig reads DSH volatile references live', () => {

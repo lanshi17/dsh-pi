@@ -55,7 +55,11 @@ test('webhook URLs require HTTPS or loopback HTTP without credentials, query or 
 })
 
 test('turn-complete payload matches notification-hub fields and caps lengths', () => {
-  const message = buildTurnCompleteNotification({ sessionTitle: `Title\n${'x'.repeat(260)}`, cwd: '/workspace/app' })
+  const message = buildTurnCompleteNotification({
+    sessionTitle: `Title\n${'x'.repeat(260)}`,
+    cwd: '/workspace/app',
+    answer: 'Line one\nLine two',
+  })
   const payload = buildNotifyWebhookPayload(message)
   assert.equal(payload['level'], 'info')
   assert.deepEqual(payload['tags'], ['dsh-pi', 'turn-complete'])
@@ -63,7 +67,9 @@ test('turn-complete payload matches notification-hub fields and caps lengths', (
   assert.equal((payload['metadata'] as Record<string, unknown>)['service'], 'dsh-pi')
   assert.equal((payload['metadata'] as Record<string, unknown>)['event'], 'turn-complete')
   assert.equal((payload['metadata'] as Record<string, unknown>)['cwd'], '/workspace/app')
+  assert.equal((payload['metadata'] as Record<string, unknown>)['answerChars'], 17)
   assert.match(String(payload['content']), /Turn complete/u)
+  assert.match(String(payload['content']), /Line one\nLine two/u)
 })
 
 test('POSTs a bearer-authenticated JSON notification and reports delivery facts', async () => {

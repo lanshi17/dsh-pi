@@ -291,6 +291,7 @@ import { BackgroundJobs } from './chat/background.ts'
 import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
 import type { WebhookReceiver } from '../webhook.js'
+import type { FeishuEventsReceiver } from '../feishu-events.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -370,6 +371,7 @@ const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
 const webhookModule = lazyModule(() => import('../webhook.js'))
+const feishuEventsModule = lazyModule(() => import('../feishu-events.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
 const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
@@ -1665,7 +1667,7 @@ export function createTuiChat(
           case 'completed': {
             const answer = assistantAnswerText(content)
             if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-            notifyTurnComplete()
+            notifyTurnComplete(answer)
             break
           }
           case 'error': {
@@ -6121,7 +6123,7 @@ export function createTuiChat(
   }
 
   /** Emit the configured completion notification without drawing anything. */
-  const notifyTurnComplete = (): void => {
+  const notifyTurnComplete = (answer = ''): void => {
     if (notificationMode === 'off') return
     if (notificationMode === 'webhook') {
       const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
@@ -6148,6 +6150,7 @@ export function createTuiChat(
           message: buildTurnCompleteNotification({
             ...sessionTitle === undefined ? {} : { sessionTitle },
             cwd,
+            ...answer.trim() === '' ? {} : { answer },
           }),
         })
         ctx.logger.info?.(`ui-tui: webhook notification delivered (HTTP ${String(delivery.status)})`)
@@ -7408,7 +7411,7 @@ export function createTuiChat(
     const { WebhookServer, getWebhookSettings } = await webhookModule()
     const settings = getWebhookSettings()
     if (!settings.enabled || webhookReceiver !== undefined || webhookStarting) return
-    if (settings.secret === '') {
+    if (settings.secret === '' && settings.token === '') {
       appendNotice(messages().notices.webhookNoSecret, 'warning')
       return
     }
@@ -7418,6 +7421,8 @@ export function createTuiChat(
         port: settings.port,
         path: settings.path,
         secret: settings.secret,
+        token: settings.token,
+        requireLoopbackHost: settings.requireLoopbackHost,
         maxSkewSeconds: settings.maxSkewSeconds,
         logger: ctx.logger,
         onTask: (task) => {
@@ -7442,6 +7447,56 @@ export function createTuiChat(
     }
   }
   void startWebhook()
+
+  /** Loopback Feishu event receiver: verified messages queue tasks into this chat. */
+  let feishuReceiver: FeishuEventsReceiver | undefined
+  let feishuStarting = false
+  const stopFeishu = async (): Promise<void> => {
+    const receiver = feishuReceiver
+    feishuReceiver = undefined
+    if (receiver !== undefined) await receiver.stop()
+  }
+  sessionCleanups.push({ label: 'feishu events receiver', run: stopFeishu })
+  const startFeishu = async (): Promise<void> => {
+    const { FeishuEventsServer, getFeishuSettings } = await feishuEventsModule()
+    const settings = getFeishuSettings()
+    if (!settings.enabled || feishuReceiver !== undefined || feishuStarting) return
+    if (settings.encryptKey === '') {
+      appendNotice(messages().notices.feishuNoKey, 'warning')
+      return
+    }
+    feishuStarting = true
+    try {
+      const receiver = await FeishuEventsServer.start({
+        port: settings.port,
+        path: settings.path,
+        encryptKey: settings.encryptKey,
+        verificationToken: settings.verificationToken,
+        allowedChats: settings.allowedChats,
+        maxSkewSeconds: settings.maxSkewSeconds,
+        logger: ctx.logger,
+        onTask: (task) => {
+          if (disposed) return false
+          const accepted = automation.enqueue(task.prompt)
+          if (accepted) appendNotice(messages().notices.feishuTaskQueued(task.event, task.id))
+          return accepted
+        },
+      })
+      if (disposed) {
+        await receiver.stop()
+        return
+      }
+      feishuReceiver = receiver
+      appendNotice(messages().notices.feishuStarted(receiver.url))
+    } catch (error: unknown) {
+      const message = errorChain(error)
+      ctx.logger.warn(`ui-tui: feishu events receiver failed: ${message}`)
+      appendNotice(messages().notices.feishuStartFailed(message), 'warning')
+    } finally {
+      feishuStarting = false
+    }
+  }
+  void startFeishu()
 
   return {
     async dispose(): Promise<void> {

@@ -42,6 +42,7 @@ import { registerCustomTools } from './custom-tools.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
 import { setWebhookSettings } from './webhook.js'
+import { setFeishuSettings } from './feishu-events.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -199,7 +200,18 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     port: config.webhookPort,
     path: config.webhookPath,
     secret: config.webhookSecret,
+    token: config.webhookToken,
+    requireLoopbackHost: config.webhookRequireLoopbackHost,
     maxSkewSeconds: config.webhookMaxSkewSeconds,
+  })
+  setFeishuSettings({
+    enabled: config.feishuEvents,
+    port: config.feishuEventsPort,
+    path: config.feishuEventsPath,
+    encryptKey: config.feishuEncryptKey,
+    verificationToken: config.feishuVerificationToken,
+    allowedChats: config.feishuAllowedChats,
+    maxSkewSeconds: config.feishuEventsMaxSkewSeconds,
   })
   if (config.customTools) {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')

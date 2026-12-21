@@ -250,17 +250,22 @@ test('signature helper matches HMAC-SHA256(timestamp + "." + rawBody) and prompt
 
 test('settings normalize paths/limits and fall back to the secret environment variable', (t: TestContext) => {
   const original = process.env['DSH_PI_WEBHOOK_SECRET']
+  const originalToken = process.env['DSH_PI_WEBHOOK_TOKEN']
   t.after(() => {
     if (original === undefined) delete process.env['DSH_PI_WEBHOOK_SECRET']
     else process.env['DSH_PI_WEBHOOK_SECRET'] = original
+    if (originalToken === undefined) delete process.env['DSH_PI_WEBHOOK_TOKEN']
+    else process.env['DSH_PI_WEBHOOK_TOKEN'] = originalToken
     setWebhookSettings()
   })
   delete process.env['DSH_PI_WEBHOOK_SECRET']
+  delete process.env['DSH_PI_WEBHOOK_TOKEN']
   setWebhookSettings({
     enabled: true,
     port: 9000,
     path: '/hooks/ops',
     secret: '',
+    token: '',
     maxSkewSeconds: 60,
   })
   assert.deepEqual({ ...getWebhookSettings() }, {
@@ -268,18 +273,96 @@ test('settings normalize paths/limits and fall back to the secret environment va
     port: 9000,
     path: '/hooks/ops',
     secret: '',
+    token: '',
+    requireLoopbackHost: true,
     maxSkewSeconds: 60,
   })
   process.env['DSH_PI_WEBHOOK_SECRET'] = 'from-env'
   assert.equal(getWebhookSettings().secret, 'from-env')
+  process.env['DSH_PI_WEBHOOK_TOKEN'] = 'token-from-env'
+  assert.equal(getWebhookSettings().token, 'token-from-env')
   setWebhookSettings({ enabled: false, port: -1, path: 'not-a-path', secret: 'inline', maxSkewSeconds: 0 })
   assert.deepEqual({ ...getWebhookSettings() }, {
     enabled: false,
     port: 8788,
     path: '/hooks/notify',
     secret: 'inline',
+    token: 'token-from-env',
+    requireLoopbackHost: true,
     maxSkewSeconds: 300,
   })
+})
+
+test('a static trigger token lets a MagicPush-style Webhook channel enqueue tasks without HMAC headers', async () => {
+  const tasks: WebhookTask[] = []
+  const server = await WebhookServer.start({
+    port: 0,
+    token: 'trigger-token',
+    requireLoopbackHost: false,
+    now: () => NOW,
+    onTask: (task) => { tasks.push(task); return true },
+  })
+  try {
+    const timestamp = new Date(NOW).toISOString()
+    const body = JSON.stringify({ event: 'notify.push', prompt: `服务告警\n\nCPU 使用率超过 90%（${timestamp}）` })
+    const accepted = await rawRequest(server.url, {
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer trigger-token',
+        'x-notify-event': 'notify.push',
+        'x-notify-action-id': 'push-1',
+      },
+      body,
+      host: 'hooks.lanshi.dev',
+    })
+    assert.equal(accepted.status, 200)
+    assert.match(accepted.body, /"accepted":true/u)
+    assert.equal(tasks.length, 1)
+    assert.equal(tasks[0]?.prompt, `服务告警\n\nCPU 使用率超过 90%（${timestamp}）`)
+    assert.equal(tasks[0]?.event, 'notify.push')
+
+    const duplicate = await rawRequest(server.url, {
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer trigger-token',
+        'x-notify-action-id': 'push-1',
+      },
+      body,
+      host: 'hooks.lanshi.dev',
+    })
+    assert.equal(duplicate.status, 200)
+    assert.match(duplicate.body, /"duplicate":true/u)
+    assert.equal(tasks.length, 1)
+
+    const wrongToken = await rawRequest(server.url, {
+      headers: { 'content-type': 'application/json', authorization: 'Bearer wrong' },
+      body,
+      host: 'hooks.lanshi.dev',
+    })
+    assert.equal(wrongToken.status, 401)
+    const noAuth = await rawRequest(server.url, {
+      headers: { 'content-type': 'application/json' },
+      body,
+      host: 'hooks.lanshi.dev',
+    })
+    assert.equal(noAuth.status, 401)
+  } finally {
+    await server.stop()
+  }
+})
+
+test('a trigger token alone is enough to start; no auth method is rejected', async () => {
+  await assert.rejects(WebhookServer.start({ port: 0, onTask: () => {} }), /secret or token/u)
+  const server = await WebhookServer.start({ port: 0, token: 'only-token', onTask: () => {} })
+  try {
+    const response = await rawRequest(server.url, {
+      headers: { 'content-type': 'application/json', 'x-webhook-token': 'only-token' },
+      body: JSON.stringify({ prompt: 'token header works' }),
+    })
+    assert.equal(response.status, 200)
+  } finally {
+    await server.stop()
+  }
 })
 
 test('stop closes the receiver', async () => {

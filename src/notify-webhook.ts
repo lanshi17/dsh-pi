@@ -103,6 +103,11 @@ function truncate(text: string, max: number): string {
   return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`
 }
 
+function truncateContent(text: string, max: number): string {
+  const trimmed = text.replace(/\r\n/gu, '\n').trim()
+  return trimmed.length <= max ? trimmed : `${trimmed.slice(0, max - 1)}…`
+}
+
 function errorMessageOf(error: unknown): string {
   return error instanceof Error ? truncate(error.message, MAX_ERROR_CHARS) : 'unknown error'
 }
@@ -111,7 +116,7 @@ function errorMessageOf(error: unknown): string {
 export function buildNotifyWebhookPayload(message: NotifyWebhookMessage): Record<string, unknown> {
   return {
     title: truncate(message.title, MAX_TITLE_CHARS),
-    content: truncate(message.content, MAX_CONTENT_CHARS),
+    content: truncateContent(message.content, MAX_CONTENT_CHARS),
     level: message.level,
     tags: [...message.tags],
     metadata: message.metadata,
@@ -120,13 +125,15 @@ export function buildNotifyWebhookPayload(message: NotifyWebhookMessage): Record
 
 /** Build the task-completion notification body. */
 export function buildTurnCompleteNotification(
-  input: { readonly sessionTitle?: string; readonly cwd?: string } = {},
+  input: { readonly sessionTitle?: string; readonly cwd?: string; readonly answer?: string } = {},
 ): NotifyWebhookMessage {
   const sessionTitle = input.sessionTitle?.trim() ?? ''
   const name = sessionTitle === '' ? 'DeepSeek Harness' : sessionTitle
+  const answer = input.answer?.trim() ?? ''
+  const header = `Turn complete · ${name}${input.cwd === undefined || input.cwd === '' ? '' : `\n${input.cwd}`}`
   return {
     title: name,
-    content: `Turn complete · ${name}${input.cwd === undefined || input.cwd === '' ? '' : `\n${input.cwd}`}`,
+    content: answer === '' ? header : `${header}\n\n${answer}`,
     level: 'info',
     tags: ['dsh-pi', 'turn-complete'],
     metadata: {
@@ -134,6 +141,7 @@ export function buildTurnCompleteNotification(
       event: 'turn-complete',
       ...sessionTitle === '' ? {} : { sessionTitle },
       ...input.cwd === undefined || input.cwd === '' ? {} : { cwd: input.cwd },
+      ...answer === '' ? {} : { answerChars: answer.length },
     },
   }
 }

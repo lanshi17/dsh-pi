@@ -19,6 +19,11 @@ import {
   DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS,
   DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
 } from './notify-webhook.js'
+import {
+  DEFAULT_FEISHU_EVENTS_PATH,
+  DEFAULT_FEISHU_EVENTS_PORT,
+  DEFAULT_FEISHU_MAX_SKEW_SECONDS,
+} from './feishu-events.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -238,6 +243,10 @@ export interface Config {
   webhookPath?: string
   /** HMAC-SHA256 secret for webhook signatures; empty reads `DSH_PI_WEBHOOK_SECRET`. */
   webhookSecret?: string
+  /** Static bearer token for trusted webhook senders (for example a MagicPush Webhook channel); empty reads `DSH_PI_WEBHOOK_TOKEN`. */
+  webhookToken?: string
+  /** Require the inbound webhook `Host` header to be loopback; set false behind a tunnel without host rewrite. */
+  webhookRequireLoopbackHost?: boolean
   /** Maximum accepted clock skew for `X-Notify-Timestamp`, in seconds. */
   webhookMaxSkewSeconds?: number
   /** Outbound task-completion webhook URL (HTTPS or loopback HTTP); empty disables delivery. */
@@ -246,6 +255,20 @@ export interface Config {
   notifyWebhookTokenEnv?: string
   /** Network bound for one outbound webhook notification, in milliseconds. */
   notifyWebhookTimeoutMs?: number
+  /** Start the loopback Feishu event receiver that queues verified messages as chat tasks. */
+  feishuEvents?: boolean
+  /** Loopback port for the Feishu event receiver (1–65535). */
+  feishuEventsPort?: number
+  /** HTTP path for the Feishu event callback, for example `/feishu/events`. */
+  feishuEventsPath?: string
+  /** Feishu Encrypt Key for event signature checks and AES decryption; empty reads `DSH_PI_FEISHU_ENCRYPT_KEY`. */
+  feishuEncryptKey?: string
+  /** Optional Feishu Verification Token; empty reads `DSH_PI_FEISHU_VERIFICATION_TOKEN`. */
+  feishuVerificationToken?: string
+  /** Chat ids allowed to trigger tasks; empty allows p2p chats and @-mentioned group chats. */
+  feishuAllowedChats?: string[]
+  /** Maximum accepted clock skew for `X-Lark-Request-Timestamp`, in seconds. */
+  feishuEventsMaxSkewSeconds?: number
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
    * `auto` (default) enables it when a provider route with a packaged judge
@@ -427,10 +450,19 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webhookPort: pos(DEFAULT_WEBHOOK_PORT, false, { min: 1, max: 65_535 }),
   webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, false),
   webhookSecret: trimmed('', false),
+  webhookToken: trimmed('', false),
+  webhookRequireLoopbackHost: bool(true, false),
   webhookMaxSkewSeconds: pos(DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
   notifyWebhookUrl: pathSpec(''),
   notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
   notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
+  feishuEvents: bool(false, false),
+  feishuEventsPort: pos(DEFAULT_FEISHU_EVENTS_PORT, false, { min: 1, max: 65_535 }),
+  feishuEventsPath: trimmed(DEFAULT_FEISHU_EVENTS_PATH, false),
+  feishuEncryptKey: trimmed('', false),
+  feishuVerificationToken: trimmed('', false),
+  feishuAllowedChats: { kind: 'strings', fallback: [], volatile: false },
+  feishuEventsMaxSkewSeconds: pos(DEFAULT_FEISHU_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
   typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),

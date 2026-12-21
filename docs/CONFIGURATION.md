@@ -32,11 +32,20 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webhook` | `false` | Start a loopback-only HTTP webhook receiver that queues signed events as operations tasks in the active chat. Disabled by default. |
 | `webhookPort` | `8788` | Loopback port for the webhook receiver (1–65535). Bound to `127.0.0.1`; the server restarts with the chat mount. |
 | `webhookPath` | `/hooks/notify` | HTTP path accepted by the webhook receiver. Must start with `/`; invalid values fall back to the default. |
-| `webhookSecret` | unset (`DSH_PI_WEBHOOK_SECRET`) | HMAC-SHA256 signing secret for `X-Notify-Signature`. Prefer the environment variable; enabled receivers refuse to start without a secret. |
+| `webhookSecret` | unset (`DSH_PI_WEBHOOK_SECRET`) | HMAC-SHA256 signing secret for `X-Notify-Signature`. Prefer the environment variable. An enabled receiver needs this or `webhookToken`. |
+| `webhookToken` | unset (`DSH_PI_WEBHOOK_TOKEN`) | Static bearer token accepted via `Authorization: Bearer <token>` or `X-Notify-Token`. Lets a MagicPush Webhook channel trigger tasks without computing HMAC signatures. |
+| `webhookRequireLoopbackHost` | `true` | Reject non-loopback `Host` headers on the webhook receiver. Set `false` when a public tunnel forwards the public hostname without rewriting `Host`. |
 | `webhookMaxSkewSeconds` | `300` | Maximum accepted clock skew for `X-Notify-Timestamp` (1–3600 seconds). |
 | `notifyWebhookUrl` | `''` | Outbound task-completion webhook URL for notification-hub / MagicPush (`POST /notify`). HTTPS, or loopback HTTP; must not contain credentials, query or fragment. Empty disables delivery. Configure live in `/settings webhook`. |
 | `notifyWebhookTokenEnv` | `DSH_PI_NOTIFY_WEBHOOK_TOKEN` | DSH credential reference holding the webhook bearer token. Store or rotate the token in `/settings webhook`; a stored token wins over the launch environment. |
 | `notifyWebhookTimeoutMs` | `10000` | Network bound for one outbound webhook notification in milliseconds (100–60000). |
+| `feishuEvents` | `false` | Start a loopback-only HTTP receiver for Feishu / Lark event subscriptions that verifies signatures, decrypts encrypted event bodies and queues text messages as chat tasks. Disabled by default. |
+| `feishuEventsPort` | `8790` | Loopback port for the Feishu event receiver (1–65535). Bound to `127.0.0.1`. |
+| `feishuEventsPath` | `/feishu/events` | HTTP path accepted by the Feishu event receiver. Must start with `/`; invalid values fall back to the default. |
+| `feishuEncryptKey` | unset (`DSH_PI_FEISHU_ENCRYPT_KEY`) | Feishu Encrypt Key used for `X-Lark-Signature` verification and AES-256-CBC event decryption. Prefer the environment variable; enabled receivers refuse to start without it. |
+| `feishuVerificationToken` | unset (`DSH_PI_FEISHU_VERIFICATION_TOKEN`) | Optional Feishu Verification Token checked against `token` / `header.token` in challenges and events. |
+| `feishuAllowedChats` | `[]` | Chat ids allowed to trigger tasks. Empty allows direct (`p2p`) chats and group chats with an @ mention; a non-empty list restricts events to those chats. |
+| `feishuEventsMaxSkewSeconds` | `300` | Maximum accepted clock skew for `X-Lark-Request-Timestamp` (1–3600 seconds). |
 | `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without a configured judge provider route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
@@ -121,6 +130,41 @@ signatures or secrets. A retry with the same action id returns `200` with
 `duplicate: true` without queuing a second task. Signed but unactionable requests
 return a non-2xx status so the sender can retry.
 
+### Triggering dsh-pi from a notification Webhook channel
+
+A static `webhookToken` makes the receiver compatible with MagicPush's **Webhook**
+channel (custom URL / headers / body template), which cannot compute HMAC
+signatures. Set up dsh-pi:
+
+```yaml
+- id: dsh-pi
+  config:
+    webhook: true
+    webhookPort: 8788
+    webhookPath: /hooks/notify
+    webhookRequireLoopbackHost: false   # omit when the tunnel rewrites Host to 127.0.0.1
+```
+
+```bash
+export DSH_PI_WEBHOOK_TOKEN='<random high-entropy token>'
+dsh-pi
+```
+
+Expose `127.0.0.1:8788` through an HTTPS tunnel, then in `notify.lanshi.dev`
+(MagicPush) 渠道管理 → 绑定渠道 → **Webhook**:
+
+- Webhook URL: `https://<tunnel-host>/hooks/notify`
+- HTTP 方法: `POST`
+- 自定义 Headers: `{"Authorization": "Bearer <same token>", "X-Notify-Event": "notify.push"}`
+- Body 模板: `{"prompt": "[notify] {{title}}：{{content}}", "event": "notify.push"}`
+
+Bind that Webhook channel to the push interface/token used by `/notify`. Every
+push through that interface now queues the rendered `prompt` as a task in the
+active chat. Failed task admission returns `503` so MagicPush or the sender can
+retry. Keep the token out of files and rotate it by restarting dsh-pi with a new
+`DSH_PI_WEBHOOK_TOKEN` and updating the channel header. The existing HMAC
+`webhookSecret` path keeps working for notification-hub callbacks.
+
 ### Outbound task-completion webhook
 
 The **Task notifications** row in `/settings` cycles through `off`, `osc9`,
@@ -128,12 +172,40 @@ The **Task notifications** row in `/settings` cycles through `off`, `osc9`,
 completed turn to `notifyWebhookUrl` with
 `Authorization: Bearer <token>` (token resolved through the credential reference
 in `notifyWebhookTokenEnv`). The JSON body uses the notification-hub / MagicPush
-shape: `title`, `content`, `level` (`info`), `tags` and `metadata`. Configure the
+shape: `title`, `content`, `level` (`info`), `tags` and `metadata`; `content`
+includes the final assistant answer (truncated to the 5000-character content cap)
+so a Feishu-triggered task reports its result. Configure the
 URL, token and token reference live from `/settings` or `/settings webhook`; the
 panel also has a **Send test notification** action that reports the HTTP status
 and request id. Delivery failures log one warning and never fail or block the
-turn. Notification bodies carry only the session title, workspace path and a
-`turn-complete` event marker — never model output, tool arguments or secrets.
+turn. The notifier adds only the session title, workspace path, the
+`turn-complete` marker and the final answer; tool arguments and credentials are
+never added.
+
+### Feishu event-driven tasks
+
+Set `feishuEvents: true` and export `DSH_PI_FEISHU_ENCRYPT_KEY` (plus
+`DSH_PI_FEISHU_VERIFICATION_TOKEN` if the Feishu app uses one) to start the
+loopback receiver on `127.0.0.1:8790/feishu/events` when a chat session mounts.
+Point a Feishu custom app's **事件与回调** subscription at a public HTTPS tunnel
+to that address. The receiver:
+
+- answers `url_verification` challenges after checking the verification token;
+- verifies `X-Lark-Signature` = `SHA256(timestamp + nonce + encrypt_key + raw_body)`
+  and enforces `X-Lark-Request-Timestamp` skew;
+- decrypts `{"encrypt": "..."}` with AES-256-CBC (key `SHA256(encrypt_key)`, IV
+  from the first 16 bytes, PKCS#7);
+- accepts `im.message.receive_v1` text messages from users (ignores bot/app
+  messages and non-text content), strips mention placeholders, deduplicates
+  event ids for 24 hours and queues the message text as a normal chat task;
+- returns `503` when the active chat cannot admit the task so Feishu can retry.
+
+Group messages require an @ mention unless their chat id appears in
+`feishuAllowedChats`. Other event types are acknowledged with `ignored: true`.
+The public endpoint must come from a tunnel or reverse proxy; no Feishu secret
+is needed on the public side beyond the signature/config values. The receiver
+binds loopback only and never logs request bodies, tokens, encrypt keys or
+signatures.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

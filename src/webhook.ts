@@ -23,6 +23,8 @@ export const DEFAULT_WEBHOOK_PORT = 8788
 export const DEFAULT_WEBHOOK_PATH = '/hooks/notify'
 /** Environment variable used when webhookSecret is empty. */
 export const DEFAULT_WEBHOOK_SECRET_ENV = 'DSH_PI_WEBHOOK_SECRET'
+/** Environment variable used when webhookToken is empty. */
+export const DEFAULT_WEBHOOK_TOKEN_ENV = 'DSH_PI_WEBHOOK_TOKEN'
 /** Accepted clock skew for X-Notify-Timestamp. */
 export const DEFAULT_WEBHOOK_MAX_SKEW_SECONDS = 300
 /** Largest accepted request body. */
@@ -37,6 +39,8 @@ export interface WebhookSettings {
   readonly port: number
   readonly path: string
   readonly secret: string
+  readonly token: string
+  readonly requireLoopbackHost: boolean
   readonly maxSkewSeconds: number
 }
 
@@ -72,8 +76,12 @@ export interface WebhookServerOptions {
   readonly port?: number
   /** HTTP path; defaults to `/hooks/notify`. */
   readonly path?: string
-  /** HMAC-SHA256 signing secret. Required. */
-  readonly secret: string
+  /** HMAC-SHA256 signing secret; optional when a static bearer token is set. */
+  readonly secret?: string
+  /** Static bearer token accepted via `Authorization: Bearer` or `X-Notify-Token`. */
+  readonly token?: string
+  /** Reject non-loopback `Host` headers; disable for a public tunnel without host rewrite. */
+  readonly requireLoopbackHost?: boolean
   /** Maximum accepted timestamp skew in seconds. */
   readonly maxSkewSeconds?: number
   /** Largest accepted body in bytes. */
@@ -93,6 +101,8 @@ const DEFAULT_SETTINGS: WebhookSettings = Object.freeze({
   port: DEFAULT_WEBHOOK_PORT,
   path: DEFAULT_WEBHOOK_PATH,
   secret: '',
+  token: '',
+  requireLoopbackHost: true,
   maxSkewSeconds: DEFAULT_WEBHOOK_MAX_SKEW_SECONDS,
 })
 
@@ -122,6 +132,8 @@ export function setWebhookSettings(settings: Partial<WebhookSettings> = {}): voi
     port: boundedInteger(settings.port, DEFAULT_WEBHOOK_PORT, 1, 65_535),
     path: normalizeWebhookPath(settings.path),
     secret: typeof settings.secret === 'string' ? settings.secret : '',
+    token: typeof settings.token === 'string' ? settings.token.trim() : '',
+    requireLoopbackHost: settings.requireLoopbackHost !== false,
     maxSkewSeconds: boundedInteger(settings.maxSkewSeconds, DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, 1, 3_600),
   })
 }
@@ -133,9 +145,11 @@ export function setWebhookSettings(settings: Partial<WebhookSettings> = {}): voi
  */
 export function getWebhookSettings(): WebhookSettings {
   const envSecret = (process.env[DEFAULT_WEBHOOK_SECRET_ENV] ?? '').trim()
+  const envToken = (process.env[DEFAULT_WEBHOOK_TOKEN_ENV] ?? '').trim()
   const secret = activeSettings.secret || envSecret
-  if (secret === activeSettings.secret) return activeSettings
-  return Object.freeze({ ...activeSettings, secret })
+  const token = activeSettings.token || envToken
+  if (secret === activeSettings.secret && token === activeSettings.token) return activeSettings
+  return Object.freeze({ ...activeSettings, secret, token })
 }
 
 /**
@@ -216,6 +230,7 @@ export function buildWebhookPrompt(event: string, payload: Record<string, unknow
 }
 
 function verifySignature(secret: string, timestamp: string, rawBody: Buffer, header: string | undefined): boolean {
+  if (secret === '') return false
   if (header === undefined) return false
   const match = /^sha256=([0-9a-fA-F]{64})$/u.exec(header)
   const hex = match?.[1]
@@ -224,6 +239,23 @@ function verifySignature(secret: string, timestamp: string, rawBody: Buffer, hea
   const providedBuffer = Buffer.from(hex.toLowerCase(), 'hex')
   const expectedBuffer = Buffer.from(expected, 'hex')
   return providedBuffer.length === expectedBuffer.length && timingSafeEqual(providedBuffer, expectedBuffer)
+}
+
+function verifyStaticToken(request: IncomingMessage, token: string): boolean {
+  if (token === '') return false
+  const expected = Buffer.from(token, 'utf8')
+  const candidates: string[] = []
+  const direct = headerValue(request, ['x-notify-token', 'x-webhook-token'])
+  if (direct !== undefined) candidates.push(direct)
+  const authorization = headerValue(request, ['authorization'])
+  if (authorization !== undefined) {
+    const match = /^Bearer\s+(.+)$/iu.exec(authorization)
+    if (match?.[1] !== undefined) candidates.push(match[1].trim())
+  }
+  return candidates.some(candidate => {
+    const provided = Buffer.from(candidate, 'utf8')
+    return provided.length === expected.length && timingSafeEqual(provided, expected)
+  })
 }
 
 function readBody(request: IncomingMessage, maxBytes: number): Promise<{ ok: true; body: Buffer } | { ok: false; status: number; error: string }> {
@@ -277,7 +309,7 @@ export class WebhookServer implements WebhookReceiver {
   private port = 0
 
   private constructor(
-    private readonly options: Required<Pick<WebhookServerOptions, 'port' | 'path' | 'secret' | 'maxSkewSeconds' | 'maxBodyBytes' | 'dedupeTtlMs'>> & {
+    private readonly options: Required<Pick<WebhookServerOptions, 'port' | 'path' | 'secret' | 'token' | 'requireLoopbackHost' | 'maxSkewSeconds' | 'maxBodyBytes' | 'dedupeTtlMs'>> & {
       readonly now: () => number
       readonly logger?: LoggerLike
       readonly onTask: WebhookTaskHandler
@@ -295,12 +327,15 @@ export class WebhookServer implements WebhookReceiver {
    */
   static async start(options: WebhookServerOptions): Promise<WebhookServer> {
     const secret = typeof options.secret === 'string' ? options.secret.trim() : ''
-    if (secret === '') throw new Error('webhook secret is required')
+    const token = typeof options.token === 'string' ? options.token.trim() : ''
+    if (secret === '' && token === '') throw new Error('webhook secret or token is required')
     const path = normalizeWebhookPath(options.path)
     const config = {
       port: boundedInteger(options.port, DEFAULT_WEBHOOK_PORT, 0, 65_535),
       path,
       secret,
+      token,
+      requireLoopbackHost: options.requireLoopbackHost !== false,
       maxSkewSeconds: boundedInteger(options.maxSkewSeconds, DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, 1, 3_600),
       maxBodyBytes: boundedInteger(options.maxBodyBytes, DEFAULT_WEBHOOK_MAX_BODY_BYTES, 1, 1_048_576),
       dedupeTtlMs: boundedInteger(options.dedupeTtlMs, DEFAULT_WEBHOOK_DEDUPE_TTL_MS, 0, 24 * 60 * 60 * 1000),
@@ -359,7 +394,7 @@ export class WebhookServer implements WebhookReceiver {
 
   private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     try {
-      if (!isLoopbackHostHeader(request.headers.host)) {
+      if (this.options.requireLoopbackHost && !isLoopbackHostHeader(request.headers.host)) {
         this.reject(undefined, response, 403, 'forbidden host', 'forbidden host')
         return
       }
@@ -378,15 +413,18 @@ export class WebhookServer implements WebhookReceiver {
         return
       }
 
-      const timestamp = headerValue(request, ['x-notify-timestamp', 'x-webhook-timestamp'])
-      const signature = headerValue(request, ['x-notify-signature', 'x-webhook-signature'])
       const nowMs = this.options.now()
       const nowSeconds = Math.floor(nowMs / 1000)
-      const timestampSeconds = timestamp !== undefined && /^\d{1,12}$/u.test(timestamp) ? Number(timestamp) : undefined
-      if (timestamp === undefined || timestampSeconds === undefined || !Number.isSafeInteger(timestampSeconds)
-        || Math.abs(nowSeconds - timestampSeconds) > this.options.maxSkewSeconds) {
-        this.reject(undefined, response, 401, 'invalid or stale timestamp', 'invalid or stale timestamp')
-        return
+      const tokenAuth = this.options.token !== '' && verifyStaticToken(request, this.options.token)
+      const timestamp = headerValue(request, ['x-notify-timestamp', 'x-webhook-timestamp'])
+      const signature = headerValue(request, ['x-notify-signature', 'x-webhook-signature'])
+      if (!tokenAuth) {
+        const timestampSeconds = timestamp !== undefined && /^\d{1,12}$/u.test(timestamp) ? Number(timestamp) : undefined
+        if (timestamp === undefined || timestampSeconds === undefined || !Number.isSafeInteger(timestampSeconds)
+          || Math.abs(nowSeconds - timestampSeconds) > this.options.maxSkewSeconds) {
+          this.reject(undefined, response, 401, 'invalid or stale timestamp', 'invalid or stale timestamp')
+          return
+        }
       }
 
       const bodyResult = await readBody(request, this.options.maxBodyBytes)
@@ -394,7 +432,7 @@ export class WebhookServer implements WebhookReceiver {
         this.reject(undefined, response, bodyResult.status, bodyResult.error, bodyResult.error)
         return
       }
-      if (!verifySignature(this.options.secret, timestamp, bodyResult.body, signature)) {
+      if (!tokenAuth && !verifySignature(this.options.secret, timestamp ?? '', bodyResult.body, signature)) {
         this.reject(undefined, response, 401, 'invalid signature', 'invalid signature')
         return
       }
