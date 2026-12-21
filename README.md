@@ -144,7 +144,7 @@ On first use, the packaged launcher copies a surviving package-local `data/` if 
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.2-rc.2` |
+| **Current version** | `0.17.2-rc.3` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |

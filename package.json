@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.17.2-rc.2",
+  "version": "0.17.2-rc.3",
   "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with file previews, Git change review, model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
   "keywords": [
     "dsh",

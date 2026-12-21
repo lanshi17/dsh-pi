@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.2-rc.3] — 2026-12-21
+
+### Added
+
+- Add the AntDigital MaaS provider preset with its OpenAI-compatible endpoint and default `qwen3.6-plus` model, and wire its limited-time free `lingdt-decision-1.0` System One judge into TypeSafe auto mode authenticated by `ANTDIGITAL_API_KEY`.
+- Add an opt-in loopback HTTP webhook receiver for notification-hub-compatible HMAC-SHA256 signed events: verify `X-Notify-Timestamp` skew and `X-Notify-Signature`, deduplicate `X-Notify-Action-Id` retries, cap body size, and queue validated events as operations tasks in the active chat via `ChatAutomation`. Configure with `webhook`, `webhookPort`, `webhookPath`, `webhookSecret`/`DSH_PI_WEBHOOK_SECRET` and `webhookMaxSkewSeconds`; docs and an app-boot end-to-end test cover the flow.
+
 ## [0.17.2-rc.2] — 2026-12-21
 
 ### Added
