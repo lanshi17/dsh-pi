@@ -25,8 +25,9 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
-- **本地 Webhook 事件驱动运维**：设置 `webhook: true` 与 `webhookSecret`（或 `DSH_PI_WEBHOOK_SECRET`）后，在当前会话挂载仅回环地址的 HTTP 接收端（默认 `127.0.0.1:8788/hooks/notify`）。校验 `X-Notify-Signature` HMAC-SHA256 与时间戳窗口，按 `X-Notify-Action-Id` 幂等去重，并将事件作为运维任务加入当前聊天队列；兼容 notification-hub 的 `notify.action` 回调格式。
+- **本地 Webhook 事件驱动运维**：设置 `webhook: true` 与 `webhookSecret`（或 `DSH_PI_WEBHOOK_SECRET`）后，在当前会话挂载仅回环地址的 HTTP 接收端（默认 `127.0.0.1:8788/hooks/notify`）。校验 `X-Notify-Signature` HMAC-SHA256 与时间戳窗口，按 `X-Notify-Action-Id` 幂等去重，并将事件作为运维任务加入当前聊天队列；兼容 notification-hub 的 `notify.action` 回调格式。配置静态 `webhookToken`（`Authorization: Bearer`）与 `webhookRequireLoopbackHost: false` 后，MagicPush 的 **Webhook** 渠道可通过 HTTPS 隧道直接触发该接收端。
 - **Webhook 任务通知**：在 `/settings` 或 `/settings webhook` 配置 notification-hub / MagicPush 推送地址与加密令牌（`notifyWebhookUrl`、`notifyWebhookTokenEnv`），可一键发送测试通知；将「任务通知」切换为 `webhook` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`，失败只记录日志、不影响任务。
+- **飞书事件驱动任务**：设置 `feishuEvents: true` 与 `DSH_PI_FEISHU_ENCRYPT_KEY` 后，在当前会话挂载仅回环地址的飞书事件接收端（默认 `127.0.0.1:8790/feishu/events`）。它响应 URL challenge、校验 `X-Lark-Signature` 并解密 AES-256-CBC 事件体、按事件 id 去重，将 `im.message.receive_v1` 文本消息作为任务加入当前聊天；任务完成后经出站 Webhook 把结果推回飞书。
 
 ## 实机演示
 
@@ -272,7 +273,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.2-rc.3` |
+| **当前版本** | `0.17.2-rc.4` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |

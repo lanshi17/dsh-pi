@@ -28,8 +28,9 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
-- **Local Webhook Event-Driven Operations** — Opt in with `webhook: true` plus `webhookSecret` (or `DSH_PI_WEBHOOK_SECRET`) to run a loopback-only receiver (`127.0.0.1:8788/hooks/notify` by default). It verifies notification-hub-compatible HMAC-SHA256 signatures and timestamp windows, deduplicates action ids, and queues signed events as operations tasks in the active chat.
+- **Local Webhook Event-Driven Operations** — Opt in with `webhook: true` plus `webhookSecret` (or `DSH_PI_WEBHOOK_SECRET`) to run a loopback-only receiver (`127.0.0.1:8788/hooks/notify` by default). It verifies notification-hub-compatible HMAC-SHA256 signatures and timestamp windows, deduplicates action ids, and queues signed events as operations tasks in the active chat. A static `webhookToken` (`Authorization: Bearer`) and `webhookRequireLoopbackHost: false` let a MagicPush **Webhook** channel trigger the same receiver through an HTTPS tunnel.
 - **Webhook Task Notifications** — Configure an outbound notification-hub / MagicPush target in `/settings webhook` (URL plus an encrypted bearer token), send a test notification from the panel, and select `webhook` for **Task notifications** to POST a `{title, content, level, tags, metadata}` message after each completed turn.
+- **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` plus `DSH_PI_FEISHU_ENCRYPT_KEY` to run a loopback Feishu event receiver (`127.0.0.1:8790/feishu/events` by default). It answers URL challenges, verifies `X-Lark-Signature` and decrypts encrypted events, deduplicates event ids, and queues `im.message.receive_v1` text messages as tasks in the active chat; completed turns flow back to Feishu through the outbound notification webhook.
 
 ---
 
@@ -145,7 +146,7 @@ On first use, the packaged launcher copies a surviving package-local `data/` if 
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.2-rc.3` |
+| **Current version** | `0.17.2-rc.4` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |
