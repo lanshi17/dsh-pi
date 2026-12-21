@@ -693,7 +693,7 @@ test('update installs the exact latest dsh-pi release and verifies it, then stop
   const fixture = selfUpdateFixture(t)
   const first = run(['update'], fixture.env)
   assert.equal(first.status, 0, first.stderr)
-  assert.match(first.stdout, /dsh-pi updated 0\.17\.2-rc\.4 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.match(first.stdout, /dsh-pi updated 0\.17\.2-rc\.5 -> 0\.18\.0-rc\.1 with bun\./u)
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.deepEqual(fixture.calls(), [
     'pm view @deepseek-harness-pi/dsh-pi@next version --json',
@@ -716,7 +716,7 @@ test('update selects an explicit tag and accepts a pinned release', { skip: proc
   const fixture = selfUpdateFixture(t)
   const result = run(['update', '--tag', 'latest'], { ...fixture.env, LATEST: '0.17.2' })
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /dsh-pi updated 0\.17\.2-rc\.4 -> 0\.17\.2 with bun\./u)
+  assert.match(result.stdout, /dsh-pi updated 0\.17\.2-rc\.5 -> 0\.17\.2 with bun\./u)
   assert.equal(fixture.calls()[0], 'pm view @deepseek-harness-pi/dsh-pi@latest version --json')
   assert.equal(fixture.version(), '0.17.2')
 })
@@ -852,5 +852,5 @@ exit 0
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.equal(fixture.version(), '0.18.0-rc.1')
   assert.deepEqual(readFileSync(boots, 'utf8').trim().split('\n'), ['resume=none', 'resume=main-session-1'])
-  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.2-rc\.4 -> 0\.18\.0-rc\.1; restarting/u)
+  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.2-rc\.5 -> 0\.18\.0-rc\.1; restarting/u)
 })
