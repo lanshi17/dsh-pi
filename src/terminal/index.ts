@@ -292,6 +292,7 @@ import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
 import type { WebhookReceiver } from '../webhook.js'
 import type { FeishuEventsReceiver } from '../feishu-events.js'
+import type { FeishuLongConnectionReceiver } from '../feishu-long-connection.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -372,6 +373,7 @@ const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
 const webhookModule = lazyModule(() => import('../webhook.js'))
 const feishuEventsModule = lazyModule(() => import('../feishu-events.js'))
+const feishuLongConnectionModule = lazyModule(() => import('../feishu-long-connection.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
 const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
@@ -7448,8 +7450,8 @@ export function createTuiChat(
   }
   void startWebhook()
 
-  /** Loopback Feishu event receiver: verified messages queue tasks into this chat. */
-  let feishuReceiver: FeishuEventsReceiver | undefined
+  /** Feishu event receiver (loopback webhook or long connection): verified messages queue tasks into this chat. */
+  let feishuReceiver: FeishuEventsReceiver | FeishuLongConnectionReceiver | undefined
   let feishuStarting = false
   const stopFeishu = async (): Promise<void> => {
     const receiver = feishuReceiver
@@ -7461,33 +7463,57 @@ export function createTuiChat(
     const { FeishuEventsServer, getFeishuSettings } = await feishuEventsModule()
     const settings = getFeishuSettings()
     if (!settings.enabled || feishuReceiver !== undefined || feishuStarting) return
-    if (settings.encryptKey === '') {
-      appendNotice(messages().notices.feishuNoKey, 'warning')
-      return
-    }
     feishuStarting = true
     try {
-      const receiver = await FeishuEventsServer.start({
-        port: settings.port,
-        path: settings.path,
-        encryptKey: settings.encryptKey,
-        verificationToken: settings.verificationToken,
-        allowedChats: settings.allowedChats,
-        maxSkewSeconds: settings.maxSkewSeconds,
-        logger: ctx.logger,
-        onTask: (task) => {
-          if (disposed) return false
-          const accepted = automation.enqueue(task.prompt)
-          if (accepted) appendNotice(messages().notices.feishuTaskQueued(task.event, task.id))
-          return accepted
-        },
-      })
-      if (disposed) {
-        await receiver.stop()
-        return
+      const onTask = (task: { readonly prompt: string, readonly event: string, readonly id: string }): boolean => {
+        if (disposed) return false
+        const accepted = automation.enqueue(task.prompt)
+        if (accepted) appendNotice(messages().notices.feishuTaskQueued(task.event, task.id))
+        return accepted
       }
-      feishuReceiver = receiver
-      appendNotice(messages().notices.feishuStarted(receiver.url))
+      if (settings.transport === 'long-connection') {
+        const appId = settings.appId.trim()
+        const appSecret = appId === '' ? '' : (await resolveRouteKey(ctx, settings.appSecretEnv))?.trim() ?? ''
+        if (appId === '' || appSecret === '') {
+          appendNotice(messages().notices.feishuNoCredentials, 'warning')
+          return
+        }
+        const { startFeishuLongConnection } = await feishuLongConnectionModule()
+        const receiver = await startFeishuLongConnection({
+          appId,
+          appSecret,
+          allowedChats: settings.allowedChats,
+          logger: ctx.logger,
+          onTask,
+        })
+        if (disposed) {
+          await receiver.stop()
+          return
+        }
+        feishuReceiver = receiver
+        appendNotice(messages().notices.feishuLongConnectionStarted)
+      } else {
+        if (settings.encryptKey === '') {
+          appendNotice(messages().notices.feishuNoKey, 'warning')
+          return
+        }
+        const receiver = await FeishuEventsServer.start({
+          port: settings.port,
+          path: settings.path,
+          encryptKey: settings.encryptKey,
+          verificationToken: settings.verificationToken,
+          allowedChats: settings.allowedChats,
+          maxSkewSeconds: settings.maxSkewSeconds,
+          logger: ctx.logger,
+          onTask,
+        })
+        if (disposed) {
+          await receiver.stop()
+          return
+        }
+        feishuReceiver = receiver
+        appendNotice(messages().notices.feishuStarted(receiver.url))
+      }
     } catch (error: unknown) {
       const message = errorChain(error)
       ctx.logger.warn(`ui-tui: feishu events receiver failed: ${message}`)

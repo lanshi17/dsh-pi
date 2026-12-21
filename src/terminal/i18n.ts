@@ -193,7 +193,9 @@ export interface Messages {
     readonly webhookStartFailed: (message: string) => string
     readonly webhookTaskQueued: (event: string, id: string) => string
     readonly feishuStarted: (url: string) => string
+    readonly feishuLongConnectionStarted: string
     readonly feishuNoKey: string
+    readonly feishuNoCredentials: string
     readonly feishuStartFailed: (message: string) => string
     readonly feishuTaskQueued: (event: string, id: string) => string
     readonly securityDisabled: string
@@ -643,7 +645,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       webhookStartFailed: message => `Webhook receiver failed to start: ${message}`,
       webhookTaskQueued: (event, id) => `Webhook event ${event} accepted (${id}); operations task queued.`,
       feishuStarted: url => `Feishu events receiver: ${url}\nLoopback only · verified Feishu events queue tasks into this chat.`,
+      feishuLongConnectionStarted: 'Feishu long connection ready · verified messages queue tasks into this chat.',
       feishuNoKey: 'Feishu events receiver is enabled but no Encrypt Key is configured (set feishuEncryptKey or DSH_PI_FEISHU_ENCRYPT_KEY).',
+      feishuNoCredentials: 'Feishu long connection is enabled but App ID or App Secret is missing (set feishuAppId/DSH_PI_FEISHU_APP_ID and DSH_PI_FEISHU_APP_SECRET).',
       feishuStartFailed: message => `Feishu events receiver failed to start: ${message}`,
       feishuTaskQueued: (event, id) => `Feishu event ${event} accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
@@ -1147,7 +1151,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       webhookStartFailed: message => `Webhook 接收端启动失败：${message}`,
       webhookTaskQueued: (event, id) => `已接收 Webhook 事件 ${event}（${id}），运维任务已入队。`,
       feishuStarted: url => `飞书事件接收端：${url}\n仅回环地址 · 验证通过的飞书事件会作为任务加入当前会话。`,
+      feishuLongConnectionStarted: '飞书长连接已就绪 · 验证通过的消息会作为任务加入当前会话。',
       feishuNoKey: '已启用飞书事件接收端但未配置 Encrypt Key（设置 feishuEncryptKey 或 DSH_PI_FEISHU_ENCRYPT_KEY）。',
+      feishuNoCredentials: '已启用飞书长连接但缺少 App ID 或 App Secret（设置 feishuAppId/DSH_PI_FEISHU_APP_ID 与 DSH_PI_FEISHU_APP_SECRET）。',
       feishuStartFailed: message => `飞书事件接收端启动失败：${message}`,
       feishuTaskQueued: (event, id) => `已接收飞书事件 ${event}（${id}），任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',

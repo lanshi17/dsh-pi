@@ -206,10 +206,13 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
   setFeishuSettings({
     enabled: config.feishuEvents,
+    transport: config.feishuEventsTransport,
     port: config.feishuEventsPort,
     path: config.feishuEventsPath,
     encryptKey: config.feishuEncryptKey,
     verificationToken: config.feishuVerificationToken,
+    appId: config.feishuAppId,
+    appSecretEnv: config.feishuAppSecretEnv,
     allowedChats: config.feishuAllowedChats,
     maxSkewSeconds: config.feishuEventsMaxSkewSeconds,
   })

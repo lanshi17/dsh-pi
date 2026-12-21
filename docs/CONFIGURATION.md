@@ -40,6 +40,9 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `notifyWebhookTokenEnv` | `DSH_PI_NOTIFY_WEBHOOK_TOKEN` | DSH credential reference holding the webhook bearer token. Store or rotate the token in `/settings webhook`; a stored token wins over the launch environment. |
 | `notifyWebhookTimeoutMs` | `10000` | Network bound for one outbound webhook notification in milliseconds (100–60000). |
 | `feishuEvents` | `false` | Start a loopback-only HTTP receiver for Feishu / Lark event subscriptions that verifies signatures, decrypts encrypted event bodies and queues text messages as chat tasks. Disabled by default. |
+| `feishuEventsTransport` | `webhook` | Feishu event transport: `webhook` runs the loopback HTTPS callback receiver; `long-connection` uses the official Feishu SDK WebSocket connection with only App ID and App Secret (no public URL, tunnel, Encrypt Key or Verification Token). |
+| `feishuAppId` | unset (`DSH_PI_FEISHU_APP_ID`) | Feishu App ID for `feishuEventsTransport: long-connection`. |
+| `feishuAppSecretEnv` | `DSH_PI_FEISHU_APP_SECRET` | DSH credential reference holding the Feishu App Secret for long connection mode. Store it encrypted with `/data keys` or export the reference name; the stored value wins over the environment. |
 | `feishuEventsPort` | `8790` | Loopback port for the Feishu event receiver (1–65535). Bound to `127.0.0.1`. |
 | `feishuEventsPath` | `/feishu/events` | HTTP path accepted by the Feishu event receiver. Must start with `/`; invalid values fall back to the default. |
 | `feishuEncryptKey` | unset (`DSH_PI_FEISHU_ENCRYPT_KEY`) | Feishu Encrypt Key used for `X-Lark-Signature` verification and AES-256-CBC event decryption. Prefer the environment variable; enabled receivers refuse to start without it. |
@@ -206,6 +209,36 @@ The public endpoint must come from a tunnel or reverse proxy; no Feishu secret
 is needed on the public side beyond the signature/config values. The receiver
 binds loopback only and never logs request bodies, tokens, encrypt keys or
 signatures.
+
+#### Long connection mode (no public URL)
+
+Feishu self-built apps can receive events over an outbound WebSocket long
+connection. Select that mode when the app console uses **使用长连接接收事件**:
+
+```yaml
+- id: dsh-pi
+  config:
+    feishuEvents: true
+    feishuEventsTransport: long-connection
+    feishuAppId: cli_xxxxxxxxxxxx
+    feishuAppSecretEnv: DSH_PI_FEISHU_APP_SECRET
+    feishuAllowedChats: []
+```
+
+Store the App Secret in the DSH credential store under
+`DSH_PI_FEISHU_APP_SECRET` (or export that variable before launch); App ID and
+Secret are the only credentials needed. When a chat mounts, dsh-pi opens the
+connection and reports `Feishu long connection ready`. No tunnel, callback URL,
+Encrypt Key or Verification Token is involved.
+
+For groups created on demand by a notification service (for example an ops
+alert that creates a group, adds the dsh-pi bot and sends an alert message),
+group messages from **bot/app senders** trigger tasks without an @ mention;
+ordinary human group chatter still needs an @ mention unless the chat id is in
+`feishuAllowedChats`. Direct chats always trigger unless the allowlist excludes
+them. The SDK auto-acknowledges events immediately; task admission retries with
+bounded backoff when the active chat is busy, and event ids are deduplicated for
+24 hours. Other event types and non-text messages are ignored.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

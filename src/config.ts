@@ -20,9 +20,11 @@ import {
   DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
 } from './notify-webhook.js'
 import {
+  DEFAULT_FEISHU_APP_SECRET_ENV,
   DEFAULT_FEISHU_EVENTS_PATH,
   DEFAULT_FEISHU_EVENTS_PORT,
   DEFAULT_FEISHU_MAX_SKEW_SECONDS,
+  DEFAULT_FEISHU_TRANSPORT,
 } from './feishu-events.js'
 
 /** Where dsh-pi stores the default rule files. */
@@ -257,6 +259,12 @@ export interface Config {
   notifyWebhookTimeoutMs?: number
   /** Start the loopback Feishu event receiver that queues verified messages as chat tasks. */
   feishuEvents?: boolean
+  /** Feishu event transport: loopback webhook receiver or SDK WebSocket long connection. */
+  feishuEventsTransport?: 'webhook' | 'long-connection'
+  /** Feishu App ID for long connection mode; empty reads `DSH_PI_FEISHU_APP_ID`. */
+  feishuAppId?: string
+  /** Credential reference holding the Feishu App Secret; empty uses `DSH_PI_FEISHU_APP_SECRET`. */
+  feishuAppSecretEnv?: string
   /** Loopback port for the Feishu event receiver (1–65535). */
   feishuEventsPort?: number
   /** HTTP path for the Feishu event callback, for example `/feishu/events`. */
@@ -457,6 +465,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
   notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
   feishuEvents: bool(false, false),
+  feishuEventsTransport: oneOf(['webhook', 'long-connection'], DEFAULT_FEISHU_TRANSPORT, false),
+  feishuAppId: trimmed('', false),
+  feishuAppSecretEnv: pathSpec(DEFAULT_FEISHU_APP_SECRET_ENV, false),
   feishuEventsPort: pos(DEFAULT_FEISHU_EVENTS_PORT, false, { min: 1, max: 65_535 }),
   feishuEventsPath: trimmed(DEFAULT_FEISHU_EVENTS_PATH, false),
   feishuEncryptKey: trimmed('', false),

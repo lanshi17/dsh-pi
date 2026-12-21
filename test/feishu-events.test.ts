@@ -190,6 +190,36 @@ test('Feishu signatures, timestamps, tokens, sender and chat filters reject untr
   }
 })
 
+test('group messages from another bot trigger tasks without an @ mention (ops alert story)', async () => {
+  const tasks: FeishuEventTask[] = []
+  const server = await FeishuEventsServer.start({
+    port: 0,
+    encryptKey: ENCRYPT_KEY,
+    verificationToken: VERIFY_TOKEN,
+    now: () => NOW,
+    onTask: (task) => {
+      tasks.push(task)
+      return true
+    },
+  })
+  try {
+    const body = encryptPayload(ENCRYPT_KEY, messageEvent({
+      eventId: 'evt-ops',
+      senderType: 'app',
+      chatId: 'oc_ops_group',
+      chatType: 'group',
+      text: '【运维告警】服务器 CPU 使用率超过 90%',
+    }))
+    const response = await post(server.url, body, signedHeaders(body))
+    assert.equal(response.status, 200)
+    assert.equal(response.json['accepted'], true)
+    assert.equal(tasks[0]?.prompt, '【运维告警】服务器 CPU 使用率超过 90%')
+    assert.equal(tasks[0]?.chatId, 'oc_ops_group')
+  } finally {
+    await server.stop()
+  }
+})
+
 test('group chats require an @ mention unless allowlisted; sink refusals retry and non-message events are ignored', async () => {
   let accept = false
   const tasks: FeishuEventTask[] = []
@@ -241,16 +271,21 @@ test('Feishu settings read profile values and environment fallbacks', () => {
   try {
     process.env['DSH_PI_FEISHU_ENCRYPT_KEY'] = 'env-key'
     process.env['DSH_PI_FEISHU_VERIFICATION_TOKEN'] = 'env-token'
+    process.env['DSH_PI_FEISHU_APP_ID'] = 'cli_env'
     setFeishuSettings({ enabled: true, port: 9001, path: '/feishu/events', allowedChats: ['oc 1', 'oc 1', ''] })
     const settings = getFeishuSettings()
     assert.equal(settings.enabled, true)
+    assert.equal(settings.transport, 'webhook')
     assert.equal(settings.port, 9001)
     assert.equal(settings.encryptKey, 'env-key')
     assert.equal(settings.verificationToken, 'env-token')
+    assert.equal(settings.appId, 'cli_env')
+    assert.equal(settings.appSecretEnv, 'DSH_PI_FEISHU_APP_SECRET')
     assert.deepEqual(settings.allowedChats, ['oc 1'])
     setFeishuSettings()
     assert.equal(getFeishuSettings().enabled, false)
   } finally {
+    delete process.env['DSH_PI_FEISHU_APP_ID']
     if (previousKey === undefined) delete process.env['DSH_PI_FEISHU_ENCRYPT_KEY']
     else process.env['DSH_PI_FEISHU_ENCRYPT_KEY'] = previousKey
     if (previousToken === undefined) delete process.env['DSH_PI_FEISHU_VERIFICATION_TOKEN']
