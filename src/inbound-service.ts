@@ -223,6 +223,13 @@ export class InboundTaskService {
    * Start every enabled inbound source. Safe to call once; failures are logged
    * and reported as source status rather than rejecting activation.
    */
+  /** Whether any configured source needs a running receiver on this host activation. */
+  hasSources(): boolean {
+    return this.webhookSettings().enabled
+      || this.feishuSettings().enabled
+      || this.notifySettings().websocketEnabled
+  }
+
   async start(): Promise<void> {
     if (this.started || this.closed) return
     this.started = true
@@ -555,12 +562,14 @@ export function registerInboundTaskService(
       await settings.mutate('dsh-pi', ops)
     },
   }))
-  ctx.effect(() => {
-    void service.start()
-    return () => {
-      if (activeInboundService === service) activeInboundService = undefined
-      void service.stop()
-    }
-  }, 'dsh-pi inbound task service')
+  if (service.hasSources()) {
+    ctx.effect(() => {
+      void service.start()
+      return () => {
+        if (activeInboundService === service) activeInboundService = undefined
+        void service.stop()
+      }
+    }, 'dsh-pi inbound task service')
+  }
   return service
 }
