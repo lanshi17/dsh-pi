@@ -20,12 +20,22 @@ import {
   DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
 } from './notify-webhook.js'
 import {
+  DEFAULT_NOTIFY_WEBSOCKET_CHANNEL,
+  DEFAULT_NOTIFY_WEBSOCKET_URL,
+} from './notify-websocket.js'
+import {
   DEFAULT_FEISHU_APP_SECRET_ENV,
   DEFAULT_FEISHU_EVENTS_PATH,
   DEFAULT_FEISHU_EVENTS_PORT,
   DEFAULT_FEISHU_MAX_SKEW_SECONDS,
   DEFAULT_FEISHU_TRANSPORT,
 } from './feishu-events.js'
+import {
+  TRIGGER_ACTIONS,
+  type TriggerAction,
+  type TriggerRuleConfig,
+  type TriggerWhenConfig,
+} from './triggers.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -257,6 +267,16 @@ export interface Config {
   notifyWebhookTokenEnv?: string
   /** Network bound for one outbound webhook notification, in milliseconds. */
   notifyWebhookTimeoutMs?: number
+  /** Subscribe to notification-hub's WebSocket channel and queue notifications as chat tasks. */
+  notifyWebsocket?: boolean
+  /** notification-hub WebSocket endpoint; token and channel are appended as query parameters. */
+  notifyWebsocketUrl?: string
+  /** Channel filter for the WebSocket subscription; empty receives all WebSocket channels. */
+  notifyWebsocketChannel?: string
+  /** Ordered declarative routing rules for inbound tasks; first matching enabled rule wins. */
+  triggers?: TriggerRuleConfig[]
+  /** Outcome when no trigger rule matches: `enqueue` raw prompt (default) or `ignore`. */
+  triggersDefaultAction?: TriggerAction
   /** Start the loopback Feishu event receiver that queues verified messages as chat tasks. */
   feishuEvents?: boolean
   /** Feishu event transport: loopback webhook receiver or SDK WebSocket long connection. */
@@ -378,6 +398,8 @@ export type ResolvedConfig = {
       ? readonly WebSearchEngineId[]
       : K extends 'swarm'
         ? SwarmConfig
+      : K extends 'triggers'
+        ? readonly TriggerRuleConfig[]
       : NonNullable<Config[K]>
 }
 
@@ -395,6 +417,7 @@ type FieldSpec =
   | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
   | { readonly kind: 'strings', readonly fallback: readonly string[], readonly volatile: boolean }
   | { readonly kind: 'swarm', readonly fallback: SwarmConfig, readonly volatile: boolean }
+  | { readonly kind: 'triggers', readonly fallback: readonly TriggerRuleConfig[], readonly volatile: boolean }
 
 const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
 const str = (fallback: string, volatile = true): FieldSpec => ({ kind: 'string', fallback, volatile })
@@ -442,7 +465,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   // The documented 96-check + 4-summary experiment uses 100; keep the old default.
   delegationBudget: pos(12, false, { min: 1, max: 256 }),
   swarm: { kind: 'swarm', fallback: DEFAULT_SWARM_CONFIG, volatile: false },
-  hooks: bool(false, false),
+  hooks: bool(false, true),
   customTools: bool(false, false),
   lsp: bool(false, false),
   dap: bool(false, false),
@@ -454,9 +477,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
-  webhook: bool(false, false),
+  webhook: bool(false, true),
   webhookPort: pos(DEFAULT_WEBHOOK_PORT, false, { min: 1, max: 65_535 }),
-  webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, false),
+  webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, true),
   webhookSecret: trimmed('', false),
   webhookToken: trimmed('', false),
   webhookRequireLoopbackHost: bool(true, false),
@@ -464,8 +487,13 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   notifyWebhookUrl: pathSpec(''),
   notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
   notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
-  feishuEvents: bool(false, false),
-  feishuEventsTransport: oneOf(['webhook', 'long-connection'], DEFAULT_FEISHU_TRANSPORT, false),
+  notifyWebsocket: bool(false, true),
+  notifyWebsocketUrl: trimmed(DEFAULT_NOTIFY_WEBSOCKET_URL, true),
+  notifyWebsocketChannel: trimmed(DEFAULT_NOTIFY_WEBSOCKET_CHANNEL, true),
+  triggers: { kind: 'triggers', fallback: [], volatile: true },
+  triggersDefaultAction: oneOf(TRIGGER_ACTIONS, 'enqueue', true),
+  feishuEvents: bool(false, true),
+  feishuEventsTransport: oneOf(['webhook', 'long-connection'], DEFAULT_FEISHU_TRANSPORT, true),
   feishuAppId: trimmed('', false),
   feishuAppSecretEnv: pathSpec(DEFAULT_FEISHU_APP_SECRET_ENV, false),
   feishuEventsPort: pos(DEFAULT_FEISHU_EVENTS_PORT, false, { min: 1, max: 65_535 }),
@@ -591,6 +619,12 @@ function buildFieldSchema(spec: FieldSpec) {
         }),
       }).default(fallback))
     }
+    case 'triggers': {
+      // Rule objects are normalized by resolveConfig's trigger parser; keeping
+      // the loader schema permissive lets future match fields land without a
+      // schema bump while volatile reads still project an array into settings.
+      return apply(z.array(z.any()).default([]))
+    }
   }
 }
 
@@ -656,6 +690,8 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
     }
     case 'swarm':
       return parseSwarmConfig(value, spec.fallback)
+    case 'triggers':
+      return parseTriggerRules(value)
   }
 }
 
@@ -668,6 +704,76 @@ function record(value: unknown): Record<string, unknown> {
 function positive(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback
   return Math.max(1, Math.round(value))
+}
+
+function triggerStringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const result: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const trimmed = item.trim()
+    if (trimmed !== '' && !result.includes(trimmed)) result.push(trimmed)
+  }
+  return result
+}
+
+function parseTriggerWhen(value: unknown): TriggerWhenConfig | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const raw = record(value)
+  const when: { -readonly [K in keyof TriggerWhenConfig]: TriggerWhenConfig[K] } = {}
+  let present = false
+  for (const key of ['sources', 'events', 'levels', 'tagsAny', 'tagsAll', 'mentionsAny', 'chatIds', 'chatTypes'] as const) {
+    const list = triggerStringList(raw[key])
+    if (list !== undefined) {
+      when[key] = list
+      if (list.length > 0) present = true
+    }
+  }
+  for (const key of ['titleContains', 'promptContains', 'idPrefix'] as const) {
+    if (typeof raw[key] === 'string') {
+      const trimmed = raw[key].trim()
+      if (trimmed !== '') {
+        when[key] = trimmed
+        present = true
+      }
+    }
+  }
+  if (typeof raw['metadata'] === 'object' && raw['metadata'] !== null && !Array.isArray(raw['metadata'])) {
+    const metadata: Record<string, string> = {}
+    for (const [key, item] of Object.entries(record(raw['metadata']))) {
+      if (key.trim() === '') continue
+      if (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean') {
+        metadata[key.trim()] = String(item)
+      }
+    }
+    if (Object.keys(metadata).length > 0) {
+      when.metadata = metadata
+      present = true
+    }
+  }
+  return present ? when : undefined
+}
+
+function parseTriggerRules(value: unknown): TriggerRuleConfig[] {
+  if (!Array.isArray(value)) return []
+  const rules: TriggerRuleConfig[] = []
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
+    const raw = record(item)
+    const rule: { -readonly [K in keyof TriggerRuleConfig]: TriggerRuleConfig[K] } = {}
+    if (typeof raw['id'] === 'string' && raw['id'].trim() !== '') rule.id = raw['id'].trim()
+    if (raw['enabled'] === false) rule.enabled = false
+    const when = parseTriggerWhen(raw['when'])
+    if (when !== undefined) rule.when = when
+    if (raw['action'] === 'ignore') rule.action = 'ignore'
+    else rule.action = 'enqueue'
+    if (raw['reply'] === 'origin' || raw['reply'] === 'none' || raw['reply'] === 'notify') rule.reply = raw['reply']
+    if (typeof raw['promptTemplate'] === 'string' && raw['promptTemplate'].trim() !== '') {
+      rule.promptTemplate = raw['promptTemplate'].trim()
+    }
+    rules.push(rule)
+  }
+  return rules
 }
 
 function parseSwarmConfig(value: unknown, fallback: SwarmConfig): SwarmConfig {

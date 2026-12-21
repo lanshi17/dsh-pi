@@ -161,7 +161,7 @@ export interface Messages {
   readonly panels: Readonly<Record<
     'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
     | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
-    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue',
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue' | 'events',
     string
   >>
   /** Short values shared by panels. */
@@ -198,6 +198,10 @@ export interface Messages {
     readonly feishuNoCredentials: string
     readonly feishuStartFailed: (message: string) => string
     readonly feishuTaskQueued: (event: string, id: string) => string
+    readonly notifyWsStarted: (host: string) => string
+    readonly notifyWsNoToken: string
+    readonly notifyWsStartFailed: (message: string) => string
+    readonly notifyWsTaskQueued: (title: string, id: string) => string
     readonly securityDisabled: string
     readonly securityScanning: (names: string) => string
     readonly securityNoScans: string
@@ -623,6 +627,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: 'Changelog',
       stats: 'Session stats',
       tools: 'Tools',
+      events: 'Events',
     },
     values: { on: 'on', off: 'off', shown: 'shown', hidden: 'hidden' },
     panelHints: {
@@ -650,6 +655,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       feishuNoCredentials: 'Feishu long connection is enabled but App ID or App Secret is missing (set feishuAppId/DSH_PI_FEISHU_APP_ID and DSH_PI_FEISHU_APP_SECRET).',
       feishuStartFailed: message => `Feishu events receiver failed to start: ${message}`,
       feishuTaskQueued: (event, id) => `Feishu event ${event} accepted (${id}); operations task queued.`,
+      notifyWsStarted: host => `Notify WebSocket connected: ${host}\nNotifications queue tasks into this chat.`,
+      notifyWsNoToken: 'Notify WebSocket is enabled but no notification token is configured (set DSH_PI_NOTIFY_WEBHOOK_TOKEN).',
+      notifyWsStartFailed: message => `Notify WebSocket failed to start: ${message}`,
+      notifyWsTaskQueued: (title, id) => `Notify notification "${title}" accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
       securityScanning: names => `Security scan running (${names})…`,
       securityNoScans: 'No stored scans yet; run /security scan.',
@@ -1129,6 +1138,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: '更新日志',
       stats: '会话统计',
       tools: '工具',
+      events: '事件',
     },
     values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
     panelHints: {
@@ -1156,6 +1166,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       feishuNoCredentials: '已启用飞书长连接但缺少 App ID 或 App Secret（设置 feishuAppId/DSH_PI_FEISHU_APP_ID 与 DSH_PI_FEISHU_APP_SECRET）。',
       feishuStartFailed: message => `飞书事件接收端启动失败：${message}`,
       feishuTaskQueued: (event, id) => `已接收飞书事件 ${event}（${id}），任务已入队。`,
+      notifyWsStarted: host => `Notify WebSocket 已连接：${host}\n通知会作为任务加入当前会话。`,
+      notifyWsNoToken: '已启用 Notify WebSocket 但未配置通知 Token（设置 DSH_PI_NOTIFY_WEBHOOK_TOKEN）。',
+      notifyWsStartFailed: message => `Notify WebSocket 启动失败：${message}`,
+      notifyWsTaskQueued: (title, id) => `已接收 Notify 通知「${title}」（${id}），任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
       securityScanning: names => `安全扫描进行中（${names}）…`,
       securityNoScans: '还没有已保存的扫描；先运行 /security scan。',

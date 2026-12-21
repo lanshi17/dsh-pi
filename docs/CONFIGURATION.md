@@ -2,6 +2,25 @@
 
 Packages under `node_modules` share the invoking user's `~/.dsh-pi/data` across upgrades. Standalone checkouts use `<checkout>/data`. Run `dsh-pi data` to locate this private directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
 
+## Profile changes and hot reload
+
+The shipped bundle patch disables DSH profile HMR (`- id: hmr` with
+`disabled: true`). The standalone terminal cannot be hot-swapped safely:
+DSH HMR recomposes the shared profile and replaces linked plugin modules when
+the profile's `cordis.patch.yml` or the installed package changes on disk,
+which tears down every running TUI. Profile edits, the model/provider catalog
+projection and package updates therefore take effect only in sessions started
+after the change — restart the session or open a new one (`/restart` reopens
+the current conversation). A new launch writing the catalog projection no
+longer reloads other windows.
+
+Updating dsh-pi (`dsh-pi update`, the automatic startup update, or a manual
+global `bun install -g`) still replaces package files on disk; close other
+sessions before upgrading so every window is started from the new package.
+To opt into DSH hot reload explicitly, add `- id: hmr` with `disabled: false`
+to the profile's `cordis.patch.yml`; be aware that any profile patch edit or
+package replacement then recomposes all sessions that have HMR enabled.
+
 ## Plugin and terminal settings
 
 The `dsh-pi` row in `cordis.patch.yml` accepts:
@@ -30,7 +49,7 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
 | `webhook` | `false` | Start a loopback-only HTTP webhook receiver that queues signed events as operations tasks in the active chat. Disabled by default. |
-| `webhookPort` | `8788` | Loopback port for the webhook receiver (1–65535). Bound to `127.0.0.1`; the server restarts with the chat mount. |
+| `webhookPort` | `8788` | Loopback port for the webhook receiver (1–65535). Bound to `127.0.0.1`; the host activation starts and stops the server independently of terminal sessions. |
 | `webhookPath` | `/hooks/notify` | HTTP path accepted by the webhook receiver. Must start with `/`; invalid values fall back to the default. |
 | `webhookSecret` | unset (`DSH_PI_WEBHOOK_SECRET`) | HMAC-SHA256 signing secret for `X-Notify-Signature`. Prefer the environment variable. An enabled receiver needs this or `webhookToken`. |
 | `webhookToken` | unset (`DSH_PI_WEBHOOK_TOKEN`) | Static bearer token accepted via `Authorization: Bearer <token>` or `X-Notify-Token`. Lets a MagicPush Webhook channel trigger tasks without computing HMAC signatures. |
@@ -39,10 +58,15 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `notifyWebhookUrl` | `''` | Outbound task-completion webhook URL for notification-hub / MagicPush (`POST /notify`). HTTPS, or loopback HTTP; must not contain credentials, query or fragment. Empty disables delivery. Configure live in `/settings webhook`. |
 | `notifyWebhookTokenEnv` | `DSH_PI_NOTIFY_WEBHOOK_TOKEN` | DSH credential reference holding the webhook bearer token. Store or rotate the token in `/settings webhook`; a stored token wins over the launch environment. |
 | `notifyWebhookTimeoutMs` | `10000` | Network bound for one outbound webhook notification in milliseconds (100–60000). |
+| `notifyWebsocket` | `false` | Subscribe to notification-hub's built-in WebSocket channel (`wss://notify.lanshi.dev/ws?channel=websocket`) and queue notifications as chat tasks. Needs only the notification token; no public URL or tunnel. |
+| `notifyWebsocketUrl` | `wss://notify.lanshi.dev/ws` | WebSocket endpoint; the token and channel are appended as query parameters and never logged. |
+| `notifyWebsocketChannel` | `websocket` | Channel filter; empty subscribes to every WebSocket channel. Editable in `/settings webhook` (the subscription starts on the next host restart). |
+| `triggers` | `[]` | Ordered declarative routing rules for normalized inbound tasks. The first enabled rule whose `when` conditions match decides: `enqueue` (optionally with a static prompt template and reply policy) or `ignore`. |
+| `triggersDefaultAction` | `enqueue` | Outcome when no rule matches: enqueue the raw task prompt, or ignore the event (`ignore`). |
 | `feishuEvents` | `false` | Start a loopback-only HTTP receiver for Feishu / Lark event subscriptions that verifies signatures, decrypts encrypted event bodies and queues text messages as chat tasks. Disabled by default. |
 | `feishuEventsTransport` | `webhook` | Feishu event transport: `webhook` runs the loopback HTTPS callback receiver; `long-connection` uses the official Feishu SDK WebSocket connection with only App ID and App Secret (no public URL, tunnel, Encrypt Key or Verification Token). |
-| `feishuAppId` | unset (`DSH_PI_FEISHU_APP_ID`) | Feishu App ID for `feishuEventsTransport: long-connection`. |
-| `feishuAppSecretEnv` | `DSH_PI_FEISHU_APP_SECRET` | DSH credential reference holding the Feishu App Secret for long connection mode. Store it encrypted with `/data keys` or export the reference name; the stored value wins over the environment. |
+| `feishuAppId` | unset (`DSH_PI_FEISHU_APP_ID`) | Feishu App ID for `feishuEventsTransport: long-connection` and for Feishu replies to inbound Feishu tasks. |
+| `feishuAppSecretEnv` | `DSH_PI_FEISHU_APP_SECRET` | DSH credential reference holding the Feishu App Secret for long connection mode and Feishu task replies. Store it encrypted with `/data keys` or export the reference name; the stored value wins over the environment. |
 | `feishuEventsPort` | `8790` | Loopback port for the Feishu event receiver (1–65535). Bound to `127.0.0.1`. |
 | `feishuEventsPath` | `/feishu/events` | HTTP path accepted by the Feishu event receiver. Must start with `/`; invalid values fall back to the default. |
 | `feishuEncryptKey` | unset (`DSH_PI_FEISHU_ENCRYPT_KEY`) | Feishu Encrypt Key used for `X-Lark-Signature` verification and AES-256-CBC event decryption. Prefer the environment variable; enabled receivers refuse to start without it. |
@@ -168,6 +192,44 @@ retry. Keep the token out of files and rotate it by restarting dsh-pi with a new
 `DSH_PI_WEBHOOK_TOKEN` and updating the channel header. The existing HMAC
 `webhookSecret` path keeps working for notification-hub callbacks.
 
+### Triggering tasks from notification-hub's WebSocket channel
+
+Notification Hub exposes a built-in realtime channel at
+`wss://notify.lanshi.dev/ws?token=$NOTIFY_TOKEN&channel=websocket` (same token
+as `/notify`). Enable dsh-pi as a subscriber:
+
+```yaml
+- id: dsh-pi
+  config:
+    notifyWebsocket: true
+    notifyWebsocketUrl: wss://notify.lanshi.dev/ws
+    notifyWebsocketChannel: websocket
+```
+
+Or toggle **Notify WebSocket** and edit the URL/channel from `/settings webhook`.
+Store the token under `DSH_PI_NOTIFY_WEBHOOK_TOKEN` or export that variable; the
+same credential reference used by `/notify` authenticates `/ws`. After the next
+host restart the terminal shows `Notify WebSocket connected: notify.lanshi.dev`.
+
+Send an alert to that channel:
+
+```bash
+curl -sS -X POST https://notify.lanshi.dev/notify \
+  -H "Authorization: Bearer $NOTIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"运维告警","content":"CPU 使用率超过 90%","level":"error","channel":"websocket","mentions":["dsh-pi"]}'
+```
+
+Each `notification` frame queues `title + content` as a task in the active chat.
+The client sends `{"event":"ping"}` every 30 seconds, reconnects with bounded
+backoff, and never logs the token or endpoint query. The shared inbound task
+queue deduplicates ids (using the notification `request_id` when present),
+retries busy task admission with bounded backoff, and retains `replyTo` metadata.
+When routing a channel to
+`websocket` with no subscriber online, `/notify` returns HTTP 424; notifications
+are not replayed after reconnect. The Feishu long-connection path above can run
+at the same time.
+
 ### Outbound task-completion webhook
 
 The **Task notifications** row in `/settings` cycles through `off`, `osc9`,
@@ -185,11 +247,117 @@ turn. The notifier adds only the session title, workspace path, the
 `turn-complete` marker and the final answer; tool arguments and credentials are
 never added.
 
+### Inbound queue persistence and reply routing
+
+When DSH's SQLite database is available (`DSH_HOME`), inbound tasks and their
+dedupe ids persist in `inbound_tasks` / `inbound_task_dedupe`:
+
+- tasks are stored as `queued`, marked `accepted` when the active chat admits
+  them and deleted by `TaskQueue.complete` when their turn finishes;
+- tasks left queued or accepted across a restart are redelivered at-least-once
+  (24 h expiry), while the persisted dedupe table suppresses duplicate source
+  deliveries;
+- without `DSH_HOME` the queue stays in memory.
+
+`ReplyRouter` returns a completed task's result to its origin:
+
+- tasks with `replyTo.kind = feishu` reply to the originating Feishu message
+  (`im/v1/messages/:message_id/reply`) or chat (`receive_id_type=chat_id`) using
+  `feishuAppId` plus the secret resolved from `feishuAppSecretEnv`; the tenant
+  access token is cached per app credential pair;
+- tasks with `replyTo.kind = notify` send a `task-reply` notification through
+  the configured `notifyWebhookUrl` / `notifyWebhookTokenEnv` token (metadata
+  carries the original `requestId`, task id, source and outcome);
+- generic webhook tasks and unrouted/failed replies fall back to the configured
+  **Task notifications** transport, so a turn never loses its outcome notice.
+
+### Declarative inbound triggers
+
+`triggers` routes normalized inbound events before they enter the persistent
+queue. Every present condition in `when` must match; list conditions are OR
+unless noted; rules evaluate in order and the first matching enabled rule wins:
+
+```yaml
+- id: dsh-pi
+  config:
+    triggersDefaultAction: ignore
+    triggers:
+      - id: ops-alerts
+        when:
+          sources: [notify-websocket]
+          levels: [warning, error]
+          tagsAny: [ops, infrastructure]
+        action: enqueue
+        promptTemplate: triggers/ops-alert
+        reply: origin
+      - id: feishu-human
+        when:
+          sources: [feishu]
+          chatTypes: [p2p, group]
+        action: enqueue
+        promptTemplate: triggers/feishu-message
+        reply: origin
+      - id: drop-webhook-noise
+        when:
+          sources: [webhook]
+          events: [heartbeat]
+        action: ignore
+```
+
+Match fields under `when`:
+
+- `sources`: `webhook`, `feishu`, `notify-websocket`
+- `events`: `metadata.event` (`notify.push`, `im.message.receive_v1`, ...)
+- `levels`: notification levels (`info`, `success`, `warning`, `error`)
+- `tagsAny` / `tagsAll`: any / every tag present on the task
+- `mentionsAny`: any mention present on the task
+- `chatIds` / `chatTypes`: `metadata.chatId`, `metadata.chatType` (`p2p`/`group`)
+- `titleContains` (case-insensitive), `promptContains`, `idPrefix`
+- `metadata`: exact string comparisons against `metadata.<key>` values
+
+Rule actions:
+
+- `action: enqueue` (default): queues the task; `promptTemplate` names a static
+  prompt asset under `prompts/` without `.md` (for example
+  `triggers/ops-alert`, `triggers/feishu-message`). Packaged templates are
+  overridden by the project/user prompt directories (`projectPromptsDir` /
+  `userPromptsDir`) like every other prompt asset.
+- `action: ignore`: acknowledges the source event without queueing a task.
+- `enabled: false` skips a rule.
+- `reply`: `origin` (default; keep the source reply target), `none` (do not
+  reply), or `notify` (force a notification-hub `task-reply`, preserving an
+  existing `requestId`).
+
+Template variables: `{{source}}`, `{{id}}`, `{{title}}`, `{{prompt}}`,
+`{{event}}`, `{{level}}`, `{{tags}}`, `{{mentions}}`, `{{chatId}}`,
+`{{chatType}}`, `{{userId}}`, `{{messageId}}`, `{{metadata}}` (pretty JSON) and
+`{{receivedAt}}`. A missing template is logged as a warning and the raw task
+prompt is queued as a fallback; matched tasks carry `metadata.triggerId`.
+`/dsh config` reports the rule count, default action and prompt directories.
+
+### Events dashboard and settings panel
+
+`/events` opens the TUI events dashboard over the host inbound service: source
+status, trigger routing status (rule id/state/action/reply/template provenance
+and condition summary), and up to 60 persisted tasks from the SQLite queue with
+selectable detail views. `/settings events` (or `/events settings`) edits:
+
+- Webhook receiver switch and path, Feishu events switch and transport
+  (`webhook`/`long-connection`), Notify WebSocket switch/URL/channel;
+- trigger default action (`enqueue`/`ignore`, applied live);
+- hooks switch, per-event hook filters (`session-start`, `pre-tool`,
+  `post-tool`, `turn-end`) and hook-file status;
+- **Trust hook files** / **Clear hook trust** actions (live trust changes);
+- quick links to the trigger/task overview and a refresh action.
+
+Profile source switches and hook listener changes take effect on the next host
+restart; edits are persisted through the DSH `dsh-pi` settings namespace.
+
 ### Feishu event-driven tasks
 
 Set `feishuEvents: true` and export `DSH_PI_FEISHU_ENCRYPT_KEY` (plus
 `DSH_PI_FEISHU_VERIFICATION_TOKEN` if the Feishu app uses one) to start the
-loopback receiver on `127.0.0.1:8790/feishu/events` when a chat session mounts.
+loopback receiver on `127.0.0.1:8790/feishu/events` when the host row activates.
 Point a Feishu custom app's **事件与回调** subscription at a public HTTPS tunnel
 to that address. The receiver:
 
@@ -227,7 +395,7 @@ connection. Select that mode when the app console uses **使用长连接接收�
 
 Store the App Secret in the DSH credential store under
 `DSH_PI_FEISHU_APP_SECRET` (or export that variable before launch); App ID and
-Secret are the only credentials needed. When a chat mounts, dsh-pi opens the
+Secret are the only credentials needed. When the host activates, dsh-pi opens the
 connection and reports `Feishu long connection ready`. No tunnel, callback URL,
 Encrypt Key or Verification Token is involved.
 
@@ -236,9 +404,9 @@ alert that creates a group, adds the dsh-pi bot and sends an alert message),
 group messages from **bot/app senders** trigger tasks without an @ mention;
 ordinary human group chatter still needs an @ mention unless the chat id is in
 `feishuAllowedChats`. Direct chats always trigger unless the allowlist excludes
-them. The SDK auto-acknowledges events immediately; task admission retries with
-bounded backoff when the active chat is busy, and event ids are deduplicated for
-24 hours. Other event types and non-text messages are ignored.
+them. The SDK auto-acknowledges events immediately; the shared inbound task
+queue retries admission with bounded backoff when the active chat is busy.
+Other event types and non-text messages are ignored.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider
@@ -416,4 +584,5 @@ Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to select OCR providers and 
 | `SEMANTIC_SCHOLAR_API_KEY` | Optional Semantic Scholar API key; keyless requests still run at lower limits. |
 | `OPENALEX_API_KEY`, `OPENALEX_MAILTO` | Optional OpenAlex key and polite-pool contact email. |
 | `DSH_PI_DSH` | Selects a specific DSH executable for the launcher. |
-| `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic check for a newer supported DSH. |
+| `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic checks for a newer supported DSH and a newer published dsh-pi. |
+| `DSH_PI_SELF_UPDATE=0` | Turns off only the launcher's periodic dsh-pi self-update check; DSH updates still run. |

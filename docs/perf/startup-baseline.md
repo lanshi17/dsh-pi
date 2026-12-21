@@ -29,7 +29,7 @@ Not covered by the measurement:
 - install time, `bun install`, `dsh-pi setup`, and the first profile
   composition after setup;
 - the first prompt, provider requests, or any network round trip;
-- automatic DSH update checks — the harness injects `DSH_PI_AUTO_UPDATE=0`
+- automatic DSH and dsh-pi update checks — the harness injects `DSH_PI_AUTO_UPDATE=0`
   unless the caller already set it, because an npm lookup is not startup work;
 - terminal rendering after the readiness row (the app keeps painting).
 

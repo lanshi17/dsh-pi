@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { createCipheriv, createHash, randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import {
+  allowFeishuMessage,
   decryptFeishuEvent,
   extractFeishuMessageText,
   feishuEventSignature,
@@ -92,6 +93,10 @@ test('Feishu payload decryption and mention stripping match the platform algorit
   assert.equal(
     extractFeishuMessageText(JSON.stringify({ text: '@_user_1 检查  @_user_2 磁盘' }), [{ key: '@_user_1' }, { key: '@_user_2' }]),
     '检查 磁盘',
+  )
+  assert.equal(
+    extractFeishuMessageText(JSON.stringify({ text: 'dsh-pi 运维告警触发测试\n\n<at user_id="">@dsh-pi</at>\n\nGPU 温度异常' })),
+    'dsh-pi 运维告警触发测试\n\nGPU 温度异常',
   )
   assert.equal(extractFeishuMessageText(JSON.stringify({ image_key: 'img_1' })), '')
   assert.equal(extractFeishuMessageText('not json'), '')
@@ -215,6 +220,50 @@ test('group messages from another bot trigger tasks without an @ mention (ops al
     assert.equal(response.json['accepted'], true)
     assert.equal(tasks[0]?.prompt, '【运维告警】服务器 CPU 使用率超过 90%')
     assert.equal(tasks[0]?.chatId, 'oc_ops_group')
+  } finally {
+    await server.stop()
+  }
+})
+
+test('nested webhook events with sender_type bot trigger group ops tasks', async () => {
+  const tasks: FeishuEventTask[] = []
+  const server = await FeishuEventsServer.start({
+    port: 0,
+    encryptKey: ENCRYPT_KEY,
+    verificationToken: VERIFY_TOKEN,
+    now: () => NOW,
+    onTask: (task) => {
+      tasks.push(task)
+      return true
+    },
+  })
+  try {
+    const body = encryptPayload(ENCRYPT_KEY, {
+      schema: '2.0',
+      header: { event_id: 'evt-bot-ops', event_type: 'im.message.receive_v1', token: VERIFY_TOKEN },
+      event: {
+        sender: { sender_type: 'bot', sender_id: { open_id: 'ou_bot_1' } },
+        message: {
+          message_id: 'om_bot_1',
+          chat_id: 'oc_auto_group',
+          chat_type: 'group',
+          message_type: 'text',
+          content: JSON.stringify({ text: 'dsh-pi 原始事件形状探测\n\n用于检查 sender_type/chat_type 等字段' }),
+        },
+      },
+    })
+    const response = await post(server.url, body, signedHeaders(body))
+    assert.equal(response.status, 200)
+    assert.equal(response.json['accepted'], true)
+    assert.equal(tasks[0]?.prompt, 'dsh-pi 原始事件形状探测\n\n用于检查 sender_type/chat_type 等字段')
+
+    const allowed = allowFeishuMessage({
+      chatId: 'oc_auto_group',
+      chatType: 'group',
+      senderType: 'bot',
+      mentionCount: 0,
+    }, [])
+    assert.equal(allowed, true)
   } finally {
     await server.stop()
   }

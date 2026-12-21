@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { visibleWidth } from '#omp-tui'
-import { ACTIVITY_INTENTS, AssistantReportComponent, matchesToolCardFilter, ToolActivityComponent, ToolCardComponent } from '../src/terminal/components/transcript.ts'
+import {
+  ACTIVITY_INTENTS,
+  AssistantReportComponent,
+  matchesToolCardFilter,
+  ToolActivityComponent,
+  ToolCardComponent,
+} from '../src/terminal/components/transcript.ts'
 import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 
 function card(definition?: ToolDefinition): ToolCardComponent {
@@ -195,7 +201,7 @@ test('activity shows all four entries, folds the moving middle, and reopens hist
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
 })
 
-test('the live Agent row follows the newest text across active phases and drops it on settlement', () => {
+test('the live Agent row follows the newest streamed content across active phases and drops it on settlement', () => {
   let text = '  Hello\n\tworld  '
   const feed = new ToolActivityComponent(createPalette(false), () => true, () => text)
   assert.deepEqual(feed.render(40), ['Agent · Hello world'])
@@ -209,11 +215,13 @@ test('the live Agent row follows the newest text across active phases and drops 
   assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
   feed.phase = 'tools'
   assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
+  text = ''
+  assert.deepEqual(feed.render(40), [])
   feed.phase = 'settled'
   assert.doesNotMatch(feed.render(40).join(''), /safe/u)
 })
 
-test('the live Agent row shares the compact tool row width budget', () => {
+test('the live Agent row never renders wider than the compact tool log rows', () => {
   const longLabel = {
     name: 'bash',
     presentCall: () => ({
@@ -233,8 +241,20 @@ test('the live Agent row shares the compact tool row width budget', () => {
   const lines = feed.render(40)
   const previewLine = lines[0] ?? ''
   const toolLine = lines.find(line => line.includes('Running')) ?? ''
-  assert.equal(visibleWidth(previewLine), 40)
+  assert.ok(visibleWidth(previewLine) > 0)
+  assert.ok(visibleWidth(previewLine) <= visibleWidth(toolLine))
   assert.equal(visibleWidth(toolLine), 40)
+
+  const short = new ToolActivityComponent(createPalette(false), () => true, () => 'Codex preview keeps the newest streamed text while tool rows execute')
+  const shortTool = card()
+  shortTool.setVisibility('hidden')
+  short.add(shortTool)
+  short.phase = 'tools'
+  const shortLines = short.render(40)
+  const shortPreviewLine = shortLines.find(line => line.includes('Agent ·')) ?? ''
+  const shortToolLine = shortLines.find(line => line.includes('Running')) ?? ''
+  assert.ok(visibleWidth(shortToolLine) < 40)
+  assert.ok(visibleWidth(shortPreviewLine) <= visibleWidth(shortToolLine))
 })
 
 test('an active feed stays hidden until streamed response text arrives', () => {

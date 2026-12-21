@@ -9,6 +9,7 @@
  *   dsh-pi -p [prompt]   run DSH's native headless app
  *   dsh-pi headless      pass arguments directly to DSH headless
  *   dsh-pi setup         create or repair the DSH profile
+ *   dsh-pi update        update dsh-pi itself to the latest published release
  *   dsh-pi update-dsh    install the latest compatible DSH for this launcher
  *   dsh-pi doctor        diagnose the profile, build and package
  *   dsh-pi --version     print the dsh-pi version
@@ -36,6 +37,8 @@ const incomingHome = resolve(process.env.HOME?.trim() || process.env.USERPROFILE
 const HOST_HOME = process.env.DSH_PI_HOST_HOME && incomingHome === process.env.DSH_PI_DATA
   && incomingHome === resolve(process.env.DSH_PI_HOST_HOME, '.dsh-pi', 'data')
   ? resolve(process.env.DSH_PI_HOST_HOME) : incomingHome
+// Package-manager updates write to the user's global install, not the private data store.
+const HOST_ENV = { ...process.env, HOME: HOST_HOME, USERPROFILE: HOST_HOME }
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
 /**
  * The package this invocation drives. It starts as the launcher's own install
@@ -67,6 +70,8 @@ Usage:
   dsh-pi --cwd <directory>        start in a different workspace
   dsh-pi attach [--code] [file]   copy a local attachment for SSH paste (--stdout to pipe)
   dsh-pi setup                    create or repair the DSH profile
+  dsh-pi update [--check]          update dsh-pi itself to the latest published release
+       [--force] [--tag <tag>]     (--check only reports the available release)
   dsh-pi update-dsh               install the latest compatible DSH for this launcher
   dsh-pi data                     show the active private data directory
   dsh-pi data --help              manage sessions, providers, models, keys and backups
@@ -80,8 +85,8 @@ Usage:
   Piped input or redirected output uses DSH headless. See
   dsh-pi headless --help for native options. Use -- before literal prompts
   beginning with a dash. In the terminal, use / to browse and run commands.
-  Set DSH_PI_AUTO_UPDATE=0 to skip automatic DSH updates at interactive
-  startup.`
+  Set DSH_PI_AUTO_UPDATE=0 to skip automatic DSH and dsh-pi updates at
+  interactive startup; DSH_PI_SELF_UPDATE=0 skips only dsh-pi updates.`
 
 function parseInvocation(argv) {
   const forward = []
@@ -375,6 +380,158 @@ function updateDsh({ automatic = false, current } = {}) {
   return { executable, version: target }
 }
 
+function parseUpdateArgs(argv) {
+  let check = false
+  let force = false
+  let tag
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--check' || arg === '-c') {
+      check = true
+    } else if (arg === '--force' || arg === '-f') {
+      force = true
+    } else if (arg === '--tag' || arg === '-t') {
+      const value = argv[++i]
+      if (value === undefined || value.trim() === '' || value.startsWith('-')) {
+        throw new Error('--tag requires a dist-tag or version')
+      }
+      tag = value.trim()
+    } else if (arg.startsWith('--tag=')) {
+      const value = arg.slice('--tag='.length).trim()
+      if (value === '') throw new Error('--tag requires a dist-tag or version')
+      tag = value
+    } else {
+      throw new Error('usage: dsh-pi update [--check] [--force] [--tag <tag>]')
+    }
+  }
+  return { check, force, tag }
+}
+
+async function loadSelfUpdate() {
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  return import('../lib/types/self-update.js')
+}
+
+async function refreshProfileAfterUpdate() {
+  if (!existsSync(join(profileDir(), 'package.json'))) return false
+  try {
+    await ensureProfile(process.stderr, false)
+    return true
+  } catch (error) {
+    process.stderr.write(`dsh-pi: update installed, but profile refresh failed: ${error.message}; run dsh-pi setup.\n`)
+    return false
+  }
+}
+
+function reportSelfUpdate(result) {
+  if (result.kind === 'unsupported') throw new Error(result.reason)
+  if (result.kind === 'current') {
+    process.stdout.write(`dsh-pi ${result.currentVersion} is up to date.\n`)
+    return
+  }
+  if (result.kind === 'available') {
+    process.stdout.write(`dsh-pi ${result.currentVersion} -> ${result.version} is available (${result.tag}). Run dsh-pi update to install it.\n`)
+    return
+  }
+  process.stdout.write(`dsh-pi updated ${result.currentVersion} -> ${result.version} with ${result.manager}. Restart running sessions to use it.\n`)
+}
+
+async function runUpdateCommand(argv) {
+  const options = parseUpdateArgs(argv)
+  if (existsSync(join(ROOT, 'src'))) {
+    throw new Error(`dsh-pi ${packageVersion()} at ${ROOT} is a source checkout; update it with git pull, bun install and bun run build.`)
+  }
+  const { selfUpdate } = await loadSelfUpdate()
+  const invoke = () => selfUpdate({
+    root: ROOT,
+    currentVersion: packageVersion(),
+    env: HOST_ENV,
+    check: options.check,
+    force: options.force,
+    ...(options.tag === undefined ? {} : { tag: options.tag }),
+  })
+  if (options.check) {
+    reportSelfUpdate(invoke())
+    return
+  }
+  const result = await exclusive(async () => {
+    const outcome = invoke()
+    if (outcome.kind === 'updated') await refreshProfileAfterUpdate()
+    return outcome
+  })
+  reportSelfUpdate(result)
+}
+
+function autoSelfUpdateEnabled() {
+  return process.env.DSH_PI_AUTO_UPDATE !== '0'
+    && process.env.DSH_PI_SELF_UPDATE !== '0'
+    && process.env.DSH_PI_SELF_UPDATED !== '1'
+}
+
+/** At most one automatic dsh-pi update attempt per interval; failures are throttled too. */
+async function automaticSelfUpdate() {
+  if (!autoSelfUpdateEnabled()) return undefined
+  if (existsSync(join(ROOT, 'src'))) return undefined
+  const linked = profilePackageRoot(profileDir())
+  if (linked !== undefined && existsSync(join(linked, 'src'))) return undefined
+  const dir = join(dshHome(), 'state', 'dsh-pi-runtime')
+  const stamp = join(dir, 'self-last-check')
+  const checkedAt = statSync(stamp, { throwIfNoEntry: false })?.mtimeMs
+  const elapsed = Date.now() - (checkedAt ?? -Infinity)
+  if (elapsed >= 0 && elapsed < AUTO_UPDATE_INTERVAL_MS) return undefined
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(stamp, '')
+  try {
+    const { selfUpdate } = await loadSelfUpdate()
+    const result = await exclusive(() => selfUpdate({
+      root: ROOT,
+      currentVersion: packageVersion(),
+      env: HOST_ENV,
+      timeoutMs: 5_000,
+      installTimeoutMs: 60_000,
+    }))
+    if (result.kind === 'unsupported') return undefined
+    if (result.kind !== 'updated') return undefined
+    return result
+  } catch (error) {
+    process.stderr.write(`dsh-pi: automatic dsh-pi update skipped: ${error.message}\n`)
+    return undefined
+  }
+}
+
+/** Start the updated launcher for this invocation after releasing our lease. */
+async function relaunchUpdated() {
+  exclusive.release?.()
+  const launcher = join(LAUNCHER_ROOT, 'bin', 'dsh-pi')
+  const child = spawn(process.execPath, [launcher, ...process.argv.slice(2)], {
+    stdio: 'inherit',
+    env: { ...process.env, DSH_PI_SELF_UPDATED: '1' },
+  })
+  const onInt = () => { if (WINDOWS) child.kill('SIGINT') }
+  const onTerm = () => child.kill('SIGTERM')
+  const onHup = () => child.kill('SIGHUP')
+  process.on('SIGINT', onInt)
+  process.on('SIGTERM', onTerm)
+  process.on('SIGHUP', onHup)
+  const release = () => {
+    process.off('SIGINT', onInt)
+    process.off('SIGTERM', onTerm)
+    process.off('SIGHUP', onHup)
+  }
+  const code = await new Promise(resolveExit => {
+    child.once('error', (error) => {
+      release()
+      process.stderr.write(`dsh-pi: could not restart updated launcher: ${error.message}\n`)
+      resolveExit(1)
+    })
+    child.once('exit', (exitCode, signal) => {
+      release()
+      resolveExit(exitCode ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : signal === 'SIGHUP' ? 129 : 1))
+    })
+  })
+  process.exit(code)
+}
+
 /** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
 function profileDir() {
   return join(dshHome(), 'profiles', PROFILE)
@@ -402,6 +559,9 @@ function readHandoff(file) {
     if (parsed?.kind === 'new') return { fresh: true, cwd }
     if (parsed?.kind === 'restore' && typeof parsed.backup === 'string') return { backup: parsed.backup }
     if (typeof parsed?.id !== 'string' || parsed.id === '') return undefined
+    if (parsed.kind === 'update' && typeof parsed.target === 'string' && parsed.target !== '') {
+      return { id: parsed.id, cwd, update: parsed.target }
+    }
     return { id: parsed.id, cwd }
   } catch {
     return undefined
@@ -542,6 +702,33 @@ async function runApp({ forward, resume, prompt, hideThinking }) {
       if (code !== 0) return code
       await manageData(['restore', next.backup, '--yes'])
       return 0
+    }
+    if (next.update !== undefined && code === 0) {
+      try {
+        if (existsSync(join(ROOT, 'src'))) {
+          throw new Error('this is a source checkout; update it with git pull, bun install and bun run build')
+        }
+        const { selfUpdate } = await loadSelfUpdate()
+        const result = await exclusive(async () => {
+          const outcome = selfUpdate({
+            root: ROOT,
+            currentVersion: packageVersion(),
+            env: HOST_ENV,
+            version: next.update,
+          })
+          if (outcome.kind === 'updated') await refreshProfileAfterUpdate()
+          return outcome
+        })
+        if (result.kind === 'updated') {
+          process.stderr.write(`dsh-pi: updated ${result.currentVersion} -> ${result.version}; restarting…\n`)
+        } else if (result.kind === 'current') {
+          process.stderr.write(`dsh-pi: ${result.currentVersion} is up to date.\n`)
+        } else if (result.kind === 'unsupported') {
+          throw new Error(result.reason)
+        }
+      } catch (error) {
+        process.stderr.write(`dsh-pi: update failed: ${error.message}\n`)
+      }
     }
     if (next.cwd !== undefined) {
       try {
@@ -950,6 +1137,10 @@ try {
     process.stdout.write(`dsh-pi: managed DSH ${version} is ready${process.env.DSH_PI_DSH ? ' (DSH_PI_DSH still takes precedence)' : ''}.\n`)
     process.exit(0)
   }
+  if (command === 'update' || command === 'self-update' || command === 'update-pi') {
+    await runUpdateCommand(args.slice(1))
+    process.exit(0)
+  }
   const autoUpdate = !process.env.DSH_PI_DSH && process.env.DSH_PI_AUTO_UPDATE !== '0'
   if (!process.env.DSH_PI_DSH) {
     const executable = managedDsh()
@@ -1004,6 +1195,11 @@ try {
     }))
   }
   adoptProfilePackage()
+  const selfUpdated = await automaticSelfUpdate()
+  if (selfUpdated !== undefined) {
+    process.stderr.write(`dsh-pi: updated to ${selfUpdated.version}; restarting…\n`)
+    await relaunchUpdated()
+  }
   await ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
   if (invocation.resume !== undefined) {

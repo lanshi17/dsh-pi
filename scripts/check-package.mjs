@@ -30,6 +30,8 @@ const REQUIRED = [
   'bin/installation-lock.mjs',
   'lib/types/data-backups.js',
   'lib/types/data-history.js',
+  'lib/types/self-update.js',
+  'lib/types/terminal/chat/update.js',
   'lib/types/data-center.js',
   'lib/types/terminal/chat/data-center.js',
   'lib/types/terminal/components/credential-input.js',

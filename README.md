@@ -31,6 +31,10 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Local Webhook Event-Driven Operations** — Opt in with `webhook: true` plus `webhookSecret` (or `DSH_PI_WEBHOOK_SECRET`) to run a loopback-only receiver (`127.0.0.1:8788/hooks/notify` by default). It verifies notification-hub-compatible HMAC-SHA256 signatures and timestamp windows, deduplicates action ids, and queues signed events as operations tasks in the active chat. A static `webhookToken` (`Authorization: Bearer`) and `webhookRequireLoopbackHost: false` let a MagicPush **Webhook** channel trigger the same receiver through an HTTPS tunnel.
 - **Webhook Task Notifications** — Configure an outbound notification-hub / MagicPush target in `/settings webhook` (URL plus an encrypted bearer token), send a test notification from the panel, and select `webhook` for **Task notifications** to POST a `{title, content, level, tags, metadata}` message after each completed turn.
 - **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` and choose a transport: `long-connection` (`feishuAppId` + encrypted `feishuAppSecretEnv`, no public URL/tunnel; ideal when a notify service auto-creates an ops-alert group with the bot and posts a message) or `webhook` (loopback receiver with `DSH_PI_FEISHU_ENCRYPT_KEY` signature/decryption). Both verify senders, filter group chatter vs bot/ops messages, deduplicate event ids, and queue `im.message.receive_v1` text messages as tasks; completed turns flow back through the outbound notification webhook.
+- **Notify WebSocket Triggers** — Enable `notifyWebsocket: true` to subscribe to notification-hub's realtime channel with the same `DSH_PI_NOTIFY_WEBHOOK_TOKEN`; alerts sent to `channel: "websocket"` arrive over an outbound WebSocket connection and queue `title + content` as tasks in the active chat, with heartbeats, reconnect backoff and id deduplication. No public URL or tunnel is required.
+- **Persistent Inbound Queue & Reply Routing** — Inbound tasks and dedupe ids persist in DSH SQLite and survive restarts (at-least-once). `ReplyRouter` returns results to the origin: Feishu replies go to the originating message/chat using `feishuAppId`/`feishuAppSecretEnv`, notification-originated tasks send a `task-reply` notification, and failed or unrouted replies fall back to Task notifications.
+- **Declarative Inbound Triggers** — `triggers` rules route normalized tasks by source, event, level, tags, mentions, chat type, title/prompt/id and metadata before queueing, choosing enqueue with a static `prompts/triggers/*.md` template + reply policy (`origin`/`none`/`notify`) or ignore; `triggersDefaultAction` handles unmatched events.
+- **Events Dashboard & Settings** — `/events` shows inbound source status, trigger routing rules (action/template provenance/conditions) and persisted task queue rows with detail panels; `/settings events` edits source switches/path, Feishu transport, Notify WebSocket URL/channel, trigger default action, hooks switch, hook-event filters and hook trust actions.
 
 ---
 
@@ -84,7 +88,9 @@ dsh-pi
 2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, enter your API key in the masked field, and press `Enter` to activate the default model (or press `Tab` to customize endpoint/protocol).
 3. **Start working** — Try `Explain the first example in @README.md`. Press `Ctrl+O` to cycle tool detail levels, and press `Tab` or `→` to accept predicted follow-ups.
 
-The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Set `DSH_PI_AUTO_UPDATE=0` to disable the 6-hour DSH update check or run `dsh-pi update-dsh` manually.
+The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Run `dsh-pi update [--check]` to update dsh-pi itself (or `/update` from the terminal): prerelease installs follow the `next` dist-tag, stable installs follow `latest`, and source checkouts update through git. Interactive launches also check at most every six hours and install a newer published release with the package manager that owns the installation before restarting. Set `DSH_PI_AUTO_UPDATE=0` to disable automatic DSH and dsh-pi updates, `DSH_PI_SELF_UPDATE=0` to disable only dsh-pi self-updates, `DSH_PI_DSH` to select a DSH executable, or run `dsh-pi update-dsh` to update the managed DSH manually.
+
+Profile changes and package updates are not hot-swapped into running terminals: the shipped profile disables DSH HMR, so edited profile configuration, model catalog projection writes and a replaced package take effect only in a session started after the change. Close other sessions before upgrading and reopen them (optionally with `/resume` or `dsh-pi --resume`); see [Configuration](docs/CONFIGURATION.md#profile-changes-and-hot-reload).
 
 Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem root `/` starts new sessions in `<dir>/tmp/` (created on demand). Other directories, including Git repository roots, keep their own workspace. Pass `--cwd <dir>` to keep any directory itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
 
@@ -119,6 +125,8 @@ dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
 dsh-pi acp                                   # Agent Client Protocol server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
+dsh-pi update [--check] [--force]            # update dsh-pi itself (--check only reports)
+dsh-pi update-dsh                            # update the managed DSH runtime
 ```
 
 Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, hooks, and tools.
@@ -146,7 +154,7 @@ On first use, the packaged launcher copies a surviving package-local `data/` if 
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.2-rc.4` |
+| **Current version** | `0.17.2-rc.5` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |
@@ -174,7 +182,7 @@ The interactive terminal, headless modes, and ACP mount the same host row and pr
 
 | Path | Contents |
 | --- | --- |
-| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `workspace`), update and migration entry points |
+| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `workspace`), self-update, DSH-update and migration entry points |
 | `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, orchestration, evolution service |
 | `src/terminal/` | Interactive TUI: transcript, composer, overlays, file previews, settings, localization, input handling |
 | `native/` | Rust Node-API module implementing the TUI fast path (text, keys, completion, SIXEL framing) |

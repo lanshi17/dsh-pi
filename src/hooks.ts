@@ -26,6 +26,7 @@ import type { LoggerLike } from './contracts.js'
 import { HOOK_EVENT_NAMES } from './hook-events.js'
 import { expandHome } from './rules.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
+import { getService } from './services.js'
 import { homeDirectory, messageOf } from './utils.js'
 
 /** Events a hook file may register. */
@@ -365,6 +366,27 @@ export interface HooksControl {
   dispose(): void
 }
 
+/** Editable hooks settings exposed to `/settings events`. */
+export interface HooksSettingsValues {
+  readonly hooks: boolean
+  readonly hookEvents: readonly string[]
+}
+
+/** Profile config keys the hooks settings panel may persist. */
+export interface HooksSettingsPatch {
+  readonly hooks?: boolean
+  readonly hookEvents?: string[]
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Events {
+    'dsh-pi/hooks-settings'(): {
+      readonly values: HooksSettingsValues
+      readonly save: (patch: HooksSettingsPatch) => Promise<void>
+    }
+  }
+}
+
 /** Session facts a hook needs. */
 interface HookSessionLike {
   readonly session: { readonly id: unknown; readonly header: { readonly cwd?: string } }
@@ -523,3 +545,27 @@ export function registerHooks(
   }
 }
 
+/**
+ * Register the host-side `dsh-pi/hooks-settings` bridge for `/settings events`.
+ * Kept outside registerHooks so a disabled hooks feature installs no host-seam
+ * listeners while the settings panel can still enable it.
+ */
+export function registerHooksSettings(ctx: Context, config: ResolvedConfig): void {
+  ctx.on('dsh-pi/hooks-settings', () => ({
+    values: {
+      hooks: config.hooks,
+      hookEvents: [...config.hookEvents],
+    },
+    save: async (patch: HooksSettingsPatch) => {
+      const settings = getService<{
+        mutate(ns: string, ops: readonly { op: 'set', path: string[], value: unknown }[]): Promise<void>
+      }>(ctx, 'settings')
+      if (!settings) throw new Error('Settings service unavailable')
+      const ops = Object.entries(patch)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => ({ op: 'set' as const, path: [key], value }))
+      if (ops.length === 0) return
+      await settings.mutate('dsh-pi', ops)
+    },
+  }))
+}

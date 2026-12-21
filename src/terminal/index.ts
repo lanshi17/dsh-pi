@@ -34,7 +34,7 @@ import {
 } from '#omp-tui'
 import { Context, Service, type Fiber, type FiberState } from '@deepseek-ai/cordis'
 import { resetContributionState, setContributionState } from '../registry-state.js'
-import { pluginVersion } from '../version.js'
+import { pluginRoot, pluginVersion } from '../version.js'
 import { closestMatches, joinChoices } from '../suggest.js'
 import { PI_COMPLETION_HINT } from '../pi-grammar.js'
 import type { TuiHotkey, TuiSlashCommand } from './extension/types.ts'
@@ -52,6 +52,7 @@ import {
   isValidNotifyWebhookUrl,
   sendNotifyWebhook,
 } from '../notify-webhook.js'
+import { getActiveInboundTaskService, type InboundSourceStatus } from '../inbound-service.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
@@ -151,6 +152,7 @@ import {
 } from './chat/tokens.ts'
 import {
   ACTIVITY_FLAVORS,
+  activityFrame,
   ACTIVITY_GLYPHS,
   fadeGlyph,
   formatQueuedStatus,
@@ -160,8 +162,10 @@ import {
   runningPhaseGlyph,
   STATUS_ANIMATION_INTERVAL_MS,
   STATUS_FADE_MS,
+  STATUS_PULSE_PERIOD_MS,
   StepTimingTracker,
   TIMING_BUCKET_GLYPHS,
+  type TimingBucket,
   type StepPosition,
 } from './chat/timing.ts'
 import {
@@ -266,14 +270,15 @@ import {
 } from './chat/model-command.ts'
 import { createQuestionQueue } from './chat/questions.ts'
 import { checkpointSessionCache } from './chat/checkpoint.ts'
-import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff } from './chat/handoff.ts'
+import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff, writeUpdateHandoff } from './chat/handoff.ts'
 import { openDataCenter } from './chat/data-center.ts'
 import { runSessionSecretsCommand, sessionSecretChoiceLabel } from './chat/session-secrets.ts'
 import { installPause } from './chat/pause.ts'
-import { ChatAutomation } from './chat/automation.ts'
+import { ChatAutomation, type TurnCompletion } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
 import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
 import { bootAgent } from '../agent-start.js'
+import { executeUpdateCommand } from './chat/update.ts'
 import { startNewSession } from './chat/new-session.ts'
 import { familyEntries, familyRows, forkSeed, rewindBoundary, turnChoices } from './chat/session-family.ts'
 import { clockLabel, jobRows, RECAP_PROMPT, timelineRows, tipLines, tokenSummary, traceEntries, traceRows } from './chat/session-views.ts'
@@ -290,9 +295,7 @@ import { setupRows } from './chat/setup.ts'
 import { BackgroundJobs } from './chat/background.ts'
 import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
-import type { WebhookReceiver } from '../webhook.js'
-import type { FeishuEventsReceiver } from '../feishu-events.js'
-import type { FeishuLongConnectionReceiver } from '../feishu-long-connection.js'
+import { isInboundTask, type InboundTask } from '../tasks.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -371,9 +374,6 @@ const costModule = lazyModule(() => import('../cost.ts'))
 const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
-const webhookModule = lazyModule(() => import('../webhook.js'))
-const feishuEventsModule = lazyModule(() => import('../feishu-events.js'))
-const feishuLongConnectionModule = lazyModule(() => import('../feishu-long-connection.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
 const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
@@ -382,6 +382,7 @@ const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
 const statsModule = lazyModule(() => import('./chat/stats.ts'))
 const recorderModule = lazyModule(() => import('./chat/recorder.ts'))
 const statsServerModule = lazyModule(() => import('./chat/stats-server.ts'))
+const eventPanelModule = lazyModule(() => import('./chat/events-panel.ts'))
 const hooksModule = lazyModule(() => import('../hooks.js'))
 const customToolsModule = lazyModule(() => import('../custom-tools.js'))
 const securityModule = lazyModule(() => import('../security.js'))
@@ -643,11 +644,22 @@ export function createTuiChat(
   let pendingReport: Extract<SessionEvent, { type: 'assistant/message' }>['data'] | undefined
   let activity: ToolActivityComponent | undefined
   // Active attempt state for timing and frame filtering; replay has no frames.
-  let stream: (StepPosition & { attemptId: string, text: string }) | undefined
-  // Latest streamed response text of the running turn, kept across attempts and
-  // tool steps so the Agent row previews output while tools execute.
-  let previewText = ''
-  const liveText = (): string => viewRange === undefined && previewText ? redactSecrets(previewText) : ''
+  let stream: (StepPosition & { attemptId: string }) | undefined
+  // Latest streamed content of the running turn, kept across attempts and tool
+  // steps so the Agent row previews thinking or output while tools execute.
+  let thinkingPreview = ''
+  let responsePreview = ''
+  let previewPhase: 'thinking' | 'responding' | undefined
+  const liveText = (): string => {
+    if (viewRange !== undefined) return ''
+    if (previewPhase === 'thinking') return showReasoning ? redactSecrets(thinkingPreview) : ''
+    return previewPhase === 'responding' ? redactSecrets(responsePreview) : ''
+  }
+  const resetPreview = (): void => {
+    thinkingPreview = ''
+    responsePreview = ''
+    previewPhase = undefined
+  }
   let activityPhase: keyof typeof ACTIVITY_INTENTS = 'ttft'
   const setActivityPhase = (phase: keyof typeof ACTIVITY_INTENTS): void => {
     activityPhase = phase
@@ -732,6 +744,8 @@ export function createTuiChat(
   const liveErrors = new Set<number>()
   let reloadInFlight: 'plugins' | 'config' | undefined
   let committing = false
+  let onAutomationTurnEnd: ((result: TurnCompletion) => void) | undefined
+  const skipCompletionNotifyTurns = new Set<number>()
   const automation = new ChatAutomation({
     session: () => agent.session,
     ready: () => !disposed && !restarting && !compacting && !committing && !pause.paused && !reloadInFlight
@@ -742,6 +756,7 @@ export function createTuiChat(
       deliver(text)
     },
     notice: text => appendNotice(text, 'warning'),
+    onTurnEnd: result => { onAutomationTurnEnd?.(result) },
   })
   let retryTurn: number | undefined
   let menuTodos = latestTodos(agent.session.snapshotEvents())
@@ -932,6 +947,23 @@ export function createTuiChat(
   const composerDivider: Component = {
     invalidate() {},
     render(width) {
+      const progressPhase: TimingBucket | undefined = runningStatus !== undefined
+        ? activityPhase === 'thinking' || activityPhase === 'responding' || activityPhase === 'tools' ? activityPhase : 'ttft'
+        : compacting !== undefined ? 'thinking' : undefined
+      if (progressPhase !== undefined && width > 0) {
+        const { glyph, color } = activityFrame(activityFlavor, progressPhase, now())
+        const role = palette[color]
+        const horizontal = inputTheme.symbols.boxRound.horizontal
+        const travel = Math.max(1, STATUS_PULSE_PERIOD_MS * 2)
+        const step = (now() % travel) / travel
+        const position = width <= 1 ? 0 : Math.round((step <= 0.5 ? step * 2 : (1 - step) * 2) * (width - 1))
+        const left = position > 0 ? role(horizontal.repeat(position)) : ''
+        const rightWidth = Math.max(0, width - position - 1)
+        const right = rightWidth > 0 ? role(horizontal.repeat(rightWidth)) : ''
+        return [
+          `${left}${palette.bold(role(glyph))}${right}`,
+        ]
+      }
       const idle = editor.focused && editor.textEquals('') && editor.vimMode === 'insert'
         && !runningStatus && !exitConfirm.isArmed && !editor.isShowingAutocomplete()
       const t = messages().composer
@@ -1092,6 +1124,7 @@ export function createTuiChat(
     if (disposed) return
     updatePromptSurface()
     if (fullscreenLayout === undefined) {
+      ui.requestComponentRender(composerDivider)
       ui.requestComponentRender(editor)
       ui.requestComponentRender(promptContext)
       ui.requestComponentRender(compactionStatusLine)
@@ -1438,7 +1471,6 @@ export function createTuiChat(
       clearInterval(fadingStatus.timer)
       fadingStatus = undefined
     }
-    runtime.terminal.setProgress(compacting !== undefined)
   }
 
   /** Hard clear: drop every indicator, including a live compaction bracket. */
@@ -1492,7 +1524,6 @@ export function createTuiChat(
         timer: setInterval(renderStatus, STATUS_ANIMATION_INTERVAL_MS),
       }
       runningStatus = running
-      runtime.terminal.setProgress(true)
     }
     requestRender()
   }
@@ -1586,7 +1617,7 @@ export function createTuiChat(
         // the agent.
         const text = displayText(redactSecrets(transcriptUserText(event.data.content).trim()))
         sealActivity()
-        if (options.live === true) previewText = ''
+        if (options.live === true) resetPreview()
         if (text) {
           chat.addChild(new Spacer(1))
           chat.addChild(new UserMessageComponent(text, palette, mdTheme, undefined, cwd))
@@ -1644,7 +1675,8 @@ export function createTuiChat(
       case 'turn/start':
         // Plan strip is turn-scoped: keep it after turn/end for reading, clear on the next turn.
         todo.update([])
-        if (options.live === true) previewText = ''
+        skipCompletionNotifyTurns.delete(event.data.turn)
+        if (options.live === true) resetPreview()
         break
       case 'session/title':
         sessionTitle = event.data.title
@@ -1656,7 +1688,7 @@ export function createTuiChat(
         pendingReport = undefined
         const reason = event.data.reason
         setActivityPhase('settled')
-        if (options.live === true) previewText = ''
+        if (options.live === true) resetPreview()
         const content = report?.message.content ?? []
         const activities = turnActivities
         // Every group settles together, including groups sealed by steering.
@@ -1669,7 +1701,7 @@ export function createTuiChat(
           case 'completed': {
             const answer = assistantAnswerText(content)
             if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-            notifyTurnComplete(answer)
+            if (!skipCompletionNotifyTurns.delete(event.data.turn)) notifyTurnComplete(answer)
             break
           }
           case 'error': {
@@ -1763,7 +1795,7 @@ export function createTuiChat(
       renderEvent(event, { addHistory: populateHistory })
     }
     // The durable step/start cannot reconstruct chunks still in flight.
-    if (viewRange === undefined && stream?.text) setActivityPhase('responding')
+    if (viewRange === undefined && previewPhase !== undefined) setActivityPhase(previewPhase)
     // Plan mode is durable state, not transcript content: a `/clear` marker
     // must not hide the strip, so read the full log rather than the replay.
     planActive = planModeActive(agent.session.snapshotEvents())
@@ -3100,6 +3132,20 @@ export function createTuiChat(
   }
 
   /** `/hooks`: status, trust and revocation for `.dsh-pi/hooks.json`. */
+  const runEvents = async (rawInput: string): Promise<CommandResult> => {
+    const argument = rawInput.trim().toLowerCase()
+    const panel = await eventPanelModule()
+    if (argument === '' || argument === 'status' || argument === 'overview') {
+      void panel.openEventsPanel(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    if (argument === 'settings' || argument === 'config' || argument === 'hooks' || argument === 'event') {
+      void panel.openEventSettings(piPanelDeps, openConfirm, appendNotice)
+      return { kind: 'success' }
+    }
+    return { kind: 'error', text: 'Usage: /events [settings]' }
+  }
+
   const runHooks = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
     const { hooksStatus, hooksStatusText, trustHooks, untrustHooks } = await hooksModule()
@@ -4068,7 +4114,11 @@ export function createTuiChat(
       void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
-    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|webhook]' }
+    if (argument === 'events' || argument === 'hooks' || argument === 'event') {
+      void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
+      return { kind: 'success' }
+    }
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|webhook|events]' }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -4112,6 +4162,20 @@ export function createTuiChat(
         extras.push({
           entry: { label: 'Webhook', value: `${formatNotifyWebhookSummary(webhook.values, zh)}  ›`, tone: 'accent' },
           open: () => { void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice) },
+        })
+      }
+      const inbound = ctx.bail('dsh-pi/inbound-settings')
+      if (inbound) {
+        const running = getActiveInboundTaskService()?.status().filter(status => status.state === 'started').length ?? 0
+        extras.push({
+          entry: {
+            label: zh ? '事件与 Hooks' : 'Events & hooks',
+            value: `${String(running)} ${zh ? '源' : 'src'} · ${String(inbound.values.triggerCount)} ${zh ? '规则' : 'rules'}  ›`,
+            tone: 'accent',
+          },
+          open: () => {
+            void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
+          },
         })
       }
       return extras
@@ -5324,20 +5388,27 @@ export function createTuiChat(
   const disposeSkillChanges = ctx.on('skills/change', updateSkills)
   updateSkills()
 
-  const restart = async (raw: string, backup?: string): Promise<CommandResult> => {
-    if (raw.trim()) return { kind: 'error', text: 'Usage: /restart' }
+  const restartBusy = (): boolean => !!compacting || committing || !!reloadInFlight || commandControllers.size > 1
+    || ctx.agents.list().some(item => item.status !== 'idle' || item.inbox.nextStep.length || item.inbox.nextTurn.length
+      || ctx.jobs.list(item.session.id).some(job => job.status === 'running'))
+    || !!background?.list().some(job => job.status === 'running')
+
+  const handoffRestart = async (
+    notice: string,
+    handoff: string | undefined,
+    action: {
+      readonly unsupported: string
+      readonly write: (file: string) => void
+      readonly inProcess?: () => Promise<void>
+    },
+  ): Promise<CommandResult> => {
     const t = messages().controls
-    const handoff = handoffFileFromEnv()
-    if (!handoff && (backup || !runtime.handoffResume)) return { kind: 'error', text: `${t.restartUnsupported} ${agent.session.id}` }
-    const busy = (): boolean => !!compacting || committing || !!reloadInFlight || commandControllers.size > 1
-      || ctx.agents.list().some(item => item.status !== 'idle' || item.inbox.nextStep.length || item.inbox.nextTurn.length
-        || ctx.jobs.list(item.session.id).some(job => job.status === 'running'))
-      || !!background?.list().some(job => job.status === 'running')
-    if (restarting || busy()) return { kind: 'error', text: t.restartBusy }
+    if (!handoff && action.inProcess === undefined) return { kind: 'error', text: action.unsupported }
+    if (restarting || restartBusy()) return { kind: 'error', text: t.restartBusy }
     if (pause.paused || automation.pending || interview.active) return { kind: 'error', text: t.restartPending }
     restarting = true
     editor.disableSubmit = true
-    appendNotice(t.restartSave)
+    appendNotice(notice)
     // Paint the restart notice before stopping the UI for the handoff; a
     // throttled repaint could otherwise be dropped if the host switches fast.
     ui.requestRender(true)
@@ -5346,17 +5417,16 @@ export function createTuiChat(
       if (!await ctx.sessions.flush(agent.session)) return { kind: 'error', text: t.restartVolatile }
       await checkpointSessionCache(ctx, agent.session, ctx.logger)
       await runtime.terminal.drainInput(100, 20)
-      if (disposed || busy()) return { kind: 'error', text: t.restartBusy }
+      if (disposed || restartBusy()) return { kind: 'error', text: t.restartBusy }
       if (handoff) {
-        if (backup) writeRestoreHandoff(handoff, backup)
-        else writeResumeHandoff(handoff, { id: agent.session.id, cwd })
+        action.write(handoff)
         await shutdown(false)
         runtime.exit(0)
-      } else if (runtime.handoffResume) {
+      } else if (action.inProcess !== undefined) {
         ui.stop()
         screen.leave()
         try {
-          await runtime.handoffResume(agent.session.id, cwd)
+          await action.inProcess()
         } catch (error) {
           screen.enter()
           ui.start()
@@ -5370,6 +5440,40 @@ export function createTuiChat(
       restarting = false
       if (!disposed) editor.disableSubmit = false
     }
+  }
+
+  const restart = async (raw: string, backup?: string): Promise<CommandResult> => {
+    if (raw.trim()) return { kind: 'error', text: 'Usage: /restart' }
+    const t = messages().controls
+    const handoff = handoffFileFromEnv()
+    const unsupported = `${t.restartUnsupported} ${agent.session.id}`
+    if (!handoff && (backup || !runtime.handoffResume)) return { kind: 'error', text: unsupported }
+    const inProcess = runtime.handoffResume
+    return handoffRestart(t.restartSave, handoff, {
+      unsupported,
+      write: file => {
+        if (backup) writeRestoreHandoff(file, backup)
+        else writeResumeHandoff(file, { id: agent.session.id, cwd })
+      },
+      ...(handoff === undefined && inProcess !== undefined ? { inProcess: () => inProcess(agent.session.id, cwd) } : {}),
+    })
+  }
+
+  const restartForUpdate = async (target: string): Promise<CommandResult> => {
+    const handoff = handoffFileFromEnv()
+    const zh = currentLocale() === 'zh'
+    const unsupported = zh
+      ? '安装更新需要使用 dsh-pi 启动器交接；请在终端运行 dsh-pi update。'
+      : 'Installing an update requires the dsh-pi launcher handoff; run dsh-pi update in a shell instead.'
+    if (handoff === undefined) return { kind: 'error', text: unsupported }
+    return handoffRestart(
+      zh ? `正在更新 dsh-pi 到 ${target}，准备重启…` : `Updating dsh-pi to ${target} and restarting…`,
+      handoff,
+      {
+        unsupported,
+        write: file => writeUpdateHandoff(file, { id: agent.session.id, cwd, target }),
+      },
+    )
   }
 
   // The agent scope is minted by agent-loop and intentionally inherits only
@@ -5908,6 +6012,14 @@ export function createTuiChat(
       handler: () => dataCenter('keys'),
     })
     register({
+      name: 'events',
+      description: currentLocale() === 'zh'
+        ? '查看事件源、触发器路由与任务队列，或配置事件与 Hooks'
+        : 'Show event sources, trigger routing and task queue; configure events & hooks',
+      input: { hint: '[settings]' },
+      handler: ({ rawInput }) => runEvents(rawInput),
+    })
+    register({
       name: 'hooks',
       description: 'Show, trust or revoke .dsh-pi/hooks.json shell hooks',
       input: { hint: '[status|trust|untrust]' },
@@ -5915,10 +6027,13 @@ export function createTuiChat(
     })
     register({
       name: 'update',
-      description: 'Show how to update this installation',
-      handler: () => ({
-        kind: 'success',
-        text: `dsh-pi ${pluginVersion()} is installed as a dsh profile bundle. Update with: bun install -g @deepseek-harness-pi/dsh-pi@latest, then dsh-pi setup and restart.`,
+      description: 'Check for or install a newer dsh-pi release',
+      input: { hint: '[--check]' },
+      handler: ({ rawInput }) => executeUpdateCommand(rawInput, {
+        currentVersion: pluginVersion(),
+        root: pluginRoot(),
+        handoff: handoffFileFromEnv() !== undefined,
+        restartForUpdate,
       }),
     })
     register({
@@ -7095,7 +7210,7 @@ export function createTuiChat(
   const disposeAssistantStream = ctx.on('agent/assistant-stream', ({ agent: subject, frame }) => {
     if (subject !== agent) return
     if (frame.type === 'start') {
-      stream = { turn: frame.turn, step: frame.step, attemptId: frame.attemptId, text: '' }
+      stream = { turn: frame.turn, step: frame.step, attemptId: frame.attemptId }
       if (viewRange === undefined) setActivityPhase('ttft')
       return
     }
@@ -7106,25 +7221,27 @@ export function createTuiChat(
     }
     const { chunk } = frame
     stepTimingTracker.observeChunk(stream, frame.time, chunk)
-    if (chunk.type === 'text-delta') {
-      // Keep a bounded tail for resizing and filtering, never the entire answer.
-      const cap = Math.max(1024, runtime.terminal.columns * 4)
-      stream.text = (stream.text + chunk.text).slice(-cap)
-      previewText = (previewText + chunk.text).slice(-cap)
-    } else if (chunk.type === 'block-start') {
-      stream.text = ''
-      // A new visible text block replaces the preview; reasoning and tool-call
-      // blocks keep the streamed narration so it stays above those rows.
-      if (chunk.blockType === 'text') previewText = ''
-    } else if (chunk.type !== 'reasoning-delta') return
-    if (viewRange !== undefined) return
+    const cap = Math.max(1024, runtime.terminal.columns * 4)
     if (chunk.type === 'reasoning-delta' || chunk.type === 'block-start' && chunk.blockType === 'reasoning') {
-      if (activityPhase === 'thinking') return
+      if (showReasoning) {
+        thinkingPreview = chunk.type === 'block-start' ? '' : (thinkingPreview + chunk.text).slice(-cap)
+        previewPhase = 'thinking'
+      } else if (chunk.type === 'block-start') {
+        thinkingPreview = ''
+      }
+      if (viewRange !== undefined) return
+      if (activityPhase === 'thinking' && !showReasoning) return
       setActivityPhase('thinking')
+    } else if (chunk.type === 'text-delta' || chunk.type === 'block-start' && chunk.blockType === 'text') {
+      responsePreview = chunk.type === 'block-start' ? '' : (responsePreview + chunk.text).slice(-cap)
+      previewPhase = 'responding'
+      if (viewRange !== undefined) return
+      setActivityPhase('responding')
     } else if (chunk.type === 'block-start' && chunk.blockType === 'tool-call') {
+      if (viewRange !== undefined) return
       setActivityPhase('tools')
     } else {
-      setActivityPhase('responding')
+      return
     }
     ui.requestRender()
   })
@@ -7169,7 +7286,6 @@ export function createTuiChat(
           startedAt,
           timer: setInterval(renderStatus, STATUS_ANIMATION_INTERVAL_MS),
         }
-        runtime.terminal.setProgress(true)
       }
       requestRender()
       return
@@ -7182,8 +7298,8 @@ export function createTuiChat(
       if (event.data.error !== undefined) {
         appendNotice(`Compaction failed: ${event.data.error}`, 'warning')
       }
-      // A concurrently running turn owns the indicator. Keep its timer and
-      // progress bit instead of letting the compaction fade clear that state.
+      // A concurrently running turn owns the indicator. Keep its timer instead
+      // of letting the compaction fade clear that state.
       if (runningStatus === undefined && fadeOutGlyph !== undefined) beginFadeOut(fadeOutGlyph)
       requestRender()
       return
@@ -7400,129 +7516,79 @@ export function createTuiChat(
     }
   }
 
-  /** Local signed HTTP receiver: accepted events queue operations tasks into this chat. */
-  let webhookReceiver: WebhookReceiver | undefined
-  let webhookStarting = false
-  const stopWebhook = async (): Promise<void> => {
-    const receiver = webhookReceiver
-    webhookReceiver = undefined
-    if (receiver !== undefined) await receiver.stop()
-  }
-  sessionCleanups.push({ label: 'webhook receiver', run: stopWebhook })
-  const startWebhook = async (): Promise<void> => {
-    const { WebhookServer, getWebhookSettings } = await webhookModule()
-    const settings = getWebhookSettings()
-    if (!settings.enabled || webhookReceiver !== undefined || webhookStarting) return
-    if (settings.secret === '' && settings.token === '') {
-      appendNotice(messages().notices.webhookNoSecret, 'warning')
+  const formatInboundStatus = (status: InboundSourceStatus): void => {
+    if (status.kind === 'webhook') {
+      if (status.state === 'started' && status.url !== undefined) appendNotice(messages().notices.webhookStarted(status.url))
+      else if (status.state === 'warning') appendNotice(messages().notices.webhookNoSecret, 'warning')
+      else if (status.state === 'failed') appendNotice(messages().notices.webhookStartFailed(status.message ?? 'unknown error'), 'warning')
       return
     }
-    webhookStarting = true
-    try {
-      const receiver = await WebhookServer.start({
-        port: settings.port,
-        path: settings.path,
-        secret: settings.secret,
-        token: settings.token,
-        requireLoopbackHost: settings.requireLoopbackHost,
-        maxSkewSeconds: settings.maxSkewSeconds,
-        logger: ctx.logger,
-        onTask: (task) => {
-          if (disposed) return false
-          const accepted = automation.enqueue(task.prompt)
-          if (accepted) appendNotice(messages().notices.webhookTaskQueued(task.event, task.id))
-          return accepted
-        },
-      })
-      if (disposed) {
-        await receiver.stop()
+    if (status.kind === 'feishu') {
+      if (status.state === 'started') {
+        appendNotice(status.transport === 'long-connection'
+          ? messages().notices.feishuLongConnectionStarted
+          : messages().notices.feishuStarted(status.url ?? ''))
+      } else if (status.state === 'warning') {
+        appendNotice(status.code === 'no-credentials' ? messages().notices.feishuNoCredentials : messages().notices.feishuNoKey, 'warning')
+      } else if (status.state === 'failed') {
+        appendNotice(messages().notices.feishuStartFailed(status.message ?? 'unknown error'), 'warning')
+      }
+      return
+    }
+    if (status.kind === 'notify-websocket') {
+      if (status.state === 'started') appendNotice(messages().notices.notifyWsStarted(status.host ?? 'notification-hub'))
+      else if (status.state === 'warning') appendNotice(messages().notices.notifyWsNoToken, 'warning')
+      else if (status.state === 'failed') appendNotice(messages().notices.notifyWsStartFailed(status.message ?? 'unknown error'), 'warning')
+    }
+  }
+  const inboundService = getActiveInboundTaskService()
+  if (inboundService !== undefined) {
+    const appendInboundTask = (task: InboundTask): void => {
+      if (task.source === 'webhook') {
+        const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'webhook'
+        appendNotice(messages().notices.webhookTaskQueued(event, task.id))
         return
       }
-      webhookReceiver = receiver
-      appendNotice(messages().notices.webhookStarted(receiver.url))
-    } catch (error: unknown) {
-      const message = errorChain(error)
-      ctx.logger.warn(`ui-tui: webhook receiver failed: ${message}`)
-      appendNotice(messages().notices.webhookStartFailed(message), 'warning')
-    } finally {
-      webhookStarting = false
+      if (task.source === 'feishu') {
+        const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'im.message.receive_v1'
+        appendNotice(messages().notices.feishuTaskQueued(event, task.id))
+        return
+      }
+      if (task.source === 'notify-websocket') {
+        appendNotice(messages().notices.notifyWsTaskQueued(task.title ?? 'notification', task.id))
+      }
+    }
+    for (const status of inboundService.status()) formatInboundStatus(status)
+    const unsubscribeInbound = inboundService.subscribe((event) => {
+      if (disposed) return
+      if (event.type === 'source') formatInboundStatus(event.status)
+      else appendInboundTask(event.task)
+    })
+    const detachInboundSink = inboundService.attachSink((task) => {
+      if (disposed) return false
+      return automation.enqueue(task.prompt, task)
+    })
+    sessionCleanups.push({
+      label: 'inbound task service',
+      run: () => {
+        unsubscribeInbound()
+        detachInboundSink()
+      },
+    })
+    onAutomationTurnEnd = (completion) => {
+      if (!isInboundTask(completion.meta)) return
+      const task = completion.meta
+      const fallback = (): void => {
+        if (completion.outcome === 'completed') notifyTurnComplete(completion.answer)
+      }
+      if (completion.outcome === 'completed' && completion.turn !== undefined) {
+        skipCompletionNotifyTurns.add(completion.turn)
+      }
+      void inboundService.completeTask(task, completion.outcome, completion.answer)
+        .then((result) => { if (!result.routed) fallback() })
+        .catch(() => { fallback() })
     }
   }
-  void startWebhook()
-
-  /** Feishu event receiver (loopback webhook or long connection): verified messages queue tasks into this chat. */
-  let feishuReceiver: FeishuEventsReceiver | FeishuLongConnectionReceiver | undefined
-  let feishuStarting = false
-  const stopFeishu = async (): Promise<void> => {
-    const receiver = feishuReceiver
-    feishuReceiver = undefined
-    if (receiver !== undefined) await receiver.stop()
-  }
-  sessionCleanups.push({ label: 'feishu events receiver', run: stopFeishu })
-  const startFeishu = async (): Promise<void> => {
-    const { FeishuEventsServer, getFeishuSettings } = await feishuEventsModule()
-    const settings = getFeishuSettings()
-    if (!settings.enabled || feishuReceiver !== undefined || feishuStarting) return
-    feishuStarting = true
-    try {
-      const onTask = (task: { readonly prompt: string, readonly event: string, readonly id: string }): boolean => {
-        if (disposed) return false
-        const accepted = automation.enqueue(task.prompt)
-        if (accepted) appendNotice(messages().notices.feishuTaskQueued(task.event, task.id))
-        return accepted
-      }
-      if (settings.transport === 'long-connection') {
-        const appId = settings.appId.trim()
-        const appSecret = appId === '' ? '' : (await resolveRouteKey(ctx, settings.appSecretEnv))?.trim() ?? ''
-        if (appId === '' || appSecret === '') {
-          appendNotice(messages().notices.feishuNoCredentials, 'warning')
-          return
-        }
-        const { startFeishuLongConnection } = await feishuLongConnectionModule()
-        const receiver = await startFeishuLongConnection({
-          appId,
-          appSecret,
-          allowedChats: settings.allowedChats,
-          logger: ctx.logger,
-          onTask,
-        })
-        if (disposed) {
-          await receiver.stop()
-          return
-        }
-        feishuReceiver = receiver
-        appendNotice(messages().notices.feishuLongConnectionStarted)
-      } else {
-        if (settings.encryptKey === '') {
-          appendNotice(messages().notices.feishuNoKey, 'warning')
-          return
-        }
-        const receiver = await FeishuEventsServer.start({
-          port: settings.port,
-          path: settings.path,
-          encryptKey: settings.encryptKey,
-          verificationToken: settings.verificationToken,
-          allowedChats: settings.allowedChats,
-          maxSkewSeconds: settings.maxSkewSeconds,
-          logger: ctx.logger,
-          onTask,
-        })
-        if (disposed) {
-          await receiver.stop()
-          return
-        }
-        feishuReceiver = receiver
-        appendNotice(messages().notices.feishuStarted(receiver.url))
-      }
-    } catch (error: unknown) {
-      const message = errorChain(error)
-      ctx.logger.warn(`ui-tui: feishu events receiver failed: ${message}`)
-      appendNotice(messages().notices.feishuStartFailed(message), 'warning')
-    } finally {
-      feishuStarting = false
-    }
-  }
-  void startFeishu()
 
   return {
     async dispose(): Promise<void> {

@@ -37,12 +37,13 @@ import { loadPromptCommands, registerPromptCommands } from './custom-commands.js
 import { registerAdvisor } from './advisor.js'
 import { registerOrchestration } from './orchestration/index.js'
 import { registerTypesafeJudge } from './judge.js'
-import { registerHooks } from './hooks.js'
+import { registerHooks, registerHooksSettings } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
 import { setWebhookSettings } from './webhook.js'
 import { setFeishuSettings } from './feishu-events.js'
+import { registerInboundTaskService } from './inbound-service.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -191,6 +192,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
+  registerHooksSettings(ctx, config)
   const evolution = registerEvolution(ctx, config, logger)
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
@@ -216,6 +218,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     allowedChats: config.feishuAllowedChats,
     maxSkewSeconds: config.feishuEventsMaxSkewSeconds,
   })
+  // Sources and the persistent task queue belong to the host activation so
+  // headless/ACP runs keep receiving events; terminal chats attach a sink.
+  registerInboundTaskService(ctx, config, logger)
   if (config.customTools) {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
   }

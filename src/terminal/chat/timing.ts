@@ -293,6 +293,44 @@ export const ACTIVITY_GLYPHS: Record<ActivityFlavor, Record<TimingBucket, string
   braille: { ttft: '⠂', thinking: '⠒', responding: '⠿', tools: '⣿' },
 }
 
+/** Shape frames per working-indicator preset for the boundary-rule animation. */
+export const ACTIVITY_FRAMES: Readonly<Record<ActivityFlavor, readonly string[]>> = {
+  ohm: ['◍', '◎', '◉', '●', '◉', '◎'],
+  dots: ['◌', '◍', '●', '◉', '●', '◍'],
+  braille: ['⠂', '⠒', '⠲', '⠴', '⠦', '⠖', '⠒', '⠐'],
+}
+
+/** Milliseconds each boundary-rule shape frame stays on screen. */
+export const ACTIVITY_FRAME_INTERVAL_MS = 120
+
+/** Palette color roles cycled by the boundary-rule progress animation. */
+export const ACTIVITY_COLOR_ROLES = ['accent', 'brand', 'success', 'warning'] as const
+/** One palette color role the progress animation may select. */
+export type ActivityColorRole = (typeof ACTIVITY_COLOR_ROLES)[number]
+
+/**
+ * Pick the boundary-rule glyph shape and palette color for one animation tick.
+ * The shape cycles within the selected `/activity` preset, while the color
+ * cycles through palette roles with a per-phase offset so phases stay visually
+ * distinct.
+ * @param flavor - Selected working-indicator shape preset.
+ * @param phase - Active timing bucket.
+ * @param nowMs - Render clock.
+ * @returns Glyph and palette color role for this tick.
+ */
+export function activityFrame(
+  flavor: ActivityFlavor,
+  phase: TimingBucket,
+  nowMs: number,
+): { readonly glyph: string; readonly color: ActivityColorRole } {
+  const frames = ACTIVITY_FRAMES[flavor]
+  const time = Math.max(0, nowMs)
+  const glyph = frames[Math.floor(time / ACTIVITY_FRAME_INTERVAL_MS) % frames.length] as string
+  const offset = TIMING_BUCKETS.indexOf(phase)
+  const color = ACTIVITY_COLOR_ROLES[(Math.floor(time / STATUS_PULSE_PERIOD_MS) + offset) % ACTIVITY_COLOR_ROLES.length] as ActivityColorRole
+  return { glyph, color }
+}
+
 /** Status glyph for a live standalone compaction bracket. */
 const COMPACTING_GLYPH = '⊙'
 

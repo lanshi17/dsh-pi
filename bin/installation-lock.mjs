@@ -48,8 +48,17 @@ export function holdInstallation(home) {
     gate.exec('PRAGMA journal_mode=DELETE')
     shared()
   })
-  return async action => {
+  const run = async action => {
     acquire(exclusive)
     try { return await action() } finally { acquire(shared) }
   }
+  /** Close the lease when this launcher hands control to a new process for its whole lifetime. */
+  run.release = () => {
+    try {
+      if (gate.isTransaction) gate.exec('ROLLBACK')
+    } finally {
+      gate.close()
+    }
+  }
+  return run
 }

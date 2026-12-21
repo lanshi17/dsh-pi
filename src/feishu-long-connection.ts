@@ -2,7 +2,7 @@
  * Feishu / Lark event subscription over the official SDK WebSocket long
  * connection. Needs only App ID and App Secret: no public callback URL, tunnel,
  * Encrypt Key or Verification Token. Events are filtered with the same rules
- * as the HTTP receiver and queued into the active chat task sink.
+ * as the HTTP receiver and handed to the shared task queue.
  *
  * @module dsh-pi/feishu-long-connection
  */
@@ -10,7 +10,6 @@
 import { EventDispatcher, LoggerLevel, WSClient } from '@larksuiteoapi/node-sdk'
 import {
   allowFeishuMessage,
-  DEFAULT_FEISHU_DEDUPE_TTL_MS,
   extractFeishuMessageText,
   type FeishuEventTask,
   type FeishuTaskHandler,
@@ -30,15 +29,11 @@ export interface FeishuLongConnectionOptions {
   readonly appSecret: string
   /** Chat ids allowed to trigger tasks; empty allows p2p, @ mentions and bot senders. */
   readonly allowedChats?: readonly string[]
-  /** Dedupe window for event ids, in milliseconds. */
-  readonly dedupeTtlMs?: number
-  /** Retry delays when the task sink is busy and refuses admission. */
-  readonly retryDelaysMs?: readonly number[]
   /** Clock override for deterministic tests. */
   readonly now?: () => number
   /** Logger; only static reasons and event ids are passed, never bodies or secrets. */
   readonly logger?: LoggerLike
-  /** Task sink. */
+  /** Task sink (normally the shared TaskQueue). */
   readonly onTask: FeishuTaskHandler
 }
 
@@ -104,9 +99,8 @@ export function parseFeishuLongConnectionMessage(
 }
 
 /**
- * Start the Feishu long connection and deliver validated events to the task
- * sink. Sink refusals retry with bounded delays; duplicates are suppressed for
- * the dedupe window.
+ * Start the Feishu long connection and hand validated events to the shared
+ * task sink. The sink (TaskQueue) owns deduplication and busy-chat retries.
  * @param options - App credentials, filters, logger and task sink.
  * @returns the running connection.
  */
@@ -114,65 +108,33 @@ export async function startFeishuLongConnection(options: FeishuLongConnectionOpt
   const appId = options.appId.trim()
   const appSecret = options.appSecret.trim()
   if (appId === '' || appSecret === '') throw new Error('Feishu App ID and App Secret are required')
-  const dedupeTtlMs = Number.isSafeInteger(options.dedupeTtlMs) && options.dedupeTtlMs! >= 0 && options.dedupeTtlMs! <= 7 * 24 * 60 * 60 * 1000
-    ? options.dedupeTtlMs!
-    : DEFAULT_FEISHU_DEDUPE_TTL_MS
-  const retryDelays = (options.retryDelaysMs ?? [2_000, 5_000, 10_000, 30_000, 60_000, 60_000])
-    .filter(delay => Number.isFinite(delay) && delay >= 0)
   const allowedChats = options.allowedChats ?? []
   const now = options.now ?? Date.now
   const logger = options.logger
-  const seen = new Map<string, number>()
-  const timers = new Set<ReturnType<typeof setTimeout>>()
   let stopped = false
 
-  const pruneSeen = (nowMs: number): void => {
-    for (const [key, expiresAt] of seen) {
-      if (expiresAt <= nowMs) seen.delete(key)
-    }
-    while (seen.size >= 4_096) {
-      const oldest = seen.keys().next().value
-      if (oldest === undefined) break
-      seen.delete(oldest)
-    }
-  }
-
-  const scheduleRetry = (task: FeishuEventTask, attempt: number): void => {
+  const deliver = (task: FeishuEventTask): void => {
     if (stopped) return
-    if (attempt >= retryDelays.length) {
-      seen.delete(task.id)
-      logger?.warn?.('dsh-pi: feishu long connection task dropped after retries', { eventId: task.id })
-      return
-    }
-    const delay = retryDelays[attempt]!
-    const timer = setTimeout(() => {
-      timers.delete(timer)
-      void attemptDelivery(task, attempt + 1)
-    }, delay)
-    timer.unref?.()
-    timers.add(timer)
-  }
-
-  const attemptDelivery = async (task: FeishuEventTask, attempt: number): Promise<void> => {
-    if (stopped) return
-    let accepted: boolean | void
     try {
-      accepted = await options.onTask(task)
+      const result = options.onTask(task)
+      if (result !== null && typeof result === 'object' && typeof (result as Promise<boolean | void>).then === 'function') {
+        void (result as Promise<boolean | void>).then(
+          accepted => {
+            if (accepted === false) logger?.warn?.('dsh-pi: feishu long connection task refused by sink', { eventId: task.id })
+          },
+          () => { logger?.warn?.('dsh-pi: feishu long connection task sink failed', { eventId: task.id }) },
+        )
+        return
+      }
+      if (result === false) logger?.warn?.('dsh-pi: feishu long connection task refused by sink', { eventId: task.id })
     } catch {
-      logger?.warn?.('dsh-pi: feishu long connection task sink failed', { eventId: task.id, attempt })
-      scheduleRetry(task, attempt)
-      return
+      logger?.warn?.('dsh-pi: feishu long connection task sink failed', { eventId: task.id })
     }
-    if (accepted === false) {
-      scheduleRetry(task, attempt)
-      return
-    }
-    logger?.info?.('dsh-pi: feishu long connection event accepted', { eventId: task.id })
   }
 
   const dispatcher = new EventDispatcher({ loggerLevel: LoggerLevel.warn }).register({
     'im.message.receive_v1': (data) => {
-      // Acknowledge immediately; delivery/retry runs independently.
+      // Acknowledge immediately; the shared queue owns admission/retries.
       if (stopped) return
       const parsed = parseFeishuLongConnectionMessage(data, now)
       if (parsed === undefined) return
@@ -185,15 +147,7 @@ export async function startFeishuLongConnection(options: FeishuLongConnectionOpt
         logger?.info?.('dsh-pi: feishu long connection event ignored by chat filter', { eventId: parsed.task.id })
         return
       }
-      const nowMs = now()
-      pruneSeen(nowMs)
-      const expiresAt = seen.get(parsed.task.id)
-      if (expiresAt !== undefined && expiresAt > nowMs) {
-        logger?.info?.('dsh-pi: feishu long connection duplicate ignored', { eventId: parsed.task.id })
-        return
-      }
-      if (dedupeTtlMs > 0) seen.set(parsed.task.id, nowMs + dedupeTtlMs)
-      void attemptDelivery(parsed.task, 0)
+      deliver(parsed.task)
     },
   })
 
@@ -210,8 +164,6 @@ export async function startFeishuLongConnection(options: FeishuLongConnectionOpt
   try {
     await wsClient.start({ eventDispatcher: dispatcher })
   } catch (error: unknown) {
-    for (const timer of timers) clearTimeout(timer)
-    timers.clear()
     try {
       wsClient.close()
     } catch {
@@ -224,9 +176,6 @@ export async function startFeishuLongConnection(options: FeishuLongConnectionOpt
     async stop() {
       if (stopped) return
       stopped = true
-      for (const timer of timers) clearTimeout(timer)
-      timers.clear()
-      seen.clear()
       wsClient.close()
     },
   }

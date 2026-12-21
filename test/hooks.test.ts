@@ -20,6 +20,7 @@ import {
   loadHooksFile,
   parseHooksJson,
   registerHooks,
+  registerHooksSettings,
   runHookCommand,
   sha256,
   trustFilePath,
@@ -70,6 +71,27 @@ test('parseHooksJson validates events, entries, match and timeouts', () => {
   assert.equal(parsed.hooks['pre-tool']?.[2]?.timeoutMs, 60_000)
   assert.equal(parsed.hooks['turn-end']?.length, 1)
   assert.equal((parsed.hooks as Record<string, unknown>)['unknown'], undefined)
+})
+
+test('hooks settings bridge exposes switches and persists hook event filters', async () => {
+  const mutations: unknown[] = []
+  const fake = createFakeContext({
+    settings: { mutate: async (ns: string, ops: unknown[]) => { mutations.push({ ns, ops }) } },
+  })
+  registerHooksSettings(fake.ctx, resolveConfig({ hooks: false, hookEvents: ['session-start'] }))
+  const bridge = fake.bail('dsh-pi/hooks-settings') as {
+    values: { hooks: boolean, hookEvents: readonly string[] }
+    save: (patch: Record<string, unknown>) => Promise<void>
+  }
+  assert.deepEqual(bridge.values, { hooks: false, hookEvents: ['session-start'] })
+  await bridge.save({ hooks: true, hookEvents: ['turn-end'] })
+  assert.deepEqual(mutations, [{
+    ns: 'dsh-pi',
+    ops: [
+      { op: 'set', path: ['hooks'], value: true },
+      { op: 'set', path: ['hookEvents'], value: ['turn-end'] },
+    ],
+  }])
 })
 
 test('parseHooksJson reports malformed files and drops bad entries', () => {

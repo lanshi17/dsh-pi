@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { ChatAutomation } from '../src/terminal/chat/automation.ts'
+import { ChatAutomation, type TurnCompletion } from '../src/terminal/chat/automation.ts'
 import { parseSchedule } from '../src/terminal/chat/automation-time.ts'
 
 /** Drive time and the live DSH turn boundary independently. */
@@ -12,6 +12,7 @@ class Chat {
   ready = true
   sent: string[] = []
   notices: string[] = []
+  ends: TurnCompletion[] = []
   turn = 0
   alarms = new Map<() => void, number>()
   automation = new ChatAutomation({
@@ -19,6 +20,7 @@ class Chat {
     ready: () => this.ready,
     send: text => this.send(text),
     notice: text => this.notices.push(text),
+    onTurnEnd: result => this.ends.push(result),
     clock: {
       now: () => this.time,
       after: (delay, fire) => {
@@ -138,6 +140,23 @@ test('long deadlines survive the Node timer cap and session change or disposal i
     assert.equal(another.automation.pending, false)
     assert.equal(another.automation.command('schedule', '1m new').kind, 'error')
   }
+})
+
+test('enqueue carries caller metadata into turn completion callbacks with the final answer', () => {
+  const chat = new Chat()
+  const meta = { id: 'evt-1', source: 'feishu' }
+  assert.equal(chat.automation.enqueue('检查磁盘', meta), true)
+  chat.advance()
+  assert.deepEqual(chat.sent, ['检查磁盘'])
+  chat.complete('磁盘正常')
+  assert.deepEqual(chat.ends, [{ outcome: 'completed', answer: '磁盘正常', turn: 1, meta }])
+
+  assert.equal(chat.automation.enqueue('再次检查', { id: 'evt-2', source: 'feishu' }), true)
+  chat.advance()
+  chat.fail('NETWORK')
+  assert.equal(chat.ends.length, 2)
+  assert.equal(chat.ends[1]?.outcome, 'error')
+  assert.deepEqual(chat.ends[1]?.meta, { id: 'evt-2', source: 'feishu' })
 })
 
 test('reset scheduling uses a live provider hint measured from the event, never policy backoff or expired hints', () => {

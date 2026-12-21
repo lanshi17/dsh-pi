@@ -34,6 +34,15 @@ The launcher (`bin/dsh-pi`) creates the profile on first use with
 `dsh plugin --profile dsh-pi add <package>` and builds the checkout when
 needed. The launch starts the in-tree terminal directly.
 
+Self-update lives in `src/self-update.ts`: it compares SemVer versions, resolves
+the owning bun/npm global installation, queries the published package with
+`bun pm view`, installs an exact version and verifies the installed manifest.
+`bin/dsh-pi` exposes `update [--check] [--force] [--tag]`, checks at most once
+per six-hour interval before an interactive launch, and handles the `update`
+handoff written by `/update` under the exclusive installation lock. Source
+checkouts are refused because git owns them. Automatic self-update failures
+never prevent the existing installation from starting.
+
 ## Self-evolution service
 
 When `evolution: true`, the host row mounts `src/evolution/`: `/dsh evolve`, the `dsh_evolve` model tool, and an opt-in background timer. The service calls the external `06_skill-registry` CLI to stage `optimization` proposals (`evolution stage`), validate prompt/skill bundles, approve or reject them (`evolution decide`), materialize released skills and roll releases back; shared skills live in the SkillRegistry checkout state, while prompt and prompt-command assets live in a workspace-scoped prompt registry under the evolution data directory. dsh-pi still resolves prompt overrides (`projectPromptsDir`, `userPromptsDir`) ahead of packaged `prompts/*.md`, evaluates candidates with an optional external evaluator command, and keeps the local candidate mapping, apply record and rollback drift guard in the workspace ledger.
@@ -52,6 +61,54 @@ permissions, output format and exit status. The launcher mounts the same
 `dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
 skills, prompts, hooks, `dsh_rule`/`dsh_memory`/`dsh_ocr` and the judge) so non-interactive
 surfaces behave like the interactive one; only the terminal rows are absent.
+
+## Inbound event sources and shared task queue
+
+Protocol adapters (`src/webhook.ts`, `src/feishu-events.ts`,
+`src/feishu-long-connection.ts`, `src/notify-websocket.ts`) only authenticate,
+parse, filter and normalize provider events. The host row owns
+`src/inbound-service.ts`, which reads the resolved source settings, starts and
+stops every enabled receiver during host activation (including headless/ACP
+processes without a terminal), hands protocol-neutral `InboundTask` records
+(`src/tasks.ts`) to one `TaskQueue`, and owns the `ReplyRouter`. Adapters never
+call `ChatAutomation`, schedule their own retries or post UI notices. The queue owns cross-source idempotency (source id or a
+shared `idempotencyKey`, such as notification `request_id`), late sink
+attachment, bounded busy-chat admission retries and pending-task limits. A
+terminal chat only attaches a sink (`automation.enqueue(prompt, task)`) and
+subscribes to source-status/task-acceptance events for notices; headless,
+RPC and ACP hosts leave tasks persisted for the next chat mount. Each task
+carries an `InboundReplyTarget` (`webhook`, `feishu`, `notify`).
+Protocol-level HTTP idempotency (for example webhook
+`X-Notify-Action-Id` duplicate responses) remains in the receiver so external
+senders can retry safely; the queue suppresses cross-adapter duplicates.
+
+The queue persists tasks and dedupe entries in the shared DSH SQLite database
+(`src/task-store.ts`, tables `inbound_tasks` and `inbound_task_dedupe`). A task
+is stored as `queued`, marked `accepted` when the chat sink admits it, and
+removed by `TaskQueue.complete` when its turn completes; accepted rows left by
+a crash or restart are re-delivered (at-least-once) while their dedupe entry
+suppresses duplicate source deliveries. Without `DSH_HOME` the queue falls back
+to memory.
+
+`ChatAutomation.enqueue(prompt, meta)` carries the `InboundTask` through its
+flight and reports `{ outcome, answer, turn, meta }` to a best-effort
+`onTurnEnd` host callback; the turn transcript's answer is captured even for
+non-loop tasks. The host service's `completeTask` runs `src/reply-router.ts`,
+which dispatches completions by `replyTo.kind`:
+Feishu tasks reply to the originating message/chat through
+`src/feishu-reply.ts` (tenant token cached per app credential pair;
+`feishuAppId` plus the `feishuAppSecretEnv` credential), notify tasks send a
+`task-reply` notification through the configured `notifyWebhookUrl`/token, and
+unrouted or failed replies fall back to the existing configured task
+notification transport. Router failures are logged and never fail the turn.
+
+Before queueing, `InboundTaskService` evaluates `config.triggers` through
+`src/triggers.ts`: ordered rules match normalized task fields, choose
+`enqueue`/`ignore`, optionally render a static prompt asset from `prompts/`
+(project/user overlays included) with task variables, and may override the
+reply policy (`origin`/`none`/`notify`). `triggersDefaultAction` decides
+unmatched events; a missing template logs a warning and falls back to the raw
+prompt so an alert is never silently lost.
 
 ## Native DSH ACP
 

@@ -265,7 +265,14 @@ export function extractFeishuMessageText(content: unknown, mentions?: unknown): 
       }
     }
   }
-  return text.replace(/@_user_\d+/gu, ' ').replace(/[ \t]+/gu, ' ').trim()
+  return text
+    .replace(/<at\s+[^>]*>[\s\S]*?<\/at>/giu, ' ')
+    .replace(/<at\s+[^>]*\/>/giu, ' ')
+    .replace(/@_user_\d+/gu, ' ')
+    .replace(/[ \t]+/gu, ' ')
+    .replace(/[ \t]*\n[ \t]*/gu, '\n')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim()
 }
 
 /**
@@ -284,7 +291,9 @@ export function allowFeishuMessage(
   allowedChats: readonly string[],
 ): boolean {
   if (allowedChats.length > 0) return allowedChats.includes(message.chatId)
-  if (message.chatType === 'group') return message.senderType === 'app' || message.mentionCount > 0
+  if (message.chatType === 'group') {
+    return message.senderType === 'app' || message.senderType === 'bot' || message.mentionCount > 0
+  }
   return true
 }
 

@@ -621,3 +621,236 @@ exit 0
   assert.equal(result.status, 0, result.error?.message ?? result.stdout)
   assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${userHome.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
 })
+
+function selfUpdateFixture(t: TestContext) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-self-update-cli-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const bin = join(dir, 'fake-bin')
+  mkdirSync(bin, { recursive: true })
+  const calls = join(dir, 'calls.log')
+  const bun = join(bin, 'bun')
+  writeFileSync(bun, `#!/bin/sh
+case "$1" in
+  pm)
+    if [ "$2" = "bin" ] && [ "$3" = "-g" ]; then exit 64; fi
+    [ "$2" = "view" ] || exit 64
+    printf '%s\\n' "$*" >> "$CALLS"
+    [ "$OFFLINE" != '1' ] || exit 1
+    case "$3" in
+      @deepseek-harness-pi/dsh-pi@*) ;;
+      *) exit 64 ;;
+    esac
+    if [ -n "$LATEST_JSON" ]; then printf '%s\\n' "$LATEST_JSON"; else printf '"%s"\\n' "$LATEST"; fi
+    ;;
+  install)
+    printf '%s\\n' "$*" >> "$CALLS"
+    [ "$2" = "-g" ] || exit 64
+    [ "$3" = "--exact" ] || exit 64
+    [ "$4" = "@deepseek-harness-pi/dsh-pi@$LATEST" ] || exit 64
+    [ "$5" = "--ignore-scripts" ] || exit 64
+    printf '%s\\n' "$LATEST" >> "$INSTALLS"
+    printf '{"name":"@deepseek-harness-pi/dsh-pi","version":"%s"}\\n' "\${WRITTEN_VERSION:-$LATEST}" > "$TEST_INSTALL/package.json"
+    ;;
+  *) exit 64 ;;
+esac
+`, { mode: 0o755 })
+  writeFileSync(join(bin, 'npm'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+  const installs = join(dir, 'installs.log')
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    DSH_PI_DSH: '',
+    DSH_PI_AUTO_UPDATE: '0',
+    TEST_INSTALL: dir,
+    DSH_HOME: installedHome(dir),
+    PATH: `${bin}:${process.env.PATH ?? ''}`,
+    CALLS: calls,
+    INSTALLS: installs,
+    LATEST: '0.18.0-rc.1',
+    WRITTEN_VERSION: '',
+    LATEST_JSON: '',
+    OFFLINE: '',
+  }
+  return {
+    dir,
+    calls: () => existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n').filter(Boolean) : [],
+    installs: () => existsSync(installs) ? readFileSync(installs, 'utf8').trim().split('\n').filter(Boolean) : [],
+    version: () => (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version?: string }).version,
+    env,
+  }
+}
+
+test('update --check reports an available dsh-pi release without installing', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const result = run(['update', '--check'], fixture.env)
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /dsh-pi 0\.17\.2-rc\.5 -> 0\.18\.0-rc\.1 is available \(next\)\. Run dsh-pi update to install it\./u)
+  assert.deepEqual(fixture.calls(), ['pm view @deepseek-harness-pi/dsh-pi@next version --json'])
+  assert.deepEqual(fixture.installs(), [])
+  assert.equal(fixture.version(), '0.17.2-rc.5')
+})
+
+test('update installs the exact latest dsh-pi release and verifies it, then stops when current', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const first = run(['update'], fixture.env)
+  assert.equal(first.status, 0, first.stderr)
+  assert.match(first.stdout, /dsh-pi updated 0\.17\.2-rc\.4 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
+  assert.deepEqual(fixture.calls(), [
+    'pm view @deepseek-harness-pi/dsh-pi@next version --json',
+    'install -g --exact @deepseek-harness-pi/dsh-pi@0.18.0-rc.1 --ignore-scripts',
+  ])
+  assert.equal(fixture.version(), '0.18.0-rc.1')
+
+  const second = run(['update'], fixture.env)
+  assert.equal(second.status, 0, second.stderr)
+  assert.match(second.stdout, /dsh-pi 0\.18\.0-rc\.1 is up to date\./u)
+  assert.equal(fixture.installs().length, 1)
+
+  const forced = run(['update', '--force'], fixture.env)
+  assert.equal(forced.status, 0, forced.stderr)
+  assert.match(forced.stdout, /dsh-pi updated 0\.18\.0-rc\.1 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.equal(fixture.installs().length, 2)
+})
+
+test('update selects an explicit tag and accepts a pinned release', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const result = run(['update', '--tag', 'latest'], { ...fixture.env, LATEST: '0.17.2' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /dsh-pi updated 0\.17\.2-rc\.4 -> 0\.17\.2 with bun\./u)
+  assert.equal(fixture.calls()[0], 'pm view @deepseek-harness-pi/dsh-pi@latest version --json')
+  assert.equal(fixture.version(), '0.17.2')
+})
+
+test('update rejects bad targets, install verification failures and source checkouts', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const invalid = run(['update'], { ...fixture.env, LATEST: 'v0.18.0' })
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /not a valid version/u)
+  const offline = run(['update'], { ...fixture.env, OFFLINE: '1' })
+  assert.equal(offline.status, 1)
+  assert.match(offline.stderr, /could not look up the latest dsh-pi release/u)
+  const mismatch = run(['update'], { ...fixture.env, WRITTEN_VERSION: '0.18.0-rc.0' })
+  assert.equal(mismatch.status, 1)
+  assert.match(mismatch.stderr, /did not report the expected version 0\.18\.0-rc\.1 \(got 0\.18\.0-rc\.0\)/u)
+  const usage = run(['update', '--bogus'], fixture.env)
+  assert.equal(usage.status, 1)
+  assert.match(usage.stderr, /usage: dsh-pi update \[--check\] \[--force\] \[--tag <tag>\]/u)
+
+  const checkout = mkdtempSync(join(tmpdir(), 'dsh-pi-self-update-checkout-'))
+  t.after(() => rmSync(checkout, { recursive: true, force: true }))
+  installedLauncher(checkout)
+  mkdirSync(join(checkout, 'src'))
+  const refused = run(['update'], { ...fixture.env, TEST_INSTALL: checkout })
+  assert.equal(refused.status, 1)
+  assert.match(refused.stderr, /source checkout; update it with git pull, bun install and bun run build/u)
+  assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.2-rc.5')
+})
+
+test('interactive startup self-updates dsh-pi once per interval, keeps failures runnable and respects opt-outs', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const home = installedHome(fixture.dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  symlinkSync(fixture.dir, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${fixture.dir}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const fakeDsh = join(fixture.dir, 'fake-bin', 'dsh')
+  const boots = join(fixture.dir, 'boots.log')
+  writeFileSync(fakeDsh, `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then exit 0; fi
+printf 'BOOTED\\n' >> "$BOOTS_LOG"
+exit 0
+`, { mode: 0o755 })
+  const base: NodeJS.ProcessEnv = {
+    ...fixture.env,
+    DSH_PI_DSH: fakeDsh,
+    DSH_PI_AUTO_UPDATE: '',
+    DSH_PI_SELF_UPDATE: '',
+    DSH_PI_SELF_UPDATED: '',
+    BOOTS_LOG: boots,
+  }
+  const start = (overrides: NodeJS.ProcessEnv = {}) => runTerminal({ ...base, ...overrides })
+  const bootsCount = () => existsSync(boots) ? readFileSync(boots, 'utf8').trim().split('\n').filter(Boolean).length : 0
+  const stamp = join(home, 'state', 'dsh-pi-runtime', 'self-last-check')
+  const expire = () => utimesSync(stamp, 0, 0)
+
+  const first = start()
+  assert.equal(first.status, 0, first.error?.message ?? first.stdout)
+  assert.match(first.stdout.replaceAll('\r', ''), /dsh-pi: updated to 0\.18\.0-rc\.1; restarting/u)
+  assert.equal(bootsCount(), 1)
+  assert.equal(fixture.version(), '0.18.0-rc.1')
+  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
+  assert.equal(existsSync(stamp), true)
+
+  const throttled = start({ LATEST: '0.18.0-rc.2' })
+  assert.equal(throttled.status, 0, throttled.error?.message ?? throttled.stdout)
+  assert.equal(bootsCount(), 2)
+  assert.equal(fixture.version(), '0.18.0-rc.1')
+  assert.equal(fixture.installs().length, 1)
+
+  expire()
+  const offline = start({ LATEST: '0.18.0-rc.2', OFFLINE: '1' })
+  assert.equal(offline.status, 0, offline.error?.message ?? offline.stdout)
+  assert.match(offline.stdout.replaceAll('\r', ''), /automatic dsh-pi update skipped/u)
+  assert.equal(bootsCount(), 3)
+  assert.equal(fixture.version(), '0.18.0-rc.1')
+
+  expire()
+  const next = start({ LATEST: '0.18.0-rc.2' })
+  assert.equal(next.status, 0, next.error?.message ?? next.stdout)
+  assert.equal(bootsCount(), 4)
+  assert.equal(fixture.version(), '0.18.0-rc.2')
+  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1', '0.18.0-rc.2'])
+
+  expire()
+  const callsBefore = fixture.calls().length
+  const disabled = start({ LATEST: '0.18.0-rc.3', DSH_PI_SELF_UPDATE: '0' })
+  assert.equal(disabled.status, 0, disabled.error?.message ?? disabled.stdout)
+  assert.equal(bootsCount(), 5)
+  assert.equal(fixture.calls().length, callsBefore)
+  assert.equal(fixture.version(), '0.18.0-rc.2')
+})
+
+
+test('an update handoff installs the checked release and resumes the same session', { skip: process.platform === 'win32' }, t => {
+  const fixture = selfUpdateFixture(t)
+  const home = installedHome(fixture.dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  const workspace = join(fixture.dir, 'workspace')
+  mkdirSync(workspace, { recursive: true })
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  symlinkSync(fixture.dir, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${fixture.dir}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  const fakeDsh = join(fixture.dir, 'fake-bin', 'dsh')
+  const boots = join(fixture.dir, 'boots.log')
+  const done = join(fixture.dir, 'handoff-done')
+  writeFileSync(fakeDsh, `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then exit 0; fi
+printf 'resume=%s\\n' "\${DSH_RESUME_SESSION:-none}" >> "$BOOTS_LOG"
+if [ ! -f "$HANDOFF_DONE" ]; then
+  printf '{"kind":"update","id":"main-session-1","cwd":"%s","target":"0.18.0-rc.1"}\\n' "$HANDOFF_CWD" > "$DSH_PI_HANDOFF_FILE"
+  : > "$HANDOFF_DONE"
+fi
+exit 0
+`, { mode: 0o755 })
+  const result = runTerminal({
+    ...fixture.env,
+    DSH_PI_DSH: fakeDsh,
+    DSH_PI_SELF_UPDATE: '0',
+    BOOTS_LOG: boots,
+    HANDOFF_DONE: done,
+    HANDOFF_CWD: workspace,
+  })
+  assert.equal(result.status, 0, result.error?.message ?? result.stdout)
+  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
+  assert.equal(fixture.version(), '0.18.0-rc.1')
+  assert.deepEqual(readFileSync(boots, 'utf8').trim().split('\n'), ['resume=none', 'resume=main-session-1'])
+  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.2-rc\.4 -> 0\.18\.0-rc\.1; restarting/u)
+})

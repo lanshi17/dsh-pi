@@ -55,6 +55,9 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.notifyWebhookUrl, '')
   assert.equal(resolved.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
   assert.equal(resolved.notifyWebhookTimeoutMs, 10_000)
+  assert.equal(resolved.notifyWebsocket, false)
+  assert.equal(resolved.notifyWebsocketUrl, 'wss://notify.lanshi.dev/ws')
+  assert.equal(resolved.notifyWebsocketChannel, 'websocket')
   assert.equal(resolved.feishuEvents, false)
   assert.equal(resolved.feishuEventsTransport, 'webhook')
   assert.equal(resolved.feishuAppId, '')
@@ -65,6 +68,8 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.feishuVerificationToken, '')
   assert.deepEqual(resolved.feishuAllowedChats, [])
   assert.equal(resolved.feishuEventsMaxSkewSeconds, 300)
+  assert.deepEqual(resolved.triggers, [])
+  assert.equal(resolved.triggersDefaultAction, 'enqueue')
 })
 
 test('webhook config keeps valid custom values and bounds', () => {
@@ -106,6 +111,13 @@ test('outbound notification webhook config keeps values and clamps the timeout',
   const clamped = resolveConfig({ notifyWebhookTimeoutMs: 1, notifyWebhookTokenEnv: '' })
   assert.equal(clamped.notifyWebhookTimeoutMs, 100)
   assert.equal(clamped.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
+  const websocket = resolveConfig({
+    notifyWebsocket: true,
+    notifyWebsocketUrl: 'wss://notify.lanshi.dev/ws',
+    notifyWebsocketChannel: '',
+  })
+  assert.equal(websocket.notifyWebsocket, true)
+  assert.equal(websocket.notifyWebsocketChannel, '')
 })
 
 test('Feishu event receiver config keeps valid values, filters chats and clamps bounds', () => {
@@ -140,6 +152,51 @@ test('Feishu event receiver config keeps valid values, filters chats and clamps 
   assert.equal(invalid.feishuEventsTransport, 'webhook')
   assert.equal(invalid.feishuEventsPort, 8790)
   assert.equal(invalid.feishuEventsMaxSkewSeconds, 300)
+})
+
+test('trigger rules normalize conditions and default actions', () => {
+  const config = resolveConfig({
+    triggers: [
+      {
+        id: ' ops ',
+        enabled: false,
+        when: {
+          sources: ['notify-websocket', 'notify-websocket', '  '],
+          levels: ['warning', 'error'],
+          tagsAny: ['ops'],
+          titleContains: '  GPU  ',
+          metadata: { host: 'node-1', retries: 2, nested: { ignored: true } },
+          unknownField: 'ignored',
+        },
+        action: 'ignore',
+        reply: 'none',
+        promptTemplate: ' triggers/ops-alert ',
+      },
+      { action: 'bogus', reply: 'bogus', promptTemplate: '' },
+    ],
+    triggersDefaultAction: 'ignore',
+  })
+  assert.equal(config.triggersDefaultAction, 'ignore')
+  assert.deepEqual(config.triggers, [
+    {
+      id: 'ops',
+      enabled: false,
+      when: {
+        sources: ['notify-websocket'],
+        levels: ['warning', 'error'],
+        tagsAny: ['ops'],
+        titleContains: 'GPU',
+        metadata: { host: 'node-1', retries: '2' },
+      },
+      action: 'ignore',
+      reply: 'none',
+      promptTemplate: 'triggers/ops-alert',
+    },
+    { action: 'enqueue' },
+  ])
+  const malformed = resolveConfig({ triggers: 'nope' as unknown as [], triggersDefaultAction: 'bogus' as 'enqueue' })
+  assert.deepEqual(malformed.triggers, [])
+  assert.equal(malformed.triggersDefaultAction, 'enqueue')
 })
 
 test('resolveConfig reads DSH volatile references live', () => {

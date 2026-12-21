@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { handoffFileFromEnv, writeNewSessionHandoff, writeResumeHandoff } from '../src/terminal/chat/handoff.ts'
+import { handoffFileFromEnv, writeNewSessionHandoff, writeResumeHandoff, writeUpdateHandoff } from '../src/terminal/chat/handoff.ts'
 
 test('a resume request carries the session and its workspace', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-handoff-'))
@@ -32,6 +32,22 @@ test('a new-session request carries only the workspace', () => {
     const file = join(dir, 'handoff.json')
     writeNewSessionHandoff(file, '/work')
     assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { kind: 'new', cwd: '/work' })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('an update request carries the session, workspace and checked version', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-handoff-'))
+  try {
+    const file = join(dir, 'handoff.json')
+    writeUpdateHandoff(file, { id: 'main-session-1' as never, cwd: '/work', target: '0.18.0-rc.1' })
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {
+      kind: 'update',
+      id: 'main-session-1',
+      cwd: '/work',
+      target: '0.18.0-rc.1',
+    })
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

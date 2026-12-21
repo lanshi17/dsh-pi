@@ -12,6 +12,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
+import type { ReplyRequest } from './reply-router.js'
 import { getService } from './services.js'
 
 /** Default credential reference used when `notifyWebhookTokenEnv` is unset. */
@@ -25,7 +26,7 @@ const MAX_ERROR_CHARS = 200
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /** Severity sent to notification-hub; maps to its `level` filters. */
-export type NotifyWebhookLevel = 'info' | 'warning' | 'error'
+export type NotifyWebhookLevel = 'info' | 'success' | 'warning' | 'error'
 
 /** One outbound notification message. */
 export interface NotifyWebhookMessage {
@@ -41,6 +42,9 @@ export interface NotifyWebhookSettingsValues {
   readonly url: string
   readonly tokenEnv: string
   readonly timeoutMs: number
+  readonly websocketEnabled: boolean
+  readonly websocketUrl: string
+  readonly websocketChannel: string
 }
 
 /** Host bridge consumed by the terminal settings panel. */
@@ -54,6 +58,9 @@ export interface NotifyWebhookSettingsPatch {
   readonly notifyWebhookUrl?: string
   readonly notifyWebhookTokenEnv?: string
   readonly notifyWebhookTimeoutMs?: number
+  readonly notifyWebsocket?: boolean
+  readonly notifyWebsocketUrl?: string
+  readonly notifyWebsocketChannel?: string
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -157,6 +164,30 @@ export function buildTestNotification(): NotifyWebhookMessage {
   }
 }
 
+/** Build the reply notification for a task that originated from a notification channel. */
+export function buildTaskReplyNotification(request: ReplyRequest): NotifyWebhookMessage {
+  const answer = request.answer.trim()
+  const title = request.task.title?.trim() || 'dsh-pi task reply'
+  const content = request.outcome === 'completed'
+    ? (answer === '' ? 'Task completed.' : answer)
+    : `Task stopped: ${request.outcome}${answer === '' ? '' : `\n\n${answer}`}`
+  const requestId = request.task.replyTo?.requestId?.trim() ?? ''
+  return {
+    title,
+    content,
+    level: request.outcome === 'completed' ? 'success' : 'warning',
+    tags: ['dsh-pi', 'task-reply'],
+    metadata: {
+      service: 'dsh-pi',
+      event: 'task-reply',
+      taskId: request.task.id,
+      source: request.task.source,
+      outcome: request.outcome,
+      ...requestId === '' ? {} : { requestId },
+    },
+  }
+}
+
 /**
  * POST one notification. Network, HTTP and notification-hub refusal outcomes
  * all throw so callers can log one warning without leaking the token.
@@ -216,12 +247,16 @@ export async function sendNotifyWebhook(options: SendNotifyWebhookOptions): Prom
 
 /** Read current outbound webhook profile settings. */
 export function readNotifyWebhookSettings(
-  config: Pick<ResolvedConfig, 'notifyWebhookUrl' | 'notifyWebhookTokenEnv' | 'notifyWebhookTimeoutMs'>,
+  config: Pick<ResolvedConfig, 'notifyWebhookUrl' | 'notifyWebhookTokenEnv' | 'notifyWebhookTimeoutMs'
+    | 'notifyWebsocket' | 'notifyWebsocketUrl' | 'notifyWebsocketChannel'>,
 ): NotifyWebhookSettingsValues {
   return {
     url: config.notifyWebhookUrl,
     tokenEnv: config.notifyWebhookTokenEnv,
     timeoutMs: config.notifyWebhookTimeoutMs,
+    websocketEnabled: config.notifyWebsocket,
+    websocketUrl: config.notifyWebsocketUrl,
+    websocketChannel: config.notifyWebsocketChannel,
   }
 }
 

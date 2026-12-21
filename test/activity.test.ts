@@ -7,7 +7,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { ACTIVITY_FLAVORS, ACTIVITY_GLYPHS, runningPhaseGlyph } from '../src/terminal/chat/timing.ts'
+import {
+  ACTIVITY_FLAVORS,
+  ACTIVITY_FRAME_INTERVAL_MS,
+  ACTIVITY_FRAMES,
+  ACTIVITY_GLYPHS,
+  activityFrame,
+  runningPhaseGlyph,
+  STATUS_PULSE_PERIOD_MS,
+} from '../src/terminal/chat/timing.ts'
 
 test('every activity preset names a glyph for every bucket', () => {
   for (const flavor of ACTIVITY_FLAVORS) {
@@ -24,4 +32,22 @@ test('the resolver uses the selected preset while running', () => {
   assert.equal(runningPhaseGlyph(events, true, false, 'responding', ACTIVITY_GLYPHS.dots), ACTIVITY_GLYPHS.dots.responding)
   assert.equal(runningPhaseGlyph(events, true, false, 'thinking'), ACTIVITY_GLYPHS.ohm.thinking)
   assert.equal(runningPhaseGlyph(events, false, true, undefined, ACTIVITY_GLYPHS.braille), '⊙')
+})
+
+test('every activity preset ships a varied shape frame sequence', () => {
+  for (const flavor of ACTIVITY_FLAVORS) {
+    const frames = ACTIVITY_FRAMES[flavor]
+    assert.ok(frames.length > 1)
+    assert.ok(new Set(frames).size > 1, `${flavor} frames must vary in shape`)
+    assert.equal(activityFrame(flavor, 'thinking', 0).glyph, frames[0])
+  }
+  assert.notEqual(activityFrame('ohm', 'responding', 0).glyph, activityFrame('braille', 'responding', 0).glyph)
+})
+
+test('activityFrame combines cycling shapes with phase-offset palette colors', () => {
+  const first = activityFrame('braille', 'thinking', 0)
+  const nextShape = activityFrame('braille', 'thinking', ACTIVITY_FRAME_INTERVAL_MS)
+  assert.notEqual(nextShape.glyph, first.glyph)
+  assert.notEqual(activityFrame('braille', 'thinking', STATUS_PULSE_PERIOD_MS).color, first.color)
+  assert.notEqual(activityFrame('braille', 'tools', 0).color, first.color)
 })

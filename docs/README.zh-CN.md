@@ -28,6 +28,10 @@
 - **本地 Webhook 事件驱动运维**：设置 `webhook: true` 与 `webhookSecret`（或 `DSH_PI_WEBHOOK_SECRET`）后，在当前会话挂载仅回环地址的 HTTP 接收端（默认 `127.0.0.1:8788/hooks/notify`）。校验 `X-Notify-Signature` HMAC-SHA256 与时间戳窗口，按 `X-Notify-Action-Id` 幂等去重，并将事件作为运维任务加入当前聊天队列；兼容 notification-hub 的 `notify.action` 回调格式。配置静态 `webhookToken`（`Authorization: Bearer`）与 `webhookRequireLoopbackHost: false` 后，MagicPush 的 **Webhook** 渠道可通过 HTTPS 隧道直接触发该接收端。
 - **Webhook 任务通知**：在 `/settings` 或 `/settings webhook` 配置 notification-hub / MagicPush 推送地址与加密令牌（`notifyWebhookUrl`、`notifyWebhookTokenEnv`），可一键发送测试通知；将「任务通知」切换为 `webhook` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`，失败只记录日志、不影响任务。
 - **飞书事件驱动任务**：设置 `feishuEvents: true` 并选择传输方式：`long-connection`（只需 `feishuAppId` 与加密保存的 `feishuAppSecretEnv`，无需公网地址/隧道；适合 notify 运维告警自动建群、拉入机器人并发送消息的场景）或 `webhook`（回环接收端 + `DSH_PI_FEISHU_ENCRYPT_KEY` 验签解密）。两种方式都会按事件 id 去重、过滤普通群聊与机器人运维消息，并把 `im.message.receive_v1` 文本消息作为任务加入当前聊天；任务完成后经出站 Webhook 推回结果。
+- **Notify WebSocket 触发**：设置 `notifyWebsocket: true` 后，用同一个 `DSH_PI_NOTIFY_WEBHOOK_TOKEN` 主动连接 notification-hub 的实时通道（`wss://notify.lanshi.dev/ws?channel=websocket`）；发送到 `channel: "websocket"` 的运维告警会实时到达并作为任务加入当前聊天（`/settings webhook` 也可切换与编辑地址/渠道，下次聊天挂载生效）。无需公网地址或隧道，支持 30 秒心跳、退避重连与通知 id 去重。
+- **持久化入站队列与 ReplyRouter**：入站任务和去重记录持久化到 DSH SQLite，重启后保留并按至少一次语义补投；`ReplyRouter` 按任务来源回传结果：飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 回复原消息或群，Notify 来源任务经已配置的通知 Webhook 发送 `task-reply` 通知，未路由或失败时回退到现有任务通知。
+- **声明式入站 Triggers**：`triggers` 在入队前按来源、事件、等级、标签、@ 提及、群类型、标题/正文/ID 前缀和 metadata 匹配任务，首条命中的启用规则决定 `enqueue`（可套用 `prompts/triggers/*.md` 静态模板与 `origin`/`none`/`notify` 回复策略）或 `ignore`；无规则命中时由 `triggersDefaultAction` 决定。
+- **事件面板与配置界面**：`/events` 展示入站来源状态、触发器规则状态（动作/模板来源/条件摘要）与持久化任务队列列表（可打开任务详情）；`/settings events` 配置事件源开关/路径、飞书传输方式、Notify WebSocket 地址/渠道、触发器默认动作、Hooks 开关、Hook 事件过滤及 Hook 信任操作。
 
 ## 实机演示
 
@@ -124,7 +128,7 @@ dsh-pi data restore <备份ID> --yes
 
 运行 `dsh-pi data` 查看当前 `data/` 绝对路径。通过 Bun 安装在 `node_modules` 下的版本共用宿主用户的 `~/.dsh-pi/data`，源码检出仍使用仓库自己的 `data/`。启动器为子进程设置专用的 `HOME`、`DSH_HOME`、缓存和临时目录，忽略外部 `DSH_HOME`。单独运行 `dsh` 使用宿主自己的目录。
 
-- `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置供热加载。会话文本和附件本身没有加密。
+- `data/dsh/dsh-pi.sqlite` 保存会话事件、分工作区的提示历史、模型、供应商、默认选择、预设和凭据。DSH 在本地 profile 保留一份模型配置投影，只在新会话启动时读取。会话文本和附件本身没有加密。
 - `data/dsh/credentials.key` 是本机自动解密用的主密钥。凭据使用 AES-256-GCM 加密和 HMAC-SHA-256 校验。能同时读取数据库和主密钥的人可以解密凭据，请保护整个目录。
 - `data/dsh/attachments/` 保存附件。`data/dsh/workspaces/<工作区路径摘要>/` 保存各项目的规则、记忆、导出文件和笔记。`/save`、`/export` 的文件名相对于该目录，不能指向目录外。
 - `data/.dsh-pi/` 保存界面设置、置顶列表、录屏和后台日志。工作区中的命令、技能等仍可作为输入。用户要求的项目编辑、Git 操作、外部程序及向模型发送请求不受存储目录约束。
@@ -141,6 +145,8 @@ dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
 
 **升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 从安装目录存储的版本升级时，必须先将副本放在包管理器不会替换的位置。单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
 
+运行中的会话不会被热替换：打包的 profile 补丁禁用 DSH HMR，profile 配置、模型目录投影和包更新只对新启动/重启的会话生效。升级 dsh-pi（`dsh-pi update`、启动自动更新或手动 `bun install -g`）仍会原地替换包文件；升级前请关闭其他会话，让每个窗口都从新包启动，需要继续旧对话时用 `/resume` 或 `dsh-pi --resume`。如确实需要热重载，可在 profile 的 `cordis.patch.yml` 显式添加 `- id: hmr` 与 `disabled: false`，此时任何 profile 配置或包变更都会重载所有启用 HMR 的会话。
+
 若 `~/.dsh-pi/data` 尚不存在，安装版首次运行会自动复制当前包内仍在的 `data/` 并保留原件。若使用备份，请在安装新版后、首次启动或执行 `setup`、`data` 前运行以下命令。参数是含 `dsh/` 子目录的可信离线副本，不是数据库文件。
 
 ```sh
@@ -152,6 +158,8 @@ dsh-pi data summary
 迁移会校验数据库和已保存的凭据，不会合并或覆盖已有的用户数据目录。如果已启动过新版，请先退出所有实例，将新目录整体另存到其他位置，再从旧副本迁移。确认历史和供应商正常后再处理副本。丢失 `credentials.key` 会导致已保存的密钥无法解密。若旧数据库已被删除且没有任何副本，重新安装不能找回会话。
 
 交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
+
+`dsh-pi update [--check]` 更新 dsh-pi 自身：预发布版跟随 `next` dist-tag，稳定版跟随 `latest`，由拥有当前全局安装的包管理器（bun 或 npm）安装精确版本并校验包版本；源码检出拒绝自更新，请用 `git pull` 后重新构建。交互启动同样每六小时最多检查一次已发布的 dsh-pi 新版本，在启动应用前安装并重新启动；设置 `DSH_PI_SELF_UPDATE=0` 只关闭 dsh-pi 自更新，`DSH_PI_AUTO_UPDATE=0` 同时关闭 DSH 与 dsh-pi 的自动检查。切换 dist-tag 可用 `--tag <latest|next|版本>`，强制重装用 `--force`。终端内 `/update [--check]` 只检查并报告可用版本；`/update` 在确认有新版本后通过启动器交接退出、持独占安装锁安装并重启会话，没有启动器交接时提示运行 `dsh-pi update`。
 
 ### 凭据
 
@@ -185,6 +193,8 @@ dsh-pi acp                               # 通过 stdio 提供 Agent Client Prot
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
+dsh-pi update [--check] [--force]        # 更新 dsh-pi 自身（--check 只检查）
+dsh-pi update-dsh                        # 更新托管的 DSH 运行时
 ```
 
 `-c`（`--continue`）按最近活动时间选择当前目录的对话，不包含父目录或子目录，跳过空对话、已归档、正在使用以及子智能体会话。可追加提示，如 `dsh-pi -c "继续修复"`。不能与 `--resume` 或 `-r` 同用。
@@ -219,7 +229,7 @@ dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
 
 关闭全屏后，可用终端原生快捷键复制（通常是 `Ctrl+Shift+C` 或 `Cmd+C`）。两种模式都可以用 `Ctrl+Shift+V` 或 `Cmd+V` 粘贴。不超过 10 行且不超过 1000 字符的文本可直接编辑，超过时显示编号和前四行预览。`/copy` 复制完整回答，`/copy code` 复制代码块。支持 OSC 5522 的终端可直接粘贴截图；否则在本机运行 `dsh-pi attach`，再到远端粘贴。
 
-在输入框键入 `/` 可查看当前模型、上下文用量、任务数和队列。失败后 `/retry` 会置顶，按原请求和附件开启新一轮，若之前调用过工具会先请求确认；也可以直接按 `F5` 重试。`/reload-plugins` 在智能体空闲时重载提示命令、技能和宿主配置，刷新智能体预设并重启已启用的托管 MCP 服务。已有智能体沿用原预设，扩展钩子和工具代码变更请重启。`/btw` 可浏览本次打开聊天期间的旁支问答。
+在输入框键入 `/` 可查看当前模型、上下文用量、任务数和队列。失败后 `/retry` 会置顶，按原请求和附件开启新一轮，若之前调用过工具会先请求确认；也可以直接按 `F5` 重试。`/reload-plugins` 在智能体空闲时重载提示命令和技能，刷新智能体预设并重启已启用的托管 MCP 服务。已有智能体沿用原预设；profile 声明以及扩展钩子和工具代码变更需重启会话（打包的 profile 已禁用 DSH HMR）。`/btw` 可浏览本次打开聊天期间的旁支问答。
 
 ### 会话控制与自动任务
 
@@ -273,7 +283,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.2-rc.4` |
+| **当前版本** | `0.17.2-rc.5` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
@@ -301,7 +311,7 @@ flowchart LR
 
 | 路径 | 内容 |
 | --- | --- |
-| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`workspace`）、更新与迁移入口 |
+| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`workspace`）、自更新、DSH 更新与迁移入口 |
 | `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、编排与自进化服务 |
 | `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
 | `native/` | Rust Node-API 模块，实现 TUI 快速路径（文本、按键、补全与 SIXEL 帧） |

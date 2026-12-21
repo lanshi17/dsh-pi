@@ -7,6 +7,7 @@ import {
   sendNotifyWebhook,
   type NotifyWebhookSettingsValues,
 } from '../../notify-webhook.js'
+import { isValidNotifyWebsocketUrl } from '../../notify-websocket.js'
 import { messageOf } from '../../utils.js'
 import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
@@ -19,7 +20,8 @@ type Notice = (text: string, tone?: 'info' | 'warning' | 'error') => void
 
 /** Compact one-line summary for the `/settings` entry row. */
 export function formatNotifyWebhookSummary(values: NotifyWebhookSettingsValues, zh: boolean): string {
-  return values.url === '' ? (zh ? '未配置' : 'not configured') : values.url
+  const webhook = values.url === '' ? (zh ? '未配置' : 'not configured') : values.url
+  return values.websocketEnabled ? `${webhook} · WS ${zh ? '开' : 'on'}` : webhook
 }
 
 /** Interactive task-completion webhook panel backed by `dsh-pi/notify-webhook-settings`. */
@@ -170,6 +172,59 @@ export async function openNotifyWebhookSettings(
         }
         reopen(currentIndex)
       })()
+    },
+  })
+
+  rows.push({
+    text: `Notify WebSocket  ${values.websocketEnabled ? messages().values.on : messages().values.off}`,
+    tone: values.websocketEnabled ? 'success' : 'dim',
+    activate() {
+      void persist(() => save({ notifyWebsocket: !values.websocketEnabled }))
+    },
+  })
+
+  rows.push({
+    text: `WebSocket URL  ${displayInlineText(values.websocketUrl)}`,
+    tone: 'dim',
+    activate() {
+      const currentIndex = selected
+      const overlay = overlayManager.open({
+        create: () => new FindPrompt(palette, text => {
+          void overlay.close()
+          const trimmed = text.trim()
+          if (trimmed === values.websocketUrl) return reopen(currentIndex)
+          if (trimmed !== '' && !isValidNotifyWebsocketUrl(trimmed)) {
+            notice(t(
+              'Invalid WebSocket URL. Use wss://, or loopback ws:// for local tests, without credentials or a fragment.',
+              'WebSocket 地址无效。请使用 wss://（本地测试可用回环 ws://），且不含凭据或锚点。',
+            ), 'error')
+            return reopen(currentIndex)
+          }
+          void persist(() => save({ notifyWebsocketUrl: trimmed }), currentIndex)
+        }, () => { void overlay.close(); reopen(currentIndex) }, values.websocketUrl, t('WebSocket URL', 'WebSocket 地址'), t('Enter save · empty resets default · Esc cancel', 'Enter 保存 · 留空恢复默认 · Esc 取消')),
+        options: { anchor: 'center', width: '78%', minWidth: 44, maxHeight: 12, margin: 1 },
+      })
+    },
+  })
+
+  rows.push({
+    text: `${t('WebSocket channel', 'WebSocket 渠道')}  ${values.websocketChannel === '' ? t('All channels', '全部渠道') : displayInlineText(values.websocketChannel)}`,
+    tone: 'dim',
+    activate() {
+      const currentIndex = selected
+      const overlay = overlayManager.open({
+        create: () => new FindPrompt(palette, text => {
+          void overlay.close()
+          const trimmed = text.trim()
+          if (trimmed === values.websocketChannel) return reopen(currentIndex)
+          if (trimmed !== '' && (/[\s\p{Cc}]/u.test(trimmed) || trimmed.length > 100)) {
+            notice(t('Invalid channel filter. Use a channel name or leave empty for all channels.', '渠道过滤无效。请输入渠道名，留空表示全部渠道。'), 'error')
+            return reopen(currentIndex)
+          }
+          void persist(() => save({ notifyWebsocketChannel: trimmed }), currentIndex)
+        }, () => { void overlay.close(); reopen(currentIndex) }, values.websocketChannel, t('WebSocket channel filter', 'WebSocket 渠道过滤'), t('Enter save · empty = all channels · Esc cancel', 'Enter 保存 · 留空 = 全部渠道 · Esc 取消')),
+        options: { anchor: 'center', width: '74%', minWidth: 44, maxHeight: 12, margin: 1 },
+      })
     },
   })
 

@@ -22,7 +22,21 @@ interface Host {
   /** Synchronously admit a plain user message, never a slash command or shell line. */
   send(text: string): void
   notice(text: string): void
+  /** Best-effort completion callback for a delivered automation task. */
+  onTurnEnd?(result: TurnCompletion): void
   clock?: Clock
+}
+
+/** Completion facts for one admitted automation task or loop turn. */
+export interface TurnCompletion {
+  /** `completed` or the stop/error reason string. */
+  readonly outcome: string
+  /** Final assistant answer observed for the turn, when any. */
+  readonly answer: string
+  /** Agent turn number, when the turn started. */
+  readonly turn?: number
+  /** Caller metadata attached to `enqueue`; undefined for schedules and loops. */
+  readonly meta?: unknown
 }
 
 const systemClock: Clock = {
@@ -38,6 +52,7 @@ interface Task {
   id: number
   due: number
   prompt: string
+  meta?: unknown
 }
 
 type Run = { remaining: number; due: number } & (
@@ -51,6 +66,7 @@ interface Flight {
   turn?: number
   answer?: string
   usedTools?: boolean
+  meta?: unknown
 }
 
 const LOOP_CONTINUE = 'Continue the current user task with one useful next step. If finished, blocked, or waiting for user input, explain why and end with LOOP_DONE.'
@@ -146,11 +162,11 @@ export class ChatAutomation {
    * @param prompt - task text delivered as a normal user turn.
    * @returns false when this chat is disposed or belongs to another session.
    */
-  enqueue(prompt: string): boolean {
+  enqueue(prompt: string, meta?: unknown): boolean {
     if (!this.current()) return false
     const text = prompt.trim()
     if (text === '') return false
-    const task = { id: this.nextId++, due: this.clock.now(), prompt: text }
+    const task = { id: this.nextId++, due: this.clock.now(), prompt: text, ...meta === undefined ? {} : { meta } }
     const index = this.tasks.findIndex(entry => entry.due > task.due)
     if (index < 0) this.tasks.push(task)
     else this.tasks.splice(index, 0, task)
@@ -217,7 +233,7 @@ export class ChatAutomation {
     // Due one-shots take priority over continued background iterations.
     if (task && task.due <= now) {
       this.tasks.shift()
-      flight = { prompt: task.prompt }
+      flight = { prompt: task.prompt, ...task.meta === undefined ? {} : { meta: task.meta } }
     } else if (run && run.due <= now && !(run.kind === 'loop' && run.waiting)) {
       flight = { run, prompt: run.kind === 'loop' ? run.prompt : run.research.prompt() }
     } else {
@@ -258,7 +274,10 @@ export class ChatAutomation {
         if (flight?.run?.kind === 'autoresearch' && flight.turn === event.data.turn && !event.data.message.isError) flight.usedTools = true
         break
       case 'assistant/message':
-        if (flight?.run && flight.turn === event.data.turn) flight.answer = assistantAnswerText(event.data.message.content).trim()
+        if (flight && flight.turn === event.data.turn) {
+          const answer = assistantAnswerText(event.data.message.content).trim()
+          if (answer !== '') flight.answer = answer
+        }
         break
       case 'turn/end': {
         const { reason, turn } = event.data
@@ -292,9 +311,19 @@ export class ChatAutomation {
     const flight = this.flight
     if (!flight) return
     this.flight = undefined
+    const answer = flight.answer ?? ''
+    try {
+      this.host.onTurnEnd?.({
+        outcome: failure ?? 'completed',
+        answer,
+        ...flight.turn === undefined ? {} : { turn: flight.turn },
+        meta: flight.meta,
+      })
+    } catch {
+      // Best-effort notification callback must not change the completed run.
+    }
     const run = flight.run
     if (run && this.run === run) {
-      const answer = flight.answer ?? ''
       const stop = failure ?? (run.kind === 'autoresearch'
         ? run.research.record(answer, flight.usedTools === true)
         : !answer ? 'no visible answer.' : undefined)

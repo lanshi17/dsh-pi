@@ -15,6 +15,15 @@
 - id: credentials
   disabled: true
 
+# Hot replacement tears down live terminals: DSH HMR recomposes the shared
+# profile and replaces running plugins when this patch file or the linked
+# package changes on disk (catalog projection writes, in-place updates). Keep
+# it off so profile edits, model catalog writes and package updates load only
+# in a session started after the change. A profile patch can still opt in with
+# `- id: hmr` and `disabled: false`.
+- id: hmr
+  disabled: true
+
 # Prefer the model provider's own search (native DeepSeek server-side search
 # when DEEPSEEK_API_KEY is configured); otherwise select dsh-pi's pi-style
 # Public Web provider (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then

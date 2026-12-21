@@ -5,6 +5,7 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { findPackageFile } from './package-files.js'
 
 let cached: string | undefined
@@ -27,4 +28,13 @@ export function pluginVersion(): string {
     cached = '0.0.0'
   }
   return cached
+}
+
+/**
+ * Locate the package root that owns the running plugin.
+ * @returns the directory containing package.json, or undefined when unavailable.
+ */
+export function pluginRoot(): string | undefined {
+  const path = findPackageFile('package.json')
+  return path === undefined ? undefined : dirname(path)
 }

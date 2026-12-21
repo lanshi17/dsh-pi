@@ -142,9 +142,15 @@ test('settings values mirror the resolved profile config', () => {
     notifyWebhookUrl: 'https://notify.lanshi.dev/notify',
     notifyWebhookTokenEnv: 'CUSTOM_TOKEN',
     notifyWebhookTimeoutMs: 8_000,
+    notifyWebsocket: false,
+    notifyWebsocketUrl: 'wss://notify.lanshi.dev/ws',
+    notifyWebsocketChannel: 'websocket',
   }), {
     url: 'https://notify.lanshi.dev/notify',
     tokenEnv: 'CUSTOM_TOKEN',
     timeoutMs: 8_000,
+    websocketEnabled: false,
+    websocketUrl: 'wss://notify.lanshi.dev/ws',
+    websocketChannel: 'websocket',
   })
 })

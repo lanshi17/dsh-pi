@@ -2,6 +2,27 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.2-rc.5] — 2026-12-21
+
+### Added
+
+- Add self-update for dsh-pi itself: `dsh-pi update [--check] [--force] [--tag <tag>]` checks the published package (prerelease installs follow `next`, stables follow `latest`), installs the exact version with the owning bun/npm global installation and verifies the installed manifest; interactive launches check at most every six hours and update before booting unless `DSH_PI_AUTO_UPDATE=0` or `DSH_PI_SELF_UPDATE=0` is set; source checkouts are refused. `/update [--check]` checks in the terminal, and `/update` installs through the launcher handoff under the exclusive installation lock and resumes the session. `dsh-pi update-dsh` remains the managed DSH updater.
+- Add notification-hub WebSocket channel triggers (`notifyWebsocket`, `notifyWebsocketUrl`, `notifyWebsocketChannel`): dsh-pi dials `wss://notify.lanshi.dev/ws?channel=websocket` with the existing `notifyWebhookTokenEnv` token, keeps a 30 s ping heartbeat, reconnects with bounded backoff, deduplicates notification ids, and queues each `notification` frame's `title + content` as a chat task. `/settings webhook` exposes the toggle/URL/channel rows; no public callback URL is needed. Feishu bot messages (`sender_type: bot`) are now accepted as group ops-alert triggers, and `<at ...>` mention markup is stripped from queued prompts.
+- Refactor inbound event admission around a shared `TaskQueue` (`src/tasks.ts`): all adapters normalize to protocol-neutral `InboundTask` records with `replyTo` targets; cross-source idempotency (including shared notification `request_id` keys), busy-chat admission retries, pending limits and dedupe windows live in one queue instead of per-adapter loops. Feishu long-connection and notification-hub WebSocket adapters no longer schedule their own task retries or dedupe tables, and terminal notices are emitted once on queue acceptance.
+- Persist the inbound `TaskQueue` in SQLite (`src/task-store.ts`: `inbound_tasks` and `inbound_task_dedupe`) with queued/accepted states, 24 h task expiry, cross-restart dedupe and at-least-once redelivery until `TaskQueue.complete`; fall back to memory when no DSH database is available. Add `ReplyRouter` (`src/reply-router.ts`) driven by `ChatAutomation.enqueue(prompt, meta)` completion callbacks with the final answer: Feishu replies use `src/feishu-reply.ts` (cached tenant token, message reply or chat post), notify replies send a `task-reply` notification, and unrouted/failed replies fall back to the configured task notification transport. Turns with inbound metadata skip the duplicate global completion notification.
+- Move inbound source startup, the persistent `TaskQueue` and `ReplyRouter` into the host-owned `InboundTaskService` (`src/inbound-service.ts`) registered by `src/index.ts`. Sources start during host activation even in headless/RPC/ACP processes; terminal chats only attach a `ChatAutomation` sink and subscribe to status/task events for notices. Queued tasks survive host restarts and drain when a chat attaches later; `/settings` changes take effect on the next host restart.
+- Add declarative inbound routing (`triggers`, `triggersDefaultAction`, `src/triggers.ts`): ordered rules match source/event/level/tags/mentions/chat/title/prompt/id/metadata conditions and select `enqueue` or `ignore`, optional static prompt templates under `prompts/triggers/` (with project/user overlays and task variable substitution), and reply policies (`origin`/`none`/`notify`). Matched tasks carry `metadata.triggerId`; missing templates log a warning and fall back to the raw prompt. `/dsh config` reports the rule count/default/prompt dirs.
+- Add the `/events` TUI dashboard and `/settings events` configuration panel: source status rows, declarative trigger rule status with template provenance/conditions/detail, persisted task list with task detail panels, and editable inbound source switches/path, Feishu transport, Notify WebSocket URL/channel, trigger default action, hooks enable switch, per-event hook filters and trust/clear-trust actions. Add `dsh-pi/inbound-settings` and `dsh-pi/hooks-settings` host bridges plus `TriggerRuleDescription`/`TaskQueue.listTasks`/`InboundTaskService.triggerStatus`.
+
+### Changed
+
+- The `Agent ·` live preview shows the latest streamed content (reasoning when the reasoning phase indicator is enabled, otherwise response text) instead of phase labels, and stays no wider than the compact tool log rows.
+- Replace the terminal's top indeterminate progress animation (OSC 9;4) with an animated boundary rule above the composer that combines the `/activity` shape frames with palette color roles across phases.
+
+### Fixed
+
+- Disable DSH profile HMR in the shipped `cordis.patch.yml` so profile edits, catalog projection writes and in-place package updates no longer recompose and tear down other running TUI sessions; changes load only in sessions started after the edit or upgrade, and a profile patch can still opt into `hmr` explicitly.
+
 ## [0.17.2-rc.4] — 2026-12-21
 
 ### Added

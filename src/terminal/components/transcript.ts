@@ -439,24 +439,25 @@ export class ToolActivityComponent implements Component {
     }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const prefix = 'Agent · '
-    // The row carries only streamed response text in active phases. A fixed
-    // phase label would read as stale prose while the model is thinking or a
-    // tool runs without matching narration; the status line already shows the
-    // active phase glyph, so keep this transcript row hidden until text lands.
+    // The live row previews the newest streamed content and never renders
+    // wider than the tool log rows below it.
     const preview = this.liveText?.()
-    const text = preview ? displayInlineText(preview.replace(/\s+/gu, ' ').trim()) : ''
+    const text = preview === undefined ? '' : displayInlineText(preview.replace(/\s+/gu, ' ').trim())
+    const rows = this.cards.length === 0 ? [] : this.rowLines(width)
     const lines: string[] = []
-    if (text) {
-      // Same one-line width budget as the compact tool log rows below.
-      const budget = width - visibleWidth(prefix)
+    if (text !== '') {
+      let logWidth = 0
+      for (const row of rows) logWidth = Math.max(logWidth, visibleWidth(row))
+      const limit = logWidth > 0 ? Math.min(width, logWidth) : width
+      const budget = limit - visibleWidth(prefix)
       const cells = visibleWidth(text)
       lines.push(dim(cells > budget && budget > 0
         ? `${prefix}…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
-        : prefix + text))
+        : truncateToWidth(`${prefix}${text}`, limit)))
     }
     if (this.cards.length === 0) return lines
     lines.push(dim(zh ? '工具执行' : 'Tool execution'))
-    return [...lines, ...this.rowLines(width)]
+    return [...lines, ...rows]
   }
 
   /** One row per card, folding the moving middle while the view is compact. */

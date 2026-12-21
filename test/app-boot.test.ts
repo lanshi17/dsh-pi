@@ -1307,6 +1307,7 @@ test('the real app streams a single Agent row before the final Markdown report',
   next.resolve()
   const live = await app.waitFor(text => stripAnsi(text).includes('Agent · First part second part'), 5000)
   assert.doesNotMatch(stripAnsi(live), /Final result · Completed/u)
+  assert.doesNotMatch(live, /\x1b\]9;4;/u)
   app.write('\x0c')
   await app.waitFor(text => stripAnsi(text.slice(live.length)).includes('Agent · First part second part'), 5000)
   finish.resolve()

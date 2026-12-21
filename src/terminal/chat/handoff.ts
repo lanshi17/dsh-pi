@@ -52,3 +52,13 @@ export function writeResumeHandoff(file: string, target: { id: SessionId; cwd: s
 export function writeNewSessionHandoff(file: string, cwd: string): void {
   writeHandoff(file, { kind: 'new', cwd })
 }
+
+/**
+ * Ask the launcher to install a checked dsh-pi release and reopen this session
+ * once the update succeeds or fails.
+ * @param file - Request-file path from {@link handoffFileFromEnv}.
+ * @param target - Session to reopen and exact package version to install.
+ */
+export function writeUpdateHandoff(file: string, target: { id: SessionId; cwd: string; target: string }): void {
+  writeHandoff(file, { kind: 'update', id: String(target.id), cwd: target.cwd, target: target.target })
+}

@@ -98,4 +98,26 @@ test('long-connection filtering triggers auto-created group ops alerts but ignor
     senderType: 'user',
     mentionCount: 0,
   }, ['oc_allowed']), true)
+
+  // Real Feishu long-connection events use sender_type "bot" for another bot.
+  const realBotEvent = parseFeishuLongConnectionMessage({
+    schema: '2.0',
+    event_id: 'eb88888a63eeb117b7ab302442cdd9df',
+    event_type: 'im.message.receive_v1',
+    sender: { sender_type: 'bot', sender_id: { open_id: 'ou_a6c3d090ddbd5780d51043034d59aa34' } },
+    message: {
+      chat_id: 'oc_auto_group',
+      chat_type: 'group',
+      content: JSON.stringify({ text: 'dsh-pi 原始事件形状探测\n\n用于检查字段' }),
+      message_id: 'om_x100b7da5d9b6cca8ddc99ca4687877c',
+      message_type: 'text',
+    },
+  }, () => NOW_MS)!
+  assert.equal(realBotEvent.senderType, 'bot')
+  assert.equal(allowFeishuMessage({
+    chatId: realBotEvent.task.chatId,
+    chatType: realBotEvent.task.chatType,
+    senderType: realBotEvent.senderType,
+    mentionCount: realBotEvent.mentionCount,
+  }, []), true)
 })
