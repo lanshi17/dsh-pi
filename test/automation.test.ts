@@ -224,6 +224,33 @@ test('blocked, interrupted, failed, empty and completed loops do not automatical
   }
 })
 
+test('externally enqueued tasks wait for admission, preserve order and reject disposed chats', () => {
+  const chat = new Chat()
+  chat.ready = false
+  assert.equal(chat.automation.enqueue('ops event one'), true)
+  assert.equal(chat.automation.enqueue('ops event two'), true)
+  assert.equal(chat.automation.enqueue('   '), false)
+  chat.advance(1000)
+  assert.deepEqual(chat.sent, [])
+  chat.ready = true
+  chat.automation.wake()
+  chat.advance()
+  assert.deepEqual(chat.sent, ['ops event one'])
+  chat.complete()
+  chat.advance(1000)
+  assert.deepEqual(chat.sent, ['ops event one', 'ops event two'])
+  chat.complete()
+  assert.equal(chat.automation.pending, false)
+
+  const swapped = new Chat()
+  assert.equal(swapped.automation.enqueue('before swap'), true)
+  swapped.session = {}
+  assert.equal(swapped.automation.enqueue('after swap'), false)
+  assert.equal(swapped.automation.pending, false)
+  swapped.automation.dispose()
+  assert.equal(swapped.automation.enqueue('after dispose'), false)
+})
+
 test('a discarded or synchronously rejected admission releases the slot without retries', () => {
   for (const discarded of [true, false]) {
     const chat = new Chat()

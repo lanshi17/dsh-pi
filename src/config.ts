@@ -10,6 +10,11 @@
 
 import z from '@deepseek-ai/schemastery'
 import { HOOK_EVENT_NAMES, type HookEventName } from './hook-events.js'
+import {
+  DEFAULT_WEBHOOK_MAX_SKEW_SECONDS,
+  DEFAULT_WEBHOOK_PATH,
+  DEFAULT_WEBHOOK_PORT,
+} from './webhook.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -221,6 +226,16 @@ export interface Config {
   webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
+  /** Start the loopback HTTP webhook receiver that queues signed events as chat tasks. */
+  webhook?: boolean
+  /** Loopback port for the webhook receiver (1–65535). */
+  webhookPort?: number
+  /** HTTP path for the webhook receiver, for example `/hooks/notify`. */
+  webhookPath?: string
+  /** HMAC-SHA256 secret for webhook signatures; empty reads `DSH_PI_WEBHOOK_SECRET`. */
+  webhookSecret?: string
+  /** Maximum accepted clock skew for `X-Notify-Timestamp`, in seconds. */
+  webhookMaxSkewSeconds?: number
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
    * `auto` (default) enables it when a provider route with a packaged judge
@@ -398,6 +413,11 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
+  webhook: bool(false, false),
+  webhookPort: pos(DEFAULT_WEBHOOK_PORT, false, { min: 1, max: 65_535 }),
+  webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, false),
+  webhookSecret: trimmed('', false),
+  webhookMaxSkewSeconds: pos(DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
   typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),

@@ -25,6 +25,7 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
+- **本地 Webhook 事件驱动运维**：设置 `webhook: true` 与 `webhookSecret`（或 `DSH_PI_WEBHOOK_SECRET`）后，在当前会话挂载仅回环地址的 HTTP 接收端（默认 `127.0.0.1:8788/hooks/notify`）。校验 `X-Notify-Signature` HMAC-SHA256 与时间戳窗口，按 `X-Notify-Action-Id` 幂等去重，并将事件作为运维任务加入当前聊天队列；兼容 notification-hub 的 `notify.action` 回调格式。
 
 ## 实机演示
 

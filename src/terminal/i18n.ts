@@ -189,6 +189,10 @@ export interface Messages {
     readonly collabAlready: (url: string) => string
     readonly collabStarted: (url: string) => string
     readonly collabStopped: string
+    readonly webhookStarted: (url: string) => string
+    readonly webhookNoSecret: string
+    readonly webhookStartFailed: (message: string) => string
+    readonly webhookTaskQueued: (event: string, id: string) => string
     readonly securityDisabled: string
     readonly securityScanning: (names: string) => string
     readonly securityNoScans: string
@@ -631,6 +635,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `Collab already running: ${url}`,
       collabStarted: url => `Collab link: ${url}\nRead-only, loopback only. Guests can watch; they cannot prompt, steer or approve.`,
       collabStopped: 'Collab stopped.',
+      webhookStarted: url => `Webhook receiver: ${url}\nLoopback only · signed events queue operations tasks into this chat.`,
+      webhookNoSecret: 'Webhook receiver is enabled but no signing secret is configured (set webhookSecret or DSH_PI_WEBHOOK_SECRET).',
+      webhookStartFailed: message => `Webhook receiver failed to start: ${message}`,
+      webhookTaskQueued: (event, id) => `Webhook event ${event} accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
       securityScanning: names => `Security scan running (${names})…`,
       securityNoScans: 'No stored scans yet; run /security scan.',
@@ -1127,6 +1135,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `协作已在运行：${url}`,
       collabStarted: url => `协作链接：${url}\n只读、仅回环地址。访客只能观看，不能提问、引导或审批。`,
       collabStopped: '协作已停止。',
+      webhookStarted: url => `Webhook 接收端：${url}\n仅回环地址 · 签名事件会作为运维任务加入当前会话。`,
+      webhookNoSecret: '已启用 Webhook 接收端但未配置签名密钥（设置 webhookSecret 或 DSH_PI_WEBHOOK_SECRET）。',
+      webhookStartFailed: message => `Webhook 接收端启动失败：${message}`,
+      webhookTaskQueued: (event, id) => `已接收 Webhook 事件 ${event}（${id}），运维任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
       securityScanning: names => `安全扫描进行中（${names}）…`,
       securityNoScans: '还没有已保存的扫描；先运行 /security scan。',

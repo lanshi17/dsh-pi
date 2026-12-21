@@ -139,6 +139,25 @@ export class ChatAutomation {
     return success(`${this.status()[name]}. Stop with /${name} off.`)
   }
 
+  /**
+   * Queue an externally triggered task (for example a validated webhook event).
+   * The task waits for the same idle/editor/overlay admission gates as /schedule
+   * and preserves arrival order for equal deadlines.
+   * @param prompt - task text delivered as a normal user turn.
+   * @returns false when this chat is disposed or belongs to another session.
+   */
+  enqueue(prompt: string): boolean {
+    if (!this.current()) return false
+    const text = prompt.trim()
+    if (text === '') return false
+    const task = { id: this.nextId++, due: this.clock.now(), prompt: text }
+    const index = this.tasks.findIndex(entry => entry.due > task.due)
+    if (index < 0) this.tasks.push(task)
+    else this.tasks.splice(index, 0, task)
+    this.wake()
+    return true
+  }
+
   private schedule(input: string): CommandResult {
     if (!input || input === 'list') return success(this.tasks.map(describe).join('\n') || 'No scheduled prompts.')
     if (/^cancel(?:\s|$)/u.test(input)) {

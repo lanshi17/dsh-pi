@@ -283,6 +283,7 @@ import { setupRows } from './chat/setup.ts'
 import { BackgroundJobs } from './chat/background.ts'
 import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
+import type { WebhookReceiver } from '../webhook.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -361,6 +362,7 @@ const costModule = lazyModule(() => import('../cost.ts'))
 const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
+const webhookModule = lazyModule(() => import('../webhook.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
 const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
@@ -7411,6 +7413,54 @@ export function createTuiChat(
       acceptingShellLines = true
     }
   }
+
+  /** Local signed HTTP receiver: accepted events queue operations tasks into this chat. */
+  let webhookReceiver: WebhookReceiver | undefined
+  let webhookStarting = false
+  const stopWebhook = async (): Promise<void> => {
+    const receiver = webhookReceiver
+    webhookReceiver = undefined
+    if (receiver !== undefined) await receiver.stop()
+  }
+  sessionCleanups.push({ label: 'webhook receiver', run: stopWebhook })
+  const startWebhook = async (): Promise<void> => {
+    const { WebhookServer, getWebhookSettings } = await webhookModule()
+    const settings = getWebhookSettings()
+    if (!settings.enabled || webhookReceiver !== undefined || webhookStarting) return
+    if (settings.secret === '') {
+      appendNotice(messages().notices.webhookNoSecret, 'warning')
+      return
+    }
+    webhookStarting = true
+    try {
+      const receiver = await WebhookServer.start({
+        port: settings.port,
+        path: settings.path,
+        secret: settings.secret,
+        maxSkewSeconds: settings.maxSkewSeconds,
+        logger: ctx.logger,
+        onTask: (task) => {
+          if (disposed) return false
+          const accepted = automation.enqueue(task.prompt)
+          if (accepted) appendNotice(messages().notices.webhookTaskQueued(task.event, task.id))
+          return accepted
+        },
+      })
+      if (disposed) {
+        await receiver.stop()
+        return
+      }
+      webhookReceiver = receiver
+      appendNotice(messages().notices.webhookStarted(receiver.url))
+    } catch (error: unknown) {
+      const message = errorChain(error)
+      ctx.logger.warn(`ui-tui: webhook receiver failed: ${message}`)
+      appendNotice(messages().notices.webhookStartFailed(message), 'warning')
+    } finally {
+      webhookStarting = false
+    }
+  }
+  void startWebhook()
 
   return {
     async dispose(): Promise<void> {

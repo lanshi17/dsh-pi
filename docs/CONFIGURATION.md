@@ -29,6 +29,11 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
+| `webhook` | `false` | Start a loopback-only HTTP webhook receiver that queues signed events as operations tasks in the active chat. Disabled by default. |
+| `webhookPort` | `8788` | Loopback port for the webhook receiver (1–65535). Bound to `127.0.0.1`; the server restarts with the chat mount. |
+| `webhookPath` | `/hooks/notify` | HTTP path accepted by the webhook receiver. Must start with `/`; invalid values fall back to the default. |
+| `webhookSecret` | unset (`DSH_PI_WEBHOOK_SECRET`) | HMAC-SHA256 signing secret for `X-Notify-Signature`. Prefer the environment variable; enabled receivers refuse to start without a secret. |
+| `webhookMaxSkewSeconds` | `300` | Maximum accepted clock skew for `X-Notify-Timestamp` (1–3600 seconds). |
 | `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without a configured judge provider route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
@@ -78,6 +83,40 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `projectPromptsDir` / `userPromptsDir` | `.dsh-pi/prompts` / `~/.dsh-pi/prompts` | System-prompt override directories; project wins over user, then packaged `prompts/*.md`. The persona and web-search sections read live overlays, and `/dsh persona` reports the effective source. |
 | `transportRecoveryRetries` / `transportRecoveryDelayMs` | `3` / `12000` | Extra slow-backoff retries after DSH's fast retry policy is exhausted for transient `TRANSPORT`, `TIMEOUT` and `STREAM_CLOSED` failures (0 retries disables). |
 | `queueWaitRetries` / `queueWaitDelayMs` / `queueWaitMaxDelayMs` | `4` / `20000` / `300000` | Extra waits for upstream queue/overload responses (`RATE_LIMIT`, `SERVER`, including HTTP 429/503 and provider `overloaded_error`). Honours a provider `Retry-After` up to `queueWaitMaxDelayMs`; otherwise uses jittered exponential backoff (0 retries disables). Waits cancel with the turn. |
+
+### Local operations webhook
+
+Set `webhook: true` and `webhookSecret` (or export `DSH_PI_WEBHOOK_SECRET`) to start a
+loopback-only receiver for the active terminal chat:
+
+```yaml
+- id: dsh-pi
+  config:
+    webhook: true
+    webhookPort: 8788
+    webhookPath: /hooks/notify
+```
+
+Accepted events are queued into the current chat as normal operations tasks, waiting
+for the same idle/editor/overlay admission gates as `/schedule`. The task prompt is
+`payload.prompt` (or `payload.task`) when present; otherwise it contains the event
+name and pretty-printed JSON payload.
+
+Request authentication matches notification-hub callbacks:
+
+- `POST http://127.0.0.1:8788/hooks/notify` with `Content-Type: application/json`
+- `X-Notify-Timestamp`: Unix seconds; rejected outside `webhookMaxSkewSeconds`
+- `X-Notify-Signature: sha256=<hex>` where `<hex>` is
+  `HMAC-SHA256(secret, timestamp + "." + rawBody)`
+- Optional `X-Notify-Event`, `X-Notify-Action-Id` (used to deduplicate retries for
+  10 minutes). `X-Webhook-Timestamp`, `X-Webhook-Signature`, `X-Webhook-Event` and
+  `X-Webhook-Id` are accepted as aliases.
+
+The receiver binds `127.0.0.1`, verifies the `Host` header, caps bodies at 64 KiB,
+rejects stale or invalid signatures and never logs request bodies, query strings,
+signatures or secrets. A retry with the same action id returns `200` with
+`duplicate: true` without queuing a second task. Signed but unactionable requests
+return a non-2xx status so the sender can retry.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

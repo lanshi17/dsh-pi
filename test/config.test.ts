@@ -45,6 +45,33 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.queueWaitRetries, 4)
   assert.equal(resolved.queueWaitDelayMs, 20_000)
   assert.equal(resolved.queueWaitMaxDelayMs, 300_000)
+  assert.equal(resolved.webhook, false)
+  assert.equal(resolved.webhookPort, 8788)
+  assert.equal(resolved.webhookPath, '/hooks/notify')
+  assert.equal(resolved.webhookSecret, '')
+  assert.equal(resolved.webhookMaxSkewSeconds, 300)
+})
+
+test('webhook config keeps valid custom values and bounds', () => {
+  const config = resolveConfig({
+    webhook: true,
+    webhookPort: 9000,
+    webhookPath: '/hooks/ops',
+    webhookSecret: 'secret-value',
+    webhookMaxSkewSeconds: 60,
+  })
+  assert.equal(config.webhook, true)
+  assert.equal(config.webhookPort, 9000)
+  assert.equal(config.webhookPath, '/hooks/ops')
+  assert.equal(config.webhookSecret, 'secret-value')
+  assert.equal(config.webhookMaxSkewSeconds, 60)
+
+  const invalid = resolveConfig({
+    webhookPort: 0,
+    webhookMaxSkewSeconds: 0,
+  })
+  assert.equal(invalid.webhookPort, 8788)
+  assert.equal(invalid.webhookMaxSkewSeconds, 300)
 })
 
 test('resolveConfig reads DSH volatile references live', () => {

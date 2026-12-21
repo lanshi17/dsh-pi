@@ -41,6 +41,7 @@ import { registerHooks } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
+import { setWebhookSettings } from './webhook.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -189,6 +190,13 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
   setCollabEnabled(config.collab)
+  setWebhookSettings({
+    enabled: config.webhook,
+    port: config.webhookPort,
+    path: config.webhookPath,
+    secret: config.webhookSecret,
+    maxSkewSeconds: config.webhookMaxSkewSeconds,
+  })
   if (config.customTools) {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
   }
