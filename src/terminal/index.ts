@@ -101,7 +101,7 @@ import type {} from '@deepseek-ai/dsh-jobs'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { createUserMessage, errorChain, type MessageSource } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-llm-retry'
 import { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import {
@@ -687,10 +687,6 @@ export function createTuiChat(
     startedAt: number
     timer: ReturnType<typeof setInterval>
   } | undefined
-  // TUI steering submissions that the inbox has not yet claimed or discarded.
-  // Correlation ids avoid guessing whether a running-state submission actually
-  // joined steering or fell back to the queued-turn FIFO during turn close.
-  const pendingSteering = new Set<MessageId>()
   // A queued message pulled back into the editor: its original delivery
   // boundary and attachment blocks ride along until the edited prompt submits.
   let recalledQueue: { readonly targets: Set<InboxTarget>; readonly extras: ContentBlock[] } | undefined
@@ -1519,42 +1515,6 @@ export function createTuiChat(
     return card
   }
 
-  /**
-   * Steering submissions render as soon as the agent's inbox accepts them, so
-   * the running turn shows the interruption before it claims it. The entry is
-   * removed when the inbox claims or discards the message: a claimed steering
-   * submission becomes a normal `user/message` transcript entry at that step
-   * boundary, and the log has no separate steering record anymore.
-   */
-  const steeringCards = new Map<MessageId, { spacer: Spacer; card: UserMessageComponent }>()
-
-  const renderSteering = (message: UserMessage): void => {
-    if (steeringCards.has(message.id)) return
-    // Steering is user-facing transcript content, so use the same compact form
-    // as a committed user message. Flattening every text block here would print
-    // the machine-carried attachment context — the complete pasted payload —
-    // before the compact message replaces it at the step boundary.
-    const text = displayText(transcriptUserText(message.content).trim())
-    if (text === '') return
-    const spacer = new Spacer(1)
-    const card = new UserMessageComponent(text, palette, mdTheme, () => messages().transcript.steering, cwd)
-    steeringCards.set(message.id, { spacer, card })
-    chat.addChild(spacer)
-    chat.addChild(card)
-    requestRender()
-  }
-
-  const removeSteering = (id: MessageId): void => {
-    const entry = steeringCards.get(id)
-    if (entry === undefined) return
-    steeringCards.delete(id)
-    for (const child of [entry.spacer, entry.card]) {
-      const index = chat.children.indexOf(child)
-      if (index >= 0) chat.children.splice(index, 1)
-    }
-    requestRender()
-  }
-
   const renderEvent = (
     event: SessionEvent,
     options: {
@@ -1774,7 +1734,6 @@ export function createTuiChat(
     contextCards.clear()
     liveErrors.clear()
     assistantAnswers = []
-    steeringCards.clear()
     activity = undefined
     turnActivities = []
     pendingReport = undefined
@@ -1801,13 +1760,6 @@ export function createTuiChat(
     }
     // The durable step/start cannot reconstruct chunks still in flight.
     if (viewRange === undefined && stream?.text) setActivityPhase('responding')
-    // Pending steering lives in the durable inbox, not the log, so re-derive
-    // its cards after every transcript rebuild (theme/reasoning toggles too).
-    for (const pending of agent.inbox.nextStep) {
-      if (pending.source.kind !== 'user') continue
-      pendingSteering.add(pending.id)
-      renderSteering(pending)
-    }
     // Plan mode is durable state, not transcript content: a `/clear` marker
     // must not hide the strip, so read the full log rather than the replay.
     planActive = planModeActive(agent.session.snapshotEvents())
@@ -6237,16 +6189,9 @@ export function createTuiChat(
       if (attachedContext !== undefined) {
         agent.inject(attachedContext)
       }
-      const message = createUserMessage({ content, source })
-      // Tracked before steering: an idle driver claims the next-step message
-      // synchronously, so its `agent/inbox/claimed` can run before steer returns.
-      pendingSteering.add(message.id)
-      try {
-        agent.steer(message)
-      } catch (error: unknown) {
-        pendingSteering.delete(message.id)
-        throw error
-      }
+      // Pending steering renders once in the queue band above the composer;
+      // the transcript adds it as a durable user message at the step boundary.
+      agent.steer(createUserMessage({ content, source }))
       refreshStatus()
       return
     }
@@ -7181,12 +7126,6 @@ export function createTuiChat(
   const disposeInboxInserted = ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
     if (subject !== agent || message.source.kind !== 'user') return
     requestRender()
-    if (viewRange !== undefined) return
-    // Only steering (next-step user input) belongs in the conversation now; a
-    // queued follow-up appears when its turn claims it, and injected context
-    // renders as its own context card.
-    if (!agent.inbox.nextStep.some(item => item.id === message.id)) return
-    renderSteering(message)
   })
 
   const disposeSessionEvents = ctx.on('session/event', (session, event) => {
@@ -7268,28 +7207,17 @@ export function createTuiChat(
     }
     requestRender()
   })
-  const settlePendingSteering = (id: MessageId): void => {
-    if (pendingSteering.delete(id)) refreshStatus()
-  }
   const disposeClaimed = ctx.on('agent/inbox/claimed', ({ agent: subject, message }) => {
     if (subject !== agent) return
-    removeSteering(message.id)
-    settlePendingSteering(message.id)
     requestRender()
   })
   const disposeDiscarded = ctx.on('agent/inbox/discarded', ({ agent: subject, message }) => {
     if (subject !== agent) return
     automation.discarded(message)
-    removeSteering(message.id)
-    settlePendingSteering(message.id)
     requestRender()
   })
   const disposeStatus = ctx.on('agent/status', ({ agent: subject, status }) => {
     if (subject !== agent) return
-    // Leaving 'running' ends the turn's status line; clear any badge so the
-    // next running turn starts from zero (and a cancellation, which discards
-    // the queue without logging drains, cannot strand a stale count).
-    if (status !== 'running') pendingSteering.clear()
     setStatus(status)
     if (status === 'idle') {
       automation.wake()

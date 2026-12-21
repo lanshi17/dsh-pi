@@ -16,7 +16,6 @@ const DEFAULT_LOCALE: Locale = 'en'
 export interface Messages {
   readonly transcript: {
     readonly you: string
-    readonly steering: string
     readonly result: (outcome: string) => string
     readonly completed: string
     readonly ended: string
@@ -466,7 +465,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   en: {
     commands: 'Commands',
     transcript: {
-      you: 'You', steering: 'Steering',
+      you: 'You',
       result: outcome => outcome === 'completed' ? 'Final result · Completed' : `Final result · Stopped: ${outcome}`,
       completed: 'Completed', ended: 'Ended',
     },
@@ -966,7 +965,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
   zh: {
     commands: '命令',
     transcript: {
-      you: '你', steering: '引导',
+      you: '你',
       result: outcome => outcome === 'completed' ? '最终结果 · 已完成' : `最终结果 · 已停止：${outcome}`,
       completed: '完成于', ended: '结束于',
     },
