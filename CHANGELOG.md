@@ -2,6 +2,16 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.2-rc.2] — 2026-12-21
+
+### Added
+
+- Wait out upstream API queue and overload responses: the request-error recovery hook now handles `RATE_LIMIT` and `SERVER` failures (including HTTP 429/503 and provider `overloaded_error`), honours provider `Retry-After`, falls back to bounded jittered exponential backoff, and stays cancellable with the turn. Add `queueWaitRetries`, `queueWaitDelayMs` and `queueWaitMaxDelayMs`, classify in-band Responses queue errors as retryable, and show queue waits in the terminal.
+
+### Changed
+
+- Reduce long-session terminal resource use and repaint cost: settled tool cards drop duplicate raw arguments, result payloads and diff buffers while preserving expansion and tool-picker behavior, and animation-rate status updates use component-scoped renders in inline mode.
+
 ## [0.17.2-rc.1] — 2026-12-20
 
 ### Fixed
