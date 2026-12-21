@@ -12,7 +12,7 @@ import { DEEPSEEK_API_KEY_REF } from './provider-namespaces.js'
 import { responsesInput, ResponsesTools } from './responses-input.js'
 import type { Item, ResponsesCapabilities } from './responses-input.js'
 import { ResponsesMedia } from './responses-media.js'
-import { classifyHttpFailure, classifyProviderFailure } from './provider-stream.js'
+import { classifyFailureDetail, classifyHttpFailure, classifyProviderFailure } from './provider-stream.js'
 import { responseChunks } from './responses-stream.js'
 import { parseResponsesUsage } from './responses-usage.js'
 import type { ResponsesUsage } from './responses-usage.js'
@@ -99,7 +99,9 @@ async function* stream(ctx: Context, config: ResolvedConfig, media: ResponsesMed
     if (end.incompleteReason === 'content_filter') {
       yield { type: 'finish', reason: { kind: 'error', failure: { code: 'CONTENT_REFUSED', message: 'DeepSeek declined this response' } } }
     } else if (end.status === 'failed' || (end.status === 'completed' && searchOnly)) {
-      yield { type: 'finish', reason: { kind: 'error', failure: { code: 'INVALID_RESPONSE', message: end.error || 'Tool discovery did not converge' } } }
+      const message = end.error || 'Tool discovery did not converge'
+      const code = end.status === 'failed' ? classifyFailureDetail(message) ?? 'INVALID_RESPONSE' : 'INVALID_RESPONSE'
+      yield { type: 'finish', reason: { kind: 'error', failure: { code, message } } }
     } else {
       yield { type: 'finish', reason: { kind: end.status === 'incomplete' ? 'max-tokens' : hasCalls ? 'tool-calls' : 'stop' },
         ...replay.length ? { replayState: { response: replay } } : {} }

@@ -46,9 +46,13 @@ export interface PreStepDecisionLike {
   readonly [key: string]: unknown
 }
 
-/** Notice emitted when dsh-pi schedules an extended recovery retry after transient transport drops. */
+/** Which upstream recovery path scheduled the next attempt. */
+export type RecoveryNoticeKind = 'transport' | 'queue'
+
+/** Notice emitted when dsh-pi schedules an extended recovery retry after a transport drop or queue wait. */
 export interface TransportRecoveryNotice {
   readonly agent: unknown
+  readonly kind?: RecoveryNoticeKind
   readonly attempt: number
   readonly maxAttempts: number
   readonly delayMs: number
@@ -67,7 +71,7 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/cwd'(cwd: string): void
     /** Refresh the host row's file-backed contributions for the active workspace. */
     'dsh-pi/reload-plugins'(cwd: string): { commands: number; bundled: number } | undefined
-    /** Extended transport recovery scheduled another attempt after transient connection failure. */
+    /** Extended recovery scheduled another attempt after a transport failure or upstream queue wait. */
     'dsh-pi/transport-recovery'(notice: TransportRecoveryNotice): void
     /** The merged skill catalog changed; `/dsh skills` should re-read it. */
     'skills/change'(): void

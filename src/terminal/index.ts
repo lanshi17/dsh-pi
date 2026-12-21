@@ -7231,8 +7231,9 @@ export function createTuiChat(
   })
   const disposeTransportRecovery = ctx.on('dsh-pi/transport-recovery', (notice) => {
     if (notice.agent !== agent) return
+    const text = notice.kind === 'queue' ? 'Upstream queued — waiting' : 'Connection interrupted — retrying'
     appendNotice(
-      `Connection interrupted — retrying (recovery ${notice.attempt}/${notice.maxAttempts}) in ${Math.round(notice.delayMs)}ms: ${notice.message}`,
+      `${text} (recovery ${notice.attempt}/${notice.maxAttempts}) in ${Math.round(notice.delayMs)}ms: ${notice.message}`,
       'warning',
     )
   })

@@ -77,6 +77,15 @@ export function classifyHttpFailure(
   }
 }
 
+/** Classify an in-band provider error message/code, returning undefined when it carries no queue signal. */
+export function classifyFailureDetail(detail: string): BuiltinLlmFailureCode | undefined {
+  if (isQuotaExceededError(detail)) return 'QUOTA'
+  if (/rate[\s_-]*limit|too[\s_-]+many[\s_-]+requests|\b429\b|限流/iu.test(detail)) return 'RATE_LIMIT'
+  if (isContextWindowExceededError(detail)) return 'CONTEXT_WINDOW_EXCEEDED'
+  if (/overload(?:ed)?|server[\s_-]+is[\s_-]+busy|system[\s_-]+busy|service[\s_-]+unavailable|temporarily[\s_-]+unavailable|queue(?:d|ing)?|capacity|繁忙|排队|过载/iu.test(detail)) return 'SERVER'
+  return undefined
+}
+
 /** Classify a thrown provider/fetch/stream error while preserving the full cause chain. */
 export function classifyProviderFailure(error: unknown, aborted = false): LlmFailure {
   if (aborted) {

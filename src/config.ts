@@ -306,6 +306,12 @@ export interface Config {
   transportRecoveryRetries?: number
   /** Base wait in milliseconds between extended transport recovery attempts. */
   transportRecoveryDelayMs?: number
+  /** Extra slow waits for upstream queue/overload responses (RATE_LIMIT, SERVER; 0 disables). */
+  queueWaitRetries?: number
+  /** Base wait in milliseconds between upstream queue waits. */
+  queueWaitDelayMs?: number
+  /** Maximum one upstream queue wait in milliseconds, including provider Retry-After. */
+  queueWaitMaxDelayMs?: number
 }
 
 /** Fully resolved config; all defaults applied. */
@@ -448,6 +454,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   evolutionMaxFiles: pos(64, true, { min: 1, max: 256 }),
   transportRecoveryRetries: nonNeg(3, true, 10),
   transportRecoveryDelayMs: pos(12_000, true, { min: 1_000, max: 60_000 }),
+  queueWaitRetries: nonNeg(4, true, 20),
+  queueWaitDelayMs: pos(20_000, true, { min: 1_000, max: 60_000 }),
+  queueWaitMaxDelayMs: pos(300_000, true, { min: 1_000, max: 3_600_000 }),
 }
 
 function buildFieldSchema(spec: FieldSpec) {

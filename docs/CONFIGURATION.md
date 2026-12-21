@@ -76,6 +76,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `evolutionTimeoutMs` | `600000` | Per-call timeout for one optimizer, evaluator or SkillRegistry invocation (100–3,600,000 ms). |
 | `evolutionMaxFiles` / `evolutionMaxFileBytes` / `evolutionMaxBytes` | `64` / `131072` / `524288` | Candidate bundle file-count, per-file and total byte caps. |
 | `projectPromptsDir` / `userPromptsDir` | `.dsh-pi/prompts` / `~/.dsh-pi/prompts` | System-prompt override directories; project wins over user, then packaged `prompts/*.md`. The persona and web-search sections read live overlays, and `/dsh persona` reports the effective source. |
+| `transportRecoveryRetries` / `transportRecoveryDelayMs` | `3` / `12000` | Extra slow-backoff retries after DSH's fast retry policy is exhausted for transient `TRANSPORT`, `TIMEOUT` and `STREAM_CLOSED` failures (0 retries disables). |
+| `queueWaitRetries` / `queueWaitDelayMs` / `queueWaitMaxDelayMs` | `4` / `20000` / `300000` | Extra waits for upstream queue/overload responses (`RATE_LIMIT`, `SERVER`, including HTTP 429/503 and provider `overloaded_error`). Honours a provider `Retry-After` up to `queueWaitMaxDelayMs`; otherwise uses jittered exponential backoff (0 retries disables). Waits cancel with the turn. |
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

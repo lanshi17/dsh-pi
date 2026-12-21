@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { resolveConfig } from '../src/config.ts'
 import { classifyHttpFailure, classifyProviderFailure } from '../src/provider-stream.ts'
-import { recoveryDelayMs, registerTransportRecovery } from '../src/transport-recovery.ts'
+import { queueWaitDelayMs, recoveryDelayMs, registerTransportRecovery } from '../src/transport-recovery.ts'
 import type { TransportRecoveryNotice } from '../src/events.ts'
 import { createFakeContext } from './helpers.ts'
 
@@ -91,10 +91,88 @@ test('registerTransportRecovery retries transient TRANSPORT failures up to confi
   assert.equal(third, undefined)
   assert.deepEqual(sleeps, [5_000, 10_000])
   assert.equal(notices.length, 2)
+  assert.equal(notices[0]?.kind, 'transport')
   assert.equal(notices[0]?.attempt, 1)
   assert.equal(notices[1]?.attempt, 2)
   assert.equal(Number.isInteger(notices[0]?.delayMs), true)
   assert.equal(recoveryDelayMs(12_000, 1, () => 0.5), 12_000)
+})
+
+test('queueWaitDelayMs honors Retry-After, caps it, and falls back to bounded exponential backoff', () => {
+  assert.equal(queueWaitDelayMs(20_000, 1, 30_000, () => 0.5, 300_000), 30_000)
+  assert.equal(queueWaitDelayMs(20_000, 1, 600_000, () => 0.5, 300_000), 300_000)
+  assert.equal(queueWaitDelayMs(20_000, 1, undefined, () => 0.5, 300_000), 20_000)
+  assert.equal(queueWaitDelayMs(20_000, 2, undefined, () => 0.5, 300_000), 40_000)
+  assert.equal(queueWaitDelayMs(20_000, 10, undefined, () => 0.5, 60_000), 60_000)
+})
+
+test('registerTransportRecovery waits out upstream queue responses and honours provider Retry-After', async () => {
+  const fake = createFakeContext()
+  const config = resolveConfig({ queueWaitRetries: 2, queueWaitDelayMs: 5_000, queueWaitMaxDelayMs: 60_000 })
+  const notices: TransportRecoveryNotice[] = []
+  const sleeps: number[] = []
+  fake.ctx.on('dsh-pi/transport-recovery', (notice) => { notices.push(notice) })
+  registerTransportRecovery(fake.ctx, config, fake.ctx.logger, {
+    random: () => 0.5,
+    sleep: async (delayMs) => {
+      sleeps.push(delayMs)
+      return true
+    },
+  })
+
+  const agent = { id: 'main', session: { id: 's-queue' } }
+  const controller = new AbortController()
+  const payload = {
+    agent,
+    turn: 1,
+    step: 1,
+    provider: 'deepseek',
+    failure: { code: 'RATE_LIMIT', message: 'upstream queue full', status: 429, providerRetryAfterMs: 30_000 },
+    retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['RATE_LIMIT', 'SERVER'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
+    signal: controller.signal,
+  }
+
+  const first = await runWaterfall(fake, payload)
+  const second = await runWaterfall(fake, {
+    ...payload,
+    failure: { code: 'SERVER', message: 'server is busy' },
+  })
+  const third = await runWaterfall(fake, payload)
+
+  assert.deepEqual(first, { kind: 'retry' })
+  assert.deepEqual(second, { kind: 'retry' })
+  assert.equal(third, undefined)
+  assert.deepEqual(sleeps, [30_000, 10_000])
+  assert.equal(notices.length, 2)
+  assert.equal(notices[0]?.kind, 'queue')
+  assert.equal(notices[0]?.delayMs, 30_000)
+  assert.equal(notices[1]?.kind, 'queue')
+  assert.equal(notices[1]?.delayMs, 10_000)
+})
+
+test('registerTransportRecovery keeps queue waits separate from transport retries and cancels during a wait', async () => {
+  const fake = createFakeContext()
+  const config = resolveConfig({ transportRecoveryRetries: 1, transportRecoveryDelayMs: 5_000, queueWaitRetries: 1, queueWaitDelayMs: 5_000 })
+  let sleeper = true
+  registerTransportRecovery(fake.ctx, config, fake.ctx.logger, { sleep: async () => sleeper })
+  const agent = { id: 'main', session: { id: 's-mixed' } }
+  const payload = {
+    agent,
+    turn: 1,
+    step: 1,
+    provider: 'deepseek',
+    failure: { code: 'TRANSPORT', message: 'ECONNRESET' },
+    retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['TRANSPORT', 'RATE_LIMIT'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
+    signal: new AbortController().signal,
+  }
+  assert.deepEqual(await runWaterfall(fake, payload), { kind: 'retry' })
+  assert.deepEqual(await runWaterfall(fake, { ...payload, failure: { code: 'RATE_LIMIT', message: 'queued' } }), { kind: 'retry' })
+  assert.equal(await runWaterfall(fake, payload), undefined)
+  assert.equal(await runWaterfall(fake, { ...payload, failure: { code: 'RATE_LIMIT', message: 'queued' } }), undefined)
+
+  sleeper = false
+  const cancelled = await runWaterfall(fake, { ...payload, turn: 2, failure: { code: 'SERVER', message: 'busy' } })
+  assert.equal(cancelled, undefined)
 })
 
 test('registerTransportRecovery skips non-transport errors, disabled config, always-mode, and aborted signals', async () => {

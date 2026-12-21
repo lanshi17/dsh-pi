@@ -169,3 +169,21 @@ test('failed and incomplete envelopes settle usage and do not execute partial to
   options.signal = AbortSignal.abort()
   assert.equal((await run()).finish.kind, 'aborted')
 })
+
+test('in-band upstream queue failures stay retryable server or rate-limit errors', async t => {
+  const { replies, run } = fixture(t)
+  replies.push({ status: 'failed', error: { message: 'server is busy, request queued' } })
+  const queued = await run()
+  assert.equal(queued.finish.kind, 'error')
+  if (queued.finish.kind === 'error') assert.equal(queued.finish.failure.code, 'SERVER')
+
+  replies.push({ status: 'failed', error: { code: 'rate_limit' } })
+  const limited = await run()
+  assert.equal(limited.finish.kind, 'error')
+  if (limited.finish.kind === 'error') assert.equal(limited.finish.failure.code, 'RATE_LIMIT')
+
+  replies.push({ status: 'failed', error: { code: 'overloaded_error' } })
+  const overloaded = await run()
+  assert.equal(overloaded.finish.kind, 'error')
+  if (overloaded.finish.kind === 'error') assert.equal(overloaded.finish.failure.code, 'SERVER')
+})

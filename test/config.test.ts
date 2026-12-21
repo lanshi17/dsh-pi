@@ -40,6 +40,11 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.webSearchGuidance, true)
   assert.equal(resolved.webSearchEndpoint, DEFAULT_WEB_SEARCH_ENDPOINT)
   assert.equal(resolved.promptCommandPrefix, 'dsh-')
+  assert.equal(resolved.transportRecoveryRetries, 3)
+  assert.equal(resolved.transportRecoveryDelayMs, 12_000)
+  assert.equal(resolved.queueWaitRetries, 4)
+  assert.equal(resolved.queueWaitDelayMs, 20_000)
+  assert.equal(resolved.queueWaitMaxDelayMs, 300_000)
 })
 
 test('resolveConfig reads DSH volatile references live', () => {
