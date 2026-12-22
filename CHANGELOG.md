@@ -2,12 +2,16 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.17.3-rc.1] — 2026-12-22
 
 ### Changed
 
 - Remove all channel-adapter/inbound event integrations, Feishu event/reply code and the outbound Notify channel (config, `/settings notify`, transport and tests). Task notifications stay local terminal modes (`off`, `osc9`, `bell`); hook settings remain under `/settings hooks`.
 - Refresh the English and Chinese live demos for `dsh-pi v0.17.3` (`deepseek-v4.1-flash-fast`): automatic Task edits after the prompt-prediction edit, tool label and activity-indicator updates, and refreshed welcome capture.
+
+### Fixed
+
+- Preserve literal JSON objects shaped like blob references when encoding session payloads so they round-trip without being mistaken for externalized blobs.
 
 ## [0.17.3] — 2026-12-22
 
