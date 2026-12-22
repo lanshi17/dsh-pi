@@ -6,9 +6,10 @@
 
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { homeDirectory } from '../src/utils.ts'
 import { imageLine, readLocalImage, resolveImagePath, splitImages } from '../src/terminal/chat/images.ts'
 
 // 1x1 transparent PNG.
@@ -35,7 +36,7 @@ test('splitting keeps prose segments around images', () => {
 test('paths resolve against the workspace and home', () => {
   assert.equal(resolveImagePath('a.png', '/work'), '/work/a.png')
   assert.equal(resolveImagePath('/abs/a.png', '/work'), '/abs/a.png')
-  assert.equal(resolveImagePath('~/a.png', '/work'), resolve(homedir(), 'a.png'))
+  assert.equal(resolveImagePath('~/a.png', '/work'), resolve(homeDirectory(), 'a.png'))
 })
 
 test('local images load with a mime type and respect the size cap', () => {

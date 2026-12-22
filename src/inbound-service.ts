@@ -1,13 +1,11 @@
 /**
- * Host-owned inbound task service.
+ * Host-owned inbound task service for Feishu / Lark messages.
  *
- * Starts the configured protocol sources (loopback webhook receiver, Feishu
- * event receiver/long connection, notification-hub WebSocket subscription)
- * independently of any terminal session, persists accepted tasks through one
- * shared TaskQueue, and routes task replies through a ReplyRouter. Terminal
- * sessions only attach a chat admission sink and subscribe to status/task
- * notices; headless/RPC/ACP hosts keep sources alive and queue tasks for the
- * next chat mount.
+ * Starts the Feishu long connection independently of any terminal session,
+ * persists accepted tasks through one shared TaskQueue, and routes results
+ * through a ReplyRouter. Terminal sessions only attach a chat admission sink
+ * and subscribe to status/task notices; headless/RPC/ACP hosts keep the source
+ * alive and queue tasks for the next chat mount.
  *
  * @module dsh-pi/inbound-service
  */
@@ -15,7 +13,13 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from './config.js'
 import type { LoggerLike } from './contracts.js'
-import { FeishuEventsServer, getFeishuSettings, type FeishuEventTask, type FeishuEventsSettings } from './feishu-events.js'
+import {
+  DEFAULT_FEISHU_APP_ID_ENV,
+  DEFAULT_FEISHU_APP_SECRET_ENV,
+  getFeishuSettings,
+  type FeishuEventTask,
+  type FeishuEventsSettings,
+} from './feishu-events.js'
 import { createFeishuReplyHandler } from './feishu-reply.js'
 import { resolveRouteKey } from './model-catalog.js'
 import {
@@ -26,7 +30,6 @@ import {
   sendNotifyWebhook,
   type NotifyWebhookSettingsValues,
 } from './notify-webhook.js'
-import { startNotifyWebSocket, type NotifyWebsocketTask } from './notify-websocket.js'
 import { getService } from './services.js'
 import { messageOf } from './utils.js'
 import { ReplyRouter, type ReplyRouteResult } from './reply-router.js'
@@ -38,49 +41,36 @@ import {
   type TriggerAction,
   type TriggerRuleDescription,
 } from './triggers.js'
-import { getWebhookSettings, WebhookServer, type WebhookSettings, type WebhookTask } from './webhook.js'
 
 /** Source categories owned by the host inbound service. */
-export type InboundSourceKind = 'webhook' | 'feishu' | 'notify-websocket'
+export type InboundSourceKind = 'feishu'
 
 /** Stable status emitted for terminal notices and `/dsh config` style diagnostics. */
 export interface InboundSourceStatus {
   readonly kind: InboundSourceKind
   readonly state: 'started' | 'warning' | 'failed'
-  /** Loopback URL of an HTTP receiver, when applicable. */
-  readonly url?: string
-  /** Host shown for an outbound WebSocket subscription. */
-  readonly host?: string
-  /** Feishu transport when the Feishu source started. */
-  readonly transport?: 'webhook' | 'long-connection'
   /** Warning code for a localised terminal notice. */
-  readonly code?: 'no-secret' | 'no-key' | 'no-credentials' | 'no-token'
+  readonly code?: 'no-credentials'
   /** Failure message for a failed source start. */
   readonly message?: string
 }
 
 /** Editable inbound source/trigger settings exposed to `/settings events`. */
 export interface InboundSettingsValues {
-  readonly webhook: boolean
-  readonly webhookPath: string
   readonly feishuEvents: boolean
-  readonly feishuEventsTransport: 'webhook' | 'long-connection'
-  readonly notifyWebsocket: boolean
-  readonly notifyWebsocketUrl: string
-  readonly notifyWebsocketChannel: string
+  readonly feishuAppId: string
+  readonly feishuAppSecretEnv: string
+  readonly feishuAllowedChats: readonly string[]
   readonly triggersDefaultAction: TriggerAction
   readonly triggerCount: number
 }
 
 /** Profile config keys the events settings panel may persist. */
 export interface InboundSettingsPatch {
-  readonly webhook?: boolean
-  readonly webhookPath?: string
   readonly feishuEvents?: boolean
-  readonly feishuEventsTransport?: 'webhook' | 'long-connection'
-  readonly notifyWebsocket?: boolean
-  readonly notifyWebsocketUrl?: string
-  readonly notifyWebsocketChannel?: string
+  readonly feishuAppId?: string
+  readonly feishuAppSecretEnv?: string
+  readonly feishuAllowedChats?: readonly string[]
   readonly triggersDefaultAction?: TriggerAction
 }
 
@@ -106,23 +96,6 @@ export interface InboundTaskServiceOptions {
   readonly now?: () => number
 }
 
-/** One running source receiver. */
-interface SourceReceiver {
-  stop(): Promise<void> | void
-}
-
-function webhookInboundTask(task: WebhookTask): InboundTask {
-  return {
-    id: task.id,
-    source: 'webhook',
-    prompt: task.prompt,
-    title: task.event,
-    metadata: { event: task.event, payload: task.payload, deduplicated: task.deduplicated },
-    replyTo: { kind: 'none' },
-    receivedAt: task.receivedAt,
-  }
-}
-
 function feishuInboundTask(task: FeishuEventTask): InboundTask {
   return {
     id: task.id,
@@ -145,35 +118,15 @@ function feishuInboundTask(task: FeishuEventTask): InboundTask {
   }
 }
 
-function notifyInboundTask(task: NotifyWebsocketTask): InboundTask {
-  return {
-    id: task.id,
-    source: 'notify-websocket',
-    prompt: task.prompt,
-    title: task.title,
-    metadata: task.metadata,
-    tags: task.tags,
-    mentions: task.mentions,
-    level: task.level,
-    replyTo: {
-      kind: 'notify',
-      ...task.requestId === '' ? {} : { requestId: task.requestId },
-    },
-    receivedAt: task.receivedAt,
-    ...task.requestId === '' ? {} : { idempotencyKey: `notify:${task.requestId}` },
-  }
-}
-
 /**
- * Host-owned inbound sources, task queue and reply routing.
+ * Host-owned inbound source, task queue and reply routing.
  */
 export class InboundTaskService {
   private queue: TaskQueue | undefined
   private readonly replyRouter: ReplyRouter
   private readonly statuses = new Map<InboundSourceKind, InboundSourceStatus>()
   private readonly listeners = new Set<(event: InboundServiceEvent) => void>()
-  private readonly receivers: SourceReceiver[] = []
-  private readonly webhookSettings: () => WebhookSettings
+  private readonly receivers: { stop(): Promise<void> | void }[] = []
   private readonly feishuSettings: () => FeishuEventsSettings
   private readonly notifySettings: () => NotifyWebhookSettingsValues
   private readonly storeOption: TaskQueueStore | null | undefined
@@ -190,26 +143,25 @@ export class InboundTaskService {
   ) {
     this.storeOption = options.store
     this.now = options.now
-    this.webhookSettings = getWebhookSettings
     this.feishuSettings = getFeishuSettings
     this.notifySettings = () => readNotifyWebhookSettings(this.config)
     this.replyRouter = new ReplyRouter({ logger })
     this.replyRouter.register('feishu', createFeishuReplyHandler({
       credentials: async () => {
         const settings = this.feishuSettings()
-        const appId = settings.appId.trim()
+        const appId = this.feishuAppId(settings)
         if (appId === '') return undefined
-        const appSecret = (await resolveRouteKey(this.ctx, settings.appSecretEnv))?.trim() ?? ''
+        const appSecret = await this.resolveCredentialRef(settings.appSecretEnv, DEFAULT_FEISHU_APP_SECRET_ENV)
         return appSecret === '' ? undefined : { appId, appSecret }
       },
       logger,
     }))
     this.replyRouter.register('notify', async (request) => {
       const values = this.notifySettings()
-      if (!isValidNotifyWebhookUrl(values.url)) throw new Error('Notify webhook URL is not configured')
+      if (!isValidNotifyWebhookUrl(values.url)) throw new Error('Notify channel URL is not configured')
       const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
       const token = (await resolveRouteKey(this.ctx, ref))?.trim() ?? ''
-      if (token === '') throw new Error('Notification token is not configured')
+      if (token === '') throw new Error('Notify channel token is not configured')
       await sendNotifyWebhook({
         url: values.url,
         token,
@@ -219,27 +171,20 @@ export class InboundTaskService {
     })
   }
 
+  /** Whether the configured source needs a running receiver on this host activation. */
+  hasSources(): boolean {
+    return this.feishuSettings().enabled
+  }
+
   /**
    * Start every enabled inbound source. Safe to call once; failures are logged
    * and reported as source status rather than rejecting activation.
    */
-  /** Whether any configured source needs a running receiver on this host activation. */
-  hasSources(): boolean {
-    return this.webhookSettings().enabled
-      || this.feishuSettings().enabled
-      || this.notifySettings().websocketEnabled
-  }
-
   async start(): Promise<void> {
     if (this.started || this.closed) return
     this.started = true
-    const tasks: Promise<void>[] = []
-    const webhook = this.webhookSettings()
-    if (webhook.enabled) tasks.push(this.startWebhook(webhook))
     const feishu = this.feishuSettings()
-    if (feishu.enabled) tasks.push(this.startFeishu(feishu))
-    if (this.notifySettings().websocketEnabled) tasks.push(this.startNotifyWebsocket())
-    await Promise.allSettled(tasks)
+    if (feishu.enabled) await this.startFeishu(feishu)
   }
 
   /** Attach the active chat admission sink; returns an identity-safe detach. */
@@ -368,88 +313,20 @@ export class InboundTaskService {
     }
   }
 
-  private async startWebhook(settings: WebhookSettings): Promise<void> {
-    if (settings.secret === '' && settings.token === '') {
-      this.logger.warn?.('dsh-pi: webhook receiver enabled without a secret or token')
-      this.setStatus({ kind: 'webhook', state: 'warning', code: 'no-secret' })
-      return
-    }
-    try {
-      const receiver = await WebhookServer.start({
-        port: settings.port,
-        path: settings.path,
-        secret: settings.secret,
-        token: settings.token,
-        requireLoopbackHost: settings.requireLoopbackHost,
-        maxSkewSeconds: settings.maxSkewSeconds,
-        logger: this.logger,
-        onTask: (task) => {
-          if (this.closed) return false
-          this.enqueue(webhookInboundTask(task))
-          return true
-        },
-      })
-      if (this.closed) {
-        await receiver.stop()
-        return
-      }
-      this.receivers.push(receiver)
-      this.setStatus({ kind: 'webhook', state: 'started', url: receiver.url })
-    } catch (error: unknown) {
-      const message = messageOf(error)
-      this.logger.warn?.(`dsh-pi: webhook receiver failed: ${message}`)
-      this.setStatus({ kind: 'webhook', state: 'failed', message })
-    }
-  }
-
   private async startFeishu(settings: FeishuEventsSettings): Promise<void> {
-    if (settings.transport === 'long-connection') {
-      const appId = settings.appId.trim()
-      const appSecret = appId === '' ? '' : (await resolveRouteKey(this.ctx, settings.appSecretEnv))?.trim() ?? ''
-      if (appId === '' || appSecret === '') {
-        this.logger.warn?.('dsh-pi: feishu long connection enabled without app credentials')
-        this.setStatus({ kind: 'feishu', state: 'warning', code: 'no-credentials', transport: 'long-connection' })
-        return
-      }
-      try {
-        const { startFeishuLongConnection } = await import('./feishu-long-connection.js')
-        const receiver = await startFeishuLongConnection({
-          appId,
-          appSecret,
-          allowedChats: settings.allowedChats,
-          logger: this.logger,
-          onTask: (task) => {
-            if (this.closed) return false
-            this.enqueue(feishuInboundTask(task))
-            return true
-          },
-        })
-        if (this.closed) {
-          await receiver.stop()
-          return
-        }
-        this.receivers.push(receiver)
-        this.setStatus({ kind: 'feishu', state: 'started', transport: 'long-connection' })
-      } catch (error: unknown) {
-        const message = messageOf(error)
-        this.logger.warn?.(`dsh-pi: feishu long connection failed: ${message}`)
-        this.setStatus({ kind: 'feishu', state: 'failed', transport: 'long-connection', message })
-      }
-      return
-    }
-    if (settings.encryptKey === '') {
-      this.logger.warn?.('dsh-pi: feishu webhook receiver enabled without Encrypt Key')
-      this.setStatus({ kind: 'feishu', state: 'warning', code: 'no-key', transport: 'webhook' })
+    const appId = this.feishuAppId(settings)
+    const appSecret = appId === '' ? '' : await this.resolveCredentialRef(settings.appSecretEnv, DEFAULT_FEISHU_APP_SECRET_ENV)
+    if (appId === '' || appSecret === '') {
+      this.logger.warn?.('dsh-pi: feishu long connection enabled without app credentials')
+      this.setStatus({ kind: 'feishu', state: 'warning', code: 'no-credentials' })
       return
     }
     try {
-      const receiver = await FeishuEventsServer.start({
-        port: settings.port,
-        path: settings.path,
-        encryptKey: settings.encryptKey,
-        verificationToken: settings.verificationToken,
+      const { startFeishuLongConnection } = await import('./feishu-long-connection.js')
+      const receiver = await startFeishuLongConnection({
+        appId,
+        appSecret,
         allowedChats: settings.allowedChats,
-        maxSkewSeconds: settings.maxSkewSeconds,
         logger: this.logger,
         onTask: (task) => {
           if (this.closed) return false
@@ -462,47 +339,21 @@ export class InboundTaskService {
         return
       }
       this.receivers.push(receiver)
-      this.setStatus({ kind: 'feishu', state: 'started', transport: 'webhook', url: receiver.url })
+      this.setStatus({ kind: 'feishu', state: 'started' })
     } catch (error: unknown) {
       const message = messageOf(error)
-      this.logger.warn?.(`dsh-pi: feishu events receiver failed: ${message}`)
-      this.setStatus({ kind: 'feishu', state: 'failed', transport: 'webhook', message })
+      this.logger.warn?.(`dsh-pi: feishu long connection failed: ${message}`)
+      this.setStatus({ kind: 'feishu', state: 'failed', message })
     }
   }
 
-  private async startNotifyWebsocket(): Promise<void> {
-    const values = this.notifySettings()
-    const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
-    const token = (await resolveRouteKey(this.ctx, ref))?.trim() ?? ''
-    if (token === '') {
-      this.logger.warn?.('dsh-pi: notify websocket enabled without token')
-      this.setStatus({ kind: 'notify-websocket', state: 'warning', code: 'no-token' })
-      return
-    }
-    try {
-      const receiver = await startNotifyWebSocket({
-        url: values.websocketUrl,
-        token,
-        channel: values.websocketChannel,
-        logger: this.logger,
-        onTask: (task) => {
-          if (this.closed) return false
-          this.enqueue(notifyInboundTask(task))
-          return true
-        },
-      })
-      if (this.closed) {
-        await receiver.stop()
-        return
-      }
-      this.receivers.push(receiver)
-      const host = URL.parse(values.websocketUrl)?.host ?? values.websocketUrl
-      this.setStatus({ kind: 'notify-websocket', state: 'started', host })
-    } catch (error: unknown) {
-      const message = messageOf(error)
-      this.logger.warn?.(`dsh-pi: notify websocket failed: ${message}`)
-      this.setStatus({ kind: 'notify-websocket', state: 'failed', message })
-    }
+  private async resolveCredentialRef(ref: string, fallbackRef: string): Promise<string> {
+    const reference = ref.trim() || fallbackRef
+    return (await resolveRouteKey(this.ctx, reference))?.trim() ?? ''
+  }
+
+  private feishuAppId(settings: FeishuEventsSettings): string {
+    return settings.appId.trim() || (process.env[DEFAULT_FEISHU_APP_ID_ENV] ?? '').trim()
   }
 }
 
@@ -525,13 +376,10 @@ export function getActiveInboundTaskService(): InboundTaskService | undefined {
  */
 export function readInboundSettings(config: ResolvedConfig): InboundSettingsValues {
   return {
-    webhook: config.webhook,
-    webhookPath: config.webhookPath,
     feishuEvents: config.feishuEvents,
-    feishuEventsTransport: config.feishuEventsTransport,
-    notifyWebsocket: config.notifyWebsocket,
-    notifyWebsocketUrl: config.notifyWebsocketUrl,
-    notifyWebsocketChannel: config.notifyWebsocketChannel,
+    feishuAppId: config.feishuAppId,
+    feishuAppSecretEnv: config.feishuAppSecretEnv,
+    feishuAllowedChats: config.feishuAllowedChats,
     triggersDefaultAction: config.triggersDefaultAction,
     triggerCount: config.triggers.length,
   }

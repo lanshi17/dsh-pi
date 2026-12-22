@@ -188,20 +188,10 @@ export interface Messages {
     readonly collabAlready: (url: string) => string
     readonly collabStarted: (url: string) => string
     readonly collabStopped: string
-    readonly webhookStarted: (url: string) => string
-    readonly webhookNoSecret: string
-    readonly webhookStartFailed: (message: string) => string
-    readonly webhookTaskQueued: (event: string, id: string) => string
-    readonly feishuStarted: (url: string) => string
     readonly feishuLongConnectionStarted: string
-    readonly feishuNoKey: string
     readonly feishuNoCredentials: string
     readonly feishuStartFailed: (message: string) => string
     readonly feishuTaskQueued: (event: string, id: string) => string
-    readonly notifyWsStarted: (host: string) => string
-    readonly notifyWsNoToken: string
-    readonly notifyWsStartFailed: (message: string) => string
-    readonly notifyWsTaskQueued: (title: string, id: string) => string
     readonly securityDisabled: string
     readonly securityScanning: (names: string) => string
     readonly securityNoScans: string
@@ -645,20 +635,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `Collab already running: ${url}`,
       collabStarted: url => `Collab link: ${url}\nRead-only, loopback only. Guests can watch; they cannot prompt, steer or approve.`,
       collabStopped: 'Collab stopped.',
-      webhookStarted: url => `Webhook receiver: ${url}\nLoopback only · signed events queue operations tasks into this chat.`,
-      webhookNoSecret: 'Webhook receiver is enabled but no signing secret or trigger token is configured (set webhookSecret/DSH_PI_WEBHOOK_SECRET or webhookToken/DSH_PI_WEBHOOK_TOKEN).',
-      webhookStartFailed: message => `Webhook receiver failed to start: ${message}`,
-      webhookTaskQueued: (event, id) => `Webhook event ${event} accepted (${id}); operations task queued.`,
-      feishuStarted: url => `Feishu events receiver: ${url}\nLoopback only · verified Feishu events queue tasks into this chat.`,
       feishuLongConnectionStarted: 'Feishu long connection ready · verified messages queue tasks into this chat.',
-      feishuNoKey: 'Feishu events receiver is enabled but no Encrypt Key is configured (set feishuEncryptKey or DSH_PI_FEISHU_ENCRYPT_KEY).',
       feishuNoCredentials: 'Feishu long connection is enabled but App ID or App Secret is missing (set feishuAppId/DSH_PI_FEISHU_APP_ID and DSH_PI_FEISHU_APP_SECRET).',
-      feishuStartFailed: message => `Feishu events receiver failed to start: ${message}`,
+      feishuStartFailed: message => `Feishu long connection failed to start: ${message}`,
       feishuTaskQueued: (event, id) => `Feishu event ${event} accepted (${id}); operations task queued.`,
-      notifyWsStarted: host => `Notify WebSocket connected: ${host}\nNotifications queue tasks into this chat.`,
-      notifyWsNoToken: 'Notify WebSocket is enabled but no notification token is configured (set DSH_PI_NOTIFY_WEBHOOK_TOKEN).',
-      notifyWsStartFailed: message => `Notify WebSocket failed to start: ${message}`,
-      notifyWsTaskQueued: (title, id) => `Notify notification "${title}" accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
       securityScanning: names => `Security scan running (${names})…`,
       securityNoScans: 'No stored scans yet; run /security scan.',
@@ -1156,20 +1136,10 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `协作已在运行：${url}`,
       collabStarted: url => `协作链接：${url}\n只读、仅回环地址。访客只能观看，不能提问、引导或审批。`,
       collabStopped: '协作已停止。',
-      webhookStarted: url => `Webhook 接收端：${url}\n仅回环地址 · 签名事件会作为运维任务加入当前会话。`,
-      webhookNoSecret: '已启用 Webhook 接收端但未配置签名密钥或触发令牌（设置 webhookSecret/DSH_PI_WEBHOOK_SECRET 或 webhookToken/DSH_PI_WEBHOOK_TOKEN）。',
-      webhookStartFailed: message => `Webhook 接收端启动失败：${message}`,
-      webhookTaskQueued: (event, id) => `已接收 Webhook 事件 ${event}（${id}），运维任务已入队。`,
-      feishuStarted: url => `飞书事件接收端：${url}\n仅回环地址 · 验证通过的飞书事件会作为任务加入当前会话。`,
       feishuLongConnectionStarted: '飞书长连接已就绪 · 验证通过的消息会作为任务加入当前会话。',
-      feishuNoKey: '已启用飞书事件接收端但未配置 Encrypt Key（设置 feishuEncryptKey 或 DSH_PI_FEISHU_ENCRYPT_KEY）。',
       feishuNoCredentials: '已启用飞书长连接但缺少 App ID 或 App Secret（设置 feishuAppId/DSH_PI_FEISHU_APP_ID 与 DSH_PI_FEISHU_APP_SECRET）。',
-      feishuStartFailed: message => `飞书事件接收端启动失败：${message}`,
+      feishuStartFailed: message => `飞书长连接启动失败：${message}`,
       feishuTaskQueued: (event, id) => `已接收飞书事件 ${event}（${id}），任务已入队。`,
-      notifyWsStarted: host => `Notify WebSocket 已连接：${host}\n通知会作为任务加入当前会话。`,
-      notifyWsNoToken: '已启用 Notify WebSocket 但未配置通知 Token（设置 DSH_PI_NOTIFY_WEBHOOK_TOKEN）。',
-      notifyWsStartFailed: message => `Notify WebSocket 启动失败：${message}`,
-      notifyWsTaskQueued: (title, id) => `已接收 Notify 通知「${title}」（${id}），任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
       securityScanning: names => `安全扫描进行中（${names}）…`,
       securityNoScans: '还没有已保存的扫描；先运行 /security scan。',

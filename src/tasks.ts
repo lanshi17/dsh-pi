@@ -1,8 +1,7 @@
 /**
  * Shared inbound task contract and admission queue.
  *
- * Protocol adapters (HTTP webhook, Feishu events/long connection,
- * notification-hub WebSocket) normalize their events into {@link InboundTask}
+ * Protocol adapters (Feishu long connection) normalize their events into {@link InboundTask}
  * and hand them to one queue. The queue owns cross-source idempotency, pending
  * admission while the active chat is busy, and bounded retries; adapters never
  * touch `ChatAutomation` or schedule their own retries.
@@ -24,7 +23,7 @@ export const DEFAULT_TASK_PERSIST_TTL_MS = 24 * 60 * 60 * 1000
 const MAX_SEEN = 4_096
 
 /** Where a task came from; used for notices, routing and reply selection. */
-export type InboundTaskSource = 'webhook' | 'feishu' | 'notify-websocket' | string
+export type InboundTaskSource = 'feishu' | string
 
 /** Reply target carried with a task so results can return to the origin. */
 export interface InboundReplyTarget {
@@ -36,7 +35,7 @@ export interface InboundReplyTarget {
 
 /** One protocol-neutral task ready for chat admission. */
 export interface InboundTask {
-  /** Source event id (Feishu event id, webhook action id, notification id). */
+  /** Source event id (Feishu event id). */
   readonly id: string
   /** Adapter/source identifier. */
   readonly source: InboundTaskSource

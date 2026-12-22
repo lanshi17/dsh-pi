@@ -25,7 +25,7 @@ export type TriggerReplyPolicy = typeof TRIGGER_REPLY_POLICIES[number]
 
 /** Declarative match conditions; all present conditions must match. */
 export interface TriggerWhenConfig {
-  /** Allowed task sources (webhook, feishu, notify-websocket, ...). */
+  /** Allowed task sources (feishu, ...). */
   readonly sources?: readonly string[]
   /** Allowed `metadata.event` values. */
   readonly events?: readonly string[]

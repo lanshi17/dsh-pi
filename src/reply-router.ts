@@ -3,9 +3,8 @@
  *
  * Handlers register by reply kind (`feishu`, `notify`). Each completion of a
  * task that carried an {@link InboundReplyTarget} is offered to the matching
- * handler; the router is best-effort, logs failures without throwing and
- * returns whether the reply was routed so callers can fall back to their
- * configured task notification transport.
+ * handler; reply failures are logged and never broadcast to the separate task
+ * notification transport.
  *
  * @module dsh-pi/reply-router
  */

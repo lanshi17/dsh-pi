@@ -17,15 +17,15 @@ const NOW = Date.UTC(2026, 11, 21, 0, 2, 0)
 function task(id: string): InboundTask {
   return {
     id,
-    source: 'notify-websocket',
+    source: 'feishu',
     prompt: '检查 GPU 温度',
     title: '运维告警',
     level: 'warning',
     metadata: { host: 'node-1' },
     tags: ['ops'],
     mentions: ['dsh-pi'],
-    replyTo: { kind: 'notify', requestId: 'req-1' },
-    idempotencyKey: `notify:req-1`,
+    replyTo: { kind: 'feishu', chatId: 'oc_1' },
+    idempotencyKey: 'shared:req-1',
     receivedAt: new Date(NOW).toISOString(),
   }
 }

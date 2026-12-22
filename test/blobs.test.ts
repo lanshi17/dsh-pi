@@ -73,3 +73,67 @@ test('only long well-formed JSON strings externalize and hydrate losslessly', t 
   assert.deepEqual([...refs], [(encoded.over as { $dshBlob: string }).$dshBlob])
   assert.deepEqual(hydrateBlobRefs(encoded, root), value)
 })
+
+test('objects shaped like blob references are escaped and round-trip literally', t => {
+  const root = home(t)
+  const fakeHash = createHash('sha256').update('never stored').digest('hex')
+  const refShape = { $dshBlob: fakeHash, bytes: 12 }
+  const escapeShape = { $dshBlobEscape: { inner: true } }
+  const long = 'payload '.repeat(2500)
+  const value = {
+    refShape,
+    escapeShape,
+    nested: [refShape, { text: long }, escapeShape],
+    deep: { $dshBlobEscape: refShape },
+  }
+  const encoded = externalizeJsonStrings(value, root) as Record<string, unknown>
+  assert.equal(isBlobRef(encoded.refShape), false)
+  assert.notDeepEqual(encoded.refShape, refShape)
+  const nested = encoded.nested as [unknown, Record<string, unknown>, unknown]
+  assert.equal(isBlobRef(nested[1]?.text), true)
+  assert.deepEqual(hydrateBlobRefs(encoded, root), value)
+  assert.equal(listBlobs(root).length, 1)
+})
+
+test('inline encoding escapes reference-shaped objects without storing strings', t => {
+  const root = home(t)
+  const fakeHash = 'b'.repeat(64)
+  const long = 'conversation text '.repeat(1000)
+  const value = {
+    type: 'user/message',
+    data: {
+      content: [{ type: 'text', text: long }],
+      meta: { $dshBlob: fakeHash, bytes: 9 },
+      escape: { $dshBlobEscape: fakeHash },
+    },
+  }
+  const encoded = externalizeJsonStrings(value, root, { inline: () => true })
+  assert.equal(listBlobs(root).length, 0)
+  assert.match(JSON.stringify(encoded), /conversation text conversation text/u)
+  assert.deepEqual(hydrateBlobRefs(encoded, root), value)
+})
+
+test('selective inline keeps assistant text parts and externalizes other parts', t => {
+  const root = home(t)
+  const long = 'stream payload '.repeat(1500)
+  const value = {
+    type: 'assistant/message',
+    data: {
+      message: {
+        content: [
+          { type: 'text', text: long },
+          { type: 'reasoning', text: long },
+        ],
+      },
+      meta: { $dshBlob: 'c'.repeat(64), bytes: 3 },
+    },
+  }
+  const encoded = externalizeJsonStrings(value, root, {
+    inline: record => record['type'] === 'text',
+  }) as { data: { message: { content: Array<Record<string, unknown>> } } }
+  const content = encoded.data.message.content
+  assert.equal(content[0]?.text, long)
+  assert.equal(isBlobRef(content[1]?.text), true)
+  assert.deepEqual(hydrateBlobRefs(encoded, root), value)
+  assert.equal(listBlobs(root).length, 1)
+})

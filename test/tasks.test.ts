@@ -13,7 +13,7 @@ const NOW = Date.UTC(2026, 11, 21, 0, 2, 0)
 function task(overrides: Partial<InboundTask> = {}): InboundTask {
   return {
     id: 'evt-1',
-    source: 'webhook',
+    source: 'feishu',
     prompt: '检查磁盘',
     receivedAt: new Date(NOW).toISOString(),
     ...overrides,
@@ -35,15 +35,15 @@ test('deduplicates by source + id or a shared idempotency key across sources', (
     onDuplicate: item => duplicates.push(`${item.source}:${item.id}`),
   })
   try {
-    assert.equal(queue.enqueue(task({ id: 'a1', source: 'webhook' })), 'accepted')
     assert.equal(queue.enqueue(task({ id: 'a1', source: 'feishu' })), 'accepted')
-    assert.equal(queue.enqueue(task({ id: 'a1', source: 'webhook' })), 'duplicate')
+    assert.equal(queue.enqueue(task({ id: 'a1', source: 'other' })), 'accepted')
+    assert.equal(queue.enqueue(task({ id: 'a1', source: 'feishu' })), 'duplicate')
 
     const shared = { idempotencyKey: 'notify:req-9' }
-    assert.equal(queue.enqueue(task({ id: 'n1', source: 'notify-websocket', ...shared })), 'accepted')
+    assert.equal(queue.enqueue(task({ id: 'n1', source: 'other', ...shared })), 'accepted')
     assert.equal(queue.enqueue(task({ id: 'n2', source: 'feishu', ...shared })), 'duplicate')
-    assert.deepEqual(accepted, ['webhook:a1', 'feishu:a1', 'notify-websocket:n1'])
-    assert.deepEqual(duplicates, ['webhook:a1', 'feishu:n2'])
+    assert.deepEqual(accepted, ['feishu:a1', 'other:a1', 'other:n1'])
+    assert.deepEqual(duplicates, ['feishu:a1', 'feishu:n2'])
   } finally {
     queue.stop()
   }

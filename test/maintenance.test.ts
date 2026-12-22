@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import { createToolResultMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createToolResultMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { buildSessionHeader, SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionStore } from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
@@ -84,6 +84,38 @@ test('a missing blob is reported as session corruption, not truncated output', a
   await store.flush()
   rmSync(join(root, 'blobs'), { recursive: true, force: true })
   await assert.rejects(writer.read(), /Unreadable external payload/u)
+  await writer.close()
+})
+
+test('literal blob-shaped JSON in user events survives SQLite replay', async t => {
+  const root = await installation(t)
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
+  await ctx.plugin(sqlite)
+  const store = ctx.sessionPersistence
+  const writer = await store.create({ ...buildSessionHeader(SessionId('blob-shaped-user')), createdAt: 1, cwd: root })
+  const marker = { $dshBlob: 'd'.repeat(64), bytes: 5 }
+  const message = createUserMessage({
+    source: { kind: 'user' },
+    content: [{ type: 'text', text: 'check the marker' }],
+  })
+  const event = {
+    seq: SessionSeq(0),
+    time: 1001,
+    type: 'user/message',
+    surfaceOp: 'append',
+    data: { ...message, meta: [marker] },
+  } as SessionEvent<'user/message'>
+  await writer.append([event])
+  await store.flush()
+  const db = openDatabase(root)
+  try {
+    const stored = db.prepare('SELECT event FROM session_events WHERE session_id = ? AND seq = 0').get('blob-shaped-user')?.event as string
+    assert.match(stored, /\$dshBlobEscape/u)
+  } finally { db.close() }
+  assert.deepEqual((await writer.read()).events, [event])
   await writer.close()
 })
 

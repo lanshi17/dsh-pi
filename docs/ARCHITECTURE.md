@@ -64,23 +64,20 @@ surfaces behave like the interactive one; only the terminal rows are absent.
 
 ## Inbound event sources and shared task queue
 
-Protocol adapters (`src/webhook.ts`, `src/feishu-events.ts`,
-`src/feishu-long-connection.ts`, `src/notify-websocket.ts`) only authenticate,
-parse, filter and normalize provider events. The host row owns
-`src/inbound-service.ts`, which reads the resolved source settings, starts and
-stops every enabled receiver during host activation (including headless/ACP
-processes without a terminal), hands protocol-neutral `InboundTask` records
-(`src/tasks.ts`) to one `TaskQueue`, and owns the `ReplyRouter`. Adapters never
-call `ChatAutomation`, schedule their own retries or post UI notices. The queue owns cross-source idempotency (source id or a
-shared `idempotencyKey`, such as notification `request_id`), late sink
+The Feishu adapter (`src/feishu-events.ts` plus
+`src/feishu-long-connection.ts`) parses, filters and normalizes incoming group
+@ mentions and direct messages. The host row owns `src/inbound-service.ts`,
+which reads the resolved source settings, starts and stops the Feishu long
+connection during host activation (including headless/ACP processes without a
+terminal), hands protocol-neutral `InboundTask` records (`src/tasks.ts`) to one
+`TaskQueue`, and owns the `ReplyRouter`. The adapter never calls
+`ChatAutomation`, schedules its own retries or posts UI notices. The queue owns
+idempotency (source event id or a shared `idempotencyKey`), late sink
 attachment, bounded busy-chat admission retries and pending-task limits. A
 terminal chat only attaches a sink (`automation.enqueue(prompt, task)`) and
 subscribes to source-status/task-acceptance events for notices; headless,
 RPC and ACP hosts leave tasks persisted for the next chat mount. Each task
-carries an `InboundReplyTarget` (`webhook`, `feishu`, `notify`).
-Protocol-level HTTP idempotency (for example webhook
-`X-Notify-Action-Id` duplicate responses) remains in the receiver so external
-senders can retry safely; the queue suppresses cross-adapter duplicates.
+carries an `InboundReplyTarget` (`none`, `feishu`, or `notify`).
 
 The queue persists tasks and dedupe entries in the shared DSH SQLite database
 (`src/task-store.ts`, tables `inbound_tasks` and `inbound_task_dedupe`). A task
@@ -94,13 +91,13 @@ to memory.
 flight and reports `{ outcome, answer, turn, meta }` to a best-effort
 `onTurnEnd` host callback; the turn transcript's answer is captured even for
 non-loop tasks. The host service's `completeTask` runs `src/reply-router.ts`,
-which dispatches completions by `replyTo.kind`:
-Feishu tasks reply to the originating message/chat through
+which dispatches completions by `replyTo.kind`: Feishu tasks reply to the
+originating message/chat through
 `src/feishu-reply.ts` (tenant token cached per app credential pair;
-`feishuAppId` plus the `feishuAppSecretEnv` credential), notify tasks send a
-`task-reply` notification through the configured `notifyWebhookUrl`/token, and
-unrouted or failed replies fall back to the existing configured task
-notification transport. Router failures are logged and never fail the turn.
+`feishuAppId` plus the `feishuAppSecretEnv` credential), `reply: notify` tasks send a
+`task-reply` notification through the configured `notifyWebhookUrl`/token.
+Tasks with no reply target stay silent; router failures are logged, never fail
+the turn, and never broadcast through the separate task-notification transport.
 
 Before queueing, `InboundTaskService` evaluates `config.triggers` through
 `src/triggers.ts`: ordered rules match normalized task fields, choose

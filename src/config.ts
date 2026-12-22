@@ -11,24 +11,11 @@
 import z from '@deepseek-ai/schemastery'
 import { HOOK_EVENT_NAMES, type HookEventName } from './hook-events.js'
 import {
-  DEFAULT_WEBHOOK_MAX_SKEW_SECONDS,
-  DEFAULT_WEBHOOK_PATH,
-  DEFAULT_WEBHOOK_PORT,
-} from './webhook.js'
-import {
   DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS,
   DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
 } from './notify-webhook.js'
 import {
-  DEFAULT_NOTIFY_WEBSOCKET_CHANNEL,
-  DEFAULT_NOTIFY_WEBSOCKET_URL,
-} from './notify-websocket.js'
-import {
   DEFAULT_FEISHU_APP_SECRET_ENV,
-  DEFAULT_FEISHU_EVENTS_PATH,
-  DEFAULT_FEISHU_EVENTS_PORT,
-  DEFAULT_FEISHU_MAX_SKEW_SECONDS,
-  DEFAULT_FEISHU_TRANSPORT,
 } from './feishu-events.js'
 import {
   TRIGGER_ACTIONS,
@@ -262,56 +249,24 @@ export interface Config {
   webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
-  /** Start the loopback HTTP webhook receiver that queues signed events as chat tasks. */
-  webhook?: boolean
-  /** Loopback port for the webhook receiver (1–65535). */
-  webhookPort?: number
-  /** HTTP path for the webhook receiver, for example `/hooks/notify`. */
-  webhookPath?: string
-  /** HMAC-SHA256 secret for webhook signatures; empty reads `DSH_PI_WEBHOOK_SECRET`. */
-  webhookSecret?: string
-  /** Static bearer token for trusted webhook senders (for example a MagicPush Webhook channel); empty reads `DSH_PI_WEBHOOK_TOKEN`. */
-  webhookToken?: string
-  /** Require the inbound webhook `Host` header to be loopback; set false behind a tunnel without host rewrite. */
-  webhookRequireLoopbackHost?: boolean
-  /** Maximum accepted clock skew for `X-Notify-Timestamp`, in seconds. */
-  webhookMaxSkewSeconds?: number
-  /** Outbound task-completion webhook URL (HTTPS or loopback HTTP); empty disables delivery. */
+  /** Outbound notify-channel URL (HTTPS or loopback HTTP); empty disables delivery. */
   notifyWebhookUrl?: string
-  /** Credential reference holding the outbound webhook bearer token; empty uses `DSH_PI_NOTIFY_WEBHOOK_TOKEN`. */
+  /** Credential reference holding the notify-channel bearer token; empty uses `DSH_PI_NOTIFY_WEBHOOK_TOKEN`. */
   notifyWebhookTokenEnv?: string
-  /** Network bound for one outbound webhook notification, in milliseconds. */
+  /** Network bound for one outbound notify message, in milliseconds. */
   notifyWebhookTimeoutMs?: number
-  /** Subscribe to notification-hub's WebSocket channel and queue notifications as chat tasks. */
-  notifyWebsocket?: boolean
-  /** notification-hub WebSocket endpoint; token and channel are appended as query parameters. */
-  notifyWebsocketUrl?: string
-  /** Channel filter for the WebSocket subscription; empty receives all WebSocket channels. */
-  notifyWebsocketChannel?: string
   /** Ordered declarative routing rules for inbound tasks; first matching enabled rule wins. */
   triggers?: TriggerRuleConfig[]
   /** Outcome when no trigger rule matches: `enqueue` raw prompt (default) or `ignore`. */
   triggersDefaultAction?: TriggerAction
-  /** Start the loopback Feishu event receiver that queues verified messages as chat tasks. */
+  /** Start the Feishu long-connection event source that queues messages as chat tasks. */
   feishuEvents?: boolean
-  /** Feishu event transport: loopback webhook receiver or SDK WebSocket long connection. */
-  feishuEventsTransport?: 'webhook' | 'long-connection'
-  /** Feishu App ID for long connection mode; empty reads `DSH_PI_FEISHU_APP_ID`. */
+  /** Feishu App ID for long connection and task replies; empty reads `DSH_PI_FEISHU_APP_ID`. */
   feishuAppId?: string
-  /** Credential reference holding the Feishu App Secret; empty uses `DSH_PI_FEISHU_APP_SECRET`. */
+  /** Credential reference holding the Feishu App Secret; empty uses `DSH_PI_FEISHU_APP_SECRET`. Store or rotate it encrypted in `/settings events`. */
   feishuAppSecretEnv?: string
-  /** Loopback port for the Feishu event receiver (1–65535). */
-  feishuEventsPort?: number
-  /** HTTP path for the Feishu event callback, for example `/feishu/events`. */
-  feishuEventsPath?: string
-  /** Feishu Encrypt Key for event signature checks and AES decryption; empty reads `DSH_PI_FEISHU_ENCRYPT_KEY`. */
-  feishuEncryptKey?: string
-  /** Optional Feishu Verification Token; empty reads `DSH_PI_FEISHU_VERIFICATION_TOKEN`. */
-  feishuVerificationToken?: string
   /** Chat ids allowed to trigger tasks; empty allows p2p chats and @-mentioned group chats. */
   feishuAllowedChats?: string[]
-  /** Maximum accepted clock skew for `X-Lark-Request-Timestamp`, in seconds. */
-  feishuEventsMaxSkewSeconds?: number
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
    * `auto` (default) enables it when a provider route with a packaged judge
@@ -498,31 +453,15 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
-  webhook: bool(false, true),
-  webhookPort: pos(DEFAULT_WEBHOOK_PORT, false, { min: 1, max: 65_535 }),
-  webhookPath: trimmed(DEFAULT_WEBHOOK_PATH, true),
-  webhookSecret: trimmed('', false),
-  webhookToken: trimmed('', false),
-  webhookRequireLoopbackHost: bool(true, false),
-  webhookMaxSkewSeconds: pos(DEFAULT_WEBHOOK_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
   notifyWebhookUrl: pathSpec(''),
   notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
   notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
-  notifyWebsocket: bool(false, true),
-  notifyWebsocketUrl: trimmed(DEFAULT_NOTIFY_WEBSOCKET_URL, true),
-  notifyWebsocketChannel: trimmed(DEFAULT_NOTIFY_WEBSOCKET_CHANNEL, true),
   triggers: { kind: 'triggers', fallback: [], volatile: true },
   triggersDefaultAction: oneOf(TRIGGER_ACTIONS, 'enqueue', true),
   feishuEvents: bool(false, true),
-  feishuEventsTransport: oneOf(['webhook', 'long-connection'], DEFAULT_FEISHU_TRANSPORT, true),
-  feishuAppId: trimmed('', false),
-  feishuAppSecretEnv: pathSpec(DEFAULT_FEISHU_APP_SECRET_ENV, false),
-  feishuEventsPort: pos(DEFAULT_FEISHU_EVENTS_PORT, false, { min: 1, max: 65_535 }),
-  feishuEventsPath: trimmed(DEFAULT_FEISHU_EVENTS_PATH, false),
-  feishuEncryptKey: trimmed('', false),
-  feishuVerificationToken: trimmed('', false),
-  feishuAllowedChats: { kind: 'strings', fallback: [], volatile: false },
-  feishuEventsMaxSkewSeconds: pos(DEFAULT_FEISHU_MAX_SKEW_SECONDS, false, { min: 1, max: 3_600 }),
+  feishuAppId: trimmed('', true),
+  feishuAppSecretEnv: pathSpec(DEFAULT_FEISHU_APP_SECRET_ENV),
+  feishuAllowedChats: { kind: 'strings', fallback: [], volatile: true },
   typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),

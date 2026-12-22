@@ -22,13 +22,13 @@ import {
 function task(overrides: Partial<InboundTask> = {}): InboundTask {
   return {
     id: 'notif-1',
-    source: 'notify-websocket',
+    source: 'feishu',
     prompt: 'GPU 温度 95 度',
     title: 'GPU 温度告警',
     level: 'warning',
     tags: ['ops', 'gpu'],
     mentions: ['dsh-pi'],
-    metadata: { event: 'notify.push', chatId: 'oc_ops', chatType: 'group', host: 'node-1', retries: 2 },
+    metadata: { event: 'im.message.receive_v1', chatId: 'oc_ops', chatType: 'group', host: 'node-1', retries: 2 },
     replyTo: { kind: 'notify', requestId: 'req-1' },
     receivedAt: '2026-12-21T00:00:00.000Z',
     ...overrides,
@@ -38,8 +38,8 @@ function task(overrides: Partial<InboundTask> = {}): InboundTask {
 test('matches every condition field with OR inside lists and AND across fields', () => {
   const message = task()
   assert.equal(matchesTriggerWhen({
-    sources: ['webhook', 'notify-websocket'],
-    events: ['notify.push'],
+    sources: ['other', 'feishu'],
+    events: ['im.message.receive_v1'],
     levels: ['warning', 'error'],
     tagsAny: ['missing', 'gpu'],
     tagsAll: ['ops', 'gpu'],
@@ -51,8 +51,8 @@ test('matches every condition field with OR inside lists and AND across fields',
     idPrefix: 'notif-',
     metadata: { host: 'node-1', retries: '2' },
   }, message), true)
-  assert.equal(matchesTriggerWhen({ sources: ['feishu'] }, message), false)
-  assert.equal(matchesTriggerWhen({ events: ['im.message.receive_v1'] }, message), false)
+  assert.equal(matchesTriggerWhen({ sources: ['other'] }, message), false)
+  assert.equal(matchesTriggerWhen({ events: ['im.chat.updated'] }, message), false)
   assert.equal(matchesTriggerWhen({ levels: ['error'] }, message), false)
   assert.equal(matchesTriggerWhen({ tagsAny: ['other'] }, message), false)
   assert.equal(matchesTriggerWhen({ tagsAll: ['ops', 'missing'] }, message), false)
@@ -70,9 +70,9 @@ test('matches every condition field with OR inside lists and AND across fields',
 test('first matching enabled rule wins; ignore and default actions are respected', () => {
   const message = task()
   const rules: TriggerRuleConfig[] = [
-    { id: 'disabled', enabled: false, when: { sources: ['notify-websocket'] }, action: 'ignore' },
+    { id: 'disabled', enabled: false, when: { sources: ['feishu'] }, action: 'ignore' },
     { id: 'ignore-warning', when: { levels: ['warning'] }, action: 'ignore' },
-    { id: 'later', when: { sources: ['notify-websocket'] }, promptTemplate: 'triggers/ops-alert' },
+    { id: 'later', when: { sources: ['feishu'] }, promptTemplate: 'triggers/ops-alert' },
   ]
   assert.deepEqual(evaluateTriggers(message, rules, 'enqueue'), {
     action: 'ignore',
@@ -109,7 +109,7 @@ test('renders packaged and overlaid prompt templates with task variables', () =>
   const message = task()
   assert.match(String(triggerTemplateValues(message)['metadata']), /"host": "node-1"/u)
   const rendered = renderTriggerTemplate('triggers/ops-alert', message)
-  assert.match(rendered, /Operations event from notify-websocket \(notify\.push\) at level warning\./u)
+  assert.match(rendered, /Operations event from feishu \(im\.message\.receive_v1\) at level warning\./u)
   assert.match(rendered, /Title: GPU 温度告警/u)
   assert.match(rendered, /GPU 温度 95 度/u)
   assert.match(rendered, /"host": "node-1"/u)
@@ -137,7 +137,7 @@ test('describeTriggers reports ids, states, reply policy and template provenance
   try {
     writeFileSync(join(dir, 'team-template.md'), 'Team {{title}}')
     const rules: TriggerRuleConfig[] = [
-      { id: 'packaged', promptTemplate: 'triggers/ops-alert', reply: 'none', when: { sources: ['notify-websocket'] } },
+      { id: 'packaged', promptTemplate: 'triggers/ops-alert', reply: 'none', when: { sources: ['feishu'] } },
       { id: 'project', promptTemplate: 'team-template', enabled: false },
       { action: 'ignore', reply: 'notify' },
       { id: 'missing', promptTemplate: 'does-not-exist', action: 'enqueue' },
@@ -150,7 +150,7 @@ test('describeTriggers reports ids, states, reply policy and template provenance
       id: 'packaged',
       enabled: true,
       action: 'enqueue',
-      when: { sources: ['notify-websocket'] },
+      when: { sources: ['feishu'] },
       reply: 'none',
       promptTemplate: 'triggers/ops-alert',
       template: { source: 'packaged', path: described[0]?.template?.path },

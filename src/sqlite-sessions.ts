@@ -127,41 +127,19 @@ function snapshot(row: Row): SessionPersistenceSnapshot {
  * raw streams, system prompts and request headers to content-addressed blobs.
  * Decoding restores the exact event object before validation or consumers see it.
  */
-function externalizeMessage(message: unknown): unknown {
-  if (typeof message !== 'object' || message === null || Array.isArray(message)) {
-    return externalizeJsonStrings(message)
-  }
-  const record = message as Record<string, unknown>
-  const content = record['content']
-  if (!Array.isArray(content)) return externalizeJsonStrings(record)
-  // Text parts stay inline: history search reads them directly with SQL JSON
-  // extractors. Reasoning/tool-call/image parts and provider replay state move
-  // to blobs, and hydration restores them before validation or replay.
-  const parts = content.map(part => {
-    if (typeof part === 'object' && part !== null && !Array.isArray(part)
-      && (part as Record<string, unknown>)['type'] === 'text') return part
-    return externalizeJsonStrings(part)
-  })
-  const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(record)) {
-    if (key !== 'content') rest[key] = externalizeJsonStrings(value)
-  }
-  return { ...rest, content: parts }
-}
-
 function encodeEvent(event: SessionEvent): string {
-  if (event.type === 'user/message' || event.type === 'session/title') return JSON.stringify(event)
-  if (event.type === 'assistant/message') {
-    return JSON.stringify({
-      ...event,
-      data: {
-        ...event.data,
-        message: externalizeMessage(event.data.message),
-        stream: externalizeJsonStrings(event.data.stream),
-      },
-    })
+  if (event.type === 'user/message' || event.type === 'session/title') {
+    return JSON.stringify(externalizeJsonStrings(event, undefined, { inline: () => true }))
   }
-  return JSON.stringify({ ...event, data: externalizeJsonStrings(event.data) })
+  if (event.type === 'assistant/message') {
+    // Text parts stay inline: history search reads them directly with SQL JSON
+    // extractors. Reasoning/tool-call/image parts and provider replay state move
+    // to blobs, and hydration restores them before validation or replay.
+    return JSON.stringify(externalizeJsonStrings(event, undefined, {
+      inline: record => record['type'] === 'text',
+    }))
+  }
+  return JSON.stringify(externalizeJsonStrings(event))
 }
 
 function validate(header: SessionHeader, events: SessionEvent[]): void {
