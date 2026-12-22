@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import { credentialKey, credentialRef, type CredentialRecord } from '@deepseek-ai/dsh-credentials'
+import { credentialKey, credentialRef } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from '../src/database.js'
 import {
   clearSessionSecrets, listSessionSecrets, protectChatText, removeSessionSecret, resolveSessionSecret,
@@ -13,7 +13,7 @@ import {
 import { QuestionDialog } from '../src/terminal/components/dialogs.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import SqliteCredentialProvider, {
-  importCredentials, listStoredCredentials, removeStoredCredential, setStoredKey, verifyCredentialKey,
+  listStoredCredentials, removeStoredCredential, setStoredKey, verifyCredentialKey,
 } from '../src/sqlite-credentials.js'
 
 function home(t: TestContext): string {
@@ -132,39 +132,6 @@ test('stored refs override the launch environment; unset restores fallback and o
   assert.deepEqual(changes, [ref, ref])
 })
 
-test('imports legacy refs, API credentials and OAuth grants atomically without plaintext, even in WAL', async t => {
-  const dir = home(t)
-  const oauth = credentialKey('oauth', 'provider-test')
-  const grant = { kind: 'grant', payload: { refresh: 'refresh-token-secret', expiresAt: 173421, scopes: ['chat'] } } as const
-  const api = { kind: 'api-key', key: 'api-token-secret', env: { CLIENT_ID: 'client-id-secret' } } as const
-  const document = {
-    refs: new Map([[ref, 'stored-test-token']]),
-    records: new Map<string, CredentialRecord>([[key, api], [oauth, grant]]),
-  }
-  const provider = await mount(t)
-  assert.equal(importCredentials(document), 3)
-  assert.deepEqual(await provider.readRecord(oauth), grant)
-  assert.deepEqual(await provider.readRecord(key), api)
-  assert.deepEqual(await provider.describeRecord(key), { configured: true, kind: 'api-key', writable: true })
-  assert.deepEqual(await provider.listRecords(), [{ key, kind: 'api-key' }, { key: oauth, kind: 'grant' }])
-  await provider.set(ref, 'rotated-test-token')
-  assert.equal(importCredentials(document), 0)
-  assert.equal((await provider.resolve(ref))?.value, 'rotated-test-token')
-  for (const file of readdirSync(dir)) {
-    const bytes = readFileSync(join(dir, file))
-    for (const text of [ref, key, oauth, api.key, api.env.CLIENT_ID, grant.payload.refresh, 'stored-test-token', 'rotated-test-token']) {
-      assert.equal(bytes.includes(text), false, `unexpected plaintext in ${file}`)
-    }
-  }
-  const fresh = await mount(t)
-  assert.deepEqual(await fresh.readRecord(oauth), grant)
-  const badRef = credentialRef('FAILED_IMPORT')
-  const invalid: CredentialRecord = { kind: 'grant', payload: { 'bad-property-secret': BigInt(0) } }
-  assert.throws(() => importCredentials({ refs: new Map([[badRef, 'secret']]), records: new Map([['oauth/bad', invalid]]) }),
-    error => error instanceof TypeError && !String(error).includes('bad-property-secret'))
-  assert.equal(await fresh.resolve(badRef), undefined)
-})
-
 test('data center lists only names, rotates encrypted refs and removes refs and records on live providers', async t => {
   const dir = home(t)
   const ctx = new Context()
@@ -275,7 +242,6 @@ test('serialized token refresh across connections keeps sessions writable; decli
   })
   try {
     await second.set(ref, 'not-blocked')
-    assert.throws(() => importCredentials({ refs: new Map(), records: new Map([[key, grant]]) }), /in progress/)
   } finally {
     release.resolve()
   }

@@ -50,24 +50,11 @@ test('SQL prompt history deduplicates, persists redacted text and scopes deletio
   other.close()
 })
 
-test('legacy imports accept mixed lines, preserve newest duplicates and do not resurrect deleted entries on startup', t => {
-  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
-  t.after(() => rmSync(home, { recursive: true, force: true }))
-  const store = new PromptHistory('project', home)
-  const input = ['"first"', 'malformed', '{"text":"second"}', '"first"'].join('\n')
-  assert.equal(store.importLegacy(input), 2)
-  assert.deepEqual(store.load(), ['first', 'second'])
-  store.delete('first')
-  assert.equal(store.importLegacy(input), 0)
-  assert.deepEqual(store.load(), ['second'])
-  store.close()
-})
-
 test('prunes old rows without affecting more recent prompts', t => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-history-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const store = new PromptHistory('project', home)
-  store.importLegacy(Array.from({ length: MAX_PROMPT_HISTORY }, (_, index) => JSON.stringify(`p${index}`)).join('\n'))
+  for (let index = 0; index < MAX_PROMPT_HISTORY; index++) store.append(`p${index}`)
   store.append('new')
   assert.equal(store.load(200).length, MAX_PROMPT_HISTORY)
   assert.deepEqual(store.load(2), ['new', `p${MAX_PROMPT_HISTORY - 1}`])

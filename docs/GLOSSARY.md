@@ -5,7 +5,7 @@ Canonical definitions for domain terms across `dsh-pi`. When naming new types, m
 | Term | Canonical Meaning | Primary Source |
 |---|---|---|
 | **Profile** | A DSH runtime configuration directory under `$DSH_HOME/profiles/<name>` containing `package.json` and `cordis.patch.yml`. | `bin/dsh-pi`, `src/profile.ts`, `src/sqlite-catalog.ts` |
-| **Installation Lease** | Process-level shared/exclusive lock over `$DSH_HOME/state/instance.sqlite` separating concurrent sessions from offline maintenance (`setup`, `update`, `update-dsh`, `import-data`, `restore`). | `bin/installation-lock.mjs` |
+| **Installation Lease** | Process-level shared/exclusive lock over `$DSH_HOME/state/instance.sqlite` separating concurrent sessions from offline maintenance (`setup`, `update`, `update-dsh`, `restore`). | `bin/installation-lock.mjs` |
 | **Volatile Config** | A Cordis/Schemastery config field wrapped in `{ get() }` so live `/settings` edits take effect without restarting the plugin row. | `src/config.ts` |
 | **Discovery Lane (`Capability`)** | Multi-root precedence merge (`project > user > bundled`) with provenance (`_source`) used for prompt commands. Distinct from model protocol features and worker tool scopes. | `src/capability/index.ts`, `src/custom-commands.ts` |
 | **Protocol Model (`ProtocolModel`)** | Model capability metadata (vision, documents, toolSearch, webSearch) for DeepSeek Anthropic/Responses routes. | `src/provider-catalog.ts` |

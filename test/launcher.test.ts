@@ -302,7 +302,7 @@ test('ensureBuild fails fast when the build lock cannot be created for a non-EEX
     mkdirSync(nodeModules, { recursive: true })
     chmodSync(nodeModules, 0o555)
 
-    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'import-data', dir], {
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'data', '--help'], {
       encoding: 'utf8',
       timeout: 3_000,
       env: { ...process.env, DSH_HOME: installedHome(checkout), DSH_PI_AUTO_UPDATE: '0' },

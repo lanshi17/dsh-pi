@@ -72,24 +72,6 @@ export class PromptHistory {
     }
   }
 
-  /** Import old JSONL once into empty history. Never move old prompts ahead of new submissions. */
-  importLegacy(content: string): number {
-    if (this.load(1).length) return 0
-    const prompts = new Set<string>()
-    for (const line of content.split('\n')) {
-      let item: unknown
-      try { item = JSON.parse(line) } catch { continue }
-      const text = typeof item === 'object' && item && 'text' in item ? item.text : item
-      if (typeof text !== 'string' || !text.trim()) continue
-      const prompt = redactSecrets(text.trim())
-      prompts.delete(prompt)
-      prompts.add(prompt)
-      if (prompts.size > MAX_PROMPT_HISTORY) prompts.delete(prompts.values().next().value!)
-    }
-    this.save([...prompts])
-    return prompts.size
-  }
-
   delete(text: string): void {
     this.db.prepare('DELETE FROM prompt_history WHERE workspace=? AND prompt=?').run(this.workspace, redactSecrets(text.trim()))
   }

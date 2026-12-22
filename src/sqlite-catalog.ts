@@ -134,7 +134,7 @@ function writeProjection(db: DatabaseSync, profile: string, path: string, result
   db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, saved)
 }
 
-function syncCatalog(db: DatabaseSync, home: string, profile: string, legacyHome?: string): { readonly path: string, readonly result: Patch[] } {
+function syncCatalog(db: DatabaseSync, home: string, profile: string): { readonly path: string, readonly result: Patch[] } {
   const path = checkedDataPath(home, join('profiles', profile, 'cordis.patch.yml'))
   const exists = existsSync(path)
   const { entries } = documentAt(path)
@@ -149,19 +149,10 @@ function syncCatalog(db: DatabaseSync, home: string, profile: string, legacyHome
     }
   }
   if (restore || !exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
-  if (legacyHome) {
-    const legacy = [join(legacyHome, 'profiles', 'dsh-pi', 'cordis.patch.yml'), join(legacyHome, 'cordis.patch.yml')]
-    const imported = new Map(legacy.flatMap(file => documentAt(file).entries).map(row => [row.id, row.config]))
-    for (const [id, config] of imported) {
-      const existing = entries.findLast(row => row.id === id)
-      if (!existing) entries.push({ id, config })
-      else if (id === PI_AI_NAMESPACE) existing.config.providers = { ...(config.providers as Config), ...(existing.config.providers as Config) }
-    }
-  }
   const changed = digest(before) !== digest(entries)
   if (changed) store(db, entries)
   const result = changed ? load(db) : before
-  if ((restore || !exists || current === last || legacyHome) && current !== digest(result)) {
+  if ((restore || !exists || current === last) && current !== digest(result)) {
     writeProjection(db, profile, path, result)
   } else if (current !== last) {
     db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, current)
@@ -201,14 +192,14 @@ export function editCatalog(change: (providers: Record<string, Config>, selectio
 }
 
 /** Each host write is atomic. Always read under the writer lock so a slow client cannot resurrect removed routes. */
-export function prepareCatalog(profile = 'dsh-pi', legacyHome?: string): Patch[] {
+export function prepareCatalog(profile = 'dsh-pi'): Patch[] {
   const home = process.env.DSH_HOME
   if (!home) throw new Error('DSH_HOME is not initialized')
   const db = openDatabase()
   try {
     schema(db)
     db.exec('BEGIN IMMEDIATE')
-    const { result } = syncCatalog(db, home, profile, legacyHome)
+    const { result } = syncCatalog(db, home, profile)
     db.exec('COMMIT')
     return result
   } catch (error) {

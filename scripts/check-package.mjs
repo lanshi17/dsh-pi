@@ -35,7 +35,6 @@ const REQUIRED = [
   'lib/types/data-center.js',
   'lib/types/terminal/chat/data-center.js',
   'lib/types/terminal/components/credential-input.js',
-  'bin/import-data.mjs',
   'bin/headless.patch.yml',
   'bin/acp.patch.yml',
   'lib/types/terminal/index.js',

@@ -92,7 +92,7 @@ test('credential CLI rejects inline keys and malformed stdin without leaking inp
   assert.deepEqual(run(['keys']), [])
 })
 
-test('update-dsh, update, setup and import-data require an exclusive installation lock', t => {
+test('update-dsh, update and setup require an exclusive installation lock', t => {
   const dir = mkdtempSync(join(tmpdir(), 'pi-exclusive-cli-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const launcher = installedLauncher(dir)
@@ -101,7 +101,7 @@ test('update-dsh, update, setup and import-data require an exclusive installatio
   const lock = new DatabaseSync(join(home, 'state', 'instance.sqlite'))
   try {
     lock.exec('BEGIN; SELECT * FROM sqlite_schema')
-    for (const args of [['setup'], ['update-dsh'], ['update'], ['import-data', dir]]) {
+    for (const args of [['setup'], ['update-dsh'], ['update']]) {
       const result = spawnSync(process.execPath, [launcher, ...args], {
         cwd: dir,
         encoding: 'utf8',

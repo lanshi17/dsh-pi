@@ -136,19 +136,6 @@ function presetStore(home?: string) {
   }
 }
 
-export function importPresets(data: unknown): number {
-  const presets = parsePresets(data)
-  const db = presetStore()
-  try {
-    db.exec('BEGIN IMMEDIATE')
-    const insert = db.prepare('INSERT OR IGNORE INTO model_presets VALUES (?, ?)')
-    let count = 0
-    for (const [name, preset] of presets) count += Number(insert.run(name, JSON.stringify(preset)).changes)
-    db.exec('COMMIT')
-    return count
-  } finally { db.close() }
-}
-
 function readPresets(home?: string): Map<string, Preset> {
   const db = presetStore(home)
   try {

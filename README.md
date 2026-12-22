@@ -77,7 +77,7 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 Requires [Bun](https://bun.sh/) ≥1.4.4 and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`); DSH itself runs on Node `^22.19 || >=24`. The release package includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
 
-**Upgrading from an install-local release?** Close all instances and copy the entire directory printed by `dsh-pi data` outside the package **before** upgrading. Package replacement can delete the only copy. See [Data, Credentials & Backups](#data-credentials--backups).
+**Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 
 ```sh
 bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
@@ -145,9 +145,7 @@ Open `/data` for cross-workspace session search, archiving, provider/model editi
 
 Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
 
-The SQLite database carries an explicit application id and schema version: a newer, older unupgradable or foreign database is refused before any service reads it, while an unversioned dsh-pi store is stamped on first open. Historical session rows are migrated through DSH's session format catalog on read and rewritten in the current format on write; a single corrupt or unsupported row is reported and skipped instead of hiding every other conversation. Legacy JSONL import accepts one physical encoding per root (`session.jsonl` / `session.vN.jsonl` plain or `.zstd`) and refuses mixed roots without touching the source.
-
-On first use, the packaged launcher copies a surviving package-local `data/` if the user store does not exist. To recover a trusted offline copy, run `dsh-pi migrate-data /path/to/old/data` **before starting the upgraded app**, then `dsh-pi setup` and `dsh-pi data summary`. Migration retains the original and refuses to overwrite an existing store. If a fresh store was already created, close all instances and move it aside first. `import-data` is for older DSH JSONL data, not SQLite.
+The SQLite database carries an explicit application id and schema version: a newer, unupgradable or foreign database is refused before any service reads it, while an unversioned current dsh-pi store is stamped on first open. Only the current session format is accepted; older or newer session formats are refused, and a single corrupt or unsupported row is reported and skipped instead of hiding every other conversation. There is no import compatibility with JSONL or other agent stores.
 
 ---
 

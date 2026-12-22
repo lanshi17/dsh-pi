@@ -218,29 +218,7 @@ test('cross-process single writer, concurrent reads, crash recovery and stale-to
   }
 })
 
-test('imports read-only source handles, resumes exact prefixes and refuses divergent histories', async t => {
-  const mount = await fixture(t)
-  const source = (await mount('source')).sessionPersistence
-  const original = await source.create(buildSessionHeader(id))
-  await original.append([start(0)])
-  const destination = (await mount()).sessionPersistence
-  assert.deepEqual(await sqlite.importSessions(source), { imported: 1, updated: 0, unchanged: 0 })
-  assert.deepEqual(await sqlite.importSessions(source), { imported: 0, updated: 0, unchanged: 1 })
-  await original.append([start(1)])
-  const owned = await destination.open(id, 'write')
-  await assert.rejects(sqlite.importSessions(source), SessionAlreadyOwnedError)
-  await owned.close()
-  assert.deepEqual(await sqlite.importSessions(source), { imported: 0, updated: 1, unchanged: 0 })
-  const copy = await destination.open(id, 'write')
-  await copy.append([start(2)])
-  assert.deepEqual(await sqlite.importSessions(source), { imported: 0, updated: 0, unchanged: 1 })
-  await original.append([start(2, 99)])
-  await assert.rejects(sqlite.importSessions(source), /Conflicting histories/)
-  assert.deepEqual((await copy.read()).events, [start(0), start(1), start(2)])
-  assert.deepEqual((await original.read()).events, [start(0), start(1), start(2, 99)])
-})
-
-test('unreadable rows do not hide readable sessions and historical rows are classified as migration-required', async t => {
+test('unreadable rows do not hide readable sessions and non-current formats are refused', async t => {
   const mount = await fixture(t)
   const ctx = await mount()
   const store = ctx.sessionPersistence
@@ -266,57 +244,11 @@ test('unreadable rows do not hide readable sessions and historical rows are clas
       ])
   } finally { db.close() }
   const listed = await store.list()
-  assert.deepEqual(listed.map(item => String(item.header.id)).sort(), ['good', 'legacy'])
-  const legacy = listed.find(item => String(item.header.id) === 'legacy')
-  assert.equal(legacy?.formatStatus, 'migration-required')
-  assert.equal(legacy?.header.version, SESSION_FORMAT_VERSION)
+  assert.deepEqual(listed.map(item => String(item.header.id)), ['good'])
   await assert.rejects(store.stat(SessionId('future')), SessionFormatUnsupportedError)
+  await assert.rejects(store.stat(SessionId('legacy')), SessionFormatUnsupportedError)
   await assert.rejects(store.stat(SessionId('corrupt')), SessionPersistenceCorruptionError)
-  const reader = await store.open(SessionId('legacy'), 'read')
-  assert.deepEqual((await reader.read()).events.map(event => event.type), ['turn/start', 'turn/end'])
-})
-
-test('historical SQLite sessions migrate through the DSH format catalog on read and rewrite on write', async t => {
-  const mount = await fixture(t)
-  const ctx = await mount()
-  const store = ctx.sessionPersistence
-  const legacyId = SessionId('legacy')
-  const db = openDatabase()
-  try {
-    db.prepare('INSERT INTO sessions(id, header, inherited, event_count) VALUES (?, ?, 0, 3)').run(
-      legacyId,
-      JSON.stringify({ version: 3, id: String(legacyId), createdAt: 1, cwd: '/tmp', isSeeded: false, delegationDepth: 0 }),
-    )
-    const events = [
-      { seq: SessionSeq(0), time: 1, type: 'turn/start', data: { turn: 1 } },
-      { seq: SessionSeq(1), time: 2, type: 'user/message', surfaceOp: 'append',
-        data: createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'legacy' }] }) },
-      { seq: SessionSeq(2), time: 3, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } },
-    ]
-    for (const event of events) {
-      db.prepare('INSERT INTO session_events(session_id, seq, event) VALUES (?, ?, ?)')
-        .run(legacyId, event.seq, JSON.stringify(event))
-    }
-  } finally { db.close() }
-  assert.equal((await store.stat(legacyId))?.formatStatus, 'migration-required')
-  const reader = await store.open(legacyId, 'read')
-  const read = await reader.read()
-  assert.deepEqual(read.events.map(event => event.type), ['turn/start', 'user/message', 'turn/end'])
-  assert.match(JSON.stringify(read.events[1]), /legacy/)
-  const writer = await store.open(legacyId, 'write')
-  assert.equal(writer.header.version, SESSION_FORMAT_VERSION)
-  await writer.append([start(3, 2)])
-  await writer.close()
-  assert.equal((await store.stat(legacyId))?.formatStatus, 'current')
-  const reopened = await store.open(legacyId, 'read')
-  assert.deepEqual((await reopened.read()).events.map(event => event.type), ['turn/start', 'user/message', 'turn/end', 'turn/start'])
-  const check = openDatabase()
-  try {
-    const row = check.prepare('SELECT header, inherited, event_count FROM sessions WHERE id = ?').get(legacyId)
-    assert.equal(JSON.parse(String(row?.header)).version, SESSION_FORMAT_VERSION)
-    assert.equal(row?.inherited, 0)
-    assert.equal(row?.event_count, 4)
-  } finally { check.close() }
+  await assert.rejects(store.open(SessionId('legacy'), 'read'), SessionFormatUnsupportedError)
 })
 
 test('database schema identity rejects foreign and newer stores while adopting legacy dsh-pi tables', t => {

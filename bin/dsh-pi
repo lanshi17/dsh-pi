@@ -23,7 +23,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { localEnvironment, migrateData, packaged } from './local-data.mjs'
+import { localEnvironment, packaged } from './local-data.mjs'
 import { removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
@@ -53,10 +53,6 @@ const WINDOWS = process.platform === 'win32'
 const PROFILE = 'dsh-pi'
 /** Bound on restarts in one invocation; a session that keeps asking is a loop. */
 const HANDOFF_LIMIT = 5
-/** Pre-0.11 bundle names the launcher migrates away from. */
-const LEGACY_TUI = '@deepseek-harness-tui/dsh-tui'
-const LEGACY_PLUGIN = 'dsh-pi'
-
 const USAGE = `dsh-pi — the DeepSeek Harness terminal.
 
 Usage:
@@ -75,9 +71,6 @@ Usage:
   dsh-pi update-dsh               install the latest compatible DSH for this launcher
   dsh-pi data                     show the active private data directory
   dsh-pi data --help              manage sessions, providers, models, keys and backups
-  dsh-pi migrate-data <old-data>  copy an offline data/ tree to ~/.dsh-pi/data without overwriting
-  dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]
-                                 copy legacy data into this installation
   dsh-pi doctor                   diagnose the installation
   dsh-pi --version                print the dsh-pi version
   dsh-pi --help                   show this help
@@ -985,45 +978,6 @@ function ensureBuild(output, options) {
   }
 }
 
-/**
- * Rewrite a pre-0.11 profile (`dsh-pi` + dsh-TUI bundles) into the standalone
- * profile. The launcher owns this profile, so removing the legacy plugin and
- * renderer is part of upgrading it.
- * @param dir - profile directory.
- * @param output - diagnostic stream for changes.
- * @returns whether the manifest changed.
- */
-function migrateLegacyProfile(dir, output) {
-  const manifestPath = join(dir, 'package.json')
-  let manifest
-  try {
-    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-  } catch {
-    return false
-  }
-  const dependencies = manifest.dependencies ?? {}
-  const bundles = Array.isArray(manifest.dsh?.profile?.bundles) ? manifest.dsh.profile.bundles : []
-  const legacyDependencies = [LEGACY_TUI, LEGACY_PLUGIN].filter(name => name in dependencies)
-  const legacyBundles = bundles.filter(entry => entry === LEGACY_TUI || entry === LEGACY_PLUGIN)
-  if (legacyDependencies.length === 0 && legacyBundles.length === 0) return false
-
-  for (const name of legacyDependencies) delete dependencies[name]
-  const nextBundles = bundles.filter(entry => entry !== LEGACY_TUI && entry !== LEGACY_PLUGIN)
-  if (!nextBundles.includes('@deepseek-ai/dsh-base')) nextBundles.unshift('@deepseek-ai/dsh-base')
-  manifest.dependencies = dependencies
-  manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: nextBundles } }
-  const temporary = join(dir, `.package-${randomUUID()}.tmp`)
-  writeFileSync(temporary, `${JSON.stringify(manifest, null, 2)}\n`, { flag: 'wx', flush: true })
-  try {
-    renameSync(temporary, manifestPath)
-  } catch (error) {
-    rmSync(temporary, { force: true })
-    throw error
-  }
-  output.write(`dsh-pi setup: removed the legacy dsh-TUI profile layer from ${dir}\n`)
-  return true
-}
-
 /** Create or repair the base-backed dsh-pi profile and install this bundle. */
 async function ensureProfile(output = process.stdout, autoUpdate = false) {
   const options = output === process.stderr ? { stdio: ['inherit', 2, 2] } : {}
@@ -1051,10 +1005,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
   const dir = profileDir()
   const name = packageName()
   ensureBuild(output, options)
-  if (existsSync(join(dir, 'package.json'))) {
-    const migrated = migrateLegacyProfile(dir, output)
-    if (!migrated && name !== undefined && profileLinksThisCheckout(dir, name)) return
-  }
+  if (existsSync(join(dir, 'package.json')) && name !== undefined && profileLinksThisCheckout(dir, name)) return
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
     output.write('dsh-pi setup: clearing profile dependencies left on an old package store\n')
   }
@@ -1111,15 +1062,6 @@ try {
     await copyAttachment(args.slice(1))
     process.exit(0)
   }
-  if (command === 'migrate-data') {
-    if (args.length !== 2 || !args[1].trim()) throw new Error('usage: dsh-pi migrate-data <old-data>')
-    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-    process.stdout.write(`${await migrateData(HOST_HOME, resolve(args[1]), true)}\n`)
-    process.exit(0)
-  }
-  if (command === 'import-data' && args[1] && (existsSync(resolve(args[1], 'dsh-pi.sqlite')) || existsSync(resolve(args[1], 'dsh', 'dsh-pi.sqlite')))) {
-    throw new Error('For a dsh-pi SQLite store use dsh-pi migrate-data <old-data> with the parent of the dsh/ directory.')
-  }
   await localEnvironment(LAUNCHER_ROOT, HOST_HOME)
   process.env.DSH_PI_HOST_HOME = HOST_HOME
   if (command === 'data' && args.length === 1) {
@@ -1146,17 +1088,6 @@ try {
     const executable = managedDsh()
     if (executable !== undefined) process.env.DSH_PI_DSH = executable
   }
-  if (command === 'import-data') {
-    if (args.length < 2 || args.length > 4) throw new Error('usage: dsh-pi import-data <old-dsh-home> [old-pi-home] [workspace]')
-    const summary = await exclusive(async () => {
-      ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-      const { importData } = await import('./import-data.mjs')
-      const host = dshInvocation([])
-      return importData(args.slice(1), WINDOWS && host.args.length ? host.args[0] : host.command)
-    })
-    process.stdout.write(`${JSON.stringify(summary)}\n`)
-    process.exit(0)
-  }
   if (command === 'doctor') {
     adoptProfilePackage()
     runDoctor(args.slice(1))
@@ -1165,7 +1096,7 @@ try {
     await exclusive(runSetup)
     process.exit(0)
   }
-  if (command === 'omp' || command === 'legacy') {
+  if (command === 'omp' || command === 'legacy' || command === 'import-data' || command === 'migrate-data') {
     throw new Error(`\`dsh-pi ${command}\` is not a command; run plain dsh-pi`)
   }
   if (command === 'headless') {

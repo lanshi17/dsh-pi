@@ -1,14 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import type { SQLOutputValue } from 'node:sqlite'
-import { isDeepStrictEqual } from 'node:util'
 import type { Context, Fiber } from '@deepseek-ai/cordis'
 import { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset, type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
-import {
-  createSessionFormatCatalogWithChildren,
-  sessionFormatCatalog,
-  SessionFormatUnsupportedMigrationError,
-} from '@deepseek-ai/dsh-session-format-catalog'
 import {
   assertContiguous, assertStoredId, materializeAppendBatch, materializeCreateHeader,
   SessionAlreadyExistsError, SessionAlreadyOwnedError, SessionFormatUnsupportedError, SessionHandleClosedError,
@@ -24,49 +18,17 @@ import { isProcessAlive } from './utils.js'
 
 export const name = 'session-persistence-sqlite'
 
-/** Select one physical encoding for a legacy JSONL session root; mixed or misencoded roots fail loudly. */
-export function legacySessionCompression(files: readonly string[]): 'none' | 'zstd' {
-  const plain = files.some(file => /(?:^|[\\/])session(?:\.v\d+)?\.jsonl$/u.test(file))
-  const compressed = files.some(file => /(?:^|[\\/])session(?:\.v\d+)?\.jsonl\.zstd$/u.test(file))
-  if (plain && compressed) throw new Error('Legacy session root mixes plain and zstd JSONL artifacts; separate or convert them before importing.')
-  return plain ? 'none' : 'zstd'
-}
-
 type Row = Record<string, SQLOutputValue>
-type FormatStatus = NonNullable<SessionPersistenceSnapshot['formatStatus']>
 
-interface HeaderInfo {
-  readonly header: SessionHeader
-  readonly storedVersion: number
-  readonly formatStatus: FormatStatus
-}
-
-interface StoredMetadata extends HeaderInfo {
-  readonly inheritedEventCount: SessionLogOffset
-}
-
-interface MigratedLog {
+interface StoredMetadata {
   readonly header: SessionHeader
   readonly inheritedEventCount: SessionLogOffset
-  readonly events: SessionEvent[]
 }
-
-/** V0-V3 migration needs explicit child evidence; SQLite storage never wrote those formats, so none exist here. */
-const sessionFormatMigrations = createSessionFormatCatalogWithChildren([])
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
     : undefined
-}
-
-/** A stored header keeps the logical shape; the format catalog classifies its physical shape. */
-function physicalHeader(value: Record<string, unknown>): unknown {
-  return {
-    ...value,
-    type: value['type'] === undefined ? 'session' : value['type'],
-    delegationDepth: value['delegationDepth'] === undefined ? 0 : value['delegationDepth'],
-  }
 }
 
 function corruption(message: string, cause?: unknown): Error {
@@ -77,14 +39,20 @@ function invalidInput(message: string, _cause?: unknown): Error {
   return new TypeError(message)
 }
 
-function validateCurrentHeader(
+function validateHeader(
   candidate: Record<string, unknown>,
   labelId: string,
   fail: (message: string, cause?: unknown) => Error,
 ): SessionHeader {
+  const version = candidate['version']
+  if (typeof version !== 'number' || !Number.isSafeInteger(version)) {
+    throw fail(`Invalid session header for "${labelId}"`)
+  }
+  if (version !== SESSION_FORMAT_VERSION) {
+    throw new SessionFormatUnsupportedError(sessionFormatVersionRefusal(labelId, version))
+  }
   const id = candidate['id']
-  if (candidate['version'] !== SESSION_FORMAT_VERSION
-    || typeof id !== 'string' || !id || !id.isWellFormed() || id.includes('\0')
+  if (typeof id !== 'string' || !id || !id.isWellFormed() || id.includes('\0')
     || !Number.isSafeInteger(candidate['createdAt']) || (candidate['createdAt'] as number) < 0
     || typeof candidate['isSeeded'] !== 'boolean'
     || (candidate['cwd'] !== undefined && (typeof candidate['cwd'] !== 'string' || !isAbsolute(candidate['cwd'])))
@@ -105,55 +73,21 @@ function validateCurrentHeader(
   }) as unknown as SessionHeader
 }
 
-/**
- * Validate creation metadata or decode stored metadata.
- * Current-format headers keep the fast logical path; historical headers are
- * classified and translated by DSH's single format catalog.
- */
+/** Validate creation metadata or decode one stored header. Only the current session format is read. */
 function metadata(
   fallbackId: string,
   input: unknown,
   inherited: SessionLogOffset | undefined,
-  mode: 'stored' | 'input',
   fail: (message: string, cause?: unknown) => Error,
 ): StoredMetadata {
   const candidate = record(input)
   if (candidate === undefined) throw fail(`Invalid session header for "${fallbackId}"`)
   const labelId = typeof candidate['id'] === 'string' ? candidate['id'] : fallbackId
-  let current: Record<string, unknown>
-  let storedVersion: number
-  let formatStatus: FormatStatus
-  if (candidate['version'] === SESSION_FORMAT_VERSION) {
-    current = candidate
-    storedVersion = SESSION_FORMAT_VERSION
-    formatStatus = 'current'
-  } else {
-    let result: ReturnType<typeof sessionFormatCatalog.readHeader>
-    try {
-      result = sessionFormatCatalog.readHeader(physicalHeader(candidate))
-    } catch (error) {
-      throw fail(`Invalid session header for "${labelId}"`, error)
-    }
-    if (result.status === 'unsupported') {
-      throw new SessionFormatUnsupportedError(sessionFormatVersionRefusal(labelId, result.storedVersion))
-    }
-    if (result.status === 'malformed') {
-      throw fail(`Invalid session header for "${labelId}"`, new Error(result.reason))
-    }
-    if (mode === 'input') {
-      throw new SessionFormatUnsupportedError(sessionFormatVersionRefusal(labelId, result.storedVersion))
-    }
-    const translated = record(result.header)
-    if (translated === undefined) throw fail(`Invalid session header for "${labelId}"`)
-    current = translated
-    storedVersion = result.storedVersion
-    formatStatus = result.status
-  }
-  const header = validateCurrentHeader(current, labelId, fail)
+  const header = validateHeader(candidate, labelId, fail)
   if (header.isSeeded && inherited === undefined) throw fail('Seeded session requires an inherited event count')
   const inheritedEventCount = SessionLogOffset(inherited ?? 0)
   if (!header.isSeeded && inheritedEventCount !== 0) throw fail('Unseeded session inherited event count must be 0')
-  return { header, inheritedEventCount, storedVersion, formatStatus }
+  return { header, inheritedEventCount }
 }
 
 function parse<T>(json: SQLOutputValue | undefined, id: SessionId): T {
@@ -166,24 +100,24 @@ function parse<T>(json: SQLOutputValue | undefined, id: SessionId): T {
 
 function decode(row: Row): StoredMetadata {
   const id = row.id as SessionId
-  return metadata(
+  const meta = metadata(
     String(id),
     parse<SessionHeader>(row.header, id),
     row.inherited as SessionLogOffset,
-    'stored',
     corruption,
   )
+  assertStoredId(id, meta.header)
+  return meta
 }
 
 function snapshot(row: Row): SessionPersistenceSnapshot {
-  const { header, formatStatus, storedVersion } = decode(row)
+  const { header } = decode(row)
   const eventCount = row.event_count as number
-  // Historical rows carry source-coordinate metadata until opened for write and migrated in place.
   return {
     header,
     eventCount,
-    formatStatus,
-    revision: SessionPersistenceRevision(`sqlite:v${storedVersion}:${eventCount}`),
+    formatStatus: 'current',
+    revision: SessionPersistenceRevision(`sqlite:${eventCount}`),
   }
 }
 
@@ -274,129 +208,24 @@ class Store {
     this.advance.run(cursor + events.length, id)
   }
 
-  private readCurrent(header: SessionHeader, offset: number, count: number): SessionEvent[] {
-    const events: SessionEvent[] = []
-    // Limit to the end observed before this query: concurrent writers can only add a suffix.
-    for (const row of this.selectEvents.iterate(header.id, offset, count)) {
-      const event = parse<SessionEvent>(row.event, header.id)
-      if (row.seq !== offset + events.length || event?.seq !== row.seq) {
-        throw new SessionPersistenceCorruptionError(`Non-contiguous log for session "${header.id}"`, {})
-      }
-      events.push(event)
-    }
-    if (events.length !== count) throw new SessionPersistenceCorruptionError(`Short log for session "${header.id}"`, {})
-    validate(header, events)
-    return events
-  }
-
-  /**
-   * Translate one stored historical log into the current logical format through
-   * DSH's release catalog. The raw SQLite rows stay untouched until a write open
-   * or import publishes the migrated successor.
-   */
-  migrate(row: Row, meta: StoredMetadata): MigratedLog {
-    const id = row.id as SessionId
-    try {
-      const restore = sessionFormatMigrations.createRestore(
-        physicalHeader(parse<unknown>(row.header, id) as Record<string, unknown>),
-        { recovery: 'strict', validation: 'transformed' },
-      )
-      for (const stored of this.db.prepare('SELECT seq, event FROM session_events WHERE session_id = ? ORDER BY seq').iterate(id)) {
-        restore.decodeRow(parse<unknown>(stored.event, id))
-      }
-      const artifact = restore.finish()
-      const events = JSON.parse(JSON.stringify(artifact.events)) as SessionEvent[]
-      const migrated = metadata(
-        String(id),
-        artifact.header,
-        SessionLogOffset(artifact.inheritedEventCount),
-        'stored',
-        corruption,
-      )
-      assertStoredId(id, migrated.header)
-      validate(migrated.header, events)
-      return { header: migrated.header, inheritedEventCount: migrated.inheritedEventCount, events }
-    } catch (error) {
-      if (error instanceof SessionFormatUnsupportedMigrationError) throw new SessionFormatUnsupportedError(error.message)
-      if (error instanceof SessionPersistenceCorruptionError || error instanceof SessionFormatUnsupportedError) throw error
-      throw new SessionPersistenceCorruptionError(
-        `Cannot migrate session "${id}" from format v${meta.storedVersion}: ${String(error)}`,
-        { cause: error },
-      )
-    }
-  }
-
-  /** Publish a migrated historical log in place under the caller's write transaction. */
-  replaceMigrated(id: SessionId, migrated: MigratedLog): void {
-    this.db.prepare('UPDATE sessions SET header = ?, inherited = ?, event_count = 0 WHERE id = ?')
-      .run(JSON.stringify(migrated.header), migrated.inheritedEventCount, id)
-    this.db.prepare('DELETE FROM session_events WHERE session_id = ?').run(id)
-    if (migrated.events.length) this.append(id, 0, migrated.events)
-  }
-
   read(id: SessionId, offset: number, length: number): SessionEvent[] {
     const row = this.require(id)
     const meta = decode(row)
-    if (meta.storedVersion !== SESSION_FORMAT_VERSION) {
-      return this.migrate(row, meta).events.slice(offset, offset + length)
-    }
     const end = row.event_count as number
     const count = Math.max(0, Math.min(length, end - offset))
     if (count === 0) return []
-    return this.readCurrent(meta.header, offset, count)
-  }
-
-  import(handle: SessionHandle, events: readonly SessionEvent[]): 'imported' | 'updated' | 'unchanged' {
-    const { header, inheritedEventCount } = metadata(
-      String(handle.id),
-      materializeCreateHeader(handle.header),
-      handle.inheritedEventCount,
-      'input',
-      invalidInput,
-    )
-    assertStoredId(handle.id, header)
-    if (inheritedEventCount > events.length) throw new Error(`Incomplete fork prefix for session "${handle.id}"`)
-    return this.transaction(() => {
-      const row = this.find(handle.id)
-      if (!row) {
-        this.insert(header, inheritedEventCount, null)
-        if (events.length) this.append(handle.id, 0, events)
-        return 'imported'
+    const events: SessionEvent[] = []
+    // Limit to the end observed before this query: concurrent writers can only add a suffix.
+    for (const stored of this.selectEvents.iterate(id, offset, count)) {
+      const event = parse<SessionEvent>(stored.event, id)
+      if (stored.seq !== offset + events.length || event?.seq !== stored.seq) {
+        throw new SessionPersistenceCorruptionError(`Non-contiguous log for session "${id}"`, {})
       }
-      const existing = decode(row)
-      if (existing.storedVersion === SESSION_FORMAT_VERSION) {
-        const cursor = row.event_count as number
-        const common = Math.min(cursor, events.length)
-        let matched = 0
-        for (const stored of this.selectEvents.iterate(handle.id, 0, common)) {
-          if (stored.seq !== matched || !isDeepStrictEqual(parse<SessionEvent>(stored.event, handle.id), events[matched])) break
-          matched++
-        }
-        if (matched !== common || row.inherited !== inheritedEventCount || !isDeepStrictEqual(existing.header, header)) {
-          throw new Error(`Conflicting histories for session "${handle.id}"; neither history was overwritten`)
-        }
-        if (cursor >= events.length) return 'unchanged'
-        assertAvailable(handle.id, row)
-        if (events.length) this.append(handle.id, cursor, events.slice(cursor))
-        return 'updated'
-      }
-      const migrated = this.migrate(row, existing)
-      const common = Math.min(migrated.events.length, events.length)
-      let matched = 0
-      for (let index = 0; index < common; index++) {
-        if (!isDeepStrictEqual(migrated.events[index], events[index])) break
-        matched++
-      }
-      if (matched !== common || migrated.inheritedEventCount !== inheritedEventCount
-        || !isDeepStrictEqual(migrated.header, header)) {
-        throw new Error(`Conflicting histories for session "${handle.id}"; neither history was overwritten`)
-      }
-      if (migrated.events.length >= events.length) return 'unchanged'
-      assertAvailable(handle.id, row)
-      this.replaceMigrated(handle.id, migrated)
-      this.append(handle.id, migrated.events.length, events.slice(migrated.events.length))
-      return 'updated'
-    })
+      events.push(event)
+    }
+    if (events.length !== count) throw new SessionPersistenceCorruptionError(`Short log for session "${id}"`, {})
+    validate(meta.header, events)
+    return events
   }
 
   dispose(): void {
@@ -526,7 +355,6 @@ class SqliteSessionPersistence extends SessionPersistence {
       typeof input.id === 'string' ? input.id : 'session',
       materializeCreateHeader(input),
       options?.inheritedEventCount,
-      'input',
       invalidInput,
     )
     const token = randomUUID()
@@ -548,12 +376,7 @@ class SqliteSessionPersistence extends SessionPersistence {
   async open(id: SessionId, access: SessionAccess, options?: SessionPersistenceOpenOptions): Promise<SessionHandle> {
     options?.signal?.throwIfAborted()
     if (access === 'read') {
-      const row = this.store.require(id)
-      const meta = decode(row)
-      if (meta.storedVersion !== SESSION_FORMAT_VERSION) {
-        const migrated = this.store.migrate(row, meta)
-        return new Handle(this.store, migrated.header, migrated.inheritedEventCount)
-      }
+      const meta = decode(this.store.require(id))
       return new Handle(this.store, meta.header, meta.inheritedEventCount)
     }
     const token = randomUUID()
@@ -561,14 +384,8 @@ class SqliteSessionPersistence extends SessionPersistence {
       const row = this.store.require(id)
       assertAvailable(id, row)
       const current = decode(row)
-      let next: StoredMetadata | MigratedLog = current
-      if (current.storedVersion !== SESSION_FORMAT_VERSION) {
-        const migrated = this.store.migrate(row, current)
-        this.store.replaceMigrated(id, migrated)
-        next = migrated
-      }
       this.store.db.prepare('UPDATE sessions SET owner_pid = ?, owner_token = ? WHERE id = ?').run(process.pid, token, id)
-      return next
+      return current
     })
     return new Handle(this.store, meta.header, meta.inheritedEventCount, token)
   }
@@ -626,20 +443,4 @@ export async function apply(ctx: Context): Promise<void> {
     yield service.dispose
   }, `${name} resources`)
   await service.await()
-}
-
-/** Use the host JSONL reader (including its decoder and format migrations) without taking write ownership. */
-export async function importSessions(source: Pick<SessionPersistence, 'list' | 'open'>) {
-  const totals = { imported: 0, updated: 0, unchanged: 0 }
-  const store = new Store()
-  try {
-    for (const { header } of await source.list()) {
-      await using handle = await source.open(header.id, 'read')
-      const { events } = await handle.read()
-      totals[store.import(handle, events)]++
-    }
-    return totals
-  } finally {
-    store.dispose()
-  }
 }

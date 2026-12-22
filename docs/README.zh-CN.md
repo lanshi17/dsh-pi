@@ -68,7 +68,7 @@
 
 需要 [Bun](https://bun.sh/) ≥1.4.4 和 DSH `>=0.3.0-rc.2 <0.4.0`；DSH 自身运行在 Node `^22.19 || >=24` 上。发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
 
-**从旧版升级时，先退出所有实例，将 `dsh-pi data` 显示的整个目录备份到安装目录之外，再安装新版。** 包管理器可能删除旧目录。详见[升级与维护](#升级与维护)。
+**升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
 ```sh
 bun install -g @deepseek-ai/dsh @deepseek-harness-pi/dsh-pi
@@ -133,31 +133,17 @@ dsh-pi data restore <备份ID> --yes
 - `data/dsh/attachments/` 保存附件。`data/dsh/workspaces/<工作区路径摘要>/` 保存各项目的规则、记忆、导出文件和笔记。`/save`、`/export` 的文件名相对于该目录，不能指向目录外。
 - `data/.dsh-pi/` 保存界面设置、置顶列表、录屏和后台日志。工作区中的命令、技能等仍可作为输入。用户要求的项目编辑、Git 操作、外部程序及向模型发送请求不受存储目录约束。
 
-SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、无法升级的旧版本或外来的数据库会在任何服务读取之前被拒绝，未版本化的 dsh-pi 数据库在首次打开时写入当前标识。旧格式会话在读取时通过 DSH 的会话格式目录迁移，在写入打开时原地改写为当前格式；单条损坏或不支持的会话会被记录警告并跳过，不再导致其他对话全部从 `/resume` 消失。旧 JSONL 导入要求每个根目录只有一种物理编码（`session.jsonl` / `session.vN.jsonl` 的明文或 `.zstd`），混合编码会直接报错且不改动源文件。
-
-使用 JSONL 的旧版用户可在停止旧进程后按需导入。**SQLite 数据请用下节的 `migrate-data`。** 三个参数依次为旧 DSH 目录、可选的旧偏好目录和可选的工作区。只导入可信目录。会话按 ID 合并，冲突时报错，已有凭据和同名预设保留。重复运行可继续，原文件不动。共享 DSH 目录可能包含其他应用的会话和凭据。
-
-```sh
-dsh-pi import-data "$HOME/.dsh" "$HOME/.dsh-pi" "$PWD"
-```
+SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、无法升级的旧版本或外来的数据库会在任何服务读取之前被拒绝，未版本化的当前 dsh-pi 数据库在首次打开时写入当前标识。只读取当前会话格式；旧格式或更新格式的会话会拒绝读取，单条损坏或不支持的会话会被记录警告并跳过，不再导致其他对话全部从 `/resume` 消失。不支持从 JSONL 或其他程序的会话库导入。
 
 ## 升级与维护
 
 首次交互启动会从 `@deepseek-ai/dsh-base` 和本包创建 `data/dsh/profiles/dsh-pi`。`dsh-pi setup` 显式创建 profile，`dsh-pi doctor` 检查 DSH 运行时与 profile。
 
-**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 从安装目录存储的版本升级时，必须先将副本放在包管理器不会替换的位置。单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
+**升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
 
 运行中的会话不会被热替换：打包的 profile 补丁禁用 DSH HMR，profile 配置、模型目录投影和包更新只对新启动/重启的会话生效。升级 dsh-pi（`dsh-pi update`、启动自动更新或手动 `bun install -g`）仍会原地替换包文件；升级前请关闭其他会话，让每个窗口都从新包启动，需要继续旧对话时用 `/resume` 或 `dsh-pi --resume`。如确实需要热重载，可在 profile 的 `cordis.patch.yml` 显式添加 `- id: hmr` 与 `disabled: false`，此时任何 profile 配置或包变更都会重载所有启用 HMR 的会话。
 
-若 `~/.dsh-pi/data` 尚不存在，安装版首次运行会自动复制当前包内仍在的 `data/` 并保留原件。若使用备份，请在安装新版后、首次启动或执行 `setup`、`data` 前运行以下命令。参数是含 `dsh/` 子目录的可信离线副本，不是数据库文件。
-
-```sh
-dsh-pi migrate-data /path/to/old/data
-dsh-pi setup
-dsh-pi data summary
-```
-
-迁移会校验数据库和已保存的凭据，不会合并或覆盖已有的用户数据目录。如果已启动过新版，请先退出所有实例，将新目录整体另存到其他位置，再从旧副本迁移。确认历史和供应商正常后再处理副本。丢失 `credentials.key` 会导致已保存的密钥无法解密。若旧数据库已被删除且没有任何副本，重新安装不能找回会话。
+安装版始终使用 `~/.dsh-pi/data`，源码检出始终使用仓库内 `data/`；旧安装目录中的 `data/`、旧 JSONL 和旧偏好不会被自动迁移或导入，重新安装也不会恢复已删除的数据目录。丢失 `credentials.key` 会导致已保存的密钥无法解密。
 
 交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
 

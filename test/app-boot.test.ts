@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -716,35 +716,6 @@ test('dsh-pi -c opens the latest conversation here without replaying a turn, or 
   assert.equal(await launch('-c', 'newest-message'), second)
   assert.equal(await launch('--continue --cwd ..', 'other-workspace'), other)
   assert.equal(capture.bodies.length, 3)
-})
-
-test('package upgrade preserves a real conversation for -c and --resume after the old installation disappears', { skip: !canBoot() }, async t => {
-  const capture = { bodies: [] as string[] }
-  const provider = await startFakeProvider({ capture })
-  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-upgrade-'))
-  t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
-  createProfile(home, provider.port, 'dsh-pi')
-  appendFileSync(join(installedHome(home), 'profiles', 'dsh-pi', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
-  const launch = async (root: string, args: string, expected: string) => {
-    const app = startApp(home, `node ${JSON.stringify(installedLauncher(root))} ${args}`)
-    try {
-      await app.waitFor(text => stripAnsi(text).includes(expected), 10000)
-      const done = app.waitExit()
-      app.write('/exit\r')
-      assert.equal(await done, 0, stripAnsi(app.output()).slice(-1000))
-      const id = /dsh-pi --resume (main-session-[\da-f-]{36})/u.exec(stripAnsi(app.output()))?.[1]
-      assert.ok(id)
-      return id
-    } finally { if (app.child.exitCode === null) app.child.kill('SIGKILL') }
-  }
-  const id = await launch(home, 'prior-release-prompt', 'FAKE REPLY 42')
-  const pkg = join(home, '.bun', 'lib', 'node_modules', '@deepseek-harness-pi', 'dsh-pi')
-  installedLauncher(pkg)
-  renameSync(join(home, 'data'), join(pkg, 'data'))
-  assert.equal(await launch(pkg, '-c', 'prior-release-prompt'), id)
-  rmSync(pkg, { recursive: true })
-  assert.equal(await launch(pkg, `--resume ${id}`, 'FAKE REPLY 42'), id)
-  assert.equal(capture.bodies.length, 1)
 })
 
 test('the default launcher submits a literal prompt and resumes directly in its saved workspace', { skip: !canBoot() }, async () => {
@@ -4037,17 +4008,19 @@ test('native DSH headless restores the saved interactive route and uses the encr
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-shared-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(dir, { recursive: true, force: true }) })
   createProfile(dir, provider.port, 'dsh-pi')
-  const source = join(dir, 'old')
-  mkdirSync(source)
-  writeFileSync(join(source, '.credentials.yaml'), `version: 1\nrefs:\n  FAKE_KEY: ${marker}\n`, { mode: 0o600 })
-  const migrated = spawnSync(process.execPath, [installedLauncher(dir), 'import-data', source], { env: testEnv(dir), encoding: 'utf8' })
-  assert.equal(migrated.status, 0, migrated.stderr)
+  const route = spawnSync(process.execPath, [installedLauncher(dir), 'data', 'provider', 'set', 'fake',
+    '--base-url', `http://127.0.0.1:${String(provider.port)}/v1`, '--api', 'openai-completions',
+    '--api-key-env', 'FAKE_KEY', '--model', 'fake-model', '--default'], { env: testEnv(dir), encoding: 'utf8' })
+  assert.equal(route.status, 0, route.stderr)
+  const stored = spawnSync(process.execPath, [installedLauncher(dir), 'data', 'key', 'set', 'FAKE_KEY', '--stdin'], {
+    env: testEnv(dir), encoding: 'utf8', input: `${marker}\n`,
+  })
+  assert.equal(stored.status, 0, stored.stderr)
   rmSync(join(installedHome(dir), 'profiles', 'dsh-pi', 'cordis.patch.yml'))
   const answer = await headlessCli(dir, ['-p', 'verify stored credentials'])
   assert.equal(answer.code, 0, answer.stderr)
   assert.equal(answer.stdout.trim(), 'FAKE REPLY 42')
-  assert.ok(![answer.stderr, answer.stdout, migrated.stderr, migrated.stdout].join('').includes(marker))
-  assert.equal(existsSync(join(installedHome(dir), '.credentials.yaml')), false)
+  assert.ok(![answer.stderr, answer.stdout, route.stdout, route.stderr, stored.stdout, stored.stderr].join('').includes(marker))
 })
 
 test('native DSH headless handles stdin, literal arguments and JSON events', { skip: !canBoot() }, async t => {

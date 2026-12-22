@@ -186,7 +186,7 @@ class Store {
     return entries
   }
 
-  write(changes: Iterable<readonly [string, Value | undefined]>, mode: 'provider' | 'import' | 'manage' = 'provider'): number {
+  write(changes: Iterable<readonly [string, Value | undefined]>, mode: 'provider' | 'manage' = 'provider'): number {
     this.db.exec('BEGIN IMMEDIATE')
     try {
       // Check under the write lock so a refresh cannot reserve the slot between
@@ -196,14 +196,10 @@ class Store {
       let cipher = this.cipher
       let count = 0
       for (const [name, value] of changes) {
-        if (mode === 'import' && existing.has(name)) continue
         if (value === undefined) {
           if (!existing.has(name)) continue
           this.db.prepare('DELETE FROM credentials WHERE id = ?').run(cipher!.id(name))
         } else {
-          if (mode === 'import' && typeof value !== 'string' && this.writerActive()) {
-            throw new Error('A credential update is in progress. Retry the import when it finishes.')
-          }
           cipher ??= new Cipher(readKey(this.path, true))
           const { id, hash, encrypted } = cipher.seal(name, value)
           this.db.prepare(`INSERT INTO credentials (id, hash, encrypted) VALUES (?, ?, ?)
@@ -258,15 +254,6 @@ function withStore<T>(operation: (store: Store) => T): T {
   } finally {
     store.db.close()
   }
-}
-
-/** Import the parsed dsh-credentials-local document once, preserving newer SQL values on retries. */
-export function importCredentials(document: {
-  refs: ReadonlyMap<string, string>
-  records: ReadonlyMap<string, CredentialRecord>
-}): number {
-  if (!document.refs.size && !document.records.size) return 0
-  return withStore(store => store.write([...document.refs, ...document.records], 'import'))
 }
 
 /** Only persisted names and their address types, never values, hints or hashes. */
