@@ -30,11 +30,13 @@ an unfinished todo list and then takes 24 assistant steps without replacing it,
 the next accepted request carries a bounded reminder of the current list so
 the model can reconcile planned progress with actual work instead of leaving
 the plan strip frozen at its first milestone. The reminder is advisory and
-adds no session event.
+does not change the todo list; the host injects it as a synthetic `user/message`
+sourced from `todo-reminder`.
 
 The plan strip, `/todo`, DSH Hub and DSH stats all read the same turn-scoped
 `todo/write` fold: a new `turn/start` clears the checklist, while `turn/end`
-keeps the finished plan visible for reading. Override the reminder policy in
+keeps the finished plan visible for reading. The shipped patches choose 24
+steps rather than the host's 64-step default. Override the reminder policy in
 the profile's `cordis.patch.yml`; a patch row replaces the whole `config`, so
 restate `allowParallelInProgress`:
 
@@ -44,7 +46,7 @@ restate `allowParallelInProgress`:
     allowParallelInProgress: true
     reminder:
       enabled: true
-      intervalSteps: 48   # default 24; use enabled: false to disable reminders
+      intervalSteps: 48   # dsh-pi ships 24; use enabled: false to disable reminders
 ```
 
 ## Plugin and terminal settings
