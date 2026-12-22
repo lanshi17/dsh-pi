@@ -12,9 +12,9 @@
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.17.1-rc.1 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.17.3 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash-fast conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
-*Real-machine capture (`deepseek-v4.1-flash`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
+*Real-machine capture (`deepseek-v4.1-flash-fast`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
 
 ---
 
@@ -28,37 +28,35 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
-- **Local Webhook Event-Driven Operations** — Opt in with `webhook: true` plus `webhookSecret` (or `DSH_PI_WEBHOOK_SECRET`) to run a loopback-only receiver (`127.0.0.1:8788/hooks/notify` by default). It verifies notification-hub-compatible HMAC-SHA256 signatures and timestamp windows, deduplicates action ids, and queues signed events as operations tasks in the active chat. A static `webhookToken` (`Authorization: Bearer`) and `webhookRequireLoopbackHost: false` let a MagicPush **Webhook** channel trigger the same receiver through an HTTPS tunnel.
-- **Webhook Task Notifications** — Configure an outbound notification-hub / MagicPush target in `/settings webhook` (URL plus an encrypted bearer token), send a test notification from the panel, and select `webhook` for **Task notifications** to POST a `{title, content, level, tags, metadata}` message after each completed turn.
-- **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` and choose a transport: `long-connection` (`feishuAppId` + encrypted `feishuAppSecretEnv`, no public URL/tunnel; ideal when a notify service auto-creates an ops-alert group with the bot and posts a message) or `webhook` (loopback receiver with `DSH_PI_FEISHU_ENCRYPT_KEY` signature/decryption). Both verify senders, filter group chatter vs bot/ops messages, deduplicate event ids, and queue `im.message.receive_v1` text messages as tasks; completed turns flow back through the outbound notification webhook.
-- **Notify WebSocket Triggers** — Enable `notifyWebsocket: true` to subscribe to notification-hub's realtime channel with the same `DSH_PI_NOTIFY_WEBHOOK_TOKEN`; alerts sent to `channel: "websocket"` arrive over an outbound WebSocket connection and queue `title + content` as tasks in the active chat, with heartbeats, reconnect backoff and id deduplication. No public URL or tunnel is required.
-- **Persistent Inbound Queue & Reply Routing** — Inbound tasks and dedupe ids persist in DSH SQLite and survive restarts (at-least-once). `ReplyRouter` returns results to the origin: Feishu replies go to the originating message/chat using `feishuAppId`/`feishuAppSecretEnv`, notification-originated tasks send a `task-reply` notification, and failed or unrouted replies fall back to Task notifications.
+- **Notify Channel & Feishu Notifications** — Configure the notification-hub `/notify` endpoint in `/settings notify` (URL, timeout, encrypted bearer token or credential reference, and test send). Select `notify` for **Task notifications** to POST `{title, content, level, tags, metadata}` after a completed turn; Feishu-triggered tasks reply directly to the originating message or chat using `feishuAppId`/`feishuAppSecretEnv`. Delivery failures are logged and never block the turn.
+- **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` and the official Feishu SDK long connection (`feishuAppId` + encrypted `feishuAppSecretEnv`, no public URL or tunnel). Group @ mentions and direct messages trigger tasks; bot/app messages in auto-created ops-alert groups trigger without an @ mention unless `feishuAllowedChats` restricts the chat. `/settings events` edits App ID, App Secret and allowed chats. Events are deduplicated and `im.message.receive_v1` text messages are queued as chat tasks.
+- **Persistent Inbound Queue & Reply Routing** — Inbound tasks and dedupe ids persist in DSH SQLite and survive restarts (at-least-once). `ReplyRouter` returns results to the origin: Feishu tasks reply to the originating message/chat using `feishuAppId`/`feishuAppSecretEnv`; a trigger with `reply: notify` sends a `task-reply` through the configured notify channel. Tasks with no reply target stay silent; reply failures are logged and never broadcast.
 - **Declarative Inbound Triggers** — `triggers` rules route normalized tasks by source, event, level, tags, mentions, chat type, title/prompt/id and metadata before queueing, choosing enqueue with a static `prompts/triggers/*.md` template + reply policy (`origin`/`none`/`notify`) or ignore; `triggersDefaultAction` handles unmatched events.
-- **Events Dashboard & Settings** — `/events` shows inbound source status, trigger routing rules (action/template provenance/conditions) and persisted task queue rows with detail panels; `/settings events` edits source switches/path, Feishu transport, Notify WebSocket URL/channel, trigger default action, hooks switch, hook-event filters and hook trust actions.
+- **Events Dashboard & Settings** — `/events` shows inbound source status, trigger routing rules (action/template provenance/conditions) and persisted task queue rows with detail panels; `/settings events` edits the Feishu long-connection App ID, App Secret and allowed chats, trigger default action, hooks switch, hook-event filters and hook trust actions.
 
 ---
 
 ## Live Demos
 
-Every recording below is captured directly from real `dsh-pi v0.17.1-rc.1` PTY sessions; conversation demos run live on `deepseek-v4.1-flash`.
+Every recording below is captured directly from real `dsh-pi v0.17.3` PTY sessions; conversation demos run live on `deepseek-v4.1-flash-fast`.
 
 ### 1. File Previews & Git Change Review (`F4`, `/changes`, `/preview`)
 
 Press `F4` or run `/changes` to review staged, unstaged and untracked files in the embedded right-hand panel (one third of the screen); completed tasks open their changed files there automatically. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
 
-![Real-machine demo of F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
+![Real-machine demo of v0.17.3 F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
 
 ### 2. Model-Generated Prompt Prediction (`Tab` / `→` Ghost Completion)
 
-After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`Change the condition to >= 50. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real edit + verification command; the next prediction (`Add a test covering the boundary at 50.`) appears as the turn settles.
+After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`Change it so 50 and above ship free. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real edit plus an inline `Bash` boundary check, then opens this turn's changed file in the embedded **Task edits** panel.
 
-![Real-machine demo of v0.17.1-rc.1 model-generated prompt prediction and Tab acceptance](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
+![Real-machine demo of v0.17.3 model-generated prompt prediction, Tab acceptance, inline Edit + Bash verification, and automatic Task edits panel](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
 
 ### 3. Live Side Panel, Context Meter, Settings & Diagnostics
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`), and browse the `DSH stats` and `Session status` overlays with full pagination.
+Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Notify`, `Events & hooks`), browse the `/events` dashboard and `/settings events` panel (Feishu long connection, trigger default action, hook filters and trust), and inspect the `DSH stats` and `Session status` overlays with full pagination.
 
-![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
+![Real-machine tour of Ctrl+B side panel, /context, /settings, /events, /settings events, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
 ### 4. Guided Provider Setup & Masked Key Entry
 

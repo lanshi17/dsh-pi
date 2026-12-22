@@ -46,60 +46,18 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.queueWaitRetries, 4)
   assert.equal(resolved.queueWaitDelayMs, 20_000)
   assert.equal(resolved.queueWaitMaxDelayMs, 300_000)
-  assert.equal(resolved.webhook, false)
-  assert.equal(resolved.webhookPort, 8788)
-  assert.equal(resolved.webhookPath, '/hooks/notify')
-  assert.equal(resolved.webhookSecret, '')
-  assert.equal(resolved.webhookToken, '')
-  assert.equal(resolved.webhookRequireLoopbackHost, true)
-  assert.equal(resolved.webhookMaxSkewSeconds, 300)
   assert.equal(resolved.notifyWebhookUrl, '')
   assert.equal(resolved.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
   assert.equal(resolved.notifyWebhookTimeoutMs, 10_000)
-  assert.equal(resolved.notifyWebsocket, false)
-  assert.equal(resolved.notifyWebsocketUrl, 'wss://notify.lanshi.dev/ws')
-  assert.equal(resolved.notifyWebsocketChannel, 'websocket')
   assert.equal(resolved.feishuEvents, false)
-  assert.equal(resolved.feishuEventsTransport, 'webhook')
   assert.equal(resolved.feishuAppId, '')
   assert.equal(resolved.feishuAppSecretEnv, 'DSH_PI_FEISHU_APP_SECRET')
-  assert.equal(resolved.feishuEventsPort, 8790)
-  assert.equal(resolved.feishuEventsPath, '/feishu/events')
-  assert.equal(resolved.feishuEncryptKey, '')
-  assert.equal(resolved.feishuVerificationToken, '')
   assert.deepEqual(resolved.feishuAllowedChats, [])
-  assert.equal(resolved.feishuEventsMaxSkewSeconds, 300)
   assert.deepEqual(resolved.triggers, [])
   assert.equal(resolved.triggersDefaultAction, 'enqueue')
 })
 
-test('webhook config keeps valid custom values and bounds', () => {
-  const config = resolveConfig({
-    webhook: true,
-    webhookPort: 9000,
-    webhookPath: '/hooks/ops',
-    webhookSecret: 'secret-value',
-    webhookToken: 'token-value',
-    webhookRequireLoopbackHost: false,
-    webhookMaxSkewSeconds: 60,
-  })
-  assert.equal(config.webhook, true)
-  assert.equal(config.webhookPort, 9000)
-  assert.equal(config.webhookPath, '/hooks/ops')
-  assert.equal(config.webhookSecret, 'secret-value')
-  assert.equal(config.webhookToken, 'token-value')
-  assert.equal(config.webhookRequireLoopbackHost, false)
-  assert.equal(config.webhookMaxSkewSeconds, 60)
-
-  const invalid = resolveConfig({
-    webhookPort: 0,
-    webhookMaxSkewSeconds: 0,
-  })
-  assert.equal(invalid.webhookPort, 8788)
-  assert.equal(invalid.webhookMaxSkewSeconds, 300)
-})
-
-test('outbound notification webhook config keeps values and clamps the timeout', () => {
+test('notify channel config keeps values and clamps the timeout', () => {
   const config = resolveConfig({
     notifyWebhookUrl: 'https://notify.lanshi.dev/notify',
     notifyWebhookTokenEnv: 'CUSTOM_WEBHOOK_TOKEN',
@@ -112,47 +70,19 @@ test('outbound notification webhook config keeps values and clamps the timeout',
   const clamped = resolveConfig({ notifyWebhookTimeoutMs: 1, notifyWebhookTokenEnv: '' })
   assert.equal(clamped.notifyWebhookTimeoutMs, 100)
   assert.equal(clamped.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
-  const websocket = resolveConfig({
-    notifyWebsocket: true,
-    notifyWebsocketUrl: 'wss://notify.lanshi.dev/ws',
-    notifyWebsocketChannel: '',
-  })
-  assert.equal(websocket.notifyWebsocket, true)
-  assert.equal(websocket.notifyWebsocketChannel, '')
 })
 
-test('Feishu event receiver config keeps valid values, filters chats and clamps bounds', () => {
+test('Feishu event config keeps valid values and filters chats', () => {
   const config = resolveConfig({
     feishuEvents: true,
-    feishuEventsTransport: 'long-connection',
     feishuAppId: 'cli_demo',
     feishuAppSecretEnv: 'CUSTOM_FEISHU_SECRET',
-    feishuEventsPort: 9002,
-    feishuEventsPath: '/feishu/hooks',
-    feishuEncryptKey: 'encrypt-key',
-    feishuVerificationToken: 'verify-token',
     feishuAllowedChats: ['oc 1', 'oc 1', '  ', 'oc 2'],
-    feishuEventsMaxSkewSeconds: 600,
   })
   assert.equal(config.feishuEvents, true)
-  assert.equal(config.feishuEventsTransport, 'long-connection')
   assert.equal(config.feishuAppId, 'cli_demo')
   assert.equal(config.feishuAppSecretEnv, 'CUSTOM_FEISHU_SECRET')
-  assert.equal(config.feishuEventsPort, 9002)
-  assert.equal(config.feishuEventsPath, '/feishu/hooks')
-  assert.equal(config.feishuEncryptKey, 'encrypt-key')
-  assert.equal(config.feishuVerificationToken, 'verify-token')
   assert.deepEqual(config.feishuAllowedChats, ['oc 1', 'oc 2'])
-  assert.equal(config.feishuEventsMaxSkewSeconds, 600)
-
-  const invalid = resolveConfig({
-    feishuEventsPort: 0,
-    feishuEventsMaxSkewSeconds: 0,
-    feishuEventsTransport: 'bogus' as 'webhook',
-  })
-  assert.equal(invalid.feishuEventsTransport, 'webhook')
-  assert.equal(invalid.feishuEventsPort, 8790)
-  assert.equal(invalid.feishuEventsMaxSkewSeconds, 300)
 })
 
 test('trigger rules normalize conditions and default actions', () => {
@@ -162,7 +92,7 @@ test('trigger rules normalize conditions and default actions', () => {
         id: ' ops ',
         enabled: false,
         when: {
-          sources: ['notify-websocket', 'notify-websocket', '  '],
+          sources: ['feishu', 'feishu', '  '],
           levels: ['warning', 'error'],
           tagsAny: ['ops'],
           titleContains: '  GPU  ',
@@ -183,7 +113,7 @@ test('trigger rules normalize conditions and default actions', () => {
       id: 'ops',
       enabled: false,
       when: {
-        sources: ['notify-websocket'],
+        sources: ['feishu'],
         levels: ['warning', 'error'],
         tagsAny: ['ops'],
         titleContains: 'GPU',
@@ -215,6 +145,27 @@ test('resolveConfig reads DSH volatile references live', () => {
   rulesPath = '   '
   assert.equal(config.magicKeywords, false)
   assert.equal(config.projectRulesPath, DEFAULT_PROJECT_RULES)
+})
+
+test('notify and Feishu settings panel fields read live DSH references', () => {
+  let tokenRef = 'LIVE_NOTIFY_TOKEN'
+  let secretRef = 'LIVE_FEISHU_SECRET'
+  let chats = ['oc_1']
+  const config = resolveConfig({
+    notifyWebhookTokenEnv: { get: () => tokenRef } as unknown as string,
+    feishuAppSecretEnv: { get: () => secretRef } as unknown as string,
+    feishuAllowedChats: { get: () => chats } as unknown as string[],
+  })
+  assert.equal(config.notifyWebhookTokenEnv, 'LIVE_NOTIFY_TOKEN')
+  assert.equal(config.feishuAppSecretEnv, 'LIVE_FEISHU_SECRET')
+  assert.deepEqual(config.feishuAllowedChats, ['oc_1'])
+
+  tokenRef = 'NEXT_NOTIFY_TOKEN'
+  secretRef = 'NEXT_FEISHU_SECRET'
+  chats = ['oc_2', 'oc_2', '']
+  assert.equal(config.notifyWebhookTokenEnv, 'NEXT_NOTIFY_TOKEN')
+  assert.equal(config.feishuAppSecretEnv, 'NEXT_FEISHU_SECRET')
+  assert.deepEqual(config.feishuAllowedChats, ['oc_2'])
 })
 
 test('hook and trust overrides stay visible in the resolved config', () => {

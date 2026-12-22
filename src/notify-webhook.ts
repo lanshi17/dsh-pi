@@ -1,8 +1,8 @@
 /**
- * Outbound task-completion webhook notifications.
+ * Outbound task-completion notifications for the notify channel.
  *
  * Sends one JSON POST to a configured HTTPS (or loopback HTTP) receiver when a
- * turn completes. Payloads use the notification-hub / MagicPush shape
+ * turn completes. Payloads use the notification-hub shape
  * (`title`, `content`, `level`, `tags`, `metadata`) authenticated with
  * `Authorization: Bearer <token>`; the token stays in the DSH credential store
  * and is referenced by name, never stored in settings or logged.
@@ -37,14 +37,11 @@ export interface NotifyWebhookMessage {
   readonly metadata: Readonly<Record<string, unknown>>
 }
 
-/** Profile values exposed to `/settings webhook`. */
+/** Profile values exposed to `/settings notify`. */
 export interface NotifyWebhookSettingsValues {
   readonly url: string
   readonly tokenEnv: string
   readonly timeoutMs: number
-  readonly websocketEnabled: boolean
-  readonly websocketUrl: string
-  readonly websocketChannel: string
 }
 
 /** Host bridge consumed by the terminal settings panel. */
@@ -58,9 +55,6 @@ export interface NotifyWebhookSettingsPatch {
   readonly notifyWebhookUrl?: string
   readonly notifyWebhookTokenEnv?: string
   readonly notifyWebhookTimeoutMs?: number
-  readonly notifyWebsocket?: boolean
-  readonly notifyWebsocketUrl?: string
-  readonly notifyWebsocketChannel?: string
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -93,7 +87,7 @@ export interface SendNotifyWebhookOptions {
   readonly signal?: AbortSignal
 }
 
-/** Whether a value is an acceptable webhook destination. */
+/** Whether a value is an acceptable notify-channel destination. */
 export function isValidNotifyWebhookUrl(value: string): boolean {
   if (value.length === 0 || value.length > MAX_URL_LENGTH) return false
   const url = URL.parse(value)
@@ -119,7 +113,7 @@ function errorMessageOf(error: unknown): string {
   return error instanceof Error ? truncate(error.message, MAX_ERROR_CHARS) : 'unknown error'
 }
 
-/** Payload fields accepted by notification-hub / MagicPush `POST /notify`. */
+/** Payload fields accepted by notification-hub `POST /notify`. */
 export function buildNotifyWebhookPayload(message: NotifyWebhookMessage): Record<string, unknown> {
   return {
     title: truncate(message.title, MAX_TITLE_CHARS),
@@ -153,11 +147,11 @@ export function buildTurnCompleteNotification(
   }
 }
 
-/** Build a small notification for the `/settings webhook` test action. */
+/** Build a small notification for the `/settings notify` test action. */
 export function buildTestNotification(): NotifyWebhookMessage {
   return {
-    title: 'dsh-pi webhook test',
-    content: 'Test notification from dsh-pi. Webhook delivery is configured.',
+    title: 'dsh-pi notify test',
+    content: 'Test notification from dsh-pi. Notify channel delivery is configured.',
     level: 'info',
     tags: ['dsh-pi', 'test'],
     metadata: { service: 'dsh-pi', event: 'test' },
@@ -196,7 +190,7 @@ export function buildTaskReplyNotification(request: ReplyRequest): NotifyWebhook
  */
 export async function sendNotifyWebhook(options: SendNotifyWebhookOptions): Promise<NotifyWebhookDelivery> {
   if (!isValidNotifyWebhookUrl(options.url)) {
-    throw new Error('Webhook URL must be HTTPS, or loopback HTTP, without credentials, query or fragment')
+    throw new Error('Notify URL must be HTTPS, or loopback HTTP, without credentials, query or fragment')
   }
   const requestedTimeout = options.timeoutMs ?? DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS
   const timeoutMs = Number.isSafeInteger(requestedTimeout) && requestedTimeout >= 100 && requestedTimeout <= 60_000
@@ -217,7 +211,7 @@ export async function sendNotifyWebhook(options: SendNotifyWebhookOptions): Prom
       signal,
     })
   } catch (error: unknown) {
-    throw new Error(`Webhook request failed: ${errorMessageOf(error)}`)
+    throw new Error(`Notify request failed: ${errorMessageOf(error)}`)
   }
   const text = await response.text().catch(() => '')
   let record: Record<string, unknown> | undefined
@@ -234,7 +228,7 @@ export async function sendNotifyWebhook(options: SendNotifyWebhookOptions): Prom
     const detail = typeof record?.['error'] === 'string'
       ? truncate(record['error'], MAX_ERROR_CHARS)
       : response.statusText === '' ? `HTTP ${String(response.status)}` : response.statusText
-    throw new Error(`Webhook request failed (${String(response.status)}): ${detail}`)
+    throw new Error(`Notify request failed (${String(response.status)}): ${detail}`)
   }
   const requestId = typeof record?.['request_id'] === 'string' && record['request_id'] !== '' ? record['request_id'] : undefined
   return {
@@ -245,22 +239,18 @@ export async function sendNotifyWebhook(options: SendNotifyWebhookOptions): Prom
   }
 }
 
-/** Read current outbound webhook profile settings. */
+/** Read current notify-channel profile settings. */
 export function readNotifyWebhookSettings(
-  config: Pick<ResolvedConfig, 'notifyWebhookUrl' | 'notifyWebhookTokenEnv' | 'notifyWebhookTimeoutMs'
-    | 'notifyWebsocket' | 'notifyWebsocketUrl' | 'notifyWebsocketChannel'>,
+  config: Pick<ResolvedConfig, 'notifyWebhookUrl' | 'notifyWebhookTokenEnv' | 'notifyWebhookTimeoutMs'>,
 ): NotifyWebhookSettingsValues {
   return {
     url: config.notifyWebhookUrl,
     tokenEnv: config.notifyWebhookTokenEnv,
     timeoutMs: config.notifyWebhookTimeoutMs,
-    websocketEnabled: config.notifyWebsocket,
-    websocketUrl: config.notifyWebsocketUrl,
-    websocketChannel: config.notifyWebsocketChannel,
   }
 }
 
-/** Register the host-side `dsh-pi/notify-webhook-settings` bridge for `/settings webhook`. */
+/** Register the host-side `dsh-pi/notify-webhook-settings` bridge for `/settings notify`. */
 export function registerNotifyWebhookSettings(ctx: Context, config: ResolvedConfig): void {
   ctx.on('dsh-pi/notify-webhook-settings', () => ({
     values: readNotifyWebhookSettings(config),

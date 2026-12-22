@@ -156,7 +156,7 @@ export class ChatAutomation {
   }
 
   /**
-   * Queue an externally triggered task (for example a validated webhook event).
+   * Queue an externally triggered task (for example a validated Feishu event).
    * The task waits for the same idle/editor/overlay admission gates as /schedule
    * and preserves arrival order for equal deadlines.
    * @param prompt - task text delivered as a normal user turn.

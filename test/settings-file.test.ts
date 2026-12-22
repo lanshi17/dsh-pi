@@ -35,8 +35,10 @@ test('reading tolerates a missing, corrupt or foreign file', () => {
     assert.deepEqual(readTuiSettings(file), {})
     writeFileSync(file, JSON.stringify({ fullscreen: 'yes', palette: 'monokai', showReasoning: false, nope: 1 }))
     assert.deepEqual(readTuiSettings(file), { showReasoning: false })
-    writeFileSync(file, JSON.stringify({ fullscreen: 'yes', notify: 'webhook' }))
-    assert.deepEqual(readTuiSettings(file), { notify: 'webhook' })
+    writeFileSync(file, JSON.stringify({ fullscreen: 'yes', notify: 'notify' }))
+    assert.deepEqual(readTuiSettings(file), { notify: 'notify' })
+    writeFileSync(file, JSON.stringify({ notify: 'webhook' }))
+    assert.deepEqual(readTuiSettings(file), {}, 'removed webhook mode is ignored')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -81,8 +83,8 @@ test('rows toggle every key and mark only live keys as immediate', () => {
   assert.deepEqual(toggleSetting(snapshot, 'activity'), { activity: 'dots' })
   assert.deepEqual(toggleSetting({ ...snapshot, activity: 'braille' }, 'activity'), { activity: 'ohm' })
   assert.deepEqual(toggleSetting({ ...snapshot, notify: 'osc9' }, 'notify'), { notify: 'bell' })
-  assert.deepEqual(toggleSetting({ ...snapshot, notify: 'bell' }, 'notify'), { notify: 'webhook' })
-  assert.deepEqual(toggleSetting({ ...snapshot, notify: 'webhook' }, 'notify'), { notify: 'off' })
+  assert.deepEqual(toggleSetting({ ...snapshot, notify: 'bell' }, 'notify'), { notify: 'notify' })
+  assert.deepEqual(toggleSetting({ ...snapshot, notify: 'notify' }, 'notify'), { notify: 'off' })
   const rows = settingsRows(snapshot)
   assert.equal(rows.find(row => row.key === 'palette')?.live, true)
   assert.equal(rows.find(row => row.key === 'showReasoning')?.live, true)

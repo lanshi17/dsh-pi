@@ -1,5 +1,5 @@
 /**
- * Outbound task-completion webhook notifications: URL validation, payload
+ * Outbound notify-channel notifications: URL validation, payload
  * shape, bearer authentication and delivery failure handling.
  * @module dsh-pi/test/notify-webhook
  */
@@ -42,7 +42,7 @@ async function startReceiver(
   }
 }
 
-test('webhook URLs require HTTPS or loopback HTTP without credentials, query or fragment', () => {
+test('notify URLs require HTTPS or loopback HTTP without credentials, query or fragment', () => {
   assert.equal(isValidNotifyWebhookUrl('https://notify.lanshi.dev/notify'), true)
   assert.equal(isValidNotifyWebhookUrl('http://127.0.0.1:8788/notify'), true)
   assert.equal(isValidNotifyWebhookUrl('http://localhost:9000/hooks/notify'), true)
@@ -89,7 +89,7 @@ test('POSTs a bearer-authenticated JSON notification and reports delivery facts'
     assert.equal(request.headers.authorization, 'Bearer nh_test_token')
     assert.match(String(request.headers['content-type']), /^application\/json/u)
     const body = JSON.parse(request.body) as Record<string, unknown>
-    assert.equal(body['title'], 'dsh-pi webhook test')
+    assert.equal(body['title'], 'dsh-pi notify test')
     assert.equal(body['level'], 'info')
     assert.deepEqual(body['tags'], ['dsh-pi', 'test'])
     assert.equal((body['metadata'] as Record<string, unknown>)['event'], 'test')
@@ -133,7 +133,7 @@ test('delivery throws on HTTP failures and notification-hub refusals without lea
 
   await assert.rejects(
     sendNotifyWebhook({ url: 'http://example.com/notify', token: 'x', message: buildTestNotification() }),
-    /Webhook URL must be HTTPS/u,
+    /Notify URL must be HTTPS/u,
   )
 })
 
@@ -142,15 +142,9 @@ test('settings values mirror the resolved profile config', () => {
     notifyWebhookUrl: 'https://notify.lanshi.dev/notify',
     notifyWebhookTokenEnv: 'CUSTOM_TOKEN',
     notifyWebhookTimeoutMs: 8_000,
-    notifyWebsocket: false,
-    notifyWebsocketUrl: 'wss://notify.lanshi.dev/ws',
-    notifyWebsocketChannel: 'websocket',
   }), {
     url: 'https://notify.lanshi.dev/notify',
     tokenEnv: 'CUSTOM_TOKEN',
     timeoutMs: 8_000,
-    websocketEnabled: false,
-    websocketUrl: 'wss://notify.lanshi.dev/ws',
-    websocketChannel: 'websocket',
   })
 })

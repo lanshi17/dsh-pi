@@ -1,8 +1,8 @@
 /**
  * Feishu / Lark event subscription over the official SDK WebSocket long
  * connection. Needs only App ID and App Secret: no public callback URL, tunnel,
- * Encrypt Key or Verification Token. Events are filtered with the same rules
- * as the HTTP receiver and handed to the shared task queue.
+ * Encrypt Key or Verification Token. Events are filtered with the shared chat
+ * rules and handed to the task queue.
  *
  * @module dsh-pi/feishu-long-connection
  */

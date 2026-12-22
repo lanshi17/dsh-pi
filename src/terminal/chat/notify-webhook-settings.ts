@@ -7,7 +7,6 @@ import {
   sendNotifyWebhook,
   type NotifyWebhookSettingsValues,
 } from '../../notify-webhook.js'
-import { isValidNotifyWebsocketUrl } from '../../notify-websocket.js'
 import { messageOf } from '../../utils.js'
 import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
@@ -19,13 +18,12 @@ type Confirm = (title: string, detail: string, accept: () => void, cancel: () =>
 type Notice = (text: string, tone?: 'info' | 'warning' | 'error') => void
 
 /** Compact one-line summary for the `/settings` entry row. */
-export function formatNotifyWebhookSummary(values: NotifyWebhookSettingsValues, zh: boolean): string {
-  const webhook = values.url === '' ? (zh ? '未配置' : 'not configured') : values.url
-  return values.websocketEnabled ? `${webhook} · WS ${zh ? '开' : 'on'}` : webhook
+export function formatNotifySummary(values: NotifyWebhookSettingsValues, zh: boolean): string {
+  return values.url === '' ? (zh ? '未配置' : 'not configured') : values.url
 }
 
-/** Interactive task-completion webhook panel backed by `dsh-pi/notify-webhook-settings`. */
-export async function openNotifyWebhookSettings(
+/** Interactive task-completion notify-channel panel backed by `dsh-pi/notify-webhook-settings`. */
+export async function openNotifySettings(
   deps: PiPanelDeps,
   confirm: Confirm,
   notice: Notice,
@@ -36,7 +34,7 @@ export async function openNotifyWebhookSettings(
   const t = (en: string, cn: string) => zh ? cn : en
   const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
   if (!bridge) {
-    notice(t('Webhook settings are unavailable in this profile.', '当前配置未加载 Webhook 设置。'), 'error')
+    notice(t('Notify settings are unavailable in this profile.', '当前配置未加载通知渠道设置。'), 'error')
     return
   }
   const { values, save } = bridge
@@ -51,21 +49,21 @@ export async function openNotifyWebhookSettings(
     ? info.source === 'file' ? t('Encrypted', '已加密') : t('Environment', '环境变量')
     : store && !info ? t('Unavailable', '不可用') : t('Not set', '未配置')
   const rows: (PanelRow & { activate: () => void })[] = []
-  const reopen = (index = selected) => { void openNotifyWebhookSettings(deps, confirm, notice, index) }
+  const reopen = (index = selected) => { void openNotifySettings(deps, confirm, notice, index) }
   const persist = async (operation: () => Promise<void>, index = selected) => {
     try {
       await operation()
     } catch {
       notice(t(
-        'Could not save webhook settings. Check the DSH profile and credential store.',
-        '无法保存 Webhook 设置，请检查 DSH 配置和凭据库。',
+        'Could not save notify settings. Check the DSH profile and credential store.',
+        '无法保存通知渠道设置，请检查 DSH 配置和凭据库。',
       ), 'error')
     }
     reopen(index)
   }
 
   rows.push({
-    text: `Webhook URL  ${values.url === '' ? t('Not set', '未配置') : displayInlineText(values.url)}`,
+    text: `Notify URL  ${values.url === '' ? t('Not set', '未配置') : displayInlineText(values.url)}`,
     tone: values.url === '' ? 'warning' : 'success',
     activate() {
       const currentIndex = selected
@@ -80,26 +78,26 @@ export async function openNotifyWebhookSettings(
           }
           if (!isValidNotifyWebhookUrl(trimmed)) {
             notice(t(
-              'Invalid webhook URL. Use HTTPS (or loopback HTTP) without credentials, query or fragment.',
-              'Webhook 地址无效。请使用 HTTPS（或本机回环 HTTP），且不含凭据、查询参数或锚点。',
+              'Invalid notify URL. Use HTTPS (or loopback HTTP) without credentials, query or fragment.',
+              'Notify 地址无效。请使用 HTTPS（或本机回环 HTTP），且不含凭据、查询参数或锚点。',
             ), 'error')
             return reopen(currentIndex)
           }
           confirm(
-            t('Send task notifications to this webhook?', '将任务通知发送到此 Webhook？'),
+            t('Send task notifications to this notify endpoint?', '将任务通知发送到此 Notify 接口？'),
             displayInlineText(trimmed),
             () => { void persist(() => save({ notifyWebhookUrl: trimmed }), currentIndex) },
             () => reopen(currentIndex),
             t('save', '保存'),
           )
-        }, () => { void overlay.close(); reopen(currentIndex) }, values.url, t('Webhook URL', 'Webhook 地址'), t('Enter save · empty clears · Esc cancel', 'Enter 保存 · 留空清除 · Esc 取消')),
+        }, () => { void overlay.close(); reopen(currentIndex) }, values.url, t('Notify URL', 'Notify 地址'), t('Enter save · empty clears · Esc cancel', 'Enter 保存 · 留空清除 · Esc 取消')),
         options: { anchor: 'center', width: '78%', minWidth: 44, maxHeight: 12, margin: 1 },
       })
     },
   })
 
   rows.push({
-    text: `${t('Webhook token', 'Webhook 令牌')}  ${source} · ${displayInlineText(ref)}`,
+    text: `${t('Notify token', 'Notify 令牌')}  ${source} · ${displayInlineText(ref)}`,
     tone: info?.configured ? 'success' : 'warning',
     activate() {
       const currentIndex = selected
@@ -135,8 +133,50 @@ export async function openNotifyWebhookSettings(
             return reopen(currentIndex)
           }
           void persist(() => save({ notifyWebhookTokenEnv: trimmed }), currentIndex)
-        }, () => { void overlay.close(); reopen(currentIndex) }, ref, t('Webhook token reference', 'Webhook 令牌引用'), t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')),
+        }, () => { void overlay.close(); reopen(currentIndex) }, ref, t('Notify token reference', 'Notify 令牌引用'), t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')),
         options: { anchor: 'center', width: '74%', minWidth: 44, maxHeight: 12, margin: 1 },
+      })
+    },
+  })
+
+  if (info?.configured && info.source === 'file' && typeof store?.unset === 'function') {
+    rows.push({
+      text: `${t('Delete encrypted token', '删除已加密令牌')}  ${displayInlineText(ref)}`,
+      tone: 'warning',
+      activate() {
+        const currentIndex = selected
+        confirm(
+          t('Delete the encrypted notify token?', '删除已加密的 Notify 令牌？'),
+          `${displayInlineText(ref)} · ${t('Environment variable fallback may still apply.', '环境变量中的令牌仍可能生效。')}`,
+          () => { void persist(() => store.unset(credentialRef(ref)), currentIndex) },
+          () => reopen(currentIndex),
+          t('delete', '删除'),
+        )
+      },
+    })
+  }
+
+  rows.push({
+    text: `${t('Request timeout', '请求超时')}  ${String(values.timeoutMs)} ms  ›`,
+    tone: 'dim',
+    activate() {
+      const currentIndex = selected
+      const overlay = overlayManager.open({
+        create: () => new FindPrompt(palette, text => {
+          void overlay.close()
+          const trimmed = text.trim()
+          if (trimmed === String(values.timeoutMs)) return reopen(currentIndex)
+          const timeoutMs = Number(trimmed)
+          if (!/^\d+$/u.test(trimmed) || !Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 60_000) {
+            notice(t(
+              'Timeout must be a whole number between 100 and 60000 milliseconds.',
+              '超时时间必须是 100 到 60000 之间的整数毫秒。',
+            ), 'error')
+            return reopen(currentIndex)
+          }
+          void persist(() => save({ notifyWebhookTimeoutMs: timeoutMs }), currentIndex)
+        }, () => { void overlay.close(); reopen(currentIndex) }, String(values.timeoutMs), t('Notify timeout (ms)', 'Notify 超时（毫秒）'), t('Enter save · 100–60000 ms · Esc cancel', 'Enter 保存 · 100–60000 毫秒 · Esc 取消')),
+        options: { anchor: 'center', width: '70%', minWidth: 44, maxHeight: 12, margin: 1 },
       })
     },
   })
@@ -147,14 +187,14 @@ export async function openNotifyWebhookSettings(
     activate() {
       const currentIndex = selected
       if (values.url === '') {
-        notice(t('Set the webhook URL first.', '请先设置 Webhook 地址。'), 'warning')
+        notice(t('Set the notify URL first.', '请先设置 Notify 地址。'), 'warning')
         return reopen(currentIndex)
       }
       void (async () => {
         try {
           const token = (await resolveRouteKey(ctx, ref))?.trim() ?? ''
           if (token === '') {
-            notice(t('Set the webhook token first.', '请先设置 Webhook 令牌。'), 'warning')
+            notice(t('Set the notify token first.', '请先设置 Notify 令牌。'), 'warning')
             return reopen(currentIndex)
           }
           const delivery = await sendNotifyWebhook({
@@ -175,60 +215,7 @@ export async function openNotifyWebhookSettings(
     },
   })
 
-  rows.push({
-    text: `Notify WebSocket  ${values.websocketEnabled ? messages().values.on : messages().values.off}`,
-    tone: values.websocketEnabled ? 'success' : 'dim',
-    activate() {
-      void persist(() => save({ notifyWebsocket: !values.websocketEnabled }))
-    },
-  })
-
-  rows.push({
-    text: `WebSocket URL  ${displayInlineText(values.websocketUrl)}`,
-    tone: 'dim',
-    activate() {
-      const currentIndex = selected
-      const overlay = overlayManager.open({
-        create: () => new FindPrompt(palette, text => {
-          void overlay.close()
-          const trimmed = text.trim()
-          if (trimmed === values.websocketUrl) return reopen(currentIndex)
-          if (trimmed !== '' && !isValidNotifyWebsocketUrl(trimmed)) {
-            notice(t(
-              'Invalid WebSocket URL. Use wss://, or loopback ws:// for local tests, without credentials or a fragment.',
-              'WebSocket 地址无效。请使用 wss://（本地测试可用回环 ws://），且不含凭据或锚点。',
-            ), 'error')
-            return reopen(currentIndex)
-          }
-          void persist(() => save({ notifyWebsocketUrl: trimmed }), currentIndex)
-        }, () => { void overlay.close(); reopen(currentIndex) }, values.websocketUrl, t('WebSocket URL', 'WebSocket 地址'), t('Enter save · empty resets default · Esc cancel', 'Enter 保存 · 留空恢复默认 · Esc 取消')),
-        options: { anchor: 'center', width: '78%', minWidth: 44, maxHeight: 12, margin: 1 },
-      })
-    },
-  })
-
-  rows.push({
-    text: `${t('WebSocket channel', 'WebSocket 渠道')}  ${values.websocketChannel === '' ? t('All channels', '全部渠道') : displayInlineText(values.websocketChannel)}`,
-    tone: 'dim',
-    activate() {
-      const currentIndex = selected
-      const overlay = overlayManager.open({
-        create: () => new FindPrompt(palette, text => {
-          void overlay.close()
-          const trimmed = text.trim()
-          if (trimmed === values.websocketChannel) return reopen(currentIndex)
-          if (trimmed !== '' && (/[\s\p{Cc}]/u.test(trimmed) || trimmed.length > 100)) {
-            notice(t('Invalid channel filter. Use a channel name or leave empty for all channels.', '渠道过滤无效。请输入渠道名，留空表示全部渠道。'), 'error')
-            return reopen(currentIndex)
-          }
-          void persist(() => save({ notifyWebsocketChannel: trimmed }), currentIndex)
-        }, () => { void overlay.close(); reopen(currentIndex) }, values.websocketChannel, t('WebSocket channel filter', 'WebSocket 渠道过滤'), t('Enter save · empty = all channels · Esc cancel', 'Enter 保存 · 留空 = 全部渠道 · Esc 取消')),
-        options: { anchor: 'center', width: '74%', minWidth: 44, maxHeight: 12, margin: 1 },
-      })
-    },
-  })
-
-  openRowsPanel(deps, t('Webhook notifications', 'Webhook 通知'), rows, { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '94%', margin: 1 }, {
+  openRowsPanel(deps, t('Notify channel', '通知渠道'), rows, { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '94%', margin: 1 }, {
     initialIndex: Math.min(selected, Math.max(0, rows.length - 1)),
     actionLabel: t('edit', '编辑'),
     activate(controller) {

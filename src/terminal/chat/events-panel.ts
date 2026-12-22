@@ -7,14 +7,15 @@
  */
 
 import type {} from '../../hooks.js'
+import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials'
 import { HOOK_EVENTS, hooksStatus, trustHooks, untrustHooks } from '../../hooks.js'
 import type {} from '../../inbound-service.js'
 import { getActiveInboundTaskService } from '../../inbound-service.js'
-import { isValidNotifyWebsocketUrl } from '../../notify-websocket.js'
 import type { TaskQueueSnapshot } from '../../tasks.js'
 import type { TriggerRuleDescription } from '../../triggers.js'
 import { messageOf } from '../../utils.js'
 import { FindPrompt } from '../components/dialogs.js'
+import { CredentialInput } from '../components/credential-input.js'
 import { displayInlineText, displayText } from '../components/text.js'
 import { currentLocale, messages, panelName } from '../i18n.js'
 import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
@@ -34,6 +35,12 @@ type Notice = (text: string, tone?: 'info' | 'warning' | 'error') => void
 interface Entry {
   readonly row: PanelRow
   readonly activate?: () => void
+}
+
+interface CredentialDescribe {
+  readonly configured?: boolean
+  readonly source?: string
+  readonly writable?: boolean
 }
 
 function section(title: string, detail: string): Entry {
@@ -216,6 +223,14 @@ export async function openEventSettings(
   const hooksBridge = ctx.bail('dsh-pi/hooks-settings')
   const values = inboundBridge.values
   const hookValues = hooksBridge?.values
+  const store = ctx.get('credentials', false)
+  const describe = async (ref: string) => (
+    store && isCredentialRefName(ref)
+      ? store.describe(credentialRef(ref)).catch(() => undefined)
+      : undefined
+  )
+  const feishuAppSecretInfo = await describe(values.feishuAppSecretEnv)
+  if (deps.isDisposed()) return
   const entries: Entry[] = []
   const reopen = (index = selected): void => { void openEventSettings(deps, confirm, notice, index) }
   const persist = async (operation: () => Promise<void>, message?: string, index = selected): Promise<void> => {
@@ -249,7 +264,7 @@ export async function openEventSettings(
             return reopen(currentIndex)
           }
           void persist(() => apply(trimmed), restart ? t('Saved; restart dsh-pi to apply.', '已保存；重启 dsh-pi 后生效。') : undefined, currentIndex)
-        }, () => { void overlay.close(); reopen(currentIndex) }, current, label, t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')),
+        }, () => { void overlay.close(); reopen(currentIndex) }, current, label, `${hint === '' ? '' : `${hint} · `}${t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')}`),
         options: { anchor: 'center', width: '78%', minWidth: 44, maxHeight: 12, margin: 1 },
       })
     },
@@ -266,70 +281,158 @@ export async function openEventSettings(
     },
     activate() { void persist(() => apply(!value), message) },
   })
+  const describeCredential = (
+    info: CredentialDescribe | undefined,
+    required: boolean,
+  ): { readonly label: string, readonly tone: PanelRow['tone'] } => {
+    if (info?.configured) {
+      return {
+        label: info.source === 'file' ? t('Encrypted', '已加密') : t('Environment', '环境变量'),
+        tone: 'success',
+      }
+    }
+    if (store && !info) return { label: t('Unavailable', '不可用'), tone: 'warning' }
+    return required
+      ? { label: t('Required', '需配置'), tone: 'warning' }
+      : { label: t('Not set', '未配置'), tone: 'dim' }
+  }
+  const credentialRow = (
+    label: string,
+    ref: string,
+    applyRef: (next: string) => Promise<void>,
+    info: CredentialDescribe | undefined,
+    required: boolean,
+  ): Entry => {
+    const status = describeCredential(info, required)
+    const restartMessage = t('Saved; restart dsh-pi to apply.', '已保存；重启 dsh-pi 后生效。')
+    return {
+      row: {
+        text: `${padColumn(label)}${status.label} · ${displayInlineText(ref)}  ›`,
+        tone: status.tone,
+      },
+      activate() {
+        const currentIndex = selected
+        const actions: (PanelRow & { activate: () => void })[] = []
+        actions.push({
+          text: info?.configured && info.source === 'file'
+            ? t(`Rotate encrypted value (${ref})`, `更新加密值 (${ref})`)
+            : t(`Store encrypted value (${ref})`, `保存加密值 (${ref})`),
+          tone: 'accent',
+          activate() {
+            if (!store || !isCredentialRefName(ref) || info?.writable === false) {
+              notice(messages().notices.providerCredentialUnavailable, 'error')
+              return reopen(currentIndex)
+            }
+            const overlay = overlayManager.open({
+              create: () => new CredentialInput(ref, value => {
+                void overlay.close()
+                void persist(() => store.set(credentialRef(ref), value), undefined, currentIndex)
+              }, () => { void overlay.close(); reopen(currentIndex) }, zh, palette),
+              options: { width: '64%', minWidth: 38, maxHeight: 10, margin: 1 },
+            })
+          },
+        })
+        actions.push({
+          text: t(`Change credential reference (${ref})`, `修改密钥引用 (${ref})`),
+          tone: 'accent',
+          activate() {
+            const overlay = overlayManager.open({
+              create: () => new FindPrompt(palette, text => {
+                void overlay.close()
+                const trimmed = text.trim()
+                if (trimmed === ref) return reopen(currentIndex)
+                if (!isCredentialRefName(trimmed)) {
+                  notice(t(
+                    'Invalid credential reference. Use an env var name such as DSH_PI_NOTIFY_WEBHOOK_TOKEN.',
+                    '密钥引用无效。请输入类似 DSH_PI_NOTIFY_WEBHOOK_TOKEN 的环境变量名。',
+                  ), 'error')
+                  return reopen(currentIndex)
+                }
+                void persist(() => applyRef(trimmed), restartMessage, currentIndex)
+              }, () => { void overlay.close(); reopen(currentIndex) }, ref, label, t('Enter save · Esc cancel', 'Enter 保存 · Esc 取消')),
+              options: { anchor: 'center', width: '74%', minWidth: 44, maxHeight: 12, margin: 1 },
+            })
+          },
+        })
+        if (info?.configured && info.source === 'file' && typeof store?.unset === 'function') {
+          actions.push({
+            text: t(`Delete encrypted value (${ref})`, `删除加密值 (${ref})`),
+            tone: 'warning',
+            activate() {
+              confirm(
+                t(`Delete encrypted ${label}?`, `删除已加密的 ${label}？`),
+                `${displayInlineText(ref)} · ${t('Environment variable or legacy inline fallback may still apply.', '环境变量或旧版明文配置仍可能生效。')}`,
+                () => { void persist(() => store.unset(credentialRef(ref)), restartMessage, currentIndex) },
+                () => reopen(currentIndex),
+                t('delete', '删除'),
+              )
+            },
+          })
+        }
+        actions.push({ text: t('Back', '返回'), tone: 'dim', activate: () => reopen(currentIndex) })
+        openRowsPanel(deps, `⬢ ${panelName('events')} · ${label}`, actions, { anchor: 'center', width: '76%', minWidth: 46, maxHeight: '86%', margin: 1 }, {
+          actionLabel: t('select', '选择'),
+          initialIndex: 0,
+          activate(controller) {
+            const chosen = actions[controller.index]
+            controller.close()
+            chosen?.activate()
+          },
+        })
+      },
+    }
+  }
 
-  entries.push(section(t('Inbound sources', '入站事件源'), t('profile · restart to apply switches', 'profile 配置 · 开关需重启生效')))
-  entries.push(toggleLine(
-    t('Webhook receiver', 'Webhook 接收端'),
-    values.webhook,
-    next => inboundBridge.save({ webhook: next }),
-    t('Webhook receiver switch saved; restart dsh-pi to apply.', 'Webhook 接收端开关已保存；重启 dsh-pi 后生效。'),
-  ))
-  entries.push(promptRow(
-    t('Webhook path', 'Webhook 路径'),
-    values.webhookPath,
-    '/hooks/notify',
-    text => text === ''
-      ? undefined
-      : !text.startsWith('/') || text.length > 256 || /[?#\s]/u.test(text)
-        ? t('Use a path that starts with / and has no query or whitespace.', '请输入以 / 开头且不含查询参数或空白的路径。')
-        : undefined,
-    async text => { await inboundBridge.save({ webhookPath: text }) },
-    true,
-  ))
+  entries.push(section(t('Feishu / Lark', '飞书 / Lark'), t('long connection · profile · restart to apply', '长连接 · profile 配置 · 重启生效')))
   entries.push(toggleLine(
     t('Feishu events', '飞书事件'),
     values.feishuEvents,
     next => inboundBridge.save({ feishuEvents: next }),
     t('Feishu events switch saved; restart dsh-pi to apply.', '飞书事件开关已保存；重启 dsh-pi 后生效。'),
   ))
-  entries.push({
-    row: {
-      text: `${padColumn(t('Feishu transport', '飞书传输方式'))}${values.feishuEventsTransport}  ›`,
-      tone: 'accent',
-    },
-    activate() {
-      const next = values.feishuEventsTransport === 'webhook' ? 'long-connection' : 'webhook'
-      void persist(
-        () => inboundBridge.save({ feishuEventsTransport: next }),
-        t(`Feishu transport: ${next}; restart dsh-pi to apply.`, `飞书传输方式：${next}；重启 dsh-pi 后生效。`),
-      )
-    },
-  })
-  entries.push(toggleLine(
-    t('Notify WebSocket', 'Notify WebSocket'),
-    values.notifyWebsocket,
-    next => inboundBridge.save({ notifyWebsocket: next }),
-    t('Notify WebSocket switch saved; restart dsh-pi to apply.', 'Notify WebSocket 开关已保存；重启 dsh-pi 后生效。'),
-  ))
   entries.push(promptRow(
-    t('Notify WS URL', 'Notify WS 地址'),
-    values.notifyWebsocketUrl,
-    'wss://notify.lanshi.dev/ws',
-    text => text === '' || isValidNotifyWebsocketUrl(text)
+    t('Feishu App ID', '飞书 App ID'),
+    values.feishuAppId,
+    'cli_xxxxxxxxxxxx · empty falls back to DSH_PI_FEISHU_APP_ID',
+    text => text === ''
       ? undefined
-      : t('Use wss:// (or loopback ws://) without credentials or a fragment.', '请使用 wss://（或回环 ws://），且不含凭据或锚点。'),
-    async text => { await inboundBridge.save({ notifyWebsocketUrl: text }) },
+      : /[\s\p{Cc}]/u.test(text) || text.length > 100
+        ? t('App ID must be a single token without whitespace.', 'App ID 必须是不含空白字符的单个标记。')
+        : undefined,
+    async text => { await inboundBridge.save({ feishuAppId: text }) },
     true,
   ))
+  entries.push(credentialRow(
+    t('Feishu App Secret', '飞书 App Secret'),
+    values.feishuAppSecretEnv,
+    async ref => { await inboundBridge.save({ feishuAppSecretEnv: ref }) },
+    feishuAppSecretInfo,
+    values.feishuEvents,
+  ))
   entries.push(promptRow(
-    t('Notify WS channel', 'Notify WS 渠道'),
-    values.notifyWebsocketChannel,
-    t('empty = all channels', '留空 = 全部渠道'),
-    text => text !== '' && (/[\s\p{Cc}]/u.test(text) || text.length > 100)
-      ? t('Channel filter must be one channel name or empty.', '渠道过滤只能是一个渠道名或留空。')
-      : undefined,
-    async text => { await inboundBridge.save({ notifyWebsocketChannel: text }) },
+    t('Allowed chats', '允许的会话'),
+    values.feishuAllowedChats.join(', '),
+    t('comma-separated chat ids; empty allows p2p, @ mentions and bot senders', '逗号分隔的会话 ID；留空允许私聊、@ 与机器人发送者'),
+    text => {
+      if (/[\p{Cc}]/u.test(text) || text.length > 2_000) {
+        return t('Allowed chats must be one comma-separated line of chat ids.', '允许的会话必须是单行逗号分隔的会话 ID。')
+      }
+      const items = text.split(/[,，;；]/u).map(item => item.trim()).filter(item => item !== '')
+      if (items.length > 200 || items.some(item => item.length > 200)) {
+        return t('Too many or too long chat ids.', '会话 ID 数量过多或过长。')
+      }
+      return undefined
+    },
+    async text => {
+      const chats = text.split(/[,，;；]/u).map(item => item.trim()).filter(item => item !== '')
+      await inboundBridge.save({ feishuAllowedChats: chats })
+    },
     true,
+  ))
+  entries.push(infoLine(
+    t('Connection', '连接方式'),
+    t('long connection (SDK WebSocket) · App ID + App Secret only', '长连接（SDK WebSocket）· 仅需 App ID + App Secret'),
+    'dim',
   ))
   entries.push({
     row: {

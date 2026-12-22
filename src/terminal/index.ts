@@ -42,7 +42,7 @@ import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
-import { formatNotifyWebhookSummary, openNotifyWebhookSettings } from './chat/notify-webhook-settings.js'
+import { formatNotifySummary, openNotifySettings } from './chat/notify-webhook-settings.js'
 import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
 import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
@@ -797,8 +797,8 @@ export function createTuiChat(
   /** Auto-open the task's changed files in the right rail after a completed turn. */
   let autoPreview = resolved.autoPreview
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
-  /** Desktop-notification transport; `/settings` owns it after mount. */
-  let notificationMode: 'off' | 'osc9' | 'bell' | 'webhook' = resolved.notify
+  /** Task-notification transport; `/settings` owns it after mount. */
+  let notificationMode: 'off' | 'osc9' | 'bell' | 'notify' = resolved.notify
   /** Working-indicator preset; `/activity` and `/settings` own it after mount. */
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
@@ -4106,15 +4106,15 @@ export function createTuiChat(
       void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
-    if (argument === 'webhook') {
-      void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice)
+    if (argument === 'notify') {
+      void openNotifySettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
     if (argument === 'events' || argument === 'hooks' || argument === 'event') {
       void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
       return { kind: 'success' }
     }
-    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|webhook|events]' }
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|notify|events]' }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -4153,11 +4153,11 @@ export function createTuiChat(
           open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
-      const webhook = ctx.bail('dsh-pi/notify-webhook-settings')
-      if (webhook) {
+      const notify = ctx.bail('dsh-pi/notify-webhook-settings')
+      if (notify) {
         extras.push({
-          entry: { label: 'Webhook', value: `${formatNotifyWebhookSummary(webhook.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openNotifyWebhookSettings(piPanelDeps, openConfirm, appendNotice) },
+          entry: { label: zh ? '通知渠道' : 'Notify', value: `${formatNotifySummary(notify.values, zh)}  ›`, tone: 'accent' },
+          open: () => { void openNotifySettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
       const inbound = ctx.bail('dsh-pi/inbound-settings')
@@ -4232,8 +4232,8 @@ export function createTuiChat(
             : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
-          appendNotice(patch.notify === 'webhook'
-            ? 'Task notifications: webhook (configure URL and token in /settings webhook).'
+          appendNotice(patch.notify === 'notify'
+            ? 'Task notifications: notify (configure URL and token in /settings notify).'
             : `Task notifications: ${patch.notify}.`)
         } else if (row.key === 'activity' && patch.activity !== undefined) {
           activityFlavor = patch.activity
@@ -6238,22 +6238,22 @@ export function createTuiChat(
   /** Emit the configured completion notification without drawing anything. */
   const notifyTurnComplete = (answer = ''): void => {
     if (notificationMode === 'off') return
-    if (notificationMode === 'webhook') {
+    if (notificationMode === 'notify') {
       const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
       if (!bridge) {
-        ctx.logger.warn('ui-tui: webhook notifications are unavailable; settings bridge is not mounted')
+        ctx.logger.warn('ui-tui: notify channel is unavailable; settings bridge is not mounted')
         return
       }
       const values = bridge.values
       if (!isValidNotifyWebhookUrl(values.url)) {
-        ctx.logger.warn('ui-tui: webhook notification skipped; configure the URL in /settings webhook')
+        ctx.logger.warn('ui-tui: notify skipped; configure the URL in /settings notify')
         return
       }
       const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
       void (async () => {
         const token = (await resolveRouteKey(ctx, ref))?.trim() ?? ''
         if (token === '') {
-          ctx.logger.warn('ui-tui: webhook notification skipped; the token is not configured')
+          ctx.logger.warn('ui-tui: notify skipped; the token is not configured')
           return
         }
         const delivery = await sendNotifyWebhook({
@@ -6266,9 +6266,9 @@ export function createTuiChat(
             ...answer.trim() === '' ? {} : { answer },
           }),
         })
-        ctx.logger.info?.(`ui-tui: webhook notification delivered (HTTP ${String(delivery.status)})`)
+        ctx.logger.info?.(`ui-tui: notify delivered (HTTP ${String(delivery.status)})`)
       })().catch((error: unknown) => {
-        ctx.logger.warn(`ui-tui: webhook notification failed: ${errorChain(error)}`)
+        ctx.logger.warn(`ui-tui: notify failed: ${errorChain(error)}`)
       })
       return
     }
@@ -7513,45 +7513,22 @@ export function createTuiChat(
   }
 
   const formatInboundStatus = (status: InboundSourceStatus): void => {
-    if (status.kind === 'webhook') {
-      if (status.state === 'started' && status.url !== undefined) appendNotice(messages().notices.webhookStarted(status.url))
-      else if (status.state === 'warning') appendNotice(messages().notices.webhookNoSecret, 'warning')
-      else if (status.state === 'failed') appendNotice(messages().notices.webhookStartFailed(status.message ?? 'unknown error'), 'warning')
-      return
-    }
     if (status.kind === 'feishu') {
       if (status.state === 'started') {
-        appendNotice(status.transport === 'long-connection'
-          ? messages().notices.feishuLongConnectionStarted
-          : messages().notices.feishuStarted(status.url ?? ''))
+        appendNotice(messages().notices.feishuLongConnectionStarted)
       } else if (status.state === 'warning') {
-        appendNotice(status.code === 'no-credentials' ? messages().notices.feishuNoCredentials : messages().notices.feishuNoKey, 'warning')
+        appendNotice(messages().notices.feishuNoCredentials, 'warning')
       } else if (status.state === 'failed') {
         appendNotice(messages().notices.feishuStartFailed(status.message ?? 'unknown error'), 'warning')
       }
-      return
-    }
-    if (status.kind === 'notify-websocket') {
-      if (status.state === 'started') appendNotice(messages().notices.notifyWsStarted(status.host ?? 'notification-hub'))
-      else if (status.state === 'warning') appendNotice(messages().notices.notifyWsNoToken, 'warning')
-      else if (status.state === 'failed') appendNotice(messages().notices.notifyWsStartFailed(status.message ?? 'unknown error'), 'warning')
     }
   }
   const inboundService = getActiveInboundTaskService()
   if (inboundService !== undefined) {
     const appendInboundTask = (task: InboundTask): void => {
-      if (task.source === 'webhook') {
-        const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'webhook'
-        appendNotice(messages().notices.webhookTaskQueued(event, task.id))
-        return
-      }
       if (task.source === 'feishu') {
         const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'im.message.receive_v1'
         appendNotice(messages().notices.feishuTaskQueued(event, task.id))
-        return
-      }
-      if (task.source === 'notify-websocket') {
-        appendNotice(messages().notices.notifyWsTaskQueued(task.title ?? 'notification', task.id))
       }
     }
     for (const status of inboundService.status()) formatInboundStatus(status)
@@ -7574,15 +7551,10 @@ export function createTuiChat(
     onAutomationTurnEnd = (completion) => {
       if (!isInboundTask(completion.meta)) return
       const task = completion.meta
-      const fallback = (): void => {
-        if (completion.outcome === 'completed') notifyTurnComplete(completion.answer)
-      }
       if (completion.outcome === 'completed' && completion.turn !== undefined) {
         skipCompletionNotifyTurns.add(completion.turn)
       }
       void inboundService.completeTask(task, completion.outcome, completion.answer)
-        .then((result) => { if (!result.routed) fallback() })
-        .catch(() => { fallback() })
     }
   }
 

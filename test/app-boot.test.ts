@@ -20,7 +20,6 @@ import { workspaceDataDir } from '../src/data-paths.ts'
 import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
-import { webhookSignature } from '../src/webhook.ts'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 
@@ -293,21 +292,6 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
     ...isolatedDshEnv(home),
     ...extraEnv,
   }
-}
-
-async function freeLoopbackPort(): Promise<number> {
-  const server = createServer()
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', () => {
-      server.off('error', reject)
-      resolve()
-    })
-  })
-  const address = server.address()
-  const port = typeof address === 'object' && address !== null ? address.port : 0
-  await new Promise<void>(resolve => server.close(() => resolve()))
-  return port
 }
 
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
@@ -889,70 +873,6 @@ test('the real app runs language, help and collab commands', { skip: !canBoot() 
       if (app.child.exitCode === null) app.child.kill('SIGKILL')
     }
   } finally {
-    provider.server.close()
-    rmSync(home, { recursive: true, force: true })
-  }
-})
-
-test('the local webhook receiver validates a signed request and queues an operations task', { skip: !canBoot() }, async () => {
-  const capture = { bodies: [] as string[] }
-  const provider = await startFakeProvider({ capture, echoUserContent: true })
-  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-webhook-'))
-  const port = await freeLoopbackPort()
-  const secret = 'app-e2e-webhook-secret'
-  try {
-    createProfile(home, provider.port, 'dsh-pi-test', 8192, [
-      'webhook: true',
-      `webhookPort: ${String(port)}`,
-      'webhookPath: /hooks/notify',
-    ])
-    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
-    writeTuiSettings(settingsFilePath(home), { fullscreen: false })
-    const app = startApp(home, undefined, { DSH_PI_WEBHOOK_SECRET: secret })
-    try {
-      const url = `http://127.0.0.1:${String(port)}/hooks/notify`
-      await app.waitFor(text => stripAnsi(text).includes(`Webhook receiver: ${url}`), 15_000)
-
-      const timestamp = String(Math.floor(Date.now() / 1000))
-      const body = JSON.stringify({ prompt: 'WEBHOOK E2E OPS TASK', id: 'action-e2e-1' })
-      const headers = {
-        'content-type': 'application/json',
-        'x-notify-timestamp': timestamp,
-        'x-notify-signature': `sha256=${webhookSignature(secret, timestamp, body)}`,
-        'x-notify-event': 'notify.action',
-        'x-notify-action-id': 'action-e2e-1',
-      }
-      const accepted = await fetch(url, { method: 'POST', headers, body })
-      assert.equal(accepted.status, 200)
-      assert.deepEqual(await accepted.json(), {
-        ok: true,
-        accepted: true,
-        event: 'notify.action',
-        id: 'action-e2e-1',
-        duplicate: false,
-      })
-      await app.waitFor(text => stripAnsi(text).includes('Webhook event notify.action accepted (action-e2e-1)'), 5_000)
-      await app.waitFor(() => capture.bodies.some(entry => entry.includes('WEBHOOK E2E OPS TASK')), 15_000)
-      await app.waitFor(text => stripAnsi(text).includes('ECHO:') && stripAnsi(text).includes('WEBHOOK E2E OPS TASK'), 15_000)
-
-      const duplicate = await fetch(url, { method: 'POST', headers, body })
-      assert.equal(duplicate.status, 200)
-      assert.match(await duplicate.text(), /"duplicate":true/u)
-      await new Promise(resolve => setTimeout(resolve, 500))
-      assert.equal(
-        capture.bodies.filter(entry => entry.includes('WEBHOOK E2E OPS TASK')).length,
-        1,
-        'a duplicate action id must not start a second model turn',
-      )
-
-      const exit = app.waitExit()
-      app.write('/q\r')
-      assert.equal(await exit, 0)
-    } finally {
-      if (app.child.exitCode === null) app.child.kill('SIGKILL')
-    }
-  } finally {
-    provider.server.closeAllConnections()
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
@@ -2576,7 +2496,7 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
     await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
-    // TypeSafe sits four rows above the bottom (followed by OCR providers, Web Search providers, Webhook and Events & hooks).
+    // TypeSafe sits four rows above the bottom (followed by OCR providers, Web Search providers, Notify and Events & hooks).
     setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\x1b[A\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')

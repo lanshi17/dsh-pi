@@ -41,7 +41,6 @@ import { registerHooks, registerHooksSettings } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
-import { setWebhookSettings } from './webhook.js'
 import { setFeishuSettings } from './feishu-events.js'
 import { registerInboundTaskService } from './inbound-service.js'
 import { registerConditionalRules } from './conditional-rules.js'
@@ -187,8 +186,8 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // OCR settings stay reachable even when OCR starts off, so enabling an OCR
   // provider mid-session registers `dsh_ocr` without a reload.
   registerOcrSettings(ctx, config, syncOcrTool)
-  // The webhook notification target stays editable in `/settings webhook`;
-  // delivery stays off until task notifications select the webhook mode.
+  // The notify-channel target stays editable in `/settings notify`; delivery
+  // stays off until Task notifications select the notify mode.
   registerNotifyWebhookSettings(ctx, config)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
@@ -198,26 +197,11 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
   setCollabEnabled(config.collab)
-  setWebhookSettings({
-    enabled: config.webhook,
-    port: config.webhookPort,
-    path: config.webhookPath,
-    secret: config.webhookSecret,
-    token: config.webhookToken,
-    requireLoopbackHost: config.webhookRequireLoopbackHost,
-    maxSkewSeconds: config.webhookMaxSkewSeconds,
-  })
   setFeishuSettings({
     enabled: config.feishuEvents,
-    transport: config.feishuEventsTransport,
-    port: config.feishuEventsPort,
-    path: config.feishuEventsPath,
-    encryptKey: config.feishuEncryptKey,
-    verificationToken: config.feishuVerificationToken,
     appId: config.feishuAppId,
     appSecretEnv: config.feishuAppSecretEnv,
     allowedChats: config.feishuAllowedChats,
-    maxSkewSeconds: config.feishuEventsMaxSkewSeconds,
   })
   // Sources and the persistent task queue belong to the host activation so
   // headless/ACP runs keep receiving events; terminal chats attach a sink.

@@ -77,16 +77,12 @@ export function formatSourceStatus(status: InboundSourceStatus, zh: boolean): { 
     : status.state === 'warning'
       ? zh ? '警告' : 'warning'
       : zh ? '失败' : 'failed'
-  const target = status.url ?? status.host ?? status.transport ?? ''
   const detail = status.state === 'warning'
-    ? ({
-        'no-secret': zh ? '缺少签名密钥或 Token' : 'missing secret or token',
-        'no-key': zh ? '缺少 Encrypt Key' : 'missing Encrypt Key',
-        'no-credentials': zh ? '缺少飞书 App 凭据' : 'missing Feishu app credentials',
-        'no-token': zh ? '缺少通知 Token' : 'missing notification token',
-      } as Record<string, string>)[status.code ?? ''] ?? ''
+    ? status.code === 'no-credentials'
+      ? zh ? '缺少飞书 App 凭据' : 'missing Feishu app credentials'
+      : ''
     : status.message ?? ''
-  const parts = [label, target, detail].filter(part => part !== '')
+  const parts = [label, detail].filter(part => part !== '')
   return {
     text: parts.join(' · '),
     tone: status.state === 'failed' ? 'error' : status.state === 'warning' ? 'warning' : 'success',

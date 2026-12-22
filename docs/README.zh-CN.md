@@ -12,9 +12,9 @@
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.17.1-rc.1 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash-fast 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
-*真机实录（`deepseek-v4.1-flash`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
+*真机实录（`deepseek-v4.1-flash-fast`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
 
 ## 核心特性
 
@@ -25,35 +25,33 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
-- **本地 Webhook 事件驱动运维**：设置 `webhook: true` 与 `webhookSecret`（或 `DSH_PI_WEBHOOK_SECRET`）后，在当前会话挂载仅回环地址的 HTTP 接收端（默认 `127.0.0.1:8788/hooks/notify`）。校验 `X-Notify-Signature` HMAC-SHA256 与时间戳窗口，按 `X-Notify-Action-Id` 幂等去重，并将事件作为运维任务加入当前聊天队列；兼容 notification-hub 的 `notify.action` 回调格式。配置静态 `webhookToken`（`Authorization: Bearer`）与 `webhookRequireLoopbackHost: false` 后，MagicPush 的 **Webhook** 渠道可通过 HTTPS 隧道直接触发该接收端。
-- **Webhook 任务通知**：在 `/settings` 或 `/settings webhook` 配置 notification-hub / MagicPush 推送地址与加密令牌（`notifyWebhookUrl`、`notifyWebhookTokenEnv`），可一键发送测试通知；将「任务通知」切换为 `webhook` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`，失败只记录日志、不影响任务。
-- **飞书事件驱动任务**：设置 `feishuEvents: true` 并选择传输方式：`long-connection`（只需 `feishuAppId` 与加密保存的 `feishuAppSecretEnv`，无需公网地址/隧道；适合 notify 运维告警自动建群、拉入机器人并发送消息的场景）或 `webhook`（回环接收端 + `DSH_PI_FEISHU_ENCRYPT_KEY` 验签解密）。两种方式都会按事件 id 去重、过滤普通群聊与机器人运维消息，并把 `im.message.receive_v1` 文本消息作为任务加入当前聊天；任务完成后经出站 Webhook 推回结果。
-- **Notify WebSocket 触发**：设置 `notifyWebsocket: true` 后，用同一个 `DSH_PI_NOTIFY_WEBHOOK_TOKEN` 主动连接 notification-hub 的实时通道（`wss://notify.lanshi.dev/ws?channel=websocket`）；发送到 `channel: "websocket"` 的运维告警会实时到达并作为任务加入当前聊天（`/settings webhook` 也可切换与编辑地址/渠道，下次聊天挂载生效）。无需公网地址或隧道，支持 30 秒心跳、退避重连与通知 id 去重。
-- **持久化入站队列与 ReplyRouter**：入站任务和去重记录持久化到 DSH SQLite，重启后保留并按至少一次语义补投；`ReplyRouter` 按任务来源回传结果：飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 回复原消息或群，Notify 来源任务经已配置的通知 Webhook 发送 `task-reply` 通知，未路由或失败时回退到现有任务通知。
+- **Notify 渠道与飞书通知**：在 `/settings notify` 配置 notification-hub `/notify` 接口（地址、超时、加密令牌/凭据引用及测试发送）。将「任务通知」切换为 `notify` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`；飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 直接回复原消息或群。发送失败只记录日志，不影响任务。
+- **飞书事件驱动任务**：设置 `feishuEvents: true` 并通过飞书官方 SDK 长连接接收事件（`feishuAppId` + 加密保存的 `feishuAppSecretEnv`，无需公网地址/隧道）。飞书群 @ 提及与用户私聊触发任务；notify 自动创建的运维告警群里的机器人消息无需 @ 即可触发，普通群聊需 @ 或在 `feishuAllowedChats` 中放行。`/settings events` 可编辑 App ID、App Secret 与允许会话；事件按 id 去重，`im.message.receive_v1` 文本消息作为任务加入当前聊天。
+- **持久化入站队列与 ReplyRouter**：入站任务和去重记录持久化到 DSH SQLite，重启后保留并按至少一次语义补投；`ReplyRouter` 按任务来源回传结果：飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 回复原消息或群，trigger 配置 `reply: notify` 时经已配置的 Notify 渠道发送 `task-reply`；无回复目标的任务保持静默，回复失败只记录日志，不广播到任务通知。
 - **声明式入站 Triggers**：`triggers` 在入队前按来源、事件、等级、标签、@ 提及、群类型、标题/正文/ID 前缀和 metadata 匹配任务，首条命中的启用规则决定 `enqueue`（可套用 `prompts/triggers/*.md` 静态模板与 `origin`/`none`/`notify` 回复策略）或 `ignore`；无规则命中时由 `triggersDefaultAction` 决定。
-- **事件面板与配置界面**：`/events` 展示入站来源状态、触发器规则状态（动作/模板来源/条件摘要）与持久化任务队列列表（可打开任务详情）；`/settings events` 配置事件源开关/路径、飞书传输方式、Notify WebSocket 地址/渠道、触发器默认动作、Hooks 开关、Hook 事件过滤及 Hook 信任操作。
+- **事件面板与配置界面**：`/events` 展示入站来源状态、触发器规则状态（动作/模板来源/条件摘要）与持久化任务队列列表（可打开任务详情）；`/settings events` 配置飞书长连接（开关、App ID、App Secret、允许会话）、触发器默认动作、Hooks 开关、Hook 事件过滤及 Hook 信任操作。
 
 ## 实机演示
 
-以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.1-rc.1` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash` 上。
+以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.3` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash-fast` 上。
 
 ### 1. 文件预览与 Git 改动浏览（`F4` / `/changes` / `/preview`）
 
 按 `F4` 或输入 `/changes` 在主界面右侧三分之一栏浏览已暂存、未暂存与未跟踪文件；任务完成且产生文件改动时，该栏默认自动打开本轮改动：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，`Esc` 关闭并回到草稿，全程不提交草稿。
 
-![dsh-pi v0.17.1-rc.1 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
 
 ### 2. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
 
-首轮解释完 `shipping.mjs` 后，模型自动在输入框预测下一句（`把边界改成大于等于 50 时包邮。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行读取、编辑 `shipping.mjs` 并运行边界验证命令。
+首轮解释完 `shipping.mjs` 并说明如何让 $50 也包邮后，模型自动在输入框预测下一句（`帮我直接把第 4 行改成 >=，并显示 diff。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实修改第 4 行并展示 diff，右侧自动打开「任务改动」面板。
 
-![dsh-pi v0.17.1-rc.1 中文实机演示：模型预测下一句、按 Tab 填充并真实执行编辑与验证](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：模型预测下一句、按 Tab 填充、真实修改 shipping.mjs 并自动打开任务改动面板](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
 
 ### 3. 实时会话侧栏、上下文分析、设置与诊断面板
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR 与 Web Search 入口）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Notify 与事件入口）、`/events` 事件看板、`/settings events` 事件与 Hooks 配置（飞书长连接、触发器默认动作、Hook 过滤与信任）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
 
-![dsh-pi v0.17.1-rc.1 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/events、/settings events、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
 ### 4. 供应商目录引导与遮罩密钥录入
 

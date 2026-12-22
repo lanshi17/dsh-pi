@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Changed
+
+- Keep notifications on the notify channel (`/settings notify`) and Feishu replies on Feishu (`feishuAppId` / `feishuAppSecretEnv`), with Feishu group @ mentions and direct messages as the inbound trigger path over the long connection. Remove the local inbound Webhook receiver, MagicPush Webhook channel, Notify WebSocket trigger and Feishu callback transport/config; Task notifications now use the `notify` mode.
+- Refresh the English and Chinese live demos for `dsh-pi v0.17.3` (`deepseek-v4.1-flash-fast`): New `/events` and `/settings events` panels in the panels tour, automatic Task edits after the prompt-prediction edit, tool label and activity-indicator updates, and refreshed welcome capture.
+
 ## [0.17.3] — 2026-12-22
 
 Adds schema-gated SQLite storage with content-addressed session payload blobs,
