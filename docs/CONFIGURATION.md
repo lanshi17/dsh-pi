@@ -115,6 +115,12 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
 | `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
+| `memoryEmbeddingProvider` | `local` | Memory vector search provider: `local` deterministic offline character feature-hash embedding, `remote` OpenAI-compatible embeddings, or `off`. Exact text search always works; vector hits appear only for `/dsh memory search` and `dsh_memory action=search`. |
+| `memoryEmbeddingEndpoint` | unset | Full OpenAI-compatible `/embeddings` URL for `remote`; requires HTTPS or loopback HTTP and must not embed credentials, query or fragment. Memory text is sent to this endpoint. |
+| `memoryEmbeddingModel` | unset | Embedding model id sent to the remote endpoint. |
+| `memoryEmbeddingApiKeyEnv` | `MEMORY_EMBEDDING_API_KEY` | DSH credential reference (or environment variable) for the remote endpoint; stored keys are resolved through the credential store first. |
+| `memoryEmbeddingTimeoutMs` | `10000` | Per-request embedding timeout in milliseconds (100–120000). |
+| `memoryEmbeddingMinScore` | `0.25` | Minimum cosine similarity for a semantic-only row (greater than 0 up to 1). |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
 | `commands` | `true` | Load prompt commands. |
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |

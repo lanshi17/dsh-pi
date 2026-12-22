@@ -107,6 +107,7 @@ DSH 负责智能体、模型、工具、权限与会话。交互终端、print/J
 | `/data models` | 切换当前模型、单独设置新对话默认模型、增改模型。移除最后一个模型请改为移除供应商。 |
 | `/data keys` 或 `/login` | 查看来源，新增、更换或删除加密凭据。先填引用名（如 `EXAMPLE_API_KEY`），再在掩码框中填密钥。删除后环境变量可能仍生效。 |
 | `/data backups` | 创建、校验、恢复或删除 SQLite 快照。快照在 `data/dsh/backups/`，恢复先退出当前程序，再由启动器执行。 |
+| `/data maintain` | 运行 `PRAGMA integrity_check` 和 `foreign_key_check`，截断 WAL，并清理未被数据库或任何 SQLite 快照引用的 `blobs/` 孤立文件。 |
 
 无需启动聊天也可通过 `dsh-pi data --help` 管理。`dsh-pi data` 仍只输出数据目录。示例：
 
@@ -117,6 +118,7 @@ dsh-pi data providers
 dsh-pi data models
 dsh-pi data keys
 dsh-pi data backup
+dsh-pi data maintain
 dsh-pi data backups
 dsh-pi data verify <备份ID>
 dsh-pi data restore <备份ID> --yes

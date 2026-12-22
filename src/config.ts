@@ -105,6 +105,9 @@ export const DEFAULT_SWARM_CONFIG: SwarmConfig = Object.freeze({
   buffers: Object.freeze({ previewKiB: 32, pendingOutputMiB: 64, sharedCacheMiB: 256 }),
 })
 
+export const MEMORY_EMBEDDING_PROVIDERS = ['off', 'local', 'remote'] as const
+/** Memory vector provider: built-in offline hash embedding, remote embeddings, or off. */
+export type MemoryEmbeddingProvider = typeof MEMORY_EMBEDDING_PROVIDERS[number]
 export const OCR_PROVIDERS = ['auto', 'native', 'mineru', 'paddle', 'off'] as const
 /** MinerU API presets: self-hosted, official precise cloud or keyless agent cloud. */
 export const OCR_MINERU_PRESETS = ['custom', 'precise', 'agent'] as const
@@ -151,6 +154,18 @@ export interface Config {
   skills?: boolean
   /** Inject agent-curated project and user memory into the system prompt. */
   memory?: boolean
+  /** Memory vector search provider: deterministic local embedding, remote `/embeddings`, or off. */
+  memoryEmbeddingProvider?: MemoryEmbeddingProvider
+  /** OpenAI-compatible `/embeddings` endpoint for `memoryEmbeddingProvider: remote`. */
+  memoryEmbeddingEndpoint?: string
+  /** Embedding model id for `memoryEmbeddingProvider: remote`. */
+  memoryEmbeddingModel?: string
+  /** Credential reference for the remote embedding endpoint. */
+  memoryEmbeddingApiKeyEnv?: string
+  /** Network timeout for one embedding request, in milliseconds. */
+  memoryEmbeddingTimeoutMs?: number
+  /** Minimum cosine similarity for a semantic-only memory row. */
+  memoryEmbeddingMinScore?: number
   /** Register Markdown prompt commands from the project and user command dirs. */
   commands?: boolean
   /** Prefix applied to prompt-command names; empty registers the bare file name. */
@@ -439,6 +454,12 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   rules: bool(true),
   skills: bool(true),
   memory: bool(true),
+  memoryEmbeddingProvider: oneOf(MEMORY_EMBEDDING_PROVIDERS, 'local', true),
+  memoryEmbeddingEndpoint: trimmed(''),
+  memoryEmbeddingModel: trimmed(''),
+  memoryEmbeddingApiKeyEnv: pathSpec('MEMORY_EMBEDDING_API_KEY'),
+  memoryEmbeddingTimeoutMs: pos(10_000, true, { min: 100, max: 120_000 }),
+  memoryEmbeddingMinScore: ratio(0.25),
   commands: bool(true),
   promptCommandPrefix: str(DEFAULT_PROMPT_COMMAND_PREFIX),
   ruleTool: bool(true),

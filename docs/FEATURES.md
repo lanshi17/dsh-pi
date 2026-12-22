@@ -151,7 +151,15 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
   per-step hidden notice only when the prompt contains one of the terms.
 - **Curated memory** — project and user `memory.jsonl` stores injected as a
   `<dsh-pi-memory>` section, edited by `/dsh memory` and the `dsh_memory` tool.
-  Newest-first caps, 500-entry pruning, and secret redaction on write.
+  Newest-first caps, 500-entry pruning, secret redaction on write, and optional
+  hybrid search: exact term matches plus cosine hits from a derived per-file
+  vector cache (`local` offline hash embedding by default, or a configured
+  OpenAI-compatible `/embeddings` endpoint). The JSONL files stay the only
+  source of truth; changing model or dimension rebuilds the cache.
+- **Large session payloads** — strings over 16 KB in tool results, raw
+  assistant streams, request headers, system/developer messages and non-text
+  message parts are stored under `data/dsh/blobs/<sha256>/<sha256>` and
+  rehydrated transparently before replay. See `dsh-pi data maintain`.
 
 ## Skills and magic keywords
 

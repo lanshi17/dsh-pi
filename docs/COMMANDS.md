@@ -4,11 +4,11 @@ Complete reference for commands available in the interactive terminal and in the
 
 ## Data center
 
-`/data` opens the management menu. `/data sessions [query]` and `/data archived [query]` search across workspaces. Labels and archive status belong to this view, not the original log. `/data providers`, `/data models`, `/data keys` and `/data backups` open the corresponding controls. Use the masked key form; never type a secret into a slash command.
+`/data` opens the management menu. `/data sessions [query]` and `/data archived [query]` search across workspaces. Labels and archive status belong to this view, not the original log. `/data providers`, `/data models`, `/data keys`, `/data backups` and `/data maintain` open the corresponding controls. Use the masked key form; never type a secret into a slash command.
 
 `dsh-pi data --help` lists the standalone commands. `summary`, `sessions`, `preview ID`, `providers`, `models`, `keys` and `backups` return JSON. `key set REF --stdin` accepts one key via a pipe, not an argument. Offline `provider set` adds a route or merges a model; `model set`, `model default` and `model remove` manage its declarations. Close running instances before offline route changes.
 
-`dsh-pi data backup` snapshots SQLite, including committed WAL changes, under `data/dsh/backups/`. `verify ID` checks the manifest, digest, database and any encrypted credentials. `restore ID --yes` requires exclusive access, creates an automatic rollback snapshot and prints its ID. Restoring from the terminal closes the app. `delete-backup ID --yes` permanently removes the selected snapshot. Only restore trusted local backups: snapshots do not include the master key, attachments or non-database files. Back up the entire installation data directory separately.
+`dsh-pi data maintain` runs `PRAGMA integrity_check` and `foreign_key_check`, checkpoint-truncates the WAL under the exclusive installation lease, and removes content-addressed `blobs/` files that neither the live database nor any SQLite backup references. Large session payloads (tool results, raw streams, request headers, system/developer messages) are stored under `data/dsh/blobs/<sha256 prefix>/<sha256>` with a `$dshBlob` reference in `session_events`; searchable user/assistant text stays inline. `dsh-pi data backup` snapshots SQLite, including committed WAL changes, under `data/dsh/backups/`. `verify ID` checks the manifest, digest, database and any encrypted credentials. `restore ID --yes` requires exclusive access, creates an automatic rollback snapshot and prints its ID. Restoring from the terminal closes the app. `delete-backup ID --yes` permanently removes the selected snapshot. Only restore trusted local backups: snapshots do not include the master key, attachments, `blobs/` or other non-database files. Back up the entire installation data directory separately; orphan cleanup retains blobs referenced by SQLite backups.
 
 ## In-tree terminal commands
 
@@ -162,7 +162,7 @@ The slash menu shows the current model, context use, jobs, tools, follow-up queu
 | `/dsh rule <text>` | Add a rule. |
 | `/dsh rule --remove <id>` | Remove a rule. |
 | `/dsh clear` | Clear the project rule file. |
-| `/dsh memory` | List curated memory entries. |
+| `/dsh memory` | List, search, add, edit or remove curated memory entries. Search returns exact term matches first and semantic matches from `memoryEmbeddingProvider` (default local; open database `dsh-pi data`). |
 | `/dsh skills` | Bundled skills plus the host's discovered catalog. |
 | `/dsh hub` | Open the DSH Hub overlay. |
 | `/dsh stats` | Open the DSH stats overlay. |

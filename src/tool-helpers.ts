@@ -23,7 +23,7 @@ export interface ScopedCrudAdapter {
   readonly queryDescription?: string
   readonly add: (target: WritableToolScope, text: string, directory: string) => { readonly added: boolean, readonly index: number, readonly text: string }
   readonly list: (scope: ToolScope, directory: string) => string
-  readonly search?: (query: string, scope: ToolScope, directory: string) => string
+  readonly search?: (query: string, scope: ToolScope, directory: string) => string | Promise<string>
   readonly remove: (target: WritableToolScope, index: number, directory: string) => { readonly removed: boolean, readonly index: number, readonly text?: string }
   readonly edit: (target: WritableToolScope, index: number, text: string, directory: string) => { readonly updated: boolean, readonly index: number, readonly previous?: string, readonly text?: string }
   readonly clear: (target: WritableToolScope, directory: string) => number
@@ -108,7 +108,7 @@ export function createScopedCrudTool(
         case 'search': {
           const query = parseText(adapter.name, args.query)
           if (query === undefined || query.trim() === '') throw new TypeError(`${adapter.name}: action=search requires query`)
-          return adapter.search!(query, scope, directory)
+          return await adapter.search!(query, scope, directory)
         }
         case 'remove': {
           const target = writableTarget(adapter.name, scope)

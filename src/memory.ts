@@ -18,6 +18,14 @@ import type { ResolvedConfig } from './config.js'
 import { checkedDataPath, storePath, workspaceDataPath, writeAtomic } from './data-paths.js'
 import { expandHome, sanitizeRuleText } from './rules.js'
 import { replaceSecrets } from './secrets.js'
+import {
+  MAX_VECTOR_MATCHES,
+  scopedEntries,
+  vectorSearchMemory,
+  type MemoryVectorMatch,
+  type MemoryVectorResult,
+  type MemoryVectorRuntime,
+} from './memory-vectors.js'
 
 /** Which memory file an entry belongs to. */
 export type MemoryScope = 'project' | 'user'
@@ -317,6 +325,21 @@ export function memoryFileUnreadable(file: string): boolean {
   }
 }
 
+/** Scope, text query and optional vector matches for formatted memory rows. */
+export interface MemoryListOptions {
+  readonly scope?: MemoryScope
+  readonly query?: string
+  readonly related?: readonly MemoryVectorMatch[]
+  readonly vectorLabel?: string
+  readonly vectorWarning?: string
+}
+
+/** Scope and runtime dependencies for {@link searchMemory}. */
+export interface MemorySearchOptions {
+  readonly scope?: MemoryScope
+  readonly runtime?: MemoryVectorRuntime
+}
+
 /**
  * Newest-first rows for one set, optionally filtered by scope and query.
  * @param set - loaded memory.
@@ -410,31 +433,85 @@ export function formatMemorySection(set: MemorySet): string {
  */
 export function formatMemoryList(
   set: MemorySet,
-  options: { readonly scope?: MemoryScope; readonly query?: string } = {},
+  options: MemoryListOptions = {},
 ): string {
   const rows = listMemory(set, options)
   const filter = options.query?.trim() ?? ''
-  if (rows.length === 0) {
-    return filter === ''
+  const lexical = new Set(rows.map(row => row.entry))
+  const related = (options.related ?? []).filter(match => !lexical.has(match.entry)).slice(0, MAX_VECTOR_MATCHES)
+  if (rows.length === 0 && related.length === 0) {
+    const empty = filter === ''
       ? 'No memory yet.'
       : `No memory matches "${filter}".`
+    return options.vectorWarning === undefined ? empty : `${empty}\nVector search unavailable: ${options.vectorWarning}`
   }
-  const lines: string[] = filter === '' ? [] : [`${String(rows.length)} match${rows.length === 1 ? '' : 'es'} for "${filter}":`]
+  const lines: string[] = rows.length === 0
+    ? [`No exact matches for "${filter}"; semantically related memory:`]
+    : filter === '' ? [] : [`${String(rows.length)} match${rows.length === 1 ? '' : 'es'} for "${filter}":`]
   let bytes = 0
   let omitted = 0
-  for (const row of rows) {
-    const date = row.entry.at === '' ? '' : ` ${row.entry.at.slice(0, 10)}`
-    const line = `[${row.entry.scope} #${String(row.index)}]${date} ${row.entry.text}`
+  const push = (line: string): boolean => {
     const size = Buffer.byteLength(line, 'utf8') + 1
     if (lines.length >= MAX_PROMPT_ENTRIES || bytes + size > MAX_PROMPT_BYTES) {
       omitted += 1
-      continue
+      return false
     }
     lines.push(line)
     bytes += size
+    return true
+  }
+  for (const row of rows) {
+    const date = row.entry.at === '' ? '' : ` ${row.entry.at.slice(0, 10)}`
+    push(`[${row.entry.scope} #${String(row.index)}]${date} ${row.entry.text}`)
   }
   if (omitted > 0) lines.push(`… ${String(omitted)} more entries omitted; narrow the list with a scope filter.`)
+  if (related.length > 0) {
+    const rendered: string[] = []
+    for (const match of related) {
+      const entries = match.entry.scope === 'project' ? set.project : set.user
+      const at = entries.indexOf(match.entry)
+      if (at < 0) continue
+      const index = entries.length - at
+      const date = match.entry.at === '' ? '' : ` ${match.entry.at.slice(0, 10)}`
+      rendered.push(`[${match.entry.scope} #${String(index)}]${date} ${match.entry.text} · similarity ${match.score.toFixed(2)}`)
+    }
+    if (rendered.length > 0) {
+      lines.push('', `Semantically related (${options.vectorLabel ?? 'vector'}):`, ...rendered)
+    }
+  }
+  if (options.vectorWarning !== undefined) lines.push('', `Vector search unavailable: ${options.vectorWarning}`)
   return lines.join('\n')
+}
+
+/**
+ * Run memory search: exact text matches first, then optional vector matches.
+ * @param set - loaded memory.
+ * @param query - search text; all terms must match for exact rows.
+ * @param config - resolved plugin config for vector provider selection.
+ * @param options - scope filter and injected runtime dependencies.
+ * @returns formatted result, or a promise when remote embeddings are configured.
+ */
+export function searchMemory(
+  set: MemorySet,
+  query: string,
+  config: ResolvedConfig,
+  options: MemorySearchOptions = {},
+): string | Promise<string> {
+  const rowsScope = options.scope === undefined ? {} : { scope: options.scope }
+  const vector = vectorSearchMemory(scopedEntries(set.all, options.scope), query, config, options.runtime)
+  const render = (result: MemoryVectorResult | undefined): string => formatMemoryList(set, {
+    query,
+    ...rowsScope,
+    ...result === undefined ? {} : {
+      related: result.matches,
+      vectorLabel: result.label,
+      ...result.warning === undefined ? {} : { vectorWarning: result.warning },
+    },
+  })
+  if (vector !== undefined && typeof (vector as Promise<MemoryVectorResult>).then === 'function') {
+    return (vector as Promise<MemoryVectorResult>).then(render)
+  }
+  return render(vector as MemoryVectorResult | undefined)
 }
 
 /**

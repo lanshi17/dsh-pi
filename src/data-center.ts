@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { openDatabase } from './database.js'
 import { archiveHistory, labelHistory, listHistory, previewHistory } from './data-history.js'
 import { createBackup, deleteBackup, listBackups, restoreBackup, verifyBackup } from './data-backups.js'
+import { runMaintenance } from './maintenance.js'
 import { editCatalog, prepareCatalog } from './sqlite-catalog.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from './sqlite-credentials.js'
 import { parseProviderAdd, providerSettingsValue } from './provider-add.js'
@@ -17,9 +18,10 @@ const help = `dsh-pi data [command]   ·   /data opens the terminal data center
   model set NAME ID [contextWindow] | model default NAME ID | model remove NAME ID --yes
   keys | key set REF --stdin | key remove REF --yes
   backup | backups | verify ID | restore ID --yes | delete-backup ID --yes
+  maintain                               Check SQLite, truncate the WAL and remove orphan blobs
 
 Close other instances before CLI route changes or restore. Use dsh-pi --resume ID to open a session.
-Backups include SQLite only. Keep the original credentials.key and attachments separately.`
+Backups include SQLite only. Keep the original credentials.key, attachments and blobs/ separately.`
 
 export function dataSummary() {
   const db = openDatabase()
@@ -222,6 +224,9 @@ export async function dataCommand(args: string[], exclusive: Exclusive): Promise
       break
     case 'restore':
       if (id && flag === '--yes' && args.length === 3) return handleRestoreCommand(id, exclusive)
+      break
+    case 'maintain':
+      if (!id) return exclusive(() => runMaintenance())
       break
   }
   throw new Error(help)

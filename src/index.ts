@@ -47,6 +47,7 @@ import { registerInboundTaskService } from './inbound-service.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
+import { resolveRouteKey } from './model-catalog.js'
 import { createOcrTool, registerOcrSettings } from './ocr.js'
 import { registerAnthropic } from './anthropic.js'
 import { registerResponses } from './responses.js'
@@ -277,6 +278,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       ocrSettings: () => ctx.bail('dsh-pi/ocr-settings'),
       webSearchSettings: () => ctx.bail('dsh-pi/web-search-settings'),
       describeCredential: ref => describeCredentialStatus(ctx, ref),
+      memoryVectors: { resolveKey: ref => resolveRouteKey(ctx, ref) },
       refreshStatus: () => {
         ctx.emit('dsh-pi/rules-changed')
       },
@@ -409,7 +411,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       }
     }
     if (config.memory) {
-      const disposeMemory = registerMemoryTool(tools, config, logger)
+      const disposeMemory = registerMemoryTool(tools, config, logger, undefined, {
+        resolveKey: ref => resolveRouteKey(ctx, ref),
+      })
       memoryToolRegistered = disposeMemory !== undefined
       if (disposeMemory !== undefined) {
         ctx.effect(() => () => {

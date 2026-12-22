@@ -13,6 +13,7 @@ import {
   type SessionPersistenceListOptions, type SessionPersistenceOpenOptions, type SessionPersistenceSnapshot,
   type SessionPersistenceStatOptions,
 } from '@deepseek-ai/dsh-session-persistence'
+import { externalizeJsonStrings, hydrateBlobRefs } from './blobs.js'
 import { openDatabase } from './database.js'
 import { isProcessAlive } from './utils.js'
 
@@ -121,6 +122,48 @@ function snapshot(row: Row): SessionPersistenceSnapshot {
   }
 }
 
+/**
+ * Keep searchable conversation prose inline while moving large tool payloads,
+ * raw streams, system prompts and request headers to content-addressed blobs.
+ * Decoding restores the exact event object before validation or consumers see it.
+ */
+function externalizeMessage(message: unknown): unknown {
+  if (typeof message !== 'object' || message === null || Array.isArray(message)) {
+    return externalizeJsonStrings(message)
+  }
+  const record = message as Record<string, unknown>
+  const content = record['content']
+  if (!Array.isArray(content)) return externalizeJsonStrings(record)
+  // Text parts stay inline: history search reads them directly with SQL JSON
+  // extractors. Reasoning/tool-call/image parts and provider replay state move
+  // to blobs, and hydration restores them before validation or replay.
+  const parts = content.map(part => {
+    if (typeof part === 'object' && part !== null && !Array.isArray(part)
+      && (part as Record<string, unknown>)['type'] === 'text') return part
+    return externalizeJsonStrings(part)
+  })
+  const rest: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(record)) {
+    if (key !== 'content') rest[key] = externalizeJsonStrings(value)
+  }
+  return { ...rest, content: parts }
+}
+
+function encodeEvent(event: SessionEvent): string {
+  if (event.type === 'user/message' || event.type === 'session/title') return JSON.stringify(event)
+  if (event.type === 'assistant/message') {
+    return JSON.stringify({
+      ...event,
+      data: {
+        ...event.data,
+        message: externalizeMessage(event.data.message),
+        stream: externalizeJsonStrings(event.data.stream),
+      },
+    })
+  }
+  return JSON.stringify({ ...event, data: externalizeJsonStrings(event.data) })
+}
+
 function validate(header: SessionHeader, events: SessionEvent[]): void {
   for (const event of events) {
     if (typeof event?.type !== 'string' || !Number.isSafeInteger(event.time) || event.data === undefined
@@ -204,7 +247,7 @@ class Store {
 
   append(id: SessionId, cursor: number, events: readonly SessionEvent[]): void {
     assertContiguous(id, events, cursor)
-    for (const event of events) this.insertEvent.run(id, event.seq, JSON.stringify(event))
+    for (const event of events) this.insertEvent.run(id, event.seq, encodeEvent(event))
     this.advance.run(cursor + events.length, id)
   }
 
@@ -217,7 +260,13 @@ class Store {
     const events: SessionEvent[] = []
     // Limit to the end observed before this query: concurrent writers can only add a suffix.
     for (const stored of this.selectEvents.iterate(id, offset, count)) {
-      const event = parse<SessionEvent>(stored.event, id)
+      const raw = parse<unknown>(stored.event, id)
+      let event: SessionEvent
+      try {
+        event = hydrateBlobRefs(raw) as SessionEvent
+      } catch (cause) {
+        throw new SessionPersistenceCorruptionError(`Unreadable external payload for session "${id}"`, { cause })
+      }
       if (stored.seq !== offset + events.length || event?.seq !== stored.seq) {
         throw new SessionPersistenceCorruptionError(`Non-contiguous log for session "${id}"`, {})
       }

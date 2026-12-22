@@ -49,9 +49,11 @@ import {
   memoryFileUnreadable,
   memoryFilePath,
   removeMemory,
+  searchMemory,
   type MemoryScope,
 } from './memory.js'
 import type { EvolutionControl } from './evolution/command.js'
+import type { MemoryVectorRuntime } from './memory-vectors.js'
 import type { ProfileProbe } from './profile.js'
 import { contributionState } from './registry-state.js'
 import { closestMatches, joinChoices } from './suggest.js'
@@ -131,6 +133,8 @@ export interface PiCommandOptions {
   readonly ocrSettings?: () => OcrSettingsBridge | undefined
   /** Live Web Search settings bridge for `/dsh search`. */
   readonly webSearchSettings?: () => WebSearchSettingsBridge | undefined
+  /** Credential resolver and transport for memory vector search. */
+  readonly memoryVectors?: MemoryVectorRuntime
   /** Inspect credential availability without revealing secrets. */
   readonly describeCredential?: (ref: string) => Promise<CredentialStatus>
   /** Self-evolution service control when enabled by config. */
@@ -699,6 +703,7 @@ function memoryText(options: PiCommandOptions, cwd: string): string {
     `Memory ${onOff(config.memory)} — ${String(set.all.length)} entries (project ${String(set.project.length)}, user ${String(set.user.length)})${budget.over ? ' · over prompt budget' : ''}`,
     `project: ${projectFile}`,
     `user:    ${userFile}`,
+    `vectors: ${config.memoryEmbeddingProvider}${config.memoryEmbeddingProvider === 'remote' ? ` · ${config.memoryEmbeddingModel || '(model unset)'}` : ''}`,
     '',
     config.memory
       ? 'Entries are injected into the system prompt newest first and capped at 100 entries / 12 KB; current repo state wins over memory.'
@@ -708,7 +713,7 @@ function memoryText(options: PiCommandOptions, cwd: string): string {
   ].join('\n')
 }
 
-function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): CommandResultLike {
+function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): CommandResultLike | Promise<CommandResultLike> {
   const verbMatch = /^(\S+)/u.exec(rest)
   const verb = (verbMatch?.[0] ?? '').toLowerCase()
   const tail = rest.slice(verb.length).trim()
@@ -724,10 +729,12 @@ function memoryCommand(rest: string, options: PiCommandOptions, cwd: string): Co
     case 'search': {
       const parsed = parseMemorySearchArgs(tail)
       if ('error' in parsed) return { kind: 'error', text: parsed.error }
-      return success(formatMemoryList(loadMemory(options.config, cwd), {
-        query: parsed.query,
+      const result = searchMemory(loadMemory(options.config, cwd), parsed.query, options.config, {
         ...(parsed.scope === undefined ? {} : { scope: parsed.scope }),
-      }))
+        runtime: options.memoryVectors,
+      })
+      if (typeof result === 'string') return success(result)
+      return result.then(text => success(text))
     }
     case 'add': {
       const parsed = parseMemoryTextArgs(tail, 'Usage: /dsh memory add [--user] <text>')

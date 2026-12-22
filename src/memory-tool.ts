@@ -18,7 +18,9 @@ import {
   loadMemory,
   MAX_MEMORY_LENGTH,
   removeMemory,
+  searchMemory,
 } from './memory.js'
+import type { MemoryVectorRuntime } from './memory-vectors.js'
 import { createScopedCrudTool, registerOptionalTool } from './tool-helpers.js'
 
 /** Tool name shown to the model. */
@@ -28,9 +30,14 @@ export const MEMORY_TOOL_NAME = 'dsh_memory'
  * Build the `dsh_memory` definition.
  * @param config - resolved plugin config.
  * @param cwd - session directory provider; defaults to the process directory.
+ * @param runtime - optional credential resolver and fetch transport for memory vectors.
  * @returns a registry-ready tool definition.
  */
-export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
+export function createMemoryTool(
+  config: ResolvedConfig,
+  cwd: () => string = () => process.cwd(),
+  runtime: MemoryVectorRuntime = {},
+): ToolDefinitionLike {
   return createScopedCrudTool({
     name: MEMORY_TOOL_NAME,
     singular: 'memory',
@@ -55,7 +62,10 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
       return formatMemoryList(loadMemory(config, directory), scope === 'all' ? {} : { scope })
     },
     search(query, scope, directory) {
-      return formatMemoryList(loadMemory(config, directory), { query, ...(scope === 'all' ? {} : { scope }) })
+      return searchMemory(loadMemory(config, directory), query, config, {
+        ...(scope === 'all' ? {} : { scope }),
+        runtime,
+      })
     },
     remove(target, index, directory) {
       const result = removeMemory(target, index, config, directory)
@@ -77,6 +87,7 @@ export function createMemoryTool(config: ResolvedConfig, cwd: () => string = () 
  * @param config - resolved plugin config.
  * @param logger - host logger.
  * @param cwd - session directory provider; defaults to the process directory.
+ * @param runtime - optional credential resolver and fetch transport for memory vectors.
  * @returns the registration disposer, or undefined when the registry refuses it.
  */
 export function registerMemoryTool(
@@ -84,6 +95,7 @@ export function registerMemoryTool(
   config: ResolvedConfig,
   logger: LoggerLike,
   cwd: () => string = () => process.cwd(),
+  runtime: MemoryVectorRuntime = {},
 ): (() => void) | undefined {
-  return registerOptionalTool(tools, createMemoryTool(config, cwd), logger)
+  return registerOptionalTool(tools, createMemoryTool(config, cwd, runtime), logger)
 }

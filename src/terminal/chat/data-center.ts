@@ -3,6 +3,7 @@ import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import { assertRemovable, dataSummary, formatBytes, updateModels } from '../../data-center.js'
 import { createBackup, deleteBackup, listBackups, verifyBackup, type BackupInfo } from '../../data-backups.js'
+import { formatMaintenance, runMaintenance } from '../../maintenance.js'
 import { archiveHistory, labelHistory, listHistory, previewHistory, type HistoryItem } from '../../data-history.js'
 import { readProviderProfiles } from '../../model-catalog.js'
 import { OCR_SERVICE_SPECS } from '../../ocr.js'
@@ -85,6 +86,10 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
       action(`${t('Models', '模型')}  ${stats.models}  ·  ${t('Presets', '预设')} ${stats.presets}`, () => models()),
       action(`${t('Credentials', '密钥')}  ${stats.credentials}`, keys),
       action(`${t('Database backups', '数据库备份')}  ${stats.backups}`, backups),
+      action(t('Run maintenance', '运行维护'), () => {
+        const report = runMaintenance()
+        actions.notice(displayInlineText(formatMaintenance(report)), report.ok ? undefined : 'warning')
+      }),
     ])
   }
   const history = (query = '', archived = false, offset = 0) => {
@@ -298,7 +303,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
     panel(t('Database snapshot', '数据库快照'), [...choices, back(backups)])
   }
   const backups = () => {
-    const rows = [detail(t('SQLite only. Keep credentials.key and attachments separately.', '仅备份 SQLite。请另行保管 credentials.key 和附件。')),
+    const rows = [detail(t('SQLite only. Keep credentials.key, attachments and blobs/ separately.', '仅备份 SQLite。请另行保管 credentials.key、附件和 blobs/。')),
       action(t('Create backup', '创建备份'), async () => {
         if (!await ctx.sessions.flush(agent.session)) throw new Error(t('Cannot save current session.', '当前会话无法持久化。'))
         backupView(await createBackup())
@@ -316,6 +321,10 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
   else if (section === 'models') models()
   else if (section === 'keys') await keys()
   else if (section === 'backups') backups()
-  else return { kind: 'error', text: '/data [sessions|archived|providers|models|keys|backups]' }
+  else if (section === 'maintain') {
+    const report = runMaintenance()
+    return { kind: report.ok ? 'success' : 'error', text: formatMaintenance(report) }
+  }
+  else return { kind: 'error', text: '/data [sessions|archived|providers|models|keys|backups|maintain]' }
   return { kind: 'success' }
 }
