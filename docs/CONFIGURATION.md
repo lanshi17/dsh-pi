@@ -51,7 +51,14 @@ restate `allowParallelInProgress`:
 
 ## Plugin and terminal settings
 
-The `dsh-pi` row in `cordis.patch.yml` accepts:
+The `dsh-pi` row in `cordis.patch.yml` accepts the settings below. The optional
+features are built-in plugins; they are disabled by default and are enabled
+from the TUI plugin marketplace (`/marketplace`, Enter toggles the selected
+row). The toggle persists in the active profile and in the launcher-wide
+`~/.dsh-pi/builtin-plugins.json` so interactive, headless and ACP launchers
+agree; the running process activates the change on its next start (HMR is
+disabled). Setting the matching row key to a truthy value enables the same
+plugin directly.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -61,7 +68,8 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `memory` | `true` | Inject curated memory and register `dsh_memory`. |
 | `skills` | `true` | Register the bundled skills. |
 | `advisor` | `false` | Start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
-| `orchestration` | `true` | Give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. Set `false` to use the original DSH tool surface without the extra policy. |
+| `orchestration` | `false` | Built-in **Orchestration & swarm** plugin: give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. |
+| `providerExtensions` | `false` | Built-in **DeepSeek provider extensions** plugin: media, web-search and recovery behavior over Anthropic Messages and OpenAI Responses routes. |
 | `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–256). DSH depth and simultaneous capacity still apply. |
 | `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
 | `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
@@ -70,13 +78,13 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `dap` | `false` | Register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
 | `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
-| `webSearch` | `true` | Register the `dsh-pi-public` fallback search provider: Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex when configured (keys resolve from the DSH encrypted credential store first, then environment variables), then pi's keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then Bing RSS). Set `false` to disable the fallback. |
+| `webSearch` | `false` | Built-in **Web search fallback** plugin: register the `dsh-pi-public` fallback search provider (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing). |
 | `webSearchGuidance` | `true` | Inject prompt guidance: use the model provider's built-in search first, otherwise `web_search` when available. |
 | `webSearchEndpoint` | `https://www.bing.com/search` | Bing RSS endpoint used by the fallback provider (`format=rss` is added). |
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without a configured judge provider route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
+| `typesafe` | `false` | Built-in **TypeSafe judge** plugin. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
 | `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | Explicit System One base URL (used with `typesafe: true`; `/v1/systemone` is appended). |
@@ -86,7 +94,7 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
 | `background` | `true` in the shipped dsh-pi profile (schema default `false`) | Enable `/bg` background shell commands. |
-| `magicKeywords` | `true` | Install the `agent/pre-step` keyword listener. |
+| `magicKeywords` | `false` | Built-in **Magic keywords** plugin: install the `agent/pre-step` keyword listener. |
 | `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
 | `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
@@ -97,10 +105,10 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `memoryEmbeddingTimeoutMs` | `10000` | Per-request embedding timeout in milliseconds (100–120000). |
 | `memoryEmbeddingMinScore` | `0.25` | Minimum cosine similarity for a semantic-only row (greater than 0 up to 1). |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
-| `commands` | `true` | Load prompt commands. |
+| `commands` | `false` | Built-in **Prompt commands** plugin: load prompt commands. |
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
 | `ruleTool` | `true` | Register the `dsh_rule` tool. |
-| `ocrProvider` | `auto` | Prefer the selected model route. Choose `native`, `mineru` or `paddle` to use one service exclusively, or `off` to remove `dsh_ocr`. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
+| `ocrProvider` | `off` | Built-in **OCR** plugin (any value other than `off` enables it). `auto` prefers the selected model route; `native`, `mineru` or `paddle` picks one service. Takes effect live once enabled via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrMineruPreset` | `custom` | MinerU API preset: `custom` for a self-hosted `/file_parse` endpoint, `precise` for the MinerU Cloud precise task API (Bearer token required), or `agent` for the keyless MinerU Cloud lightweight agent API. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrPaddlePreset` | `custom` | PaddleOCR API preset: `custom` for a self-hosted `/layout-parsing` or `/ocr` endpoint, or `cloud` for the PaddleOCR-VL cloud jobs API (bearer token required). Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. For cloud presets, an explicit value overrides the preset's default endpoint for compatible gateways. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
@@ -147,11 +155,11 @@ trust and reports hook-file errors. Profile changes persist through the DSH
 take effect live. Hook commands and their payloads stay local and only run
 when the hooks switch is on and the file hash is trusted.
 
-The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
-`DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider
-instead of the unusable DeepSeek search providers; with the key set, DSH keeps
-its model-native search preference. `DSH_WEB_SEARCH_PROVIDER`, user settings,
-or a later profile patch still override the selection.
+When the **Web search fallback** built-in plugin is enabled and no usable
+DeepSeek search provider exists, `dsh-pi-public` is the usable provider DSH
+selects automatically; DSH keeps its model-route search preference when a
+DeepSeek provider is usable. `DSH_WEB_SEARCH_PROVIDER`, user settings, or a
+later profile patch still override the selection.
 
 The launcher also mounts the current directory's `.agents/skills` and the
 invoking user's shared skill library at `<host-home>/.agents/skills` as extra

@@ -1,9 +1,12 @@
 # Architecture
 
 dsh-pi is a DSH bundle with an in-tree terminal. The host row
-(`lib/types/index.js`) contributes the persona, rules, memory, skills,
-keywords, `/dsh` commands and `dsh_rule`, `dsh_memory` and `dsh_ocr` tools. The same profile
-serves the interactive terminal and native headless runs.
+(`lib/types/index.js`) contributes the persona, rules, memory, skills, `/dsh`
+commands and `dsh_rule`, `dsh_memory` tools. The same profile serves the
+interactive terminal and native headless runs. Optional features are built-in
+plugins listed in `src/builtin-plugins.ts`; they are installed but disabled by
+default and activated only when enabled by profile config or the launcher-wide
+`~/.dsh-pi/builtin-plugins.json` choice.
 
 ## Profile
 
@@ -14,12 +17,13 @@ package.json   dependencies: { "@deepseek-harness-pi/dsh-pi": "link:…" }
                dsh.profile.bundles: ["@deepseek-ai/dsh-base", "@deepseek-harness-pi/dsh-pi"]
 ```
 
-The host row also owns the TypeSafe judge (`src/typesafe.ts` for the System One
-transport, `src/judge.ts` for the two answerers). It registers on the
-`approval/request` and `user-questions/request` waterfalls before either
-frontend does, claims a request only when the judge's confidence clears the
-configured threshold, and otherwise calls `next()`; a missing key, an outage or
-a malformed answer never fails a request closed.
+When the TypeSafe judge built-in plugin is enabled, the host row owns the judge
+(`src/typesafe.ts` for the System One transport, `src/judge.ts` for the two
+answerers). It registers on the `approval/request` and
+`user-questions/request` waterfalls before either frontend does, claims a
+request only when the judge's confidence clears the configured threshold, and
+otherwise calls `next()`; a missing key, an outage or a malformed answer never
+fails a request closed.
 
 `cordis.patch.yml` is the bundle patch applied after `dsh-base`:
 
@@ -59,16 +63,17 @@ Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate
 to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
 permissions, output format and exit status. The launcher mounts the same
 `dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
-skills, prompts, hooks, `dsh_rule`/`dsh_memory`/`dsh_ocr` and the judge) so non-interactive
-surfaces behave like the interactive one; only the terminal rows are absent.
+skills, `/dsh` commands and `dsh_rule`/`dsh_memory`) so non-interactive surfaces
+behave like the interactive one; only the terminal rows are absent, and the
+launcher-wide built-in plugin state is shared with the interactive profile.
 
 ## Native DSH ACP
 
 `dsh-pi acp` delegates to `dsh --profile acp`, DSH's automation-only Agent
 Client Protocol server over JSON-RPC stdio. DSH owns the protocol surface,
 session lifecycle, MCP mounts, permissions and cancellation. The launcher
-mounts the shared `dsh-pi` host row, SQLite sessions/credentials, web-search
-fallback and skill roots through `bin/acp.patch.yml`, then overlays the saved
+mounts the shared `dsh-pi` host row, SQLite sessions/credentials, built-in
+plugin state and skill roots through `bin/acp.patch.yml`, then overlays the saved
 `dsh-pi` provider/model selection onto the `acp` row so an editor or
 automation client reaches the same configured route. Stdout carries only
 protocol traffic; build and catalog diagnostics stay on stderr.

@@ -112,7 +112,7 @@ test('expired IDs are not reused, upload errors do not re-bill through an OCR fa
 
 test('expired millisecond expires_at timestamps are not mistakenly multiplied into the future', async t => {
   const { options, ctx, requests, file, reply } = await fixture(t)
-  const media = new ResponsesMedia(ctx, resolveConfig({}))
+  const media = new ResponsesMedia(ctx, resolveConfig({ ocrProvider: 'auto' }))
   const document = file('report.pdf', pdf)
   reply.expires = Date.now() - 1_000
   assert.equal((await media.forRequest(options)(document, 'user')).file_id, 'file-api-1')
@@ -122,7 +122,7 @@ test('expired millisecond expires_at timestamps are not mistakenly multiplied in
 
 test('images use file IDs across supported roles; offload and disabled media do not transmit attachment bytes', async t => {
   const { options, ctx, image, file, requests, reads } = await fixture(t)
-  const media = new ResponsesMedia(ctx, resolveConfig({}))
+  const media = new ResponsesMedia(ctx, resolveConfig({ ocrProvider: 'auto' }))
   const project = media.forRequest(options)
   const omitted = await project({ ...image, offloaded: true }, 'user')
   assert.equal(omitted.type, 'input_text')
@@ -144,7 +144,7 @@ test('images use file IDs across supported roles; offload and disabled media do 
 
 test('limits apply to occurrences including cached references; typed plain files are not OCR documents', async t => {
   const { options, ctx, image, file, requests } = await fixture(t)
-  const media = new ResponsesMedia(ctx, resolveConfig({}))
+  const media = new ResponsesMedia(ctx, resolveConfig({ ocrProvider: 'auto' }))
   const project = media.forRequest(options)
   const source = file('app.ts', Buffer.from('const a = 1'))
   for (let i = 0; i < 20; i++) assert.equal((await project(source, 'user')).type, 'input_file')
@@ -161,7 +161,7 @@ test('limits apply to occurrences including cached references; typed plain files
 
 test('text-only native OCR uses request credentials and one replayable result even when one caller cancels', async t => {
   const { options, ctx, requests, reply, image, onceUpload } = await fixture(t)
-  const media = new ResponsesMedia(ctx, resolveConfig({ ocrMineruEndpoint: options.baseURL + '/external' }))
+  const media = new ResponsesMedia(ctx, resolveConfig({ ocrProvider: 'auto', ocrMineruEndpoint: options.baseURL + '/external' }))
   const input = { ...options, ...textOnly, baseURL: options.baseURL + '/v1/' }
   reply.body = { purpose: 'text_recognition', page_count: 1, pages: [{ index: 0, text: 'extracted', finish_reason: 'stop' }] }
   const controller = new AbortController()

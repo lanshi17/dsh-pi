@@ -891,7 +891,7 @@ test('native Auto Resume reconciles a crash after a write before allowing furthe
     resumed.resolve()
     return 'Recovery inspected'
   } })
-  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  createProfile(home, provider.port, 'dsh-pi-test', 131072, ['orchestration: true'])
   const cut = join(home, 'cut.mjs')
   writeFileSync(cut, `export function apply(ctx) {
     ctx.on('tools/execute', async (exec, next) => {
@@ -1035,7 +1035,7 @@ test('native orchestration PTY: parallel children, verified dependency and Timel
       for (const value of confirmed) issued.add(value)
       return `ORCH FINAL ${confirmed.join(' ')}`
     } })
-    createProfile(home, provider.port, 'dsh-pi-test', 131072)
+    createProfile(home, provider.port, 'dsh-pi-test', 131072, ['orchestration: true'])
     const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
     appendFileSync(patch, '- id: session-title-llm\n  disabled: true\n')
     if (useTimeline) appendFileSync(patch, '- insert:\n    - id: timeline-experimental\n      name: "@deepseek-ai/dsh-timeline"\n      config:\n        reportsEnabled: false\n')
@@ -1555,7 +1555,7 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   const provider = await startFakeProvider({ capture })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-reload-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
-  createProfile(home, provider.port)
+  createProfile(home, provider.port, 'dsh-pi-test', 8192, ['commands: true'])
   mkdirSync(join(home, 'ws', '.git'))
   const commands = join(home, 'ws', '.dsh-pi', 'commands')
   const skill = join(home, 'ws', '.dsh', 'skills', 'reloaded-example')
@@ -2489,7 +2489,7 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
   await ready.promise
   const address = judge.address()
   assert.ok(address && typeof address === 'object')
-  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  createProfile(home, provider.port, 'dsh-pi-test', 131072, ['typesafe: auto', 'ocrProvider: auto', 'webSearch: true', 'hooks: true'])
   const env = { TYPESAFE_API_KEY: '', TYPESAFE_BASE_URL: `http://127.0.0.1:${address.port}` }
   const setup = startApp(home, undefined, env)
   try {
@@ -2893,7 +2893,7 @@ test('settings defaults to English on a Chinese system and switches language liv
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   })
-  createProfile(home, provider.port)
+  createProfile(home, provider.port, 'dsh-pi-test', 8192, ['ocrProvider: auto'])
   const file = settingsFilePath(home)
   const languageIndex = settingsRows(settingsSnapshot({})).findIndex(row => row.key === 'lang')
   assert.ok(languageIndex >= 0)
@@ -3208,6 +3208,31 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('the plugin marketplace lists built-in plugins disabled and toggles one for the next start', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-plugins-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/marketplace\r')
+  await app.waitFor(text => /Built-in plugins · installed · disabled by default/u.test(stripAnsi(text)), 8000)
+  assert.match(stripAnsi(app.output()), /○ Orchestration & swarm · installed · disabled/u)
+  assert.match(stripAnsi(app.output()), /○ TypeSafe judge · installed · disabled/u)
+  // The first selectable row is Orchestration & swarm.
+  app.write('\r')
+  await app.waitFor(text => /● Orchestration & swarm · installed · enabled/u.test(stripAnsi(text)), 8000)
+  assert.match(stripAnsi(app.output()), /restart to[\s\S]{0,120}apply/u)
+  const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /orchestration: true/u)
+  app.write('\u001B')
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
@@ -3872,11 +3897,15 @@ test('Responses headless accepts a piped attachment and the terminal shows settl
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-files-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   createProfile(home, 1, 'headless')
-  createProfile(home, 1)
+  createProfile(home, 1, 'dsh-pi-test', 8192, ['providerExtensions: true'])
+  const sharedDir = join(home, 'data', '.dsh-pi')
+  mkdirSync(sharedDir, { recursive: true })
+  writeFileSync(join(sharedDir, 'builtin-plugins.json'), JSON.stringify({ enabled: ['provider-extensions'] }), 'utf8')
   for (const base of [join(installedHome(home), 'profiles', 'headless'), join(home, 'profiles', 'dsh-pi-test')]) {
     const path = join(base, 'cordis.patch.yml')
     writeFileSync(path, readFileSync(path, 'utf8').replace('openai-completions', 'openai-responses')
-      .replace('http://127.0.0.1:1/v1', 'https://api.deepseek.com').replaceAll('fake-model', 'deepseek-flash') + '- id: session-title-llm\n  disabled: true\n')
+      .replace('http://127.0.0.1:1/v1', 'https://api.deepseek.com').replaceAll('fake-model', 'deepseek-flash')
+      + '- id: session-title-llm\n  disabled: true\n')
   }
   const preload = join(home, 'responses.mjs')
   writeFileSync(preload, `
@@ -3904,7 +3933,7 @@ test('Responses headless accepts a piped attachment and the terminal shows settl
     cwd: join(home, 'ws'), env: testEnv(home, env), encoding: 'utf8', timeout: 15000,
     input: `data:application/x-dsh-file;name=report.pdf;base64,${Buffer.from('%PDF-1.4').toString('base64')}\nSummarize\n`,
   })
-  assert.equal(headless.status, 0, headless.stderr)
+  assert.equal(headless.status, 0, headless.stderr || headless.stdout)
   assert.equal(headless.stdout.trim(), 'DOCUMENT ACCEPTED')
   const app = startApp(home, undefined, env)
   try {

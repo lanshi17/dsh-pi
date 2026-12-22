@@ -20,15 +20,16 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
+- **Plugin Marketplace** — `/marketplace` opens the plugin marketplace. Built-in plugins ship in the bundle, installed but disabled by default; select an entry and press Enter to enable it, then restart dsh-pi. The same command still installs, searches and removes external profile packages through the host CLI.
 - **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
 - **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
-- **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
-- **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
-- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
-- **Hooks** — `.dsh-pi/hooks.json` shell hooks are inspected and trusted/re-voked with `/hooks`; `/settings hooks` edits the hooks switch and per-event filters.
+- **Live OCR & 11-Engine Web Search** — Enable the **OCR** and **Web search fallback** built-in plugins from `/marketplace`, then configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
+- **Self-Evolution Service** — Enable the **Self-evolution** built-in plugin from `/marketplace` to add `/dsh evolve` and `dsh_evolve` for proposing, validating and evaluating system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline.
+- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; enable **Orchestration & swarm** from `/marketplace` to coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
+- **Hooks** — Enable the **Hooks** built-in plugin from `/marketplace`; `.dsh-pi/hooks.json` shell hooks are then inspected and trusted/re-voked with `/hooks`, and `/settings hooks` edits the hooks switch and per-event filters.
 
 ---
 
@@ -123,9 +124,9 @@ dsh-pi update [--check] [--force]            # update dsh-pi itself (--check onl
 dsh-pi update-dsh                            # update the managed DSH runtime
 ```
 
-Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, hooks, and tools.
+Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, tools and the launcher-wide built-in plugin state.
 `dsh-pi acp` serves the shipped DSH `acp` profile over JSON-RPC stdio while
-mounting the same `dsh-pi` host row (persona, rules, memory, skills, hooks and
+mounting the same `dsh-pi` host row (persona, rules, memory, skills and
 tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
 `dsh-pi` with argument `acp`; the saved provider/model selection supplies the
 default route, clients can create, list, resume and cancel persistent sessions,

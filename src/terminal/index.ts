@@ -378,6 +378,7 @@ const hooksModule = lazyModule(() => import('../hooks.js'))
 const customToolsModule = lazyModule(() => import('../custom-tools.js'))
 const securityModule = lazyModule(() => import('../security.js'))
 const marketplaceModule = lazyModule(() => import('./chat/marketplace.ts'))
+const pluginMarketplaceModule = lazyModule(() => import('./chat/plugin-marketplace.ts'))
 const sessionMarkdownModule = lazyModule(() => import('./chat/session-markdown.ts'))
 const sessionJsonlModule = lazyModule(() => import('./chat/session-jsonl.ts'))
 const sessionJsonModule = lazyModule(() => import('./chat/session-json.ts'))
@@ -3206,23 +3207,18 @@ export function createTuiChat(
     return { kind: 'error', text: `Unknown /tools subcommand "${verb}".${hint} Usage: /tools [status|trust|untrust|reload]` }
   }
 
-  /** `/marketplace`: list, install or remove profile packages. */
+  /** `/marketplace`: open the plugin marketplace and manage external packages. */
   const runMarketplace = async (rawInput: string): Promise<CommandResult> => {
     const {
-      marketplaceRows,
       parseMarketplaceRequest,
       profileCommand,
       profileCommandReport,
-      profilePackagePath,
-      readProfilePackages,
     } = await marketplaceModule()
     const request = parseMarketplaceRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.verb === 'list') {
-      const packages = readProfilePackages(profilePackagePath())
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(packages.dependencies.length)}`, marketplaceRows(packages), {
-        anchor: 'center', width: '84%', minWidth: 52, maxHeight: '86%', margin: 1,
-      })
+      const { openPluginMarketplace } = await pluginMarketplaceModule()
+      openPluginMarketplace(piPanelDeps, appendNotice)
       return { kind: 'success' }
     }
     if (request.verb === 'indexes' || request.verb === 'add-index' || request.verb === 'remove-index') {
@@ -5909,8 +5905,8 @@ export function createTuiChat(
     })
     register({
       name: 'marketplace',
-      description: 'List, install or remove profile packages through the host CLI',
-      input: { hint: '[list|install <package>|remove <package>]' },
+      description: 'Open the plugin marketplace; install or remove external profile packages',
+      input: { hint: '[list|search <text>|install <package>|remove <package>]' },
       handler: ({ rawInput }) => runMarketplace(rawInput),
     })
     register({

@@ -139,6 +139,8 @@ export interface PiCommandOptions {
   readonly describeCredential?: (ref: string) => Promise<CredentialStatus>
   /** Self-evolution service control when enabled by config. */
   readonly evolve?: EvolutionControl
+  /** Whether the orchestration workflow plugin is active in this activation. */
+  readonly workflows?: boolean
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -254,14 +256,17 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
       case 'judge':
         return judgeCommand(rest, options)
       case 'review': {
+        if (options.workflows === false) return workflowPluginDisabled()
         const refused = workflowPreflight('review', rest, readWorkingTree(cwd))
         return refused === undefined ? queueWorkflow('review', rest, invocation.agent) : { kind: 'error', text: refused }
       }
       case 'commit': {
+        if (options.workflows === false) return workflowPluginDisabled()
         const refused = workflowPreflight('commit', rest, readWorkingTree(cwd))
         return refused === undefined ? queueWorkflow('commit', rest, invocation.agent) : { kind: 'error', text: refused }
       }
       case 'handoff':
+        if (options.workflows === false) return workflowPluginDisabled()
         return queueWorkflow('handoff', rest, invocation.agent, cwd)
       case 'clear':
         return clearCommand(rest, options, cwd)
@@ -279,7 +284,7 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         if (options.evolve === undefined) {
           return {
             kind: 'error',
-            text: 'The self-evolution service is not enabled. Set evolution: true and evolutionServicePath in the profile patch (cordis.patch.yml).',
+            text: 'The Self-evolution plugin is disabled. Enable it from /marketplace, or set evolution: true and evolutionServicePath in the profile patch (cordis.patch.yml).',
           }
         }
         return options.evolve.runCommand(rest, invocation)
@@ -313,7 +318,7 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
 function advisorCommand(rest: string, options: PiCommandOptions, invocation: CommandInvocationLike): CommandResultLike {
   const advisor = options.advisor
   if (advisor === undefined) {
-    return { kind: 'error', text: 'The advisor is not mounted in this host row.' }
+    return { kind: 'error', text: 'The Advisor plugin is disabled. Enable it from /marketplace.' }
   }
   const verb = rest.trim().toLowerCase()
   if (verb === '' || verb === 'status') {
@@ -333,6 +338,10 @@ function advisorCommand(rest: string, options: PiCommandOptions, invocation: Com
   return { kind: 'error', text: `Unknown /dsh advisor subcommand "${rest.trim()}".${hint} Usage: /dsh advisor [on|off|status]` }
 }
 
+function workflowPluginDisabled(): CommandResultLike {
+  return { kind: 'error', text: 'The Orchestration plugin is disabled. Enable it from /marketplace.' }
+}
+
 /**
  * `/dsh judge`: the TypeSafe approval gate and question answerer.
  * @param rest - text after `judge`.
@@ -342,7 +351,7 @@ function advisorCommand(rest: string, options: PiCommandOptions, invocation: Com
 function judgeCommand(rest: string, options: PiCommandOptions): CommandResultLike {
   const judge = options.judge
   if (judge === undefined) {
-    return { kind: 'error', text: 'The TypeSafe judge is not mounted in this host row.' }
+    return { kind: 'error', text: 'The TypeSafe judge plugin is disabled. Enable it from /marketplace.' }
   }
   const verb = rest.trim().toLowerCase()
   if (verb === '' || verb === 'status') return success(judge.statusText())

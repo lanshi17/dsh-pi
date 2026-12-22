@@ -63,8 +63,8 @@ test('apply registers persona, rules, memory, skills, /dsh and the shared tools'
     'system-prompts',
     'tool-prompt-optimization',
   ])
-  assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
-  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
+  assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
   assert.deepEqual(host.tools[0]?.parameters.required, ['action'])
   assert.deepEqual(host.tools[1]?.parameters.required, ['action'])
 
@@ -80,7 +80,7 @@ test('the rules prompt section reads the session directory lazily', t => {
   t.after(cleanup)
   const host = createFakeHost()
   const fake = createFakeContext(host.services)
-  apply(fake.ctx, { projectRulesPath, userRulesPath })
+  apply(fake.ctx, { projectRulesPath, userRulesPath, magicKeywords: true })
 
   const rulesSection = host.sections.find(section => section.name === 'dsh-pi:rules')
   assert.ok(rulesSection)
@@ -106,7 +106,7 @@ test('/dsh manages rules and reports status without a UI', t => {
   t.after(cleanup)
   const host = createFakeHost()
   const fake = createFakeContext(host.services)
-  apply(fake.ctx, { projectRulesPath, userRulesPath })
+  apply(fake.ctx, { projectRulesPath, userRulesPath, magicKeywords: true })
 
   const command = host.commands[0]
   assert.ok(command)
@@ -267,6 +267,7 @@ test('markdown prompt commands register, report and queue', t => {
     userRulesPath,
     projectCommandsDir: commandsDir,
     userCommandsDir,
+    commands: true,
   })
   fake.emit('agent/created', { agent: { session: { header: { cwd: root } } } })
 
@@ -308,6 +309,7 @@ test('memory: false skips dsh_memory but keeps the memory section inert', t => {
   const fake = createFakeContext(host.services)
   apply(fake.ctx, {
     memory: false,
+    ocrProvider: 'auto',
     projectRulesPath,
     userRulesPath,
     projectMemoryPath: join(root, 'memory.jsonl'),
@@ -336,7 +338,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(commandOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
+  assert.deepEqual(commands.map(command => command.name), ['dsh', 'dsh-agents'])
 
   const tools: { name: string }[] = []
   const toolOnly = createFakeContext({
@@ -349,7 +351,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
       },
     },
   })
-  apply(toolOnly.ctx, { projectRulesPath, userRulesPath })
+  apply(toolOnly.ctx, { projectRulesPath, userRulesPath, ocrProvider: 'auto' })
   assert.deepEqual(tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
 })
 
@@ -368,7 +370,7 @@ test('registration failures degrade with one warning each', t => {
       },
     },
   })
-  apply(fake.ctx, { projectRulesPath, userRulesPath })
+  apply(fake.ctx, { projectRulesPath, userRulesPath, magicKeywords: true })
   assert.ok(fake.warnings.some(warning => String(warning[0]).includes('/dsh command could not be registered')))
   assert.ok(fake.warnings.some(warning => String(warning[0]).includes('dsh_rule tool could not be registered')))
 })
@@ -453,7 +455,7 @@ test('/dsh keywords reports tool-gated availability', t => {
       },
     },
   })
-  apply(fake.ctx, { projectRulesPath, userRulesPath })
+  apply(fake.ctx, { projectRulesPath, userRulesPath, magicKeywords: true })
   const command = commands[0]
   assert.ok(command)
   const result = command.handler(invocation(root, ' keywords')) as CommandResultLike

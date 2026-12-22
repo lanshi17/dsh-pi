@@ -136,6 +136,21 @@ macOS and Windows/WSL use built-in AppleScript and PowerShell readers (with
 The helper and SSH image transfers accept up to 8 MiB per attachment. The host
 can impose lower limits. A pasted path alone refers to the remote filesystem.
 
+## Plugin marketplace
+
+`/marketplace` opens the interactive plugin marketplace. Built-in plugins are
+listed as installed and disabled by default; select a row and press `Enter` to
+toggle it. Changes persist in the profile's `dsh-pi` settings and the
+launcher-wide `~/.dsh-pi/builtin-plugins.json`, so headless and ACP launchers
+see the same choice. Activation happens on the next start because the shipped
+profile disables DSH HMR; the row shows `restart to apply` until then.
+
+Built-in plugins: Orchestration & swarm, TypeSafe judge, DeepSeek provider
+extensions, LSP tool, DAP tool, Browser tool, Hooks, Custom tools, Web search
+fallback, OCR, Security scans, Collab viewer, Self-evolution, Advisor, Prompt
+commands, Magic keywords. External profile packages remain installable and
+searchable through `/marketplace search|install|remove`.
+
 ## Working style, rules, memory
 
 - **Working style** — a concise, evidence-first persona section (`prompts/persona.md`, or `personaText`).
@@ -198,7 +213,7 @@ TypeSafe's System One answers small typed decisions over one JSON state, and
 dsh-pi spends its calls on the two places the terminal interrupts a turn:
 permissions and choice questions.
 
-Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe` defaults to `auto`: when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, the judge turns on with that route's free System One model. OpenCode uses `jev-1.13-free` (Zen at `https://opencode.ai/zen/v1/systemone`, Go through the Console endpoint `https://opencode.ai/inference/systemone/v1/systemone`) authenticated by `OPENCODE_API_KEY`; AntDigital MaaS uses the limited-time free `lingdt-decision-1.0` at `https://maas-api.antdigital.com/v1/systemone` authenticated by `ANTDIGITAL_API_KEY`. Free availability is time-limited; set `typesafe: false` to disable, or `typesafe: true` to use an explicit TypeSafe endpoint. Without a configured judge provider route, auto mode stays off. For explicit mode, save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment; the DSH credential store takes precedence. The panel saves switches, endpoint, model, credential reference, confidence thresholds and timeout in the active DSH profile; editing a connection field while auto mode is active materializes the resolved route as explicit settings. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
+The judge is the **TypeSafe judge** built-in plugin; enable it from `/marketplace` (or set a truthy `typesafe` in the profile patch) and restart. Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe: auto` turns the judge on when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's free System One model. OpenCode uses `jev-1.13-free` (Zen at `https://opencode.ai/zen/v1/systemone`, Go through the Console endpoint `https://opencode.ai/inference/systemone/v1/systemone`) authenticated by `OPENCODE_API_KEY`; AntDigital MaaS uses the limited-time free `lingdt-decision-1.0` at `https://maas-api.antdigital.com/v1/systemone` authenticated by `ANTDIGITAL_API_KEY`. Free availability is time-limited; `typesafe: false` disables it, while `typesafe: true` uses an explicit TypeSafe endpoint. For explicit mode, save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment; the DSH credential store takes precedence. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
 
 - **Approvals.** When DSH asks whether a tool call may run, the judge sees the
   tool, its arguments, the asker's reason, the workspace and your last prompt,

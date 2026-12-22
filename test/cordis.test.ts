@@ -86,6 +86,8 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
         personaText: 'REAL CORDIS PERSONA',
         projectRulesPath: join(root, 'project.md'),
         userRulesPath: join(root, 'user.md'),
+        orchestration: true,
+        ocrProvider: 'auto',
       })
     },
   })

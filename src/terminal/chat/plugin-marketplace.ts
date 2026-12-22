@@ -1,0 +1,135 @@
+/**
+ * Plugin marketplace page: built-in plugins (installed, disabled by default)
+ * and the profile's external bundles. Enter toggles the selected built-in;
+ * changes persist in DSH settings and apply on the next dsh-pi start because
+ * the shipped profile disables HMR.
+ *
+ * @module dsh-pi/terminal/chat/plugin-marketplace
+ */
+
+import type { BuiltinPluginId, BuiltinPluginState } from '../../builtin-plugins.js'
+import { messageOf } from '../../utils.js'
+import { currentLocale, panelName } from '../i18n.ts'
+import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.ts'
+import { profilePackagePath, readProfilePackages, type ProfilePackages } from './marketplace.ts'
+
+/** Rows plus the plugin id each selectable row toggles. */
+export interface PluginMarketplaceView {
+  readonly rows: readonly PanelRow[]
+  readonly pluginIds: readonly (BuiltinPluginId | undefined)[]
+}
+
+/**
+ * Build the plugin marketplace rows.
+ * @param states - built-in plugin states from the host bridge.
+ * @param packages - profile package facts.
+ * @param zh - whether to render Chinese labels.
+ * @param bridgeAvailable - whether the host bridge is mounted.
+ * @returns rows and the plugin id mapped to every row index.
+ */
+export function pluginMarketplaceView(
+  states: readonly BuiltinPluginState[],
+  packages: ProfilePackages,
+  zh: boolean,
+  bridgeAvailable: boolean,
+): PluginMarketplaceView {
+  const t = (en: string, cn: string): string => zh ? cn : en
+  const rows: PanelRow[] = []
+  const pluginIds: (BuiltinPluginId | undefined)[] = []
+  const push = (row: PanelRow, id?: BuiltinPluginId): void => {
+    rows.push(row)
+    pluginIds.push(id)
+  }
+  push({ text: t('Built-in plugins · installed · disabled by default', '内置插件 · 已安装 · 默认未启用'), tone: 'accent', bold: true, selectable: false })
+  if (!bridgeAvailable) {
+    push({
+      text: t('  Built-in plugin controls are unavailable in this profile.', '  当前配置无法读取内置插件状态。'),
+      tone: 'warning',
+      selectable: false,
+    })
+  }
+  for (const state of states) {
+    const title = zh ? state.title.zh : state.title.en
+    const description = zh ? state.description.zh : state.description.en
+    const status = state.enabled
+      ? t('enabled', '已启用')
+      : t('disabled', '未启用')
+    const pending = state.enabled === state.active ? '' : ` · ${t('restart to apply', '重启后生效')}`
+    push({
+      text: `${state.enabled ? '●' : '○'} ${title} · ${t('installed', '已安装')} · ${status}${pending}`,
+      tone: state.enabled ? (state.enabled === state.active ? 'success' : 'warning') : 'dim',
+      selectable: bridgeAvailable,
+    }, state.id)
+    push({ text: `    ${description}`, tone: 'dim', selectable: false })
+  }
+  push({ text: '', selectable: false })
+  push({ text: t('Profile bundles', '配置包'), tone: 'accent', bold: true, selectable: false })
+  if (packages.dependencies.length === 0) {
+    push({ text: t('  none declared', '  未声明'), tone: 'dim', selectable: false })
+  } else {
+    for (const dependency of packages.dependencies) {
+      push({ text: `  ${dependency.name}  ${dependency.version}`, selectable: false })
+    }
+  }
+  push({
+    text: t(
+      'Use /marketplace search|install|remove for external packages; Enter toggles a built-in plugin.',
+      '外部包使用 /marketplace search|install|remove；Enter 切换内置插件。',
+    ),
+    tone: 'dim',
+    selectable: false,
+  })
+  return { rows, pluginIds }
+}
+
+/**
+ * Open the interactive plugin marketplace panel.
+ * @param deps - live terminal collaborators.
+ * @param notify - append a transcript notice on save failures.
+ */
+export function openPluginMarketplace(
+  deps: PiPanelDeps,
+  notify?: (text: string, tone?: 'info' | 'warning' | 'error') => void,
+): void {
+  if (deps.isDisposed()) return
+  const zh = currentLocale() === 'zh'
+  const t = (en: string, cn: string): string => zh ? cn : en
+  const bridge = deps.ctx.bail('dsh-pi/builtin-plugins')
+  const packages = readProfilePackages(profilePackagePath())
+  const build = (): PluginMarketplaceView => pluginMarketplaceView(bridge?.list() ?? [], packages, zh, bridge !== undefined)
+  let view = build()
+  let busy = false
+  const title = (): string => {
+    const states = bridge?.list() ?? []
+    const enabled = states.filter(state => state.enabled).length
+    return `⬢ ${panelName('marketplace')} · ${String(enabled)}/${String(states.length)}`
+  }
+  openRowsPanel(
+    deps,
+    title(),
+    view.rows,
+    { anchor: 'center', width: '86%', minWidth: 52, maxHeight: '90%', margin: 1 },
+    {
+      actionLabel: t('toggle', '切换'),
+      activate(controller) {
+        const id = view.pluginIds[controller.index]
+        if (id === undefined || bridge === undefined || busy) return
+        const state = bridge.list().find(item => item.id === id)
+        if (state === undefined) return
+        busy = true
+        void bridge.setEnabled(id, !state.enabled).then(() => {
+          busy = false
+          view = build()
+          controller.setRows(view.rows)
+          controller.setTitle(title())
+        }, (error: unknown) => {
+          busy = false
+          notify?.(t(
+            `Could not save plugin state: ${messageOf(error)}`,
+            `无法保存插件状态：${messageOf(error)}`,
+          ), 'error')
+        })
+      },
+    },
+  )
+}

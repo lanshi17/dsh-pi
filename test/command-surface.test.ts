@@ -24,6 +24,8 @@ test('every documented /dsh subcommand answers without throwing', t => {
   apply(fake.ctx, {
     projectRulesPath: join(root, '.dsh-pi', 'rules.md'),
     userRulesPath: join(root, 'user-rules.md'),
+    orchestration: true,
+    magicKeywords: true,
   })
   const command = host.commands[0]
   assert.ok(command)
@@ -102,6 +104,7 @@ test('/dsh memory manages entries without a UI', t => {
     userRulesPath: join(root, 'user-rules.md'),
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
+    orchestration: true,
   })
   const command = host.commands[0]
   assert.ok(command)
@@ -144,6 +147,7 @@ test('/dsh review and /dsh commit refuse a clean git tree before spending a turn
     userRulesPath: join(root, 'user-rules.md'),
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
+    orchestration: true,
   })
   const command = host.commands[0]
   assert.ok(command)
@@ -177,6 +181,7 @@ test('/dsh review and /dsh commit explain a directory outside any repository', t
     userRulesPath: join(root, 'user-rules.md'),
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
+    orchestration: true,
   })
   const command = host.commands[0]
   assert.ok(command)

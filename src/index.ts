@@ -60,6 +60,14 @@ import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
 import { registerShellSessionSecrets } from './shell-secrets.js'
 import { clearSessionSecrets, protectChatText } from './session-secrets.js'
+import {
+  activeBuiltinPlugins,
+  builtinPlugin,
+  builtinPluginStates,
+  readSharedPlugins,
+  writeSharedPlugins,
+  type BuiltinPluginId,
+} from './builtin-plugins.js'
 
 export { Config } from './config.js'
 
@@ -74,10 +82,35 @@ export const name = 'dsh-pi'
 export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
+  // Plugin activation is fixed for the lifetime of this composition; the
+  // marketplace persists changes for the next start rather than replacing
+  // listeners or tool registrations under a live session.
+  const sharedPlugins = new Set(readSharedPlugins())
+  const activePlugins = activeBuiltinPlugins(config, sharedPlugins)
+  const pluginOn = (id: BuiltinPluginId): boolean => activePlugins.has(id)
+  ctx.on('dsh-pi/builtin-plugins', () => ({
+    list: () => builtinPluginStates(config, activePlugins, sharedPlugins),
+    async setEnabled(id, enabled) {
+      const plugin = builtinPlugin(id)
+      if (plugin === undefined) throw new Error(`Unknown built-in plugin "${id}"`)
+      const settings = getService<{
+        mutate(namespace: string, ops: readonly { op: 'set'; path: string[]; value: unknown }[]): Promise<void>
+      }>(ctx, 'settings')
+      if (settings === undefined) throw new Error('DSH settings are unavailable in this profile')
+      await settings.mutate('dsh-pi', [{ op: 'set', path: [plugin.configKey], value: plugin.write(enabled) }])
+      if (process.env['DSH_PI_DATA'] !== undefined) {
+        if (enabled) sharedPlugins.add(id)
+        else sharedPlugins.delete(id)
+        writeSharedPlugins(sharedPlugins)
+      }
+    },
+  }))
   setPromptOverlayDirs(promptOverlayDirs(config, process.cwd()))
-  registerResponses(ctx, config)
-  registerAnthropic(ctx, config)
-  registerTransportRecovery(ctx, config, logger)
+  if (pluginOn('provider-extensions')) {
+    registerResponses(ctx, config)
+    registerAnthropic(ctx, config)
+    registerTransportRecovery(ctx, config, logger)
+  }
   registerShellSessionSecrets(ctx, logger)
   let registeredSkills: number | undefined
   let reloadBundledSkills: (() => void) | undefined
@@ -89,6 +122,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   let toolsRef: ToolsLike | undefined
   let disposeOcr: (() => void) | undefined
   const syncOcrTool = (): void => {
+    if (!pluginOn('ocr')) return
     if (config.ocrProvider === 'off') {
       if (disposeOcr !== undefined) {
         disposeOcr()
@@ -169,29 +203,31 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     if (session !== undefined) clearSessionSecrets(String(session))
     return undefined
   })
-  registerMagicKeywords(ctx, config, logger)
+  if (pluginOn('magic-keywords')) registerMagicKeywords(ctx, config, logger)
   registerConditionalRules(ctx, config, logger)
   // The advisor listens even while disabled, so `/dsh advisor on` works without
   // a reload; its listeners are fiber-bound like the other pre-step hooks.
-  const advisor = registerAdvisor(ctx, config, logger)
+  const advisor = pluginOn('advisor') ? registerAdvisor(ctx, config, logger) : undefined
   // The judge listens even while off or keyless: `/dsh judge on` and a key
   // exported mid-session both take effect at the next request.
-  const judge = registerTypesafeJudge(ctx, config, logger)
+  const judge = pluginOn('judge') ? registerTypesafeJudge(ctx, config, logger) : undefined
   // The fallback search provider is always registered and reads the live
   // toggle, so enabling it in settings takes effect without a reload.
-  registerWebSearch(ctx, config, logger)
+  if (pluginOn('web-search')) registerWebSearch(ctx, config, logger)
   // OCR settings stay reachable even when OCR starts off, so enabling an OCR
   // provider mid-session registers `dsh_ocr` without a reload.
-  registerOcrSettings(ctx, config, syncOcrTool)
+  if (pluginOn('ocr')) registerOcrSettings(ctx, config, syncOcrTool)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
-  registerHooks(ctx, config, logger)
-  registerHooksSettings(ctx, config)
-  const evolution = registerEvolution(ctx, config, logger)
-  if (config.orchestration) registerOrchestration(ctx, config)
-  setSecurityEnabled(config.security)
-  setCollabEnabled(config.collab)
-  if (config.customTools) {
+  if (pluginOn('hooks')) {
+    registerHooks(ctx, config, logger)
+    registerHooksSettings(ctx, config)
+  }
+  const evolution = pluginOn('evolution') ? registerEvolution(ctx, config, logger) : undefined
+  if (pluginOn('orchestration')) registerOrchestration(ctx, config)
+  setSecurityEnabled(pluginOn('security'))
+  setCollabEnabled(pluginOn('collab'))
+  if (pluginOn('custom-tools')) {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
   }
   whenService<SkillsLike>(ctx, 'skills', () => refreshSkillCatalog())
@@ -210,7 +246,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     const promptDisposers: (() => void)[] = []
     let commandsLoaded = false
     const loadCommands = (cwd: string, force = false): number => {
-      if (!config.commands) {
+      if (!pluginOn('prompt-commands') || !config.commands) {
         for (const dispose of promptDisposers.splice(0)) dispose()
         customCommands = 0
         commandsLoaded = true
@@ -301,6 +337,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
           return []
         }
       },
+      workflows: pluginOn('orchestration'),
     })
     if (dispose !== undefined) disposers.push(dispose)
     const disposeAgents = registerAgentsCommand(ctx, {
@@ -308,12 +345,14 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       probe: () => getService<SubagentsLike>(ctx, 'subagents'),
     })
     if (disposeAgents !== undefined) disposers.push(disposeAgents)
-    const disposeSupervisor = registerSupervisorCommand(ctx, {
-      logger,
-      probeSubagents: () => getService(ctx, 'subagents'),
-      probeLlm: () => getService(ctx, 'llm'),
-    })
-    if (disposeSupervisor !== undefined) disposers.push(disposeSupervisor)
+    if (pluginOn('orchestration')) {
+      const disposeSupervisor = registerSupervisorCommand(ctx, {
+        logger,
+        probeSubagents: () => getService(ctx, 'subagents'),
+        probeLlm: () => getService(ctx, 'llm'),
+      })
+      if (disposeSupervisor !== undefined) disposers.push(disposeSupervisor)
+    }
     // Prompt commands follow the first Session's workspace. `/dsh reload`
     // re-reads them without restarting; the command names are process-global.
     ctx.on('agent/created', payload => {
@@ -333,7 +372,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     // their modules are loaded by the effect that owns them instead of by the
     // entry: a profile without them never reads them off disk, and one that
     // ships a broken suite degrades to a warning instead of a failed boot.
-    if (config.lsp) {
+    if (pluginOn('lsp')) {
       loadOptionalFeature(ctx, logger, 'lsp tool', async () => {
         const { LspManager, readLspConfig } = await import('./lsp.js')
         const { registerLspTool } = await import('./lsp-tool.js')
@@ -345,7 +384,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         }
       })
     }
-    if (config.dap) {
+    if (pluginOn('dap')) {
       loadOptionalFeature(ctx, logger, 'dap tool', async () => {
         const { DapManager, readDapConfig } = await import('./dap.js')
         const { registerDapTool } = await import('./dap-tool.js')
@@ -357,7 +396,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         }
       })
     }
-    if (config.browser) {
+    if (pluginOn('browser')) {
       loadOptionalFeature(ctx, logger, 'browser tool', async () => {
         const { BrowserManager, readBrowserConfig } = await import('./browser.js')
         const { registerBrowserTool } = await import('./browser-tool.js')
