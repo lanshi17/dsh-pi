@@ -16,7 +16,7 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
-- The `Agent ·` live preview shows the latest streamed content (reasoning when the reasoning phase indicator is enabled, otherwise response text) instead of phase labels, and stays no wider than the compact tool log rows.
+- The `Agent ·` live preview shows the latest streamed content (reasoning when the reasoning phase indicator is enabled, otherwise response text) instead of phase labels, and stays no wider than half the screen or the compact tool log rows.
 - Refine tool-call labels across compact rows, card headers, tool pickers and session exports: title-cased tags highlight in bold and use distinct palette colors — `Edit` warning yellow for file edits, `Read` code cyan for file reads, `OCR` accent magenta, `Websearch` brand blue, `Bash` success green, `Browser` error red, and a stable fallback color for every other title-cased tool name; activity summaries count by the same tags instead of the coarse read/edit/command/other buckets.
 - Replace the terminal's top indeterminate progress animation (OSC 9;4) with a compact ASCII/Unicode firework bloom on the boundary rule above the composer: frames follow the `/activity` preset, the palette color stays fixed per phase, `REDUCE_MOTION=1` freezes it, and the rule itself never flashes or shifts color.
 

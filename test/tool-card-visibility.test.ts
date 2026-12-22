@@ -210,8 +210,8 @@ test('the live Agent row follows the newest streamed content across active phase
   assert.deepEqual(feed.render(40), ['Agent · Hello world'])
   feed.phase = 'responding'
   text += '中文'
-  assert.deepEqual(feed.render(13), ['Agent · …中文'])
-  assert.deepEqual(feed.render(12), ['Agent · …文'])
+  assert.deepEqual(feed.render(26), ['Agent · …中文'])
+  assert.deepEqual(feed.render(24), ['Agent · …文'])
   text = 'safe\x1b[2J'
   assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
   feed.phase = 'tools'
@@ -222,7 +222,7 @@ test('the live Agent row follows the newest streamed content across active phase
   assert.doesNotMatch(feed.render(40).join(''), /safe/u)
 })
 
-test('the live Agent row never renders wider than the compact tool log rows', () => {
+test('the live Agent row never renders wider than half the screen or the compact tool log rows', () => {
   const longLabel = {
     name: 'bash',
     presentCall: () => ({
@@ -243,6 +243,7 @@ test('the live Agent row never renders wider than the compact tool log rows', ()
   const previewLine = lines[0] ?? ''
   const toolLine = lines.find(line => line.includes('○ Bash')) ?? ''
   assert.ok(visibleWidth(previewLine) > 0)
+  assert.equal(visibleWidth(previewLine), 20)
   assert.ok(visibleWidth(previewLine) <= visibleWidth(toolLine))
   assert.equal(visibleWidth(toolLine), 40)
 
@@ -256,6 +257,10 @@ test('the live Agent row never renders wider than the compact tool log rows', ()
   const shortToolLine = shortLines.find(line => line.includes('○ Bash')) ?? ''
   assert.ok(visibleWidth(shortToolLine) < 40)
   assert.ok(visibleWidth(shortPreviewLine) <= visibleWidth(shortToolLine))
+
+  const solo = new ToolActivityComponent(createPalette(false), () => true, () => 'Codex preview keeps the newest streamed text while tool rows execute')
+  solo.phase = 'tools'
+  assert.equal(visibleWidth(solo.render(40)[0] ?? ''), 20)
 })
 
 test('an active feed stays hidden until streamed response text arrives', () => {

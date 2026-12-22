@@ -450,8 +450,8 @@ export class ToolActivityComponent implements Component {
     }
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const prefix = 'Agent · '
-    // The live row previews the newest streamed content and never renders
-    // wider than the tool log rows below it.
+    // The live row previews the newest streamed content; it never renders
+    // wider than half the screen or than the tool log rows below it.
     const preview = this.liveText?.()
     const text = preview === undefined ? '' : displayInlineText(preview.replace(/\s+/gu, ' ').trim())
     const rows = this.cards.length === 0 ? [] : this.rowLines(width)
@@ -459,7 +459,8 @@ export class ToolActivityComponent implements Component {
     if (text !== '') {
       let logWidth = 0
       for (const row of rows) logWidth = Math.max(logWidth, visibleWidth(row))
-      const limit = logWidth > 0 ? Math.min(width, logWidth) : width
+      const half = Math.floor(width / 2)
+      const limit = logWidth > 0 ? Math.min(half, logWidth) : half
       const budget = limit - visibleWidth(prefix)
       const cells = visibleWidth(text)
       lines.push(dim(cells > budget && budget > 0
