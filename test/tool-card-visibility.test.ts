@@ -210,8 +210,8 @@ test('the live Agent row follows the newest streamed content across active phase
   assert.deepEqual(feed.render(40), ['Agent · Hello world'])
   feed.phase = 'responding'
   text += '中文'
-  assert.deepEqual(feed.render(28), ['Agent · …中文…'])
-  assert.deepEqual(feed.render(24), ['Agent · …文…'])
+  assert.deepEqual(feed.render(28), ['Agent · ⋯中文⋯'])
+  assert.deepEqual(feed.render(24), ['Agent · ⋯文⋯'])
   text = 'safe\x1b[2J'
   assert.deepEqual(feed.render(40), ['Agent · safe\\x1b[2J'])
   feed.phase = 'tools'
