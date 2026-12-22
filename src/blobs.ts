@@ -5,6 +5,9 @@
  * {@link BLOB_THRESHOLD_BYTES} move to `blobs/<sha256 first two>/<sha256>`.
  * The stored value keeps a `{ "$dshBlob": sha256, "bytes": n }` reference, so
  * reads restore the exact original string without changing the event contract.
+ * Literal JSON objects that already have a reserved reference or escape shape
+ * are wrapped under `$dshBlobEscape`, so only encoder-produced references are
+ * hydrated.
  *
  * Blobs are immutable and deduplicated by content hash. References are only
  * resolved inside this installation's private data directory; symlinked paths,
@@ -24,6 +27,9 @@ export const BLOB_THRESHOLD_BYTES = 16 * 1024
 /** Reserved JSON key of a stored blob reference. */
 export const BLOB_REF_KEY = '$dshBlob'
 
+/** Reserved JSON key of an object wrapper that preserves a literal object. */
+export const BLOB_ESCAPE_KEY = '$dshBlobEscape'
+
 const HASH = /^[0-9a-f]{64}$/u
 const HEX2 = /^[0-9a-f]{2}$/u
 
@@ -37,6 +43,18 @@ export interface BlobRef {
 export interface BlobEntry {
   readonly hash: string
   readonly bytes: number
+}
+
+/** Options for JSON string externalization. */
+export interface JsonStringEncodingOptions {
+  /** Return true to keep strings below this object inline while still escaping reserved shapes. */
+  readonly inline?: (value: Record<string, unknown>) => boolean
+}
+
+function jsonRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined
 }
 
 function installationHome(home: string | undefined): string {
@@ -66,13 +84,19 @@ function blobPath(hash: string, home: string | undefined, create: boolean): stri
 
 /** Whether a decoded JSON value is one stored blob reference. */
 export function isBlobRef(value: unknown): value is BlobRef {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const record = value as Record<string, unknown>
+  const record = jsonRecord(value)
+  if (record === undefined) return false
   const keys = Object.keys(record)
   return keys.length === 2
     && Object.hasOwn(record, BLOB_REF_KEY) && Object.hasOwn(record, 'bytes')
     && typeof record[BLOB_REF_KEY] === 'string' && HASH.test(record[BLOB_REF_KEY] as string)
     && typeof record.bytes === 'number' && Number.isSafeInteger(record.bytes) && record.bytes > 0
+}
+
+function isBlobEscape(value: unknown): value is { readonly $dshBlobEscape: unknown } {
+  const record = jsonRecord(value)
+  if (record === undefined) return false
+  return Object.keys(record).length === 1 && Object.hasOwn(record, BLOB_ESCAPE_KEY)
 }
 
 function sha256(content: Buffer): string {
@@ -164,29 +188,60 @@ export function removeBlob(hash: string, home?: string): boolean {
   return true
 }
 
-function mapJson(value: unknown, transform: (record: Record<string, unknown>) => unknown, text: (value: string) => unknown): unknown {
-  if (typeof value === 'string') return text(value)
-  if (Array.isArray(value)) return value.map(item => mapJson(item, transform, text))
-  if (typeof value === 'object' && value !== null) {
-    return transform(Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mapJson(item, transform, text)])))
+function encodeJson(
+  value: unknown,
+  home: string | undefined,
+  externalize: boolean,
+  inline?: (value: Record<string, unknown>) => boolean,
+): unknown {
+  if (typeof value === 'string') {
+    if (!externalize || Buffer.byteLength(value, 'utf8') <= BLOB_THRESHOLD_BYTES || !wellFormed(value)) return value
+    return writeBlobText(value, home)
   }
-  return value
+  if (Array.isArray(value)) return value.map(item => encodeJson(item, home, externalize, inline))
+  const record = jsonRecord(value)
+  if (record === undefined) return value
+  const childExternalize = externalize && inline?.(record) !== true
+  const encoded: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(record)) encoded[key] = encodeJson(item, home, childExternalize, inline)
+  if (isBlobRef(encoded) || isBlobEscape(encoded)) return { [BLOB_ESCAPE_KEY]: encoded }
+  return encoded
+}
+
+function decodeLiteralObject(payload: unknown, home: string | undefined): unknown {
+  const record = jsonRecord(payload)
+  if (record === undefined) return decodeJson(payload, home)
+  const decoded: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(record)) decoded[key] = decodeJson(item, home)
+  return decoded
+}
+
+function decodeJson(value: unknown, home: string | undefined): unknown {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(item => decodeJson(item, home))
+  const record = jsonRecord(value)
+  if (record === undefined) return value
+  if (isBlobRef(record)) return readBlobText(record, home)
+  if (isBlobEscape(record)) return decodeLiteralObject(record[BLOB_ESCAPE_KEY], home)
+  const decoded: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(record)) decoded[key] = decodeJson(item, home)
+  return decoded
 }
 
 /**
  * Replace every long string leaf in a JSON value with a blob reference.
  * Short strings, numbers, booleans, null and unpaired-surrogate strings stay
  * inline. The caller chooses the subtree; model-visible conversation text that
- * history search reads stays inline by passing only externalizable subtrees.
+ * history search reads stays inline through {@link JsonStringEncodingOptions.inline}.
+ * Objects already shaped like references or escape wrappers are escaped so
+ * they round-trip as literal data.
  * @param value - JSON value to externalize.
  * @param home - installation data root; defaults to `DSH_HOME`.
+ * @param options - optional per-subtree inline string selection.
  * @returns a deep copy with long strings replaced by references.
  */
-export function externalizeJsonStrings(value: unknown, home?: string): unknown {
-  return mapJson(value, record => record, (text) => {
-    if (Buffer.byteLength(text, 'utf8') <= BLOB_THRESHOLD_BYTES || !wellFormed(text)) return text
-    return writeBlobText(text, home)
-  })
+export function externalizeJsonStrings(value: unknown, home?: string, options: JsonStringEncodingOptions = {}): unknown {
+  return encodeJson(value, home, true, options.inline)
 }
 
 /**
@@ -196,10 +251,7 @@ export function externalizeJsonStrings(value: unknown, home?: string): unknown {
  * @returns a deep copy with references replaced by strings.
  */
 export function hydrateBlobRefs(value: unknown, home?: string): unknown {
-  return mapJson(value, (record) => {
-    if (!isBlobRef(record)) return record
-    return readBlobText(record, home)
-  }, text => text)
+  return decodeJson(value, home)
 }
 
 /** Add every blob reference hash inside a decoded JSON value to `out`. */
@@ -212,9 +264,21 @@ export function collectBlobRefs(value: unknown, out: Set<string>): void {
     for (const item of value) collectBlobRefs(item, out)
     return
   }
-  if (typeof value === 'object' && value !== null) {
-    for (const item of Object.values(value)) collectBlobRefs(item, out)
+  const record = jsonRecord(value)
+  if (record === undefined) return
+  if (isBlobEscape(record)) {
+    const payload = record[BLOB_ESCAPE_KEY]
+    if (Array.isArray(payload)) {
+      for (const item of payload) collectBlobRefs(item, out)
+    } else {
+      const payloadRecord = jsonRecord(payload)
+      if (payloadRecord !== undefined) {
+        for (const item of Object.values(payloadRecord)) collectBlobRefs(item, out)
+      }
+    }
+    return
   }
+  for (const item of Object.values(record)) collectBlobRefs(item, out)
 }
 
 const REF_IN_TEXT = /"\$dshBlob"\s*:\s*"([0-9a-f]{64})"/gu
