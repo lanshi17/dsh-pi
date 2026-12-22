@@ -451,7 +451,8 @@ export class ToolActivityComponent implements Component {
     const dim = (text: string): string => this.palette.dim(truncateToWidth(text, width))
     const prefix = 'Agent · '
     // The live row previews the newest streamed content; it never renders
-    // wider than half the screen or than the tool log rows below it.
+    // wider than half the screen or than the tool log rows below it. A
+    // truncated preview keeps the newest tail between symmetrical ellipses.
     const preview = this.liveText?.()
     const text = preview === undefined ? '' : displayInlineText(preview.replace(/\s+/gu, ' ').trim())
     const rows = this.cards.length === 0 ? [] : this.rowLines(width)
@@ -463,8 +464,12 @@ export class ToolActivityComponent implements Component {
       const limit = logWidth > 0 ? Math.min(half, logWidth) : half
       const budget = limit - visibleWidth(prefix)
       const cells = visibleWidth(text)
+      const ellipsis = '…'
+      const contentBudget = budget - visibleWidth(ellipsis) * 2
       lines.push(dim(cells > budget && budget > 0
-        ? `${prefix}…${sliceByColumn(text, cells - budget + 1, budget - 1, true)}`
+        ? contentBudget > 0
+          ? `${prefix}${ellipsis}${sliceByColumn(text, cells - contentBudget, contentBudget, true)}${ellipsis}`
+          : truncateToWidth(`${prefix}${text}`, limit)
         : truncateToWidth(`${prefix}${text}`, limit)))
     }
     if (this.cards.length === 0) return lines
