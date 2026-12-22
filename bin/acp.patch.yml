@@ -12,6 +12,13 @@
     searchProvider: !!js >-
       process.env.DSH_WEB_SEARCH_PROVIDER
         ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
+# Match the interactive profile: reconcile a stale todo list with actual work.
+- id: tool-todo
+  config:
+    allowParallelInProgress: true
+    reminder:
+      enabled: true
+      intervalSteps: 24
 - insert:
     - id: dsh-pi-sessions
       name: ../lib/types/sqlite-sessions.js

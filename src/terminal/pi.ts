@@ -20,6 +20,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { Key, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '#omp-tui'
 import type { SessionTokenTotals } from './chat/tokens.ts'
 import { formatTokens, usageLines } from './chat/tokens.ts'
+import { latestTodos } from './chat/todo.ts'
 import { planModeActive } from './chat/plan-mode.ts'
 import { currentLocale, messages, panelName } from './i18n.ts'
 import { compactTargetLabel, renderDialog } from './components/dialogs.ts'
@@ -57,17 +58,6 @@ function clockTime(value: number | undefined): string {
   const date = new Date(value)
   const pad = (part: number): string => String(part).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-/** The latest durable todo snapshot in the log, if any. */
-export function latestTodos(events: readonly SessionEvent[]): { content: string, status: string }[] {
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index]
-    if (event?.type !== 'todo/write') continue
-    const todos = event.data.todos
-    return Array.isArray(todos) ? todos.map(todo => ({ content: todo.content, status: todo.status })) : []
-  }
-  return []
 }
 
 /** Count log events by broad kind for the stats card. */

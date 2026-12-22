@@ -21,6 +21,32 @@ To opt into DSH hot reload explicitly, add `- id: hmr` with `disabled: false`
 to the profile's `cordis.patch.yml`; be aware that any profile patch edit or
 package replacement then recomposes all sessions that have HMR enabled.
 
+## Plan progress reminders
+
+The shipped bundle patch — and the matching headless and ACP launcher patches
+— enables DSH's built-in stale-list reminder on `tool-todo` (`- id: tool-todo`
+with `reminder.enabled: true` and `intervalSteps: 24`). When the agent records
+an unfinished todo list and then takes 24 assistant steps without replacing it,
+the next accepted request carries a bounded reminder of the current list so
+the model can reconcile planned progress with actual work instead of leaving
+the plan strip frozen at its first milestone. The reminder is advisory and
+adds no session event.
+
+The plan strip, `/todo`, DSH Hub and DSH stats all read the same turn-scoped
+`todo/write` fold: a new `turn/start` clears the checklist, while `turn/end`
+keeps the finished plan visible for reading. Override the reminder policy in
+the profile's `cordis.patch.yml`; a patch row replaces the whole `config`, so
+restate `allowParallelInProgress`:
+
+```yaml
+- id: tool-todo
+  config:
+    allowParallelInProgress: true
+    reminder:
+      enabled: true
+      intervalSteps: 48   # default 24; use enabled: false to disable reminders
+```
+
 ## Plugin and terminal settings
 
 The `dsh-pi` row in `cordis.patch.yml` accepts:

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { eventCounts, latestTodos, shortSession } from '../src/terminal/pi.js'
+import { latestTodos } from '../src/terminal/chat/todo.js'
+import { eventCounts, shortSession } from '../src/terminal/pi.js'
 
 function event(type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { type, data } as unknown as SessionEvent
@@ -27,6 +28,14 @@ test('latestTodos reads the last todo/write snapshot', () => {
     { content: 'ship it', status: 'in_progress' },
   ])
   assert.deepEqual(latestTodos([]), [])
+})
+
+test('latestTodos shared with DSH Hub and stats resets at a turn boundary', () => {
+  const events = [
+    event('todo/write', { todos: [{ content: 'write tests', status: 'in_progress' }] }),
+    event('turn/start'),
+  ]
+  assert.deepEqual(latestTodos(events), [])
 })
 
 test('eventCounts folds turns, steps, tool calls and messages', () => {

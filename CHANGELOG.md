@@ -21,6 +21,12 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Fixed
 
+- Keep plan progress aligned with actual progress: enable DSH's built-in
+  `tool-todo` stale-list reminder in the shipped bundle, headless and ACP
+  patches (24 assistant steps, overridable from the profile patch), and route
+  DSH Hub and DSH stats through the same turn-scoped `todo/write` fold as the
+  plan strip and `/todo` so a new turn no longer leaves the previous
+  checklist in those panels.
 - Disable DSH profile HMR in the shipped `cordis.patch.yml` so profile edits, catalog projection writes and in-place package updates no longer recompose and tear down other running TUI sessions; changes load only in sessions started after the edit or upgrade, and a profile patch can still opt into `hmr` explicitly.
 
 ## [0.17.2-rc.4] — 2026-12-21

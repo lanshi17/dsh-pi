@@ -37,6 +37,19 @@
       process.env.DSH_WEB_SEARCH_PROVIDER
         ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
 
+# Reuse DSH's built-in stale-list reminder instead of adding a second planner.
+# An unfinished `todo_write` list that goes 24 assistant steps without a
+# replacement receives a bounded reminder of the current list so the model can
+# reconcile planned progress with actual work. A later profile patch can
+# override this row (restating allowParallelInProgress) to change the cadence
+# or disable reminders.
+- id: tool-todo
+  config:
+    allowParallelInProgress: true
+    reminder:
+      enabled: true
+      intervalSteps: 24
+
 # Union the current directory's .agents/skills with the host user's shared
 # general skill library (~/.agents/skills), which sits outside the launcher's
 # redirected HOME. Current-directory entries come first so they win duplicate
