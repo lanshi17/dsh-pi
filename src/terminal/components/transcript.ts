@@ -42,6 +42,7 @@ import { pluginVersion } from '../../version.js'
 import { currentLocale, messages } from '../i18n.ts'
 import type { JsonValue, TodoItem } from '../compat.ts'
 import { contentText, type ParsedArguments } from './content.ts'
+import { toolCallLabel, toolCallTone, type ToolLabelTone } from './tool-label.ts'
 import { formatCompletionTime } from '../chat/timing.ts'
 
 /** Concatenate the text of every block of one type, separated by blank lines. */
@@ -383,7 +384,7 @@ export const ACTIVITY_INTENTS = {
  */
 export class ToolActivityComponent implements Component {
   private readonly cards: ToolCardComponent[] = []
-  private readonly omitted = { read: 0, edit: 0, command: 0, other: 0 }
+  private readonly omitted = new Map<string, { count: number; tone: ToolLabelTone }>()
   phase: keyof typeof ACTIVITY_INTENTS = 'ttft'
   /** Sealed by a mid-turn user message: no live phase line, no further cards. */
   sealed = false
@@ -397,7 +398,12 @@ export class ToolActivityComponent implements Component {
   add(card: ToolCardComponent): void {
     this.cards.push(card)
     const cardJoiningMiddle = this.cards.length > 4 ? this.cards.at(-3) : undefined
-    if (cardJoiningMiddle !== undefined) this.omitted[cardJoiningMiddle.activityKind]++
+    if (cardJoiningMiddle !== undefined) {
+      const label = cardJoiningMiddle.toolLabel
+      const existing = this.omitted.get(label)
+      if (existing === undefined) this.omitted.set(label, { count: 1, tone: cardJoiningMiddle.toolTone })
+      else existing.count += 1
+    }
   }
 
   invalidate(): void {
@@ -407,21 +413,26 @@ export class ToolActivityComponent implements Component {
   /** Counted breakdown of the group's cards, for the compact summary line. */
   private summaryLine(width: number): string {
     const zh = currentLocale() === 'zh'
-    const counts = new Map<string, number>()
-    for (const card of this.cards) counts.set(card.activityKind, (counts.get(card.activityKind) ?? 0) + 1)
-    const zhKinds: Readonly<Record<string, string>> = { read: '读取', edit: '编辑', command: '命令', other: '其他' }
-    const breakdown = ['read', 'edit', 'command', 'other'].flatMap(kind => {
-      const count = counts.get(kind) ?? 0
-      if (count === 0) return []
-      return zh ? [`${count} 次${zhKinds[kind]}`] : [`${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`]
-    }).join(zh ? '、' : ', ')
+    const counts = new Map<string, { count: number; tone: ToolLabelTone }>()
+    for (const card of this.cards) {
+      const label = card.toolLabel
+      const existing = counts.get(label)
+      if (existing === undefined) counts.set(label, { count: 1, tone: card.toolTone })
+      else existing.count += 1
+    }
+    const dim = (text: string): string => this.palette.dim(text)
+    const breakdown = [...counts].flatMap(([label, { count, tone }], index) => [
+      ...index === 0 ? [] : [dim(zh ? '、' : ', ')],
+      dim(zh ? `${count} 次 ` : `${count} `),
+      this.palette.bold(this.palette[tone](label)),
+    ]).join('')
     const failed = this.cards.filter(card => card.isError).length
     const suffix = failed === 0 ? '' : zh ? ` · ${failed} 项失败` : ` · ${failed} failed`
     const total = this.cards.length
     const line = zh
-      ? `Agent · ${total} 项操作（${breakdown}）${suffix} · Ctrl+O 展开`
-      : `Agent · ${total} action${total === 1 ? '' : 's'} (${breakdown})${suffix} · Ctrl+O to expand`
-    return this.palette.dim(truncateToWidth(line, width))
+      ? `${dim(`Agent · ${total} 项操作（`)}${breakdown}${dim(`）${suffix} · Ctrl+O 展开`)}`
+      : `${dim(`Agent · ${total} action${total === 1 ? '' : 's'} (`)}${breakdown}${dim(`)${suffix} · Ctrl+O to expand`)}`
+    return truncateToWidth(line, width)
   }
 
   render(width: number): string[] {
@@ -468,10 +479,15 @@ export class ToolActivityComponent implements Component {
     for (let index = 0; index < this.cards.length; index++) {
       if (folded && index === 2) {
         const count = this.cards.length - 4
-        const breakdown = Object.entries(this.omitted).flatMap(([kind, count]) => count === 0 ? [] : [
-          `${count} ${kind === 'other' ? 'other' : `${kind}${count === 1 ? '' : 's'}`}`,
-        ]).join(', ')
-        lines.push(dim(`… ${count} more ${count === 1 ? 'action' : 'actions'} (${breakdown}) · Ctrl+O to expand`))
+        const breakdown = [...this.omitted].flatMap(([label, { count: omitted, tone }], entryIndex) => [
+          ...entryIndex === 0 ? [] : [this.palette.dim(', ')],
+          this.palette.dim(`${omitted} `),
+          this.palette.bold(this.palette[tone](label)),
+        ]).join('')
+        lines.push(truncateToWidth(
+          `${dim(`… ${count} more ${count === 1 ? 'action' : 'actions'} (`)}${breakdown}${dim(') · Ctrl+O to expand')}`,
+          width,
+        ))
         index = this.cards.length - 2
       }
       lines.push(...this.cards[index]!.render(width))
@@ -695,17 +711,14 @@ export class ToolCardComponent extends CachedCardComponent {
     this.dropLines()
   }
 
-  get activityKind(): 'read' | 'edit' | 'command' | 'other' {
-    if (/^(?:read|find|grep|glob|ls|search|web_search|web_fetch)$/u.test(this.name)) return 'read'
-    if (/^(bash|sh|shell)$/u.test(this.name)) return 'command'
-    if (/^(edit|write|apply_patch)$/u.test(this.name)) return 'edit'
-    const view = this.callView
-    if (view.card === 'terminal') return 'command'
-    if (view.card === 'diff') return 'edit'
-    if (view.card === 'generic' && view.kind === 'execute') return 'command'
-    if (view.card === 'generic' && view.kind === 'edit') return 'edit'
-    if (view.card === 'generic' && view.kind === 'read') return 'read'
-    return 'other'
+  /** Refined tag shown in the compact row, card header and activity summary. */
+  get toolLabel(): string {
+    return toolCallLabel(this.name)
+  }
+
+  /** Palette color role used to distinguish this tool's tag. */
+  get toolTone(): ToolLabelTone {
+    return toolCallTone(this.name)
   }
 
   get appliedDiffs(): readonly FileDiff[] {
@@ -750,9 +763,11 @@ export class ToolCardComponent extends CachedCardComponent {
   /** One-line card title: the settled result title, else the call title. */
   get title(): string {
     const view = this.resultView ?? this.callView
-    return 'title' in view && typeof view.title === 'string' && view.title.trim() !== ''
-      ? view.title
-      : this.name
+    if ('title' in view && typeof view.title === 'string') {
+      const title = view.title.trim()
+      if (title !== '' && title !== this.name && title !== displayText(this.name)) return view.title
+    }
+    return this.toolLabel
   }
 
   /**
@@ -772,14 +787,12 @@ export class ToolCardComponent extends CachedCardComponent {
       const failed = this.result?.isError === true
       const statusColor = failed ? this.palette.error : this.palette.dim
       const terminal = this.terminalPending()
-      const edit = this.callView.card === 'diff' || /^(?:edit|write|apply_patch)$/u.test(this.name)
-      const explore = /^(?:read|find|grep|glob|ls|search|web_search|web_fetch)$/u.test(this.name)
-      const action = failed ? 'Failed' : terminal !== undefined || this.name === 'bash' ? pending ? 'Running' : 'Ran'
-        : edit ? pending ? 'Editing' : 'Edited'
-          : explore ? pending ? 'Exploring' : 'Explored' : pending ? 'Running' : 'Used'
       const detail = terminal?.description || terminal?.title || this.bodyTitle() || this.name
-      const label = failed && detail !== this.name ? `${this.name} · ${detail}` : detail
-      return [statusColor(truncateToWidth(`${pending ? '○' : failed ? '×' : '●'} ${action} · ${displayInlineText(label)}`, width))]
+      const tag = this.toolLabel
+      const suffix = detail === this.name || detail === tag ? '' : ` · ${displayInlineText(detail)}`
+      const glyph = statusColor(pending ? '○' : failed ? '×' : '●')
+      const tagText = this.palette.bold(this.palette[this.toolTone](displayInlineText(tag)))
+      return [truncateToWidth(`${glyph} ${tagText}${suffix === '' ? '' : statusColor(suffix)}`, width)]
     }
     const isError = this.result?.isError ?? false
     // Distinct shapes for pending / ok / error so status is never colour-only:
@@ -832,10 +845,10 @@ export class ToolCardComponent extends CachedCardComponent {
     const visibleBody = unknownXml !== undefined || this.visibility === 'expanded'
       ? body
       : preview(body, this.maxOutputLines, count => this.palette.dim(moreLines(count)))
-    // The header is a fixed `Tool / <name>` frame in the status color (warning
-    // pending / success ok / error), flat — no bold or underline, so one color
-    // reads consistently across the whole row. Every tool-specific detail (a
-    // read's path, a diff, command output) lives in the body below; the sole
+    // The header is a fixed `Tool / <tag>` frame: status color for the glyph,
+    // prefix and description (warning pending / success ok / error), with the
+    // refined tool tag highlighted in its own bold color role. Every tool-specific detail
+    // (a read's path, a diff, command output) lives in the body below; the sole
     // header extra is a bash card's model-authored description, appended as a
     // `/ <desc>` segment. The body stays unprefixed so a drag-select copies only
     // the tool text; body lines pass through Text so overlong output wraps.
@@ -846,8 +859,13 @@ export class ToolCardComponent extends CachedCardComponent {
     // description to an inline escape so it cannot break onto extra rows and
     // collide with the body lines that follow.
     const desc = this.headerDescription()
-    const headerText = `${glyph} Tool / ${displayText(this.name)}${desc === undefined ? '' : ` / ${displayInlineText(desc)}`}`
-    const header = truncateToWidth(headerText, Math.max(1, width - 2), '')
+    const tagText = this.palette.bold(this.palette[this.toolTone](displayText(this.toolLabel)))
+    const suffix = desc === undefined ? '' : statusColor(` / ${displayInlineText(desc)}`)
+    const header = truncateToWidth(
+      `${statusColor(glyph)} ${statusColor('Tool /')} ${tagText}${suffix}`,
+      Math.max(1, width - 2),
+      '',
+    )
     // The blank first row is the card's own paragraph gap (no external Spacer),
     // so the hidden state removes the gap together with the card.
     const lines: string[] = ['', statusColor(header)]
@@ -938,11 +956,13 @@ export class ToolCardComponent extends CachedCardComponent {
     const prelude: string[] = []
     const lines: string[] = []
     // The presenter title headlines the body now that the header is a fixed
-    // `Tool / <name>` frame (a terminal card keeps its command $-line instead).
+    // `Tool / <tag>` frame (a terminal card keeps its command $-line instead).
     // Skip it when it only repeats the tool name (the fallback presenter for a
     // tool with no presentCall, or an unknown tool), which the header already shows.
     const bodyTitle = this.bodyTitle()
-    if (bodyTitle !== displayText(this.name)) prelude.push(displayInlineText(bodyTitle))
+    if (bodyTitle !== displayText(this.name) && bodyTitle !== displayText(this.toolLabel)) {
+      prelude.push(displayInlineText(bodyTitle))
+    }
     if (content !== undefined) lines.push(...displayText(contentText(content)).split('\n'))
     const rawInput = this.result === undefined && this.callView.card === 'generic'
       ? this.callView.rawInput

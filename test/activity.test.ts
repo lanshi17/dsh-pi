@@ -7,11 +7,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { visibleWidth } from '#omp-tui'
 import {
   ACTIVITY_FLAVORS,
   ACTIVITY_FRAME_INTERVAL_MS,
   ACTIVITY_FRAMES,
   ACTIVITY_GLYPHS,
+  ACTIVITY_PHASE_COLORS,
   activityFrame,
   runningPhaseGlyph,
   STATUS_PULSE_PERIOD_MS,
@@ -39,15 +41,19 @@ test('every activity preset ships a varied shape frame sequence', () => {
     const frames = ACTIVITY_FRAMES[flavor]
     assert.ok(frames.length > 1)
     assert.ok(new Set(frames).size > 1, `${flavor} frames must vary in shape`)
-    assert.equal(activityFrame(flavor, 'thinking', 0).glyph, frames[0])
+    const width = visibleWidth(frames[0] ?? '')
+    assert.ok(width > 1, `${flavor} fireworks need a multi-cell bloom`)
+    assert.ok(frames.every(frame => visibleWidth(frame) === width), `${flavor} frames keep a stable width`)
+    assert.equal(activityFrame(flavor, 'thinking', 0).frame, frames[0])
   }
-  assert.notEqual(activityFrame('ohm', 'responding', 0).glyph, activityFrame('braille', 'responding', 0).glyph)
+  assert.notEqual(activityFrame('ohm', 'responding', 0).frame, activityFrame('braille', 'responding', 0).frame)
 })
 
-test('activityFrame combines cycling shapes with phase-offset palette colors', () => {
+test('activityFrame cycles shapes while keeping one stable color per phase', () => {
   const first = activityFrame('braille', 'thinking', 0)
   const nextShape = activityFrame('braille', 'thinking', ACTIVITY_FRAME_INTERVAL_MS)
-  assert.notEqual(nextShape.glyph, first.glyph)
-  assert.notEqual(activityFrame('braille', 'thinking', STATUS_PULSE_PERIOD_MS).color, first.color)
-  assert.notEqual(activityFrame('braille', 'tools', 0).color, first.color)
+  assert.notEqual(nextShape.frame, first.frame)
+  assert.equal(activityFrame('braille', 'thinking', STATUS_PULSE_PERIOD_MS).color, first.color)
+  assert.equal(first.color, ACTIVITY_PHASE_COLORS.thinking)
+  assert.notEqual(ACTIVITY_PHASE_COLORS.tools, ACTIVITY_PHASE_COLORS.thinking)
 })

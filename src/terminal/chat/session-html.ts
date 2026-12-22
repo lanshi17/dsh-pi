@@ -2,6 +2,7 @@
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { isReplacementSurfaceEvent, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { stripAnsi } from '../components/text.ts'
+import { toolCallLabel } from '../components/tool-label.ts'
 import { withoutAttachmentContext } from '../components/content.ts'
 import { COMPACTION_MARKER, transcriptToolCallIdsFrom } from './helpers.ts'
 import type { SessionMarkdownMeta } from './session-markdown.ts'
@@ -101,14 +102,14 @@ export function renderSessionHtml(events: readonly SessionEvent[], meta: Session
         for (const block of message.content) {
           if (block.type !== 'tool-call') continue
           calls.set(block.id, block.name)
-          html.push(tool(`工具调用 · ${block.name} · ${block.id}`, block.arguments))
+          html.push(tool(`工具调用 · ${toolCallLabel(block.name)} · ${block.id}`, block.arguments))
         }
         break
       }
       case 'tool/call': {
         const { callId, name, arguments: args } = event.data
         if (!transcriptCalls.has(callId)) break
-        if (!calls.has(callId)) html.push(tool(`工具调用 · ${name} · ${callId}`, args))
+        if (!calls.has(callId)) html.push(tool(`工具调用 · ${toolCallLabel(name)} · ${callId}`, args))
         calls.set(callId, name)
         break
       }
@@ -118,7 +119,7 @@ export function renderSessionHtml(events: readonly SessionEvent[], meta: Session
         const name = calls.get(id)
         calls.delete(id)
         const failed = message.isError === true
-        const label = [failed ? '工具失败' : '工具结果', name, id].filter(Boolean).join(' · ')
+        const label = [failed ? '工具失败' : '工具结果', name === undefined ? undefined : toolCallLabel(name), id].filter(Boolean).join(' · ')
         const detail = error ? `${[error.name, error.code, error.reason].filter(Boolean).join(' · ')}\n` : ''
         html.push(tool(label, detail + (visibleText(message.content) || '（无文本输出）'), failed))
         break

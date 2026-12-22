@@ -8,6 +8,7 @@
 import { isReplacementSurfaceEvent, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { assistantText, contentText, withoutAttachmentContext } from '../components/content.ts'
 import { displayText } from '../components/text.ts'
+import { toolCallLabel } from '../components/tool-label.ts'
 import { COMPACTION_MARKER, transcriptToolCallIdsFrom } from './helpers.ts'
 
 /** Header metadata supplied by the terminal at save time. */
@@ -83,7 +84,7 @@ export function renderSessionMarkdown(
       case 'tool/call':
         if (!transcriptCalls.has(event.data.callId)) break
         lines.push(
-          `### Tool call · ${displayText(event.data.name)}`,
+          `### Tool call · ${displayText(toolCallLabel(event.data.name))}`,
           '',
           fence(displayText(event.data.arguments), 'json'),
           '',

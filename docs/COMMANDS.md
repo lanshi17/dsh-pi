@@ -71,7 +71,7 @@ During execution, a single `Agent ·` row sits above the tool log and previews t
 | `/timeline [turn]` | Open the turn index (number, time, prompt); `Enter` opens that turn via `/view`, or pass a turn number to jump directly. |
 | `/panel [on\|off]` | Toggle the right-hand session panel (`Ctrl+B`): model, cwd, tokens, cache, context, goal and jobs beside the transcript. When a preview is open, `Ctrl+B` switches the rail to these session facts. |
 | `/agentview` | Open the session picker across all workspaces (`Tab` narrows to this one). |
-| `/activity [ohm\|dots\|braille]` | Switch the working-indicator shape preset used by the prompt indicator and the animated boundary rule above the composer; the rule combines the preset's shape frames with palette color roles by phase and is persisted in `~/.dsh-pi/settings.json`. |
+| `/activity [ohm\|dots\|braille]` | Switch the working-indicator preset used by the prompt indicator and the ASCII/Unicode firework bloom on the boundary rule above the composer; the bloom frames cycle within the preset with one stable palette color per phase and the choice is persisted in `~/.dsh-pi/settings.json`. |
 | `/home`, `/workspace` | List workspaces with session counts; resuming a session switches there. |
 | `/add-dir` | Show the resolved sandbox scope (mode, workspace root, extra writable roots). |
 | `/dirs` | List the session workspace and the sandbox's mode, root and extra writable roots. |

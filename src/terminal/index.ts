@@ -162,7 +162,6 @@ import {
   runningPhaseGlyph,
   STATUS_ANIMATION_INTERVAL_MS,
   STATUS_FADE_MS,
-  STATUS_PULSE_PERIOD_MS,
   StepTimingTracker,
   TIMING_BUCKET_GLYPHS,
   type TimingBucket,
@@ -191,6 +190,7 @@ import {
   TodoComponent,
   UserMessageComponent,
 } from './components/transcript.ts'
+import { toolCallLabel } from './components/tool-label.ts'
 import {
   compactTargetLabel,
   DetailsDialog,
@@ -951,18 +951,14 @@ export function createTuiChat(
         ? activityPhase === 'thinking' || activityPhase === 'responding' || activityPhase === 'tools' ? activityPhase : 'ttft'
         : compacting !== undefined ? 'thinking' : undefined
       if (progressPhase !== undefined && width > 0) {
-        const { glyph, color } = activityFrame(activityFlavor, progressPhase, now())
-        const role = palette[color]
-        const horizontal = inputTheme.symbols.boxRound.horizontal
-        const travel = Math.max(1, STATUS_PULSE_PERIOD_MS * 2)
-        const step = (now() % travel) / travel
-        const position = width <= 1 ? 0 : Math.round((step <= 0.5 ? step * 2 : (1 - step) * 2) * (width - 1))
-        const left = position > 0 ? role(horizontal.repeat(position)) : ''
-        const rightWidth = Math.max(0, width - position - 1)
-        const right = rightWidth > 0 ? role(horizontal.repeat(rightWidth)) : ''
-        return [
-          `${left}${palette.bold(role(glyph))}${right}`,
-        ]
+        const frameTime = process.env.REDUCE_MOTION === '1' ? 0 : now()
+        const { frame, color } = activityFrame(activityFlavor, progressPhase, frameTime)
+        const chip = ` ${palette.bold(palette[color](frame))} `
+        return [renderTopRule({
+          width, paddingX: 0, box: inputTheme.symbols.boxRound,
+          borderColor: inputTheme.borderColor, accentColor: palette.accent, surfaceColor: palette.text,
+          topBorder: { content: chip, width: visibleWidth(chip) },
+        })]
       }
       const idle = editor.focused && editor.textEquals('') && editor.vimMode === 'insert'
         && !runningStatus && !exitConfirm.isArmed && !editor.isShowingAutocomplete()
@@ -2364,8 +2360,8 @@ export function createTuiChat(
           ? (zh ? '✗ 失败' : '✗ failed')
           : (zh ? '● 正常' : '● ok')
       const title = displayInlineText(card.title)
-      const toolName = displayInlineText(name)
-      const label = title === toolName ? title : `${title} [${toolName}]`
+      const toolName = displayInlineText(toolCallLabel(name))
+      const label = title === displayInlineText(name) || title === toolName ? toolName : `${title} [${toolName}]`
       const id = String(callId)
       return {
         text: `${mark} ${label} · t${String(turn)} · ${status}${errorSuffix(card)} · ${id.slice(0, 12)}`,

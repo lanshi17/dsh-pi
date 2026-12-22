@@ -17,7 +17,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 ### Changed
 
 - The `Agent ·` live preview shows the latest streamed content (reasoning when the reasoning phase indicator is enabled, otherwise response text) instead of phase labels, and stays no wider than the compact tool log rows.
-- Replace the terminal's top indeterminate progress animation (OSC 9;4) with an animated boundary rule above the composer that combines the `/activity` shape frames with palette color roles across phases.
+- Refine tool-call labels across compact rows, card headers, tool pickers and session exports: title-cased tags highlight in bold and use distinct palette colors — `Edit` warning yellow for file edits, `Read` code cyan for file reads, `OCR` accent magenta, `Websearch` brand blue, `Bash` success green, `Browser` error red, and a stable fallback color for every other title-cased tool name; activity summaries count by the same tags instead of the coarse read/edit/command/other buckets.
+- Replace the terminal's top indeterminate progress animation (OSC 9;4) with a compact ASCII/Unicode firework bloom on the boundary rule above the composer: frames follow the `/activity` preset, the palette color stays fixed per phase, `REDUCE_MOTION=1` freezes it, and the rule itself never flashes or shifts color.
 
 ### Fixed
 
@@ -45,6 +46,7 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 ### Fixed
 
 - Render pending steering once in the message queue band above the composer instead of duplicating a transient transcript card.
+- Slash-command completion now executes the selected command when Enter follows arrow-key menu navigation (`/resu` → select `resume` → Enter runs `/resume`), while Enter without navigation still submits the typed text verbatim.
 
 ## [0.17.2-rc.3] — 2026-12-21
 

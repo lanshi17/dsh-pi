@@ -51,6 +51,17 @@ test('enter with an exact-match completion submits the typed text unchanged', as
   assert.equal(submitted, '/model')
 })
 
+test('enter after navigating the slash menu submits the selected command', async () => {
+  const editor = await editorWithCompletion('/resu', 'resume')
+  const submitted: string[] = []
+  editor.onSubmit = value => { submitted.push(value) }
+  editor.handleInput('\x1b[B')
+  editor.handleInput('\r')
+  assert.deepEqual(submitted, ['/resume'])
+  assert.equal(editor.isShowingAutocomplete(), false)
+  assert.equal(editor.getText(), '')
+})
+
 /* ---------- footer cwd shortening ---------- */
 
 test('shortenCwd falls back to basename when head+tail cannot fit', () => {
@@ -154,8 +165,8 @@ test('transcript lifecycle headings localize cleanly in Chinese while preserving
       callId: 'c1',
       message: { content: [{ type: 'text', text: 'Error: not found' }], isError: true },
     } as never)
-    const failedHeader = failedCard.render(80).find(line => line.includes('Tool / read')) ?? ''
-    assert.ok(failedHeader.startsWith('× Tool / read'), `failed expanded card must use × glyph, got: ${failedHeader}`)
+    const failedHeader = failedCard.render(80).find(line => line.includes('Tool / Read')) ?? ''
+    assert.ok(failedHeader.startsWith('× Tool / Read'), `failed expanded card must use × glyph, got: ${failedHeader}`)
   } finally {
     setLocale('en')
   }

@@ -78,6 +78,8 @@ export class HintEditor extends Editor {
   private prompt: HintEditorPrompt | undefined
   /** Whether normal/insert handling is active; toggled by `/vim`. */
   vimEnabled: boolean
+  /** Whether the user explicitly moved through the open completion menu. */
+  private completionNavigated = false
   /** Fired whenever `vimEnabled` or `vimMode` changes. */
   onVimModeChange?: () => void
   private vimState = createVimState()
@@ -162,16 +164,35 @@ export class HintEditor extends Editor {
   }
 
   override handleInput(data: string): void {
-    // Enter submits the literal command. Only Tab may apply a suggestion, even
-    // if the provider also offers synchronous completion before its menu opens.
-    if (data !== '\n' && getKeybindings().matches(data, 'tui.input.submit') && LITERAL_SUBMISSION.test(this.getText())) {
-      if (this.isShowingAutocomplete()) super.handleInput('\x1b')
+    const keybindings = getKeybindings()
+    const autocomplete = this.isShowingAutocomplete()
+    const submit = data !== '\n' && keybindings.matches(data, 'tui.input.submit')
+    if (!autocomplete) {
+      this.completionNavigated = false
+    } else if (
+      keybindings.matches(data, 'tui.select.up')
+      || keybindings.matches(data, 'tui.select.down')
+      || keybindings.matches(data, 'tui.select.pageUp')
+      || keybindings.matches(data, 'tui.select.pageDown')
+    ) {
+      this.completionNavigated = true
+    } else if (!submit) {
+      this.completionNavigated = false
+    }
+    // Enter submits the literal command unless the user explicitly navigated
+    // to a completion; then the editor applies that selection and submits it.
+    if (submit && LITERAL_SUBMISSION.test(this.getText())) {
+      if (autocomplete && this.completionNavigated) {
+        this.completionNavigated = false
+        this.handleEditorKey(data)
+        return
+      }
+      if (autocomplete) super.handleInput('\x1b')
       this.submit()
       return
     }
     const ghost = this.activeGhostSuffix()
     if (ghost !== undefined) {
-      const keybindings = getKeybindings()
       const acceptTab = data === '\t' || keybindings.matches(data, 'tui.input.tab')
       const acceptRight = data === '\x1b[C' || keybindings.matches(data, 'tui.editor.cursorRight')
       if (acceptTab || acceptRight) {

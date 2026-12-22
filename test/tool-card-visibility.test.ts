@@ -9,6 +9,7 @@ import {
   ToolActivityComponent,
   ToolCardComponent,
 } from '../src/terminal/components/transcript.ts'
+import { TOOL_LABEL_TONES, toolCallLabel, toolCallTone } from '../src/terminal/components/tool-label.ts'
 import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
 
 function card(definition?: ToolDefinition): ToolCardComponent {
@@ -98,11 +99,11 @@ test('ToolCardComponent exposes title and result status for the picker', () => {
 test('ToolCardComponent renders one compact row while hidden and reopens expanded', () => {
   const target = card()
   target.setVisibility('hidden')
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Running · bash'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Bash'])
   target.updateResult(result(false))
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Ran · bash'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Bash'])
   target.updateResult(result(true))
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['× Failed · bash'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['× Bash'])
   assert.equal(target.toggleExpanded(), 'expanded')
   assert.ok(target.render(80).length > 0)
 })
@@ -123,12 +124,12 @@ test('bash cards accept calls without a runtime description', () => {
     markdownTheme(palette),
   )
   target.setVisibility('hidden')
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Running · ls'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['○ Bash · ls'])
   target.updateResult(result(false))
-  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Ran · ls'])
+  assert.deepEqual(target.render(80).map(line => line.trimEnd()), ['● Bash · ls'])
   target.toggleExpanded()
   const expanded = target.render(80).join('\n')
-  assert.match(expanded, /Tool \/ bash/u)
+  assert.match(expanded, /Tool \/ Bash/u)
   assert.match(expanded, /\$ ls/u)
   assert.doesNotMatch(expanded, /undefined/u)
 })
@@ -187,14 +188,14 @@ test('activity shows all four entries, folds the moving middle, and reopens hist
   assert.doesNotMatch(feed.render(100).join('\n'), /more action/u)
   add(4)
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-3', 'entry-4'])
-  assert.match(feed.render(100).join('\n'), /1 more action \(1 read\) · Ctrl\+O to expand/u)
+  assert.match(feed.render(100).join('\n'), /1 more action \(1 Read\) · Ctrl\+O to expand/u)
   add(5)
   add(6)
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
-  assert.match(feed.render(100).join('\n'), /3 more actions \(1 read, 1 edit, 1 command\)/u)
+  assert.match(feed.render(100).join('\n'), /3 more actions \(1 Read, 1 Edit, 1 Bash\)/u)
   feed.phase = 'settled'
   assert.deepEqual(entries(), ['entry-0', 'entry-1', 'entry-5', 'entry-6'])
-  assert.match(feed.render(100).join('\n'), /Agent · 7 actions.*\n[^]*3 more actions/u)
+  assert.match(feed.render(100).join('\n'), /Agent · 7 actions \(2 Read, 2 Edit, 1 Bash, 1 Grep, 1 Glob\).*\n[^]*3 more actions/u)
   compact = false
   assert.deepEqual(entries(), names.map((_, index) => `entry-${index}`))
   compact = true
@@ -240,7 +241,7 @@ test('the live Agent row never renders wider than the compact tool log rows', ()
   feed.phase = 'tools'
   const lines = feed.render(40)
   const previewLine = lines[0] ?? ''
-  const toolLine = lines.find(line => line.includes('Running')) ?? ''
+  const toolLine = lines.find(line => line.includes('○ Bash')) ?? ''
   assert.ok(visibleWidth(previewLine) > 0)
   assert.ok(visibleWidth(previewLine) <= visibleWidth(toolLine))
   assert.equal(visibleWidth(toolLine), 40)
@@ -252,7 +253,7 @@ test('the live Agent row never renders wider than the compact tool log rows', ()
   short.phase = 'tools'
   const shortLines = short.render(40)
   const shortPreviewLine = shortLines.find(line => line.includes('Agent ·')) ?? ''
-  const shortToolLine = shortLines.find(line => line.includes('Running')) ?? ''
+  const shortToolLine = shortLines.find(line => line.includes('○ Bash')) ?? ''
   assert.ok(visibleWidth(shortToolLine) < 40)
   assert.ok(visibleWidth(shortPreviewLine) <= visibleWidth(shortToolLine))
 })
@@ -276,7 +277,7 @@ test('a settled feed still opens its complete history outside the compact mode',
   }
   feed.phase = 'settled'
   const rows = feed.render(100).join('\n')
-  assert.equal((rows.match(/Ran ·/gu) ?? []).length, 5)
+  assert.equal((rows.match(/● Bash ·/gu) ?? []).length, 5)
   const stopped = new AssistantReportComponent([], 'error', 0, palette, markdownTheme(palette), '', [feed]).render(100).join('\n')
   assert.match(stopped, /Final result · Stopped: error/u)
   assert.match(stopped, /Ended 1970/u)
@@ -313,15 +314,69 @@ test('a mid-turn user message seals the group before it', () => {
   earlier.sealed = true
 
   // While the turn runs the rows stay where they were, without a live phase.
-  assert.deepEqual(earlier.render(100).map(line => line.trimEnd()), ['× Failed · bash'])
+  assert.deepEqual(earlier.render(100).map(line => line.trimEnd()), ['× Bash'])
   assert.doesNotMatch(earlier.render(100).join('\n'), /Agent ·/u)
 
   // After the turn the sealed rows remain beside the count and failure status.
   earlier.phase = 'settled'
-  assert.match(earlier.render(100).join('\n'), /1 action \(1 command\) · 1 failed · Ctrl\+O to expand/u)
-  assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
+  assert.match(earlier.render(100).join('\n'), /1 action \(1 Bash\) · 1 failed · Ctrl\+O to expand/u)
+  assert.match(earlier.render(100).join('\n'), /× Bash/u)
   compact = false
-  assert.match(earlier.render(100).join('\n'), /Failed · bash/u)
+  assert.match(earlier.render(100).join('\n'), /× Bash/u)
+})
+
+test('tool labels refine edit/read/ocr/websearch/bash/browser and keep other names', () => {
+  assert.equal(toolCallLabel('edit'), 'Edit')
+  assert.equal(toolCallLabel('write'), 'Edit')
+  assert.equal(toolCallLabel('apply_patch'), 'Edit')
+  assert.equal(toolCallLabel('read'), 'Read')
+  assert.equal(toolCallLabel('read_image'), 'Read')
+  assert.equal(toolCallLabel('dsh_ocr'), 'OCR')
+  assert.equal(toolCallLabel('web_search'), 'Websearch')
+  assert.equal(toolCallLabel('deepseek_web_search'), 'Websearch')
+  assert.equal(toolCallLabel('bash'), 'Bash')
+  assert.equal(toolCallLabel('sh'), 'Bash')
+  assert.equal(toolCallLabel('browser'), 'Browser')
+  assert.equal(toolCallLabel('grep'), 'Grep')
+  assert.equal(toolCallLabel('dsh_rule'), 'Dsh_rule')
+  assert.equal(toolCallTone('edit'), 'warning')
+  assert.equal(toolCallTone('write'), 'warning')
+  assert.equal(toolCallTone('read'), 'code')
+  assert.equal(toolCallTone('dsh_ocr'), 'accent')
+  assert.equal(toolCallTone('web_search'), 'brand')
+  assert.equal(toolCallTone('bash'), 'success')
+  assert.equal(toolCallTone('browser'), 'error')
+  const categoryTones = ['edit', 'read', 'dsh_ocr', 'web_search', 'bash', 'browser'].map(toolCallTone)
+  assert.equal(new Set(categoryTones).size, TOOL_LABEL_TONES.length)
+
+  const palette = createPalette(false)
+  const labels = ['write', 'read', 'dsh_ocr', 'web_search', 'bash', 'browser', 'glob']
+  const feed = new ToolActivityComponent(palette, () => true)
+  for (const name of labels) {
+    const definition = { presentCall: () => ({ card: 'generic', title: `note-${name}` }) } as unknown as ToolDefinition
+    const entry = new ToolCardComponent(name, { value: {}, valid: true }, definition, 6, 1000, palette, markdownTheme(palette))
+    entry.setVisibility('hidden')
+    entry.updateResult(result(false))
+    feed.add(entry)
+    const row = entry.render(80).join('\n')
+    assert.match(row, new RegExp(`^● ${toolCallLabel(name)} · `, 'u'))
+  }
+  feed.phase = 'settled'
+  assert.match(feed.render(120).join('\n'), /Agent · 7 actions \(1 Edit, 1 Read, 1 OCR, 1 Websearch, 1 Bash, 1 Browser, 1 Glob\)/u)
+
+  const ocr = new ToolCardComponent('dsh_ocr', { value: {}, valid: true }, undefined, 6, 1000, palette, markdownTheme(palette))
+  ocr.setVisibility('expanded')
+  assert.match(ocr.render(80).join('\n'), /Tool \/ OCR/u)
+
+  const accentPalette = createPalette(true)
+  const highlighted = new ToolCardComponent('read', { value: {}, valid: true }, undefined, 6, 1000, accentPalette, markdownTheme(accentPalette))
+  highlighted.setVisibility('hidden')
+  assert.ok(highlighted.render(80)[0]!.includes(accentPalette.bold(accentPalette.code('Read'))))
+  highlighted.setVisibility('expanded')
+  assert.ok(highlighted.render(80).join('\n').includes(accentPalette.bold(accentPalette.code('Read'))))
+  const editCard = new ToolCardComponent('edit', { value: {}, valid: true }, undefined, 6, 1000, accentPalette, markdownTheme(accentPalette))
+  editCard.setVisibility('hidden')
+  assert.ok(editCard.render(80)[0]!.includes(accentPalette.bold(accentPalette.warning('Edit'))))
 })
 
 test('the report collects result facts from every group of a turn', () => {
@@ -340,5 +395,5 @@ test('the report collects result facts from every group of a turn', () => {
 
   const report = new AssistantReportComponent([], 'completed', 0, palette, markdownTheme(palette), '', [earlier, later]).render(100).join('\n')
   assert.match(report, /Failed · BashError: EXIT: command failed/u)
-  assert.match(report, /Unfinished · bash/u)
+  assert.match(report, /Unfinished · Bash/u)
 })

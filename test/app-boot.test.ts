@@ -1334,14 +1334,14 @@ test('the real app shows tool progress before publishing only the completed repo
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
-      const working = stripAnsi(await app.waitFor(text => /1 more action \(1 read\) · Ctrl\+O to expand/u.test(stripAnsi(text)) && stripAnsi(text).includes('● Explored ·')))
+      const working = stripAnsi(await app.waitFor(text => /1 more action \(1 Read\) · Ctrl\+O to expand/u.test(stripAnsi(text)) && stripAnsi(text).includes('● Read ·')))
       assert.match(working, /Agent · /u)
       assert.doesNotMatch(working, /TOOL DONE|PTY TOOL LINE|Model wait/u)
       release.resolve()
       await app.waitFor(text => text.includes('TOOL DONE') && stripAnsi(text).includes('Final result · Completed'))
       const replayStart = app.output().length
       await sendCommand(app, '/details expanded')
-      await app.waitFor(text => (stripAnsi(text).match(/Tool \/ read/gu) ?? []).length >= 5)
+      await app.waitFor(text => (stripAnsi(text).match(/Tool \/ Read/gu) ?? []).length >= 5)
       assert.match(stripAnsi(app.output()), /Final result · Completed/u)
       assert.doesNotMatch(stripAnsi(app.output().slice(replayStart)), /Checking the requested file/u)
       await sendCommand(app, '/tools list')
@@ -3887,7 +3887,7 @@ test('Escape in a model dialog never cancels the running turn', { skip: !canBoot
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       app.write('read it\r')
-      await app.waitFor(text => stripAnsi(text).includes('Explored'), 30_000)
+      await app.waitFor(text => stripAnsi(text).includes('● Read'), 30_000)
       // While the reply is held the turn is running; open the picker over it.
       app.write('/model\r')
       await app.waitFor(text => text.includes('fake-model-2'), 30_000)
