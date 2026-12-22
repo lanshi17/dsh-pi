@@ -2,6 +2,37 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.3] — 2026-12-22
+
+Adds schema-gated SQLite storage with content-addressed session payload blobs,
+hybrid curated-memory search, self-update, persistent inbound task queues with
+Feishu and notification-hub event sources, and refreshed terminal tool labels
+and activity rendering on top of 0.17.2.
+
+### Added
+
+- Externalize large session payloads (strings over 16 KB in tool results, raw streams, request headers, system/developer messages and non-text message parts) to content-addressed `data/dsh/blobs/<prefix>/<sha256>` files referenced from `session_events`, rehydrating the exact event before validation or replay. Add `dsh-pi data maintain` and `/data maintain` to verify SQLite integrity, truncate the WAL and remove orphan blobs while retaining blobs referenced by live sessions and SQLite backups.
+- Add hybrid curated-memory search: exact term matches first, then semantic matches from a rebuildable per-file vector cache controlled by `memoryEmbeddingProvider` (`local` offline feature-hash embeddings by default, `remote` OpenAI-compatible `/embeddings`, or `off`) with endpoint, model, credential reference, timeout and minimum-score settings.
+- Add `dsh-pi update [--check] [--force] [--tag <tag>]` self-update for packaged installs, `/update`, the launcher update handoff and throttled interactive startup checks.
+- Add persistent inbound task queues (`src/task-store.ts`), declarative trigger routing (`triggers`, `triggersDefaultAction`, prompt templates and reply policies), the host-owned `InboundTaskService`, the `/events` dashboard and `/settings events` panel, Feishu event receivers (webhook and long connection), notification-hub WebSocket triggers, outbound task-completion webhooks and Feishu reply delivery.
+- Retry upstream API queue/overload responses (HTTP 429/503, provider `overloaded_error`) using `Retry-After` or bounded jittered backoff with `queueWaitRetries`, `queueWaitDelayMs` and `queueWaitMaxDelayMs`.
+- Refine tool-call labels (`Edit`, `Read`, `OCR`, `Websearch`, `Bash`, `Browser` and a stable fallback tone), cap the `Agent ·` live preview at half the screen with symmetrical `⋯` ellipses, and replace the top progress animation with a stable-color firework bloom on the boundary rule.
+
+### Changed
+
+- Stamp `dsh-pi.sqlite` with application id `DSPI` and schema version 1, refusing newer, unupgradable or foreign databases before access while adopting unversioned known dsh-pi databases on first open; validate backups and restored copies through the same schema gate.
+- Isolate corrupt or unsupported session rows in `/resume` listing with a warning instead of failing the whole scan, drop legacy JSONL import paths (`dsh-pi import-data`, `dsh-pi migrate-data`), and remove pre-0.11 profile rewriting and package-local data copying.
+- Reduce long-session terminal resource use and repaint cost; disable DSH profile HMR in the shipped bundle patch so profile, catalog and package changes load only in newly started sessions.
+
+### Fixed
+
+- Keep plan progress aligned with actual progress by enabling DSH's stale-list reminder and folding `todo/write` consistently across the plan strip, `/todo`, DSH Hub and DSH stats.
+- Render pending steering once, execute a slash completion selected by arrow-key navigation when Enter follows, and expose named `/secrets` variables to model-invoked shell tools without revealing values.
+
+### Breaking
+
+- SQLite storage requires the `DSPI` application id and schema version 1; legacy JSONL, preference, credential and preset imports and pre-0.11 profile migration are removed. Only the current DSH session format is read.
+
 ## [0.17.2-rc.5] — 2026-12-21
 
 ### Added
