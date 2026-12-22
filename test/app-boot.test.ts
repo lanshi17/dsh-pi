@@ -2496,8 +2496,8 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
     await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
-    // TypeSafe sits four rows above the bottom (followed by OCR providers, Web Search providers, Notify and Events & hooks).
-    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\x1b[A\r')
+    // TypeSafe sits three rows above the bottom (followed by OCR providers, Web Search providers and Hooks).
+    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')
     await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)

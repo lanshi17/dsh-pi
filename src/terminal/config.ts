@@ -75,8 +75,8 @@ export interface TuiConfig {
   promptPrediction?: boolean
   /** Open changed files in the right-hand panel when a task completes with file edits. */
   autoPreview?: boolean
-  /** Task notification when a turn completes: off, OSC 9, bell, or the notify channel. */
-  notify?: 'off' | 'osc9' | 'bell' | 'notify'
+  /** Task notification when a turn completes: off, OSC 9 or bell. */
+  notify?: 'off' | 'osc9' | 'bell'
   /** Working-indicator glyph preset. */
   activity?: 'ohm' | 'dots' | 'braille'
   /**
@@ -128,7 +128,7 @@ const showHardwareCursorSchema = z.boolean().default(false)
 const vimSchema = z.boolean().default(false)
 const promptPredictionSchema = z.boolean().default(true)
 const autoPreviewSchema = z.boolean().default(true)
-const notifySchema = z.union(['off', 'osc9', 'bell', 'notify'] as const).default('off')
+const notifySchema = z.union(['off', 'osc9', 'bell'] as const).default('off')
 const activitySchema = z.union(['ohm', 'dots', 'braille'] as const).default('ohm')
 // Some terminals translate wheel motion into history arrows in the alternate buffer.
 export const DEFAULT_FULLSCREEN = false
@@ -279,7 +279,7 @@ export interface ResolvedTuiConfig {
   vim: boolean
   promptPrediction: boolean
   autoPreview: boolean
-  notify: 'off' | 'osc9' | 'bell' | 'notify'
+  notify: 'off' | 'osc9' | 'bell'
   activity: 'ohm' | 'dots' | 'braille'
   fullscreen: boolean
   mouseTracking: boolean

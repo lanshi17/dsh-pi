@@ -76,15 +76,6 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
 | `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `notifyWebhookUrl` | `''` | Notify-channel endpoint for notification-hub (`POST /notify`). HTTPS, or loopback HTTP; must not contain credentials, query or fragment. Empty disables delivery. Configure live in `/settings notify`. |
-| `notifyWebhookTokenEnv` | `DSH_PI_NOTIFY_WEBHOOK_TOKEN` | DSH credential reference holding the notify-channel bearer token. Store or rotate the token in `/settings notify`; a stored token wins over the launch environment. |
-| `notifyWebhookTimeoutMs` | `10000` | Network bound for one outbound notify message in milliseconds (100–60000). |
-| `triggers` | `[]` | Ordered declarative routing rules for normalized inbound tasks. The first enabled rule whose `when` conditions match decides: `enqueue` (optionally with a static prompt template and reply policy) or `ignore`. |
-| `triggersDefaultAction` | `enqueue` | Outcome when no rule matches: enqueue the raw task prompt, or ignore the event (`ignore`). |
-| `feishuEvents` | `false` | Start the Feishu / Lark long-connection event source that queues group @ mentions and direct messages as chat tasks. Disabled by default. |
-| `feishuAppId` | unset (`DSH_PI_FEISHU_APP_ID`) | Feishu App ID for the long connection and for Feishu replies to inbound Feishu tasks. |
-| `feishuAppSecretEnv` | `DSH_PI_FEISHU_APP_SECRET` | DSH credential reference holding the Feishu App Secret for long connection mode and Feishu task replies. Store or rotate it encrypted in `/settings events` (or with `/data keys`) or export the reference name; the stored value wins over the environment. |
-| `feishuAllowedChats` | `[]` | Chat ids allowed to trigger tasks. Empty allows direct (`p2p`) chats and group chats with an @ mention; a non-empty list restricts events to those chats. |
 | `typesafe` | `auto` | TypeSafe judge for approvals and choice questions. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. Without a configured judge provider route, `auto` stays off. `/dsh judge on\|off` overrides the profile for the running process and respects explicit per-feature opt-outs. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
@@ -141,152 +132,20 @@ The `dsh-pi` row in `cordis.patch.yml` accepts:
 | `transportRecoveryRetries` / `transportRecoveryDelayMs` | `3` / `12000` | Extra slow-backoff retries after DSH's fast retry policy is exhausted for transient `TRANSPORT`, `TIMEOUT` and `STREAM_CLOSED` failures (0 retries disables). |
 | `queueWaitRetries` / `queueWaitDelayMs` / `queueWaitMaxDelayMs` | `4` / `20000` / `300000` | Extra waits for upstream queue/overload responses (`RATE_LIMIT`, `SERVER`, including HTTP 429/503 and provider `overloaded_error`). Honours a provider `Retry-After` up to `queueWaitMaxDelayMs`; otherwise uses jittered exponential backoff (0 retries disables). Waits cancel with the turn. |
 
-### Notify channel notifications
+### Task notifications
 
-The **Task notifications** row in `/settings` cycles through `off`, `osc9`,
-`bell` and `notify`. Selecting `notify` sends one notification after each
-completed turn to `notifyWebhookUrl` with `Authorization: Bearer <token>`
-(token resolved through the credential reference in `notifyWebhookTokenEnv`).
-The JSON body uses the notification-hub shape: `title`, `content`, `level`
-(`info`), `tags` and `metadata`; `content` includes the final assistant answer
-(truncated to the 5000-character content cap). Configure the URL, token and
-token reference live from `/settings` or `/settings notify`; the panel also has
-a **Send test notification** action that reports the HTTP status and request id.
-Delivery failures log one warning and never fail or block the turn. The notifier
-adds only the session title, workspace path, the `turn-complete` marker and the
-final answer; tool arguments and credentials are never added.
+The **Task notifications** row in `/settings` cycles through `off`, `osc9` and
+`bell`. Notifications stay local to the terminal; no outbound notification
+channel is configured.
 
-### Inbound queue persistence and reply routing
+### Hooks settings
 
-When DSH's SQLite database is available (`DSH_HOME`), inbound tasks and their
-dedupe ids persist in `inbound_tasks` / `inbound_task_dedupe`:
-
-- tasks are stored as `queued`, marked `accepted` when the active chat admits
-  them and deleted by `TaskQueue.complete` when their turn finishes;
-- tasks left queued or accepted across a restart are redelivered at-least-once
-  (24 h expiry), while the persisted dedupe table suppresses duplicate source
-  deliveries;
-- without `DSH_HOME` the queue stays in memory.
-
-`ReplyRouter` returns a completed task's result to its origin:
-
-- tasks with `replyTo.kind = feishu` reply to the originating Feishu message
-  (`im/v1/messages/:message_id/reply`) or chat (`receive_id_type=chat_id`) using
-  `feishuAppId` plus the secret resolved from `feishuAppSecretEnv`; the tenant
-  access token is cached per app credential pair;
-- triggers with `reply: notify` send a `task-reply` notification through the
-  configured `notifyWebhookUrl` / `notifyWebhookTokenEnv` channel (metadata
-  carries the task id, source and outcome);
-- tasks with no reply target or `reply: none` stay silent; reply failures are
-  logged and never sent through the separate **Task notifications** transport.
-
-### Declarative inbound triggers
-
-`triggers` routes normalized inbound events before they enter the persistent
-queue. Every present condition in `when` must match; list conditions are OR
-unless noted; rules evaluate in order and the first matching enabled rule wins:
-
-```yaml
-- id: dsh-pi
-  config:
-    triggersDefaultAction: ignore
-    triggers:
-      - id: feishu-human
-        when:
-          sources: [feishu]
-          chatTypes: [p2p, group]
-        action: enqueue
-        promptTemplate: triggers/feishu-message
-        reply: origin
-      - id: feishu-ignore
-        when:
-          sources: [feishu]
-          events: [heartbeat]
-        action: ignore
-```
-
-Match fields under `when`:
-
-- `sources`: `feishu`
-- `events`: `metadata.event` (for example `im.message.receive_v1`)
-- `levels`: optional task level (`info`, `success`, `warning`, `error`)
-- `tagsAny` / `tagsAll`: any / every tag present on the task
-- `mentionsAny`: any mention present on the task
-- `chatIds` / `chatTypes`: `metadata.chatId`, `metadata.chatType` (`p2p`/`group`)
-- `titleContains` (case-insensitive), `promptContains`, `idPrefix`
-- `metadata`: exact string comparisons against `metadata.<key>` values
-
-Rule actions:
-
-- `action: enqueue` (default): queues the task; `promptTemplate` names a static
-  prompt asset under `prompts/` without `.md` (for example
-  `triggers/ops-alert`, `triggers/feishu-message`). Packaged templates are
-  overridden by the project/user prompt directories (`projectPromptsDir` /
-  `userPromptsDir`) like every other prompt asset.
-- `action: ignore`: acknowledges the source event without queueing a task.
-- `enabled: false` skips a rule.
-- `reply`: `origin` (default; reply to the originating Feishu message/chat),
-  `none` (do not reply), or `notify` (send a `task-reply` through the configured
-  notify channel).
-
-Template variables: `{{source}}`, `{{id}}`, `{{title}}`, `{{prompt}}`,
-`{{event}}`, `{{level}}`, `{{tags}}`, `{{mentions}}`, `{{chatId}}`,
-`{{chatType}}`, `{{userId}}`, `{{messageId}}`, `{{metadata}}` (pretty JSON) and
-`{{receivedAt}}`. A missing template is logged as a warning and the raw task
-prompt is queued as a fallback; matched tasks carry `metadata.triggerId`.
-`/dsh config` reports the rule count, default action and prompt directories.
-
-### Events dashboard and settings panel
-
-`/events` opens the TUI events dashboard over the host inbound service: source
-status, trigger routing status (rule id/state/action/reply/template provenance
-and condition summary), and up to 60 persisted tasks from the SQLite queue with
-selectable detail views. `/settings events` (or `/events settings`) edits:
-
-- Feishu / Lark long connection: events switch, App ID, App Secret reference and
-  allowed chats;
-- trigger default action (`enqueue`/`ignore`, applied live);
-- hooks switch, per-event hook filters (`session-start`, `pre-tool`,
-  `post-tool`, `turn-end`) and hook-file status;
-- **Trust hook files** / **Clear hook trust** actions (live trust changes);
-- quick links to the trigger/task overview and a refresh action.
-
-Source and hook listener changes are persisted through the DSH `dsh-pi` settings
-namespace and apply on the next host restart; trigger default action applies
-live. The App Secret is stored only through the `feishuAppSecretEnv` credential
-reference in the DSH encrypted credential store or environment; values are never
-written into the profile or logged.
-
-### Feishu event-driven tasks
-
-Feishu self-built apps receive events over an outbound WebSocket long
-connection. In the app console use **使用长连接接收事件** and configure:
-
-```yaml
-- id: dsh-pi
-  config:
-    feishuEvents: true
-    feishuAppId: cli_xxxxxxxxxxxx
-    feishuAppSecretEnv: DSH_PI_FEISHU_APP_SECRET
-    feishuAllowedChats: []
-```
-
-Store the App Secret in the DSH credential store under
-`DSH_PI_FEISHU_APP_SECRET` (or export that variable before launch); App ID and
-Secret are the only credentials needed. When the host activates, dsh-pi opens the
-connection and reports `Feishu long connection ready`. No public URL, tunnel,
-callback path, Encrypt Key or Verification Token is involved.
-
-Group @ mentions and direct messages trigger tasks. For groups created on demand
-by a notification service (for example an ops alert that creates a group, adds
-the dsh-pi bot and sends an alert message), group messages from **bot/app
-senders** trigger tasks without an @ mention; ordinary human group chatter still
-needs an @ mention unless the chat id is in `feishuAllowedChats`. Direct chats
-always trigger unless the allowlist excludes them. The SDK auto-acknowledges
-events immediately; the shared inbound task queue retries admission with bounded
-backoff when the active chat is busy. Other event types and non-text messages
-are ignored. Completed tasks reply to the originating Feishu message/chat with
-`feishuAppId`/`feishuAppSecretEnv`.
+`/settings hooks` edits the hooks switch and enabled hook events; `/hooks`
+shows project/user `.dsh-pi/hooks.json` state, records trust hashes, revokes
+trust and reports hook-file errors. Profile changes persist through the DSH
+`dsh-pi` settings namespace and apply on the next host restart; trust changes
+take effect live. Hook commands and their payloads stay local and only run
+when the hooks switch is on and the file hash is trusted.
 
 The bundle patch defaults `web.searchProvider` to `dsh-pi-public` when
 `DEEPSEEK_API_KEY` is unset, so `web_search` falls back to the keyless provider

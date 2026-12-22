@@ -41,8 +41,6 @@ import { registerHooks, registerHooksSettings } from './hooks.js'
 import { registerCustomTools } from './custom-tools.js'
 import { setSecurityEnabled } from './security.js'
 import { setCollabEnabled } from './collab.js'
-import { setFeishuSettings } from './feishu-events.js'
-import { registerInboundTaskService } from './inbound-service.js'
 import { registerConditionalRules } from './conditional-rules.js'
 import { registerMagicKeywords } from './magic-keywords.js'
 import { registerMemoryTool } from './memory-tool.js'
@@ -60,7 +58,6 @@ import { registerEvolution } from './evolution/index.js'
 import { promptOverlayDirs, setPromptOverlayDirs } from './prompts.js'
 import { registerRuleTool } from './tool.js'
 import { registerWebSearch } from './web-search.js'
-import { registerNotifyWebhookSettings } from './notify-webhook.js'
 import { registerShellSessionSecrets } from './shell-secrets.js'
 import { clearSessionSecrets, protectChatText } from './session-secrets.js'
 
@@ -186,9 +183,6 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // OCR settings stay reachable even when OCR starts off, so enabling an OCR
   // provider mid-session registers `dsh_ocr` without a reload.
   registerOcrSettings(ctx, config, syncOcrTool)
-  // The notify-channel target stays editable in `/settings notify`; delivery
-  // stays off until Task notifications select the notify mode.
-  registerNotifyWebhookSettings(ctx, config)
   // Hook listeners are installed only when `hooks` is on; trust is checked per
   // event so `/hooks trust` takes effect without a reload.
   registerHooks(ctx, config, logger)
@@ -197,15 +191,6 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   if (config.orchestration) registerOrchestration(ctx, config)
   setSecurityEnabled(config.security)
   setCollabEnabled(config.collab)
-  setFeishuSettings({
-    enabled: config.feishuEvents,
-    appId: config.feishuAppId,
-    appSecretEnv: config.feishuAppSecretEnv,
-    allowedChats: config.feishuAllowedChats,
-  })
-  // Sources and the persistent task queue belong to the host activation so
-  // headless/ACP runs keep receiving events; terminal chats attach a sink.
-  registerInboundTaskService(ctx, config, logger)
   if (config.customTools) {
     ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
   }

@@ -366,7 +366,7 @@ export interface HooksControl {
   dispose(): void
 }
 
-/** Editable hooks settings exposed to `/settings events`. */
+/** Editable hooks settings exposed to `/settings hooks`. */
 export interface HooksSettingsValues {
   readonly hooks: boolean
   readonly hookEvents: readonly string[]
@@ -546,7 +546,7 @@ export function registerHooks(
 }
 
 /**
- * Register the host-side `dsh-pi/hooks-settings` bridge for `/settings events`.
+ * Register the host-side `dsh-pi/hooks-settings` bridge for `/settings hooks`.
  * Kept outside registerHooks so a disabled hooks feature installs no host-seam
  * listeners while the settings panel can still enable it.
  */

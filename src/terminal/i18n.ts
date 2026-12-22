@@ -161,7 +161,7 @@ export interface Messages {
   readonly panels: Readonly<Record<
     'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
     | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
-    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue' | 'events',
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue',
     string
   >>
   /** Short values shared by panels. */
@@ -188,10 +188,6 @@ export interface Messages {
     readonly collabAlready: (url: string) => string
     readonly collabStarted: (url: string) => string
     readonly collabStopped: string
-    readonly feishuLongConnectionStarted: string
-    readonly feishuNoCredentials: string
-    readonly feishuStartFailed: (message: string) => string
-    readonly feishuTaskQueued: (event: string, id: string) => string
     readonly securityDisabled: string
     readonly securityScanning: (names: string) => string
     readonly securityNoScans: string
@@ -617,7 +613,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: 'Changelog',
       stats: 'Session stats',
       tools: 'Tools',
-      events: 'Events',
     },
     values: { on: 'on', off: 'off', shown: 'shown', hidden: 'hidden' },
     panelHints: {
@@ -635,10 +630,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `Collab already running: ${url}`,
       collabStarted: url => `Collab link: ${url}\nRead-only, loopback only. Guests can watch; they cannot prompt, steer or approve.`,
       collabStopped: 'Collab stopped.',
-      feishuLongConnectionStarted: 'Feishu long connection ready · verified messages queue tasks into this chat.',
-      feishuNoCredentials: 'Feishu long connection is enabled but App ID or App Secret is missing (set feishuAppId/DSH_PI_FEISHU_APP_ID and DSH_PI_FEISHU_APP_SECRET).',
-      feishuStartFailed: message => `Feishu long connection failed to start: ${message}`,
-      feishuTaskQueued: (event, id) => `Feishu event ${event} accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
       securityScanning: names => `Security scan running (${names})…`,
       securityNoScans: 'No stored scans yet; run /security scan.',
@@ -1118,7 +1109,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: '更新日志',
       stats: '会话统计',
       tools: '工具',
-      events: '事件',
     },
     values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
     panelHints: {
@@ -1136,10 +1126,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `协作已在运行：${url}`,
       collabStarted: url => `协作链接：${url}\n只读、仅回环地址。访客只能观看，不能提问、引导或审批。`,
       collabStopped: '协作已停止。',
-      feishuLongConnectionStarted: '飞书长连接已就绪 · 验证通过的消息会作为任务加入当前会话。',
-      feishuNoCredentials: '已启用飞书长连接但缺少 App ID 或 App Secret（设置 feishuAppId/DSH_PI_FEISHU_APP_ID 与 DSH_PI_FEISHU_APP_SECRET）。',
-      feishuStartFailed: message => `飞书长连接启动失败：${message}`,
-      feishuTaskQueued: (event, id) => `已接收飞书事件 ${event}（${id}），任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
       securityScanning: names => `安全扫描进行中（${names}）…`,
       securityNoScans: '还没有已保存的扫描；先运行 /security scan。',

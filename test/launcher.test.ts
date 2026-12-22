@@ -229,7 +229,7 @@ test('an id-only handoff still resumes that session', { skip: process.platform =
   assert.match(launches[1] ?? '', /^resume=main-session-abc cwd=.*workspace$/u)
 })
 
-test('a stale checkout builds with the local compiler', { skip: process.platform === 'win32' }, () => {
+test('a stale checkout builds with the local compiler', { skip: process.platform === 'win32', timeout: 300_000 }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-rebuild-'))
   try {
     // A miniature checkout: the launcher, the sources, the tsconfig, a stale

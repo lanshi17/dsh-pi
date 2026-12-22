@@ -42,17 +42,9 @@ import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
-import { formatNotifySummary, openNotifySettings } from './chat/notify-webhook-settings.js'
 import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
 import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
-import {
-  buildTurnCompleteNotification,
-  DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
-  isValidNotifyWebhookUrl,
-  sendNotifyWebhook,
-} from '../notify-webhook.js'
-import { getActiveInboundTaskService, type InboundSourceStatus } from '../inbound-service.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
 import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
@@ -274,7 +266,7 @@ import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff, writeUpdat
 import { openDataCenter } from './chat/data-center.ts'
 import { runSessionSecretsCommand, sessionSecretChoiceLabel } from './chat/session-secrets.ts'
 import { installPause } from './chat/pause.ts'
-import { ChatAutomation, type TurnCompletion } from './chat/automation.ts'
+import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
 import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
 import { bootAgent } from '../agent-start.js'
@@ -295,7 +287,6 @@ import { setupRows } from './chat/setup.ts'
 import { BackgroundJobs } from './chat/background.ts'
 import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
-import { isInboundTask, type InboundTask } from '../tasks.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -382,7 +373,7 @@ const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
 const statsModule = lazyModule(() => import('./chat/stats.ts'))
 const recorderModule = lazyModule(() => import('./chat/recorder.ts'))
 const statsServerModule = lazyModule(() => import('./chat/stats-server.ts'))
-const eventPanelModule = lazyModule(() => import('./chat/events-panel.ts'))
+const hooksPanelModule = lazyModule(() => import('./chat/hooks-settings-panel.ts'))
 const hooksModule = lazyModule(() => import('../hooks.js'))
 const customToolsModule = lazyModule(() => import('../custom-tools.js'))
 const securityModule = lazyModule(() => import('../security.js'))
@@ -744,8 +735,6 @@ export function createTuiChat(
   const liveErrors = new Set<number>()
   let reloadInFlight: 'plugins' | 'config' | undefined
   let committing = false
-  let onAutomationTurnEnd: ((result: TurnCompletion) => void) | undefined
-  const skipCompletionNotifyTurns = new Set<number>()
   const automation = new ChatAutomation({
     session: () => agent.session,
     ready: () => !disposed && !restarting && !compacting && !committing && !pause.paused && !reloadInFlight
@@ -756,7 +745,6 @@ export function createTuiChat(
       deliver(text)
     },
     notice: text => appendNotice(text, 'warning'),
-    onTurnEnd: result => { onAutomationTurnEnd?.(result) },
   })
   let retryTurn: number | undefined
   let menuTodos = latestTodos(agent.session.snapshotEvents())
@@ -798,7 +786,7 @@ export function createTuiChat(
   let autoPreview = resolved.autoPreview
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   /** Task-notification transport; `/settings` owns it after mount. */
-  let notificationMode: 'off' | 'osc9' | 'bell' | 'notify' = resolved.notify
+  let notificationMode: 'off' | 'osc9' | 'bell' = resolved.notify
   /** Working-indicator preset; `/activity` and `/settings` own it after mount. */
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
@@ -1671,7 +1659,6 @@ export function createTuiChat(
       case 'turn/start':
         // Plan strip is turn-scoped: keep it after turn/end for reading, clear on the next turn.
         todo.update([])
-        skipCompletionNotifyTurns.delete(event.data.turn)
         if (options.live === true) resetPreview()
         break
       case 'session/title':
@@ -1697,7 +1684,7 @@ export function createTuiChat(
           case 'completed': {
             const answer = assistantAnswerText(content)
             if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-            if (!skipCompletionNotifyTurns.delete(event.data.turn)) notifyTurnComplete(answer)
+            notifyTurnComplete()
             break
           }
           case 'error': {
@@ -3128,20 +3115,6 @@ export function createTuiChat(
   }
 
   /** `/hooks`: status, trust and revocation for `.dsh-pi/hooks.json`. */
-  const runEvents = async (rawInput: string): Promise<CommandResult> => {
-    const argument = rawInput.trim().toLowerCase()
-    const panel = await eventPanelModule()
-    if (argument === '' || argument === 'status' || argument === 'overview') {
-      void panel.openEventsPanel(piPanelDeps, openConfirm, appendNotice)
-      return { kind: 'success' }
-    }
-    if (argument === 'settings' || argument === 'config' || argument === 'hooks' || argument === 'event') {
-      void panel.openEventSettings(piPanelDeps, openConfirm, appendNotice)
-      return { kind: 'success' }
-    }
-    return { kind: 'error', text: 'Usage: /events [settings]' }
-  }
-
   const runHooks = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
     const { hooksStatus, hooksStatusText, trustHooks, untrustHooks } = await hooksModule()
@@ -4106,15 +4079,11 @@ export function createTuiChat(
       void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
-    if (argument === 'notify') {
-      void openNotifySettings(piPanelDeps, openConfirm, appendNotice)
+    if (argument === 'hooks' || argument === 'hook') {
+      void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
       return { kind: 'success' }
     }
-    if (argument === 'events' || argument === 'hooks' || argument === 'event') {
-      void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
-      return { kind: 'success' }
-    }
-    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|notify|events]' }
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|hooks]' }
     const file = settingsFilePath()
     let state = settingsSnapshot({
       fullscreen: resolved.fullscreen,
@@ -4153,24 +4122,16 @@ export function createTuiChat(
           open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
         })
       }
-      const notify = ctx.bail('dsh-pi/notify-webhook-settings')
-      if (notify) {
-        extras.push({
-          entry: { label: zh ? '通知渠道' : 'Notify', value: `${formatNotifySummary(notify.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openNotifySettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const inbound = ctx.bail('dsh-pi/inbound-settings')
-      if (inbound) {
-        const running = getActiveInboundTaskService()?.status().filter(status => status.state === 'started').length ?? 0
+      const hooks = ctx.bail('dsh-pi/hooks-settings')
+      if (hooks) {
         extras.push({
           entry: {
-            label: zh ? '事件与 Hooks' : 'Events & hooks',
-            value: `${String(running)} ${zh ? '源' : 'src'} · ${String(inbound.values.triggerCount)} ${zh ? '规则' : 'rules'}  ›`,
+            label: zh ? 'Hooks' : 'Hooks',
+            value: `${hooks.values.hooks ? messages().values.on : messages().values.off} · ${String(hooks.values.hookEvents.length)} ${zh ? '事件' : 'events'}  ›`,
             tone: 'accent',
           },
           open: () => {
-            void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
+            void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
           },
         })
       }
@@ -4232,9 +4193,7 @@ export function createTuiChat(
             : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
         } else if (row.key === 'notify' && patch.notify !== undefined) {
           notificationMode = patch.notify
-          appendNotice(patch.notify === 'notify'
-            ? 'Task notifications: notify (configure URL and token in /settings notify).'
-            : `Task notifications: ${patch.notify}.`)
+          appendNotice(`Task notifications: ${patch.notify}.`)
         } else if (row.key === 'activity' && patch.activity !== undefined) {
           activityFlavor = patch.activity
           appendNotice(`Working indicator: ${patch.activity}.`)
@@ -6008,14 +5967,6 @@ export function createTuiChat(
       handler: () => dataCenter('keys'),
     })
     register({
-      name: 'events',
-      description: currentLocale() === 'zh'
-        ? '查看事件源、触发器路由与任务队列，或配置事件与 Hooks'
-        : 'Show event sources, trigger routing and task queue; configure events & hooks',
-      input: { hint: '[settings]' },
-      handler: ({ rawInput }) => runEvents(rawInput),
-    })
-    register({
       name: 'hooks',
       description: 'Show, trust or revoke .dsh-pi/hooks.json shell hooks',
       input: { hint: '[status|trust|untrust]' },
@@ -6236,42 +6187,8 @@ export function createTuiChat(
   }
 
   /** Emit the configured completion notification without drawing anything. */
-  const notifyTurnComplete = (answer = ''): void => {
+  const notifyTurnComplete = (): void => {
     if (notificationMode === 'off') return
-    if (notificationMode === 'notify') {
-      const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
-      if (!bridge) {
-        ctx.logger.warn('ui-tui: notify channel is unavailable; settings bridge is not mounted')
-        return
-      }
-      const values = bridge.values
-      if (!isValidNotifyWebhookUrl(values.url)) {
-        ctx.logger.warn('ui-tui: notify skipped; configure the URL in /settings notify')
-        return
-      }
-      const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
-      void (async () => {
-        const token = (await resolveRouteKey(ctx, ref))?.trim() ?? ''
-        if (token === '') {
-          ctx.logger.warn('ui-tui: notify skipped; the token is not configured')
-          return
-        }
-        const delivery = await sendNotifyWebhook({
-          url: values.url,
-          token,
-          timeoutMs: values.timeoutMs,
-          message: buildTurnCompleteNotification({
-            ...sessionTitle === undefined ? {} : { sessionTitle },
-            cwd,
-            ...answer.trim() === '' ? {} : { answer },
-          }),
-        })
-        ctx.logger.info?.(`ui-tui: notify delivered (HTTP ${String(delivery.status)})`)
-      })().catch((error: unknown) => {
-        ctx.logger.warn(`ui-tui: notify failed: ${errorChain(error)}`)
-      })
-      return
-    }
     // OSC 9 is line-bounded: strip controls and newlines, like every other
     // terminal-bound string, or a crafted title can escape the sequence.
     const text = displayText(`${sessionTitle ?? 'DeepSeek Harness'} · turn complete`).replace(/[\r\n]+/gu, ' ')
@@ -7509,52 +7426,6 @@ export function createTuiChat(
       editor.onSubmit(runtime.initialPrompt)
     } finally {
       acceptingShellLines = true
-    }
-  }
-
-  const formatInboundStatus = (status: InboundSourceStatus): void => {
-    if (status.kind === 'feishu') {
-      if (status.state === 'started') {
-        appendNotice(messages().notices.feishuLongConnectionStarted)
-      } else if (status.state === 'warning') {
-        appendNotice(messages().notices.feishuNoCredentials, 'warning')
-      } else if (status.state === 'failed') {
-        appendNotice(messages().notices.feishuStartFailed(status.message ?? 'unknown error'), 'warning')
-      }
-    }
-  }
-  const inboundService = getActiveInboundTaskService()
-  if (inboundService !== undefined) {
-    const appendInboundTask = (task: InboundTask): void => {
-      if (task.source === 'feishu') {
-        const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'im.message.receive_v1'
-        appendNotice(messages().notices.feishuTaskQueued(event, task.id))
-      }
-    }
-    for (const status of inboundService.status()) formatInboundStatus(status)
-    const unsubscribeInbound = inboundService.subscribe((event) => {
-      if (disposed) return
-      if (event.type === 'source') formatInboundStatus(event.status)
-      else appendInboundTask(event.task)
-    })
-    const detachInboundSink = inboundService.attachSink((task) => {
-      if (disposed) return false
-      return automation.enqueue(task.prompt, task)
-    })
-    sessionCleanups.push({
-      label: 'inbound task service',
-      run: () => {
-        unsubscribeInbound()
-        detachInboundSink()
-      },
-    })
-    onAutomationTurnEnd = (completion) => {
-      if (!isInboundTask(completion.meta)) return
-      const task = completion.meta
-      if (completion.outcome === 'completed' && completion.turn !== undefined) {
-        skipCompletionNotifyTurns.add(completion.turn)
-      }
-      void inboundService.completeTask(task, completion.outcome, completion.answer)
     }
   }
 

@@ -10,19 +10,6 @@
 
 import z from '@deepseek-ai/schemastery'
 import { HOOK_EVENT_NAMES, type HookEventName } from './hook-events.js'
-import {
-  DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS,
-  DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
-} from './notify-webhook.js'
-import {
-  DEFAULT_FEISHU_APP_SECRET_ENV,
-} from './feishu-events.js'
-import {
-  TRIGGER_ACTIONS,
-  type TriggerAction,
-  type TriggerRuleConfig,
-  type TriggerWhenConfig,
-} from './triggers.js'
 
 /** Where dsh-pi stores the default rule files. */
 export const DEFAULT_PROJECT_RULES = 'rules.md'
@@ -249,24 +236,6 @@ export interface Config {
   webSearchOpenAlexMailto?: string
   /** Enable `/collab` read-only viewer links. */
   collab?: boolean
-  /** Outbound notify-channel URL (HTTPS or loopback HTTP); empty disables delivery. */
-  notifyWebhookUrl?: string
-  /** Credential reference holding the notify-channel bearer token; empty uses `DSH_PI_NOTIFY_WEBHOOK_TOKEN`. */
-  notifyWebhookTokenEnv?: string
-  /** Network bound for one outbound notify message, in milliseconds. */
-  notifyWebhookTimeoutMs?: number
-  /** Ordered declarative routing rules for inbound tasks; first matching enabled rule wins. */
-  triggers?: TriggerRuleConfig[]
-  /** Outcome when no trigger rule matches: `enqueue` raw prompt (default) or `ignore`. */
-  triggersDefaultAction?: TriggerAction
-  /** Start the Feishu long-connection event source that queues messages as chat tasks. */
-  feishuEvents?: boolean
-  /** Feishu App ID for long connection and task replies; empty reads `DSH_PI_FEISHU_APP_ID`. */
-  feishuAppId?: string
-  /** Credential reference holding the Feishu App Secret; empty uses `DSH_PI_FEISHU_APP_SECRET`. Store or rotate it encrypted in `/settings events`. */
-  feishuAppSecretEnv?: string
-  /** Chat ids allowed to trigger tasks; empty allows p2p chats and @-mentioned group chats. */
-  feishuAllowedChats?: string[]
   /**
    * Use the TypeSafe judge to answer approvals and choice questions.
    * `auto` (default) enables it when a provider route with a packaged judge
@@ -368,8 +337,6 @@ export type ResolvedConfig = {
       ? readonly WebSearchEngineId[]
       : K extends 'swarm'
         ? SwarmConfig
-      : K extends 'triggers'
-        ? readonly TriggerRuleConfig[]
       : NonNullable<Config[K]>
 }
 
@@ -387,7 +354,6 @@ type FieldSpec =
   | { readonly kind: 'webSearchEngines', readonly fallback: readonly WebSearchEngineId[], readonly volatile: boolean }
   | { readonly kind: 'strings', readonly fallback: readonly string[], readonly volatile: boolean }
   | { readonly kind: 'swarm', readonly fallback: SwarmConfig, readonly volatile: boolean }
-  | { readonly kind: 'triggers', readonly fallback: readonly TriggerRuleConfig[], readonly volatile: boolean }
 
 const bool = (fallback: boolean, volatile = true): FieldSpec => ({ kind: 'bool', fallback, volatile })
 const str = (fallback: string, volatile = true): FieldSpec => ({ kind: 'string', fallback, volatile })
@@ -453,15 +419,6 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   webSearchEngines: { kind: 'webSearchEngines', fallback: WEB_SEARCH_ENGINES, volatile: true },
   webSearchOpenAlexMailto: trimmed(''),
   collab: bool(false, false),
-  notifyWebhookUrl: pathSpec(''),
-  notifyWebhookTokenEnv: pathSpec(DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV),
-  notifyWebhookTimeoutMs: pos(DEFAULT_NOTIFY_WEBHOOK_TIMEOUT_MS, true, { min: 100, max: 60_000 }),
-  triggers: { kind: 'triggers', fallback: [], volatile: true },
-  triggersDefaultAction: oneOf(TRIGGER_ACTIONS, 'enqueue', true),
-  feishuEvents: bool(false, true),
-  feishuAppId: trimmed('', true),
-  feishuAppSecretEnv: pathSpec(DEFAULT_FEISHU_APP_SECRET_ENV),
-  feishuAllowedChats: { kind: 'strings', fallback: [], volatile: true },
   typesafe: { kind: 'typesafe', fallback: 'auto', volatile: true },
   typesafeApprovals: bool(true),
   typesafeQuestions: bool(true),
@@ -579,12 +536,6 @@ function buildFieldSchema(spec: FieldSpec) {
         }),
       }).default(fallback))
     }
-    case 'triggers': {
-      // Rule objects are normalized by resolveConfig's trigger parser; keeping
-      // the loader schema permissive lets future match fields land without a
-      // schema bump while volatile reads still project an array into settings.
-      return apply(z.array(z.any()).default([]))
-    }
   }
 }
 
@@ -650,8 +601,6 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
     }
     case 'swarm':
       return parseSwarmConfig(value, spec.fallback)
-    case 'triggers':
-      return parseTriggerRules(value)
   }
 }
 
@@ -664,76 +613,6 @@ function record(value: unknown): Record<string, unknown> {
 function positive(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback
   return Math.max(1, Math.round(value))
-}
-
-function triggerStringList(value: unknown): string[] | undefined {
-  if (!Array.isArray(value)) return undefined
-  const result: string[] = []
-  for (const item of value) {
-    if (typeof item !== 'string') continue
-    const trimmed = item.trim()
-    if (trimmed !== '' && !result.includes(trimmed)) result.push(trimmed)
-  }
-  return result
-}
-
-function parseTriggerWhen(value: unknown): TriggerWhenConfig | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
-  const raw = record(value)
-  const when: { -readonly [K in keyof TriggerWhenConfig]: TriggerWhenConfig[K] } = {}
-  let present = false
-  for (const key of ['sources', 'events', 'levels', 'tagsAny', 'tagsAll', 'mentionsAny', 'chatIds', 'chatTypes'] as const) {
-    const list = triggerStringList(raw[key])
-    if (list !== undefined) {
-      when[key] = list
-      if (list.length > 0) present = true
-    }
-  }
-  for (const key of ['titleContains', 'promptContains', 'idPrefix'] as const) {
-    if (typeof raw[key] === 'string') {
-      const trimmed = raw[key].trim()
-      if (trimmed !== '') {
-        when[key] = trimmed
-        present = true
-      }
-    }
-  }
-  if (typeof raw['metadata'] === 'object' && raw['metadata'] !== null && !Array.isArray(raw['metadata'])) {
-    const metadata: Record<string, string> = {}
-    for (const [key, item] of Object.entries(record(raw['metadata']))) {
-      if (key.trim() === '') continue
-      if (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean') {
-        metadata[key.trim()] = String(item)
-      }
-    }
-    if (Object.keys(metadata).length > 0) {
-      when.metadata = metadata
-      present = true
-    }
-  }
-  return present ? when : undefined
-}
-
-function parseTriggerRules(value: unknown): TriggerRuleConfig[] {
-  if (!Array.isArray(value)) return []
-  const rules: TriggerRuleConfig[] = []
-  for (const item of value) {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
-    const raw = record(item)
-    const rule: { -readonly [K in keyof TriggerRuleConfig]: TriggerRuleConfig[K] } = {}
-    if (typeof raw['id'] === 'string' && raw['id'].trim() !== '') rule.id = raw['id'].trim()
-    if (raw['enabled'] === false) rule.enabled = false
-    const when = parseTriggerWhen(raw['when'])
-    if (when !== undefined) rule.when = when
-    if (raw['action'] === 'ignore') rule.action = 'ignore'
-    else rule.action = 'enqueue'
-    if (raw['reply'] === 'origin' || raw['reply'] === 'none' || raw['reply'] === 'notify') rule.reply = raw['reply']
-    if (typeof raw['promptTemplate'] === 'string' && raw['promptTemplate'].trim() !== '') {
-      rule.promptTemplate = raw['promptTemplate'].trim()
-    }
-    rules.push(rule)
-  }
-  return rules
 }
 
 function parseSwarmConfig(value: unknown, fallback: SwarmConfig): SwarmConfig {

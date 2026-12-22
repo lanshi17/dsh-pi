@@ -25,11 +25,7 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
-- **Notify 渠道与飞书通知**：在 `/settings notify` 配置 notification-hub `/notify` 接口（地址、超时、加密令牌/凭据引用及测试发送）。将「任务通知」切换为 `notify` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`；飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 直接回复原消息或群。发送失败只记录日志，不影响任务。
-- **飞书事件驱动任务**：设置 `feishuEvents: true` 并通过飞书官方 SDK 长连接接收事件（`feishuAppId` + 加密保存的 `feishuAppSecretEnv`，无需公网地址/隧道）。飞书群 @ 提及与用户私聊触发任务；notify 自动创建的运维告警群里的机器人消息无需 @ 即可触发，普通群聊需 @ 或在 `feishuAllowedChats` 中放行。`/settings events` 可编辑 App ID、App Secret 与允许会话；事件按 id 去重，`im.message.receive_v1` 文本消息作为任务加入当前聊天。
-- **持久化入站队列与 ReplyRouter**：入站任务和去重记录持久化到 DSH SQLite，重启后保留并按至少一次语义补投；`ReplyRouter` 按任务来源回传结果：飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 回复原消息或群，trigger 配置 `reply: notify` 时经已配置的 Notify 渠道发送 `task-reply`；无回复目标的任务保持静默，回复失败只记录日志，不广播到任务通知。
-- **声明式入站 Triggers**：`triggers` 在入队前按来源、事件、等级、标签、@ 提及、群类型、标题/正文/ID 前缀和 metadata 匹配任务，首条命中的启用规则决定 `enqueue`（可套用 `prompts/triggers/*.md` 静态模板与 `origin`/`none`/`notify` 回复策略）或 `ignore`；无规则命中时由 `triggersDefaultAction` 决定。
-- **事件面板与配置界面**：`/events` 展示入站来源状态、触发器规则状态（动作/模板来源/条件摘要）与持久化任务队列列表（可打开任务详情）；`/settings events` 配置飞书长连接（开关、App ID、App Secret、允许会话）、触发器默认动作、Hooks 开关、Hook 事件过滤及 Hook 信任操作。
+- **Hooks**：通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示
 
@@ -49,9 +45,9 @@
 
 ### 3. 实时会话侧栏、上下文分析、设置与诊断面板
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Notify 与事件入口）、`/events` 事件看板、`/settings events` 事件与 Hooks 配置（飞书长连接、触发器默认动作、Hook 过滤与信任）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Hooks）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
 
-![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/events、/settings events、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
 ### 4. 供应商目录引导与遮罩密钥录入
 

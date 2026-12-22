@@ -28,11 +28,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
-- **Notify Channel & Feishu Notifications** — Configure the notification-hub `/notify` endpoint in `/settings notify` (URL, timeout, encrypted bearer token or credential reference, and test send). Select `notify` for **Task notifications** to POST `{title, content, level, tags, metadata}` after a completed turn; Feishu-triggered tasks reply directly to the originating message or chat using `feishuAppId`/`feishuAppSecretEnv`. Delivery failures are logged and never block the turn.
-- **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` and the official Feishu SDK long connection (`feishuAppId` + encrypted `feishuAppSecretEnv`, no public URL or tunnel). Group @ mentions and direct messages trigger tasks; bot/app messages in auto-created ops-alert groups trigger without an @ mention unless `feishuAllowedChats` restricts the chat. `/settings events` edits App ID, App Secret and allowed chats. Events are deduplicated and `im.message.receive_v1` text messages are queued as chat tasks.
-- **Persistent Inbound Queue & Reply Routing** — Inbound tasks and dedupe ids persist in DSH SQLite and survive restarts (at-least-once). `ReplyRouter` returns results to the origin: Feishu tasks reply to the originating message/chat using `feishuAppId`/`feishuAppSecretEnv`; a trigger with `reply: notify` sends a `task-reply` through the configured notify channel. Tasks with no reply target stay silent; reply failures are logged and never broadcast.
-- **Declarative Inbound Triggers** — `triggers` rules route normalized tasks by source, event, level, tags, mentions, chat type, title/prompt/id and metadata before queueing, choosing enqueue with a static `prompts/triggers/*.md` template + reply policy (`origin`/`none`/`notify`) or ignore; `triggersDefaultAction` handles unmatched events.
-- **Events Dashboard & Settings** — `/events` shows inbound source status, trigger routing rules (action/template provenance/conditions) and persisted task queue rows with detail panels; `/settings events` edits the Feishu long-connection App ID, App Secret and allowed chats, trigger default action, hooks switch, hook-event filters and hook trust actions.
+- **Hooks** — `.dsh-pi/hooks.json` shell hooks are inspected and trusted/re-voked with `/hooks`; `/settings hooks` edits the hooks switch and per-event filters.
 
 ---
 
@@ -54,9 +50,9 @@ After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`
 
 ### 3. Live Side Panel, Context Meter, Settings & Diagnostics
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Notify`, `Events & hooks`), browse the `/events` dashboard and `/settings events` panel (Feishu long connection, trigger default action, hook filters and trust), and inspect the `DSH stats` and `Session status` overlays with full pagination.
+Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Hooks`), and inspect the `DSH stats` and `Session status` overlays with full pagination.
 
-![Real-machine tour of Ctrl+B side panel, /context, /settings, /events, /settings events, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
+![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
 ### 4. Guided Provider Setup & Masked Key Entry
 
