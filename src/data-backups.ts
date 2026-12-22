@@ -5,7 +5,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
-import { openDatabase } from './database.js'
+import { assertDatabaseSchema, ensureDatabaseSchema, openDatabase } from './database.js'
 import { checkedDataPath } from './data-paths.js'
 import { stageCatalogRestore } from './sqlite-catalog.js'
 import { verifyCredentialKey } from './sqlite-credentials.js'
@@ -86,10 +86,11 @@ function table(db: DatabaseSync, name: string): boolean {
   return !!db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ? COLLATE NOCASE").get(name)
 }
 
-function checkIntegrity(db: DatabaseSync, home: string): void {
+function checkIntegrity(db: DatabaseSync, home: string, label: string): void {
   if (db.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok' || db.prepare('PRAGMA foreign_key_check').get()) {
     throw new Error('Backup failed SQLite integrity checks')
   }
+  assertDatabaseSchema(db, label)
   if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type IN ('trigger', 'view')").get()
     || db.prepare("SELECT 1 FROM pragma_table_list WHERE type = 'virtual'").get()) {
     throw new Error('Unexpected schema in backup')
@@ -107,7 +108,7 @@ async function snapshot(source: DatabaseSync, home: string, root: string): Promi
     const db = new DatabaseSync(file)
     try {
       db.exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY; PRAGMA journal_mode=DELETE')
-      checkIntegrity(db, home)
+      checkIntegrity(db, home, file)
     } finally {
       db.close()
     }
@@ -158,7 +159,8 @@ async function validate(home: string, dir: string, id: string, stage?: string): 
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY')
     if (db.prepare('PRAGMA journal_mode').get()?.journal_mode !== 'delete') throw new Error('Expected a standalone backup')
-    checkIntegrity(db, home)
+    checkIntegrity(db, home, source)
+    if (stage) ensureDatabaseSchema(db, stage)
     if (stage) {
       db.exec('BEGIN IMMEDIATE')
       if (table(db, 'sessions')) db.exec('UPDATE sessions SET owner_pid=NULL, owner_token=NULL WHERE owner_pid IS NOT NULL')

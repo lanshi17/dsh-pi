@@ -145,6 +145,8 @@ Open `/data` for cross-workspace session search, archiving, provider/model editi
 
 Package installs use `~/.dsh-pi/data` across upgrades. Standalone source checkouts keep their own `data/`. Run `dsh-pi data` to locate the active directory. Back up the whole directory while the app is stopped, including `dsh/dsh-pi.sqlite` and `dsh/credentials.key`.
 
+The SQLite database carries an explicit application id and schema version: a newer, older unupgradable or foreign database is refused before any service reads it, while an unversioned dsh-pi store is stamped on first open. Historical session rows are migrated through DSH's session format catalog on read and rewritten in the current format on write; a single corrupt or unsupported row is reported and skipped instead of hiding every other conversation. Legacy JSONL import accepts one physical encoding per root (`session.jsonl` / `session.vN.jsonl` plain or `.zstd`) and refuses mixed roots without touching the source.
+
 On first use, the packaged launcher copies a surviving package-local `data/` if the user store does not exist. To recover a trusted offline copy, run `dsh-pi migrate-data /path/to/old/data` **before starting the upgraded app**, then `dsh-pi setup` and `dsh-pi data summary`. Migration retains the original and refuses to overwrite an existing store. If a fresh store was already created, close all instances and move it aside first. `import-data` is for older DSH JSONL data, not SQLite.
 
 ---

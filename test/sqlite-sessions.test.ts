@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
+import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { promisify } from 'node:util'
 import { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { buildSessionHeader, SessionId, SessionLogOffset, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, SESSION_FORMAT_VERSION, SessionId, SessionLogOffset, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionStore } from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import {
   SessionAlreadyExistsError, SessionAlreadyOwnedError, SessionFormatUnsupportedError, SessionHandleClosedError,
   SessionOwnershipLostError, SessionPersistenceCorruptionError, SessionPersistenceNotFoundError, SessionReadOnlyError,
 } from '@deepseek-ai/dsh-session-persistence'
-import { openDatabase } from '../src/database.ts'
+import { DATABASE_APPLICATION_ID, DATABASE_SCHEMA_VERSION, openDatabase } from '../src/database.ts'
 import * as sqlite from '../src/sqlite-sessions.ts'
 
 async function fixture(t: TestContext) {
@@ -236,4 +238,127 @@ test('imports read-only source handles, resumes exact prefixes and refuses diver
   await assert.rejects(sqlite.importSessions(source), /Conflicting histories/)
   assert.deepEqual((await copy.read()).events, [start(0), start(1), start(2)])
   assert.deepEqual((await original.read()).events, [start(0), start(1), start(2, 99)])
+})
+
+test('unreadable rows do not hide readable sessions and historical rows are classified as migration-required', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  const good = await store.create(buildSessionHeader(SessionId('good')))
+  await good.append([start(0)])
+  await good.close()
+  const db = openDatabase()
+  try {
+    const raw = (name: string, header: unknown, events: readonly SessionEvent[] = []) => {
+      db.prepare('INSERT INTO sessions(id, header, inherited, event_count) VALUES (?, ?, 0, ?)')
+        .run(name, typeof header === 'string' ? header : JSON.stringify(header), events.length)
+      for (const event of events) {
+        db.prepare('INSERT INTO session_events(session_id, seq, event) VALUES (?, ?, ?)')
+          .run(name, event.seq, JSON.stringify(event))
+      }
+    }
+    raw('future', { ...buildSessionHeader(SessionId('future')), version: SESSION_FORMAT_VERSION + 1 }, [start(0)])
+    raw('corrupt', '{')
+    raw('legacy', { version: 3, id: 'legacy', createdAt: 1, cwd: process.cwd(), isSeeded: false, delegationDepth: 0 },
+      [
+        { seq: SessionSeq(0), time: 1000, type: 'turn/start', data: { turn: 1 } },
+        { seq: SessionSeq(1), time: 1001, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } },
+      ])
+  } finally { db.close() }
+  const listed = await store.list()
+  assert.deepEqual(listed.map(item => String(item.header.id)).sort(), ['good', 'legacy'])
+  const legacy = listed.find(item => String(item.header.id) === 'legacy')
+  assert.equal(legacy?.formatStatus, 'migration-required')
+  assert.equal(legacy?.header.version, SESSION_FORMAT_VERSION)
+  await assert.rejects(store.stat(SessionId('future')), SessionFormatUnsupportedError)
+  await assert.rejects(store.stat(SessionId('corrupt')), SessionPersistenceCorruptionError)
+  const reader = await store.open(SessionId('legacy'), 'read')
+  assert.deepEqual((await reader.read()).events.map(event => event.type), ['turn/start', 'turn/end'])
+})
+
+test('historical SQLite sessions migrate through the DSH format catalog on read and rewrite on write', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  const legacyId = SessionId('legacy')
+  const db = openDatabase()
+  try {
+    db.prepare('INSERT INTO sessions(id, header, inherited, event_count) VALUES (?, ?, 0, 3)').run(
+      legacyId,
+      JSON.stringify({ version: 3, id: String(legacyId), createdAt: 1, cwd: '/tmp', isSeeded: false, delegationDepth: 0 }),
+    )
+    const events = [
+      { seq: SessionSeq(0), time: 1, type: 'turn/start', data: { turn: 1 } },
+      { seq: SessionSeq(1), time: 2, type: 'user/message', surfaceOp: 'append',
+        data: createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'legacy' }] }) },
+      { seq: SessionSeq(2), time: 3, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } },
+    ]
+    for (const event of events) {
+      db.prepare('INSERT INTO session_events(session_id, seq, event) VALUES (?, ?, ?)')
+        .run(legacyId, event.seq, JSON.stringify(event))
+    }
+  } finally { db.close() }
+  assert.equal((await store.stat(legacyId))?.formatStatus, 'migration-required')
+  const reader = await store.open(legacyId, 'read')
+  const read = await reader.read()
+  assert.deepEqual(read.events.map(event => event.type), ['turn/start', 'user/message', 'turn/end'])
+  assert.match(JSON.stringify(read.events[1]), /legacy/)
+  const writer = await store.open(legacyId, 'write')
+  assert.equal(writer.header.version, SESSION_FORMAT_VERSION)
+  await writer.append([start(3, 2)])
+  await writer.close()
+  assert.equal((await store.stat(legacyId))?.formatStatus, 'current')
+  const reopened = await store.open(legacyId, 'read')
+  assert.deepEqual((await reopened.read()).events.map(event => event.type), ['turn/start', 'user/message', 'turn/end', 'turn/start'])
+  const check = openDatabase()
+  try {
+    const row = check.prepare('SELECT header, inherited, event_count FROM sessions WHERE id = ?').get(legacyId)
+    assert.equal(JSON.parse(String(row?.header)).version, SESSION_FORMAT_VERSION)
+    assert.equal(row?.inherited, 0)
+    assert.equal(row?.event_count, 4)
+  } finally { check.close() }
+})
+
+test('database schema identity rejects foreign and newer stores while adopting legacy dsh-pi tables', t => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-pi-schema-'))
+  const previous = process.env.DSH_HOME
+  t.after(() => {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+    rmSync(root, { recursive: true, force: true })
+  })
+  const home = join(root, 'current')
+  process.env.DSH_HOME = home
+  const db = openDatabase()
+  assert.equal(Number(db.prepare('PRAGMA application_id').get()?.application_id), DATABASE_APPLICATION_ID)
+  assert.equal(Number(db.prepare('PRAGMA user_version').get()?.user_version), DATABASE_SCHEMA_VERSION)
+  db.close()
+  const file = join(realpathSync(home), 'dsh-pi.sqlite')
+  const newer = new DatabaseSync(file)
+  newer.exec('PRAGMA user_version = 99')
+  newer.close()
+  assert.throws(() => openDatabase(), /newer than supported/)
+  const foreign = new DatabaseSync(file)
+  foreign.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}; PRAGMA application_id = 12345`)
+  foreign.close()
+  assert.throws(() => openDatabase(), /owned by another application/)
+
+  const legacyHome = join(root, 'legacy')
+  mkdirSync(legacyHome, { recursive: true })
+  const legacy = new DatabaseSync(join(legacyHome, 'dsh-pi.sqlite'))
+  legacy.exec('CREATE TABLE sessions(id TEXT)')
+  legacy.close()
+  process.env.DSH_HOME = legacyHome
+  const adopted = openDatabase()
+  assert.equal(Number(adopted.prepare('PRAGMA user_version').get()?.user_version), DATABASE_SCHEMA_VERSION)
+  assert.equal(Number(adopted.prepare('PRAGMA application_id').get()?.application_id), DATABASE_APPLICATION_ID)
+  adopted.close()
+
+  const unrelatedHome = join(root, 'unrelated')
+  mkdirSync(unrelatedHome, { recursive: true })
+  const unrelated = new DatabaseSync(join(unrelatedHome, 'dsh-pi.sqlite'))
+  unrelated.exec('CREATE TABLE unrelated(value TEXT)')
+  unrelated.close()
+  process.env.DSH_HOME = unrelatedHome
+  assert.throws(() => openDatabase(), /Refusing unrelated SQLite database/)
 })

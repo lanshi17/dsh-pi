@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readFileSync,
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { checkedDataPath, workspaceDataDir } from '../lib/types/data-paths.js'
-import { importSessions } from '../lib/types/sqlite-sessions.js'
+import { importSessions, legacySessionCompression } from '../lib/types/sqlite-sessions.js'
 import { importCredentials } from '../lib/types/sqlite-credentials.js'
 import { prepareCatalog } from '../lib/types/sqlite-catalog.js'
 import { importPresets } from '../lib/types/terminal/chat/model-options.js'
@@ -53,8 +53,8 @@ async function migrateSessions(load, root) {
   const reader = await load('dsh-session-persistence-jsonl')
   const ctx = new Context()
   try {
-    const plain = readdirSync(root, { recursive: true }).some(file => /session\.v\d+\.jsonl$/u.test(file))
-    await ctx.plugin(reader, { root, compression: plain ? 'none' : 'zstd' })
+    const compression = legacySessionCompression(readdirSync(root, { recursive: true }).map(String))
+    await ctx.plugin(reader, { root, compression })
     return await importSessions(ctx.sessionPersistence)
   } finally {
     await ctx.fiber.dispose()

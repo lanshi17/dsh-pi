@@ -39,7 +39,7 @@ function directoryExists(path) {
 
 // Copy the database and its committed WAL together while old launchers are excluded.
 // Only the private copy is opened for recovery; never checkpoint the source database.
-function copyData(source, stage, verifyCredentialKey) {
+function copyData(source, stage, verifyCredentialKey, ensureDatabaseSchema) {
   const skip = new Set(['cache', 'tmp', 'pnpm', join('dsh', 'dsh-pi.sqlite-shm')])
   const lock = join('dsh', 'state', 'instance.sqlite')
   cpSync(source, stage, {
@@ -63,6 +63,7 @@ function copyData(source, stage, verifyCredentialKey) {
       db.exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY')
       if (db.prepare('PRAGMA quick_check').get()?.quick_check !== 'ok') throw new Error('Failed SQLite integrity check')
       verifyCredentialKey(db, join(stage, 'dsh'))
+      ensureDatabaseSchema(db, file)
     } finally { db.close() }
   }
 }
@@ -80,10 +81,11 @@ export async function migrateData(hostHome, source, explicit = false) {
   if (!directoryExists(dsh)) throw new Error(`Expected a dsh-pi data directory containing dsh/ at ${source}`)
   directoryExists(join(dsh, 'state')) // Reject a redirected lock directory before opening it.
   const { verifyCredentialKey } = await import('../lib/types/sqlite-credentials.js')
+  const { ensureDatabaseSchema } = await import('../lib/types/database.js')
   copyOffline(dsh, () => {
     const stage = mkdtempSync(join(parent, '.migrating-'))
     try {
-      copyData(source, stage, verifyCredentialKey)
+      copyData(source, stage, verifyCredentialKey, ensureDatabaseSchema)
       renameSync(stage, destination)
     } catch (error) {
       rmSync(stage, { recursive: true, force: true })
