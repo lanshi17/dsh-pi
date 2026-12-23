@@ -21,12 +21,12 @@
 - **内嵌文件预览与改动浏览**：预览内嵌在主界面右侧三分之一栏，不再弹出居中窗口。每次任务完成且有文件改动时，默认自动打开本轮「任务改动」供查阅（可在 `/settings` 关闭「任务完成后自动打开改动」）。按 `F4` 切换 Git 改动，输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，`Esc` 关闭预览并回到草稿，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
 - **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
-- **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
+- **全视口页面与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme`、`/resume` 统一采用全视口页面：带图标标题栏、分隔线、中性加粗分组标题、仅用于焦点与主操作的强调色、内联状态行和一致的底部按键提示；`/model` 等快速输入与表单仍保留居中对话框。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 - **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
-- **统一配置中心**：`/config` 打开一个可分页、可全屏切换的 TUI 管理界面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行，`f` 在窗口与全屏之间切换；`/config providers` 等直接进入指定分区。
+- **统一配置中心**：`/config` 打开一个铺满整个视口的全屏 TUI 管理页面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行；`/config providers` 等直接进入指定分区。
 - **Hooks**：**Hooks** 内置插件默认启用（可在 `/marketplace` 停用）；通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示

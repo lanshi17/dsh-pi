@@ -47,7 +47,7 @@ import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
-import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
+import { FULL_PAGE_OVERLAY, openPiHub, openPiStats, openRowsPanel, sectionRow, shortSession, type PanelRow } from './pi.ts'
 import {
   assembleContextFor,
   type Agent,
@@ -2204,8 +2204,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ Transcript${role === undefined ? '' : ` · ${role}`} · ${String(total)} match${total === 1 ? '' : 'es'}${truncated}`,
-      rows,
-      { anchor: 'center', width: '88%', minWidth: 56, maxHeight: '88%', margin: 1 },
+      rows, FULL_PAGE_OVERLAY,
       {
         activate: (controller) => {
           const match = matches[controller.index]
@@ -2384,12 +2383,7 @@ export function createTuiChat(
       let lastTurn: number | undefined
       for (const entry of entries) {
         if (entry.turn !== lastTurn) {
-          rows.push({
-            text: zh ? `── 第 ${String(entry.turn)} 轮 ──` : `— turn ${String(entry.turn)} —`,
-            tone: 'accent',
-            bold: true,
-            selectable: false,
-          })
+          rows.push(sectionRow(zh ? `第 ${String(entry.turn)} 轮` : `Turn ${String(entry.turn)}`))
           rowEntries.push(undefined)
           lastTurn = entry.turn
         }
@@ -2402,8 +2396,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       titleParts.join(' · '),
-      view.rows,
-      { anchor: 'center', width: '70%', minWidth: 44, maxHeight: '70%', margin: 1 },
+      view.rows, FULL_PAGE_OVERLAY,
       {
         actionLabel: 'toggle',
         activate: (controller) => {
@@ -2448,8 +2441,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       titleFor(entries.length),
-      entries.slice(0, 30).map(rowFor),
-      { anchor: 'center', width: '78%', minWidth: 48, maxHeight: '80%', margin: 1 },
+      entries.slice(0, 30).map(rowFor), FULL_PAGE_OVERLAY,
       {
         actionLabel: 'insert',
         activate: (controller) => {
@@ -2662,9 +2654,7 @@ export function createTuiChat(
     if (files.length === 0) {
       return { kind: 'error', text: 'No Markdown files in workspace data yet; /local <name> creates one.' }
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), {
-      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), FULL_PAGE_OVERLAY, {
       actionLabel: 'edit',
       activate: controller => {
         const chosen = files[controller.index]
@@ -2791,7 +2781,7 @@ export function createTuiChat(
         ? [{ text: 'No turns to rewind to.', tone: 'dim', selectable: false }]
         : choices.map(choice => ({ text: `turn ${choice.turn} · ${choice.snippet}`, selectable: false }))
       rows.push({ text: 'Rewind with /rewind <turn>; the current session stays intact.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('rewind')} · ${String(choices.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('rewind')} · ${String(choices.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     }
     const turn = Number(argument)
@@ -2824,7 +2814,7 @@ export function createTuiChat(
         if (title !== undefined) titles.set(String(result.sessionId), title)
       }
       const rows = familyRows(entries, titles, clockLabel)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionTree')} · ${String(entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionTree')} · ${String(entries.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the session tree: ${errorChain(error)}` }
@@ -2867,9 +2857,7 @@ export function createTuiChat(
       model: selection === undefined ? 'unset' : displayText(targetLabel(selection)),
       effort: selection?.reasoningEffort === undefined ? 'default' : displayText(selection.reasoningEffort),
     }
-    openRowsPanel(piPanelDeps, contextTitle(report), contextRows(report), {
-      anchor: 'center', width: '88%', minWidth: 56, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, contextTitle(report), contextRows(report), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -2949,9 +2937,7 @@ export function createTuiChat(
     if (parsed.request.view === 'status') return openFilePreview('git')
     try {
       const view = await gitViewRows(gitRunner, cwd, parsed.request)
-      openRowsPanel(piPanelDeps, view.title, view.rows, {
-        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, view.title, view.rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       return {
@@ -2964,9 +2950,7 @@ export function createTuiChat(
   /** Side questions stay outside model history and live only in this mounted chat. */
   const sideAnswers: { question: string; model: string; rows: PanelRow[] }[] = []
   const showSideAnswer = (answer: typeof sideAnswers[number]): void => {
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answer.model}`, answer.rows, {
-      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answer.model}`, answer.rows, FULL_PAGE_OVERLAY )
   }
   const runBtw = async (rawInput: string): Promise<CommandResult> => {
     const question = rawInput.trim()
@@ -2974,8 +2958,7 @@ export function createTuiChat(
       if (!sideAnswers.length) return { kind: 'success', text: messages().notices.btwEmpty }
       const answers = sideAnswers.slice()
       openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answers.length}`,
-        answers.map(entry => ({ text: entry.question })),
-        { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1 }, {
+        answers.map(entry => ({ text: entry.question })), FULL_PAGE_OVERLAY, {
           actionLabel: messages().notices.providerOpenAction,
           activate: controller => {
             const answer = answers[controller.index]
@@ -3055,9 +3038,7 @@ export function createTuiChat(
       }, { cwd: path })
     },
     openPanel: (title, rows, action) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '80%', margin: 1,
-      }, {
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY, {
         actionLabel: action.actionLabel,
         activate: controller => {
           const index = controller.index
@@ -3117,7 +3098,7 @@ export function createTuiChat(
       ...skillsCount === undefined ? {} : { skills: skillsCount },
       sessionStore: sessionQueryService() !== undefined,
       planMode: planActive,
-    }, false), { anchor: 'center', width: '86%', minWidth: 56, maxHeight: '90%', margin: 1 })
+    }, false), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -3170,9 +3151,7 @@ export function createTuiChat(
         const isCustom = custom.has(schema.name)
         return [{ text: `${isCustom ? '✚' : ' '} ${schema.name.padEnd(18)} ${description}`, tone: isCustom ? 'accent' as const : undefined, selectable: false }]
       })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('tools')} · ${String(rows.length)}`, rows, {
-        anchor: 'center', width: '84%', minWidth: 48, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('tools')} · ${String(rows.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     }
     if (verb === '' || verb === 'status') {
@@ -3259,9 +3238,7 @@ export function createTuiChat(
             tone: index.error === undefined ? undefined : 'warning' as const,
             selectable: false,
           }))
-        openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(indexes.length)}`, rows, {
-          anchor: 'center', width: '84%', minWidth: 48, maxHeight: '86%', margin: 1,
-        })
+        openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(indexes.length)}`, rows, FULL_PAGE_OVERLAY )
         return { kind: 'success' }
       }
       const current = indexes.map(index => index.url)
@@ -3307,14 +3284,10 @@ export function createTuiChat(
   const runSecurity = (rawInput: string): Promise<CommandResult> => executeSecurityCommand(rawInput, {
     cwd,
     openScanPanel: (title, rows) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY )
     },
     openScanListPanel: (title, rows, onSelect) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '60%', minWidth: 40, maxHeight: '80%', margin: 1,
-      }, {
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY, {
         actionLabel: 'show',
         activate: controller => {
           const index = controller.index
@@ -3525,7 +3498,7 @@ export function createTuiChat(
         openRowsPanel(piPanelDeps, `⬢ ${id} · ${messages().notices.bgTail}`, lines.map(text => ({
           text: text === '' ? ' ' : text,
           selectable: false,
-        })), { anchor: 'center', width: '86%', minWidth: 44, maxHeight: '80%', margin: 1 })
+        })), FULL_PAGE_OVERLAY )
         return { kind: 'success' }
       } catch (error: unknown) {
         return { kind: 'error', text: errorChain(error) }
@@ -3836,9 +3809,7 @@ export function createTuiChat(
   /** `/todo`: the agent's current todo list, read-only. */
   const showTodo = (): CommandResult => {
     const todos = latestTodos(agent.session.snapshotEvents())
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('todo')} · ${String(todos.length)}`, todoRows(todos), {
-      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('todo')} · ${String(todos.length)}`, todoRows(todos), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -3937,9 +3908,7 @@ export function createTuiChat(
     if (argument !== '') return { kind: 'error', text: 'Usage: /stats [view|stop]' }
     const { computeStats, statsRows } = await statsModule()
     const stats = computeStats(agent.session.snapshotEvents(), tokens)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), {
-      anchor: 'center', width: '64%', minWidth: 42, maxHeight: '70%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
   sessionCleanups.push({ label: 'stats dashboard', run: stopStatsDashboard })
@@ -3961,9 +3930,7 @@ export function createTuiChat(
       return { text: `${label} · ${preview}` }
     })
     const title = (): string => `⬢ ${panelName('queue')} · ${String(entries.length)}`
-    openRowsPanel(piPanelDeps, title(), rows(), {
-      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, title(), rows(), FULL_PAGE_OVERLAY, {
       actionLabel: 'edit',
       activate: (controller) => {
         const entry = entries[controller.index]
@@ -3973,8 +3940,13 @@ export function createTuiChat(
       remove: (controller) => {
         const entry = entries[controller.index]
         if (entry === undefined) return
-        if (agent.inbox.remove(entry.id)) appendNotice(messages().notices.queueRemoved)
-        else appendNotice(messages().notices.queueGone, 'warning')
+        if (agent.inbox.remove(entry.id)) {
+          appendNotice(messages().notices.queueRemoved)
+          controller.notify(messages().notices.queueRemoved, 'success')
+        } else {
+          appendNotice(messages().notices.queueGone, 'warning')
+          controller.notify(messages().notices.queueGone, 'warning')
+        }
         entries = queuedUserMessages(agent.inbox)
         if (entries.length === 0) {
           controller.close()
@@ -3990,9 +3962,7 @@ export function createTuiChat(
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
   const showHotkeys = async (): Promise<CommandResult> => {
     const { hotkeyRows } = await hotkeysModule()
-    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows([...messages().hotkeys.groups, ...hotkeyRegistry.groups()]), {
-      anchor: 'center', width: '78%', minWidth: 48, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows([...messages().hotkeys.groups, ...hotkeyRegistry.groups()]), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4012,9 +3982,7 @@ export function createTuiChat(
     const { readChangelog } = await changelogModule()
     const result = readChangelog([cwd, dirname(fileURLToPath(import.meta.url))], view)
     if (result === undefined) return { kind: 'success', text: messages().notices.changelogNotFound }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, {
-      anchor: 'center', width: '86%', minWidth: 52, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4051,13 +4019,7 @@ export function createTuiChat(
       appendNotice(messages().notices.noTurns)
       return { kind: 'success' }
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('timeline')} · ${String(choices.length)}`, timelineRows(choices, clockLabel), {
-      anchor: 'center',
-      width: '80%',
-      minWidth: 48,
-      maxHeight: '90%',
-      margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('timeline')} · ${String(choices.length)}`, timelineRows(choices, clockLabel), FULL_PAGE_OVERLAY, {
       actionLabel: 'view',
       activate: (controller) => {
         const choice = choices[controller.index]
@@ -4084,16 +4046,17 @@ export function createTuiChat(
   })
 
   /** Apply one terminal preference toggle and its live side effects. */
-  const applyTuiSetting = (key: keyof SettingsSnapshot, patch: TuiSettings, label: string): void => {
+  const applyTuiSetting = (key: keyof SettingsSnapshot, patch: TuiSettings, label: string): boolean => {
     if (patch.lang !== undefined) {
       const result = switchLanguage(patch.lang)
       if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
-      return
+      return result.kind !== 'error'
     }
     try {
       writeTuiSettings(settingsFilePath(), patch)
     } catch (error: unknown) {
       appendNotice(`Could not save settings: ${errorChain(error)}`, 'error')
+      return false
     }
     if (key === 'palette' && patch.palette !== undefined) {
       applyThemeFlavor(patch.palette)
@@ -4119,6 +4082,7 @@ export function createTuiChat(
     } else {
       appendNotice(`${label}: ${patch[key] === true ? 'on' : patch[key] === false ? 'off' : String(patch[key])}. Applies on the next launch.`)
     }
+    return true
   }
 
   /** Host settings bridges shown under Settings in `/settings` and the configuration center. */
@@ -4130,7 +4094,6 @@ export function createTuiChat(
       entries.push({
         label: 'TypeSafe',
         value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`,
-        tone: 'accent',
         open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
       })
     }
@@ -4139,7 +4102,6 @@ export function createTuiChat(
       entries.push({
         label: zh ? 'OCR 供应商' : 'OCR providers',
         value: `${formatOcrSummary(ocr.values, zh)}  ›`,
-        tone: 'accent',
         open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
       })
     }
@@ -4148,7 +4110,6 @@ export function createTuiChat(
       entries.push({
         label: zh ? 'Web Search 供应商' : 'Web Search providers',
         value: `${formatWebSearchSummary(search.values, zh)}  ›`,
-        tone: 'accent',
         open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
       })
     }
@@ -4157,7 +4118,6 @@ export function createTuiChat(
       entries.push({
         label: zh ? 'Hooks' : 'Hooks',
         value: `${hooks.values.hooks ? messages().values.on : messages().values.off} · ${String(hooks.values.hookEvents.length)} ${zh ? '事件' : 'events'}  ›`,
-        tone: 'accent',
         open: () => {
           void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
         },
@@ -4202,13 +4162,7 @@ export function createTuiChat(
       buildExtras().map(extra => extra.entry),
     )
     const title = (): string => `⬢ ${messages().settings.title}`
-    openRowsPanel(piPanelDeps, title(), renderRows(), {
-      anchor: 'center',
-      width: '76%',
-      minWidth: 44,
-      maxHeight: '90%',
-      margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, title(), renderRows(), FULL_PAGE_OVERLAY, {
       actionLabel: 'toggle',
       activate: (controller) => {
         const base = settingsRows(state)
@@ -4653,9 +4607,7 @@ export function createTuiChat(
       return { kind: 'success' }
     }
     try {
-      openRowsPanel(piPanelDeps, `⬢ Team`, teamRows(teams.isEnabled(agent), teams.listTasks(agent)), {
-        anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, `⬢ Team`, teamRows(teams.isEnabled(agent), teams.listTasks(agent)), FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       const message = errorChain(error)
@@ -4697,7 +4649,7 @@ export function createTuiChat(
         : balance === null
           ? balanceRows(state, undefined, [], 'not available for this credential')
           : balanceRows(state, balance.value, balance.bonusWallets)
-      openRowsPanel(piPanelDeps, `⬢ Balance`, rows, { anchor: 'center', width: '62%', minWidth: 40, maxHeight: '60%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ Balance`, rows, FULL_PAGE_OVERLAY )
     } catch (error: unknown) {
       if (!isDisposed()) appendNotice(messages().notices.balanceFailed(errorChain(error)), 'error')
     }
@@ -4761,7 +4713,7 @@ export function createTuiChat(
     if (ocr) {
       section(t('OCR providers', 'OCR 供应商'))
       push(
-        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›` },
         () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
       )
     }
@@ -4769,12 +4721,12 @@ export function createTuiChat(
     if (search) {
       section(t('Web Search providers', 'Web Search 供应商'))
       push(
-        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›` },
         () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
       )
     }
     openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(listed.size)}`, entries.map(entry => entry.row),
-      { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 }, {
+      FULL_PAGE_OVERLAY, {
         actionLabel: messages().notices.providerOpenAction,
         initialIndex: initialIndex ?? 0,
         activate: controller => {
@@ -4794,7 +4746,7 @@ export function createTuiChat(
     const rows: PanelRow[] = servers.length === 0
       ? [{ text: 'No MCP servers are configured or registered.', tone: 'dim', selectable: false }]
       : mcpRows(servers)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('mcp')} · ${String(servers.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('mcp')} · ${String(servers.length)}`, rows, FULL_PAGE_OVERLAY)
     return { kind: 'success' }
   }
 
@@ -4807,7 +4759,7 @@ export function createTuiChat(
       const rows: PanelRow[] = snapshot.entries.length === 0
         ? [{ text: 'No Loader entries in this profile.', tone: 'dim', selectable: false }]
         : pluginRows(snapshot.entries)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('plugins')} · ${String(snapshot.entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('plugins')} · ${String(snapshot.entries.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the plugin inventory: ${errorChain(error)}` }
@@ -4824,7 +4776,7 @@ export function createTuiChat(
         ? [{ text: 'No agent presets are declared.', tone: 'dim', selectable: false }]
         : presetRows(presets)
       rows.push({ text: 'Presets compose at session creation; this profile uses its configured default.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('presets')} · ${String(presets.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('presets')} · ${String(presets.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the presets: ${errorChain(error)}` }
@@ -4847,7 +4799,7 @@ export function createTuiChat(
         ? [{ text: 'No sessions are stored yet.', tone: 'dim', selectable: false }]
         : workspaceRows(groups, agent.session.header.cwd)
       rows.push({ text: 'Resuming a session in another workspace restarts the terminal there (/resume, Tab = all).', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('workspaces')} · ${String(groups.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('workspaces')} · ${String(groups.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read workspaces: ${errorChain(error)}` }
@@ -4915,7 +4867,7 @@ export function createTuiChat(
     const rows = jobs.length === 0
       ? [{ text: 'No background jobs in this session.', tone: 'dim' as const, selectable: false }]
       : jobRows(jobs, clockLabel)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('jobs')} · ${String(jobs.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('jobs')} · ${String(jobs.length)}`, rows, FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4925,8 +4877,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ Session trace · ${rows.length} events`,
-      rows.length === 0 ? [{ text: 'No events in this session yet.', tone: 'dim', selectable: false }] : rows,
-      { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 },
+      rows.length === 0 ? [{ text: 'No events in this session yet.', tone: 'dim', selectable: false }] : rows, FULL_PAGE_OVERLAY,
     )
     return { kind: 'success' }
   }
@@ -4995,8 +4946,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ ${panelName('theme')} · ${currentFlavor}`,
-      rows,
-      { anchor: 'center', width: '60%', minWidth: 44, maxHeight: '40%', margin: 1 },
+      rows, FULL_PAGE_OVERLAY,
       {
         actionLabel: 'apply',
         initialIndex: Math.max(0, options.findIndex(option => option.id === currentFlavor)),
@@ -5125,9 +5075,7 @@ export function createTuiChat(
       requestRender()
       return
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, {
-      anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, FULL_PAGE_OVERLAY )
   }
 
   // Skill listing is async while `createTuiChat` is synchronous, so the TUI

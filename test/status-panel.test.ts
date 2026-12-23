@@ -19,7 +19,7 @@ test('statusPanelRows aligns labels and appends prompt and tools', () => {
   assert.equal(rows[2]?.text, 'Context  12% used')
   assert.deepEqual(rows.slice(3, 6).map(row => row.text), ['', 'System prompt', 'line one'])
   assert.ok(rows.some(row => row.text === 'line two'))
-  assert.ok(rows.some(row => row.text === 'Registered tools' && row.tone === 'accent'))
+  assert.ok(rows.some(row => row.text === 'Registered tools' && row.bold === true && row.tone === undefined))
   assert.equal(rows.at(-1)?.text, 'bash, read')
   assert.equal(rows.at(-1)?.tone, 'dim')
 })

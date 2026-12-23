@@ -12,7 +12,7 @@
  */
 
 import { visibleWidth } from '#omp-tui'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 import { messages } from '../i18n.ts'
 
 /** One model route the session would use. */
@@ -57,7 +57,7 @@ export interface SetupFacts {
 
 /** A section header row. */
 function header(text: string): PanelRow {
-  return { text, tone: 'accent', bold: true, selectable: false }
+  return sectionRow(text)
 }
 
 /** A dim hint row. */

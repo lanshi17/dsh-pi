@@ -182,13 +182,13 @@ async function hubRows(deps: PiPanelDeps): Promise<PanelRow[]> {
     ...goalRows(ctx, agent),
   ]
   rows.push({ text: '', selectable: false })
-  rows.push({ text: t('Agents', '子代理'), tone: 'accent', bold: true })
+  rows.push(sectionRow(t('Agents', '子代理')))
   rows.push(...agents.rows.length === 0 ? [{ text: `  ${t('none', '无')}`, tone: 'dim' } as PanelRow] : agents.rows)
-  rows.push({ text: t('Jobs', '后台任务'), tone: 'accent', bold: true })
+  rows.push(sectionRow(t('Jobs', '后台任务')))
   rows.push(...jobs.rows.length === 0 ? [{ text: `  ${t('none', '无')}`, tone: 'dim' } as PanelRow] : jobs.rows)
   const todos = todoRows(events)
   if (todos.length > 0) {
-    rows.push({ text: t('Plan', '计划'), tone: 'accent', bold: true })
+    rows.push(sectionRow(t('Plan', '计划')))
     rows.push(...todos)
   }
   return rows
@@ -265,8 +265,25 @@ export interface PiPanelController {
   setRows(rows: readonly PanelRow[]): void
   /** Replace the panel title in place. */
   setTitle(title: string): void
+  /** Show or clear a one-line status message in the panel chrome. */
+  notify(text: string, tone?: PanelRow['tone']): void
   /** Close the panel. */
   close(): void
+}
+
+/** Standard bold section heading row shared by every full-page panel. */
+export function sectionRow(title: string): PanelRow {
+  return { text: title, bold: true, selectable: false }
+}
+
+/** Standard muted helper row shared by every full-page panel. */
+export function hintRow(text: string): PanelRow {
+  return { text, tone: 'dim', selectable: false }
+}
+
+/** Standard accent row for the single primary action of a page or section. */
+export function primaryRow(text: string): PanelRow {
+  return { text, tone: 'accent' }
 }
 
 /** Optional interactive actions for a panel. */
@@ -292,6 +309,22 @@ export interface PiPanelActions {
   readonly initialIndex?: number
   /** Override the footer hint when the custom actions need their own keys. */
   readonly footerHint?: string
+  /** One-line page guidance shown in the status row until an action reports a result. */
+  readonly initialStatus?: string
+}
+
+/** Overlay layout that covers the entire terminal viewport as a page. */
+export const FULL_PAGE_OVERLAY: Readonly<TuiOverlayOptions> = Object.freeze({
+  anchor: 'center',
+  width: '100%',
+  maxHeight: '100%',
+  margin: 0,
+})
+
+/** Layout controls accepted by `PiPanel`; `page` renders borderless full-screen chrome. */
+export interface PiPanelLayout extends TuiOverlayOptions {
+  /** Force borderless page chrome; inferred when the overlay fills the viewport. */
+  readonly page?: boolean
 }
 
 /**
@@ -326,6 +359,7 @@ export class PiPanel implements TuiComponent {
   private lastLineCount = 0
   private rows: readonly PanelRow[]
   private readonly cursor: DialogCursor | undefined
+  private status?: { readonly text: string; readonly tone?: PanelRow['tone'] }
 
   constructor(
     rows: readonly PanelRow[],
@@ -333,9 +367,12 @@ export class PiPanel implements TuiComponent {
     private readonly host: TuiOverlayHost,
     private title: string,
     private readonly actions?: PiPanelActions,
-    private readonly layout?: Pick<TuiOverlayOptions, 'maxHeight' | 'margin'>,
+    private readonly layout?: PiPanelLayout,
   ) {
     this.rows = rows
+    if (actions?.initialStatus !== undefined) {
+      this.status = { text: actions.initialStatus, tone: 'dim' }
+    }
     this.selected = actions?.initialIndex === undefined
       ? this.firstSelectable()
       : this.clampSelectable(actions.initialIndex)
@@ -348,12 +385,21 @@ export class PiPanel implements TuiComponent {
   }
 
   private viewportRows(): number {
-    return panelViewportRows(this.host.viewport.rows, this.layout)
+    const rows = panelViewportRows(this.host.viewport.rows, this.layout)
+    // A full page always reserves the status row so messages never reflow the body.
+    return this.isPageLayout() ? Math.max(1, rows - 1) : rows
   }
 
   /** Replace the title after an in-place mutation. */
   setTitle(title: string): void {
     this.title = title
+    this.host.invalidate()
+  }
+
+  /** Show or clear the one-line status message in the panel chrome. */
+  setStatus(text: string, tone?: PanelRow['tone']): void {
+    if (text === '') delete this.status
+    else this.status = { text, tone }
     this.host.invalidate()
   }
 
@@ -369,6 +415,48 @@ export class PiPanel implements TuiComponent {
   /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
   attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
     this.cursor?.attach(redraw, signal)
+  }
+
+  /** Whether this overlay should render as a borderless page covering the viewport. */
+  private isPageLayout(): boolean {
+    const layout = this.layout
+    if (layout?.page !== undefined) return layout.page
+    if (layout?.width !== '100%' || layout.maxHeight !== '100%') return false
+    const margin = layout.margin
+    if (margin === undefined) return false
+    if (typeof margin === 'number') return margin === 0
+    return (margin.top ?? 0) === 0
+      && (margin.right ?? 0) === 0
+      && (margin.bottom ?? 0) === 0
+      && (margin.left ?? 0) === 0
+  }
+
+  /** Fill one page line to the full terminal width without clipping ANSI colors. */
+  private fillWidth(line: string, width: number, keepEllipsis = false): string {
+    const clipped = truncateToWidth(line, width, keepEllipsis ? undefined : '')
+    return `${clipped}${' '.repeat(Math.max(0, width - visibleWidth(clipped)))}`
+  }
+
+  /** Paint the current status message with a non-color glyph cue. */
+  private paintStatus(): string {
+    const status = this.status
+    if (status === undefined) return ''
+    const glyph = status.tone === 'success'
+      ? '✓'
+      : status.tone === 'error'
+        ? '✗'
+        : status.tone === 'warning'
+          ? '!'
+          : '•'
+    const text = `${glyph} ${displayText(status.text)}`
+    switch (status.tone) {
+      case 'error': return this.palette.error(text)
+      case 'warning': return this.palette.warning(text)
+      case 'success': return this.palette.success(text)
+      case 'accent': return this.palette.accent(text)
+      case 'dim': return this.palette.dim(text)
+      default: return text
+    }
   }
 
   render(width: number): string[] {
@@ -420,8 +508,11 @@ export class PiPanel implements TuiComponent {
     const actionLabel = localizeActionLabel(this.actions?.actionLabel ?? hints.view)
     // Keep the full footer while it fits, then drop paging and secondary action
     // hints before squeezing out Enter and Esc.
+    const customHint = interactive && this.actions?.footerHint !== undefined ? this.actions.footerHint : undefined
     const hint = [
-      ...(interactive && this.actions?.footerHint !== undefined ? [this.actions.footerHint] : []),
+      ...(customHint === undefined
+        ? []
+        : [position === '' ? customHint : `${customHint} · ${position.trim()}`, customHint]),
       interactive
         ? `↑/↓ ${hints.select} · Enter ${actionLabel}${this.actionHints()}${position} · Home/End · Esc ${hints.close}`
         : `↑/↓ PgUp/PgDn Home/End${position} · Esc ${hints.close}`,
@@ -430,11 +521,29 @@ export class PiPanel implements TuiComponent {
         : `↑/↓ · Esc ${hints.close}${position}`,
       interactive ? '↑/↓ · Enter · Esc' : '↑/↓ · Esc',
     ].find(candidate => visibleWidth(candidate) <= innerWidth)
-    return renderDialog(this.title, [
-      ...visible,
-      '',
-      this.palette.dim(hint ?? (interactive ? '↑/↓ · Enter · Esc' : '↑/↓ · Esc')),
-    ], usable, this.palette)
+    const footer = this.palette.dim(hint ?? (interactive ? '↑/↓ · Enter · Esc' : '↑/↓ · Esc'))
+    const status = this.paintStatus()
+    if (!this.isPageLayout()) {
+      return renderDialog(this.title, [
+        ...visible,
+        status === '' ? '' : status,
+        footer,
+      ], usable, this.palette)
+    }
+    // A page owns the whole viewport: header, rule, padded body, status line,
+    // rule and footer. Every line fills the terminal width so underlying
+    // content never leaks through at the right edge.
+    const title = this.fillWidth(`  ${this.palette.accent(this.palette.bold(this.title))}`, usable)
+    const rule = this.palette.dim('─'.repeat(usable))
+    const page = [title, rule]
+    for (let index = 0; index < viewport; index += 1) {
+      const body = visible[index]
+      page.push(this.fillWidth(body === undefined ? '' : `  ${body}`, usable))
+    }
+    page.push(this.fillWidth(`  ${status}`, usable, true))
+    page.push(rule)
+    page.push(this.fillWidth(`  ${footer}`, usable))
+    return page
   }
 
   handleInput(data: string): void {
@@ -551,6 +660,7 @@ export class PiPanel implements TuiComponent {
       },
       setRows: rows => this.setRows(rows),
       setTitle: title => this.setTitle(title),
+      notify: (text, tone) => this.setStatus(text, tone),
       close: () => this.host.close(),
     }
   }
@@ -605,7 +715,7 @@ export function openRowsPanel(
   deps: PiPanelDeps,
   title: string,
   rows: readonly PanelRow[],
-  options: Parameters<TuiOverlayManager['open']>[0]['options'],
+  options: Parameters<TuiOverlayManager['open']>[0]['options'] = FULL_PAGE_OVERLAY,
   actions?: PiPanelActions,
 ): void {
   openPanel(deps, title, rows, options, actions)
@@ -620,8 +730,9 @@ function openPanel(
   actions?: PiPanelActions,
 ): void {
   if (deps.isDisposed()) return
+  const pageTitle = title.startsWith('⬢') ? title : `⬢ ${title}`
   deps.overlayManager.open({
-    create: host => new PiPanel(rows, deps.palette, host, title, actions, options),
+    create: host => new PiPanel(rows, deps.palette, host, pageTitle, actions, options),
     options: options ?? {},
   }, 'overlay')
   deps.requestRender()
@@ -634,7 +745,7 @@ function openPanel(
 export async function openPiHub(deps: PiPanelDeps): Promise<void> {
   if (deps.isDisposed()) return
   const rows = await hubRows(deps)
-  openPanel(deps, `⬢ ${panelName('piHub')}`, rows, { anchor: 'right-center', width: '54%', minWidth: 40, maxHeight: '86%', margin: 1 })
+  openPanel(deps, `⬢ ${panelName('piHub')}`, rows, FULL_PAGE_OVERLAY)
 }
 
 /**
@@ -642,5 +753,5 @@ export async function openPiHub(deps: PiPanelDeps): Promise<void> {
  * @param deps - live session collaborators.
  */
 export function openPiStats(deps: PiPanelDeps): void {
-  openPanel(deps, `⬢ ${panelName('piStats')}`, statsRows(deps), { anchor: 'center', width: '76%', minWidth: 52, maxHeight: '90%', margin: 1 })
+  openPanel(deps, `⬢ ${panelName('piStats')}`, statsRows(deps), FULL_PAGE_OVERLAY)
 }

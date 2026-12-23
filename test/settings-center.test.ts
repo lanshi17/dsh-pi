@@ -6,6 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '#omp-tui'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
@@ -177,14 +178,16 @@ test('configuration center opens on Settings with tabs and host settings', () =>
   openSettingsCenter(h.centerDeps)
   const entry = h.overlays.latest()
   assert.ok(entry)
-  assert.equal(entry.options.width, '88%')
+  assert.equal(entry.options.width, '100%')
+  assert.equal(entry.options.maxHeight, '100%')
+  assert.equal(entry.options.margin, 0)
   const text = entry.component.render(100).join('\n')
-  assert.match(text, /Configuration center · Settings/u)
-  assert.match(text, /1\/5 · \[Settings\] · Providers · Models · Plugins · Advanced/u)
+  assert.match(text, /Configuration center/u)
+  assert.match(text, /\[Settings\] · Providers · Models · Plugins · Advanced/u)
+  assert.match(text, /Enter toggles the selected option; next-launch items apply after restart\./u)
   assert.match(text, /Full screen \(alternate buffer\)/u)
   assert.match(text, /Host settings/u)
   assert.match(text, /TypeSafe/u)
-  assert.match(text, /f fullscreen/u)
 })
 
 test('number, Tab and arrow keys switch sections and Enter toggles a setting', async () => {
@@ -193,19 +196,20 @@ test('number, Tab and arrow keys switch sections and Enter toggles a setting', a
   const component = h.overlays.latest()!.component
   component.handleInput?.('2')
   let text = component.render(100).join('\n')
-  assert.match(text, /Configuration center · Providers/u)
+  assert.match(text, /\[Providers\] · Models/u)
+  assert.match(text, /Enter opens the selected provider or adds a new provider route\./u)
   assert.match(text, /Model providers/u)
   assert.match(text, /Add model provider/u)
   assert.match(text, /Fake Provider/u)
   component.handleInput?.('\t')
   text = component.render(100).join('\n')
-  assert.match(text, /Configuration center · Models/u)
+  assert.match(text, /\[Models\] · Plugins/u)
   component.handleInput?.('\x1b[D')
   text = component.render(100).join('\n')
-  assert.match(text, /Configuration center · Providers/u)
+  assert.match(text, /\[Providers\] · Models/u)
   component.handleInput?.('5')
   text = component.render(100).join('\n')
-  assert.match(text, /Configuration center · Advanced/u)
+  assert.match(text, /\[Advanced\]/u)
   assert.match(text, /Data center/u)
   component.handleInput?.('1')
   // First selectable row is the fullscreen terminal preference.
@@ -214,26 +218,26 @@ test('number, Tab and arrow keys switch sections and Enter toggles a setting', a
   await h.tick()
   text = component.render(100).join('\n')
   assert.match(text, /Full screen \(alternate buffer\)\s+on  \(next launch\)/u)
+  assert.match(text, /✓ Full screen \(alternate buffer\): on · next launch/u)
 })
 
-test('fullscreen key closes the framed overlay and reopens it full terminal size', async () => {
+test('configuration center renders as a borderless page filling the viewport', () => {
   const h = createHarness()
   openSettingsCenter(h.centerDeps)
-  const framed = h.overlays.latest()!
-  framed.component.handleInput?.('4')
-  assert.match(framed.component.render(100).join('\n'), /Configuration center · Plugins/u)
-  framed.component.handleInput?.('f')
-  await h.tick()
-  const full = h.overlays.latest()!
-  assert.notEqual(full, framed)
-  assert.equal(framed.closed, true)
-  assert.equal(full.options.width, '100%')
-  assert.equal(full.options.maxHeight, '100%')
-  assert.equal(full.options.margin, 0)
-  assert.match(full.component.render(100).join('\n'), /Configuration center · Plugins · full screen/u)
-  full.component.handleInput?.('f')
-  await h.tick()
-  assert.equal(h.overlays.latest()!.options.width, '88%')
+  const component = h.overlays.latest()!.component
+  component.handleInput?.('4')
+  assert.match(component.render(100).join('\n'), /\[Plugins\]/u)
+  const lines = component.render(100)
+  assert.equal(lines.length, 40, 'page fills all 40 viewport rows')
+  for (const line of lines) {
+    assert.equal(visibleWidth(line), 100, 'page fills the full viewport width')
+  }
+  assert.match(lines[0] ?? '', /Configuration center/u)
+  assert.doesNotMatch(lines.join('\n'), /[╭╮╰╯]/u, 'page chrome has no dialog border')
+  assert.match(lines.at(-1) ?? '', /Esc close/u)
+  for (const line of component.render(48)) {
+    assert.ok(visibleWidth(line) <= 48, `narrow page line overflows: ${JSON.stringify(line)}`)
+  }
 })
 
 test('plugin tab toggles the built-in plugin and refreshes its row', async () => {
@@ -249,6 +253,7 @@ test('plugin tab toggles the built-in plugin and refreshes its row', async () =>
   assert.deepEqual(h.pluginCalls, [true])
   text = component.render(100).join('\n')
   assert.match(text, /● Orchestration & swarm · installed · enabled · restart to/u)
+  assert.match(text, /✓ Orchestration & swarm: enabled · restart dsh-pi to apply\./u)
 })
 
 test('plugin tab exposes the online dsh-plugin search entry', () => {
@@ -275,6 +280,23 @@ test('model tab selects a route inline and reloads the current marker', async ()
   assert.match(h.notices[0] ?? '', /Model selected: fake\/fake-model/u)
   text = component.render(100).join('\n')
   assert.match(text, /● fake\/fake-model · Fake Model · default · current/u)
+  assert.match(text, /✓ Model selected: fake\/fake-model\./u)
+})
+
+test('failed model selection shows an inline error status', async () => {
+  const h = createHarness()
+  openSettingsCenter({
+    ...h.centerDeps,
+    selectModel: async () => { throw new Error('provider offline') },
+  }, { tab: 'models' })
+  await h.tick()
+  const component = h.overlays.latest()!.component
+  component.handleInput?.('\r')
+  await h.tick()
+  await h.tick()
+  const text = component.render(100).join('\n')
+  assert.match(text, /✗ Could not select model: provider offline/u)
+  assert.match(h.notices[0] ?? '', /Could not select model: provider offline/u)
 })
 
 test('provider and host settings rows delegate to existing panels after closing the center', () => {

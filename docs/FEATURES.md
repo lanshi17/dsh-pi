@@ -19,7 +19,7 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Search | `/find [--role you\|assistant\|tool\|result] [text]` (or `Ctrl+F`) scans prompts, assistant replies, tool calls and tool results, then opens a scrollable match list with turn numbers, occurrence counts (`×N`), one-line snippets and underlined hits (`↑`/`↓`, `PgUp`/`PgDn`, `Home`/`End`, `Esc`). With no argument it opens a search box; the editor draft is preserved. Matches are selectable: `Enter` opens that turn through `/view`, scrolls to the hit and underlines the matched text (whole-line fallback when the phrase wraps). |
 | Turn view | `/view <turn>` rebuilds the transcript around one past turn (with a `viewing turn N` banner and `/view all` to return live); live output stays out of the frozen view until it is closed. Inspection commands (`/scroll`, `/theme`, `/details`, `/find`, `/save`, `/status`, `/title`, `/help`, `/model`) keep the view; prompts and workflow commands return live. |
 | Diagnostics | `/status` opens a scrollable point-in-time panel (summary fields, system prompt, registered tools); `/status print` appends the same text to the transcript; `/details` controls tool-card visibility. Private reasoning stays hidden. |
-| Tool cards | `/tool [all\|running\|ok\|failed\|hidden] [query]` (or `Ctrl+T` for all) opens a selectable card list grouped under `— turn N —` headers, showing each card's title, running/ok/failed status and (for failures) a one-line cause; the panel title summarizes total/running/failed/hidden counts; a query filters titles, tool names and failure causes (prefix `title:`, `name:`, `error:` or `turn:` narrows the field; `turn:` matches exactly and rejects non-numeric values), and a bare word searches all three. `Enter` expands/collapses the selected card in place (a hidden card reopens expanded), `h` hides/restores it, and the panel stays open for more actions; a title that differs from the tool name is shown as `title [name]`; `Esc` closes. It does not change the global `/details` mode. |
+| Tool cards | `/tool [all\|running\|ok\|failed\|hidden] [query]` (or `Ctrl+T` for all) opens a selectable card list grouped under `Turn N` headers, showing each card's title, running/ok/failed status and (for failures) a one-line cause; the panel title summarizes total/running/failed/hidden counts; a query filters titles, tool names and failure causes (prefix `title:`, `name:`, `error:` or `turn:` narrows the field; `turn:` matches exactly and rejects non-numeric values), and a bare word searches all three. `Enter` expands/collapses the selected card in place (a hidden card reopens expanded), `h` hides/restores it, and the panel stays open for more actions; a title that differs from the tool name is shown as `title [name]`; `Esc` closes. It does not change the global `/details` mode. |
 | Clipboard | Use your terminal's copy shortcut for native selections. With mouse capture enabled, press `Ctrl+C` to copy an in-app selection. Use `/copy` for a full reply and `/copy code` for a code block. Over SSH, the client terminal must allow OSC 52 clipboard writes and any multiplexer must forward them. Local sessions also use an installed clipboard writer. `/copy test` replaces the clipboard with `dsh-pi-copy-test` if allowed. Paste in another window to check. `bun scripts/verify-copy.mjs --mode probe` checks what the TUI emitted. |
 | Save | `/save [--turn <n> \| --view] [--json \| --json-doc] [--code[:<n>\|<lang>]] [--force] [path]` writes the complete session, one turn, or the turn currently open through `/view` as Markdown, raw JSONL (`--json`) or one JSON document (`--json-doc`), independent of `/clear`; the default goes to a new `.dsh-pi/exports/<session>-<time>.*` file; explicit paths support `~/`, directories are rejected and an existing file asks for confirmation (`--force` skips the prompt). Tab completes the path argument. |
 | Plan mode | DSH's `dsh-plan-mode` owns the mode: `/plan [message]` enters it, `/plan off` leaves, and `exit_plan_mode` presents the plan for approval through the question panel. The terminal shows a strip above the prompt, and `/status`, DSH Hub and DSH stats report the mode. |
@@ -163,9 +163,9 @@ directly.
 
 ## Configuration center
 
-`/config` opens the unified configuration center, a tabbed TUI that keeps
-terminal preferences, providers, models, plugins and management links under one
-full-screen-capable panel:
+`/config` opens the unified configuration center, a tabbed full-screen TUI page
+that fills the entire terminal viewport and keeps terminal preferences,
+providers, models, plugins and management links under one surface:
 
 - **Settings** — terminal preferences from `/settings` (including fullscreen
   mode for the next launch, language, palette, prompt prediction and
@@ -183,10 +183,11 @@ full-screen-capable panel:
 - **Advanced** — links to the Data center, session secrets, MCP servers, agent
   presets, Loader plugins and workspaces panels.
 
-Switch sections with `1`–`5`, `Tab`/`Shift+Tab` or `←`/`→`; move with `↑`/`↓`,
-activate with `Enter`, and press `f` to toggle full-screen versus the centered
-window. `/config <settings|providers|models|plugins|advanced>` opens directly on
-that section. `Esc` closes the center. `q` still acts as the panel close key.
+Switch sections with `1`–`5`, `Tab`/`Shift+Tab` or `←`/`→`; move with `↑`/`↓`
+and activate with `Enter`. `/config <settings|providers|models|plugins|advanced>`
+opens directly on that section. `Esc` closes the center. `q` still acts as the
+panel close key. The status line above the footer explains the active tab and
+confirms or reports each action inline.
 
 ## Working style, rules, memory
 

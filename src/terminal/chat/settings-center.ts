@@ -2,9 +2,9 @@
  * Unified configuration center: one tabbed TUI page over terminal settings,
  * providers, models, built-in/external plugins and the other management panels.
  *
- * The page reuses the existing specialized panels for provider edits and host
- * sub-panels; only context changes happen inline so the center stays open.
- * `f` toggles the overlay between a centered frame and the full terminal.
+ * The page occupies the entire terminal viewport by default and reuses the
+ * existing specialized panels for provider edits and host sub-panels; only
+ * context changes happen inline so the center stays open.
  *
  * @module dsh-pi/terminal/chat/settings-center
  */
@@ -17,12 +17,13 @@ import { readProviderProfiles } from '../../model-catalog.js'
 import { getService } from '../../services.js'
 import { currentLocale, messages } from '../i18n.ts'
 import {
+  FULL_PAGE_OVERLAY,
   PiPanel,
+  sectionRow,
   type PanelRow,
   type PiPanelController,
   type PiPanelDeps,
 } from '../pi.ts'
-import type { TuiOverlayOptions, TuiOverlaySession } from '../extension/types.ts'
 import {
   formatSettingsPanelRows,
   settingsRows,
@@ -31,6 +32,7 @@ import {
   type TuiSettings,
 } from '../settings-file.ts'
 import { readModelChoices, type ModelChoice } from '../components/dialogs.ts'
+import type { Palette } from '../components/theme.ts'
 import { modelProviderRow, providerSectionRow } from './provider-view.ts'
 import { formatOcrSummary } from './ocr-settings.ts'
 import { formatWebSearchSummary } from './web-search-settings.ts'
@@ -59,7 +61,7 @@ export interface CenterHostSettingsEntry {
 export interface SettingsCenterDeps {
   readonly panel: PiPanelDeps
   readonly readSettingsSnapshot: () => SettingsSnapshot
-  readonly applySetting: (key: keyof SettingsSnapshot, patch: TuiSettings, label: string) => void
+  readonly applySetting: (key: keyof SettingsSnapshot, patch: TuiSettings, label: string) => boolean | void
   readonly hostSettings: () => readonly CenterHostSettingsEntry[]
   readonly configurableProviderIds: () => ReadonlySet<string>
   readonly openProviderPicker: () => void
@@ -101,17 +103,49 @@ function tabLabel(tab: TabSpec | undefined): string {
   return tab === undefined ? '' : text(tab.en, tab.zh)
 }
 
-function tabBarRow(active: SettingsCenterTabId): PanelRow {
-  const labels = TABS.map(tab => tab.id === active ? `[${tabLabel(tab)}]` : tabLabel(tab))
+function tabBarRow(active: SettingsCenterTabId, palette: Palette): PanelRow {
+  const labels = TABS.map(tab => tab.id === active
+    ? palette.bold(palette.accent(`[${tabLabel(tab)}]`))
+    : palette.dim(tabLabel(tab)))
   return {
-    text: `${String(TAB_IDS.indexOf(active) + 1)}/${String(TABS.length)} · ${labels.join(' · ')}`,
-    tone: 'dim',
+    text: labels.join(palette.dim(' · ')),
     selectable: false,
   }
 }
 
+/** One-line guidance or status shown above the page footer. */
+function tabDescription(id: SettingsCenterTabId): string {
+  switch (id) {
+    case 'settings':
+      return text(
+        'Enter toggles the selected option; next-launch items apply after restart.',
+        'Enter 切换当前偏好；标注“下次启动”的项需重启后生效。',
+      )
+    case 'providers':
+      return text(
+        'Enter opens the selected provider or adds a new provider route.',
+        'Enter 打开所选供应商，或添加新的供应商路由。',
+      )
+    case 'models':
+      return text(
+        'Enter selects the highlighted route for this chat and new chats.',
+        'Enter 为当前对话和新对话选择高亮的模型路由。',
+      )
+    case 'plugins':
+      return text(
+        'Enter toggles a built-in plugin; pending changes apply after restart.',
+        'Enter 切换内置插件；待生效的改动需重启后应用。',
+      )
+    case 'advanced':
+      return text(
+        'Enter opens the selected management panel full-screen.',
+        'Enter 全屏打开所选管理面板。',
+      )
+  }
+}
+
 function sectionText(title: string): PanelRow {
-  return { text: title, tone: 'accent', bold: true, selectable: false }
+  return sectionRow(title)
 }
 
 function hintRow(value: string): PanelRow {
@@ -123,12 +157,12 @@ function handoff(controller: PiPanelController, open: () => void): void {
   open()
 }
 
-function tabBarEntries(active: SettingsCenterTabId): SettingsCenterEntry[] {
-  return [{ row: tabBarRow(active) }]
+function tabBarEntries(active: SettingsCenterTabId, palette: Palette): SettingsCenterEntry[] {
+  return [{ row: tabBarRow(active, palette) }]
 }
 
 function providerEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
-  const entries = tabBarEntries('providers')
+  const entries = tabBarEntries('providers', deps.panel.palette)
   const ctx: Context = deps.panel.ctx
   const t = text
   const push = (row: PanelRow, activate?: (controller: PiPanelController) => void): void => {
@@ -189,7 +223,7 @@ function providerEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
   if (ocr !== undefined) {
     push(sectionText(t('OCR providers', 'OCR 供应商')))
     push(
-      { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+      { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›` },
       controller => handoff(controller, deps.openOcrSettings),
     )
   }
@@ -197,7 +231,7 @@ function providerEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
   if (search !== undefined) {
     push(sectionText(t('Web Search providers', 'Web Search 供应商')))
     push(
-      { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+      { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›` },
       controller => handoff(controller, deps.openWebSearchSettings),
     )
   }
@@ -205,7 +239,7 @@ function providerEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
 }
 
 async function modelEntries(deps: SettingsCenterDeps, agent: Agent): Promise<SettingsCenterEntry[]> {
-  const entries = tabBarEntries('models')
+  const entries = tabBarEntries('models', deps.panel.palette)
   const ctx = deps.panel.ctx
   const current = agent.model.current()
   const choices = await readModelChoices(ctx, current)
@@ -213,8 +247,8 @@ async function modelEntries(deps: SettingsCenterDeps, agent: Agent): Promise<Set
   const defaults = getService<{
     currentSelection(): { provider: string; model: string } | undefined
   }>(ctx, 'agentDefaultModel')?.currentSelection()
-  entries.push({ row: sectionText(text('Model routes', '模型路由')) })
   if (choices.length === 0) {
+    entries.push({ row: sectionText(text('Model routes', '模型路由')) })
     entries.push({ row: hintRow(text('No models are advertised by registered providers.', '已注册供应商未公布任何模型。')) })
     entries.push({ row: hintRow(text('Use Providers to add or configure a route.', '请在“供应商”中添加或配置路由。')) })
     return entries
@@ -226,6 +260,7 @@ async function modelEntries(deps: SettingsCenterDeps, agent: Agent): Promise<Set
     if (currentDelta !== 0) return currentDelta
     return left.provider.localeCompare(right.provider) || left.model.localeCompare(right.model)
   })
+  entries.push({ row: sectionText(`${text('Model routes', '模型路由')} · ${String(sorted.length)}`) })
   for (const choice of sorted) {
     const currentChoice = isCurrent(choice)
     const defaultChoice = defaults?.provider === choice.provider && defaults.model === choice.model
@@ -236,33 +271,33 @@ async function modelEntries(deps: SettingsCenterDeps, agent: Agent): Promise<Set
     if ((choice.reasoning?.efforts.length ?? 0) > 0) {
       parts.push(`${text('reasoning', '推理')} ${String(choice.reasoning?.efforts.length ?? 0)}`)
     }
+    const route = `${choice.provider}/${choice.model}`
     entries.push({
       row: {
         text: parts.join(' · '),
         ...currentChoice ? { tone: 'accent' as const } : {},
       },
-      activate: async () => {
+      activate: async controller => {
+        controller.notify(text(`Selecting ${route}…`, `正在选择 ${route}…`), 'accent')
         try {
           await deps.selectModel(choice.provider, choice.model)
-          deps.notify(text(
-            `Model selected: ${choice.provider}/${choice.model}. New steps use it; new chats default to it.`,
-            `已选择模型：${choice.provider}/${choice.model}。后续步骤使用该模型，新对话默认使用该模型。`,
-          ))
+          const message = text(
+            `Model selected: ${route}. New steps use it; new chats default to it.`,
+            `已选择模型：${route}。后续步骤使用该模型，新对话默认使用该模型。`,
+          )
+          deps.notify(message)
+          controller.notify(message, 'success')
         } catch (error: unknown) {
-          deps.notify(text(
+          const message = text(
             `Could not select model: ${messageOf(error)}`,
             `无法选择模型：${messageOf(error)}`,
-          ), 'error')
+          )
+          deps.notify(message, 'error')
+          controller.notify(message, 'error')
         }
       },
     })
   }
-  entries.push({
-    row: hintRow(text(
-      'Enter selects the route and saves it as the default for new chats.',
-      'Enter 选择该路由并设为新对话的默认模型。',
-    )),
-  })
   return entries
 }
 
@@ -271,15 +306,18 @@ function pluginEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
   const packages = readProfilePackages(profilePackagePath())
   const states = bridge?.list() ?? []
   const view = pluginMarketplaceView(states, packages, currentLocale() === 'zh', bridge !== undefined)
-  const entries: SettingsCenterEntry[] = [...tabBarEntries('plugins')]
-  for (const [index, row] of view.rows.entries()) {
-    if (index === 0 && deps.openDshPluginSearch !== undefined) {
-      const openSearch = deps.openDshPluginSearch
-      entries.push({
-        row: { text: text('Search dsh-plugin online…', '联网搜索 dsh-plugin…'), tone: 'accent' },
-        activate: controller => handoff(controller, openSearch),
-      })
-    }
+  const entries: SettingsCenterEntry[] = [...tabBarEntries('plugins', deps.panel.palette)]
+  const heading = view.rows[0]
+  if (heading !== undefined) entries.push({ row: heading })
+  if (deps.openDshPluginSearch !== undefined) {
+    const openSearch = deps.openDshPluginSearch
+    entries.push({
+      row: { text: text('Search dsh-plugin online…', '联网搜索 dsh-plugin…'), tone: 'accent' },
+      activate: controller => handoff(controller, openSearch),
+    })
+  }
+  for (let index = 1; index < view.rows.length; index += 1) {
+    const row = view.rows[index]!
     const id = view.pluginIds[index]
     if (id === undefined || bridge === undefined || row.selectable === false) {
       entries.push({ row })
@@ -287,16 +325,25 @@ function pluginEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
     }
     entries.push({
       row,
-      activate: async () => {
+      activate: async controller => {
         const plugin = bridge.list().find(state => state.id === id)
         if (plugin === undefined) return
+        const enabled = !plugin.enabled
+        const label = currentLocale() === 'zh' ? plugin.title.zh : plugin.title.en
+        controller.notify(text(`Saving ${label}…`, `正在保存 ${label}…`), 'accent')
         try {
-          await bridge.setEnabled(id, !plugin.enabled)
+          await bridge.setEnabled(id, enabled)
+          controller.notify(text(
+            `${label}: ${enabled ? 'enabled' : 'disabled'} · restart dsh-pi to apply.`,
+            `${label}：${enabled ? '已启用' : '未启用'} · 重启 dsh-pi 后生效。`,
+          ), 'success')
         } catch (error: unknown) {
-          deps.notify(text(
+          const message = text(
             `Could not save plugin state: ${messageOf(error)}`,
             `无法保存插件状态：${messageOf(error)}`,
-          ), 'error')
+          )
+          deps.notify(message, 'error')
+          controller.notify(message, 'error')
         }
       },
     })
@@ -305,7 +352,7 @@ function pluginEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
 }
 
 function advancedEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
-  const entries = tabBarEntries('advanced')
+  const entries = tabBarEntries('advanced', deps.panel.palette)
   const t = text
   entries.push({ row: sectionText(t('Other management panels', '其他管理面板')) })
   const links: [string | undefined, () => void][] = [
@@ -322,12 +369,17 @@ function advancedEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
     [deps.openWorkspaces === undefined ? undefined
       : `${t('Workspaces', '工作区')} · ${t('workspace session counts', '工作区会话数量')}  ›`, deps.openWorkspaces ?? (() => {})],
   ]
+  let linked = 0
   for (const [label, open] of links) {
     if (label === undefined) continue
+    linked += 1
     entries.push({
-      row: { text: label, tone: 'accent' },
+      row: { text: label },
       activate: controller => handoff(controller, open),
     })
+  }
+  if (linked === 0) {
+    entries.push({ row: hintRow(t('No management panels are available in this profile.', '当前配置没有可用的管理面板。')) })
   }
   return entries
 }
@@ -335,45 +387,35 @@ function advancedEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
 /**
  * Open the unified configuration center.
  * @param deps - host services and the existing panel openers.
- * @param initial - optional starting tab and fullscreen mode.
+ * @param initial - optional starting tab.
  */
 export function openSettingsCenter(
   deps: SettingsCenterDeps,
-  initial: { readonly tab?: SettingsCenterTabId; readonly fullscreen?: boolean } = {},
+  initial: { readonly tab?: SettingsCenterTabId } = {},
 ): void {
   const panelDeps = deps.panel
   if (panelDeps.isDisposed()) return
   const center = {
     tab: initial.tab ?? 'settings' as SettingsCenterTabId,
-    fullscreen: initial.fullscreen ?? false,
     settings: deps.readSettingsSnapshot(),
     entries: [] as SettingsCenterEntry[],
     closed: false,
   }
-  let currentSession: TuiOverlaySession | undefined
   let currentPanel: PiPanel | undefined
   let modelGeneration = 0
   let pending = false
-  let reopen = false
+  const selectionByTab = new Map<SettingsCenterTabId, number>()
 
-  const currentTab = (): TabSpec => TABS.find(tab => tab.id === center.tab) ?? TABS[0]!
-  const title = (): string => {
-    const full = center.fullscreen ? ` · ${text('full screen', '全屏')}` : ''
-    return `⬢ ${text('Configuration center', '配置中心')} · ${tabLabel(currentTab())}${full}`
-  }
-  const layout = (): Pick<TuiOverlayOptions, 'width' | 'minWidth' | 'maxHeight' | 'margin' | 'anchor'> => (
-    center.fullscreen
-      ? { anchor: 'center', width: '100%', maxHeight: '100%', margin: 0 }
-      : { anchor: 'center', width: '88%', minWidth: 54, maxHeight: '90%', margin: 1 }
-  )
+  const title = (): string => `⬢ ${text('Configuration center', '配置中心')}`
 
   const settingsEntries = (): SettingsCenterEntry[] => {
-    const entries = tabBarEntries('settings')
+    const entries = tabBarEntries('settings', panelDeps.palette)
     const base = settingsRows(center.settings)
     const extras = deps.hostSettings()
     const formatted = formatSettingsPanelRows(base, extras)
     const baseRows = formatted.slice(0, base.length)
     const extraRows = formatted.slice(base.length)
+    entries.push({ row: sectionText(`${text('Terminal preferences', '终端偏好')} · ${String(base.length)}`) })
     for (const [index, row] of baseRows.entries()) {
       const key = base[index]!.key
       entries.push({
@@ -383,14 +425,24 @@ export function openSettingsCenter(
           ...row!.bold === undefined ? {} : { bold: row!.bold },
           ...row!.highlight === undefined ? {} : { highlight: row!.highlight },
         },
-        activate: () => {
+        activate: controller => {
           const patch = toggleSetting(center.settings, key)
-          deps.applySetting(key, patch, base[index]!.label)
+          const applied = deps.applySetting(key, patch, base[index]!.label) !== false
           center.settings = { ...center.settings, ...patch } as SettingsSnapshot
+          if (!applied) {
+            controller.notify(text(`Could not save ${base[index]!.label}.`, `无法保存 ${base[index]!.label}。`), 'error')
+            return
+          }
+          const updated = settingsRows(center.settings).find(entry => entry.key === key)
+          const value = updated?.value ?? String(patch[key])
+          const note = updated?.live === false ? ` · ${messages().settings.nextLaunch}` : ''
+          controller.notify(`${base[index]!.label}: ${value}${note}`, 'success')
         },
       })
     }
-    entries.push({ row: sectionText(text('Host settings', '宿主设置')) })
+    entries.push({
+      row: sectionText(`${text('Host settings', '宿主设置')}${extras.length === 0 ? '' : ` · ${String(extras.length)}`}`),
+    })
     if (extras.length === 0) {
       entries.push({ row: hintRow(text('No optional host settings are mounted in this profile.', '当前配置未挂载可选宿主设置。')) })
     } else {
@@ -408,8 +460,14 @@ export function openSettingsCenter(
   }
 
   const loadingEntries = (): SettingsCenterEntry[] => [
-    ...tabBarEntries(center.tab),
-    { row: hintRow(text('Loading model catalog…', '正在读取模型目录…')) },
+    ...tabBarEntries(center.tab, panelDeps.palette),
+    {
+      row: {
+        text: text('Loading model catalog…', '正在读取模型目录…'),
+        tone: 'accent',
+        selectable: false,
+      },
+    },
   ]
 
   const buildForTab = (tab: SettingsCenterTabId): SettingsCenterEntry[] => {
@@ -440,8 +498,19 @@ export function openSettingsCenter(
       (error: unknown) => {
         if (generation !== modelGeneration || center.closed || center.tab !== 'models') return
         updatePanel([
-          ...tabBarEntries('models'),
-          { row: { text: text(`Could not read models: ${messageOf(error)}`, `无法读取模型目录：${messageOf(error)}`), tone: 'error', selectable: false } },
+          ...tabBarEntries('models', panelDeps.palette),
+          {
+            row: {
+              text: text(`Could not read models: ${messageOf(error)}`, `无法读取模型目录：${messageOf(error)}`),
+              tone: 'error',
+              selectable: false,
+            },
+          },
+          { row: hintRow(text('Check the provider routes, then retry.', '请检查供应商路由后重试。')) },
+          {
+            row: { text: text('Retry loading models', '重试加载模型'), tone: 'accent' },
+            activate: () => {},
+          },
         ])
       },
     )
@@ -456,26 +525,20 @@ export function openSettingsCenter(
     if (center.tab === 'models') loadModels()
   }
 
-  const toggleFullscreen = (): void => {
-    center.fullscreen = !center.fullscreen
-    const previous = currentSession
-    if (previous === undefined) {
-      reopen = true
-      queueMicrotask(() => { if (reopen && !panelDeps.isDisposed()) openOverlay() })
-      return
-    }
-    reopen = true
-    void previous.close()
-  }
-
   const openOverlay = (): void => {
     if (panelDeps.isDisposed()) return
-    reopen = false
     center.closed = false
     modelGeneration += 1
     const initialEntries = buildForTab(center.tab)
     center.entries = initialEntries
-    const options = layout()
+    const activateTab = (controller: PiPanelController, index: number): void => {
+      selectionByTab.set(center.tab, controller.index)
+      switchTab(index)
+      controller.setRows(center.entries.map(entry => entry.row))
+      controller.setTitle(title())
+      controller.select(selectionByTab.get(center.tab) ?? 0)
+      controller.notify(tabDescription(center.tab), 'dim')
+    }
     const session = panelDeps.overlayManager.open({
       create: host => {
         currentPanel = new PiPanel(
@@ -486,36 +549,23 @@ export function openSettingsCenter(
           {
             actionLabel: text('change', '修改'),
             footerHint: text(
-              '1–5/Tab/←→ section · ↑↓ select · Enter change · f fullscreen · Esc close',
-              '1–5/Tab/←→ 分区 · ↑↓ 选择 · Enter 修改 · f 全屏/窗口 · Esc 关闭',
+              '1–5/Tab/←→ tabs · ↑↓ select · Enter change · Home/End · Esc close',
+              '1–5/Tab/←→ 分区 · ↑↓ 选择 · Enter 修改 · Home/End · Esc 关闭',
             ),
             onInput: (data, controller) => {
-              if (data === 'f' || data === 'F') {
-                toggleFullscreen()
-                return true
-              }
               if (matchesKey(data, Key.tab) || matchesKey(data, Key.right)) {
-                switchTab(TAB_IDS.indexOf(center.tab) + 1)
-                controller.setRows(center.entries.map(entry => entry.row))
-                controller.setTitle(title())
-                controller.select(0)
+                activateTab(controller, TAB_IDS.indexOf(center.tab) + 1)
                 return true
               }
               if (matchesKey(data, Key.shift(Key.tab)) || matchesKey(data, Key.left)) {
-                switchTab(TAB_IDS.indexOf(center.tab) - 1)
-                controller.setRows(center.entries.map(entry => entry.row))
-                controller.setTitle(title())
-                controller.select(0)
+                activateTab(controller, TAB_IDS.indexOf(center.tab) - 1)
                 return true
               }
               const digit = /^[1-9]$/u.exec(data)?.[0]
               if (digit !== undefined) {
                 const index = Number(digit) - 1
                 if (index < TABS.length) {
-                  switchTab(index)
-                  controller.setRows(center.entries.map(entry => entry.row))
-                  controller.setTitle(title())
-                  controller.select(0)
+                  activateTab(controller, index)
                   return true
                 }
               }
@@ -531,28 +581,27 @@ export function openSettingsCenter(
                 else if (center.tab === 'models') loadModels()
                 else if (center.tab === 'plugins') updatePanel(pluginEntries(deps))
               }, (error: unknown) => {
-                deps.notify(text(
+                const message = text(
                   `Configuration action failed: ${messageOf(error)}`,
                   `配置操作失败：${messageOf(error)}`,
-                ), 'error')
+                )
+                deps.notify(message, 'error')
+                controller.notify(message, 'error')
               }).finally(() => {
                 pending = false
               })
             },
           },
-          options,
+          FULL_PAGE_OVERLAY,
         )
+        currentPanel.setStatus(tabDescription(center.tab), 'dim')
         return currentPanel
       },
-      options,
+      options: FULL_PAGE_OVERLAY,
     }, 'overlay')
-    currentSession = session
     void session.closed.then(() => {
-      if (currentSession !== session) return
-      currentSession = undefined
       currentPanel = undefined
       center.closed = true
-      if (reopen && !panelDeps.isDisposed()) openOverlay()
     })
     panelDeps.requestRender()
     if (center.tab === 'models') loadModels()

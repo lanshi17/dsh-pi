@@ -4,7 +4,7 @@ import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale, messages } from '../i18n.js'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
 import { validProviderUrl } from './provider-add.js'
 
 type Confirm = (title: string, detail: string, accept: () => void, cancel: () => void, label: string) => void
@@ -105,7 +105,7 @@ export async function openJudgeSettings(
       })
     } })
   }
-  openRowsPanel(deps, 'TypeSafe · System One', rows, { anchor: 'center', width: '80%', minWidth: 44, maxHeight: '94%', margin: 1 }, {
+  openRowsPanel(deps, 'TypeSafe · System One', rows, FULL_PAGE_OVERLAY, {
     initialIndex: selected, actionLabel: t('edit', '编辑'), activate(controller) {
       selected = controller.index
       controller.close()

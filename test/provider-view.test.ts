@@ -93,10 +93,9 @@ test('declared model count ignores malformed entries', () => {
   assert.equal(declaredModelCount({ models: [{ id: '' }, { id: 'ok' }, null, { id: 4 }] }), 1)
 })
 
-test('section headings are accent bold and never selectable', () => {
+test('section headings are bold neutral and never selectable', () => {
   assert.deepEqual(providerSectionRow('Model providers'), {
     text: 'Model providers',
-    tone: 'accent',
     bold: true,
     selectable: false,
   })

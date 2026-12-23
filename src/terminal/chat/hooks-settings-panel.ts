@@ -8,7 +8,7 @@ import { HOOK_EVENTS, hooksStatus, trustHooks, untrustHooks } from '../../hooks.
 import { messageOf } from '../../utils.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale, messages } from '../i18n.js'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
 
 type Confirm = (title: string, detail: string, accept: () => void, cancel: () => void, label: string) => void
 type Notice = (text: string, tone?: 'info' | 'warning' | 'error') => void
@@ -65,7 +65,7 @@ export async function openHooksSettings(
     reopen(index)
   }
   entries.push({
-    row: { text: `Hooks enabled  ${values.hooks ? messages().values.on : messages().values.off}`, tone: values.hooks ? 'success' : 'dim' },
+    row: { text: `Hooks enabled  ${values.hooks ? messages().values.on : messages().values.off}`, tone: values.hooks ? undefined : 'dim' },
     activate() {
       void persist(
         () => bridge.save({ hooks: !values.hooks }),
@@ -76,7 +76,7 @@ export async function openHooksSettings(
   const active = new Set(values.hookEvents)
   for (const event of HOOK_EVENTS) {
     entries.push({
-      row: { text: `Hook · ${event}  ${active.has(event) ? messages().values.on : messages().values.off}`, tone: active.has(event) ? 'success' : 'dim' },
+      row: { text: `Hook · ${event}  ${active.has(event) ? messages().values.on : messages().values.off}`, tone: active.has(event) ? undefined : 'dim' },
       activate() {
         if (active.has(event)) active.delete(event)
         else active.add(event)
@@ -92,7 +92,7 @@ export async function openHooksSettings(
   entries.push(hookFileSummary(t('Project hooks', '项目 Hooks'), status.project, status.projectTrusted, zh))
   entries.push(hookFileSummary(t('User hooks', '用户 Hooks'), status.user, status.userTrusted, zh))
   entries.push({
-    row: { text: `${t('Trust hook files', '信任 Hook 文件')}  ${t('record current hashes · live', '记录当前哈希 · 立即生效')}  ›`, tone: 'accent' },
+    row: { text: `${t('Trust hook files', '信任 Hook 文件')}  ${t('record current hashes · live', '记录当前哈希 · 立即生效')}  ›` },
     activate() {
       confirm(
         t('Trust hook files?', '信任 Hook 文件？'),
@@ -140,7 +140,7 @@ export async function openHooksSettings(
     },
   })
   entries.push({
-    row: { text: `${t('Refresh', '刷新')}  ›`, tone: 'accent' },
+    row: { text: `${t('Refresh', '刷新')}  ›` },
     activate() { reopen(0) },
   })
   const rows = entries.map(entry => entry.row)
@@ -148,7 +148,7 @@ export async function openHooksSettings(
     deps,
     `⬢ ${t('Hooks', 'Hooks')}`,
     rows,
-    { anchor: 'center', width: '86%', minWidth: 52, maxHeight: '94%', margin: 1 },
+    FULL_PAGE_OVERLAY,
     {
       actionLabel: t('edit', '编辑'),
       initialIndex: Math.min(selected, Math.max(0, rows.length - 1)),

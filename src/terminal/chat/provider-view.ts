@@ -11,7 +11,7 @@
  */
 
 import { isRecord } from '../../typesafe.js'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** Localized copy lookup: English fallback, Chinese when active. */
 export type ProviderText = (en: string, cn: string) => string
@@ -97,7 +97,7 @@ export function modelProviderRow(spec: ModelProviderRowSpec, t: ProviderText): P
   }
 }
 
-/** A non-selectable, bold accent section heading inside a provider panel. */
+/** A non-selectable, bold section heading inside a provider panel. */
 export function providerSectionRow(title: string): PanelRow {
-  return { text: title, tone: 'accent', bold: true, selectable: false }
+  return sectionRow(title)
 }

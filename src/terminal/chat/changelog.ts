@@ -11,7 +11,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, parse } from 'node:path'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** One release section of a changelog. */
 export interface ChangelogSection {
@@ -88,8 +88,8 @@ export function selectChangelog(sections: readonly ChangelogSection[], view: Cha
 export function changelogRows(sections: readonly ChangelogSection[]): PanelRow[] {
   const rows: PanelRow[] = []
   for (const section of sections) {
-    rows.push({ text: section.title, tone: 'accent', bold: true, selectable: false })
-    for (const line of section.lines) rows.push({ text: line === '' ? ' ' : `  ${line}`, tone: 'dim', selectable: false })
+    rows.push(sectionRow(section.title))
+    for (const line of section.lines) rows.push({ text: line === '' ? ' ' : `  ${line}`, selectable: false })
     rows.push({ text: '', selectable: false })
   }
   return rows

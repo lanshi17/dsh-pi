@@ -688,8 +688,8 @@ export type ResumeScope = 'workspace' | 'all'
  */
 export class ResumePicker implements Component, Focusable {
   private static readonly PREVIEW_ROWS = 5
-  /** Heading + border + preview rows + border. */
-  private static readonly PREVIEW_HEIGHT = ResumePicker.PREVIEW_ROWS + 3
+  /** Heading + preview rows. */
+  private static readonly PREVIEW_HEIGHT = ResumePicker.PREVIEW_ROWS + 1
   private readonly cursor = new DialogCursor()
   private readonly search = new DialogInput(this.cursor)
   private pasteBuffer: string | undefined
@@ -877,7 +877,7 @@ export class ResumePicker implements Component, Focusable {
     const previewRows = this.previewMode ? ResumePicker.PREVIEW_HEIGHT : 0
     const footerExtra = Math.max(0, this.footerRows - 1)
     const candidateBudget = Math.max(1, Math.floor(
-      (Math.max(1, this.viewportRows()) - 11 - previewRows - footerExtra) / rowHeight,
+      (Math.max(1, this.viewportRows()) - 9 - previewRows - footerExtra) / rowHeight,
     ))
     return Math.min(this.maxVisible, candidateBudget)
   }
@@ -1047,10 +1047,11 @@ export class ResumePicker implements Component, Focusable {
     const title = this.candidates === undefined
       ? strings.title
       : strings.titlePosition(position, filtered.length)
+    const rule = this.palette.dim('─'.repeat(width))
+    const clipIndent = (line: string): string => `${indent}${truncateToWidth(line, contentWidth)}`
     const lines: string[] = [
-      '',
-      `${indent}${this.palette.bold(this.palette.accent(title))}`,
-      '',
+      clipIndent(this.palette.bold(this.palette.accent(`⬢ ${title}`))),
+      rule,
     ]
     const searchLine = renderFilterRow(
       this.palette,
@@ -1060,9 +1061,8 @@ export class ResumePicker implements Component, Focusable {
       contentWidth,
     )
     lines.push(
-      `${indent}${searchLine}`,
-      '',
-      `${indent}${this.renderScopeLine()}`,
+      clipIndent(searchLine),
+      clipIndent(this.renderScopeLine()),
       '',
     )
 
@@ -1100,7 +1100,7 @@ export class ResumePicker implements Component, Focusable {
     ))
     const end = Math.min(filtered.length, start + visibleCount)
     const push = (line: string): void => {
-      lines.push(`${indent}${truncateToWidth(line, contentWidth)}`)
+      lines.push(clipIndent(line))
     }
     for (let index = start; index < end; index += 1) {
       const candidate = filtered[index] as ResumeCandidate
@@ -1111,8 +1111,8 @@ export class ResumePicker implements Component, Focusable {
         candidate.record.live ? (zh ? '活跃' : 'live') : undefined,
         candidate.record.persisted ? (zh ? '已保存' : 'persisted') : undefined,
       ].filter((value): value is string => value !== undefined).join(' · ')
-      const lead = `${active ? this.cursor.glyph('❯') : ' '} ${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
-      push(active ? this.palette.bold(this.palette.accent(lead)) : lead)
+      const lead = `${candidate.pinned === true ? '★ ' : ''}${displayText(candidate.title)}`
+      push(`${active ? this.palette.accent(`${this.cursor.glyph('❯')} `) : '  '}${active ? this.palette.bold(lead) : lead}`)
       push(this.palette.dim(`  ${formatResumeTimestamp(candidate.lastActivityAt)} · ${status} · ${displayText(candidate.record.header.id)}`))
       // Only the all-workspaces scope mixes directories, so the per-row
       // workspace is redundant in the scope that already names one.
@@ -1128,18 +1128,19 @@ export class ResumePicker implements Component, Focusable {
     if (this.previewMode) lines.push(...this.renderPreview(contentWidth, indent))
     if (errorLines.length > 0) {
       lines.push('')
-      for (const line of errorLines) lines.push(`${indent}${line}`)
+      for (const line of errorLines) lines.push(clipIndent(line))
     }
-    while (lines.length < height - footerLines.length - 1) lines.push('')
-    for (const line of footerLines) lines.push(`${indent}${line}`)
-    lines.push('')
+    const footerStart = height - footerLines.length - 1
+    if (lines.length > footerStart) lines.length = Math.max(2, footerStart)
+    while (lines.length < footerStart) lines.push('')
+    lines.push(rule)
+    for (const line of footerLines) lines.push(clipIndent(line))
     return lines.slice(0, height)
   }
 
-  /** The fixed-height preview box under the candidate list. */
+  /** The fixed-height preview pane under the candidate list. */
   private renderPreview(contentWidth: number, indent: string): string[] {
     const width = Math.max(1, contentWidth)
-    const innerWidth = Math.max(1, width - 4)
     const body: string[] = []
     const total = this.previewLines.length
     const start = Math.max(0, total - ResumePicker.PREVIEW_ROWS - this.previewOffset)
@@ -1160,15 +1161,10 @@ export class ResumePicker implements Component, Focusable {
       displayText(`${this.previewTitle === '' ? messages().resume.preview : messages().resume.previewTitle(this.previewTitle)}${range}${workspace}`),
       width,
     )
-    const lines = [
-      `${indent}${this.palette.dim(heading)}`,
-      `${indent}${this.palette.dim(`╭${'─'.repeat(Math.max(0, width - 2))}╮`)}`,
-    ]
+    const lines = [`${indent}${this.palette.bold(heading)}`]
     for (const line of body.slice(0, ResumePicker.PREVIEW_ROWS)) {
-      const clipped = truncateToWidth(line, innerWidth)
-      lines.push(`${indent}${this.palette.dim('│')} ${clipped}${' '.repeat(Math.max(0, innerWidth - visibleWidth(clipped)))} ${this.palette.dim('│')}`)
+      lines.push(`${indent}${truncateToWidth(line, width)}`)
     }
-    lines.push(`${indent}${this.palette.dim(`╰${'─'.repeat(Math.max(0, width - 2))}╯`)}`)
     return lines
   }
 }

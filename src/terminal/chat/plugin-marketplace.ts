@@ -10,7 +10,7 @@
 import type { BuiltinPluginId, BuiltinPluginState } from '../../builtin-plugins.js'
 import { messageOf } from '../../utils.js'
 import { currentLocale, panelName } from '../i18n.ts'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.ts'
+import { FULL_PAGE_OVERLAY, openRowsPanel, sectionRow, type PanelRow, type PiPanelDeps } from '../pi.ts'
 import { profilePackagePath, readProfilePackages, type ProfilePackages } from './marketplace.ts'
 
 /** Rows plus the plugin id each selectable row toggles. */
@@ -46,7 +46,7 @@ export function pluginMarketplaceView(
     rows.push(row)
     pluginIds.push(id)
   }
-  push({ text: t('Built-in plugins · installed · enabled by default', '内置插件 · 已安装 · 默认启用'), tone: 'accent', bold: true, selectable: false })
+  push(sectionRow(t('Built-in plugins · installed · enabled by default', '内置插件 · 已安装 · 默认启用')))
   if (!bridgeAvailable) {
     push({
       text: t('  Built-in plugin controls are unavailable in this profile.', '  当前配置无法读取内置插件状态。'),
@@ -63,13 +63,13 @@ export function pluginMarketplaceView(
     const pending = state.enabled === state.active ? '' : ` · ${t('restart to apply', '重启后生效')}`
     push({
       text: `${state.enabled ? '●' : '○'} ${title} · ${t('installed', '已安装')} · ${status}${pending}`,
-      tone: state.enabled !== state.active ? 'warning' : state.enabled ? 'success' : 'dim',
+      tone: state.enabled !== state.active ? 'warning' : state.enabled ? undefined : 'dim',
       selectable: bridgeAvailable,
     }, state.id)
     push({ text: `    ${description}`, tone: 'dim', selectable: false })
   }
   push({ text: '', selectable: false })
-  push({ text: t('Profile bundles', '配置包'), tone: 'accent', bold: true, selectable: false })
+  push(sectionRow(t('Profile bundles', '配置包')))
   if (packages.dependencies.length === 0) {
     push({ text: t('  none declared', '  未声明'), tone: 'dim', selectable: false })
   } else {
@@ -125,9 +125,13 @@ export function openPluginMarketplace(
     deps,
     title(),
     view.rows,
-    { anchor: 'center', width: '86%', minWidth: 52, maxHeight: '90%', margin: 1 },
+    FULL_PAGE_OVERLAY,
     {
       actionLabel: t('toggle', '切换'),
+      initialStatus: t(
+        'Enter toggles the selected built-in plugin; restart dsh-pi to apply pending changes.',
+        'Enter 切换所选内置插件；待生效的改动需重启 dsh-pi。',
+      ),
       activate(controller) {
         const id = view.pluginIds[controller.index]
         if (id === undefined) {
@@ -141,17 +145,26 @@ export function openPluginMarketplace(
         const state = bridge.list().find(item => item.id === id)
         if (state === undefined) return
         busy = true
+        const label = zh ? state.title.zh : state.title.en
+        const enabled = !state.enabled
+        controller.notify(t(`Saving ${label}…`, `正在保存 ${label}…`), 'accent')
         void bridge.setEnabled(id, !state.enabled).then(() => {
           busy = false
           view = build()
           controller.setRows(view.rows)
           controller.setTitle(title())
+          controller.notify(t(
+            `${label}: ${enabled ? 'enabled' : 'disabled'} · restart dsh-pi to apply.`,
+            `${label}：${enabled ? '已启用' : '未启用'} · 重启 dsh-pi 后生效。`,
+          ), 'success')
         }, (error: unknown) => {
           busy = false
-          notify?.(t(
+          const message = t(
             `Could not save plugin state: ${messageOf(error)}`,
             `无法保存插件状态：${messageOf(error)}`,
-          ), 'error')
+          )
+          notify?.(message, 'error')
+          controller.notify(message, 'error')
         })
       },
     },

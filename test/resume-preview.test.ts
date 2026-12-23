@@ -251,3 +251,18 @@ test('ResumePicker shows a labeled search row and wraps its footer instead of cl
   assert.match(text, /Esc/u)
   assert.match(text, /clear\/cancel/u)
 })
+
+test('ResumePicker uses the shared full-page chrome without a dialog frame', () => {
+  const { component } = picker(30)
+  const lines = component.render(80)
+  assert.match(lines[0] ?? '', /^\s+⬢ Resume session \(1 of 2\)/u)
+  assert.match(lines[1] ?? '', /^─{80}$/u)
+  assert.doesNotMatch(lines.join('\n'), /[╭╮╰╯]/u)
+  assert.match(lines.find(line => line.includes('❯')) ?? '', /❯ First session/u)
+  component.handleInput('\x10')
+  component.setPreview('a', ['You: hello'])
+  const preview = component.render(80).join('\n')
+  assert.doesNotMatch(preview, /[╭╮╰╯]/u)
+  assert.match(preview, /Preview · First session/u)
+  assert.match(preview, /You: hello/u)
+})

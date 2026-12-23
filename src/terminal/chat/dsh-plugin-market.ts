@@ -11,7 +11,7 @@
 
 import { FindPrompt } from '../components/dialogs.ts'
 import { displayInlineText } from '../components/text.ts'
-import { PiPanel, type PanelRow, type PiPanelDeps } from '../pi.ts'
+import { FULL_PAGE_OVERLAY, PiPanel, sectionRow, type PanelRow, type PiPanelDeps } from '../pi.ts'
 import { currentLocale } from '../i18n.ts'
 import {
   createProfileCommandRunner,
@@ -259,12 +259,7 @@ export function dshPluginSearchView(
     entries.push(entry)
   }
   const scope = query.trim() === '' ? t('popular by stars', '按星标排序的热门插件') : `"${displayInlineText(query.trim())}"`
-  push({
-    text: `${t('dsh-plugin Hub', 'dsh-plugin 插件市场')} · ${scope} · ${String(results.length)}`,
-    tone: 'accent',
-    bold: true,
-    selectable: false,
-  })
+  push(sectionRow(`${t('dsh-plugin Hub', 'dsh-plugin 插件市场')} · ${scope} · ${String(results.length)}`))
   if (results.length === 0) {
     push({ text: t('  No plugins match this search.', '  没有匹配的插件。'), tone: 'dim', selectable: false })
     return { rows, entries }
@@ -345,7 +340,7 @@ export function openDshPluginSearch(deps: DshPluginSearchDeps, query = ''): void
   let view: DshPluginSearchView = { rows: loadingRows, entries: [] }
   let panel: PiPanel | undefined
   let active = true
-  const options = { anchor: 'center' as const, width: '88%' as const, minWidth: 54, maxHeight: '88%' as const, margin: 1 }
+  const options = FULL_PAGE_OVERLAY
   const install = (entry: DshPluginEntry): void => {
     const spec = entry.installSpec
     if (spec === '') return
@@ -385,7 +380,8 @@ export function openDshPluginSearch(deps: DshPluginSearchDeps, query = ''): void
         title(),
         {
           actionLabel: t('install', '安装'),
-          footerHint: t('Enter install · Esc close', 'Enter 安装 · Esc 关闭'),
+          footerHint: t('↑↓ select · Enter install · Home/End · Esc close', '↑↓ 选择 · Enter 安装 · Home/End · Esc 关闭'),
+          initialStatus: t('Searching the dsh-plugin hub…', '正在搜索 dsh-plugin 插件市场…'),
           activate: controller => {
             const entry = view.entries[controller.index]
             if (entry === undefined) return
@@ -408,6 +404,12 @@ export function openDshPluginSearch(deps: DshPluginSearchDeps, query = ''): void
       view = dshPluginSearchView(results, query, currentLocale() === 'zh')
       panel.setRows(view.rows)
       panel.setTitle(title())
+      panel.setStatus(
+        currentLocale() === 'zh'
+          ? `找到 ${String(view.entries.length)} 个插件 · Enter 安装 · Esc 关闭`
+          : `${String(view.entries.length)} plugin${view.entries.length === 1 ? '' : 's'} found · Enter install · Esc close`,
+        'dim',
+      )
     },
     (error: unknown) => {
       if (!active || panel === undefined) return
@@ -419,6 +421,10 @@ export function openDshPluginSearch(deps: DshPluginSearchDeps, query = ''): void
         entries: [],
       }
       panel.setRows(view.rows)
+      panel.setStatus(
+        currentLocale() === 'zh' ? '联网搜索失败 · 检查网络后重试' : 'Search failed · check the network and retry',
+        'error',
+      )
     },
   )
 }

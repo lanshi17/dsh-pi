@@ -7,7 +7,7 @@
 
 import { visibleWidth } from '#omp-tui'
 import { currentLocale } from '../i18n.ts'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** One labelled status value. */
 export interface StatusField {
@@ -33,10 +33,10 @@ export function statusPanelRows(
     const pad = ' '.repeat(Math.max(0, labelWidth - visibleWidth(field.label)) + 2)
     return { text: `${field.label}${pad}${field.value}` }
   })
-  rows.push({ text: '' }, { text: zh ? '系统提示词' : 'System prompt', tone: 'accent', bold: true })
+  rows.push({ text: '' }, sectionRow(zh ? '系统提示词' : 'System prompt'))
   const promptLines = systemPrompt.trim() === '' ? [zh ? '（空）' : '(empty)'] : systemPrompt.split('\n')
   for (const line of promptLines) rows.push({ text: line })
-  rows.push({ text: '' }, { text: zh ? '已注册工具' : 'Registered tools', tone: 'accent', bold: true })
+  rows.push({ text: '' }, sectionRow(zh ? '已注册工具' : 'Registered tools'))
   rows.push({ text: tools.trim() === '' ? (zh ? '（无）' : '(none)') : tools, tone: 'dim' })
   return rows
 }
