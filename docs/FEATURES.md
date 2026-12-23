@@ -151,6 +151,32 @@ fallback, OCR, Security scans, Collab viewer, Self-evolution, Advisor, Prompt
 commands, Magic keywords. External profile packages remain installable and
 searchable through `/marketplace search|install|remove`.
 
+## Configuration center
+
+`/config` opens the unified configuration center, a tabbed TUI that keeps
+terminal preferences, providers, models, plugins and management links under one
+full-screen-capable panel:
+
+- **Settings** — terminal preferences from `/settings` (including fullscreen
+  mode for the next launch, language, palette, prompt prediction and
+  notifications) plus the mounted host settings entries (TypeSafe, OCR, Web
+  Search, Hooks). `Enter` toggles a preference inline; host entries open their
+  specialized settings panels.
+- **Providers** — model provider routes with add/edit actions, plus the OCR and
+  Web Search provider panels.
+- **Models** — advertised model routes with current/default markers; `Enter`
+  selects a route inline and persists it as the new-session default.
+- **Plugins** — the same built-in plugin marketplace list; `Enter` toggles a
+  built-in plugin and shows `restart to apply` when the running process still
+  uses the previous state.
+- **Advanced** — links to the Data center, session secrets, MCP servers, agent
+  presets, Loader plugins and workspaces panels.
+
+Switch sections with `1`–`5`, `Tab`/`Shift+Tab` or `←`/`→`; move with `↑`/`↓`,
+activate with `Enter`, and press `f` to toggle full-screen versus the centered
+window. `/config <settings|providers|models|plugins|advanced>` opens directly on
+that section. `Esc` closes the center. `q` still acts as the panel close key.
+
 ## Working style, rules, memory
 
 - **Working style** — a concise, evidence-first persona section (`prompts/persona.md`, or `personaText`).

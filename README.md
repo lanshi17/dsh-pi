@@ -20,6 +20,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
+- **Unified Configuration Center** — `/config` opens one full-screen-capable TUI for settings, providers, models, plugins and advanced management panels. Switch sections with `1–5`, `Tab` or `←/→`; `Enter` changes the selected row; `f` toggles full-screen and windowed layouts. `/config providers` (or any section name) opens directly on that tab.
 - **Plugin Marketplace** — `/marketplace` opens the plugin marketplace. Built-in plugins ship in the bundle, installed but disabled by default; select an entry and press Enter to enable it, then restart dsh-pi. The same command still installs, searches and removes external profile packages through the host CLI.
 - **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.

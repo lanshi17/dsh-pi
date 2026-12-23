@@ -307,8 +307,14 @@ import {
   toggleSetting,
   writeTuiSettings,
   type SettingsExtraRow,
+  type SettingsSnapshot,
   type TuiSettings,
 } from './settings-file.ts'
+import {
+  openSettingsCenter,
+  type CenterHostSettingsEntry,
+  type SettingsCenterTabId,
+} from './chat/settings-center.ts'
 import type { TuiResumeHost, TuiRuntime } from './runtime.ts'
 import { ScrollbackSafeTerminal, createScreenController } from './screen.ts'
 import { WorkspaceFileSearch } from './chat/file-autocomplete.ts'
@@ -4060,6 +4066,104 @@ export function createTuiChat(
     return { kind: 'success' }
   }
 
+  /** Snapshot of the terminal preferences for `/settings` and the configuration center. */
+  const readTuiSettingsSnapshot = (): SettingsSnapshot => settingsSnapshot({
+    fullscreen: resolved.fullscreen,
+    mouseTracking: resolved.mouseTracking,
+    fullscreenExitTranscript: resolved.fullscreenExitTranscript,
+    showReasoning: resolved.showReasoning,
+    showHardwareCursor: resolved.showHardwareCursor,
+    vim: resolved.vim,
+    promptPrediction: promptPredictor.enabled,
+    autoPreview,
+    notify: notificationMode,
+    activity: activityFlavor,
+    theme: { palette: currentFlavor },
+  })
+
+  /** Apply one terminal preference toggle and its live side effects. */
+  const applyTuiSetting = (key: keyof SettingsSnapshot, patch: TuiSettings, label: string): void => {
+    if (patch.lang !== undefined) {
+      const result = switchLanguage(patch.lang)
+      if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+      return
+    }
+    try {
+      writeTuiSettings(settingsFilePath(), patch)
+    } catch (error: unknown) {
+      appendNotice(`Could not save settings: ${errorChain(error)}`, 'error')
+    }
+    if (key === 'palette' && patch.palette !== undefined) {
+      applyThemeFlavor(patch.palette)
+    } else if (key === 'showReasoning' && patch.showReasoning !== undefined) {
+      appendNotice('Model reasoning is never shown in this terminal.')
+    } else if (key === 'promptPrediction' && patch.promptPrediction !== undefined) {
+      promptPredictor.setEnabled(patch.promptPrediction)
+      appendNotice(currentLocale() === 'zh'
+        ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
+        : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
+    } else if (key === 'autoPreview' && patch.autoPreview !== undefined) {
+      autoPreview = patch.autoPreview
+      appendNotice(currentLocale() === 'zh'
+        ? `任务完成后自动打开改动预览：${patch.autoPreview ? '开' : '关'}。`
+        : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
+    } else if (key === 'notify' && patch.notify !== undefined) {
+      notificationMode = patch.notify
+      appendNotice(`Task notifications: ${patch.notify}.`)
+    } else if (key === 'activity' && patch.activity !== undefined) {
+      activityFlavor = patch.activity
+      appendNotice(`Working indicator: ${patch.activity}.`)
+      requestRender()
+    } else {
+      appendNotice(`${label}: ${patch[key] === true ? 'on' : patch[key] === false ? 'off' : String(patch[key])}. Applies on the next launch.`)
+    }
+  }
+
+  /** Host settings bridges shown under Settings in `/settings` and the configuration center. */
+  const hostSettingsEntries = (): readonly CenterHostSettingsEntry[] => {
+    const zh = currentLocale() === 'zh'
+    const entries: CenterHostSettingsEntry[] = []
+    const judge = ctx.bail('dsh-pi/judge-settings')
+    if (judge) {
+      entries.push({
+        label: 'TypeSafe',
+        value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`,
+        tone: 'accent',
+        open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const ocr = ctx.bail('dsh-pi/ocr-settings')
+    if (ocr) {
+      entries.push({
+        label: zh ? 'OCR 供应商' : 'OCR providers',
+        value: `${formatOcrSummary(ocr.values, zh)}  ›`,
+        tone: 'accent',
+        open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const search = ctx.bail('dsh-pi/web-search-settings')
+    if (search) {
+      entries.push({
+        label: zh ? 'Web Search 供应商' : 'Web Search providers',
+        value: `${formatWebSearchSummary(search.values, zh)}  ›`,
+        tone: 'accent',
+        open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const hooks = ctx.bail('dsh-pi/hooks-settings')
+    if (hooks) {
+      entries.push({
+        label: zh ? 'Hooks' : 'Hooks',
+        value: `${hooks.values.hooks ? messages().values.on : messages().values.off} · ${String(hooks.values.hookEvents.length)} ${zh ? '事件' : 'events'}  ›`,
+        tone: 'accent',
+        open: () => {
+          void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
+        },
+      })
+    }
+    return entries
+  }
+
   /** Presentation preferences and host settings (TypeSafe, OCR, Web Search). */
   const runSettings = (rawInput = ''): CommandResult => {
     const argument = rawInput.trim().toLowerCase()
@@ -4080,58 +4184,16 @@ export function createTuiChat(
       return { kind: 'success' }
     }
     if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|hooks]' }
-    const file = settingsFilePath()
-    let state = settingsSnapshot({
-      fullscreen: resolved.fullscreen,
-      mouseTracking: resolved.mouseTracking,
-      fullscreenExitTranscript: resolved.fullscreenExitTranscript,
-      showReasoning: resolved.showReasoning,
-      showHardwareCursor: resolved.showHardwareCursor,
-      vim: resolved.vim,
-      promptPrediction: promptPredictor.enabled,
-      autoPreview,
-      notify: resolved.notify,
-      activity: resolved.activity,
-      theme: { palette: resolved.theme.palette },
-    })
+    let state = readTuiSettingsSnapshot()
     const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
-      const zh = currentLocale() === 'zh'
-      const extras: { readonly entry: SettingsExtraRow, readonly open: () => void }[] = []
-      const judge = ctx.bail('dsh-pi/judge-settings')
-      if (judge) {
-        extras.push({
-          entry: { label: 'TypeSafe', value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' },
-          open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const ocr = ctx.bail('dsh-pi/ocr-settings')
-      if (ocr) {
-        extras.push({
-          entry: { label: zh ? 'OCR 供应商' : 'OCR providers', value: `${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const search = ctx.bail('dsh-pi/web-search-settings')
-      if (search) {
-        extras.push({
-          entry: { label: zh ? 'Web Search 供应商' : 'Web Search providers', value: `${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const hooks = ctx.bail('dsh-pi/hooks-settings')
-      if (hooks) {
-        extras.push({
-          entry: {
-            label: zh ? 'Hooks' : 'Hooks',
-            value: `${hooks.values.hooks ? messages().values.on : messages().values.off} · ${String(hooks.values.hookEvents.length)} ${zh ? '事件' : 'events'}  ›`,
-            tone: 'accent',
-          },
-          open: () => {
-            void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
-          },
-        })
-      }
-      return extras
+      return hostSettingsEntries().map(entry => ({
+        entry: {
+          label: entry.label,
+          value: entry.value,
+          ...entry.tone === undefined ? {} : { tone: entry.tone },
+        },
+        open: entry.open,
+      }))
     }
     const renderRows = (): PanelRow[] => formatSettingsPanelRows(
       settingsRows(state),
@@ -4158,45 +4220,10 @@ export function createTuiChat(
           return
         }
         const patch = toggleSetting(state, row.key)
-        if (patch.lang !== undefined) {
-          const result = switchLanguage(patch.lang)
-          state = { ...state, lang: patch.lang }
-          controller.setTitle(title())
-          controller.setRows(renderRows())
-          if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
-          return
-        }
-        try {
-          writeTuiSettings(file, patch)
-        } catch (error: unknown) {
-          appendNotice(`Could not save settings: ${errorChain(error)}`, 'error')
-        }
+        applyTuiSetting(row.key, patch, row.label)
         state = { ...state, ...patch } as typeof state
+        controller.setTitle(title())
         controller.setRows(renderRows())
-        if (row.key === 'palette' && patch.palette !== undefined) {
-          applyThemeFlavor(patch.palette)
-        } else if (row.key === 'showReasoning' && patch.showReasoning !== undefined) {
-          appendNotice('Model reasoning is never shown in this terminal.')
-        } else if (row.key === 'promptPrediction' && patch.promptPrediction !== undefined) {
-          promptPredictor.setEnabled(patch.promptPrediction)
-          appendNotice(currentLocale() === 'zh'
-            ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
-            : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
-        } else if (row.key === 'autoPreview' && patch.autoPreview !== undefined) {
-          autoPreview = patch.autoPreview
-          appendNotice(currentLocale() === 'zh'
-            ? `任务完成后自动打开改动预览：${patch.autoPreview ? '开' : '关'}。`
-            : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
-        } else if (row.key === 'notify' && patch.notify !== undefined) {
-          notificationMode = patch.notify
-          appendNotice(`Task notifications: ${patch.notify}.`)
-        } else if (row.key === 'activity' && patch.activity !== undefined) {
-          activityFlavor = patch.activity
-          appendNotice(`Working indicator: ${patch.activity}.`)
-          requestRender()
-        } else {
-          appendNotice(`${row.label}: ${patch[row.key] === true ? 'on' : patch[row.key] === false ? 'off' : String(patch[row.key])}. Applies on the next launch.`)
-        }
       },
     })
     return { kind: 'success' }
@@ -5446,6 +5473,48 @@ export function createTuiChat(
       description: currentLocale() === 'zh' ? '数据中心 · 历史对话、供应商、模型、密钥与备份' : 'Manage conversations, providers, models, keys and backups',
       input: { hint: '[sessions [query]|archived [query]|providers|models|keys|backups]' },
       handler: ({ rawInput }) => dataCenter(rawInput),
+    })
+    register({
+      name: 'config',
+      description: currentLocale() === 'zh'
+        ? '统一配置中心 · 设置、供应商、模型、插件、管理面板'
+        : 'Configuration center · settings, providers, models, plugins and management panels',
+      input: { hint: '[settings|providers|models|plugins|advanced]' },
+      handler: ({ rawInput }) => {
+        const argument = rawInput.trim().toLowerCase()
+        const tabs: readonly SettingsCenterTabId[] = ['settings', 'providers', 'models', 'plugins', 'advanced']
+        if (argument !== '' && !(tabs as readonly string[]).includes(argument)) {
+          return { kind: 'error', text: 'Usage: /config [settings|providers|models|plugins|advanced]' }
+        }
+        openSettingsCenter({
+          panel: piPanelDeps,
+          readSettingsSnapshot: readTuiSettingsSnapshot,
+          applySetting: applyTuiSetting,
+          hostSettings: hostSettingsEntries,
+          configurableProviderIds: () => new Set(configuredProviderPresets().map(preset => preset.id)),
+          openProviderPicker,
+          openProviderRoute: (name, profile) => {
+            if (profile !== undefined) {
+              editProvider(name, profile)
+              return
+            }
+            openProviderKeyPrompt(presetForRoute(name, {}))
+          },
+          openOcrSettings: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+          openWebSearchSettings: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+          selectModel: (provider, model) => modelController.selectRoute(provider, model),
+          notify: appendNotice,
+          openDataCenter: () => { void dataCenter('') },
+          openSessionSecrets: () => {
+            runSessionSecretsCommand(piPanelDeps, { notice: appendNotice, confirm: openConfirm }, '')
+          },
+          openMcp: () => { showMcp() },
+          openPresets: () => { void showPresets() },
+          openLoaderPlugins: () => { void showPlugins() },
+          openWorkspaces: () => { void showWorkspaces() },
+        }, argument === '' ? {} : { tab: argument as SettingsCenterTabId })
+        return { kind: 'success' }
+      },
     })
     register({ name: 'restart', description: 'Restart the launcher and resume this session in its workspace',
       handler: ({ rawInput }) => restart(rawInput) })

@@ -26,6 +26,7 @@
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 - **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装但默认未启用，选中后按 Enter 启用，重启 dsh-pi 后生效；同一命令仍可搜索、安装或移除外部配置包。
+- **统一配置中心**：`/config` 打开一个可分页、可全屏切换的 TUI 管理界面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行，`f` 在窗口与全屏之间切换；`/config providers` 等直接进入指定分区。
 - **Hooks**：先在 `/marketplace` 启用 **Hooks** 内置插件，再通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示

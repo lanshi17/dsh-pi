@@ -256,6 +256,11 @@ function statsRows(deps: PiPanelDeps): PanelRow[] {
 export interface PiPanelController {
   /** Selected row index at activation time. */
   readonly index: number
+  /**
+   * Move the selection to a row index, clamped forward to the next selectable row.
+   * @param index - requested row index.
+   */
+  select(index: number): void
   /** Replace the rows in place, keeping the panel open. */
   setRows(rows: readonly PanelRow[]): void
   /** Replace the panel title in place. */
@@ -266,6 +271,13 @@ export interface PiPanelController {
 
 /** Optional interactive actions for a panel. */
 export interface PiPanelActions {
+  /**
+   * Handle a key before the panel's built-in actions.
+   * @param data - raw terminal input.
+   * @param controller - selected-row controller.
+   * @returns true when the key was consumed.
+   */
+  readonly onInput?: (data: string, controller: PiPanelController) => boolean
   /** Enter on the selected row. */
   readonly activate?: (controller: PiPanelController) => void
   /** Verb shown in the footer after `Enter`. */
@@ -278,6 +290,8 @@ export interface PiPanelActions {
   readonly run?: (controller: PiPanelController) => void
   /** Initial selected row (for pickers with a current value). */
   readonly initialIndex?: number
+  /** Override the footer hint when the custom actions need their own keys. */
+  readonly footerHint?: string
 }
 
 /**
@@ -407,6 +421,7 @@ export class PiPanel implements TuiComponent {
     // Keep the full footer while it fits, then drop paging and secondary action
     // hints before squeezing out Enter and Esc.
     const hint = [
+      ...(interactive && this.actions?.footerHint !== undefined ? [this.actions.footerHint] : []),
       interactive
         ? `↑/↓ ${hints.select} · Enter ${actionLabel}${this.actionHints()}${position} · Home/End · Esc ${hints.close}`
         : `↑/↓ PgUp/PgDn Home/End${position} · Esc ${hints.close}`,
@@ -428,6 +443,7 @@ export class PiPanel implements TuiComponent {
       this.host.close()
       return
     }
+    if (this.actions?.onInput !== undefined && this.actions.onInput(data, this.controller())) return
     if (this.actions?.activate !== undefined) {
       const page = Math.max(1, Math.floor(viewport / 2))
       if (matchesKey(data, Key.up)) this.selected = this.stepSelection(-1)
@@ -529,6 +545,10 @@ export class PiPanel implements TuiComponent {
   private controller(): PiPanelController {
     return {
       index: this.selected,
+      select: (index) => {
+        this.selected = this.clampSelectable(index)
+        this.host.invalidate()
+      },
       setRows: rows => this.setRows(rows),
       setTitle: title => this.setTitle(title),
       close: () => this.host.close(),
