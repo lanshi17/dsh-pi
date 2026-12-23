@@ -85,7 +85,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   // Plugin activation is fixed for the lifetime of this composition; the
   // marketplace persists changes for the next start rather than replacing
   // listeners or tool registrations under a live session.
-  const sharedPlugins = new Set(readSharedPlugins())
+  const sharedPlugins = readSharedPlugins()
   const activePlugins = activeBuiltinPlugins(config, sharedPlugins)
   const pluginOn = (id: BuiltinPluginId): boolean => activePlugins.has(id)
   ctx.on('dsh-pi/builtin-plugins', () => ({
@@ -99,8 +99,13 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
       if (settings === undefined) throw new Error('DSH settings are unavailable in this profile')
       await settings.mutate('dsh-pi', [{ op: 'set', path: [plugin.configKey], value: plugin.write(enabled) }])
       if (process.env['DSH_PI_DATA'] !== undefined) {
-        if (enabled) sharedPlugins.add(id)
-        else sharedPlugins.delete(id)
+        if (enabled) {
+          sharedPlugins.disabled.delete(id)
+          sharedPlugins.enabled.add(id)
+        } else {
+          sharedPlugins.enabled.delete(id)
+          sharedPlugins.disabled.add(id)
+        }
         writeSharedPlugins(sharedPlugins)
       }
     },
@@ -228,7 +233,9 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   setSecurityEnabled(pluginOn('security'))
   setCollabEnabled(pluginOn('collab'))
   if (pluginOn('custom-tools')) {
-    ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
+    whenService<ToolsLike>(ctx, 'tools', () => {
+      ctx.effect(() => registerCustomTools(ctx, config, logger), 'dsh-pi custom tools')
+    })
   }
   whenService<SkillsLike>(ctx, 'skills', () => refreshSkillCatalog())
   ctx.on('skills/change', () => {

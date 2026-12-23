@@ -1,10 +1,10 @@
 /**
  * Built-in plugin catalog and the host bridge the terminal marketplace uses.
  *
- * Built-ins ship with the bundle and are installed in every profile, but they
- * are disabled by default. Each entry is backed by one host-row config field
- * for per-profile settings; the TUI marketplace writes that field and a
- * launcher-wide `~/.dsh-pi/builtin-plugins.json` file so interactive,
+ * Built-ins ship with the bundle, are installed in every profile and are
+ * enabled by default. Each entry is backed by one host-row config field for
+ * per-profile settings; the TUI marketplace writes that field and a
+ * launcher-wide `~/.dsh-pi/builtin-plugins.json` override file so interactive,
  * headless and ACP surfaces share the same enablement.
  *
  * @module dsh-pi/builtin-plugins
@@ -276,41 +276,71 @@ export function builtinPlugin(id: BuiltinPluginId): BuiltinPluginDefinition | un
   return BUILTIN_PLUGINS.find(plugin => plugin.id === id)
 }
 
+/** Launcher-wide explicit enable/disable overrides for built-in plugins. */
+export interface SharedBuiltinPlugins {
+  readonly enabled: Set<BuiltinPluginId>
+  readonly disabled: Set<BuiltinPluginId>
+}
+
 /** Shared, launcher-wide built-in plugin choices: `~/.dsh-pi/builtin-plugins.json`. */
 export function sharedPluginStatePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'builtin-plugins.json')
 }
 
-/** Read the launcher-wide enabled ids, tolerating absence and corruption. */
-export function readSharedPlugins(home: string = homeDirectory()): ReadonlySet<BuiltinPluginId> {
+/** Empty override state, used when the launcher-wide file is absent. */
+export function emptySharedPlugins(): SharedBuiltinPlugins {
+  return { enabled: new Set(), disabled: new Set() }
+}
+
+/** Read the launcher-wide overrides, tolerating absence, corruption and legacy enabled-only files. */
+export function readSharedPlugins(home: string = homeDirectory()): SharedBuiltinPlugins {
   let parsed: unknown
   try {
     parsed = JSON.parse(readFileSync(sharedPluginStatePath(home), 'utf8'))
   } catch {
-    return new Set()
+    return emptySharedPlugins()
   }
   const record = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
     ? parsed as Record<string, unknown>
     : undefined
-  const raw = record?.['enabled']
-  if (!Array.isArray(raw)) return new Set()
   const known = new Set<string>(BUILTIN_PLUGINS.map(plugin => plugin.id))
-  return new Set(raw.filter((id): id is BuiltinPluginId => typeof id === 'string' && known.has(id)))
+  const readIds = (value: unknown): Set<BuiltinPluginId> => new Set(Array.isArray(value)
+    ? value.filter((id): id is BuiltinPluginId => typeof id === 'string' && known.has(id))
+    : [])
+  const enabled = readIds(record?.['enabled'])
+  const disabled = readIds(record?.['disabled'])
+  for (const id of disabled) enabled.delete(id)
+  return { enabled, disabled }
 }
 
-/** Persist the launcher-wide enabled ids. */
-export function writeSharedPlugins(enabled: ReadonlySet<BuiltinPluginId>, home: string = homeDirectory()): void {
+/** Persist the launcher-wide overrides. */
+export function writeSharedPlugins(state: SharedBuiltinPlugins, home: string = homeDirectory()): void {
   mkdirSync(join(home, '.dsh-pi'), { recursive: true, mode: 0o700 })
-  writeAtomic(sharedPluginStatePath(home), JSON.stringify({ enabled: [...enabled].sort() }, null, 2))
+  const disabled = new Set(state.disabled)
+  const enabled = [...state.enabled].filter(id => !disabled.has(id)).sort()
+  writeAtomic(sharedPluginStatePath(home), JSON.stringify({
+    enabled,
+    disabled: [...disabled].sort(),
+  }, null, 2))
+}
+
+function effectiveEnabled(
+  plugin: BuiltinPluginDefinition,
+  config: ResolvedConfig,
+  shared: SharedBuiltinPlugins,
+): boolean {
+  if (shared.disabled.has(plugin.id)) return false
+  if (shared.enabled.has(plugin.id)) return true
+  return plugin.enabled(config)
 }
 
 /** Snapshot the plugins enabled when the host row activates. */
 export function activeBuiltinPlugins(
   config: ResolvedConfig,
-  shared: ReadonlySet<BuiltinPluginId> = new Set(),
+  shared: SharedBuiltinPlugins = emptySharedPlugins(),
 ): ReadonlySet<BuiltinPluginId> {
   return new Set(BUILTIN_PLUGINS
-    .filter(plugin => plugin.enabled(config) || shared.has(plugin.id))
+    .filter(plugin => effectiveEnabled(plugin, config, shared))
     .map(plugin => plugin.id))
 }
 
@@ -318,13 +348,13 @@ export function activeBuiltinPlugins(
 export function builtinPluginStates(
   config: ResolvedConfig,
   active: ReadonlySet<BuiltinPluginId>,
-  shared: ReadonlySet<BuiltinPluginId> = new Set(),
+  shared: SharedBuiltinPlugins = emptySharedPlugins(),
 ): readonly BuiltinPluginState[] {
   return BUILTIN_PLUGINS.map(plugin => ({
     id: plugin.id,
     title: plugin.title,
     description: plugin.description,
-    enabled: plugin.enabled(config) || shared.has(plugin.id),
+    enabled: effectiveEnabled(plugin, config, shared),
     active: active.has(plugin.id),
   }))
 }

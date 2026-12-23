@@ -1,5 +1,5 @@
 /**
- * Plugin marketplace page: built-in plugins (installed, disabled by default)
+ * Plugin marketplace page: built-in plugins (installed, enabled by default)
  * and the profile's external bundles. Enter toggles the selected built-in;
  * changes persist in DSH settings and apply on the next dsh-pi start because
  * the shipped profile disables HMR.
@@ -17,6 +17,12 @@ import { profilePackagePath, readProfilePackages, type ProfilePackages } from '.
 export interface PluginMarketplaceView {
   readonly rows: readonly PanelRow[]
   readonly pluginIds: readonly (BuiltinPluginId | undefined)[]
+}
+
+/** Optional online marketplace hooks for the page. */
+export interface PluginMarketplaceActions {
+  /** Open the online dsh-plugin search prompt. */
+  readonly searchOnline?: () => void
 }
 
 /**
@@ -40,7 +46,7 @@ export function pluginMarketplaceView(
     rows.push(row)
     pluginIds.push(id)
   }
-  push({ text: t('Built-in plugins · installed · disabled by default', '内置插件 · 已安装 · 默认未启用'), tone: 'accent', bold: true, selectable: false })
+  push({ text: t('Built-in plugins · installed · enabled by default', '内置插件 · 已安装 · 默认启用'), tone: 'accent', bold: true, selectable: false })
   if (!bridgeAvailable) {
     push({
       text: t('  Built-in plugin controls are unavailable in this profile.', '  当前配置无法读取内置插件状态。'),
@@ -57,7 +63,7 @@ export function pluginMarketplaceView(
     const pending = state.enabled === state.active ? '' : ` · ${t('restart to apply', '重启后生效')}`
     push({
       text: `${state.enabled ? '●' : '○'} ${title} · ${t('installed', '已安装')} · ${status}${pending}`,
-      tone: state.enabled ? (state.enabled === state.active ? 'success' : 'warning') : 'dim',
+      tone: state.enabled !== state.active ? 'warning' : state.enabled ? 'success' : 'dim',
       selectable: bridgeAvailable,
     }, state.id)
     push({ text: `    ${description}`, tone: 'dim', selectable: false })
@@ -90,13 +96,24 @@ export function pluginMarketplaceView(
 export function openPluginMarketplace(
   deps: PiPanelDeps,
   notify?: (text: string, tone?: 'info' | 'warning' | 'error') => void,
+  actions: PluginMarketplaceActions = {},
 ): void {
   if (deps.isDisposed()) return
   const zh = currentLocale() === 'zh'
   const t = (en: string, cn: string): string => zh ? cn : en
   const bridge = deps.ctx.bail('dsh-pi/builtin-plugins')
   const packages = readProfilePackages(profilePackagePath())
-  const build = (): PluginMarketplaceView => pluginMarketplaceView(bridge?.list() ?? [], packages, zh, bridge !== undefined)
+  let onlineIndex = -1
+  const build = (): PluginMarketplaceView => {
+    const view = pluginMarketplaceView(bridge?.list() ?? [], packages, zh, bridge !== undefined)
+    onlineIndex = -1
+    if (actions.searchOnline === undefined) return view
+    onlineIndex = 1
+    return {
+      rows: [view.rows[0]!, { text: t('Search dsh-plugin online…', '联网搜索 dsh-plugin…'), tone: 'accent' }, ...view.rows.slice(1)],
+      pluginIds: [view.pluginIds[0], undefined, ...view.pluginIds.slice(1)],
+    }
+  }
   let view = build()
   let busy = false
   const title = (): string => {
@@ -113,7 +130,14 @@ export function openPluginMarketplace(
       actionLabel: t('toggle', '切换'),
       activate(controller) {
         const id = view.pluginIds[controller.index]
-        if (id === undefined || bridge === undefined || busy) return
+        if (id === undefined) {
+          if (actions.searchOnline !== undefined && controller.index === onlineIndex) {
+            controller.close()
+            actions.searchOnline()
+          }
+          return
+        }
+        if (bridge === undefined || busy) return
         const state = bridge.list().find(item => item.id === id)
         if (state === undefined) return
         busy = true

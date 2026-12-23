@@ -25,9 +25,9 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
-- **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装但默认未启用，选中后按 Enter 启用，重启 dsh-pi 后生效；同一命令仍可搜索、安装或移除外部配置包。
+- **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
 - **统一配置中心**：`/config` 打开一个可分页、可全屏切换的 TUI 管理界面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行，`f` 在窗口与全屏之间切换；`/config providers` 等直接进入指定分区。
-- **Hooks**：先在 `/marketplace` 启用 **Hooks** 内置插件，再通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
+- **Hooks**：**Hooks** 内置插件默认启用（可在 `/marketplace` 停用）；通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示
 
@@ -151,7 +151,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe 是内置插件 **TypeSafe judge**，先在 `/marketplace` 启用并重启（或在 profile patch 中设置真值 `typesafe`）。`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplace` 停用）；`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 
@@ -202,7 +202,7 @@ dsh-pi update-dsh                        # 更新托管的 DSH 运行时
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 文件预览 | 按 `F4` 或输入 `/changes` 浏览 Git 改动。`/changes chat` 按文件汇总当前会话视图中成功执行的工具编辑。`/preview docs/README.zh-CN.md:20` 直接跳到第 20 行。 |
-| 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
+| 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；`lsp`、`dap`、`browser`、`/security`、`/collab` 等内置插件默认启用、可在 `/marketplace` 或 `/config` 停用；`/marketplace` 联网查询 dsh-plugin 目录并管理 profile 的软件包。 |
 | 滚动与复制 | 默认使用终端原生回滚、拖选和复制。默认模式启动时清空当前屏幕和旧回滚记录，之后保留本次会话的输出。输入框固定在实时视图底部，向上回滚时可查看较早的输出。部分终端在全屏时会把滚轮转换为方向键，可用 `PgUp`、`PgDn` 翻页。 |
 
 如需在应用内滚动和跨屏拖选，在 `/settings` 开启「全屏（备用屏幕）」和「全屏时接管鼠标」（`mouseTracking`，默认关闭）并重启。以下说明仅适用于开启接管后的全屏会话。

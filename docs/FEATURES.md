@@ -139,17 +139,27 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
 ## Plugin marketplace
 
 `/marketplace` opens the interactive plugin marketplace. Built-in plugins are
-listed as installed and disabled by default; select a row and press `Enter` to
-toggle it. Changes persist in the profile's `dsh-pi` settings and the
-launcher-wide `~/.dsh-pi/builtin-plugins.json`, so headless and ACP launchers
-see the same choice. Activation happens on the next start because the shipped
-profile disables DSH HMR; the row shows `restart to apply` until then.
+listed as installed and enabled by default; select a row and press `Enter` to
+disable or re-enable it. Changes persist in the profile's `dsh-pi` settings and
+as explicit overrides in the launcher-wide `~/.dsh-pi/builtin-plugins.json`, so
+headless and ACP launchers see the same choice. Activation happens on the next
+start because the shipped profile disables DSH HMR; the row shows `restart to
+apply` until then.
 
 Built-in plugins: Orchestration & swarm, TypeSafe judge, DeepSeek provider
 extensions, LSP tool, DAP tool, Browser tool, Hooks, Custom tools, Web search
 fallback, OCR, Security scans, Collab viewer, Self-evolution, Advisor, Prompt
 commands, Magic keywords. External profile packages remain installable and
 searchable through `/marketplace search|install|remove`.
+
+The page also offers **Search dsh-plugin online…**: it fetches the community
+`dsh-plugin` catalog over HTTPS (`https://api.dsh-plugin.org/plugins.en.json` or
+`plugins.zh.json`, overridable with `DSH_PI_DSH_PLUGIN_CATALOG_URL`), searches
+names, descriptions, features, topics and owners locally, and installs the
+selected entry after confirmation through
+`dsh plugin --profile dsh-pi add <spec>` (npm package when listed, otherwise
+`github:owner/repo`). `/marketplace search <text>` opens the same online results
+directly.
 
 ## Configuration center
 
@@ -166,7 +176,8 @@ full-screen-capable panel:
   Web Search provider panels.
 - **Models** — advertised model routes with current/default markers; `Enter`
   selects a route inline and persists it as the new-session default.
-- **Plugins** — the same built-in plugin marketplace list; `Enter` toggles a
+- **Plugins** — the same built-in plugin marketplace list (enabled by default)
+  plus **Search dsh-plugin online…** for the online catalog; `Enter` toggles a
   built-in plugin and shows `restart to apply` when the running process still
   uses the previous state.
 - **Advanced** — links to the Data center, session secrets, MCP servers, agent
@@ -225,7 +236,7 @@ command queues its expanded template as the next user turn.
 
 ## Self-evolution service
 
-The opt-in `evolution` host row adds `/dsh evolve`, the `dsh_evolve` tool and a configurable background loop. SkillRegistry (for example `/mnt/data/Projects/Research/06_skill-registry`) owns the evolution lifecycle: it stages externally produced proposals as pending candidates with version tags, records the experiment ledger, validates prompt and skill bundles, promotes candidates only through `evolution decide`, materializes released skills and rolls release pointers back. dsh-pi keeps a workspace ledger mapping each local candidate to its SkillRegistry experiment plus the local evaluation result and apply record.
+The **Self-evolution** built-in plugin (enabled by default, toggle from `/marketplace` or `/config`) adds `/dsh evolve`, the `dsh_evolve` tool and a configurable background loop. SkillRegistry (for example `/mnt/data/Projects/Research/06_skill-registry`) owns the evolution lifecycle: it stages externally produced proposals as pending candidates with version tags, records the experiment ledger, validates prompt and skill bundles, promotes candidates only through `evolution decide`, materializes released skills and rolls release pointers back. dsh-pi keeps a workspace ledger mapping each local candidate to its SkillRegistry experiment plus the local evaluation result and apply record.
 
 - **Targets** — built-in system prompts under `prompts/*.md` with workspace `.dsh-pi/prompts/*.md` and user `~/.dsh-pi/prompts/*.md` override precedence, prompt commands from `.dsh-pi/commands` and `~/.dsh-pi/commands`, and skills from the workspace/shared `.agents/skills` library. The persona and web-search sections read overlays live.
 - **Proposals** — `evolutionOptimizerCommand` runs an external wrapper with one JSON request (`asset_kind`, `target_kind`, `target_id`, `base_files`, `feedback`, `signals`) on stdin and expects `{"files": {...}, "rationale": "..."}` on stdout; when unset, one-shot `ctx.llm.stream()` proposes on the active session route with `prompts/evolution-propose.md` as the system prompt. dsh-pi writes the candidate bundle to a temporary directory and calls `skill-registry evolution stage --kind prompt|skill`, which validates the bundle and commits a pending candidate. Prompt and prompt-command assets live in a workspace-scoped prompt registry; the current local prompt is seeded as an approved baseline when absent or changed. Skill targets must already exist as a released SkillRegistry skill whose files match the local skill directory; a drift error asks you to sync and approve it first.
@@ -239,7 +250,7 @@ TypeSafe's System One answers small typed decisions over one JSON state, and
 dsh-pi spends its calls on the two places the terminal interrupts a turn:
 permissions and choice questions.
 
-The judge is the **TypeSafe judge** built-in plugin; enable it from `/marketplace` (or set a truthy `typesafe` in the profile patch) and restart. Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe: auto` turns the judge on when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's free System One model. OpenCode uses `jev-1.13-free` (Zen at `https://opencode.ai/zen/v1/systemone`, Go through the Console endpoint `https://opencode.ai/inference/systemone/v1/systemone`) authenticated by `OPENCODE_API_KEY`; AntDigital MaaS uses the limited-time free `lingdt-decision-1.0` at `https://maas-api.antdigital.com/v1/systemone` authenticated by `ANTDIGITAL_API_KEY`. Free availability is time-limited; `typesafe: false` disables it, while `typesafe: true` uses an explicit TypeSafe endpoint. For explicit mode, save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment; the DSH credential store takes precedence. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
+The judge is the **TypeSafe judge** built-in plugin, enabled by default (toggle it from `/marketplace` or `/config`; `typesafe: false` disables it). Open `/settings` → **TypeSafe** or run `/settings typesafe`. `typesafe: auto` turns the judge on when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's free System One model. OpenCode uses `jev-1.13-free` (Zen at `https://opencode.ai/zen/v1/systemone`, Go through the Console endpoint `https://opencode.ai/inference/systemone/v1/systemone`) authenticated by `OPENCODE_API_KEY`; AntDigital MaaS uses the limited-time free `lingdt-decision-1.0` at `https://maas-api.antdigital.com/v1/systemone` authenticated by `ANTDIGITAL_API_KEY`. Free availability is time-limited; `typesafe: true` uses an explicit TypeSafe endpoint. For explicit mode, save the API key through the masked input or set `TYPESAFE_API_KEY` in the launch environment; the DSH credential store takes precedence. `/dsh judge on` and `/dsh judge off` override the profile for this process until you change the master switch in the panel.
 
 - **Approvals.** When DSH asks whether a tool call may run, the judge sees the
   tool, its arguments, the asker's reason, the workspace and your last prompt,

@@ -65,7 +65,7 @@ test('the pre-step listener injects only when the admitted prompt matches', asyn
   const { root, config, cleanup } = fixture()
   t.after(cleanup)
   const fake = createFakeContext()
-  apply(fake.ctx, { magicKeywords: false, projectRulesPath: config.projectRulesPath, userRulesPath: config.userRulesPath })
+  apply(fake.ctx, { magicKeywords: false, advisor: false, orchestration: false, projectRulesPath: config.projectRulesPath, userRulesPath: config.userRulesPath })
   const listeners = [...(fake.listeners.get('agent/pre-step') ?? [])]
   assert.equal(listeners.length, 1)
   const listener = listeners[0] as (
@@ -96,6 +96,6 @@ test('the pre-step listener injects only when the admitted prompt matches', asyn
 
 test('rules=false registers no conditional listener', () => {
   const fake = createFakeContext()
-  apply(fake.ctx, { magicKeywords: false, rules: false })
+  apply(fake.ctx, { magicKeywords: false, rules: false, advisor: false, orchestration: false })
   assert.equal(fake.listeners.get('agent/pre-step'), undefined)
 })

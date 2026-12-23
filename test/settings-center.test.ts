@@ -159,6 +159,7 @@ function createHarness() {
     openProviderRoute: (name, profile) => { providerOpened.push(profile === undefined ? `key:${name}` : `edit:${name}`) },
     openOcrSettings: () => { providerOpened.push('ocr') },
     openWebSearchSettings: () => { providerOpened.push('search') },
+    openDshPluginSearch: () => { hostOpened.push('online') },
     selectModel: async (provider, model) => {
       selectedModels.push(`${provider}/${model}`)
       current = { provider, model }
@@ -241,11 +242,23 @@ test('plugin tab toggles the built-in plugin and refreshes its row', async () =>
   const component = h.overlays.latest()!.component
   let text = component.render(100).join('\n')
   assert.match(text, /○ Orchestration & swarm · installed · disabled/u)
+  // The online search row follows the section heading, before the built-ins.
+  component.handleInput?.('\x1b[B')
   component.handleInput?.('\r')
   await h.tick()
   assert.deepEqual(h.pluginCalls, [true])
   text = component.render(100).join('\n')
   assert.match(text, /● Orchestration & swarm · installed · enabled · restart to/u)
+})
+
+test('plugin tab exposes the online dsh-plugin search entry', () => {
+  const h = createHarness()
+  openSettingsCenter(h.centerDeps, { tab: 'plugins' })
+  const component = h.overlays.latest()!.component
+  assert.match(component.render(100).join('\n'), /Search dsh-plugin online…/u)
+  component.handleInput?.('\r')
+  assert.equal(h.overlays.entries[0]?.closed, true)
+  assert.deepEqual(h.hostOpened, ['online'])
 })
 
 test('model tab selects a route inline and reloads the current marker', async () => {

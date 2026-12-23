@@ -4,9 +4,9 @@ dsh-pi is a DSH bundle with an in-tree terminal. The host row
 (`lib/types/index.js`) contributes the persona, rules, memory, skills, `/dsh`
 commands and `dsh_rule`, `dsh_memory` tools. The same profile serves the
 interactive terminal and native headless runs. Optional features are built-in
-plugins listed in `src/builtin-plugins.ts`; they are installed but disabled by
-default and activated only when enabled by profile config or the launcher-wide
-`~/.dsh-pi/builtin-plugins.json` choice.
+plugins listed in `src/builtin-plugins.ts`; they are installed and enabled by
+default, and disabled only by profile config or the launcher-wide
+`~/.dsh-pi/builtin-plugins.json` override file.
 
 ## Profile
 

@@ -52,13 +52,13 @@ restate `allowParallelInProgress`:
 ## Plugin and terminal settings
 
 The `dsh-pi` row in `cordis.patch.yml` accepts the settings below. The optional
-features are built-in plugins; they are disabled by default and are enabled
+features are built-in plugins; they are enabled by default and can be disabled
 from the TUI plugin marketplace (`/marketplace`, Enter toggles the selected
-row). The toggle persists in the active profile and in the launcher-wide
-`~/.dsh-pi/builtin-plugins.json` so interactive, headless and ACP launchers
-agree; the running process activates the change on its next start (HMR is
-disabled). Setting the matching row key to a truthy value enables the same
-plugin directly.
+row). The toggle persists in the active profile and as explicit enable/disable
+overrides in the launcher-wide `~/.dsh-pi/builtin-plugins.json` so interactive,
+headless and ACP launchers agree; the running process activates the change on
+its next start (HMR is disabled). Setting the matching row key to `false` (or
+the mode's off value) disables the plugin directly.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -67,24 +67,24 @@ plugin directly.
 | `rules` | `true` | Inject project and user rules. |
 | `memory` | `true` | Inject curated memory and register `dsh_memory`. |
 | `skills` | `true` | Register the bundled skills. |
-| `advisor` | `false` | Start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
-| `orchestration` | `false` | Built-in **Orchestration & swarm** plugin: give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. |
-| `providerExtensions` | `false` | Built-in **DeepSeek provider extensions** plugin: media, web-search and recovery behavior over Anthropic Messages and OpenAI Responses routes. |
+| `advisor` | `true` | Built-in **Advisor** plugin: start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
+| `orchestration` | `true` | Built-in **Orchestration & swarm** plugin: give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. |
+| `providerExtensions` | `true` | Built-in **DeepSeek provider extensions** plugin: media, web-search and recovery behavior over Anthropic Messages and OpenAI Responses routes. |
 | `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–256). DSH depth and simultaneous capacity still apply. |
 | `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
-| `hooks` | `false` | Install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
-| `customTools` | `false` | Load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
-| `lsp` | `false` | Register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
-| `dap` | `false` | Register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
-| `security` | `false` | Enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
-| `browser` | `false` | Register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
-| `webSearch` | `false` | Built-in **Web search fallback** plugin: register the `dsh-pi-public` fallback search provider (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing). |
+| `hooks` | `true` | Built-in **Hooks** plugin: install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
+| `customTools` | `true` | Built-in **Custom tools** plugin: load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
+| `lsp` | `true` | Built-in **LSP tool** plugin: register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
+| `dap` | `true` | Built-in **DAP tool** plugin: register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
+| `security` | `true` | Built-in **Security scans** plugin: enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
+| `browser` | `true` | Built-in **Browser tool** plugin: register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
+| `webSearch` | `true` | Built-in **Web search fallback** plugin: register the `dsh-pi-public` fallback search provider (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing). |
 | `webSearchGuidance` | `true` | Inject prompt guidance: use the model provider's built-in search first, otherwise `web_search` when available. |
 | `webSearchEndpoint` | `https://www.bing.com/search` | Bing RSS endpoint used by the fallback provider (`format=rss` is added). |
 | `webSearchEngines` | all 11 engines | Ordered list of built-in engines tried by `dsh-pi-public` (`exa`, `tavily`, `serpapi`, `semantic-scholar`, `openalex`, `startpage`, `duckduckgo`, `ecosia`, `google`, `mojeek`, `bing`). Configurable live via `/provider search`, `/settings search`, or `/dsh search engines`. |
 | `webSearchOpenAlexMailto` | unset | Optional contact email sent to OpenAlex's polite pool (falls back to `OPENALEX_MAILTO`). |
-| `collab` | `false` | Enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
-| `typesafe` | `false` | Built-in **TypeSafe judge** plugin. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
+| `collab` | `true` | Built-in **Collab viewer** plugin: enable `/collab`: a loopback HTTP/SSE server that streams this session read-only to a browser link. |
+| `typesafe` | `auto` | Built-in **TypeSafe judge** plugin. `auto` enables it when an `opencode-zen`, `opencode-go`, or `antdigital` provider route is configured, using that route's packaged free System One judge (`jev-1.13-free` for OpenCode with `OPENCODE_API_KEY`, or limited-time free `lingdt-decision-1.0` for AntDigital MaaS with `ANTDIGITAL_API_KEY`). `true` forces the configured `typesafeBaseUrl`/`typesafeModel`/`typesafeApiKeyEnv`; `false` disables it. `/dsh judge status` shows the selected source, credential availability, judgment counts and the last error. |
 | `typesafeApprovals` | `true` (only with `typesafe`) | Let the judge grant or refuse an approval; set `false` to leave approvals human while keeping question answering. |
 | `typesafeQuestions` | `true` (only with `typesafe`) | Let the judge answer an `ask_user_question` batch; set `false` to leave questions human. |
 | `typesafeBaseUrl` | `TYPESAFE_BASE_URL` or `https://api.typesafe.ai` | Explicit System One base URL (used with `typesafe: true`; `/v1/systemone` is appended). |
@@ -94,7 +94,7 @@ plugin directly.
 | `typesafeQuestionThreshold` | `0.8` | Minimum confidence before a question is answered for you. |
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
 | `background` | `true` in the shipped dsh-pi profile (schema default `false`) | Enable `/bg` background shell commands. |
-| `magicKeywords` | `false` | Built-in **Magic keywords** plugin: install the `agent/pre-step` keyword listener. |
+| `magicKeywords` | `true` | Built-in **Magic keywords** plugin: install the `agent/pre-step` keyword listener. |
 | `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
 | `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
@@ -105,10 +105,10 @@ plugin directly.
 | `memoryEmbeddingTimeoutMs` | `10000` | Per-request embedding timeout in milliseconds (100–120000). |
 | `memoryEmbeddingMinScore` | `0.25` | Minimum cosine similarity for a semantic-only row (greater than 0 up to 1). |
 | `projectCommandsDir` / `userCommandsDir` | `.dsh-pi/commands` / `~/.dsh-pi/commands` | Prompt-command directories. |
-| `commands` | `false` | Built-in **Prompt commands** plugin: load prompt commands. |
+| `commands` | `true` | Built-in **Prompt commands** plugin: load prompt commands. |
 | `promptCommandPrefix` | `dsh-` | Prefix for prompt-command names; empty registers bare file names. |
 | `ruleTool` | `true` | Register the `dsh_rule` tool. |
-| `ocrProvider` | `off` | Built-in **OCR** plugin (any value other than `off` enables it). `auto` prefers the selected model route; `native`, `mineru` or `paddle` picks one service. Takes effect live once enabled via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
+| `ocrProvider` | `auto` | Built-in **OCR** plugin (any value other than `off` enables it). `auto` prefers the selected model route; `native`, `mineru` or `paddle` picks one service. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`; `off` disables the plugin. |
 | `ocrMineruPreset` | `custom` | MinerU API preset: `custom` for a self-hosted `/file_parse` endpoint, `precise` for the MinerU Cloud precise task API (Bearer token required), or `agent` for the keyless MinerU Cloud lightweight agent API. Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrPaddlePreset` | `custom` | PaddleOCR API preset: `custom` for a self-hosted `/layout-parsing` or `/ocr` endpoint, or `cloud` for the PaddleOCR-VL cloud jobs API (bearer token required). Takes effect live via `/provider ocr`, `/settings ocr`, or `/dsh ocr`. |
 | `ocrMineruEndpoint` / `ocrPaddleEndpoint` | unset | Full MinerU `/file_parse` or PaddleOCR `/ocr` or `/layout-parsing` URL. For cloud presets, an explicit value overrides the preset's default endpoint for compatible gateways. Uploads are sent to this endpoint; require HTTPS except loopback HTTP. Endpoint is explicit opt-in. |
@@ -122,7 +122,7 @@ plugin directly.
 | `projectHooksPath` / `userHooksPath` | `''` (`.dsh-pi/hooks.json` / `~/.dsh-pi/hooks.json`) | Optional hook-file overrides. |
 | `hooksTrustPath` / `toolsTrustPath` | `''` (`~/.dsh-pi/hooks-trust.json` / `~/.dsh-pi/tools-trust.json`) | Optional hash-trust record overrides. |
 | `hookEvents` | all four | Enabled host hook seams (`session-start`, `pre-tool`, `post-tool`, `turn-end`). |
-| `evolution` | `false` | Enable the self-evolution service: `/dsh evolve`, the model-callable `dsh_evolve` tool and the optional background loop. |
+| `evolution` | `true` | Built-in **Self-evolution** plugin: `/dsh evolve`, the model-callable `dsh_evolve` tool and the optional background loop. |
 | `evolutionServicePath` | unset (`DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME`) | SkillRegistry checkout (for example `/mnt/data/Projects/Research/06_skill-registry`). Its CLI owns versioned candidate staging (`evolution stage`), independent approval (`evolution decide`), skill materialization (`materialize`), rollbacks, usage/search signals and prompt/skill validation; dsh-pi prefers `<path>/.venv/bin/skill-registry`, then `uv run --directory <path> skill-registry`. Skill candidates use the shared skills registry in that checkout; prompt and prompt-command candidates use a workspace-scoped prompt registry under the evolution data directory. |
 | `evolutionCommand` | unset | Explicit SkillRegistry CLI command prefix (argv, no shell); overrides the path/venv/uv resolution. |
 | `evolutionSkillsRoot` | unset | Skill library root for `skill:` targets and `materialize`; empty discovers the workspace `.agents/skills` then the shared library (`DSH_PI_GENERAL_SKILLS_DIR` or the invoking user's `~/.agents/skills`). A skill target must already be registered with a released version in SkillRegistry and match the released bundle before it can be proposed. |
@@ -155,9 +155,9 @@ trust and reports hook-file errors. Profile changes persist through the DSH
 take effect live. Hook commands and their payloads stay local and only run
 when the hooks switch is on and the file hash is trusted.
 
-When the **Web search fallback** built-in plugin is enabled and no usable
-DeepSeek search provider exists, `dsh-pi-public` is the usable provider DSH
-selects automatically; DSH keeps its model-route search preference when a
+When the **Web search fallback** built-in plugin is enabled (the default) and no
+usable DeepSeek search provider exists, `dsh-pi-public` is the usable provider
+DSH selects automatically; DSH keeps its model-route search preference when a
 DeepSeek provider is usable. `DSH_WEB_SEARCH_PROVIDER`, user settings, or a
 later profile patch still override the selection.
 

@@ -331,6 +331,9 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test', context
       '- id: dsh-pi',
       '  config:',
       '    collab: true',
+      // Advisor reviews each turn with an extra model call; app-boot fixtures
+      // isolate request counts and exercise it in advisor.test instead.
+      '    advisor: false',
       ...extraDshPiConfig.map(line => `    ${line}`),
       '- id: tui',
       '  config:',
@@ -2309,17 +2312,43 @@ test('the real app shows the team board, toggles team mode and reports account s
   }
 })
 
-test('the real app reports the marketplace search prerequisites', { skip: !canBoot() }, async () => {
+test('the real app searches the online dsh-plugin catalog and reports install prerequisites', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const catalog = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify([{
+      s: 'acme-plugin', o: 'acme', n: 'acme-plugin', vr: 'v1.0.0', c: 'tools',
+      t: ['dsh-plugin'], f: ['does acme things'], d: 'Acme test plugin',
+      r: { repo: 'acme/acme-plugin', npmPackage: 'acme-plugin' },
+      v: 'verified', u: '2026-12-22', a: '2026-12-22', sg: 42, fk: 1,
+    }]))
+  })
+  await new Promise<void>(resolve => { catalog.listen(0, '127.0.0.1', resolve) })
+  t.after(() => { catalog.closeAllConnections(); catalog.close() })
+  const address = catalog.address()
+  const catalogPort = typeof address === 'object' && address !== null ? address.port : 0
   try {
     createProfile(home, provider.port)
-    const app = startApp(home)
+    const app = startApp(home, undefined, {
+      DSH_PI_DSH_PLUGIN_CATALOG_URL: `http://127.0.0.1:${String(catalogPort)}/plugins.json`,
+    })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       await sendCommand(app, '/marketplace search acme')
-      await app.waitFor(text => text.includes('The plugin market service is not mounted'))
+      await app.waitFor(text => text.includes('acme-plugin') && text.includes('Acme test plugin'), 8000)
+      assert.match(stripAnsi(app.output()), /dsh-plugin Hub/u)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await sendCommand(app, '/marketplace')
+      await app.waitFor(text => /Search dsh-plugin online…/u.test(stripAnsi(text)), 8000)
+      app.write('\r')
+      await app.waitFor(text => stripAnsi(text).includes('Name, description, features'), 5000)
+      app.write('acme\r')
+      await app.waitFor(text => text.includes('Acme test plugin'), 8000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
       await sendCommand(app, '/marketplace upgrade')
       await app.waitFor(text => text.includes('/upgrade is not ported'))
       await new Promise(resolve => setTimeout(resolve, 1_000))
@@ -3243,7 +3272,7 @@ test('the configuration center switches sections, toggles a setting and enters f
   assert.equal(await exit, 0)
 })
 
-test('the plugin marketplace lists built-in plugins disabled and toggles one for the next start', { skip: !canBoot() }, async t => {
+test('the plugin marketplace lists built-in plugins enabled and toggles one for the next start', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-plugins-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
@@ -3252,15 +3281,17 @@ test('the plugin marketplace lists built-in plugins disabled and toggles one for
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
   app.write('/marketplace\r')
-  await app.waitFor(text => /Built-in plugins · installed · disabled by default/u.test(stripAnsi(text)), 8000)
-  assert.match(stripAnsi(app.output()), /○ Orchestration & swarm · installed · disabled/u)
-  assert.match(stripAnsi(app.output()), /○ TypeSafe judge · installed · disabled/u)
-  // The first selectable row is Orchestration & swarm.
+  await app.waitFor(text => /Built-in plugins · installed · enabled by default/u.test(stripAnsi(text)), 8000)
+  assert.match(stripAnsi(app.output()), /● Orchestration & swarm · installed · enabled/u)
+  assert.match(stripAnsi(app.output()), /● TypeSafe judge · installed · enabled/u)
+  assert.match(stripAnsi(app.output()), /Search dsh-plugin online…/u)
+  // The first selectable row is the online search; the next is Orchestration.
+  app.write('\x1b[B')
   app.write('\r')
-  await app.waitFor(text => /● Orchestration & swarm · installed · enabled/u.test(stripAnsi(text)), 8000)
+  await app.waitFor(text => /○ Orchestration & swarm · installed · disabled/u.test(stripAnsi(text)), 8000)
   assert.match(stripAnsi(app.output()), /restart to[\s\S]{0,120}apply/u)
   const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-  assert.match(patch, /orchestration: true/u)
+  assert.match(patch, /orchestration: false/u)
   app.write('\u001B')
   await new Promise(resolve => setTimeout(resolve, 300))
   const exit = app.waitExit()

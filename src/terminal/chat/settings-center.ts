@@ -66,6 +66,7 @@ export interface SettingsCenterDeps {
   readonly openProviderRoute: (name: string, profile?: Record<string, unknown>) => void
   readonly openOcrSettings: () => void
   readonly openWebSearchSettings: () => void
+  readonly openDshPluginSearch?: () => void
   readonly selectModel: (provider: string, model: string) => Promise<void>
   readonly notify: (text: string, tone?: 'info' | 'warning' | 'error') => void
   readonly openDataCenter?: () => void
@@ -272,6 +273,13 @@ function pluginEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
   const view = pluginMarketplaceView(states, packages, currentLocale() === 'zh', bridge !== undefined)
   const entries: SettingsCenterEntry[] = [...tabBarEntries('plugins')]
   for (const [index, row] of view.rows.entries()) {
+    if (index === 0 && deps.openDshPluginSearch !== undefined) {
+      const openSearch = deps.openDshPluginSearch
+      entries.push({
+        row: { text: text('Search dsh-plugin online…', '联网搜索 dsh-plugin…'), tone: 'accent' },
+        activate: controller => handoff(controller, openSearch),
+      })
+    }
     const id = view.pluginIds[index]
     if (id === undefined || bridge === undefined || row.selectable === false) {
       entries.push({ row })

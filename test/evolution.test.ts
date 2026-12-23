@@ -475,7 +475,7 @@ test('prompt overlays resolve project > user > package and drive persona section
 
 test('evolution config defaults and string list validation', () => {
   const resolved = resolveConfig({})
-  assert.equal(resolved.evolution, false)
+  assert.equal(resolved.evolution, true)
   assert.equal(resolved.evolutionServicePath, '')
   assert.equal(resolved.evolutionAuto, false)
   assert.equal(resolved.evolutionAutoApprove, false)

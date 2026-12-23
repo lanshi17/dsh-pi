@@ -138,13 +138,15 @@ export function registerEvolution(
       return `${state}${runningText}${cycleText}${errorText}`
     },
   }
-  ctx.effect(() => {
-    if (autoEnabled) startTimer()
-    return () => {
-      disposed = true
-      stopTimer()
-    }
-  }, 'dsh-pi evolution auto loop')
+  if (autoEnabled || getService<unknown>(ctx, 'tools') !== undefined || getService<unknown>(ctx, 'llm') !== undefined) {
+    ctx.effect(() => {
+      if (autoEnabled) startTimer()
+      return () => {
+        disposed = true
+        stopTimer()
+      }
+    }, 'dsh-pi evolution auto loop')
+  }
 
   const control: EvolutionControl = {
     auto,

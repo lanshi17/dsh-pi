@@ -372,7 +372,6 @@ const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
-const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
 const changelogModule = lazyModule(() => import('./chat/changelog.ts'))
 const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
@@ -385,6 +384,7 @@ const customToolsModule = lazyModule(() => import('../custom-tools.js'))
 const securityModule = lazyModule(() => import('../security.js'))
 const marketplaceModule = lazyModule(() => import('./chat/marketplace.ts'))
 const pluginMarketplaceModule = lazyModule(() => import('./chat/plugin-marketplace.ts'))
+const dshPluginMarketModule = lazyModule(() => import('./chat/dsh-plugin-market.ts'))
 const sessionMarkdownModule = lazyModule(() => import('./chat/session-markdown.ts'))
 const sessionJsonlModule = lazyModule(() => import('./chat/session-jsonl.ts'))
 const sessionJsonModule = lazyModule(() => import('./chat/session-json.ts'))
@@ -3213,6 +3213,21 @@ export function createTuiChat(
     return { kind: 'error', text: `Unknown /tools subcommand "${verb}".${hint} Usage: /tools [status|trust|untrust|reload]` }
   }
 
+  const dshPluginSearchDeps = () => ({
+    panel: piPanelDeps,
+    confirm: openConfirm,
+    notice: appendNotice,
+    report: appendTranscript,
+  })
+  const openOnlinePluginSearch = async (query: string): Promise<void> => {
+    const { openDshPluginSearch } = await dshPluginMarketModule()
+    openDshPluginSearch(dshPluginSearchDeps(), query)
+  }
+  const promptOnlinePluginSearch = async (): Promise<void> => {
+    const { promptDshPluginSearch } = await dshPluginMarketModule()
+    promptDshPluginSearch(dshPluginSearchDeps())
+  }
+
   /** `/marketplace`: open the plugin marketplace and manage external packages. */
   const runMarketplace = async (rawInput: string): Promise<CommandResult> => {
     const {
@@ -3224,7 +3239,9 @@ export function createTuiChat(
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.verb === 'list') {
       const { openPluginMarketplace } = await pluginMarketplaceModule()
-      openPluginMarketplace(piPanelDeps, appendNotice)
+      openPluginMarketplace(piPanelDeps, appendNotice, {
+        searchOnline: () => { void promptOnlinePluginSearch() },
+      })
       return { kind: 'success' }
     }
     if (request.verb === 'indexes' || request.verb === 'add-index' || request.verb === 'remove-index') {
@@ -3265,22 +3282,7 @@ export function createTuiChat(
       }
     }
     if (request.verb === 'search') {
-      const market = getService<{
-        listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
-        search(url: string, query: unknown): Promise<{ url: string, title?: Record<string, string>, entries: { name: string, defaultVersion?: string, installation?: { status?: string } }[] }>
-      }>(ctx, 'pluginMarket')
-      if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
-      const indexes = market.listIndexes().filter(index => index.error === undefined)
-      if (indexes.length === 0) return { kind: 'success', text: messages().notices.marketNoIndexes }
-      const results = await Promise.all(indexes.map(index => market
-        .search(index.url, { text: request.text, sort: 'relevance', offset: 0, limit: 20 })
-        .catch(() => undefined)))
-      const usable = results.filter((result): result is NonNullable<typeof result> => result !== undefined)
-      const title = usable.length === 1 ? (usable[0]!.title?.['en'] ?? request.text) : request.text
-      const { marketSearchRows } = await marketSearchModule()
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${title}`, marketSearchRows(usable.map(result => ({ ...result, title: result.title?.['en'] }))), {
-        anchor: 'center', width: '86%', minWidth: 52, maxHeight: '86%', margin: 1,
-      })
+      void openOnlinePluginSearch(request.text)
       return { kind: 'success' }
     }
     const verb = request.verb === 'install' ? 'add' : 'remove'
@@ -5502,6 +5504,7 @@ export function createTuiChat(
           },
           openOcrSettings: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
           openWebSearchSettings: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+          openDshPluginSearch: () => { void promptOnlinePluginSearch() },
           selectModel: (provider, model) => modelController.selectRoute(provider, model),
           notify: appendNotice,
           openDataCenter: () => { void dataCenter('') },

@@ -63,8 +63,8 @@ test('apply registers persona, rules, memory, skills, /dsh and the shared tools'
     'system-prompts',
     'tool-prompt-optimization',
   ])
-  assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents'])
-  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory'])
+  assert.deepEqual(host.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_evolve', 'dsh_rule', 'dsh_memory', 'dsh_ocr'])
   assert.deepEqual(host.tools[0]?.parameters.required, ['action'])
   assert.deepEqual(host.tools[1]?.parameters.required, ['action'])
 
@@ -315,7 +315,7 @@ test('memory: false skips dsh_memory but keeps the memory section inert', t => {
     projectMemoryPath: join(root, 'memory.jsonl'),
     userMemoryPath: join(root, 'user-memory.jsonl'),
   })
-  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_rule', 'dsh_ocr'])
+  assert.deepEqual(host.tools.map(tool => tool.name), ['dsh_evolve', 'dsh_rule', 'dsh_ocr'])
   const memory = host.sections.find(section => section.name === 'dsh-pi:memory')
   assert.ok(memory)
   const text = memory.text as (context: unknown) => string
@@ -338,7 +338,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(commandOnly.ctx, { projectRulesPath, userRulesPath })
-  assert.deepEqual(commands.map(command => command.name), ['dsh', 'dsh-agents'])
+  assert.deepEqual(commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
 
   const tools: { name: string }[] = []
   const toolOnly = createFakeContext({
@@ -352,7 +352,7 @@ test('refuses nothing when only one of commands/tools is mounted', t => {
     },
   })
   apply(toolOnly.ctx, { projectRulesPath, userRulesPath, ocrProvider: 'auto' })
-  assert.deepEqual(tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
+  assert.deepEqual(tools.map(tool => tool.name), ['dsh_evolve', 'dsh_rule', 'dsh_memory', 'dsh_ocr'])
 })
 
 test('registration failures degrade with one warning each', t => {
