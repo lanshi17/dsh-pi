@@ -2,6 +2,19 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.3-rc.2] — 2026-12-23
+
+### Added
+
+- Add the unified `/config` configuration center: one full-viewport, tabbed TUI page over terminal settings, host settings, providers, models, built-in plugins and advanced management panels. `1–5`, `Tab`/`Shift+Tab` and `←`/`→` switch sections, `Enter` changes the selected row, per-tab selection is remembered, and `/config <section>` opens directly on a section.
+- Add a TUI plugin marketplace at `/marketplace`, with built-in plugins catalogued and enabled by default, launcher-wide enable/disable overrides shared across interactive, headless and ACP surfaces, profile bundle listing and restart-to-apply state. Add online `dsh-plugin` catalog search and confirmed `dsh plugin --profile dsh-pi add <spec>` installs through `/marketplace search`, the Plugins tab and **Search dsh-plugin online…**, with cached HTTPS catalog fetch, sanitized rows and failure states.
+- Add an inline status line to interactive pages: per-tab guidance, action acknowledgements, loading/saving states, persistent error text with `✓`/`!`/`✗` glyph cues and tones, and retryable model-catalog loading.
+
+### Changed
+
+- Render every command and management page as a full-viewport, borderless page with one shared chrome: icon title, hairline rule, neutral bold section headings, dim helper rows, accent reserved for focus and current state, status row and consistent footer key hints. `ResumePicker` uses the same page shell; centered dialogs remain only for quick prompts and forms.
+- Centralize `sectionRow`, `hintRow` and `primaryRow` row roles, normalize page titles with `⬢`, and align help output and tool-card turn headers to the same hierarchy. Standardize footer hints (including page range and `Home/End`) and add inline feedback for plugin marketplace toggles, online plugin search and queue removals.
+
 ## [0.17.3-rc.1] — 2026-12-22
 
 ### Changed
