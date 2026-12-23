@@ -142,7 +142,7 @@ can impose lower limits. A pasted path alone refers to the remote filesystem.
 listed as installed and enabled by default; select a row and press `Enter` to
 disable or re-enable it. Changes persist in the profile's `dsh-pi` settings and
 as explicit overrides in the launcher-wide `~/.dsh-pi/builtin-plugins.json`, so
-headless and ACP launchers see the same choice. Activation happens on the next
+headless, ACP and SDK launchers see the same choice. Activation happens on the next
 start because the shipped profile disables DSH HMR; the row shows `restart to
 apply` until then.
 
@@ -278,4 +278,4 @@ The judge is the **TypeSafe judge** built-in plugin, enabled by default (toggle 
 `/dsh judge status` reports the provider (`typesafe`), source (explicit or
 auto OpenCode route), endpoint, model, credential variable and per-process
 counters (allowed, rejected, escalated, failed, answered). The judge lives in the host row, so it runs in both the
-interactive terminal, headless runs and ACP sessions.
+interactive terminal, headless runs, ACP sessions and SDK sessions.

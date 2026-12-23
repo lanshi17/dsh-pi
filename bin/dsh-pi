@@ -61,6 +61,7 @@ Usage:
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
   dsh-pi acp [arguments]          serve Agent Client Protocol over stdio
+  dsh-pi sdk [arguments]          serve DSH SDK JSON-RPC over stdio
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
   dsh-pi --cwd <directory>        start in a different workspace
@@ -227,6 +228,33 @@ async function runAcp(argv) {
   }
   const { command, args, ...options } = dshInvocation(['--profile', 'acp', ...patches, ...argv])
   const launch = launchChild(command, args, options, 'could not start DSH ACP')
+  try {
+    return await launch.done
+  } finally {
+    launch.release()
+    if (catalog) rmSync(catalog, { force: true })
+  }
+}
+
+/**
+ * Serve the shipped DSH SDK profile with the dsh-pi host row and saved
+ * provider catalog mounted. Stdout carries only SDK JSON-RPC traffic, so setup
+ * and catalog diagnostics go to stderr.
+ */
+async function runSdk(argv) {
+  ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+  const patches = ['--patch', join(ROOT, 'bin', 'sdk.patch.yml')]
+  let catalog
+  if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
+    const entries = await prepareModels()
+    if (entries.length) {
+      catalog = join(process.env.TMPDIR, `sdk-models-${process.pid}-${randomUUID()}.yml`)
+      writeFileSync(catalog, JSON.stringify(entries), { mode: 0o600, flag: 'wx' })
+      patches.push('--patch', catalog)
+    }
+  }
+  const { command, args, ...options } = dshInvocation(['--profile', 'sdk', ...patches, ...argv])
+  const launch = launchChild(command, args, options, 'could not start DSH SDK')
   try {
     return await launch.done
   } finally {
@@ -1105,6 +1133,17 @@ try {
   }
   if (command === 'acp') {
     process.exit(await runAcp(args.slice(1)))
+  }
+  if (command === 'sdk') {
+    process.exit(await runSdk(args.slice(1)))
+  }
+  // DSH SDK clients launch a `dsh`-grammar executable with `--profile sdk`.
+  // Accept that argv as the same surface so `dshBin: dsh-pi` works unchanged.
+  if (command === '--profile' && args[1] === 'sdk') {
+    process.exit(await runSdk(args.slice(2)))
+  }
+  if (command?.startsWith('--profile=') === true && command.slice('--profile='.length) === 'sdk') {
+    process.exit(await runSdk(args.slice(1)))
   }
   const invocation = parseInvocation(args)
   // `--cwd` reaches any child — headless or terminal — through the launcher's

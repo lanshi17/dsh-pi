@@ -78,6 +78,27 @@ plugin state and skill roots through `bin/acp.patch.yml`, then overlays the save
 automation client reaches the same configured route. Stdout carries only
 protocol traffic; build and catalog diagnostics stay on stderr.
 
+## Native DSH SDK
+
+`dsh-pi sdk` delegates to `dsh --profile sdk`, DSH's stdio JSON-RPC SDK
+application, and mounts the shared `dsh-pi` host row, SQLite
+sessions/credentials, web-search fallback, tool-todo reminder and skill roots
+through `bin/sdk.patch.yml`. `runSdk` also passes the SQLite catalog projection
+generated for the active `dsh-pi` profile as a launch patch, so providers saved
+in the terminal are available to SDK initialization. Stdout carries only
+JSON-RPC frames. The launcher also accepts `--profile sdk`, the argv grammar
+used by DSH's official TypeScript and Python SDK clients through their
+`dshBin`/`dsh_bin` option, so either client can launch dsh-pi as its runtime.
+
+The package export `@deepseek-harness-pi/dsh-pi/sdk` (`src/sdk.ts`) is the
+bundled client. `DshPiHarness`/`DshPiSession` mirror DSH's high-level run API,
+while `DshPiClient` speaks the wire protocol directly. The client spawns the
+launcher in SDK mode, resolves the saved provider/model selection from
+`dsh-pi data models` when omitted, owns notification subscriptions and user
+question/approval callbacks, and reaps the runtime subprocess with a bounded
+shutdown ladder. The SDK runtime shares the same private data home as the
+interactive terminal; the launcher ignores an inherited `DSH_HOME` by design.
+
 ## Maintaining OMP and DSH
 
 `bun run upstream:check` compares the pinned development packages against the registry. `bun run omp:diff` and `bun run dsh:diff` inspect upstream declarations without installing the candidate. `bun run omp:natives` compares the installed TUI's native calls with the built Node-API module. The implementation lives in [scripts/upstream](../scripts/upstream). These commands maintain the checkout. The launcher still manages its private DSH installation independently.

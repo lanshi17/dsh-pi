@@ -23,7 +23,7 @@ package replacement then recomposes all sessions that have HMR enabled.
 
 ## Plan progress reminders
 
-The shipped bundle patch — and the matching headless and ACP launcher patches
+The shipped bundle patch — and the matching headless, ACP and SDK launcher patches
 — enables DSH's built-in stale-list reminder on `tool-todo` (`- id: tool-todo`
 with `reminder.enabled: true` and `intervalSteps: 24`). When the agent records
 an unfinished todo list and then takes 24 assistant steps without replacing it,
@@ -56,7 +56,7 @@ features are built-in plugins; they are enabled by default and can be disabled
 from the TUI plugin marketplace (`/marketplace`, Enter toggles the selected
 row). The toggle persists in the active profile and as explicit enable/disable
 overrides in the launcher-wide `~/.dsh-pi/builtin-plugins.json` so interactive,
-headless and ACP launchers agree; the running process activates the change on
+headless, ACP and SDK launchers agree; the running process activates the change on
 its next start (HMR is disabled). Setting the matching row key to `false` (or
 the mode's off value) disables the plugin directly.
 
@@ -164,7 +164,7 @@ later profile patch still override the selection.
 The launcher also mounts the current directory's `.agents/skills` and the
 invoking user's shared skill library at `<host-home>/.agents/skills` as extra
 `skill-filesystem` roots (`customSkillDirs`), both in the interactive profile
-and in headless/ACP runs. Discovery is a union of these roots with DSH's workspace
+and in headless/ACP/SDK runs. Discovery is a union of these roots with DSH's workspace
 roots; the current directory precedes the shared library, so its entry wins a
 duplicate name. Even though launched processes redirect `~` into the private
 data directory, the shared root keeps the absolute host path. Set

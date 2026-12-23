@@ -17,6 +17,7 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
+import { DshPiHarness } from '../src/sdk.ts'
 import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
@@ -297,19 +298,21 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
 function createProfile(home: string, port: number, name = 'dsh-pi-test', contextWindow = 8192, extraDshPiConfig: readonly string[] = []): void {
   const headless = name === 'headless'
-  const profile = join(name === 'dsh-pi' || headless ? installedHome(home) : home, 'profiles', name)
+  const sdk = name === 'sdk'
+  const shipped = headless || sdk
+  const profile = join(name === 'dsh-pi' || shipped ? installedHome(home) : home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
   mkdirSync(profile, { recursive: true })
-  if (!headless) {
+  if (!shipped) {
     mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
     symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
   }
   writeFileSync(join(profile, 'package.json'), JSON.stringify({
     name: 'dsh-profile-dsh-pi-test',
     private: true,
-    dependencies: headless ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : '@deepseek-harness-pi/dsh-pi'] } },
+    dependencies: shipped ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : sdk ? '@deepseek-ai/dsh-sdk-app' : '@deepseek-harness-pi/dsh-pi'] } },
   }, null, 2))
   writeFileSync(join(profile, 'cordis.patch.yml'), [
     '- id: llm-pi-ai',
@@ -327,7 +330,7 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test', context
     '          - id: fake-model-2',
     `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
-    ...(headless ? [] : [
+    ...(shipped ? [] : [
       '- id: dsh-pi',
       '  config:',
       '    collab: true',
@@ -3298,7 +3301,7 @@ test('the plugin marketplace lists built-in plugins enabled and toggles one for 
   assert.equal(await exit, 0)
 })
 
-test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
+test('fullscreen copies the header and settings page only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
@@ -3323,7 +3326,8 @@ test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH w
   await app.waitFor(text => stripAnsi(text).includes('⬢ Settings'))
   const dialog = await copy('1;1', '80;16', '\x1b[57442;5u\x1b[99;5u\x1b[99;5:2u\x1b[99;5:3u')
   assert.match(dialog, /⬢ Settings/u)
-  assert.match(dialog, /DeepSeek Harness/u)
+  assert.match(dialog, /Full screen \(alternate buffer\)/u)
+  assert.match(dialog, /Esc close/u)
   assert.doesNotMatch(dialog, /\x1b/u)
   assert.doesNotMatch(stripAnsi(app.output()), /Press Ctrl\+C again to exit/u)
   const exit = app.waitExit()
@@ -4061,13 +4065,17 @@ test('native DSH headless handles stdin, literal arguments and JSON events', { s
     && JSON.stringify(message.content)?.includes('--model literal'))))
   const sessionId = events.find(event => event.type === 'session')?.sessionId
   assert.ok(sessionId)
+  const beforeResume = seen.length
   const resumed = await headlessCli(home, ['-p', '--resume', sessionId, 'Continue headlessly'])
   assert.equal(resumed.code, 0, resumed.stderr)
   assert.equal(resumed.stdout.trim(), 'FAKE REPLY 42')
-  assert.match(JSON.stringify(seen.at(-1)), /--model literal/u)
+  // The advisor may issue an additional review request after the turn, so
+  // inspect the main conversation request rather than the latest body.
+  assert.ok(seen.slice(beforeResume).some(body => JSON.stringify(body).includes('--model literal')))
+  const beforeLatest = seen.length
   const latest = await headlessCli(home, ['-c', '-p', 'One more turn'])
   assert.equal(latest.code, 0, latest.stderr)
-  assert.match(JSON.stringify(seen.at(-1)), /Continue headlessly/u)
+  assert.ok(seen.slice(beforeLatest).some(body => JSON.stringify(body).includes('Continue headlessly')))
 })
 
 test('native DSH headless reports a failed provider with nonzero exit', { skip: !canBoot() }, async t => {
@@ -4185,6 +4193,58 @@ test('dsh-pi acp serves ACP sessions with the host row and saved model', { skip:
       })
     })
     assert.equal(exit, 0, stderr)
+  }
+})
+
+test('dsh-pi sdk serves SDK sessions through the bundled client, host row and saved route', { skip: !canBoot() }, async t => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    capture: { bodies: seen },
+    script: async () => 'SDK REPLY 42',
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  createProfile(home, provider.port, 'sdk')
+  // The SDK profile itself carries no provider route: the launcher's catalog
+  // overlay from SQLite must supply it for initialize to succeed.
+  writeFileSync(join(installedHome(home), 'profiles', 'sdk', 'cordis.patch.yml'), '[]\n')
+  const route = spawnSync(process.execPath, [installedLauncher(home), 'data', 'provider', 'set', 'fake',
+    '--base-url', `http://127.0.0.1:${String(provider.port)}/v1`, '--api', 'openai-completions',
+    '--api-key-env', 'FAKE_KEY', '--model', 'fake-model', '--default'], { env: testEnv(home), encoding: 'utf8' })
+  assert.equal(route.status, 0, route.stderr)
+
+  const notifications: { method: string; params: Record<string, unknown> }[] = []
+  const harness = new DshPiHarness({
+    dshPiBin: installedLauncher(home),
+    env: testEnv(home),
+    cwd: join(home, 'ws'),
+  })
+  try {
+    const result = await harness.run('hello sdk', {
+      onNotification: notification => { notifications.push(notification) },
+    })
+    assert.equal(result.finalResponse, 'SDK REPLY 42')
+    assert.equal(typeof result.sessionId, 'string')
+    assert.ok(result.events.some(event => event.type === 'assistant/message'))
+    assert.ok(notifications.some(notification => notification.method === 'session.event'
+      && notification.params['sessionId'] === result.sessionId))
+    assert.ok(notifications.some(notification => notification.method === 'session.status'
+      && notification.params['status'] === 'idle'))
+    assert.ok(seen.some(body => body.includes('hello sdk')))
+    assert.ok(seen.some(body => body.includes('dsh-pi, a coding agent for DeepSeek Harness')))
+
+    const session = harness.session(result.sessionId)
+    assert.equal(await session.getWorkingDirectory(), join(home, 'ws'))
+    const second = await session.run('second sdk turn')
+    assert.equal(second.finalResponse, 'SDK REPLY 42')
+    assert.equal(second.sessionId, result.sessionId)
+  } finally {
+    await harness.close()
   }
 })
 

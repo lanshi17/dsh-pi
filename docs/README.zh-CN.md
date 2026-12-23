@@ -143,7 +143,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 安装版始终使用 `~/.dsh-pi/data`，源码检出始终使用仓库内 `data/`；旧安装目录中的 `data/`、旧 JSONL 和旧偏好不会被自动迁移或导入，重新安装也不会恢复已删除的数据目录。丢失 `credentials.key` 会导致已保存的密钥无法解密。
 
-交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
+交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp`、`sdk` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
 
 `dsh-pi update [--check]` 更新 dsh-pi 自身：预发布版跟随 `next` dist-tag，稳定版跟随 `latest`，由拥有当前全局安装的包管理器（bun 或 npm）安装精确版本并校验包版本；源码检出拒绝自更新，请用 `git pull` 后重新构建。交互启动同样每六小时最多检查一次已发布的 dsh-pi 新版本，在启动应用前安装并重新启动；设置 `DSH_PI_SELF_UPDATE=0` 只关闭 dsh-pi 自更新，`DSH_PI_AUTO_UPDATE=0` 同时关闭 DSH 与 dsh-pi 的自动检查。切换 dist-tag 可用 `--tag <latest|next|版本>`，强制重装用 `--force`。终端内 `/update [--check]` 只检查并报告可用版本；`/update` 在确认有新版本后通过启动器交接退出、持独占安装锁安装并重启会话，没有启动器交接时提示运行 `dsh-pi update`。
 
@@ -176,6 +176,7 @@ git diff | dsh-pi                        # 原生 DSH 从 stdin 读取任务
 dsh-pi --mode json '解释这个模块'          # 原生 DSH 换行分隔事件
 dsh-pi headless --help                   # 原生 DSH headless 选项
 dsh-pi acp                               # 通过 stdio 提供 Agent Client Protocol
+dsh-pi sdk                               # 通过 stdio 提供 DSH SDK JSON-RPC
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
@@ -190,6 +191,22 @@ dsh-pi update-dsh                        # 更新托管的 DSH 运行时
 `-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行的核心提示段与技能，并共享同一份启动器级内置插件启用状态，只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 
 `dsh-pi acp` 通过 JSON-RPC stdio 运行 DSH 自带的 `acp` profile，并用 `bin/acp.patch.yml` 挂载同一套 `dsh-pi` 宿主行（persona、规则/记忆、技能、hooks 与工具）。在 Zed 等 ACP 客户端中把命令设为 `dsh-pi`、参数设为 `acp`；默认路由来自已保存的供应商/模型选择，客户端可创建、列出、恢复和取消持久化会话，stdout 只承载协议消息。
+
+`dsh-pi sdk` 通过 JSON-RPC stdio 运行 DSH 自带的 `sdk` profile，并用 `bin/sdk.patch.yml` 挂载同一套 `dsh-pi` 宿主行。在应用代码里可用包自带客户端调用：
+
+```ts
+import { DshPiHarness } from '@deepseek-harness-pi/dsh-pi/sdk'
+
+const harness = new DshPiHarness()
+try {
+  const result = await harness.run('用一句话总结这个仓库。')
+  console.log(result.finalResponse)
+} finally {
+  await harness.close()
+}
+```
+
+省略路由时客户端自动读取 dsh-pi 保存的默认供应商/模型；`dsh-pi --profile sdk` 也兼容 DSH 官方 TypeScript 与 Python SDK 客户端的参数。会话复用、命令与图片、流式通知、选择题、审批及官方客户端示例见 [SDK 接入文档](SDK.zh-CN.md)。
 
 ## 交互终端概览
 
@@ -269,10 +286,10 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.3-rc.2` |
+| **当前版本** | `0.17.3-rc.3` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
-| **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
+| **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
 | **发布平台** | 预构建原生 TUI 模块覆盖 Linux x64/arm64、macOS x64/arm64 与 Windows x64；源码构建另需 rustup 和系统链接器 |
 | **存储** | 安装版使用 `~/.dsh-pi/data`，源码检出使用仓库内 `data/`：SQLite 会话、路由、备份与 AES-256-GCM 加密凭据 |
 | **终端栈** | 基于 `@oh-my-pi/pi-tui` 的仓库内终端前端，加上 `native/` 中精简的 Rust Node-API 模块（ANSI 文本、键盘输入、补全与 SIXEL） |
@@ -283,7 +300,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 ```mermaid
 flowchart LR
   CLI["bin/dsh-pi 启动器"] --> TUI["src/terminal 交互终端"]
-  CLI --> HEADLESS["headless / ACP patch 覆盖层"]
+  CLI --> HEADLESS["headless / ACP / SDK patch 覆盖层"]
   TUI --> HOST["src 宿主行：persona · 规则 · 记忆 · 技能 · 工具"]
   HEADLESS --> HOST
   HOST --> LOOP["DSH 智能体循环 · 工具 · 权限 · 会话"]
@@ -291,14 +308,14 @@ flowchart LR
   TUI --> NATIVE["native Rust Node-API"]
 ```
 
-交互终端、headless 与 ACP 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+交互终端、headless、ACP 与 SDK 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
 
 ### 仓库结构
 
 | 路径 | 内容 |
 | --- | --- |
-| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`workspace`）、自更新、DSH 更新与迁移入口 |
-| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、编排与自进化服务 |
+| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`sdk`、`workspace`）、自更新、DSH 更新与迁移入口 |
+| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、SDK 客户端、编排与自进化服务 |
 | `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
 | `native/` | Rust Node-API 模块，实现 TUI 快速路径（文本、按键、补全与 SIXEL 帧） |
 | `prompts/`、`skills/` | 静态 Handlebars 提示模板与内置技能 |
@@ -314,6 +331,7 @@ flowchart LR
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [SDK.zh-CN.md](SDK.zh-CN.md) | SDK 服务端、内置客户端、会话、流式通知、审批与官方客户端接入。 |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | 多智能体委派、编排审计与默认关闭的蜂群准入实现。 |
 | [GLOSSARY.md](GLOSSARY.md) | 领域术语的规范定义与主要源码位置。 |
 | [智能体蜂群设计与实现](planned/agent-swarm/README.md) | 设计文档与默认关闭的 P1 资源准入实现：百任务调度、内存保护、任务状态机、流式有界输出与验收场景。不是当前版本的默认行为说明。 |

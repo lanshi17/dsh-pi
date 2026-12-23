@@ -119,6 +119,7 @@ dsh-pi -p 'Summarize this repository'        # native DSH one-shot answer
 git diff | dsh-pi                            # native DSH reads stdin
 dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
 dsh-pi acp                                   # Agent Client Protocol server over stdio
+dsh-pi sdk                                   # DSH SDK JSON-RPC server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
 dsh-pi update [--check] [--force]            # update dsh-pi itself (--check only reports)
@@ -132,6 +133,27 @@ tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
 `dsh-pi` with argument `acp`; the saved provider/model selection supplies the
 default route, clients can create, list, resume and cancel persistent sessions,
 and stdout carries only protocol traffic.
+`dsh-pi sdk` serves DSH's shipped `sdk` profile over JSON-RPC stdio while
+mounting the same `dsh-pi` host row through `bin/sdk.patch.yml`. Call it from
+application code with the bundled SDK client:
+
+```ts
+import { DshPiHarness } from '@deepseek-harness-pi/dsh-pi/sdk'
+
+const harness = new DshPiHarness()
+try {
+  const result = await harness.run('Summarize this repository in one sentence.')
+  console.log(result.finalResponse)
+} finally {
+  await harness.close()
+}
+```
+
+The client uses the saved dsh-pi provider/model selection when no route is
+given; `dsh-pi --profile sdk` also accepts the argv grammar of DSH's official
+TypeScript and Python SDK clients. See [docs/SDK.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/SDK.md)
+for sessions, commands, images, notifications, questions, approvals and
+official-client examples.
 
 ---
 
@@ -150,10 +172,10 @@ The SQLite database carries an explicit application id and schema version: a new
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.3-rc.2` |
+| **Current version** | `0.17.3-rc.3` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
-| **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |
+| **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |
 | **Release platforms** | Prebuilt native TUI modules for Linux x64/arm64, macOS x64/arm64, and Windows x64; source builds add rustup and a system linker |
 | **Storage** | `~/.dsh-pi/data` for package installs or repo-local `data/` for source checkouts: SQLite sessions, routes, backups, and AES-256-GCM credentials |
 | **Terminal stack** | In-tree front end on `@oh-my-pi/pi-tui` plus a compact Rust Node-API module (`native/`) for ANSI text, input, completion, and SIXEL |
@@ -164,7 +186,7 @@ The SQLite database carries an explicit application id and schema version: a new
 ```mermaid
 flowchart LR
   CLI["bin/dsh-pi launcher"] --> TUI["src/terminal TUI"]
-  CLI --> HEADLESS["headless / ACP patch overlays"]
+  CLI --> HEADLESS["headless / ACP / SDK patch overlays"]
   TUI --> HOST["src host row: persona · rules · memory · skills · tools"]
   HEADLESS --> HOST
   HOST --> LOOP["DSH agent loop · tools · permissions · sessions"]
@@ -172,14 +194,14 @@ flowchart LR
   TUI --> NATIVE["native Rust Node-API"]
 ```
 
-The interactive terminal, headless modes, and ACP mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
+The interactive terminal, headless modes, ACP and SDK mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
 
 ### Repository Layout
 
 | Path | Contents |
 | --- | --- |
-| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `workspace`), self-update, DSH-update and migration entry points |
-| `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, orchestration, evolution service |
+| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `sdk`, `workspace`), self-update, DSH-update and migration entry points |
+| `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, SDK client, orchestration, evolution service |
 | `src/terminal/` | Interactive TUI: transcript, composer, overlays, file previews, settings, localization, input handling |
 | `native/` | Rust Node-API module implementing the TUI fast path (text, keys, completion, SIXEL framing) |
 | `prompts/`, `skills/` | Static Handlebars prompt templates and bundled skills |
@@ -213,6 +235,7 @@ CI runs the full check matrix on Bun `1.4.4` and `1.4.5`, a real PTY boot smoke 
 | [docs/COMMANDS.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) | All terminal slash commands and `/dsh` subcommands |
 | [docs/CONFIGURATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md) | Configuration schema, defaults, and environment variables |
 | [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) | Architecture map, profile layout, and package invariants |
+| [docs/SDK.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/SDK.md) | SDK server, bundled client, sessions, streaming, approvals and official-client integration |
 | [docs/ORCHESTRATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ORCHESTRATION.md) | Multi-agent delegation, orchestration audit, and opt-in swarm admission |
 | [docs/GLOSSARY.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/GLOSSARY.md) | Canonical domain terms and their primary sources |
 | [CHANGELOG.md](https://github.com/lanshi17/dsh-pi/blob/master/CHANGELOG.md) | Release history |

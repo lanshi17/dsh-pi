@@ -35,6 +35,7 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.match(help.stdout, /dsh-pi setup/u)
   assert.match(help.stdout, /dsh-pi doctor/u)
   assert.match(help.stdout, /dsh-pi acp/u)
+  assert.match(help.stdout, /dsh-pi sdk/u)
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
   assert.doesNotMatch(help.stdout, /dsh-pi (?:omp|legacy)/u)
@@ -416,6 +417,71 @@ process.exitCode = 7;
   assert.deepEqual(rows.find(row => row.id === 'acp')?.config, { provider: 'fake', model: 'fake-model' })
 })
 
+test('sdk serves the shipped profile with the host overlay, saved catalog and SDK argv grammar', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  mkdirSync(profile, { recursive: true })
+  writeFileSync(join(profile, 'cordis.patch.yml'), [
+    '- id: llm-pi-ai',
+    '  config:',
+    '    providers:',
+    '      fake:',
+    '        apiKeyEnv: FAKE_KEY',
+    '        api: openai-completions',
+    '        baseURL: http://127.0.0.1:1/v1',
+    '        models:',
+    '          - id: fake-model',
+    '- id: agent-default-model',
+    '  config:',
+    '    provider: fake',
+    '    model: fake-model',
+    '',
+  ].join('\n'))
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}
+const fs = require('node:fs');
+const argv = process.argv.slice(2);
+const patches = [];
+for (let index = 0; index < argv.length; index += 1) {
+  if (argv[index] !== '--patch') continue;
+  const file = argv[++index];
+  patches.push(file === process.env.SDK_PATCH_PATH
+    ? { file }
+    : { file, rows: JSON.parse(fs.readFileSync(file, 'utf8')) });
+}
+process.stdout.write(JSON.stringify({ argv, patches }));
+process.stderr.write('sdk diagnostic\\n');
+process.exitCode = 7;
+`, { mode: 0o755 })
+  const launch = (launcherArgs: string[]) => {
+    const result = spawnSync(process.execPath, [installedLauncher(dir), ...launcherArgs], {
+      encoding: 'utf8', timeout: 15_000,
+      env: { ...process.env, DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', SDK_PATCH_PATH: join(dir, 'bin', 'sdk.patch.yml') },
+    })
+    assert.equal(result.status, 7, result.stderr)
+    assert.equal(result.stderr, 'sdk diagnostic\n')
+    return JSON.parse(result.stdout) as {
+      argv: string[]
+      patches: { file: string; rows?: { id: string; config: { provider?: string; model?: string } }[] }[]
+    }
+  }
+  for (const [launcherArgs, tail] of [
+    [['sdk', '--help'], '--help'],
+    [['--profile', 'sdk', '--extra'], '--extra'],
+    [['--profile=sdk', '--extra'], '--extra'],
+  ] as const) {
+    const result = launch([...launcherArgs])
+    assert.deepEqual(result.argv.slice(0, 4), ['--profile', 'sdk', '--patch', join(dir, 'bin', 'sdk.patch.yml')])
+    assert.equal(result.argv.at(-1), tail)
+    assert.equal(result.patches.length, 2)
+    const rows = result.patches[1]?.rows ?? []
+    assert.ok(rows.some(row => row.id === 'llm-pi-ai'))
+    assert.deepEqual(rows.find(row => row.id === 'agent-default-model')?.config, { provider: 'fake', model: 'fake-model' })
+  }
+})
+
 test('launcher passes the host general skill library to DSH while isolating data', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-skills-env-'))
   try {
@@ -683,17 +749,17 @@ test('update --check reports an available dsh-pi release without installing', { 
   const fixture = selfUpdateFixture(t)
   const result = run(['update', '--check'], fixture.env)
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /dsh-pi 0\.17\.3-rc\.2 -> 0\.18\.0-rc\.1 is available \(next\)\. Run dsh-pi update to install it\./u)
+  assert.match(result.stdout, /dsh-pi 0\.17\.3-rc\.3 -> 0\.18\.0-rc\.1 is available \(next\)\. Run dsh-pi update to install it\./u)
   assert.deepEqual(fixture.calls(), ['pm view @deepseek-harness-pi/dsh-pi@next version --json'])
   assert.deepEqual(fixture.installs(), [])
-  assert.equal(fixture.version(), '0.17.3-rc.2')
+  assert.equal(fixture.version(), '0.17.3-rc.3')
 })
 
 test('update installs the exact latest dsh-pi release and verifies it, then stops when current', { skip: process.platform === 'win32' }, t => {
   const fixture = selfUpdateFixture(t)
   const first = run(['update'], fixture.env)
   assert.equal(first.status, 0, first.stderr)
-  assert.match(first.stdout, /dsh-pi updated 0\.17\.3-rc\.2 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.match(first.stdout, /dsh-pi updated 0\.17\.3-rc\.3 -> 0\.18\.0-rc\.1 with bun\./u)
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.deepEqual(fixture.calls(), [
     'pm view @deepseek-harness-pi/dsh-pi@next version --json',
@@ -716,7 +782,7 @@ test('update selects an explicit tag and accepts a pinned release', { skip: proc
   const fixture = selfUpdateFixture(t)
   const result = run(['update', '--tag', 'next'], { ...fixture.env, LATEST: '0.18.0-rc.1' })
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /dsh-pi updated 0\.17\.3-rc\.2 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.match(result.stdout, /dsh-pi updated 0\.17\.3-rc\.3 -> 0\.18\.0-rc\.1 with bun\./u)
   assert.equal(fixture.calls()[0], 'pm view @deepseek-harness-pi/dsh-pi@next version --json')
   assert.equal(fixture.version(), '0.18.0-rc.1')
 })
@@ -743,7 +809,7 @@ test('update rejects bad targets, install verification failures and source check
   const refused = run(['update'], { ...fixture.env, TEST_INSTALL: checkout })
   assert.equal(refused.status, 1)
   assert.match(refused.stderr, /source checkout; update it with git pull, bun install and bun run build/u)
-  assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.3-rc.2')
+  assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.3-rc.3')
 })
 
 test('interactive startup self-updates dsh-pi once per interval, keeps failures runnable and respects opt-outs', { skip: process.platform === 'win32' }, t => {
@@ -852,5 +918,5 @@ exit 0
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.equal(fixture.version(), '0.18.0-rc.1')
   assert.deepEqual(readFileSync(boots, 'utf8').trim().split('\n'), ['resume=none', 'resume=main-session-1'])
-  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.3-rc\.2 -> 0\.18\.0-rc\.1; restarting/u)
+  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.3-rc\.3 -> 0\.18\.0-rc\.1; restarting/u)
 })

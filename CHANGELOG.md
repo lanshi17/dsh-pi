@@ -2,6 +2,13 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.3-rc.3] — 2026-12-23
+
+### Added
+
+- Add SDK integration: `dsh-pi sdk` serves DSH's shipped SDK stdio JSON-RPC profile with the dsh-pi host row, SQLite sessions and credentials, saved provider catalog and shared skill roots through `bin/sdk.patch.yml`; `dsh-pi --profile sdk` accepts the argv grammar of DSH's official TypeScript and Python SDK clients.
+- Add the bundled `@deepseek-harness-pi/dsh-pi/sdk` client (`DshPiHarness`, `DshPiSession`, `DshPiClient`) to spawn `dsh-pi sdk` and drive sessions from code, with saved-route resolution, commands and images, streaming notifications, working-directory operations, user questions and approval requests. Add `examples/sdk-call.mjs` and English/Chinese SDK integration documentation.
+
 ## [0.17.3-rc.2] — 2026-12-23
 
 ### Added
