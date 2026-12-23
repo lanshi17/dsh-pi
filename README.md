@@ -84,6 +84,13 @@ dsh-pi
 2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, enter your API key in the masked field, and press `Enter` to activate the default model (or press `Tab` to customize endpoint/protocol).
 3. **Start working** — Try `Explain the first example in @README.md`. Press `Ctrl+O` to cycle tool detail levels, and press `Tab` or `→` to accept predicted follow-ups.
 
+Fresh sessions start with the `danger-full-access` permission preset: the file
+sandbox does not restrict edits and tool calls do not ask for approval. Switch
+the current conversation with `/permission read-only` or
+`/permission workspace-write` (or cycle with `Shift+Tab`), or set
+`DSH_PERMISSION_MODE=workspace-write` before launch to change the default for
+every surface; see [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md#default-permission-mode).
+
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Run `dsh-pi update [--check]` to update dsh-pi itself (or `/update` from the terminal): prerelease installs follow the `next` dist-tag, stable installs follow `latest`, and source checkouts update through git. Interactive launches also check at most every six hours and install a newer published release with the package manager that owns the installation before restarting. Set `DSH_PI_AUTO_UPDATE=0` to disable automatic DSH and dsh-pi updates, `DSH_PI_SELF_UPDATE=0` to disable only dsh-pi self-updates, `DSH_PI_DSH` to select a DSH executable, or run `dsh-pi update-dsh` to update the managed DSH manually.
 
 Profile changes and package updates are not hot-swapped into running terminals: the shipped profile disables DSH HMR, so edited profile configuration, model catalog projection writes and a replaced package take effect only in a session started after the change. Close other sessions before upgrading and reopen them (optionally with `/resume` or `dsh-pi --resume`); see [Configuration](docs/CONFIGURATION.md#profile-changes-and-hot-reload).

@@ -76,7 +76,7 @@ const result = await harness.run([
 ], { sessionId: 'review-1' })
 ```
 
-使用 `await harness.resumeSession(sessionId)` 恢复 dsh-pi 已持久化的会话；第二个参数可传 `{ permissionMode: 'workspace-write' }` 在执行前持久化指定的权限预设。结束时必须关闭或释放 harness，以回收运行时子进程：
+使用 `await harness.resumeSession(sessionId)` 恢复 dsh-pi 已持久化的会话；第二个参数可传 `{ permissionMode: 'workspace-write' }` 在执行前持久化指定的权限预设。新 SDK 会话默认沿用打包的 `danger-full-access` 权限模式，除非运行时环境或 profile 覆盖该默认值。结束时必须关闭或释放 harness，以回收运行时子进程：
 
 ```ts
 const restored = await harness.resumeSession(savedSessionId)

@@ -75,6 +75,8 @@ dsh-pi
 2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
+新会话默认使用 `danger-full-access` 权限预设：文件沙箱不限制修改，工具调用也不会弹出审批。可在当前对话中执行 `/permission read-only` 或 `/permission workspace-write`（或按 `Shift+Tab` 循环切换），或在启动前设置 `DSH_PERMISSION_MODE=workspace-write` 修改所有入口的默认值；详见[默认权限模式](CONFIGURATION.md#default-permission-mode)。
+
 ## 常见工作流
 
 | 想做什么 | 在终端里怎么做 |

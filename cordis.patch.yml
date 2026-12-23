@@ -24,6 +24,16 @@
 - id: hmr
   disabled: true
 
+# Default new sessions to full file access without approval prompts. The
+# environment override remains available for stricter deployments.
+- id: sandbox-policy
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
 # DeepSeek keeps its own search preference while configured. When the
 # Web search fallback built-in plugin is enabled and no DeepSeek credential is
 # usable, dsh-pi's Public Web provider is the only usable search provider and

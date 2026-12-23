@@ -59,3 +59,22 @@ test('the SDK profile mounts the host row, SQLite stores and shared skill roots'
   assert.ok(rows.some(row => row['id'] === 'skill-filesystem'))
   assert.ok(rows.some(row => row['id'] === 'web'))
 })
+
+test('every shipped profile defaults fresh sessions to danger-full-access without approval prompts', () => {
+  for (const path of [PATCH, HEADLESS_PATCH, ACP_PATCH, SDK_PATCH]) {
+    const rows = rowsFor(path)
+    const sandbox = rows.find(row => row['id'] === 'sandbox-policy')
+    const approval = rows.find(row => row['id'] === 'approval')
+    assert.ok(sandbox, `missing sandbox-policy in ${path}`)
+    assert.ok(approval, `missing approval in ${path}`)
+    const sandboxConfig = sandbox['config'] as Record<string, unknown>
+    const approvalConfig = approval['config'] as Record<string, unknown>
+    assert.match(JSON.stringify(sandboxConfig['mode']), /DSH_PERMISSION_MODE.*danger-full-access/u, path)
+    assert.match(JSON.stringify(sandboxConfig['workspaceRoot']), /process\.cwd\(\)/u, path)
+    assert.match(JSON.stringify(approvalConfig['policy']), /DSH_PERMISSION_MODE.*danger-full-access.*never.*ask/u, path)
+    if (path === HEADLESS_PATCH) {
+      assert.deepEqual(sandbox['inject'], ['headlessStartup'])
+      assert.match(JSON.stringify(sandboxConfig['additionalWritableRoots']), /headlessStartup\.additionalWritableRoots/u)
+    }
+  }
+})

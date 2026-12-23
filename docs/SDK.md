@@ -76,7 +76,7 @@ const result = await harness.run([
 ], { sessionId: 'review-1' })
 ```
 
-Restore a persisted dsh-pi session with `await harness.resumeSession(sessionId)`; pass `{ permissionMode: 'workspace-write' }` to persist a configured preset before execution. Closing or disposing the harness is required so the runtime subprocess is reaped:
+Restore a persisted dsh-pi session with `await harness.resumeSession(sessionId)`; pass `{ permissionMode: 'workspace-write' }` to persist a configured preset before execution. Fresh SDK sessions follow the shipped `danger-full-access` default unless the runtime environment or profile overrides it. Closing or disposing the harness is required so the runtime subprocess is reaped:
 
 ```ts
 const restored = await harness.resumeSession(savedSessionId)

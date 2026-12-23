@@ -842,6 +842,20 @@ test('permission switches replace a temporary notice without adding rows to the 
   assert.doesNotMatch(replay, /^\s*preset (read-only|workspace-write|danger-full-access)/mu)
 })
 
+test('a fresh dsh-pi session starts in danger-full-access permissions', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-permission-default-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await sendCommand(app, '/permission')
+  await app.waitFor(text => stripAnsi(text).includes('current preset danger-full-access'), 5000)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the real app runs language, help and collab commands', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
@@ -4224,10 +4238,12 @@ test('dsh-pi sdk serves SDK sessions through the bundled client, host row and sa
     env: testEnv(home),
     cwd: join(home, 'ws'),
   })
+  let sessionId: string | undefined
   try {
     const result = await harness.run('hello sdk', {
       onNotification: notification => { notifications.push(notification) },
     })
+    sessionId = result.sessionId
     assert.equal(result.finalResponse, 'SDK REPLY 42')
     assert.equal(typeof result.sessionId, 'string')
     assert.ok(result.events.some(event => event.type === 'assistant/message'))
@@ -4246,6 +4262,35 @@ test('dsh-pi sdk serves SDK sessions through the bundled client, host row and sa
   } finally {
     await harness.close()
   }
+  assert.ok(sessionId)
+  const readPermissionEvents = (id: string) => {
+    const db = new DatabaseSync(join(installedHome(home), 'dsh-pi.sqlite'), { readOnly: true })
+    try {
+      return (db.prepare('SELECT event FROM session_events WHERE session_id = ? ORDER BY seq').all(id) as { event: string }[])
+        .map(row => JSON.parse(row.event) as { type: string; data?: Record<string, unknown> })
+    } finally {
+      db.close()
+    }
+  }
+  const initial = readPermissionEvents(sessionId)
+  assert.deepEqual(initial.find(event => event.type === 'permission/preset')?.data, { preset: 'danger-full-access' })
+  assert.deepEqual(initial.find(event => event.type === 'sandbox/mode')?.data, { mode: 'danger-full-access' })
+  assert.deepEqual(initial.find(event => event.type === 'approval/policy')?.data, { policy: 'never' })
+  const override = new DshPiHarness({
+    dshPiBin: installedLauncher(home),
+    env: testEnv(home, { DSH_PERMISSION_MODE: 'workspace-write' }),
+    cwd: join(home, 'ws'),
+  })
+  let overrideSessionId: string | undefined
+  try {
+    overrideSessionId = (await override.run('override sdk')).sessionId
+  } finally {
+    await override.close()
+  }
+  assert.ok(overrideSessionId)
+  const overridden = readPermissionEvents(overrideSessionId)
+  assert.deepEqual(overridden.find(event => event.type === 'permission/preset')?.data, { preset: 'workspace-write' })
+  assert.deepEqual(overridden.find(event => event.type === 'approval/policy')?.data, { policy: 'ask' })
 })
 
 test('prompt prediction renders model-generated ghost text and fills on Tab', { skip: !canBoot() }, async () => {

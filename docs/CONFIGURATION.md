@@ -21,6 +21,33 @@ To opt into DSH hot reload explicitly, add `- id: hmr` with `disabled: false`
 to the profile's `cordis.patch.yml`; be aware that any profile patch edit or
 package replacement then recomposes all sessions that have HMR enabled.
 
+## Default permission mode
+
+The shipped bundle patch — and the matching headless, ACP and SDK launcher patches
+— default fresh sessions to `danger-full-access`: no file-sandbox restriction
+and no approval prompts. DSH's permission-preset service derives its default
+from the `sandbox-policy` and `approval` rows; `/permission` still switches the
+current conversation between `read-only`, `workspace-write` and
+`danger-full-access`, and `Shift+Tab` cycles the presets. Existing sessions
+keep their recorded permission facts until switched.
+
+Set `DSH_PERMISSION_MODE=workspace-write` (or `read-only` or
+`danger-full-access`) in the launch environment to choose another default
+without editing the profile; every dsh-pi surface honors it. To change the
+shipped default persistently, override both rows in the profile's
+`cordis.patch.yml` (and keep the headless `inject`/`additionalWritableRoots`
+login when editing `bin/headless.patch.yml`):
+
+```yaml
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: ask
+```
+
 ## Plan progress reminders
 
 The shipped bundle patch — and the matching headless, ACP and SDK launcher patches
