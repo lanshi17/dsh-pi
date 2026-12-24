@@ -2,6 +2,12 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- Add the **DevLex terminology** built-in plugin (`devlex`, enabled by default, toggle from `/marketplace`): connect to the DevLex MCP stdio server configured in `~/.dsh-pi/devlex.json` (or `DEVLEX_ROOT`) and expose the model-callable `devlex` tool backed by MCP `resolve_term`. Resolve developer jargon, colloquial descriptions and UI/UX symptoms to canonical concepts, definitions, disambiguation and English search keywords for code retrieval and Q&A, or use reverse mode for GitHub/Dribbble/Behance/Awwwards keywords.
+
 ## [0.17.3-rc.5] — 2026-12-24
 
 ### Changed

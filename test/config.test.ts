@@ -46,6 +46,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.lsp, true)
   assert.equal(resolved.dap, true)
   assert.equal(resolved.browser, true)
+  assert.equal(resolved.devlex, true)
   assert.equal(resolved.security, true)
   assert.equal(resolved.collab, true)
   assert.equal(resolved.evolution, true)

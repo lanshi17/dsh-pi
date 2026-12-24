@@ -417,6 +417,18 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
         }
       })
     }
+    if (pluginOn('devlex')) {
+      loadOptionalFeature(ctx, logger, 'devlex tool', async () => {
+        const { DevlexManager, readDevlexConfig } = await import('./devlex.js')
+        const { registerDevlexTool } = await import('./devlex-tool.js')
+        const manager = new DevlexManager(readDevlexConfig(), logger)
+        const disposeDevlex = registerDevlexTool(tools, manager, logger)
+        return () => {
+          disposeDevlex?.()
+          void manager.dispose()
+        }
+      })
+    }
     if (config.ruleTool) {
       const dispose = registerRuleTool(tools, config, logger)
       toolRegistered = dispose !== undefined

@@ -226,6 +226,8 @@ export interface Config {
   security?: boolean
   /** Register the `browser` tool (CDP endpoint from ~/.dsh-pi/browser.json). */
   browser?: boolean
+  /** Register the `devlex` tool backed by the DevLex MCP server (~/.dsh-pi/devlex.json). */
+  devlex?: boolean
   /** Register the keyless Bing RSS web search provider as the fallback for DSH `web_search`. */
   webSearch?: boolean
   /** Inject prompt guidance encouraging web search for current information. */
@@ -418,6 +420,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   dap: bool(true),
   security: bool(true),
   browser: bool(true),
+  devlex: bool(true),
   webSearch: bool(true),
   webSearchGuidance: bool(true),
   webSearchEndpoint: pathSpec(DEFAULT_WEB_SEARCH_ENDPOINT),

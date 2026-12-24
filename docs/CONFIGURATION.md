@@ -106,6 +106,7 @@ the mode's off value) disables the plugin directly.
 | `dap` | `true` | Built-in **DAP tool** plugin: register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
 | `security` | `true` | Built-in **Security scans** plugin: enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
 | `browser` | `true` | Built-in **Browser tool** plugin: register the `browser` tool (CDP endpoint from `~/.dsh-pi/browser.json` or `DSH_BROWSER_ENDPOINT`). |
+| `devlex` | `true` | Built-in **DevLex terminology** plugin: register the `devlex` tool backed by the DevLex MCP stdio server configured in `~/.dsh-pi/devlex.json` (or `DEVLEX_ROOT`). Supports `resolve` terminology/code-search expansion and `reverse` English search keywords for code retrieval and Q&A. |
 | `webSearch` | `true` | Built-in **Web search fallback** plugin: register the `dsh-pi-public` fallback search provider (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing). |
 | `webSearchGuidance` | `true` | Inject prompt guidance: use the model provider's built-in search first, otherwise `web_search` when available. |
 | `webSearchEndpoint` | `https://www.bing.com/search` | Bing RSS endpoint used by the fallback provider (`format=rss` is added). |
@@ -173,6 +174,42 @@ the mode's off value) disables the plugin directly.
 The **Task notifications** row in `/settings` cycles through `off`, `osc9` and
 `bell`. Notifications stay local to the terminal; no outbound notification
 channel is configured.
+
+### DevLex MCP
+
+The **DevLex terminology** built-in plugin starts the DevLex MCP server lazily on
+the first `devlex` tool call and reuses the connection until the plugin unloads.
+The model calls the MCP tool `resolve_term` through `devlex`:
+
+- `mode=resolve` (default) maps developer jargon, colloquial Chinese/English
+  descriptions, UI/UX symptoms or technical questions to canonical concepts,
+  definitions, aliases, related/confusable terms and search keywords for code
+  retrieval and Q&A.
+- `mode=reverse` maps a desired aesthetic or functional effect to concepts and
+  English search keywords for GitHub, Dribbble, Behance and Awwwards.
+
+Configure the server in `~/.dsh-pi/devlex.json` using either the nested MCP
+shape or a flat server entry:
+
+```json
+{
+  "mcpServers": {
+    "devlex": {
+      "command": "/path/to/DevLex/.venv/bin/python",
+      "args": ["-m", "devlex_ml.mcp_server", "--db", "/path/to/DevLex/artifacts/devlex.sqlite"],
+      "env": { "PYTHONPATH": "/path/to/DevLex/python" },
+      "cwd": "/path/to/DevLex"
+    }
+  }
+}
+```
+
+`args`, `env`, `cwd` and `timeoutMs` (100–600000 ms, default 60000) are
+optional. If the file is absent, `DEVLEX_ROOT=/path/to/DevLex` derives the
+documented `.venv` Python command, `devlex_ml.mcp_server` arguments and
+`PYTHONPATH`. The server command is read only from the user file or launch
+environment, never from the repository. For a lightweight test server that
+skips dense embeddings, append `"--fts-only", "--no-reranker"` to `args`.
 
 ### Hooks settings
 

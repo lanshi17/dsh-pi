@@ -28,6 +28,7 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | DAP | The model-callable `dap` tool: launch a configured adapter, set breakpoints, continue/step, inspect threads/stack/scopes/variables and evaluate; one session per workspace and adapter, disposed on unload. |
 | Security | `/security plan\|scan [scanner]\|list\|show [id]` runs local scanners, normalizes their JSON into one finding shape, stores each run under `.dsh-pi/security/` and renders severity-ordered findings; scanner commands come from `~/.dsh-pi/security.json`. |
 | Browser | The model-callable `browser` tool: open an http(s) URL in a local Chrome over CDP, snapshot the title/URL/visible text, click, type, evaluate JavaScript and capture a PNG; one session per process, closed on unload. |
+| DevLex | The model-callable `devlex` tool over the DevLex MCP stdio server (`~/.dsh-pi/devlex.json` or `DEVLEX_ROOT`): resolve developer jargon, colloquial descriptions and vague UI/UX or engineering symptoms to canonical concepts, aliases, definitions, disambiguation and English search keywords for code retrieval and technical Q&A; `mode=reverse` maps a desired effect to concepts plus GitHub/Dribbble/Behance/Awwwards keywords. Configured servers are started lazily and reused until unload. |
 | Web search | DSH's model-facing `web_search` tool with the `dsh-pi-public` fallback provider: Exa, Tavily, SerpApi, Semantic Scholar and OpenAlex when their keys/data exist, then pi's keyless engines (Startpage, DuckDuckGo, Ecosia, Google, Mojeek), then Bing RSS as a last resort. DSH still picks the model provider's native search first; the fallback applies only when no native provider is usable. Prompt guidance asks the model to prefer native search, then `web_search`, and to cite sources. |
 | Collab | `/collab view\|status\|stop` starts a loopback-only HTTP server and prints a tokenized link; viewers watch the rendered transcript over Server-Sent Events. Read-only by construction: no inbound prompt, steer or approval path. `/join [<url>]` checks that a shared link is reachable and is a dsh-pi viewer, then opens it in the browser (bare shows the local link). |
 | Hooks | `/hooks` shows project/user hook files, records trust hashes or revokes trust; `/settings hooks` edits the hooks switch and hook-event filters. Trusted hooks run as shell processes on session, tool and turn events. |
@@ -148,10 +149,10 @@ start because the shipped profile disables DSH HMR; the row shows `restart to
 apply` until then.
 
 Built-in plugins: Orchestration & swarm, TypeSafe judge, DeepSeek provider
-extensions, LSP tool, DAP tool, Browser tool, Hooks, Custom tools, Web search
-fallback, OCR, Security scans, Collab viewer, Self-evolution, Advisor, Prompt
-commands, Magic keywords. External profile packages remain installable and
-searchable through `/marketplace search|install|remove`.
+extensions, LSP tool, DAP tool, Browser tool, DevLex terminology, Hooks, Custom
+tools, Web search fallback, OCR, Security scans, Collab viewer, Self-evolution,
+Advisor, Prompt commands, Magic keywords. External profile packages remain
+installable and searchable through `/marketplace search|install|remove`.
 
 The page also offers **Search dsh-plugin online…**: it fetches the community
 `dsh-plugin` catalog over HTTPS (`https://api.dsh-plugin.org/plugins.en.json` or

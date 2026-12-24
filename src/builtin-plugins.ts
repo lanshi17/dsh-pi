@@ -27,6 +27,7 @@ export type BuiltinPluginId =
   | 'lsp'
   | 'dap'
   | 'browser'
+  | 'devlex'
   | 'web-search'
   | 'ocr'
   | 'security'
@@ -169,6 +170,17 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
       zh: '通过 ~/.dsh-pi/browser.json 配置的本地 Chrome CDP 控制工具。',
     },
     enabled: config => config.browser,
+    write: enabled => enabled,
+  },
+  {
+    id: 'devlex',
+    configKey: 'devlex',
+    title: { en: 'DevLex terminology', zh: 'DevLex 术语检索' },
+    description: {
+      en: 'Code search and Q&A support through the DevLex MCP terminology service: resolve jargon, colloquial descriptions and UI symptoms to canonical concepts and search keywords.',
+      zh: '通过 DevLex MCP 术语服务辅助代码检索与问答：将开发者黑话、口语描述与界面现象解析为规范概念和检索关键词。',
+    },
+    enabled: config => config.devlex,
     write: enabled => enabled,
   },
   {
