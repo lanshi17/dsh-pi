@@ -13,6 +13,7 @@ import {
   DEFAULT_FILE_SEARCH_MAX_ENTRIES,
   DEFAULT_FILE_SEARCH_MAX_RESULTS,
 } from './chat/file-autocomplete.ts'
+import { DEFAULT_DOUBLE_ENTER_MS } from './chat/double-enter.ts'
 
 /** Default skill `/init` loads to bootstrap a workspace as a BTAE project. */
 export const DEFAULT_INIT_SKILL = 'btae-coding-agent'
@@ -94,6 +95,17 @@ export interface TuiConfig {
   /** Enable `/bg` background shell commands. */
   background?: boolean
   /**
+   * Maximum gap in milliseconds between two Enter presses while a turn runs:
+   * double Enter interrupts the reply and immediately sends the pending queue.
+   * Set 0 to disable.
+   */
+  doubleEnterMs?: number
+  /**
+   * When Esc cancels a running turn, restore queued user messages to the
+   * editor instead of discarding them.
+   */
+  escRecallsQueue?: boolean
+  /**
    * Single-line paste length boundary in characters: pastes at or below it
    * insert inline, longer pastes collapse into a numbered attachment.
    */
@@ -136,6 +148,8 @@ const fullscreenSchema = z.boolean().default(DEFAULT_FULLSCREEN)
 const mouseTrackingSchema = z.boolean().default(false)
 const fullscreenExitTranscriptSchema = z.boolean().default(true)
 const backgroundSchema = z.boolean().default(false)
+const doubleEnterMsSchema = z.number().step(1).min(0).default(DEFAULT_DOUBLE_ENTER_MS)
+const escRecallsQueueSchema = z.boolean().default(true)
 const pasteCharsSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.chars)
 const pasteLinesSchema = z.number().step(1).min(1).default(DEFAULT_PASTE_THRESHOLDS.lines)
 const colorSchema = z.boolean().default(true)
@@ -183,6 +197,8 @@ const tuiConfigSchemaFields = {
   mouseTracking: mouseTrackingSchema,
   fullscreenExitTranscript: fullscreenExitTranscriptSchema,
   background: backgroundSchema,
+  doubleEnterMs: doubleEnterMsSchema,
+  escRecallsQueue: escRecallsQueueSchema,
   pasteChars: pasteCharsSchema,
   pasteLines: pasteLinesSchema,
   theme: TuiThemeConfigSchema,
@@ -241,6 +257,8 @@ export const Config: z<Config> = z.object({
   mouseTracking: tuiConfigSchemaFields.mouseTracking,
   fullscreenExitTranscript: tuiConfigSchemaFields.fullscreenExitTranscript,
   background: tuiConfigSchemaFields.background,
+  doubleEnterMs: tuiConfigSchemaFields.doubleEnterMs,
+  escRecallsQueue: tuiConfigSchemaFields.escRecallsQueue,
   pasteChars: tuiConfigSchemaFields.pasteChars,
   pasteLines: tuiConfigSchemaFields.pasteLines,
   theme: tuiConfigSchemaFields.theme,
@@ -285,6 +303,8 @@ export interface ResolvedTuiConfig {
   mouseTracking: boolean
   fullscreenExitTranscript: boolean
   background: boolean
+  doubleEnterMs: number
+  escRecallsQueue: boolean
   pasteChars: number
   pasteLines: number
   theme: ResolvedTuiThemeConfig
@@ -324,6 +344,8 @@ export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConf
     mouseTracking: config?.mouseTracking ?? false,
     fullscreenExitTranscript: config?.fullscreenExitTranscript ?? true,
     background: config?.background ?? false,
+    doubleEnterMs: config?.doubleEnterMs ?? DEFAULT_DOUBLE_ENTER_MS,
+    escRecallsQueue: config?.escRecallsQueue ?? true,
     pasteChars: config?.pasteChars ?? DEFAULT_PASTE_THRESHOLDS.chars,
     pasteLines: config?.pasteLines ?? DEFAULT_PASTE_THRESHOLDS.lines,
     theme: {

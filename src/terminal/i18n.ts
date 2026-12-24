@@ -266,6 +266,7 @@ export interface Messages {
     readonly queueEmpty: string
     readonly queueGone: string
     readonly queueRecalled: string
+    readonly queueRecalledMany: (count: number) => string
     readonly queueRemoved: string
     readonly recordStarted: (path: string) => string
     readonly recordStopped: (path: string) => string
@@ -705,6 +706,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       queueEmpty: 'No queued messages.',
       queueGone: 'That queued message was already delivered or removed.',
       queueRecalled: 'Restored the queued message to the input for editing.',
+      queueRecalledMany: count => `Restored ${String(count)} queued messages to the input for editing.`,
       queueRemoved: 'Removed the queued message.',
       recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
       recordStopped: path => `Recording stopped: ${path}.`,
@@ -816,9 +818,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: 'Keyboard shortcuts',
       groups: [
         { title: 'Editing', items: [
-          { keys: 'Enter', action: 'Submit typed text in the command menu, confirm in dialogs' },
+          { keys: 'Enter', action: 'Submit typed text in the command menu, confirm in dialogs; press twice while replying to interrupt and send the queue' },
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
-          { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
+          { keys: 'Esc', action: 'Close an overlay, clear the draft, or cancel a turn while restoring its queued messages to the editor' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
           { keys: 'Alt+Up', action: 'Restore the last queued message to the input for editing' },
           { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
@@ -1201,6 +1203,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       queueEmpty: '没有排队中的消息。',
       queueGone: '该排队消息已被处理或移除。',
       queueRecalled: '已将排队消息放回输入框重新编辑。',
+      queueRecalledMany: count => `已将 ${String(count)} 条排队消息放回输入框重新编辑。`,
       queueRemoved: '已移除排队消息。',
       recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
       recordStopped: path => `录制已停止：${path}。`,
@@ -1312,9 +1315,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: '键盘快捷键',
       groups: [
         { title: '编辑', items: [
-          { keys: 'Enter', action: '命令补全时提交原文，弹窗中确认选择' },
+          { keys: 'Enter', action: '命令补全时提交原文，弹窗中确认选择；回复中连按两下可中断并发送队列' },
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
-          { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
+          { keys: 'Esc', action: '关闭面板、清空草稿，或取消当前轮并将排队消息撤回输入框' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
           { keys: 'Alt+Up', action: '将最后一条排队消息放回输入框重新编辑' },
           { keys: 'Shift+Tab', action: '切换权限预设' },

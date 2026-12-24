@@ -63,6 +63,7 @@ import {
   queuedAttachmentIds,
   queuedPreviewText,
   queuedUserMessages,
+  recalledQueueDraft,
   recalledExtraBlocks,
   recalledMarkerKinds,
   type QueuedUserMessage,
@@ -85,6 +86,7 @@ import {
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
 import { CommandKey, pointerReport } from './chat/mouse.ts'
+import { DoubleEnter } from './chat/double-enter.ts'
 import { parseFileLocation, pathAtPosition } from './chat/file-preview.ts'
 import type { FilePreview as FilePreviewInstance, PreviewOptions } from './components/file-preview.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText, referencesAttachments } from './chat/paste-attachments.ts'
@@ -1163,28 +1165,57 @@ export function createTuiChat(
   }
 
   /**
-   * Pull one pending message out of the inbox and into the editor for editing.
-   * Removing first means the agent cannot claim the old copy while the user
+   * Pull pending messages out of the inbox and into the editor for editing.
+   * Removing first means the agent cannot claim an old copy while the user
    * rewrites it; submission then re-delivers it to the same queue boundary.
+   * Multiple messages keep their queue order ahead of the existing draft.
    */
-  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => {
-    if (disposed) return false
-    const current = queuedUserMessages(agent.inbox).find(candidate => candidate.id === entry.id)
-    if (current === undefined || !agent.inbox.remove(current.id)) {
-      appendNotice(messages().notices.queueGone, 'warning')
-      return false
+  const recallQueuedMessages = (entries: readonly QueuedUserMessage[]): number => {
+    if (disposed || entries.length === 0) return 0
+    const current = new Map(queuedUserMessages(agent.inbox).map(candidate => [candidate.id, candidate]))
+    const recalled: QueuedUserMessage[] = []
+    for (const entry of entries) {
+      const message = current.get(entry.id)
+      if (message === undefined || !agent.inbox.remove(message.id)) continue
+      recalled.push(message)
     }
-    const draft = editor.getText()
-    const nextText = draft.trim() === '' ? current.text : `${current.text}\n\n${draft}`
-    const extras = recalledExtraBlocks(current.message.content)
+    if (recalled.length === 0) {
+      appendNotice(messages().notices.queueGone, 'warning')
+      return 0
+    }
+    if (recalled.length < entries.length) appendNotice(messages().notices.queueGone, 'warning')
     recalledQueue ??= { targets: new Set<InboxTarget>(), extras: [] }
-    recalledQueue.targets.add(current.target)
-    recalledQueue.extras.push(...extras)
-    editor.reservePasteIds(queuedAttachmentIds(current.message.content))
-    editor.setText(nextText)
+    for (const message of recalled) {
+      recalledQueue.targets.add(message.target)
+      recalledQueue.extras.push(...recalledExtraBlocks(message.message.content))
+    }
+    for (const message of recalled) {
+      editor.reservePasteIds(queuedAttachmentIds(message.message.content))
+    }
+    editor.setText(recalledQueueDraft(recalled.map(message => message.text), editor.getText()))
     requestRender()
-    appendNotice(messages().notices.queueRecalled)
-    return true
+    appendNotice(recalled.length === 1 && entries.length === 1
+      ? messages().notices.queueRecalled
+      : messages().notices.queueRecalledMany(recalled.length))
+    return recalled.length
+  }
+
+  /**
+   * Pull one pending message out of the inbox and into the editor for editing.
+   * @returns whether the message was still pending and is now in the editor.
+   */
+  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => recallQueuedMessages([entry]) > 0
+
+  /**
+   * Esc while a turn runs: keep pending user messages, cancel the turn, and
+   * put those messages back in the editor. Disabled by `escRecallsQueue`.
+   */
+  const cancelRunningTurn = (): void => {
+    if (resolved.escRecallsQueue) {
+      const queued = queuedUserMessages(agent.inbox)
+      if (queued.length > 0) recallQueuedMessages(queued)
+    }
+    agent.cancel({ kind: 'user' })
   }
 
   // Ctrl+C leaves only on a second press. The first one arms the exit and puts
@@ -7041,7 +7072,7 @@ export function createTuiChat(
     data => matchesKey(data, Key.ctrl('l')), () => { screen.refreshPointer(); ui.invalidate(); ui.requestRender(true) })
   registerBuiltinHotkey('turn.cancel', 'Esc', 'Cancel a running turn',
     data => matchesKey(data, Key.escape) && agent.status === 'running',
-    () => { if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' }) })
+    () => { if (!dialogOwnsCancel()) cancelRunningTurn() })
   registerBuiltinHotkey('turn.interrupt', 'Ctrl+C', 'Copy selection, cancel or exit',
     data => (data.length > 1 && isInterruptBurst(data)) || matchesKey(data, Key.ctrl('c')),
     data => { handleCtrlC(interruptEvent(data)) })
@@ -7052,12 +7083,44 @@ export function createTuiChat(
       else if (editor.getText() === '') requestExit()
     })
 
+  /**
+   * Double Enter while running: abort the reply and wake the driver so every
+   * pending inbox message is delivered immediately. The last pending user
+   * message is briefly re-enqueued with `send(..., wakeup)` after `keepInbox`
+   * cancellation; while the abort is still settling, `send` routes the wake to
+   * the next turn without discarding the remaining queue.
+   */
+  const flushQueuedAndInterrupt = (): void => {
+    if (disposed || agent.status !== 'running') return
+    if (overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
+      || (preview !== undefined && ui.getFocused() === preview)) return
+    const last = lastQueuedUserMessage(agent.inbox)
+    if (last === undefined || !agent.inbox.remove(last.id)) {
+      agent.cancel({ kind: 'user' })
+      return
+    }
+    agent.cancel({ kind: 'user' }, { keepInbox: true })
+    agent.send(last.message, last.target, true)
+  }
+  const doubleEnter = new DoubleEnter(() => {
+    if (disposed) return
+    try {
+      flushQueuedAndInterrupt()
+    } catch (error: unknown) {
+      if (!disposed) appendNotice(`Could not interrupt the running turn: ${errorChain(error)}`, 'error')
+    }
+  }, { windowMs: resolved.doubleEnterMs })
+
   let copyingSelection = false
   const commandKey = selection && resolved.mouseTracking ? new CommandKey() : undefined
   const removeInputListener = ui.addInputListener((data) => {
-    if (commandKey?.observe(data)) return { consume: true }
+    if (commandKey?.observe(data)) {
+      doubleEnter.reset()
+      return { consume: true }
+    }
     const pointer = pointerReport(data, commandKey)
     if (pointer) {
+      doubleEnter.reset()
       if (!disposed) {
         const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
         if (!modal && preview !== undefined) {
@@ -7105,14 +7168,17 @@ export function createTuiChat(
         copyingSelection = selection.copy()
         if (copyingSelection) {
           disarmExit()
+          doubleEnter.reset()
           return { consume: true }
         }
       } else if (copyingSelection || selection.active) {
         if (event === 'release') copyingSelection = false
+        doubleEnter.reset()
         return { consume: true }
       }
     }
     if (selection?.active && (isTerminalReport(data) || /^\x1b\[574(?:42|48)(?:;[\d:]+)?u$/u.test(data))) {
+      doubleEnter.reset()
       return { consume: true }
     }
     if (selection?.clear() && !disposed) ui.requestRender()
@@ -7124,17 +7190,27 @@ export function createTuiChat(
       disarmExit()
     }
     if (overlayManager.hasActiveOverlay()) {
+      doubleEnter.reset()
       lastDialogKeyAt = now()
       return undefined
     }
     if (preview !== undefined && ui.getFocused() === preview) {
+      doubleEnter.reset()
       if (matchesKey(data, Key.f4) || matchesKey(data, Key.ctrl('b')) || matchesKey(data, Key.ctrl('l'))) {
         if (hotkeyRegistry.dispatch(data)) return { consume: true }
       }
       preview.handleInput(data)
       return { consume: true }
     }
-    if (hotkeyRegistry.dispatch(data)) return { consume: true }
+    if (hotkeyRegistry.dispatch(data)) {
+      doubleEnter.reset()
+      return { consume: true }
+    }
+    if (agent.status === 'running' && !editor.disableSubmit && !editor.isShowingAutocomplete() && editor.vimMode === 'insert') {
+      if (doubleEnter.handle(data)) return { consume: true }
+    } else {
+      doubleEnter.reset()
+    }
     return undefined
   })
 
@@ -7339,6 +7415,7 @@ export function createTuiChat(
       terminal.onRemoteFailure = undefined
     }
     clearExitSettle()
+    doubleEnter.dispose()
     promptPredictor.dispose()
     disposeCommandChanges()
     disposeSkillChanges()

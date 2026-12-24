@@ -3873,6 +3873,90 @@ test('Alt+Up re-edits a queued follow-up and keeps its turn boundary', { skip: !
   }
 })
 
+test('double Enter interrupts the running turn and immediately sends every queued message', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 5', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-double-enter-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      const beforeQueue = app.output().length
+      app.write('STEER FIRST\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeQueue)).includes('steering STEER FIRST'), 5000)
+      const beforeFollowup = app.output().length
+      app.write('/queue AFTER SECOND\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeFollowup)).includes('after turn AFTER SECOND'), 5000)
+      // Space the gesture past the command's own submit key so it is one
+      // double-Enter tap pair, not three rapid Enter presses.
+      await new Promise(resolve => setTimeout(resolve, 450))
+      app.write('\r\r')
+      await app.waitFor(() => capture.bodies.some(body => body.includes('STEER FIRST') && body.includes('AFTER SECOND')), 30_000)
+      await app.waitFor(text => stripAnsi(text).includes('Turn cancelled.'), 10_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Esc cancels a running turn and restores every queued message to the editor', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 5', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-esc-recall-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      const beforeFirst = app.output().length
+      app.write('/queue QUEUED ONE\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeFirst)).includes('after turn QUEUED ONE'), 5000)
+      const beforeSecond = app.output().length
+      app.write('/queue QUEUED TWO\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeSecond)).includes('after turn QUEUED TWO'), 5000)
+      const beforeEscape = app.output().length
+      app.write('\u001B')
+      await app.waitFor(text => {
+        const output = stripAnsi(text.slice(beforeEscape))
+        return output.includes('Turn cancelled.')
+          && output.includes('Restored 2 queued messages to the input for editing.')
+      }, 10_000)
+      app.write(' EDITED\r')
+      await app.waitFor(() => capture.bodies.some((body) => {
+        if (!body.includes('QUEUED ONE') || !body.includes('QUEUED TWO')) return false
+        const parsed = JSON.parse(body) as { messages?: readonly { role?: string; content?: unknown }[] }
+        const lastUser = [...(parsed.messages ?? [])].reverse().find(message => message.role === 'user')
+        const content = JSON.stringify(lastUser?.content ?? '')
+        return content.includes('QUEUED ONE')
+          && content.includes('QUEUED TWO')
+          && content.includes('EDITED')
+          && content.indexOf('QUEUED ONE') < content.indexOf('QUEUED TWO')
+      }), 30_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('/queue lists pending messages and edits or removes the selected one', { skip: !canBoot() }, async () => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ slowCommand: 'sleep 8', capture })

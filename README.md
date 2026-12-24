@@ -106,6 +106,7 @@ Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem 
 | Change the interface language | Open `/settings`, select **Language** and press `Enter` to switch between English (default) and 中文. The change takes effect immediately and is saved for future sessions. |
 | Accept a predicted follow-up | Press `Tab` or `→` at the end of the prompt; press `Esc` to dismiss or toggle in `/settings`. |
 | Edit a queued message | Press `Alt+Up` (or `Shift+Up`) to restore the last pending message to the prompt, or run `/queue` to pick, edit or remove one. |
+| Send or reclaim the queue | Press `Enter` twice while a reply runs to interrupt it and send every queued message now; press `Esc` to cancel the reply and return the queue to the prompt. |
 | Compare two approaches | Use `/fork` to branch the conversation and `/tree` to inspect session lineage. |
 | Find an earlier decision | Search transcripts with `Ctrl+F` / `/find`, or reuse past prompts via `Ctrl+P` / `/history`. |
 | Inspect tokens & KV cache | Open `/context` for message-level occupancy or `Ctrl+B` for the live session panel. |

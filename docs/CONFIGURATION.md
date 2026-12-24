@@ -214,7 +214,11 @@ The legacy `tui` row accepts the terminal settings from
 `showReasoning`, `maxToolOutputLines`, `autoPreview`, `initSkill` (default
 `btae-coding-agent`, the skill `/init` loads; empty dispatches the packaged
 `session-init` prompt directly), dialog sizes, `color`, `title` and the
-`theme` prompt templates.
+`theme` prompt templates. `doubleEnterMs` (default `350`; set `0` to disable)
+is the maximum gap between two `Enter` presses that interrupt a running reply
+and immediately send the pending message queue; `escRecallsQueue` (default
+`true`) restores queued user messages to the editor when `Esc` cancels a
+running turn.
 
 `autoPreview` defaults to `true`: when a completed task changed files, their
 diff opens in the embedded right-hand panel (one third of the screen) for
