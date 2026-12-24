@@ -2,11 +2,19 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.17.3-rc.4] — 2026-12-24
 
 ### Added
 
 - Add the **Model quota failover** built-in plugin (`modelFailover`, enabled by default, toggle from `/marketplace`): a quota failure (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording) switches the session to the next available model and automatically continues the turn, preferring the same model on another provider, then other models on the same provider, then other models on other providers; exhausted routes are skipped until they succeed again and subagent route allowlists are respected.
+
+### Changed
+
+- Default interactive, headless, ACP and SDK sessions to `danger-full-access` sandbox mode and `never` approval policy, while keeping `DSH_PERMISSION_MODE` as a launch override and preserving headless `--add-dir` grants.
+
+### Fixed
+
+- Keep the live terminal and current conversation mounted when `/model` persists the default model and reconciles a profile patch changed on disk: the TUI no longer hard-depends on the subagent service, and terminal/agent disposal is awaited during plugin unload so a remount cannot race terminal modes or replace the conversation with a new blank session.
 
 ## [0.17.3-rc.3] — 2026-12-23
 
