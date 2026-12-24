@@ -2,11 +2,35 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.17.4] — 2026-12-24
+
+Adds the unified `/config` center and `/marketplace` plugin manager, SDK integration, model quota failover, double-Enter queue flush and the DevLex terminology plugin on top of 0.17.3, while defaulting sessions to `danger-full-access`, removing inbound/notify transports and refreshing full-viewport pages and live demos.
 
 ### Added
 
+- Add the unified `/config` configuration center: one full-viewport, tabbed TUI page over terminal settings, host settings, providers, models, built-in plugins and advanced management panels. `1–5`, `Tab`/`Shift+Tab` and `←`/`→` switch sections, `Enter` changes the selected row, per-tab selection is remembered, and `/config <section>` opens directly on a section.
+- Add a TUI plugin marketplace at `/marketplace`, with built-in plugins catalogued and enabled by default, launcher-wide enable/disable overrides shared across interactive, headless and ACP surfaces, profile bundle listing and restart-to-apply state. Add online `dsh-plugin` catalog search and confirmed `dsh plugin --profile dsh-pi add <spec>` installs through `/marketplace search`, the Plugins tab and **Search dsh-plugin online…**, with cached HTTPS catalog fetch, sanitized rows and failure states.
+- Add an inline status line to interactive pages: per-tab guidance, action acknowledgements, loading/saving states, persistent error text with `✓`/`!`/`✗` glyph cues and tones, and retryable model-catalog loading.
+- Add SDK integration: `dsh-pi sdk` serves DSH's shipped SDK stdio JSON-RPC profile with the dsh-pi host row, SQLite sessions and credentials, saved provider catalog and shared skill roots through `bin/sdk.patch.yml`; `dsh-pi --profile sdk` accepts the argv grammar of DSH's official TypeScript and Python SDK clients. Add the bundled `@deepseek-harness-pi/dsh-pi/sdk` client (`DshPiHarness`, `DshPiSession`, `DshPiClient`) to spawn `dsh-pi sdk` and drive sessions from code, with saved-route resolution, commands and images, streaming notifications, working-directory operations, user questions and approval requests. Add `examples/sdk-call.mjs` and English/Chinese SDK integration documentation.
+- Add the **Model quota failover** built-in plugin (`modelFailover`, enabled by default, toggle from `/marketplace`): a quota failure (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording) switches the session to the next available model and automatically continues the turn, preferring the same model on another provider, then other models on the same provider, then other models on other providers; exhausted routes are skipped until they succeed again and subagent route allowlists are respected.
+- Add configurable double-Enter queue flush and Esc queue recall: while a turn is running, two Enter taps abort the turn and immediately deliver all queued steering/follow-up messages, while Esc cancels the turn and restores the queued messages to the editor in order. Expose both through the `doubleEnterMs` and `escRecallsQueue` TUI settings.
 - Add the **DevLex terminology** built-in plugin (`devlex`, enabled by default, toggle from `/marketplace`): connect to the DevLex MCP stdio server configured in `~/.dsh-pi/devlex.json` (or `DEVLEX_ROOT`) and expose the model-callable `devlex` tool backed by MCP `resolve_term`. Resolve developer jargon, colloquial descriptions and UI/UX symptoms to canonical concepts, definitions, disambiguation and English search keywords for code retrieval and Q&A, or use reverse mode for GitHub/Dribbble/Behance/Awwwards keywords.
+
+### Changed
+
+- Default interactive, headless, ACP and SDK sessions to `danger-full-access` sandbox mode and `never` approval policy, while keeping `DSH_PERMISSION_MODE` as a launch override and preserving headless `--add-dir` grants.
+- Render every command and management page as a full-viewport, borderless page with one shared chrome: icon title, hairline rule, neutral bold section headings, dim helper rows, accent reserved for focus and current state, status row and consistent footer key hints. `ResumePicker` uses the same page shell; centered dialogs remain only for quick prompts and forms. Centralize `sectionRow`, `hintRow` and `primaryRow` row roles, normalize page titles with `⬢`, align help output and tool-card turn headers to the same hierarchy, standardize footer hints (including page range and `Home/End`) and add inline feedback for plugin marketplace toggles, online plugin search and queue removals.
+- Refresh the English and Chinese live demos for `dsh-pi v0.17.3` (`deepseek-v4.1-flash-fast`): automatic Task edits after the prompt-prediction edit, tool label and activity-indicator updates, and refreshed welcome capture.
+
+### Fixed
+
+- Preserve literal JSON objects shaped like blob references when encoding session payloads so they round-trip without being mistaken for externalized blobs.
+- Keep the live terminal and current conversation mounted when `/model` persists the default model and reconciles a profile patch changed on disk: the TUI no longer hard-depends on the subagent service, and terminal/agent disposal is awaited during plugin unload so a remount cannot race terminal modes or replace the conversation with a new blank session.
+- Report malformed `devlex.json` errors instead of a missing-server message, close failed DevLex MCP server spawns promptly and preserve wrapped `devlex` tool error causes.
+
+### Breaking
+
+- Remove all channel-adapter/inbound event integrations, Feishu event/reply code and the outbound Notify channel (config, `/settings notify`, transport and tests). Task notifications stay local terminal modes (`off`, `osc9`, `bell`); hook settings remain under `/settings hooks`.
 
 ## [0.17.3-rc.5] — 2026-12-24
 

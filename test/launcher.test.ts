@@ -749,20 +749,20 @@ test('update --check reports an available dsh-pi release without installing', { 
   const fixture = selfUpdateFixture(t)
   const result = run(['update', '--check'], fixture.env)
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /dsh-pi 0\.17\.3-rc\.5 -> 0\.18\.0-rc\.1 is available \(next\)\. Run dsh-pi update to install it\./u)
-  assert.deepEqual(fixture.calls(), ['pm view @deepseek-harness-pi/dsh-pi@next version --json'])
+  assert.match(result.stdout, /dsh-pi 0\.17\.4 -> 0\.18\.0-rc\.1 is available \(latest\)\. Run dsh-pi update to install it\./u)
+  assert.deepEqual(fixture.calls(), ['pm view @deepseek-harness-pi/dsh-pi@latest version --json'])
   assert.deepEqual(fixture.installs(), [])
-  assert.equal(fixture.version(), '0.17.3-rc.5')
+  assert.equal(fixture.version(), '0.17.4')
 })
 
 test('update installs the exact latest dsh-pi release and verifies it, then stops when current', { skip: process.platform === 'win32' }, t => {
   const fixture = selfUpdateFixture(t)
   const first = run(['update'], fixture.env)
   assert.equal(first.status, 0, first.stderr)
-  assert.match(first.stdout, /dsh-pi updated 0\.17\.3-rc\.5 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.match(first.stdout, /dsh-pi updated 0\.17\.4 -> 0\.18\.0-rc\.1 with bun\./u)
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.deepEqual(fixture.calls(), [
-    'pm view @deepseek-harness-pi/dsh-pi@next version --json',
+    'pm view @deepseek-harness-pi/dsh-pi@latest version --json',
     'install -g --exact @deepseek-harness-pi/dsh-pi@0.18.0-rc.1 --ignore-scripts',
   ])
   assert.equal(fixture.version(), '0.18.0-rc.1')
@@ -782,7 +782,7 @@ test('update selects an explicit tag and accepts a pinned release', { skip: proc
   const fixture = selfUpdateFixture(t)
   const result = run(['update', '--tag', 'next'], { ...fixture.env, LATEST: '0.18.0-rc.1' })
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /dsh-pi updated 0\.17\.3-rc\.5 -> 0\.18\.0-rc\.1 with bun\./u)
+  assert.match(result.stdout, /dsh-pi updated 0\.17\.4 -> 0\.18\.0-rc\.1 with bun\./u)
   assert.equal(fixture.calls()[0], 'pm view @deepseek-harness-pi/dsh-pi@next version --json')
   assert.equal(fixture.version(), '0.18.0-rc.1')
 })
@@ -809,7 +809,7 @@ test('update rejects bad targets, install verification failures and source check
   const refused = run(['update'], { ...fixture.env, TEST_INSTALL: checkout })
   assert.equal(refused.status, 1)
   assert.match(refused.stderr, /source checkout; update it with git pull, bun install and bun run build/u)
-  assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.3-rc.5')
+  assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.4')
 })
 
 test('interactive startup self-updates dsh-pi once per interval, keeps failures runnable and respects opt-outs', { skip: process.platform === 'win32' }, t => {
@@ -918,5 +918,5 @@ exit 0
   assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
   assert.equal(fixture.version(), '0.18.0-rc.1')
   assert.deepEqual(readFileSync(boots, 'utf8').trim().split('\n'), ['resume=none', 'resume=main-session-1'])
-  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.3-rc\.5 -> 0\.18\.0-rc\.1; restarting/u)
+  assert.match(result.stdout.replaceAll('\r', ''), /updated 0\.17\.4 -> 0\.18\.0-rc\.1; restarting/u)
 })
