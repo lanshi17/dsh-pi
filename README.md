@@ -12,9 +12,9 @@
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.17.3 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash-fast conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.20.0 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash-fast conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
-*Real-machine capture (`deepseek-v4.1-flash-fast`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `$49`/`$50`/`$51` carts inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
+*Real-machine capture (`deepseek-v4.1-flash-fast`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `49→5`, `50→0`, `51→0` inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
 
 ---
 
@@ -25,6 +25,8 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
+- **Queue Steering & Double-Enter Flush** — Messages sent while a turn runs steer or queue above the composer; edit the last one with `Alt+Up`/`Shift+Up` or `/queue`. Press `Enter` twice to interrupt the reply and send every queued message immediately, or press `Esc` to cancel and restore the queue to the editor in order.
+- **Model Quota Failover** — The **Model quota failover** built-in plugin reacts to quota errors by switching the session to the next available route (preferring the same model on another provider, then other models), then continues the turn; the saved default model is not overwritten.
 - **Full-Viewport Pages & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open full-viewport, scrollable pages for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/resume`, and `/keys`. Pages share one hierarchy: an accented header, a hairline rule, neutral bold section headings, accent reserved for focus and primary actions, an inline status line, and consistent footer key hints. Quick prompts and forms such as `/model` stay in centered dialogs.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
 - **Live OCR & 11-Engine Web Search** — The **OCR** and **Web search fallback** built-in plugins are enabled by default (toggle them from `/marketplace`); configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
@@ -37,25 +39,25 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Live Demos
 
-Every recording below is captured directly from real `dsh-pi v0.17.3` PTY sessions; conversation demos run live on `deepseek-v4.1-flash-fast`.
+Every recording below is captured directly from real `dsh-pi v0.20.0` PTY sessions; conversation demos run live on `deepseek-v4.1-flash-fast`.
 
 ### 1. File Previews & Git Change Review (`F4`, `/changes`, `/preview`)
 
 Press `F4` or run `/changes` to review staged, unstaged and untracked files in the embedded right-hand panel (one third of the screen); completed tasks open their changed files there automatically. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
 
-![Real-machine demo of v0.17.3 F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
+![Real-machine demo of v0.20.0 F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
 
 ### 2. Model-Generated Prompt Prediction (`Tab` / `→` Ghost Completion)
 
-After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`Change it so 50 and above ship free. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real edit plus an inline `Bash` boundary check, then opens this turn's changed file in the embedded **Task edits** panel.
+After the model explains why `shipping.mjs` charges $5 at exactly $50 and suggests switching `>` to `>=`, `dsh-pi` predicts the next follow-up (`Apply that change. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real `Edit` plus inline `Bash` verification (`49.99 → 5`, `50 → 0`, `50.01 → 0`), then opens this turn's changed file in the embedded **Task edits** panel; `Tab` switches between patch and source.
 
-![Real-machine demo of v0.17.3 model-generated prompt prediction, Tab acceptance, inline Edit + Bash verification, and automatic Task edits panel](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
+![Real-machine demo of v0.20.0 model-generated prompt prediction, Tab acceptance, inline Edit + Bash verification, and automatic Task edits panel](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
 
-### 3. Live Side Panel, Context Meter, Settings & Diagnostics
+### 3. Live Side Panel, Unified Configuration Center, Marketplace & Diagnostics
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Hooks`), and inspect the `DSH stats` and `Session status` overlays with full pagination.
+After a short explanation of `shipping.mjs`, toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, browse all five `/config` tabs (`Settings`, `Providers`, `Models`, `Plugins`, `Advanced`), open `/marketplace` to see built-in plugins and the online `Search dsh-plugin online…` entry, then inspect the `DSH stats` and `Session status` full-viewport pages.
 
-![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
+![Real-machine tour of Ctrl+B side panel, /context, the /config center tabs, /marketplace, /dsh stats, and /status pages](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
 ### 4. Guided Provider Setup & Masked Key Entry
 

@@ -38,8 +38,11 @@ Detailed reference for the interactive terminal and plugin features. For every c
 | Self-update | `dsh-pi update [--check] [--force] [--tag <tag>]` checks the published package (prerelease installs follow `next`, stables follow `latest`), installs the exact target with the owning bun/npm global installation, verifies the package version, and refreshes an existing profile. Interactive launches check at most every six hours and update before booting; source checkouts are refused. `/update --check` reports versions in the terminal and `/update` exits through the launcher handoff so the package is replaced under the exclusive installation lock and the session resumes on the new code. `DSH_PI_SELF_UPDATE=0` disables only self-updates; `DSH_PI_AUTO_UPDATE=0` disables both automatic checks. |
 | Colors | The default `violet` palette pins dsh-pi's accent and status hues (dark and light); `ansi` follows the terminal's own 16 colors; `nord`, `solarized` and `gruvbox` are named palettes with dark/light variants. Body text stays the terminal's foreground. `/theme` opens a picker with the current flavor preselected (`/theme <flavor>` selects directly), `/color #rrggbb` overrides the accent for the session, and the profile's `theme.palette` keeps a choice across launches. |
 
-The terminal is a port of DeepSeek Harness's former official terminal
-application; see [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and
+The terminal combines OMP's editor, Markdown renderer and terminal primitives
+with dsh-pi's previews, settings, prediction and command layer; the front end
+was adapted from DeepSeek Harness's former official terminal application. See
+[`docs/ARCHITECTURE.md`](ARCHITECTURE.md),
+[`docs/UPSTREAM-DESIGN.zh-CN.md`](UPSTREAM-DESIGN.zh-CN.md) and
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
 ### Previewing files

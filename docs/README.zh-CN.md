@@ -12,15 +12,17 @@
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.17.3 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash-fast 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.20.0 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash-fast 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
-*真机实录（`deepseek-v4.1-flash-fast`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `$49`/`$50`/`$51` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
+*真机实录（`deepseek-v4.1-flash-fast`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `49→5`、`50→0`、`51→0` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
 
 ## 核心特性
 
 - **内嵌文件预览与改动浏览**：预览内嵌在主界面右侧三分之一栏，不再弹出居中窗口。每次任务完成且有文件改动时，默认自动打开本轮「任务改动」供查阅（可在 `/settings` 关闭「任务完成后自动打开改动」）。按 `F4` 切换 Git 改动，输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，`Esc` 关闭预览并回到草稿，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
 - **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
+- **消息队列与双回车立即发送**：运行中发送的消息会引导或排队在输入框上方，可用 `Alt+Up`/`Shift+Up` 或 `/queue` 重新编辑最后一条；连按两下 `Enter` 会中断回复并立即发送全部排队消息，按 `Esc` 取消回复并把队列按顺序撤回输入框。
+- **模型配额故障切换**：**Model quota failover** 内置插件在配额错误时切换到下一条可用路由（优先同一模型的其他供应商，其次同供应商的其他模型），随后继续当前回合，且不覆盖已保存的默认模型。
 - **全视口页面与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme`、`/resume` 统一采用全视口页面：带图标标题栏、分隔线、中性加粗分组标题、仅用于焦点与主操作的强调色、内联状态行和一致的底部按键提示；`/model` 等快速输入与表单仍保留居中对话框。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
@@ -32,25 +34,25 @@
 
 ## 实机演示
 
-以下所有动图均来自隔离环境下真实 `dsh-pi v0.17.3` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash-fast` 上。
+以下所有动图均来自隔离环境下真实 `dsh-pi v0.20.0` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash-fast` 上。
 
 ### 1. 文件预览与 Git 改动浏览（`F4` / `/changes` / `/preview`）
 
 按 `F4` 或输入 `/changes` 在主界面右侧三分之一栏浏览已暂存、未暂存与未跟踪文件；任务完成且产生文件改动时，该栏默认自动打开本轮改动：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，`Esc` 关闭并回到草稿，全程不提交草稿。
 
-![dsh-pi v0.17.3 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
+![dsh-pi v0.20.0 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
 
 ### 2. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
 
-首轮解释完 `shipping.mjs` 并说明如何让 $50 也包邮后，模型自动在输入框预测下一句（`帮我直接把第 4 行改成 >=，并显示 diff。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实修改第 4 行并展示 diff，右侧自动打开「任务改动」面板。
+首轮解释完 `shipping.mjs` 为何在恰好 $50 时仍收 $5，并建议把 `>` 改成 `>=` 后，模型自动在输入框预测下一句（`现在改文件，把 > 改成 >= · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行 `Edit` 并用内联 `Bash` 验证 `49.99→5`、`50→0`、`50.01→0`，右侧自动打开「任务改动」面板；`Tab` 在补丁与原文间切换。
 
-![dsh-pi v0.17.3 中文实机演示：模型预测下一句、按 Tab 填充、真实修改 shipping.mjs 并自动打开任务改动面板](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
+![dsh-pi v0.20.0 中文实机演示：模型预测下一句、按 Tab 填充、真实修改 shipping.mjs 并自动打开任务改动面板](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
 
-### 3. 实时会话侧栏、上下文分析、设置与诊断面板
+### 3. 实时会话侧栏、统一配置中心、插件市场与诊断面板
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Hooks）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+先用一句话解释 `shipping.mjs`，再依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/config` 统一配置中心的五个分页（设置、供应商、模型、插件、高级）、`/marketplace` 插件市场（内置插件与联网搜索 dsh-plugin 入口），以及 `/dsh stats`（DSH 统计）与 `/status`（会话状态）全视口页面。
 
-![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.20.0 中文实机演示：Ctrl+B 侧栏、/context、/config 配置中心分页、/marketplace 插件市场、/dsh stats 与 /status 页面巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
 ### 4. 供应商目录引导与遮罩密钥录入
 
