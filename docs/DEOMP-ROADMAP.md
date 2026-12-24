@@ -1,5 +1,7 @@
 # De-OMP roadmap
 
+> Historical record. The [0.20.0 integration design](UPSTREAM-DESIGN.zh-CN.md) supersedes this roadmap.
+
 How dsh-pi stops being "oh-my-pi's face on DeepSeek Harness" and becomes a
 DSH-native plugin with its own terminal, its own abstractions and its own
 brand. Decision recorded 2026-12-09: **path A — flip the in-tree terminal to
