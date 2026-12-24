@@ -69,6 +69,8 @@ export interface DevlexServerConfig {
 /** Parsed DevLex configuration. */
 export interface DevlexConfig {
   readonly server?: DevlexServerConfig
+  /** Problems found while reading `~/.dsh-pi/devlex.json`; surfaced on first use. */
+  readonly errors?: readonly string[]
 }
 
 /** A DevLex MCP problem with a user-facing message. */
@@ -183,9 +185,10 @@ export function readDevlexConfig(
   const path = devlexConfigPath(home)
   if (existsSync(path)) {
     try {
-      return parseDevlexConfig(readFileSync(path, 'utf8')).config
-    } catch {
-      return {}
+      const parsed = parseDevlexConfig(readFileSync(path, 'utf8'))
+      return parsed.errors.length === 0 ? parsed.config : { ...parsed.config, errors: parsed.errors }
+    } catch (error: unknown) {
+      return { errors: [`could not read ${path}: ${messageOf(error)}`] }
     }
   }
   const root = env['DEVLEX_ROOT']?.trim()
@@ -420,7 +423,8 @@ export class DevlexMcpClient {
 
   /** Close stdin, terminate the child and reject pending requests. */
   async close(): Promise<void> {
-    const exited = (): boolean => this.child.exitCode !== null || this.child.signalCode !== null
+    const exited = (): boolean =>
+      this.child.exitCode !== null || this.child.signalCode !== null || this.child.pid === undefined
     if (this.closed && exited()) return
     this.closed = true
     this.failAll(new DevlexError('DevLex MCP client is closed'))
@@ -476,6 +480,10 @@ export class DevlexManager {
   private async start(): Promise<DevlexMcpClient> {
     const server = this.config.server
     if (server === undefined) {
+      const problems = this.config.errors ?? []
+      if (problems.length > 0) {
+        throw new DevlexError(`Invalid DevLex configuration in ${devlexConfigPath()}: ${problems.join('; ')}`)
+      }
       throw new DevlexError(
         `No DevLex MCP server is configured. Create ${devlexConfigPath()} with a "command" `
         + '(and optional "args", "env", "cwd", "timeoutMs"), or set DEVLEX_ROOT to a DevLex checkout.',

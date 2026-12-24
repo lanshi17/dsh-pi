@@ -112,6 +112,31 @@ test('readDevlexConfig reads the user file before the DEVLEX_ROOT fallback', t =
   assert.equal(configured.server?.command, '/custom/python')
 })
 
+test('malformed devlex.json errors surface instead of a missing-config message', async t => {
+  const home = tempDir(t)
+  const root = join(home, 'DevLex')
+  mkdirSync(join(home, '.dsh-pi'), { recursive: true })
+  writeFileSync(devlexConfigPath(home), '{oops', 'utf8')
+  const broken = readDevlexConfig(home, { DEVLEX_ROOT: root })
+  assert.equal(broken.server, undefined)
+  assert.match(broken.errors?.[0] ?? '', /devlex\.json is not valid JSON/u)
+  const manager = new DevlexManager(broken)
+  await assert.rejects(
+    () => manager.resolveTerm({ query: '页面' }),
+    /Invalid DevLex configuration .*devlex\.json is not valid JSON/u,
+  )
+  await manager.dispose()
+
+  writeFileSync(devlexConfigPath(home), JSON.stringify({ command: 'python', timeoutMs: 5 }), 'utf8')
+  const invalidField = readDevlexConfig(home, { DEVLEX_ROOT: root })
+  assert.equal(invalidField.server, undefined)
+  assert.match(invalidField.errors?.join('\n') ?? '', /"timeoutMs" must be an integer between 100 and 600000/u)
+  await assert.rejects(
+    () => new DevlexManager(invalidField).resolveTerm({ query: 'x' }),
+    /Invalid DevLex configuration .*"timeoutMs" must be an integer/u,
+  )
+})
+
 test('devlex is a built-in plugin gated by the devlex config field', () => {
   assert.equal(builtinPlugin('devlex')?.configKey, 'devlex')
   assert.equal(resolveConfig({}).devlex, true)
@@ -170,6 +195,21 @@ test('the MCP client surfaces protocol, tool, text and timeout failures', async 
   )
 })
 
+test('the MCP client reports a spawn failure without waiting for the kill timeout', async () => {
+  const started = Date.now()
+  await assert.rejects(
+    () => DevlexMcpClient.start({
+      command: join(tmpdir(), 'dsh-pi-missing-devlex-binary'),
+      timeoutMs: 5_000,
+    }),
+    /DevLex MCP server failed to start/u,
+  )
+  assert.ok(
+    Date.now() - started < 500,
+    'a failed spawn must close its failed child without waiting for the SIGKILL timeout',
+  )
+})
+
 test('the manager starts lazily, reuses one connection and reports missing configuration', async t => {
   const missing = new DevlexManager({})
   await assert.rejects(
@@ -223,6 +263,8 @@ test('the devlex tool validates arguments, formats concepts and wraps failures',
     (error: unknown) => {
       assert.ok(error instanceof DevlexError)
       assert.match(error.message, /devlex resolve failed: DevLex MCP tool "resolve_term" failed/u)
+      assert.ok(error.cause instanceof DevlexError)
+      assert.match(error.cause.message, /DevLex MCP tool "resolve_term" failed/u)
       return true
     },
   )

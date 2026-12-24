@@ -175,9 +175,7 @@ export function createDevlexTool(manager: DevlexManager): ToolDefinitionLike {
         return formatDevlexPayload(payload)
       } catch (error: unknown) {
         const message = messageOf(error)
-        throw error instanceof DevlexError
-          ? new DevlexError(`devlex ${mode} failed: ${message}`)
-          : new DevlexError(`devlex ${mode} failed: ${message}`, { cause: error })
+        throw new DevlexError(`devlex ${mode} failed: ${message}`, { cause: error })
       }
     },
   }
