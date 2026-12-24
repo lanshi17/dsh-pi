@@ -8,6 +8,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 - Add the **Model quota failover** built-in plugin (`modelFailover`, enabled by default, toggle from `/marketplace`): a quota failure (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording) switches the session to the next available model and automatically continues the turn, preferring the same model on another provider, then other models on the same provider, then other models on other providers; exhausted routes are skipped until they succeed again and subagent route allowlists are respected.
 
+- Add configurable double-Enter queue flush and Esc queue recall: while a turn is running, two Enter taps abort the turn and immediately deliver all queued steering/follow-up messages, while Esc cancels the turn and restores the queued messages to the editor in order. Expose both through the `doubleEnterMs` and `escRecallsQueue` TUI settings.
+
 ### Changed
 
 - Default interactive, headless, ACP and SDK sessions to `danger-full-access` sandbox mode and `never` approval policy, while keeping `DSH_PERMISSION_MODE` as a launch override and preserving headless `--add-dir` grants.

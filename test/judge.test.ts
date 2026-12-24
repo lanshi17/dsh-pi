@@ -651,7 +651,7 @@ test('the command handler refreshes credentials before judge status regardless o
 test('the bundle activation mounts the judge answerers', () => {
   const host = createFakeHost()
   const ctx = createFakeContext(host.services)
-  apply(ctx.ctx, { typesafe: true })
+  apply(ctx.ctx, { typesafe: true, modelFailover: false })
   assert.equal(ctx.listeners.get('approval/request')?.size, 1)
   assert.equal(ctx.listeners.get('user-questions/request')?.size, 1)
   assert.equal(ctx.listeners.get('session/event')?.size, 1)
