@@ -50,12 +50,6 @@ function bunSupported(version) {
   return major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 4)))
 }
 
-function nodeSupported(version) {
-  const [major = 0, minor = 0] = version.split('.').map(part => Number.parseInt(part, 10))
-  if (major === 22) return minor >= 19
-  return major >= 24
-}
-
 const version = packageVersion(ROOT) ?? '0.0.0'
 lines.push(`dsh-pi doctor — ${ROOT}`)
 lines.push(`dsh-pi ${version} · profile ${PROFILE}`)
@@ -65,11 +59,13 @@ const bun = process.versions.bun
 if (bun !== undefined) {
   if (bunSupported(bun)) record('PASS', 'bun', `v${bun}`)
   else record('FAIL', 'bun', `v${bun} is unsupported; need >=1.4.4`)
-} else {
-  const node = process.versions.node
-  if (nodeSupported(node)) record('PASS', 'node', `v${node}`)
-  else record('FAIL', 'node', `v${node} is unsupported; need ^22.19 or >=24`)
 }
+
+// DSH sets its own Node requirements. Show the actual executable alongside
+// the host startup probe instead of maintaining a second version range.
+const node = spawnSync('node', ['--version'], { encoding: 'utf8', timeout: 5000 })
+if (node.status === 0) record('INFO', 'node', node.stdout.trim())
+else record('WARN', 'node', 'Could not run node --version on PATH')
 
 try {
   const { command, args, ...options } = dshInvocation(['--version'])
@@ -126,13 +122,23 @@ if (missingFiles.length === 0) record('PASS', 'package files', `${String(package
 else record('WARN', 'package files', `missing ${missingFiles.join(', ')}`)
 
 try {
-  for (const name of ['diff', 'saxes', 'yaml']) import.meta.resolve(name)
+  for (const name of ['diff', 'saxes', 'yaml', '@oh-my-pi/pi-tui', '@oh-my-pi/pi-natives']) import.meta.resolve(name)
   record('PASS', 'dependencies', 'runtime packages available')
 } catch (error) {
   record('FAIL', 'dependencies', error.message)
 }
 
-for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js', 'lib/omp-tui.js', `lib/dsh-tui.${process.platform}-${process.arch}.node`]) {
+// Resolving the JS entry alone succeeds even if optional dependencies were omitted.
+try {
+  const { visibleWidth } = await import('../lib/omp-native.js')
+  if (visibleWidth('中文', 3) !== 4) throw new Error('unexpected text width')
+  record('PASS', 'OMP native', `${process.platform}-${process.arch}`)
+} catch (error) {
+  record('FAIL', 'OMP native', `${error.message.split('\n')[0]} Reinstall with optional dependencies enabled.`)
+}
+
+for (const entry of ['lib/types/index.js', 'lib/types/terminal/index.js', 'lib/types/session-workspace.js', 'lib/omp-tui.js', 'lib/omp-native.js',
+  ...(process.platform === 'darwin' ? [`lib/dsh-tui.darwin-${process.arch}.node`] : [])]) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
   else record('FAIL', 'build', `missing ${entry}; run: bun run build`)
 }

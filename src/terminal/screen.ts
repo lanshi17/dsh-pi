@@ -7,7 +7,7 @@
  * @module dsh-pi/terminal/screen
  */
 
-import { ProcessTerminal, type Terminal } from '#omp-tui'
+import { ProcessTerminal, writeTerminalSequence, type Terminal } from '#omp-tui'
 import { RemoteClipboard } from './chat/remote-clipboard.ts'
 import type { PastePayload } from './chat/paste-attachments.ts'
 
@@ -105,6 +105,9 @@ export function stripScrollbackClear(data: string): string {
  * exactly like `ProcessTerminal`'s own (raw mode, resize, drain).
  */
 export class ScrollbackSafeTerminal extends ProcessTerminal {
+  // OMP closes its output pump at stop(). The host still owns restoration,
+  // transcript replay and the resume hint between stop() and the next start().
+  private stopped = false
   private clipboard?: RemoteClipboard
   onRemotePaste?: (payload: PastePayload) => boolean
   onRemoteFailure?: () => void
@@ -118,6 +121,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
       if (payload.kind === 'text') onInput(`\x1b[200~${payload.text}\x1b[201~`)
     }, () => this.onRemoteFailure?.())
     this.clipboard = clipboard
+    this.stopped = false
     super.start(data => clipboard.handleInput(data), onResize, onDisconnect)
     process.on('exit', this.stopClipboard)
     clipboard.start()
@@ -142,6 +146,7 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
     this.stopClipboard()
     try {
       super.stop()
+      this.stopped = true
     } catch (error: unknown) {
       // A backgrounded process group or detached PTY refuses `tcsetattr` with
       // `setRawMode EIO` (or `EBADF`/`ENOTTY`). Teardown must stay best-effort.
@@ -160,7 +165,10 @@ export class ScrollbackSafeTerminal extends ProcessTerminal {
   }
 
   override write(data: string): void {
-    super.write(stripScrollbackClear(data))
+    const safe = stripScrollbackClear(data)
+    if (this.stopped) {
+      if (process.stdout.isTTY) writeTerminalSequence(safe)
+    } else super.write(safe)
   }
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.17.4",
-  "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with file previews, Git change review, model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
+  "version": "0.20.0",
+  "description": "OMP terminal and DeepSeek Harness (DSH) integration with a shared plugin catalog, file previews, encrypted credentials and multi-agent workflows.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -39,6 +39,7 @@
     "dsh-plugin.json",
     "providers.json",
     "docs/ARCHITECTURE.md",
+    "docs/UPSTREAM-DESIGN.zh-CN.md",
     "docs/ORCHESTRATION.md",
     "docs/FEATURES.md",
     "docs/COMMANDS.md",
@@ -58,14 +59,13 @@
     "dsh": ">=0.3.0-rc.2 <0.4.0"
   },
   "upstreamLimits": {
-    "nativeBytes": 4194304,
     "bundleBytes": 1572864,
-    "dependencies": 5
+    "dependencies": 5,
+    "ompRange": "^18.22.2"
   },
   "imports": {
     "#omp-tui": {
-      "dsh-build": "@oh-my-pi/pi-tui",
-      "types": "./lib/omp-types/index.d.ts",
+      "types": "@oh-my-pi/pi-tui",
       "default": "./lib/omp-tui.js"
     }
   },
@@ -88,12 +88,13 @@
     "dsh:verify": "bun scripts/upstream/cli.mjs verify dsh",
     "check:manifest": "bun scripts/check-manifest.mjs",
     "doctor": "bun scripts/doctor.mjs",
-    "check": "bun run build && bun scripts/check-native.mjs && bun run omp:natives && bun test --timeout 120000 test/*-upstream.test.mjs && bun run typecheck:test && bun run check:arch && bun run check:manifest && bun run check:package && bun run test",
+    "check": "bun run build && bun run omp:natives && bun test --timeout 120000 test/*-upstream.test.mjs && bun run typecheck:test && bun run check:arch && bun run check:manifest && bun run check:package && bun run test",
     "pack:dry": "bun pm pack --dry-run",
     "typecheck:test": "tsc -p tsconfig.test.json",
     "clean": "bun -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
     "check:package": "bun scripts/check-package.mjs",
-    "prebuild": "bun -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
+    "prebuild": "bun -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\"",
+    "upstream:sync": "bun scripts/upstream/cli.mjs sync all"
   },
   "license": "MIT",
   "author": "lanshi17",
@@ -113,7 +114,9 @@
   "dependencies": {
     "diff": "^9.0.0",
     "saxes": "6.0.0",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "@oh-my-pi/pi-tui": "18.22.2",
+    "@oh-my-pi/pi-natives": "18.22.2"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1 || ^4.1.0 || ^4.2.0",
@@ -147,8 +150,6 @@
     "@deepseek-ai/schemastery": "^3.20.0"
   },
   "devDependencies": {
-    "@oh-my-pi/pi-natives": "17.4.2",
-    "@oh-my-pi/pi-tui": "17.4.2",
     "esbuild": "^0.27.0",
     "semver": "^7.8.6",
     "tar": "^8.1.9",

@@ -1,8 +1,22 @@
 import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import './build-native.mjs'
-import './build-tui-types.mjs'
+if (process.platform === 'darwin') await import('./build-native.mjs')
+
+// Preserve the upstream loader's resolution base for nested platform packages.
+// Only Bun defines import.meta.dir. Both runtimes can resolve the public entry.
+await build({
+  entryPoints: ['@oh-my-pi/pi-natives'],
+  outfile: 'lib/omp-native.js',
+  bundle: true,
+  platform: 'node',
+  target: 'node22',
+  format: 'esm',
+  define: { 'import.meta.dir': 'nativeDirPath', 'import.meta.url': 'nativeEntryURL' },
+  banner: { js: `import { fileURLToPath as nativePath } from 'node:url';
+const nativeEntryURL = import.meta.resolve('@oh-my-pi/pi-natives');
+const nativeDirPath = nativePath(new URL('.', nativeEntryURL));` },
+})
 
 // DSH installs its resolver in Node's V8 context. Compile the public OMP API
 // for that context, leaving the platform-specific N-API binary on disk.
@@ -12,7 +26,9 @@ const { metafile } = await build({
   outfile: 'lib/omp-tui.js',
   bundle: true,
   platform: 'node',
-  external: ["bun:ffi"],
+  minify: true,
+  // The DSH host has no JavaScriptCore profiler. Use OMP's own opt-out.
+  define: { 'Bun.env.PI_LOOP_SAMPLER': '"0"' },
   target: 'node22',
   format: 'esm',
   inject: ['./scripts/tui-runtime.mjs'],
@@ -26,31 +42,30 @@ const require = createNodeRequire(import.meta.url);` },
       builder.onResolve({ filter: /^\.\/postmortem$/ }, ({ importer }) =>
         /[/\\]pi-utils[/\\]src[/\\]index\.ts$/.test(importer)
           ? { path: join(import.meta.dirname, 'tui-shutdown.mjs') } : undefined)
-      // Glob and YAML only occur in unused pi-utils exports. Keep a build
-      // failure if a future TUI actually starts using either import.
-      builder.onResolve({ filter: /^bun$/ }, () => ({ path: 'bun', external: true, sideEffects: false }))
-      builder.onLoad({ filter: /[/\\]dirs\.ts$/ }, async ({ path }) => ({
+      builder.onResolve({ filter: /^@oh-my-pi\/pi-utils\/postmortem$/ }, () => ({
+        path: join(import.meta.dirname, 'tui-shutdown.mjs'),
+      }))
+      builder.onLoad({ filter: /[/\\]pi-utils[/\\]src[/\\]dirs\.ts$/ }, async ({ path }) => ({
         loader: 'ts',
         contents: (await readFile(path, 'utf8')).replace(' with { type: "json" }', ''),
       }))
+      // Keep the host independent of OMP's agent and provider implementations.
+      // The Node import check fails if any unsupported import survives bundling.
+      builder.onResolve({ filter: /^(?:bun(?::sqlite)?$|@oh-my-pi\/(?:pi-ai|pi-agent-core|pi-catalog|snapcompact)(?:\/|$))/ },
+        ({ path }) => ({ path, external: true, sideEffects: false }))
+      builder.onResolve({ filter: /^bun:jsc$/ }, () => ({ path: join(import.meta.dirname, 'tui-jsc.mjs') }))
       builder.onResolve({ filter: /^@oh-my-pi\/pi-natives$/ }, () => ({
-        path: join(import.meta.dirname, 'tui-native.cjs'),
+        path: './omp-native.js', external: true,
       }))
-      // OMP already guards its optional console and ttyname calls. Resolve
-      // FFI at the call site so Node can use those built-in fallback paths.
-      builder.onLoad({ filter: /[/\\](terminal|ttyid|stderr-guard|process-name)\.ts$/ }, async ({ path }) => ({
-        loader: 'ts',
-        contents: (await readFile(path, 'utf8'))
-          .replace(/^import \{[^}]+\} from "bun:ffi";$/m, '')
-          .replace(/\b(FFIType|dlopen|CString|ptr)\b(?!:)/g, (name, _, offset, source) =>
-            source[offset - 1] === '.' ? name : `require("bun:ffi").${name}`),
-      }))
+      builder.onResolve({ filter: /^bun:ffi$/ }, ({ importer }) =>
+        importer.endsWith('tui-ffi.mjs') ? { path: 'bun:ffi', external: true }
+          : { path: join(import.meta.dirname, 'tui-ffi.mjs') })
     },
   }],
 })
 
 // Ship the license texts for the packages actually included in the bundle.
-const packages = new Set()
+const packages = new Set(['node_modules/@oh-my-pi/pi-natives'])
 for (const file of Object.keys(metafile.outputs['lib/omp-tui.js'].inputs)) {
   const root = file.match(/^(.+\/node_modules\/(?:@[^/]+\/)?[^/]+|node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1]
   if (root) packages.add(root)

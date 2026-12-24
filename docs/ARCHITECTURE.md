@@ -1,6 +1,6 @@
 # Architecture
 
-dsh-pi is a DSH bundle with an in-tree terminal. The host row
+dsh-pi connects OMP terminal components to one DSH agent loop. The host row
 (`lib/types/index.js`) contributes the persona, rules, memory, skills, `/dsh`
 commands and `dsh_rule`, `dsh_memory` tools. The same profile serves the
 interactive terminal and native headless runs. Optional features are built-in
@@ -101,17 +101,21 @@ interactive terminal; the launcher ignores an inherited `DSH_HOME` by design.
 
 ## Maintaining OMP and DSH
 
-`bun run upstream:check` compares the pinned development packages against the registry. `bun run omp:diff` and `bun run dsh:diff` inspect upstream declarations without installing the candidate. `bun run omp:natives` compares the installed TUI's native calls with the built Node-API module. The implementation lives in [scripts/upstream](../scripts/upstream). These commands maintain the checkout. The launcher still manages its private DSH installation independently.
+The [integration design](UPSTREAM-DESIGN.zh-CN.md) assigns terminal behavior to OMP and agent behavior to DSH. The [release planner](../scripts/upstream/releases.mjs) selects stable OMP packages together within `upstreamLimits.ompRange`. DSH follows the CLI's release channel within `engines.dsh`. All pinned DSH packages must exist at the selected version. A newer incompatible release is reported even when the current line is up to date.
 
-`bun run omp:sync` tracks stable patches within the current minor. Pass an exact same-major version to review a minor update. The Rust base is recorded in [native/upstream.json](../native/upstream.json). A three-way merge preserves local changes and stops on conflicts. `bun run dsh:sync` follows the DSH CLI's release, requires every pinned core package at that exact version and keeps the existing peer and launcher support window. Both commands stage lockfile resolution in a temporary directory and support `--dry-run`. After syncing, run `bun install --frozen-lockfile` and `bun run upstream:verify` with the matching DSH CLI on PATH.
+1. Run `bun install --frozen-lockfile` and `bun run upstream:check`. Use `bun run omp:diff --latest` or `bun run dsh:diff <version>` for declaration and manifest changes.
+2. Preview with `bun run upstream:sync --dry-run`. Run `bun run upstream:sync` to resolve both channels once in a temporary directory and update the checkout. For an individual channel use `omp:sync` or `dsh:sync`. The joint command accepts `--release` to increment the package and plugin patch versions once when pins change.
+3. Reinstall from the frozen lockfile and put the matching DSH CLI on PATH. Run `bun run upstream:verify` and `DSH_PI_REQUIRE_APP_BOOT=1 bun run check`. These check the installed versions, JavaScript size, direct dependency count, Node and Bun native behavior, plugin tests and real host entry points.
 
-The [upstream workflow](../.github/workflows/upstream.yml) checks both channels daily at 03:47 UTC and on manual dispatch. Each eligible update runs the build, size limits, native checks, TUI tests and a pinned DSH CLI smoke test before opening a separate pull request. GitHub Actions needs permission to create pull requests. Merging remains manual. Use `bun run omp:diff --latest` to inspect releases outside the patch line and `bun run dsh:diff <version>` to inspect a specific DSH release. `upstreamLimits` in [package.json](../package.json) controls the native and JavaScript byte limits and the maximum number of direct production dependencies.
+The [upstream workflow](../.github/workflows/upstream.yml) runs at minute 47 every six hours UTC and on manual dispatch. Separate jobs resolve the update, test it without write access, then apply only the verified changes to `package.json`, `dsh-plugin.json` and `bun.lock`. The last job runs only on the default branch (`master` or `main`). It needs permission to fast-forward that branch and dispatch [Publish](../.github/workflows/publish.yml) for the same commit. Publish checks the platform matrix before publishing to npm. If a publish fails after the push, check the branch SHA and rerun Publish for that revision.
+
+Set the repository variable `DSH_PI_AUTO_UPSTREAM=0` to keep discovery and validation while suspending delivery. To roll back, restore the last working pins and lockfile and publish a higher patch. The launcher's managed DSH installation follows its own compatible release check. `DSH_PI_AUTO_UPDATE=0` disables both local startup updates.
 
 ## Default interactive terminal (`dsh-pi`)
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
 application (`@deepseek-ai/dsh-tui`), removed upstream and maintained here.
-It renders through `@oh-my-pi/pi-tui` 17. The source build uses Bun to bundle its public API for Node and Cargo to compile the TUI subset in `native/`. The Node-API module handles ANSI text, keyboard input, file completion and SIXEL images. DSH needs Node's V8 context to resolve plugins, so all published entry points run under Node.
+The build bundles the public entries of `@oh-my-pi/pi-tui` and `@oh-my-pi/pi-natives` for DSH's Node context. The loader resolves the installed OMP platform package at runtime. The macOS Command key probe is the sole local Rust module. OMP handles editing, Vim motions, math, Mermaid, ANSI width, key decoding, file matching and SIXEL. The local components compose previews, attachments, prediction and commands. Inline mode hands scrollback rows to OMP in acknowledged batches.
 
 The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 `tools`, `llm`, `systemPrompt`, `tokenMeter` and `tuiPrompt`, and mounts only

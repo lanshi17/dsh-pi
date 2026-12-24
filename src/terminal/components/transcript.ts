@@ -32,9 +32,7 @@ import type {
 import type { FileDiff } from '@deepseek-ai/dsh-tools'
 import { preview, renderUnknownXml } from './xml-tool-output.ts'
 import { actionHints } from '../chat/helpers.ts'
-import { mathToUnicode } from '../chat/math.ts'
 import { PLAN_MODE_LINE } from '../chat/plan-mode.ts'
-import { markdownSegments, renderMermaid } from '../chat/mermaid.ts'
 import { readLocalImage, splitImages } from '../chat/images.ts'
 import { displayInlineText, displayText } from './text.ts'
 import { gradientText, type Palette } from './theme.ts'
@@ -312,11 +310,7 @@ function markdownBody(
       }
       continue
     }
-    for (const segment of markdownSegments(part.text)) {
-      children.push(segment.kind === 'mermaid'
-        ? new Text(renderMermaid(segment.text).join('\n'), 0, 0)
-        : new CompactMarkdown(new Markdown(segment.text, 0, 0, mdTheme, { color })))
-    }
+    children.push(new CompactMarkdown(new Markdown(part.text, 0, 0, mdTheme, { color })))
   }
   return children
 }
@@ -333,7 +327,7 @@ export class UserMessageComponent extends Container {
       const name = typeof label === 'function' ? label() : label ?? messages().transcript.you
       return messageHeader(name, palette.accent, palette)
     }))
-    for (const child of markdownBody(mathToUnicode(displayText(text)), mdTheme, value => palette.text(value), cwd)) {
+    for (const child of markdownBody(displayText(text), mdTheme, value => palette.text(value), cwd)) {
       this.addChild(child)
     }
     this.addChild(new Spacer(1))
@@ -350,7 +344,7 @@ export class UserMessageComponent extends Container {
 export class AssistantReportComponent extends Container {
   constructor(content: readonly ContentBlock[], outcome: string, completedAt: number, palette: Palette, mdTheme: MarkdownTheme, cwd: string, activities: readonly ToolActivityComponent[]) {
     super()
-    const text = mathToUnicode(displayText(textBlocks(content).trim()))
+    const text = displayText(textBlocks(content).trim())
     this.addChild(new Spacer(1))
     const completed = outcome === 'completed'
     this.addChild(localizedText(() => messageHeader(

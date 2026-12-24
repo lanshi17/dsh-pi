@@ -8,7 +8,7 @@
 
 **English** · [中文](https://github.com/lanshi17/dsh-pi/blob/master/docs/README.zh-CN.md) · [Live Demos](#live-demos) · [Quick Start](#quick-start) · [Details](#repository-details) · [Commands](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) · [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md)
 
-**A native fullscreen coding terminal and plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH).**
+**dsh-pi brings the OMP terminal and [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) together.** OMP provides the editor, Markdown renderer and terminal primitives. DSH runs the agent. dsh-pi connects them and adds plugins, storage and workflows.
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
@@ -72,7 +72,7 @@ Search the built-in catalog via `/provider add`, enter your API key in the maske
 
 ## Quick Start
 
-Requires [Bun](https://bun.sh/) ≥1.4.4 and DSH `0.3.x` (`>=0.3.0-rc.2 <0.4.0`); DSH itself runs on Node `^22.19 || >=24`. The release package includes prebuilt TUI modules for Linux and macOS on x64 and arm64, and Windows on x64. Source builds also require [rustup](https://rustup.rs/) and a platform linker. Cargo selects the toolchain pinned in `native/rust-toolchain.toml`.
+Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The 0.20.0 build targets DSH `0.3.0-rc.4` (Node `^24.22.3 || >=26.13.1`). Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
 
 **Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 
@@ -181,13 +181,13 @@ The SQLite database carries an explicit application id and schema version: a new
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.4` |
+| **Current version** | `0.20.0` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
-| **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
+| **Runtime** | [Bun](https://bun.sh/) `>=1.4.4` and Node as required by the installed DSH CLI |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |
-| **Release platforms** | Prebuilt native TUI modules for Linux x64/arm64, macOS x64/arm64, and Windows x64; source builds add rustup and a system linker |
+| **Release platforms** | Linux x64/arm64, macOS x64/arm64 and Windows x64 with OMP platform packages |
 | **Storage** | `~/.dsh-pi/data` for package installs or repo-local `data/` for source checkouts: SQLite sessions, routes, backups, and AES-256-GCM credentials |
-| **Terminal stack** | In-tree front end on `@oh-my-pi/pi-tui` plus a compact Rust Node-API module (`native/`) for ANSI text, input, completion, and SIXEL |
+| **Terminal stack** | `@oh-my-pi/pi-tui` and `@oh-my-pi/pi-natives` at matching versions |
 | **Upstream lineage** | DSH host row with terminal, skills, and prompt assets adapted from MIT-licensed oh-my-pi / Pi; see [THIRD_PARTY_NOTICES.md](https://github.com/lanshi17/dsh-pi/blob/master/THIRD_PARTY_NOTICES.md) |
 
 ### Architecture at a Glance
@@ -200,7 +200,7 @@ flowchart LR
   HEADLESS --> HOST
   HOST --> LOOP["DSH agent loop · tools · permissions · sessions"]
   LOOP --> SQLITE[("SQLite sessions + encrypted credentials")]
-  TUI --> NATIVE["native Rust Node-API"]
+  TUI --> OMP["OMP pi-tui"] --> NATIVE["OMP pi-natives"]
 ```
 
 The interactive terminal, headless modes, ACP and SDK mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
@@ -212,7 +212,7 @@ The interactive terminal, headless modes, ACP and SDK mount the same host row an
 | `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `sdk`, `workspace`), self-update, DSH-update and migration entry points |
 | `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, SDK client, orchestration, evolution service |
 | `src/terminal/` | Interactive TUI: transcript, composer, overlays, file previews, settings, localization, input handling |
-| `native/` | Rust Node-API module implementing the TUI fast path (text, keys, completion, SIXEL framing) |
+| `native/` | macOS Command key probe for local mouse clicks |
 | `prompts/`, `skills/` | Static Handlebars prompt templates and bundled skills |
 | `scripts/` | Build, native/package/architecture/manifest checks, doctor, and upstream sync/verification CLIs |
 | `test/` | Bun unit tests, PTY app-boot integration tests, previews, provider onboarding, orchestration, and upstream checks |
@@ -227,11 +227,13 @@ bun run test            # full Bun test suite, including PTY app-boot tests
 bun run typecheck
 bun run pack:dry        # inspect the published package contents
 bun scripts/doctor.mjs  # check runtime, profile, and package health
-bun run omp:check       # compare pinned OMP/Pi packages with the registry
-bun run dsh:check       # compare pinned DSH packages with the registry
+bun run upstream:check          # inspect both release channels
+bun run upstream:sync --dry-run # preview the joint lockfile update
+bun run upstream:verify         # requires the pinned DSH CLI on PATH
+bun run omp:diff --latest       # inspect changes outside the compatible range
 ```
 
-CI runs the full check matrix on Bun `1.4.4` and `1.4.5`, a real PTY boot smoke test, and scheduled DSH-latest startup checks. Upstream sync and verification steps live in [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md#maintaining-omp-and-dsh). Contributions via issues and pull requests are welcome; run `bun run check` before opening one.
+The [upstream workflow](.github/workflows/upstream.yml) checks both channels every six hours. Compatible updates share one patch release after validation. See [maintenance](docs/ARCHITECTURE.md#maintaining-omp-and-dsh) and the [0.20.0 design (Chinese)](docs/UPSTREAM-DESIGN.zh-CN.md).
 
 ---
 

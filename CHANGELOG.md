@@ -2,6 +2,18 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.20.0] — 2026-12-24
+
+### Breaking changes
+
+- Install OMP's platform package with optional dependencies enabled. The full native package increases installation size (about 262 MB on the tested Linux x64 system). Only macOS source builds require Rust.
+- Remove the local OMP Rust fork, source merge scripts, copied declarations and custom Vim, math and Mermaid parsers. Editing and formatting now follow OMP behavior.
+
+### Integration
+
+- Pair OMP `18.22.2` with DSH `0.3.0-rc.4`. Keep the shared DSH host, plugin catalog, previews, prompt prediction, orchestration, SQLite sessions and encrypted credentials. No data migration is required.
+- Check both upstreams every six hours. Resolve compatible updates in one lockfile, validate them against the real host and dispatch one patch release. OMP 19 requires a separate migration to its Surface API.
+
 ## [0.17.4] — 2026-12-24
 
 Adds the unified `/config` center and `/marketplace` plugin manager, SDK integration, model quota failover, double-Enter queue flush and the DevLex terminology plugin on top of 0.17.3, while defaulting sessions to `danger-full-access`, removing inbound/notify transports and refreshing full-viewport pages and live demos.

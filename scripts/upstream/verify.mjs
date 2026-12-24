@@ -3,17 +3,18 @@ import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dshInvocation } from '../../bin/dsh-child.mjs'
 import { pinned } from './releases.mjs'
-import { planNative } from './native-merge.mjs'
-import { checkNative } from './native-check.mjs'
 import { runBun } from './sync.mjs'
 
-export function budgets(pkg, nativeBytes, bundleBytes) {
-  const values = { nativeBytes, bundleBytes, dependencies: Object.keys(pkg.dependencies).length }
+export function budgets(pkg, bundleBytes) {
+  const values = { bundleBytes, dependencies: Object.keys(pkg.dependencies).length }
   for (const [name, value] of Object.entries(values)) {
     const limit = pkg.upstreamLimits[name]
     if (!Number.isSafeInteger(limit) || value > limit) throw new Error(`${name}: ${value} exceeds budget ${limit}`)
   }
-  if (Object.keys(pkg.dependencies).some(name => name.startsWith('@oh-my-pi/'))) throw new Error('Full OMP packages must stay in devDependencies')
+  const allowed = pinned(pkg, 'omp').packages
+  if (Object.keys(pkg.dependencies).some(name => name.startsWith('@oh-my-pi/') && !allowed.includes(name))) {
+    throw new Error('Only OMP terminal packages belong in production dependencies')
+  }
   return values
 }
 
@@ -42,13 +43,13 @@ export async function verifyBuild(root, pkg) {
         throw new Error(`Lockfile or installation differs from ${name}@${current}`)
       }
     }
-    if (channel === 'omp') await planNative(root, current, current)
   }
   const size = async file => (await stat(join(root, 'lib', file))).size
-  console.log(budgets(pkg, await size(`dsh-tui.${process.platform}-${process.arch}.node`), await size('omp-tui.js')))
-  const { required, missing } = await checkNative(root)
-  if (!required.length || missing.length) throw new Error(`Native API mismatch: ${missing.join(', ') || 'no bindings detected'}`)
-  console.log(`Native bindings (${required.length}): ${required.join(', ')}`)
+  console.log(budgets(pkg, await size('omp-native.js') + await size('omp-tui.js')))
+  // Load the actual shipped ESM graph in both runtimes. Missing named exports
+  // now fail during linking, before the native behavior probes run.
+  execFileSync('node', ['scripts/check-native.mjs'], { cwd: root, stdio: 'inherit' })
+  runBun(['scripts/check-native.mjs'], root)
 }
 
 export async function verify(root, pkg, channel) {
@@ -61,7 +62,6 @@ export async function verify(root, pkg, channel) {
   }
   runBun(['run', 'build'], root)
   await verifyBuild(root, pkg)
-  bun('scripts/check-native.mjs')
   runBun(['run', 'typecheck:test'], root)
   bun('scripts/check-package.mjs')
   if (channel !== 'dsh') {
@@ -70,7 +70,8 @@ export async function verify(root, pkg, channel) {
   if (channel !== 'omp') {
     const cases = ['the default launcher submits a literal prompt and resumes directly in its saved workspace',
       'the real app runs a shell line without starting a model turn', 'native DSH headless handles stdin, literal arguments and JSON events',
-      'native DSH headless reports a failed provider with nonzero exit', 'dsh-pi acp serves ACP sessions with the host row and saved model']
+      'native DSH headless reports a failed provider with nonzero exit', 'dsh-pi acp serves ACP sessions with the host row and saved model',
+      'dsh-pi sdk serves SDK sessions through the bundled client, host row and saved route']
     const bunBin = process.versions.bun !== undefined ? process.execPath : 'bun'
     const smoke = spawnSync(bunBin, ['test', '--timeout', '120000', '-t', `^(${cases.join('|')})$`, 'test/app-boot.test.ts'], {
       cwd: root, encoding: 'utf8', env: { ...process.env, DSH_PI_REQUIRE_APP_BOOT: '1' }, stdio: ['ignore', 'pipe', 'pipe'],

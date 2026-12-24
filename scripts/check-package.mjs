@@ -17,11 +17,10 @@ const REQUIRED = [
   'lib/types/index.js',
   'lib/omp-tui.js',
   'lib/omp-tui.LICENSE.txt',
-  'lib/omp-types/index.d.ts',
-  'lib/omp-types/native.d.ts',
+  'lib/omp-native.js',
   ...(process.argv.includes('--release')
-    ? ['linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64', 'win32-x64']
-    : [`${process.platform}-${process.arch}`]).map(platform => `lib/dsh-tui.${platform}.node`),
+    ? ['darwin-x64', 'darwin-arm64']
+    : process.platform === 'darwin' ? [`darwin-${process.arch}`] : []).map(platform => `lib/dsh-tui.${platform}.node`),
   'lib/types/database.js',
   'lib/types/sqlite-sessions.js',
   'lib/types/sqlite-credentials.js',
@@ -59,6 +58,7 @@ const REQUIRED = [
   'skills/semantic-compression/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
   'docs/FEATURES.md',
+  'docs/UPSTREAM-DESIGN.zh-CN.md',
   'docs/COMMANDS.md',
   'docs/CONFIGURATION.md',
   'docs/README.zh-CN.md',
@@ -73,6 +73,11 @@ const REQUIRED = [
 
 const FORBIDDEN = [
   'src/',
+  'native/',
+  'lib/omp-types/',
+  'lib/pi_natives.',
+  'lib/dsh-tui.linux-',
+  'lib/dsh-tui.win32-',
   'test/',
   'node_modules/',
   'data/',

@@ -819,9 +819,9 @@ test('permission switches replace a temporary notice without adding rows to the 
   const current = await redraw()
   assert.match(current, /preset danger-full-access/u)
   assert.doesNotMatch(current, /preset (read-only|workspace-write)/u)
-  // Only the divider moves back over the expired row; the prompt stays pinned.
+  // OMP may move the divider with a delete-line sequence instead of repainting it.
   const beforeExpiry = app.output().length
-  await app.waitFor(text => text.includes('──', beforeExpiry), 5000)
+  await app.waitFor(text => /──|\x1b\[\d*M/u.test(text.slice(beforeExpiry)), 5000)
   assert.doesNotMatch(await redraw(), /preset danger-full-access/u)
   app.write('\u000f')
   await app.waitFor(text => stripAnsi(text).includes('Tool and context cards collapsed.'), 5000)

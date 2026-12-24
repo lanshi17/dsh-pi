@@ -1,3 +1,4 @@
+import { isMainThread } from 'node:worker_threads'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { visibleWidth } from '@oh-my-pi/pi-natives'
@@ -6,6 +7,7 @@ import which from 'which'
 
 // Local to the generated bundle. DSH and its other plugins keep their globals.
 export const Bun = {
+  isMainThread,
   env: process.env,
   main: process.argv[1] ?? '',
   sleep,
@@ -25,6 +27,7 @@ export const Bun = {
     }
     const [r, g, b] = color.array()
     switch (format) {
+      case 'hex': return color.hex()
       case 'css': return color.string()
       case '{rgb}': return { r, g, b }
       case 'ansi-16m': return `\x1b[38;2;${r};${g};${b}m`

@@ -9,3 +9,6 @@ export function register(_id, cleanup) {
 export function quit(code) {
   process.exit(code)
 }
+
+// No standalone crash reporter is installed in the host.
+export function declareTerminalDead() {}

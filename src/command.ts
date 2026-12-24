@@ -1075,7 +1075,7 @@ function doctorText(options: PiCommandOptions, cwd: string): string {
     : `${String(host.promptSections)} registered (persona + rules + memory + web-search + session secrets)`
   return [
     `dsh-pi ${pluginVersion()} doctor`,
-    `node            v${node}${nodeSupported(node) ? '' : ' (UNSUPPORTED: need ^22.19 or >=24)'}`,
+    `node            v${node}`,
     ...profile,
     `persona         ${onOff(config.persona)}${config.personaText === '' ? ' (packaged)' : ' (override)'}`,
     `rules           ${onOff(config.rules)} — ${String(rules.all.length)} (project ${String(rules.project.length)}, user ${String(rules.user.length)})${ruleBudget(rules).over ? ' · over prompt budget' : ''}`,
@@ -1160,12 +1160,6 @@ function fileState(file: string, count: number): string {
   } catch {
     return 'missing'
   }
-}
-
-function nodeSupported(version: string): boolean {
-  const [major = 0, minor = 0] = version.split('.').map(part => Number.parseInt(part, 10))
-  if (major === 22) return minor >= 19
-  return major >= 24
 }
 
 function invocationCwd(invocation: CommandInvocationLike): string {

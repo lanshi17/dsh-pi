@@ -8,7 +8,7 @@
 
 [English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [仓库详情](#仓库详情) · [命令速查](#常用命令) · [配置](#配置)
 
-**面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的原生全屏交互终端与插件。**
+**dsh-pi 把 OMP 终端接到 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）上。** OMP 提供编辑器、Markdown 渲染和终端组件，DSH 负责执行智能体任务。dsh-pi 负责把两者接起来，并提供插件、存储和工作流。
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
@@ -63,7 +63,7 @@
 
 ## 快速上手
 
-需要 [Bun](https://bun.sh/) ≥1.4.4 和 DSH `>=0.3.0-rc.2 <0.4.0`；DSH 自身运行在 Node `^22.19 || >=24` 上。发布包包含 Linux 和 macOS 的 x64、arm64 模块，以及 Windows x64 模块。从源码构建还需要 [rustup](https://rustup.rs/) 和系统链接器。Cargo 会使用 `native/rust-toolchain.toml` 指定的工具链。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。0.20.0 使用 DSH `0.3.0-rc.4` 验证，对应 Node `^24.22.3 || >=26.13.1`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
@@ -290,13 +290,13 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.4` |
+| **当前版本** | `0.20.0` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
-| **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
+| **运行时** | [Bun](https://bun.sh/) `>=1.4.4`，Node 版本按所装 DSH CLI 的要求选择 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
-| **发布平台** | 预构建原生 TUI 模块覆盖 Linux x64/arm64、macOS x64/arm64 与 Windows x64；源码构建另需 rustup 和系统链接器 |
+| **发布平台** | Linux x64/arm64、macOS x64/arm64 与 Windows x64，使用 OMP 对应的平台包 |
 | **存储** | 安装版使用 `~/.dsh-pi/data`，源码检出使用仓库内 `data/`：SQLite 会话、路由、备份与 AES-256-GCM 加密凭据 |
-| **终端栈** | 基于 `@oh-my-pi/pi-tui` 的仓库内终端前端，加上 `native/` 中精简的 Rust Node-API 模块（ANSI 文本、键盘输入、补全与 SIXEL） |
+| **终端栈** | 同版本的 `@oh-my-pi/pi-tui` 和 `@oh-my-pi/pi-natives` |
 | **上游来源** | DSH 宿主行以及改编自 MIT 许可 oh-my-pi / Pi 的终端、技能与提示资源，详见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) |
 
 ### 架构概览
@@ -309,7 +309,7 @@ flowchart LR
   HEADLESS --> HOST
   HOST --> LOOP["DSH 智能体循环 · 工具 · 权限 · 会话"]
   LOOP --> SQLITE[("SQLite 会话 + 加密凭据")]
-  TUI --> NATIVE["native Rust Node-API"]
+  TUI --> OMP["OMP pi-tui"] --> NATIVE["OMP pi-natives"]
 ```
 
 交互终端、headless、ACP 与 SDK 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
@@ -321,7 +321,7 @@ flowchart LR
 | `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`sdk`、`workspace`）、自更新、DSH 更新与迁移入口 |
 | `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、SDK 客户端、编排与自进化服务 |
 | `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
-| `native/` | Rust Node-API 模块，实现 TUI 快速路径（文本、按键、补全与 SIXEL 帧） |
+| `native/` | macOS 本地鼠标点击时的 Command 键状态探测 |
 | `prompts/`、`skills/` | 静态 Handlebars 提示模板与内置技能 |
 | `scripts/` | 构建、原生/打包/架构/manifest 检查、doctor 与上游同步验证工具 |
 | `test/` | Bun 单元测试、PTY 应用启动集成测试、预览、供应商接入、编排与上游检查 |
@@ -334,7 +334,8 @@ flowchart LR
 | [FEATURES.md](FEATURES.md) | 交互终端界面、SSH 粘贴附件、规则/记忆/技能、Prompt 命令、TypeSafe judge。 |
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [UPSTREAM-DESIGN.zh-CN.md](UPSTREAM-DESIGN.zh-CN.md) | 0.20.0 的 OMP 与 DSH 集成边界、自动更新和回退。 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 宿主插件、profile 结构与打包约束。 |
 | [SDK.zh-CN.md](SDK.zh-CN.md) | SDK 服务端、内置客户端、会话、流式通知、审批与官方客户端接入。 |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | 多智能体委派、编排审计与默认关闭的蜂群准入实现。 |
 | [GLOSSARY.md](GLOSSARY.md) | 领域术语的规范定义与主要源码位置。 |
@@ -351,11 +352,13 @@ bun run test            # 完整 Bun 测试套件，包含 PTY 应用启动测�
 bun run typecheck
 bun run pack:dry        # 查看发布包内容
 bun scripts/doctor.mjs  # 检查运行时、profile 与包健康状态
-bun run omp:check       # 对比锁定的 OMP/Pi 包与 registry
-bun run dsh:check       # 对比锁定的 DSH 包与 registry
+bun run upstream:check          # 检查两个上游通道
+bun run upstream:sync --dry-run # 预览联合更新和锁文件解析
+bun run upstream:verify         # PATH 中的 DSH CLI 需与开发依赖版本一致
+bun run omp:diff --latest       # 查看兼容范围外的版本变化
 ```
 
-CI 在 Bun `1.4.4` 与 `1.4.5` 上运行完整检查矩阵，并包含真实 PTY 启动冒烟测试与定时 DSH 最新版启动检查。上游同步与验证步骤见 [`ARCHITECTURE.md`](ARCHITECTURE.md#maintaining-omp-and-dsh)。欢迎通过 issue 与 pull request 参与；提交前请运行 `bun run check`。
+[上游工作流](../.github/workflows/upstream.yml) 每六小时检查两个上游。兼容的更新一起验证，通过后发布一个补丁版本。操作步骤见 [维护指南](ARCHITECTURE.md#maintaining-omp-and-dsh)。
 
 ## 许可
 

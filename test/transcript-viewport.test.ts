@@ -9,6 +9,7 @@ import {
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { CURSOR_MARKER, TUI, type Component, type Terminal } from '#omp-tui'
 import { CommandKey, pointerReport } from '../src/terminal/chat/mouse.ts'
+import { InlineFrames } from '../src/terminal/components/inline-frames.ts'
 import { FullscreenLayout } from '../src/terminal/components/fullscreen-layout.ts'
 import { stripAnsi } from '../src/terminal/components/text.ts'
 
@@ -348,13 +349,13 @@ test('mounted fullscreen selection paints and clears a cached input row before t
   const rows = Object.freeze(['Title', `In${CURSOR_MARKER}put`])
   layout.addChild({ render: () => rows })
   ui.addChild(layout)
-  assert.deepEqual(ui.render(10), ['Title', 'Input'])
+  assert.deepEqual(ui.render(10), rows)
   send('\x1b[<0;1;2M')
   send('\x1b[<0;5;2m')
   assert.equal(ui.render(10)[1], '\x1b[0;7mInput\x1b[0m')
   selection.copy()
   assert.deepEqual(copies, ['Input'])
-  assert.deepEqual(ui.render(10), ['Title', 'Input'])
+  assert.deepEqual(ui.render(10), rows)
 })
 
 test('fullscreen uses the same visible rows for overlay rendering, focus and selection', () => {
@@ -570,4 +571,25 @@ test('TranscriptViewport clamps when the transcript shrinks', () => {
   source.lines = ['only', 'two']
   assert.deepEqual(component.render(80), ['only', 'two', '', ''])
   assert.equal(component.scrolled, false)
+})
+
+test('inline scrollback advances only after OMP acknowledges a batch and can replay at a new width', () => {
+  const lines = ['first', 'second', 'third', 'prompt']
+  const frames = new InlineFrames({ render: () => lines })
+  const size = { columns: 80, rows: 2 }
+  const first = frames.renderFrame(size)
+  assert.deepEqual(first.viewport, ['third', 'prompt'])
+  assert.deepEqual(first.history?.rows, ['first', 'second'])
+  frames.acknowledgeHistory(0)
+  assert.equal(frames.renderFrame(size).history, first.history)
+  frames.acknowledgeHistory(first.history!.id)
+  assert.equal(frames.renderFrame(size).history, undefined)
+  lines.splice(3, 0, 'fourth')
+  const next = frames.renderFrame(size)
+  assert.deepEqual(next.history?.rows, ['third'])
+  frames.beginHistoryReplay()
+  frames.acknowledgeHistory(next.history!.id)
+  const replay = frames.renderFrame({ ...size, columns: 60 })
+  assert.deepEqual(replay.history?.rows, ['first', 'second', 'third'])
+  assert.ok(replay.history!.id > next.history!.id)
 })

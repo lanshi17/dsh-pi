@@ -872,14 +872,16 @@ function buildIsStale() {
   if (!existsSync(entry)) return true
   if (!existsSync(join(ROOT, 'src'))) return false
   const tui = join(ROOT, 'lib', 'omp-tui.js')
-  const native = join(ROOT, 'lib', `dsh-tui.${process.platform}-${process.arch}.node`)
-  if (!existsSync(tui) || !existsSync(native)) return true
+  const probe = join(ROOT, 'lib', `dsh-tui.darwin-${process.arch}.node`)
+  if (!existsSync(tui) || !existsSync(join(ROOT, 'lib', 'omp-native.js'))) return true
   try {
+    if (process.platform === 'darwin' && (!existsSync(probe) ||
+        newestMtime(join(ROOT, 'native', 'src')) > statSync(probe).mtimeMs ||
+        ['native/Cargo.toml', 'native/Cargo.lock', 'native/rust-toolchain.toml', 'native/build.rs',
+          'scripts/build-native.mjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(probe).mtimeMs))) return true
     return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs ||
-      newestMtime(join(ROOT, 'native', 'src')) > statSync(native).mtimeMs ||
-      ['package.json', 'native/Cargo.toml', 'native/Cargo.lock', 'native/rust-toolchain.toml', 'native/build.rs',
-        'scripts/build-tui.mjs', 'scripts/build-native.mjs', 'scripts/build-tui-types.mjs', 'scripts/tui-runtime.mjs',
-        'scripts/tui-native.cjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
+      ['package.json', 'scripts/build-tui.mjs', 'scripts/tui-runtime.mjs', 'scripts/tui-shutdown.mjs',
+        'scripts/tui-ffi.mjs', 'scripts/tui-jsc.mjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
   } catch {
     return true
   }
@@ -939,7 +941,7 @@ function pruneStaleOutputs() {
 function runBuild(output, options) {
   output.write('dsh-pi setup: building the package\n')
   // localEnvironment gives child commands a private HOME; the compiler needs
-  // the invoking user's toolchain (~/.cargo, ~/.rustup) to build the native TUI.
+  // the invoking user's toolchain (~/.cargo, ~/.rustup) for the macOS Command key probe.
   const env = { ...process.env, HOME: HOST_HOME, USERPROFILE: HOST_HOME }
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {

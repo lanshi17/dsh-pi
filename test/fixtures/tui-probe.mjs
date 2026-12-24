@@ -6,12 +6,12 @@
  *       c = set the accent override, q = quit.
  */
 import { spawnSync } from 'node:child_process'
-import { ProcessTerminal, TUI, Text } from '#omp-tui'
+import { TUI, Text } from '#omp-tui'
 import { createPalette, setAccentOverride } from '../../src/terminal/components/theme.ts'
 import { withSuspendedUi } from '../../src/terminal/chat/suspend.ts'
-import { createScreenController } from '../../src/terminal/screen.ts'
+import { createScreenController, ScrollbackSafeTerminal } from '../../src/terminal/screen.ts'
 
-const terminal = new ProcessTerminal()
+const terminal = new ScrollbackSafeTerminal()
 const ui = new TUI(terminal, false)
 const palette = createPalette(true, 'dark', 'ansi')
 const screen = createScreenController(terminal, { fullscreen: true, exitTranscript: false })

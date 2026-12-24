@@ -688,8 +688,17 @@ exit 0
   assert.match(readFileSync(log, 'utf8').trim(), new RegExp(`${userHome.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')}[/\\\\]tmp$`, 'u'))
 })
 
+// Exercise a fixed migration independently of the checkout's release number.
+function installPreviousVersion(dir: string) {
+  installedLauncher(dir)
+  const path = join(dir, 'package.json')
+  const pkg = JSON.parse(readFileSync(path, 'utf8'))
+  writeFileSync(path, JSON.stringify({ ...pkg, version: '0.17.4' }))
+}
+
 function selfUpdateFixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-self-update-cli-'))
+  installPreviousVersion(dir)
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const bin = join(dir, 'fake-bin')
   mkdirSync(bin, { recursive: true })
@@ -804,7 +813,7 @@ test('update rejects bad targets, install verification failures and source check
 
   const checkout = mkdtempSync(join(tmpdir(), 'dsh-pi-self-update-checkout-'))
   t.after(() => rmSync(checkout, { recursive: true, force: true }))
-  installedLauncher(checkout)
+  installPreviousVersion(checkout)
   mkdirSync(join(checkout, 'src'))
   const refused = run(['update'], { ...fixture.env, TEST_INSTALL: checkout })
   assert.equal(refused.status, 1)

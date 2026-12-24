@@ -5,6 +5,8 @@
  * @module dsh-pi/terminal/components/theme
  */
 
+import { getMarkdownTheme } from '#omp-tui'
+import { stripAnsi } from './text.ts'
 import type {
   EditorTheme,
   MarkdownTheme,
@@ -363,6 +365,10 @@ export function gradientText(text: string): string {
 export function markdownTheme(palette: Palette): MarkdownTheme {
   return {
     symbols,
+    resolveMermaidAscii(source, width) {
+      const drawing = getMarkdownTheme().resolveMermaidAscii?.(source, width)
+      return drawing ? stripAnsi(drawing) : null
+    },
     heading: text => palette.accent(text),
     link: text => palette.accent(text),
     linkUrl: text => palette.dim(text),

@@ -134,6 +134,7 @@ import type {
 } from './extension/types.ts'
 import { displayInlineText, displayText } from './components/text.ts'
 import { ThemedTUI } from './color-scheme.ts'
+import { InlineFrames } from './components/inline-frames.ts'
 import { FullscreenLayout } from './components/fullscreen-layout.ts'
 import { accentOverride, brandText, createPalette, markdownTheme, normalizePaletteFlavor, PALETTE_FLAVORS, parseHexColor, renderPalette, editorTheme, setAccentOverride, type PaletteFlavor } from './components/theme.ts'
 import { contentText, transcriptUserText } from './components/content.ts'
@@ -864,7 +865,7 @@ export function createTuiChat(
     const queued = runningStatus === undefined ? undefined : formatQueuedStatus(queuedUserMessages(agent.inbox).length)
     queuedValue.set(queued === undefined ? undefined : palette.accent(queued))
     vimValue.set(!editor.vimEnabled ? undefined
-      : editor.vimMode === 'normal' ? palette.warning('[NORMAL]') : palette.dim('[INSERT]'))
+      : editor.vimMode === 'insert' ? palette.dim('[INSERT]') : palette.warning(`[${editor.vimMode.toUpperCase()}]`))
     symbolValue.set(palette.bold(palette.accent('dsh')))
     compactionStatusLine.setText(pause.paused ? palette.warning(messages().controls.pauseBadge)
       : interview.active ? palette.accent(messages().controls.guided)
@@ -1002,6 +1003,8 @@ export function createTuiChat(
   const selection = transcriptViewport.selection
   const fullscreenLayout = selection && new FullscreenLayout(ui, selection)
   if (fullscreenLayout) ui.addChild(fullscreenLayout)
+  const inlineFrames = fullscreenLayout ? undefined : new InlineFrames(ui)
+  if (inlineFrames) ui.setFrameProvider(inlineFrames)
   const screenContent = fullscreenLayout ?? ui
   const scrollIndicator = new ScrollIndicator(transcriptViewport, palette)
   /** Live facts for the side panel, recomputed on render. */
@@ -1824,9 +1827,10 @@ export function createTuiChat(
     requestRender()
   }
 
-  const redrawTranscript = (): void => {
+  const redrawTranscript = (replayHistory = true): void => {
     selection?.clear()
     transcriptViewport.clearFocus()
+    if (replayHistory) inlineFrames?.beginHistoryReplay()
     rebuildTranscript(false)
     transcriptViewport.scrollToBottom()
   }
@@ -2003,7 +2007,9 @@ export function createTuiChat(
     Object.assign(palette, createPalette(resolved.theme.color, currentScheme, currentFlavor))
     Object.assign(mdTheme, markdownTheme(palette))
     // `setStatus` below re-derives `editor.borderColor` from the new palette.
-    redrawTranscript()
+    // A palette change leaves the document intact. Replaying it would append
+    // another copy of every previously committed row to native scrollback.
+    redrawTranscript(false)
     setStatus(agent.status)
     requestRender()
   }

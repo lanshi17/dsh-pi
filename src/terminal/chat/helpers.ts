@@ -21,7 +21,6 @@ import { homeDirectory } from '../../utils.js'
 import { isCompactCheckpointSource } from '../compat.ts'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
-import { createVimState, vimKey } from './vim.ts'
 import { messages } from '../i18n.ts'
 import type { Palette } from '../components/theme.ts'
 
@@ -76,20 +75,15 @@ export class HintEditor extends Editor {
   private readonly frame: 'horizontal' | 'none'
   private paddingX = 0
   private prompt: HintEditorPrompt | undefined
-  /** Whether normal/insert handling is active; toggled by `/vim`. */
-  vimEnabled: boolean
   /** Whether the user explicitly moved through the open completion menu. */
   private completionNavigated = false
-  /** Fired whenever `vimEnabled` or `vimMode` changes. */
-  onVimModeChange?: () => void
-  private vimState = createVimState()
 
   constructor(tui: TUI, theme: EditorTheme, options: HintEditorOptions = {}) {
     super(theme)
     this.tui = tui
     this.theme = theme
     this.frame = options.frame ?? 'horizontal'
-    this.vimEnabled = options.vim ?? false
+    if (options.vim) this.setVimEnabled(true)
     this.setPaddingX(options.paddingX ?? 0)
     this.setBorderStyle('pi')
     super.setPaddingX(0)
@@ -111,37 +105,22 @@ export class HintEditor extends Editor {
     super.setText(text)
   }
 
-  /** Current Vim mode (always `insert` while Vim handling is off). */
-  get vimMode(): 'normal' | 'insert' {
-    return this.vimEnabled ? this.vimState.mode : 'insert'
-  }
-
-  /**
-   * Force insert mode after an externally-captured bracketed paste. The vim
-   * layer's own contract is that a paste lands in insert whatever the mode
-   * was; when a subclass intercepts the paste frame before the vim layer
-   * sees it, this is the seam that preserves the contract without feeding
-   * the frame itself into a buffer that would wait for its end marker.
-   */
+  /** Attachment pastes bypass the editor's input stream. Clear pending operators too. */
   enterInsertModeAfterPaste(): void {
-    if (!this.vimEnabled) return
-    const changed = this.vimState.mode !== 'insert'
-    this.vimState.mode = 'insert'
-    this.vimState.count = 0
-    this.vimState.pending = ''
-    if (changed) this.onVimModeChange?.()
+    if (this.vimMode === 'insert') return
+    this.setVimMode(false)
+    this.setVimMode(true)
+    this.onVimModeChange?.(this.vimMode)
   }
 
-  /**
-   * Turn the Vim layer on or off. Enabling starts in normal mode; disabling
-   * restores the editor's own emacs-style handling with no residue.
-   * @param enabled - whether normal-mode handling applies.
-   */
+  /** OMP starts in insert mode. The dsh-pi /vim command starts in normal mode. */
   setVimEnabled(enabled: boolean): void {
-    this.vimEnabled = enabled
-    this.vimState = createVimState()
-    this.invalidate()
-    this.onVimModeChange?.()
+    if (enabled === this.vimEnabled) return
+    this.setVimMode(enabled)
+    if (enabled) {
+      if (this.isShowingAutocomplete()) super.handleInput('\x1b')
+      super.handleInput('\x1b')
+    } else this.onVimModeChange?.(this.vimMode)
   }
 
   /** Whether the buffer is a single line with the cursor positioned at its very end. */
@@ -208,29 +187,14 @@ export class HintEditor extends Editor {
         }
       }
     }
-    if (!this.vimEnabled) {
-      this.handleEditorKey(data)
-      return
+    // Let slash commands and shell lines start directly on an empty prompt.
+    if (this.vimMode === 'normal' && this.textEquals('') && (data === '/' || data === '!')) {
+      this.enterInsertModeAfterPaste()
     }
-    // A command prefix on an empty prompt opens insert mode so the user can
-    // type it without leaving normal mode first.
-    if (this.vimState.mode === 'normal' && this.getText() === '' && (data === '/' || data === '!')) {
-      this.vimState.mode = 'insert'
-      this.handleEditorKey(data)
-      this.invalidate()
-      this.onVimModeChange?.()
-      return
-    }
-    const decision = vimKey(this.vimState, data)
-    for (const key of decision.keys ?? []) this.handleEditorKey(key)
-    if (!decision.handled) this.handleEditorKey(data)
-    if (decision.mode !== undefined) {
-      this.invalidate()
-      this.onVimModeChange?.()
-    }
+    this.handleEditorKey(data)
   }
 
-  /** All editor motions, including each step of a counted Vim motion. */
+  /** Attachment editors intercept navigation before forwarding input to OMP. */
   protected handleEditorKey(data: string): void {
     super.handleInput(data)
   }
