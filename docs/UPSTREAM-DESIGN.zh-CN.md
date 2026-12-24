@@ -9,7 +9,7 @@ dsh-pi 负责把 OMP 的终端能力和 DSH 的执行能力组合起来。新需
 | 归属 | 职责 | dsh-pi 如何接入 |
 | --- | --- | --- |
 | DSH | Agent 循环、队列、取消、工具执行、权限、会话事件和协议 | 共用一个 host 插件，通过 profile patch 装配交互、print/JSON、RPC、SDK 和 ACP |
-| OMP | 终端绘制、编辑器、Markdown、数学公式、Mermaid、按键、文本宽度、文件匹配和 SIXEL | 从 `@oh-my-pi/pi-tui` 和 `@oh-my-pi/pi-natives` 包根构建 Node 可加载的模块，平台二进制由上游发布 |
+| OMP | 终端绘制、编辑器、Markdown、数学公式、Mermaid、按键、文本宽度、文件匹配和 SIXEL | 通过公共入口和模块子路径使用 OMP 19 的字段控件、FrameWriter、TerminalImages、输入分词器、Markdown/Mermaid、VimState 和补全器；平台二进制由上游发布 |
 | dsh-pi | 用户工作流、持久化和界面组合 | 保留插件目录、配置中心、市场、预览、提示预测、SQLite、加密凭据和自定义快捷键 |
 
 DSH 是唯一执行宿主。交互终端只消费宿主事件。插件继续通过现有工具、命令、事件和配置入口接入，所有非交互入口复用同一套宿主配置。保留 OCR、联网搜索、DevLex、LSP、DAP、浏览器、Hooks、编排、模型切换和自进化等内置插件，开关与默认值沿用现有插件目录。
@@ -23,7 +23,7 @@ DSH 是唯一执行宿主。交互终端只消费宿主事件。插件继续通�
 
 ## 自动更新
 
-首次迁移以 OMP `18.22.2` 和 DSH `0.3.0-rc.4` 为验证目标。前者提供当前插件使用的组件接口。检查到的 OMP `19.8.14` 已换用 Surface API，包根不再导出 `Editor`、`TUI` 等组件。跨接口迁移需要用新组件重新接入现有功能，禁止复制旧组件来伪造兼容。DSH 跟随 CLI 的发布通道，子包的独立标签不决定宿主版本。
+当前兼容目标为 OMP `19.8.14` 和 DSH `0.3.0-rc.4`。OMP 19 换用 Surface API 后，包根不再导出 `Editor`、`TUI` 等 OMP 18 组件。`src/terminal/omp/` 保留 dsh-pi 和扩展依赖的旧组件形状，但绘制、编辑、帧输出、历史滚动、图片协议、按键、Markdown/Mermaid、Vim 状态机和补全均由 OMP 19 的实现承担；不复制旧组件源码。DSH 跟随 CLI 的发布通道，子包的独立标签不决定宿主版本。
 
 1. **发现**。每六小时一次的定时任务和手动触发共用 `bun run upstream:check` 的选择逻辑。OMP 在声明的兼容范围内选择稳定版本，TUI 和原生包同版。DSH 在支持范围内跟随 CLI，校验全部核心包、peer 和实际 Node 版本。报告超出范围的版本，禁止自动降级。
 2. **组装**。`bun run upstream:sync --dry-run` 预览。实际同步在临时目录一次解析锁文件。无更新时不产生提交。有更新时自动发行流程通过 `bun run upstream:sync --release` 只递增一次补丁号，并同步插件清单。自动变更不得修改插件源码、用户配置或数据。

@@ -115,7 +115,7 @@ Set the repository variable `DSH_PI_AUTO_UPSTREAM=0` to keep discovery and valid
 
 `src/terminal/` is a port of DeepSeek Harness's former official terminal
 application (`@deepseek-ai/dsh-tui`), removed upstream and maintained here.
-The build bundles the public entries of `@oh-my-pi/pi-tui` and `@oh-my-pi/pi-natives` for DSH's Node context. The loader resolves the installed OMP platform package at runtime. The macOS Command key probe is the sole local Rust module. OMP handles editing, Vim motions, math, Mermaid, ANSI width, key decoding, file matching and SIXEL. The local components compose previews, attachments, prediction and commands. Inline mode hands scrollback rows to OMP in acknowledged batches.
+The build bundles `src/terminal/omp/` over OMP 19's module APIs together with the public entry of `@oh-my-pi/pi-natives` for DSH's Node context. The loader resolves the installed OMP platform package at runtime. The macOS Command key probe is the sole local Rust module. OMP 19 handles field painting/editing, Vim motion state, math/Mermaid Markdown, ANSI width, key/mouse parsing, file matching, frame/history writing, inline image protocols and SIXEL; the compatibility entry only exposes the OMP 18 component shape dsh-pi and its extensions still import. `@oh-my-pi/pi-coding-agent` is a same-version devDependency for its pure Vim state machine and combined slash/file autocomplete, which are bundled at build time and pinned by upstream sync. The local components compose previews, attachments, prediction and commands. Inline mode hands scrollback rows to OMP's FrameWriter in acknowledged batches.
 
 The terminal injects `agents`, `sessions`, `commands`, `userInteraction`,
 `tools`, `llm`, `systemPrompt`, `tokenMeter` and `tuiPrompt`, and mounts only

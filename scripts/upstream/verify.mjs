@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dshInvocation } from '../../bin/dsh-child.mjs'
-import { pinned } from './releases.mjs'
+import { ompDevPackages, pinned } from './releases.mjs'
 import { runBun } from './sync.mjs'
 
 export function budgets(pkg, bundleBytes) {
@@ -37,7 +37,10 @@ export async function verifyBuild(root, pkg) {
   const resolved = lock.packages ?? {}
   for (const channel of ['omp', 'dsh']) {
     const { packages, current } = pinned(pkg, channel)
-    for (const name of packages) {
+    const checked = channel === 'omp'
+      ? [...packages, ...ompDevPackages.filter(name => pkg.devDependencies?.[name] !== undefined)]
+      : packages
+    for (const name of checked) {
       const installed = JSON.parse(await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8'))
       if (specifiers[name] !== current || resolved[name]?.[0] !== `${name}@${current}` || installed.version !== current) {
         throw new Error(`Lockfile or installation differs from ${name}@${current}`)

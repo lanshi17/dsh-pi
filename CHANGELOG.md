@@ -11,8 +11,9 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Integration
 
-- Pair OMP `18.22.2` with DSH `0.3.0-rc.4`. Keep the shared DSH host, plugin catalog, previews, prompt prediction, orchestration, SQLite sessions and encrypted credentials. No data migration is required.
-- Check both upstreams every six hours. Resolve compatible updates in one lockfile, validate them against the real host and dispatch one patch release. OMP 19 requires a separate migration to its Surface API.
+- Pair OMP `19.8.14` with DSH `0.3.0-rc.4`. Keep the shared DSH host, plugin catalog, previews, prompt prediction, orchestration, SQLite sessions and encrypted credentials. No data migration is required.
+- Use OMP 19's field painting/editing, `FrameWriter`, `TerminalImages`, input tokenizer, Markdown/Mermaid, Vim state and combined autocomplete through the `#omp-tui` compatibility entry; existing plugins, sessions and configuration require no migration.
+- Check both upstreams every six hours. Resolve compatible updates in one lockfile, validate them against the real host and dispatch one patch release.
 - Refresh the English and Chinese live demos for `dsh-pi v0.20.0` (`deepseek-v4.1-flash-fast`): `/git diff` and inline `!bun shipping.test.mjs` review, `F4` Git changes with `/preview` Markdown and source jumps, prompt prediction with a real `Edit` plus inline `Bash` verification and automatic Task edits, a `/config` center and `/marketplace` tour, provider onboarding, and the welcome capture.
 
 ## [0.17.4] — 2026-12-24

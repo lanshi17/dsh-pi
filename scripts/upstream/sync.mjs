@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import semver from 'semver'
-import { pins } from './releases.mjs'
+import { ompDevPackages, pins } from './releases.mjs'
 
 export function runBun(args, cwd) {
   const executable = process.versions.bun !== undefined
@@ -54,6 +54,13 @@ export async function sync(root, results, dryRun, resolve = runBun, release = fa
     for (const key of packages) {
       if (dependencies[key] !== current) throw new Error(`Pin changed for ${key}`)
       dependencies[key] = target
+    }
+    if (channel === 'omp') {
+      for (const key of ompDevPackages) {
+        if (pkg.devDependencies?.[key] === undefined) continue
+        if (pkg.devDependencies[key] !== current) throw new Error(`Pin changed for ${key}`)
+        pkg.devDependencies[key] = target
+      }
     }
   }
   if (release) {

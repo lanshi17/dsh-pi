@@ -12,7 +12,7 @@ await build({
   platform: 'node',
   target: 'node22',
   format: 'esm',
-  define: { 'import.meta.dir': 'nativeDirPath', 'import.meta.url': 'nativeEntryURL' },
+  define: { 'import.meta.dir': 'nativeDirPath', 'import.meta.url': 'nativeEntryURL', 'Bun.isMainThread': 'false' },
   banner: { js: `import { fileURLToPath as nativePath } from 'node:url';
 const nativeEntryURL = import.meta.resolve('@oh-my-pi/pi-natives');
 const nativeDirPath = nativePath(new URL('.', nativeEntryURL));` },
@@ -22,7 +22,7 @@ const nativeDirPath = nativePath(new URL('.', nativeEntryURL));` },
 // for that context, leaving the platform-specific N-API binary on disk.
 const { metafile } = await build({
   metafile: true,
-  entryPoints: ['@oh-my-pi/pi-tui'],
+  entryPoints: ['./src/terminal/omp/index.ts'],
   outfile: 'lib/omp-tui.js',
   bundle: true,
   platform: 'node',

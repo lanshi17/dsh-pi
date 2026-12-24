@@ -35,6 +35,11 @@ The terminal renders through
 The published package includes the licenses of the bundled terminal modules in
 `lib/omp-tui.LICENSE.txt`.
 
+The compatibility bundle also uses the pure Vim state machine and combined
+slash/file autocomplete modules from
+[`@oh-my-pi/pi-coding-agent`](https://github.com/can1357/oh-my-pi/tree/main/packages/coding-agent)
+(MIT-licensed). Its license is included in `lib/omp-tui.LICENSE.txt`.
+
 The bundled OMP loader uses the MIT-licensed `@oh-my-pi/pi-natives` package.
 The package manager installs the corresponding upstream platform binary.
 See `@oh-my-pi/pi-natives/THIRD-PARTY-NOTICES.txt` for its dependencies.

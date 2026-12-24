@@ -4,8 +4,12 @@ import { compatibleDshVersion } from '../../bin/dsh-child.mjs'
 
 const tui = '@oh-my-pi/pi-tui'
 const natives = '@oh-my-pi/pi-natives'
+const codingAgent = '@oh-my-pi/pi-coding-agent'
 const dsh = '@deepseek-ai/dsh'
 const core = name => name.startsWith(`${dsh}-`)
+
+/** Optional same-version devDependencies bundled into the OMP compatibility entry. */
+export const ompDevPackages = [codingAgent]
 
 export function pins(pkg, channel) {
   return channel === 'omp' ? pkg.dependencies : pkg.devDependencies
@@ -20,6 +24,12 @@ export function pinned(pkg, channel) {
   }
   if (channel === 'omp' && (!pkg.upstreamLimits.ompRange || !semver.satisfies(current, pkg.upstreamLimits.ompRange))) {
     throw new Error(`Unsupported OMP pin ${current}`)
+  }
+  if (channel === 'omp') {
+    for (const name of ompDevPackages) {
+      const dev = pkg.devDependencies?.[name]
+      if (dev !== undefined && dev !== current) throw new Error(`OMP devDependency ${name}@${dev} must match ${current}`)
+    }
   }
   if (channel === 'dsh') {
     for (const [name, range] of Object.entries(pkg.peerDependencies)) {
