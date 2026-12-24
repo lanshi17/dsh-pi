@@ -129,7 +129,7 @@ test('auto mode uses the configured OpenCode Zen free Jev judge', async () => {
       }],
     },
   })
-  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({ typesafe: 'auto' }), quietLogger, {
     env: { OPENCODE_API_KEY: 'opencode-key' },
     fetch,
   })
@@ -164,7 +164,7 @@ test('auto mode uses the configured AntDigital MaaS free judge', async () => {
       }],
     },
   })
-  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({ typesafe: 'auto' }), quietLogger, {
     env: { ANTDIGITAL_API_KEY: 'antdigital-key' },
     fetch,
   })
@@ -203,7 +203,7 @@ test('auto mode routes OpenCode Go to the Console System One endpoint and prefer
       }],
     },
   })
-  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({}), quietLogger, {
+  const judge = registerTypesafeJudge(ctx.ctx, resolveConfig({ typesafe: 'auto' }), quietLogger, {
     env: { OPENCODE_API_KEY: 'go-key' },
     fetch,
   })
@@ -219,7 +219,7 @@ test('auto mode routes OpenCode Go to the Console System One endpoint and prefer
 
 test('auto mode stays off without an OpenCode route, honors explicit off, and fails open without a key', async () => {
   const bare = createFakeContext({})
-  const off = registerTypesafeJudge(bare.ctx, resolveConfig({}), quietLogger, {
+  const off = registerTypesafeJudge(bare.ctx, resolveConfig({ typesafe: 'auto' }), quietLogger, {
     env: { OPENCODE_API_KEY: 'opencode-key' },
     fetch: fetchQueue([]).fetch,
   })
@@ -244,7 +244,7 @@ test('auto mode stays off without an OpenCode route, honors explicit off, and fa
   forcedOff.dispose()
 
   const keyless = createFakeContext({ settings })
-  const noKey = registerTypesafeJudge(keyless.ctx, resolveConfig({}), quietLogger, { env: {}, fetch: fetchQueue([]).fetch })
+  const noKey = registerTypesafeJudge(keyless.ctx, resolveConfig({ typesafe: 'auto' }), quietLogger, { env: {}, fetch: fetchQueue([]).fetch })
   assert.equal(noKey.enabled, true)
   assert.match(noKey.statusText(), /OPENCODE_API_KEY is not set/u)
   assert.equal(await listener<ApprovalListener>(keyless, 'approval/request')(approvalRequest, async () => 'rejected'), 'rejected')
@@ -651,7 +651,7 @@ test('the command handler refreshes credentials before judge status regardless o
 test('the bundle activation mounts the judge answerers', () => {
   const host = createFakeHost()
   const ctx = createFakeContext(host.services)
-  apply(ctx.ctx, { typesafe: true })
+  apply(ctx.ctx, { typesafe: true, modelFailover: false })
   assert.equal(ctx.listeners.get('approval/request')?.size, 1)
   assert.equal(ctx.listeners.get('user-questions/request')?.size, 1)
   assert.equal(ctx.listeners.get('session/event')?.size, 1)

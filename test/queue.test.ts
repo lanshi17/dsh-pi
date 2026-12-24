@@ -17,6 +17,7 @@ import {
   mergeRecalledBlocks,
   queuedPreviewText,
   queuedUserMessages,
+  recalledQueueDraft,
   recalledExtraBlocks,
   recalledMarkerKinds,
 } from '../src/terminal/chat/queue.ts'
@@ -75,6 +76,13 @@ test('queued previews stay on one line and hide attachment context', () => {
   assert.equal(queuedPreviewText('first\n\nsecond\tline'), 'first ↵ second line')
   assert.equal(queuedPreviewText('abcdefghij', 6), 'abcde…')
   assert.equal(queuedPreviewText('short', 6), 'short')
+})
+
+test('recalled queues keep their order ahead of the existing draft', () => {
+  assert.equal(recalledQueueDraft([], 'draft'), 'draft')
+  assert.equal(recalledQueueDraft(['one', 'two'], ''), 'one\n\ntwo')
+  assert.equal(recalledQueueDraft(['one', 'two'], 'draft'), 'one\n\ntwo\n\ndraft')
+  assert.equal(recalledQueueDraft(['one', '  '], ' draft '), 'one\n\n draft ')
 })
 
 test('recalled attachments survive only while their markers remain in the edited text', () => {

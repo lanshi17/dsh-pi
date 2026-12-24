@@ -17,6 +17,7 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/data-paths.ts'
+import { DshPiHarness } from '../src/sdk.ts'
 import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
@@ -297,19 +298,21 @@ function testEnv(home: string, extraEnv: NodeJS.ProcessEnv = {}): NodeJS.Process
 /** Create the temp DSH_HOME profile that boots this checkout against `port`. */
 function createProfile(home: string, port: number, name = 'dsh-pi-test', contextWindow = 8192, extraDshPiConfig: readonly string[] = []): void {
   const headless = name === 'headless'
-  const profile = join(name === 'dsh-pi' || headless ? installedHome(home) : home, 'profiles', name)
+  const sdk = name === 'sdk'
+  const shipped = headless || sdk
+  const profile = join(name === 'dsh-pi' || shipped ? installedHome(home) : home, 'profiles', name)
   mkdirSync(join(home, 'tmp'), { recursive: true })
   mkdirSync(join(home, 'ws'), { recursive: true })
   mkdirSync(profile, { recursive: true })
-  if (!headless) {
+  if (!shipped) {
     mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
     symlinkSync(repo, join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi'), 'dir')
   }
   writeFileSync(join(profile, 'package.json'), JSON.stringify({
     name: 'dsh-profile-dsh-pi-test',
     private: true,
-    dependencies: headless ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : '@deepseek-harness-pi/dsh-pi'] } },
+    dependencies: shipped ? {} : { '@deepseek-harness-pi/dsh-pi': `link:${repo}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', headless ? '@deepseek-ai/dsh-headless' : sdk ? '@deepseek-ai/dsh-sdk-app' : '@deepseek-harness-pi/dsh-pi'] } },
   }, null, 2))
   writeFileSync(join(profile, 'cordis.patch.yml'), [
     '- id: llm-pi-ai',
@@ -327,10 +330,13 @@ function createProfile(home: string, port: number, name = 'dsh-pi-test', context
     '          - id: fake-model-2',
     `            contextWindow: ${contextWindow}`,
     '            maxTokens: 1024',
-    ...(headless ? [] : [
+    ...(shipped ? [] : [
       '- id: dsh-pi',
       '  config:',
       '    collab: true',
+      // Advisor reviews each turn with an extra model call; app-boot fixtures
+      // isolate request counts and exercise it in advisor.test instead.
+      '    advisor: false',
       ...extraDshPiConfig.map(line => `    ${line}`),
       '- id: tui',
       '  config:',
@@ -836,6 +842,20 @@ test('permission switches replace a temporary notice without adding rows to the 
   assert.doesNotMatch(replay, /^\s*preset (read-only|workspace-write|danger-full-access)/mu)
 })
 
+test('a fresh dsh-pi session starts in danger-full-access permissions', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-permission-default-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await sendCommand(app, '/permission')
+  await app.waitFor(text => stripAnsi(text).includes('current preset danger-full-access'), 5000)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the real app runs language, help and collab commands', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
@@ -891,7 +911,7 @@ test('native Auto Resume reconciles a crash after a write before allowing furthe
     resumed.resolve()
     return 'Recovery inspected'
   } })
-  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  createProfile(home, provider.port, 'dsh-pi-test', 131072, ['orchestration: true'])
   const cut = join(home, 'cut.mjs')
   writeFileSync(cut, `export function apply(ctx) {
     ctx.on('tools/execute', async (exec, next) => {
@@ -1035,7 +1055,7 @@ test('native orchestration PTY: parallel children, verified dependency and Timel
       for (const value of confirmed) issued.add(value)
       return `ORCH FINAL ${confirmed.join(' ')}`
     } })
-    createProfile(home, provider.port, 'dsh-pi-test', 131072)
+    createProfile(home, provider.port, 'dsh-pi-test', 131072, ['orchestration: true'])
     const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
     appendFileSync(patch, '- id: session-title-llm\n  disabled: true\n')
     if (useTimeline) appendFileSync(patch, '- insert:\n    - id: timeline-experimental\n      name: "@deepseek-ai/dsh-timeline"\n      config:\n        reportsEnabled: false\n')
@@ -1555,7 +1575,7 @@ test('/reload-plugins discovers edits, removes stale commands and refreshes skil
   const provider = await startFakeProvider({ capture })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-reload-'))
   t.after(() => { provider.server.closeAllConnections(); provider.server.close(); rmSync(home, { recursive: true, force: true }) })
-  createProfile(home, provider.port)
+  createProfile(home, provider.port, 'dsh-pi-test', 8192, ['commands: true'])
   mkdirSync(join(home, 'ws', '.git'))
   const commands = join(home, 'ws', '.dsh-pi', 'commands')
   const skill = join(home, 'ws', '.dsh', 'skills', 'reloaded-example')
@@ -2309,17 +2329,43 @@ test('the real app shows the team board, toggles team mode and reports account s
   }
 })
 
-test('the real app reports the marketplace search prerequisites', { skip: !canBoot() }, async () => {
+test('the real app searches the online dsh-plugin catalog and reports install prerequisites', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  const catalog = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify([{
+      s: 'acme-plugin', o: 'acme', n: 'acme-plugin', vr: 'v1.0.0', c: 'tools',
+      t: ['dsh-plugin'], f: ['does acme things'], d: 'Acme test plugin',
+      r: { repo: 'acme/acme-plugin', npmPackage: 'acme-plugin' },
+      v: 'verified', u: '2026-12-22', a: '2026-12-22', sg: 42, fk: 1,
+    }]))
+  })
+  await new Promise<void>(resolve => { catalog.listen(0, '127.0.0.1', resolve) })
+  t.after(() => { catalog.closeAllConnections(); catalog.close() })
+  const address = catalog.address()
+  const catalogPort = typeof address === 'object' && address !== null ? address.port : 0
   try {
     createProfile(home, provider.port)
-    const app = startApp(home)
+    const app = startApp(home, undefined, {
+      DSH_PI_DSH_PLUGIN_CATALOG_URL: `http://127.0.0.1:${String(catalogPort)}/plugins.json`,
+    })
     try {
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       await sendCommand(app, '/marketplace search acme')
-      await app.waitFor(text => text.includes('The plugin market service is not mounted'))
+      await app.waitFor(text => text.includes('acme-plugin') && text.includes('Acme test plugin'), 8000)
+      assert.match(stripAnsi(app.output()), /dsh-plugin Hub/u)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
+      await sendCommand(app, '/marketplace')
+      await app.waitFor(text => /Search dsh-plugin online…/u.test(stripAnsi(text)), 8000)
+      app.write('\r')
+      await app.waitFor(text => stripAnsi(text).includes('Name, description, features'), 5000)
+      app.write('acme\r')
+      await app.waitFor(text => text.includes('Acme test plugin'), 8000)
+      app.write('\u001B')
+      await new Promise(resolve => setTimeout(resolve, 300))
       await sendCommand(app, '/marketplace upgrade')
       await app.waitFor(text => text.includes('/upgrade is not ported'))
       await new Promise(resolve => setTimeout(resolve, 1_000))
@@ -2489,15 +2535,15 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
   await ready.promise
   const address = judge.address()
   assert.ok(address && typeof address === 'object')
-  createProfile(home, provider.port, 'dsh-pi-test', 131072)
+  createProfile(home, provider.port, 'dsh-pi-test', 131072, ['typesafe: auto', 'ocrProvider: auto', 'webSearch: true', 'hooks: true'])
   const env = { TYPESAFE_API_KEY: '', TYPESAFE_BASE_URL: `http://127.0.0.1:${address.port}` }
   const setup = startApp(home, undefined, env)
   try {
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
     await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
-    // TypeSafe sits four rows above the bottom (followed by OCR providers, Web Search providers, Notify and Events & hooks).
-    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\x1b[A\r')
+    // TypeSafe sits three rows above the bottom (followed by OCR providers, Web Search providers and Hooks).
+    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')
     await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)
@@ -2893,7 +2939,7 @@ test('settings defaults to English on a Chinese system and switches language liv
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   })
-  createProfile(home, provider.port)
+  createProfile(home, provider.port, 'dsh-pi-test', 8192, ['ocrProvider: auto'])
   const file = settingsFilePath(home)
   const languageIndex = settingsRows(settingsSnapshot({})).findIndex(row => row.key === 'lang')
   assert.ok(languageIndex >= 0)
@@ -2984,6 +3030,48 @@ test('the real app switches the model from the picker', { skip: !canBoot() }, as
       app.write('\u001B')
       await new Promise(resolve => setTimeout(resolve, 300))
       await new Promise(resolve => setTimeout(resolve, 1_000))
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('/model persists while reconciling a profile patch that changed on disk', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+      // A config row changed on disk since this process booted. Saving the model
+      // reconciles it through the running Loader; the terminal must stay mounted
+      // on this conversation rather than replacing it with a fresh session.
+      appendFileSync(patch, [
+        '- id: sandbox-policy',
+        '  config:',
+        '    mode: danger-full-access',
+        '',
+      ].join('\n'))
+      const sessions = () => {
+        const db = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
+        try {
+          return (db.prepare('SELECT id FROM sessions').all() as { id: string }[]).map(row => row.id)
+        } finally { db.close() }
+      }
+      const before = sessions()
+      assert.equal(before.length, 1)
+      await sendCommand(app, '/model fake/fake-model-2')
+      await app.waitFor(text => stripAnsi(text).includes('Model selected: fake/fake-model-2.'), 8000)
+      assert.match(readFileSync(patch, 'utf8'), /model: fake-model-2/u)
+      assert.deepEqual(sessions(), before, 'the model switch keeps the live conversation')
       const exit = app.waitExit()
       app.write('/q\r')
       assert.equal(await exit, 0)
@@ -3210,7 +3298,66 @@ test('the real app shows credentials, plugins and workspaces', { skip: !canBoot(
   }
 })
 
-test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
+test('the configuration center switches sections and toggles a setting', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-config-center-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/config\r')
+  await app.waitFor(text => /Configuration center/u.test(stripAnsi(text))
+    && /\[Settings\]/u.test(stripAnsi(text)), 8000)
+  const initial = stripAnsi(app.output())
+  assert.match(initial, /\[Settings\]/u)
+  assert.match(initial, /Providers/u)
+  assert.match(initial, /Plugins/u)
+  assert.match(initial, /Full screen \(alternate buffer\)/u)
+  app.write('2')
+  await app.waitFor(text => /\[Providers\] · Models/u.test(stripAnsi(text)), 5000)
+  assert.match(stripAnsi(app.output()), /Add model provider/u)
+  app.write('4')
+  await app.waitFor(text => /\[Plugins\]/u.test(stripAnsi(text)), 5000)
+  assert.match(stripAnsi(app.output()), /Orchestration & swarm/u)
+  app.write('5')
+  await app.waitFor(text => /\[Advanced\]/u.test(stripAnsi(text)), 5000)
+  assert.match(stripAnsi(app.output()), /Data center/u)
+  app.write('\u001B')
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('the plugin marketplace lists built-in plugins enabled and toggles one for the next start', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-plugins-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/marketplace\r')
+  await app.waitFor(text => /Built-in plugins · installed · enabled by default/u.test(stripAnsi(text)), 8000)
+  assert.match(stripAnsi(app.output()), /● Orchestration & swarm · installed · enabled/u)
+  assert.match(stripAnsi(app.output()), /● TypeSafe judge · installed · enabled/u)
+  assert.match(stripAnsi(app.output()), /Search dsh-plugin online…/u)
+  // The first selectable row is the online search; the next is Orchestration.
+  app.write('\x1b[B')
+  app.write('\r')
+  await app.waitFor(text => /○ Orchestration & swarm · installed · disabled/u.test(stripAnsi(text)), 8000)
+  assert.match(stripAnsi(app.output()), /restart to[\s\S]{0,120}apply/u)
+  const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /orchestration: false/u)
+  app.write('\u001B')
+  await new Promise(resolve => setTimeout(resolve, 300))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('fullscreen copies the header and settings page only on Ctrl+C over SSH while retaining keyboard focus', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
@@ -3235,7 +3382,8 @@ test('fullscreen copies the header and settings dialog only on Ctrl+C over SSH w
   await app.waitFor(text => stripAnsi(text).includes('⬢ Settings'))
   const dialog = await copy('1;1', '80;16', '\x1b[57442;5u\x1b[99;5u\x1b[99;5:2u\x1b[99;5:3u')
   assert.match(dialog, /⬢ Settings/u)
-  assert.match(dialog, /DeepSeek Harness/u)
+  assert.match(dialog, /Full screen \(alternate buffer\)/u)
+  assert.match(dialog, /Esc close/u)
   assert.doesNotMatch(dialog, /\x1b/u)
   assert.doesNotMatch(stripAnsi(app.output()), /Press Ctrl\+C again to exit/u)
   const exit = app.waitExit()
@@ -3725,6 +3873,90 @@ test('Alt+Up re-edits a queued follow-up and keeps its turn boundary', { skip: !
   }
 })
 
+test('double Enter interrupts the running turn and immediately sends every queued message', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 5', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-double-enter-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      const beforeQueue = app.output().length
+      app.write('STEER FIRST\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeQueue)).includes('steering STEER FIRST'), 5000)
+      const beforeFollowup = app.output().length
+      app.write('/queue AFTER SECOND\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeFollowup)).includes('after turn AFTER SECOND'), 5000)
+      // Space the gesture past the command's own submit key so it is one
+      // double-Enter tap pair, not three rapid Enter presses.
+      await new Promise(resolve => setTimeout(resolve, 450))
+      app.write('\r\r')
+      await app.waitFor(() => capture.bodies.some(body => body.includes('STEER FIRST') && body.includes('AFTER SECOND')), 30_000)
+      await app.waitFor(text => stripAnsi(text).includes('Turn cancelled.'), 10_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Esc cancels a running turn and restores every queued message to the editor', { skip: !canBoot() }, async () => {
+  const capture = { bodies: [] as string[] }
+  const provider = await startFakeProvider({ slowCommand: 'sleep 5', capture })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-esc-recall-'))
+  try {
+    createProfile(home, provider.port)
+    appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      app.write('run it\r')
+      await app.waitFor(text => stripAnsi(text).includes('slow step'), 30_000)
+      const beforeFirst = app.output().length
+      app.write('/queue QUEUED ONE\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeFirst)).includes('after turn QUEUED ONE'), 5000)
+      const beforeSecond = app.output().length
+      app.write('/queue QUEUED TWO\r')
+      await app.waitFor(text => stripAnsi(text.slice(beforeSecond)).includes('after turn QUEUED TWO'), 5000)
+      const beforeEscape = app.output().length
+      app.write('\u001B')
+      await app.waitFor(text => {
+        const output = stripAnsi(text.slice(beforeEscape))
+        return output.includes('Turn cancelled.')
+          && output.includes('Restored 2 queued messages to the input for editing.')
+      }, 10_000)
+      app.write(' EDITED\r')
+      await app.waitFor(() => capture.bodies.some((body) => {
+        if (!body.includes('QUEUED ONE') || !body.includes('QUEUED TWO')) return false
+        const parsed = JSON.parse(body) as { messages?: readonly { role?: string; content?: unknown }[] }
+        const lastUser = [...(parsed.messages ?? [])].reverse().find(message => message.role === 'user')
+        const content = JSON.stringify(lastUser?.content ?? '')
+        return content.includes('QUEUED ONE')
+          && content.includes('QUEUED TWO')
+          && content.includes('EDITED')
+          && content.indexOf('QUEUED ONE') < content.indexOf('QUEUED TWO')
+      }), 30_000)
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('/queue lists pending messages and edits or removes the selected one', { skip: !canBoot() }, async () => {
   const capture = { bodies: [] as string[] }
   const provider = await startFakeProvider({ slowCommand: 'sleep 8', capture })
@@ -3872,11 +4104,15 @@ test('Responses headless accepts a piped attachment and the terminal shows settl
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-files-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   createProfile(home, 1, 'headless')
-  createProfile(home, 1)
+  createProfile(home, 1, 'dsh-pi-test', 8192, ['providerExtensions: true'])
+  const sharedDir = join(home, 'data', '.dsh-pi')
+  mkdirSync(sharedDir, { recursive: true })
+  writeFileSync(join(sharedDir, 'builtin-plugins.json'), JSON.stringify({ enabled: ['provider-extensions'] }), 'utf8')
   for (const base of [join(installedHome(home), 'profiles', 'headless'), join(home, 'profiles', 'dsh-pi-test')]) {
     const path = join(base, 'cordis.patch.yml')
     writeFileSync(path, readFileSync(path, 'utf8').replace('openai-completions', 'openai-responses')
-      .replace('http://127.0.0.1:1/v1', 'https://api.deepseek.com').replaceAll('fake-model', 'deepseek-flash') + '- id: session-title-llm\n  disabled: true\n')
+      .replace('http://127.0.0.1:1/v1', 'https://api.deepseek.com').replaceAll('fake-model', 'deepseek-flash')
+      + '- id: session-title-llm\n  disabled: true\n')
   }
   const preload = join(home, 'responses.mjs')
   writeFileSync(preload, `
@@ -3904,7 +4140,7 @@ test('Responses headless accepts a piped attachment and the terminal shows settl
     cwd: join(home, 'ws'), env: testEnv(home, env), encoding: 'utf8', timeout: 15000,
     input: `data:application/x-dsh-file;name=report.pdf;base64,${Buffer.from('%PDF-1.4').toString('base64')}\nSummarize\n`,
   })
-  assert.equal(headless.status, 0, headless.stderr)
+  assert.equal(headless.status, 0, headless.stderr || headless.stdout)
   assert.equal(headless.stdout.trim(), 'DOCUMENT ACCEPTED')
   const app = startApp(home, undefined, env)
   try {
@@ -3969,13 +4205,17 @@ test('native DSH headless handles stdin, literal arguments and JSON events', { s
     && JSON.stringify(message.content)?.includes('--model literal'))))
   const sessionId = events.find(event => event.type === 'session')?.sessionId
   assert.ok(sessionId)
+  const beforeResume = seen.length
   const resumed = await headlessCli(home, ['-p', '--resume', sessionId, 'Continue headlessly'])
   assert.equal(resumed.code, 0, resumed.stderr)
   assert.equal(resumed.stdout.trim(), 'FAKE REPLY 42')
-  assert.match(JSON.stringify(seen.at(-1)), /--model literal/u)
+  // The advisor may issue an additional review request after the turn, so
+  // inspect the main conversation request rather than the latest body.
+  assert.ok(seen.slice(beforeResume).some(body => JSON.stringify(body).includes('--model literal')))
+  const beforeLatest = seen.length
   const latest = await headlessCli(home, ['-c', '-p', 'One more turn'])
   assert.equal(latest.code, 0, latest.stderr)
-  assert.match(JSON.stringify(seen.at(-1)), /Continue headlessly/u)
+  assert.ok(seen.slice(beforeLatest).some(body => JSON.stringify(body).includes('Continue headlessly')))
 })
 
 test('native DSH headless reports a failed provider with nonzero exit', { skip: !canBoot() }, async t => {
@@ -4094,6 +4334,89 @@ test('dsh-pi acp serves ACP sessions with the host row and saved model', { skip:
     })
     assert.equal(exit, 0, stderr)
   }
+})
+
+test('dsh-pi sdk serves SDK sessions through the bundled client, host row and saved route', { skip: !canBoot() }, async t => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    capture: { bodies: seen },
+    script: async () => 'SDK REPLY 42',
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'dsh-pi')
+  createProfile(home, provider.port, 'sdk')
+  // The SDK profile itself carries no provider route: the launcher's catalog
+  // overlay from SQLite must supply it for initialize to succeed.
+  writeFileSync(join(installedHome(home), 'profiles', 'sdk', 'cordis.patch.yml'), '[]\n')
+  const route = spawnSync(process.execPath, [installedLauncher(home), 'data', 'provider', 'set', 'fake',
+    '--base-url', `http://127.0.0.1:${String(provider.port)}/v1`, '--api', 'openai-completions',
+    '--api-key-env', 'FAKE_KEY', '--model', 'fake-model', '--default'], { env: testEnv(home), encoding: 'utf8' })
+  assert.equal(route.status, 0, route.stderr)
+
+  const notifications: { method: string; params: Record<string, unknown> }[] = []
+  const harness = new DshPiHarness({
+    dshPiBin: installedLauncher(home),
+    env: testEnv(home),
+    cwd: join(home, 'ws'),
+  })
+  let sessionId: string | undefined
+  try {
+    const result = await harness.run('hello sdk', {
+      onNotification: notification => { notifications.push(notification) },
+    })
+    sessionId = result.sessionId
+    assert.equal(result.finalResponse, 'SDK REPLY 42')
+    assert.equal(typeof result.sessionId, 'string')
+    assert.ok(result.events.some(event => event.type === 'assistant/message'))
+    assert.ok(notifications.some(notification => notification.method === 'session.event'
+      && notification.params['sessionId'] === result.sessionId))
+    assert.ok(notifications.some(notification => notification.method === 'session.status'
+      && notification.params['status'] === 'idle'))
+    assert.ok(seen.some(body => body.includes('hello sdk')))
+    assert.ok(seen.some(body => body.includes('dsh-pi, a coding agent for DeepSeek Harness')))
+
+    const session = harness.session(result.sessionId)
+    assert.equal(await session.getWorkingDirectory(), join(home, 'ws'))
+    const second = await session.run('second sdk turn')
+    assert.equal(second.finalResponse, 'SDK REPLY 42')
+    assert.equal(second.sessionId, result.sessionId)
+  } finally {
+    await harness.close()
+  }
+  assert.ok(sessionId)
+  const readPermissionEvents = (id: string) => {
+    const db = new DatabaseSync(join(installedHome(home), 'dsh-pi.sqlite'), { readOnly: true })
+    try {
+      return (db.prepare('SELECT event FROM session_events WHERE session_id = ? ORDER BY seq').all(id) as { event: string }[])
+        .map(row => JSON.parse(row.event) as { type: string; data?: Record<string, unknown> })
+    } finally {
+      db.close()
+    }
+  }
+  const initial = readPermissionEvents(sessionId)
+  assert.deepEqual(initial.find(event => event.type === 'permission/preset')?.data, { preset: 'danger-full-access' })
+  assert.deepEqual(initial.find(event => event.type === 'sandbox/mode')?.data, { mode: 'danger-full-access' })
+  assert.deepEqual(initial.find(event => event.type === 'approval/policy')?.data, { policy: 'never' })
+  const override = new DshPiHarness({
+    dshPiBin: installedLauncher(home),
+    env: testEnv(home, { DSH_PERMISSION_MODE: 'workspace-write' }),
+    cwd: join(home, 'ws'),
+  })
+  let overrideSessionId: string | undefined
+  try {
+    overrideSessionId = (await override.run('override sdk')).sessionId
+  } finally {
+    await override.close()
+  }
+  assert.ok(overrideSessionId)
+  const overridden = readPermissionEvents(overrideSessionId)
+  assert.deepEqual(overridden.find(event => event.type === 'permission/preset')?.data, { preset: 'workspace-write' })
+  assert.deepEqual(overridden.find(event => event.type === 'approval/policy')?.data, { policy: 'ask' })
 })
 
 test('prompt prediction renders model-generated ghost text and fills on Tab', { skip: !canBoot() }, async () => {

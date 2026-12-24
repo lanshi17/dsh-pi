@@ -9,7 +9,7 @@
 
 import { execFile } from 'node:child_process'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** Which repository view `/git` opens. */
 export type GitView = 'status' | 'diff' | 'log'
@@ -269,7 +269,7 @@ export function statusRows(status: GitStatus): PanelRow[] {
   let shown = 0
   for (const group of groups) {
     if (group.entries.length === 0) continue
-    rows.push({ text: '', selectable: false }, { text: `${group.title} · ${String(group.entries.length)}`, tone: 'accent', bold: true, selectable: false })
+    rows.push({ text: '', selectable: false }, sectionRow(`${group.title} · ${String(group.entries.length)}`))
     for (const entry of group.entries) {
       if (shown >= GIT_MAX_ENTRIES) continue
       shown += 1
@@ -316,10 +316,10 @@ async function diffView(runner: GitRunner, cwd: string, request: GitRequest): Pr
     return { title, rows }
   }
   if (statLines.length > 1) {
-    rows.push({ text: '', selectable: false }, { text: 'Files', tone: 'accent', bold: true, selectable: false })
+    rows.push({ text: '', selectable: false }, sectionRow('Files'))
     for (const line of statLines.slice(0, -1)) rows.push({ text: line, tone: 'dim', selectable: false })
   }
-  rows.push({ text: '', selectable: false }, { text: 'Patch', tone: 'accent', bold: true, selectable: false })
+  rows.push({ text: '', selectable: false }, sectionRow('Patch'))
   const shown = patchLines.slice(0, GIT_MAX_PATCH_LINES)
   for (const line of shown) rows.push({ text: line, tone: patchTone(line), selectable: false })
   const omitted = patchLines.length - shown.length
@@ -404,4 +404,3 @@ export function createGitRunner(): GitRunner {
     })
   })
 }
-

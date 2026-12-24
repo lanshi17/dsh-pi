@@ -9,7 +9,7 @@
  * @module dsh-pi/terminal/chat/market-search
  */
 
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** One entry as the panel renders it. */
 export interface MarketEntryLike {
@@ -33,7 +33,7 @@ export interface MarketResultLike {
 export function marketSearchRows(results: readonly MarketResultLike[]): PanelRow[] {
   const rows: PanelRow[] = []
   for (const result of results) {
-    rows.push({ text: result.title === undefined ? result.url : `${result.title} · ${result.url}`, tone: 'accent', bold: true, selectable: false })
+    rows.push(sectionRow(result.title === undefined ? result.url : `${result.title} · ${result.url}`))
     if (result.entries.length === 0) {
       rows.push({ text: '  no matches', tone: 'dim', selectable: false })
       continue

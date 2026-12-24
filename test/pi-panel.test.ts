@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { panelViewportRows, PiPanel, type PanelRow } from '../src/terminal/pi.ts'
+import {
+  FULL_PAGE_OVERLAY,
+  openRowsPanel,
+  panelViewportRows,
+  PiPanel,
+  sectionRow,
+  type PanelRow,
+  type PiPanelDeps,
+} from '../src/terminal/pi.ts'
 import { createPalette } from '../src/terminal/components/theme.ts'
 import { setLocale } from '../src/terminal/i18n.ts'
 import type { TuiOverlayHost } from '../src/terminal/extension/types.ts'
@@ -262,6 +270,86 @@ test('PiPanel honors overlay maxHeight and margin so bottom border and footer ar
   assert.ok(lines[0]?.startsWith('╭'), 'top border preserved')
   assert.match(lines.at(-2) ?? '', /1–26\/80/u, 'footer with scroll range stays visible')
   assert.ok(lines.at(-1)?.startsWith('╰'), 'bottom border never clipped')
+})
+
+test('PiPanel full-page layout fills the whole viewport without a dialog border', () => {
+  const rows = Array.from({ length: 10 }, (_, index) => ({ text: `row ${String(index)}` }))
+  const component = new PiPanel(
+    rows,
+    createPalette(false),
+    host(20, 80),
+    '⬢ Page',
+    { actionLabel: 'change', activate: () => {} },
+    FULL_PAGE_OVERLAY,
+  )
+  const lines = component.render(80)
+  assert.equal(lines.length, 20, 'page fills every viewport row')
+  for (const line of lines) {
+    assert.equal(visibleWidth(line), 80, `line does not fill width: ${JSON.stringify(line)}`)
+  }
+  assert.match(lines[0] ?? '', /^ {2}⬢ Page/u)
+  assert.match(lines[1] ?? '', /^─{80}$/u)
+  assert.match(lines.at(-2) ?? '', /^─{80}$/u)
+  assert.match(lines.at(-1) ?? '', /Esc/u)
+  assert.doesNotMatch(lines.join('\n'), /[╭╮╰╯]/u)
+})
+
+test('PiPanel page status line acknowledges actions with a non-color glyph cue', () => {
+  const rows: PanelRow[] = Array.from({ length: 6 }, (_, index) => ({ text: `row ${String(index)}` }))
+  const component = new PiPanel(
+    rows,
+    createPalette(false),
+    host(12, 40),
+    '⬢ Page',
+    {
+      actionLabel: 'change',
+      footerHint: '↑↓ select · Enter change · Esc close',
+      activate: controller => {
+        controller.notify('Saved preference', 'success')
+      },
+    },
+    FULL_PAGE_OVERLAY,
+  )
+  component.setStatus('Select an option with Enter.', 'dim')
+  assert.match(component.render(40).join('\n'), /• Select an option with Enter\./u)
+  component.handleInput('\r')
+  const lines = component.render(40)
+  assert.equal(lines.length, 12)
+  for (const line of lines) assert.equal(visibleWidth(line), 40)
+  assert.match(lines.join('\n'), /✓ Saved preference/u)
+  assert.match(lines.at(-1) ?? '', /Esc close/u)
+})
+
+test('openRowsPanel defaults every command page to the full-page overlay and icon title', () => {
+  let request: Parameters<PiPanelDeps['overlayManager']['open']>[0] | undefined
+  const deps = {
+    isDisposed: () => false,
+    requestRender: () => {},
+    palette: createPalette(false),
+    overlayManager: {
+      open(next: Parameters<PiPanelDeps['overlayManager']['open']>[0]): unknown {
+        request = next
+        return {
+          state: 'active',
+          closed: Promise.resolve({ reason: 'closed' }),
+          close: () => Promise.resolve({ reason: 'closed' }),
+        }
+      },
+    },
+  } as unknown as PiPanelDeps
+  openRowsPanel(deps, 'Data center', [sectionRow('Heading')])
+  assert.ok(request)
+  assert.deepEqual(request.options, FULL_PAGE_OVERLAY)
+  const host = {
+    signal: new AbortController().signal,
+    viewport: { columns: 80, rows: 24 },
+    theme: {} as never,
+    display: (value: string) => value,
+    invalidate: () => {},
+    close: () => {},
+  }
+  const component = request.create(host)
+  assert.match(component.render(80)[0] ?? '', /^ {2}⬢ Data center/u)
 })
 
 test('PiPanel shows an empty state and fits its footer at medium widths', () => {

@@ -20,19 +20,18 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Highlights
 
+- **Unified Configuration Center** — `/config` opens one full-screen TUI page filling the entire viewport for settings, providers, models, plugins and advanced management panels. Switch sections with `1–5`, `Tab` or `←/→`; `Enter` changes the selected row. `/config providers` (or any section name) opens directly on that tab.
+- **Plugin Marketplace** — `/marketplace` opens the plugin marketplace. Built-in plugins ship installed and enabled by default; select an entry and press Enter to disable or re-enable it, then restart dsh-pi. The page lists profile bundles and built-ins alongside `Search dsh-plugin online…`, which queries the community `dsh-plugin` catalog over HTTPS and installs a chosen plugin after confirmation through `dsh plugin --profile dsh-pi add <spec>`. `/marketplace search <text>` opens the same online results directly; `/marketplace install|remove` still manage exact package specs.
 - **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
 - **Model-Generated Prompt Prediction (`v0.17.0`)** — After each turn (or on a typing pause), the model predicts your likely next follow-up as inline ghost text. Press **`Tab`** or **`Right Arrow`** at the end of the line to fill, narrow by typing its prefix, press `Esc` to dismiss, or toggle live in `/settings`.
-- **Framed Diagnostics & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open rounded, scrollable overlays for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/model`, `/resume`, and `/keys`.
+- **Full-Viewport Pages & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open full-viewport, scrollable pages for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/resume`, and `/keys`. Pages share one hierarchy: an accented header, a hairline rule, neutral bold section headings, accent reserved for focus and primary actions, an inline status line, and consistent footer key hints. Quick prompts and forms such as `/model` stay in centered dialogs.
 - **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
-- **Live OCR & 11-Engine Web Search** — Configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
-- **Self-Evolution Service** — Opt-in `evolution` row adds `/dsh evolve` and `dsh_evolve` to propose, validate and evaluate system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline, with local evaluation, independent gates and a configurable background loop.
-- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; coordinate subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
-- **Notify Channel & Feishu Notifications** — Configure the notification-hub `/notify` endpoint in `/settings notify` (URL, timeout, encrypted bearer token or credential reference, and test send). Select `notify` for **Task notifications** to POST `{title, content, level, tags, metadata}` after a completed turn; Feishu-triggered tasks reply directly to the originating message or chat using `feishuAppId`/`feishuAppSecretEnv`. Delivery failures are logged and never block the turn.
-- **Feishu Event-Driven Tasks** — Opt in with `feishuEvents: true` and the official Feishu SDK long connection (`feishuAppId` + encrypted `feishuAppSecretEnv`, no public URL or tunnel). Group @ mentions and direct messages trigger tasks; bot/app messages in auto-created ops-alert groups trigger without an @ mention unless `feishuAllowedChats` restricts the chat. `/settings events` edits App ID, App Secret and allowed chats. Events are deduplicated and `im.message.receive_v1` text messages are queued as chat tasks.
-- **Persistent Inbound Queue & Reply Routing** — Inbound tasks and dedupe ids persist in DSH SQLite and survive restarts (at-least-once). `ReplyRouter` returns results to the origin: Feishu tasks reply to the originating message/chat using `feishuAppId`/`feishuAppSecretEnv`; a trigger with `reply: notify` sends a `task-reply` through the configured notify channel. Tasks with no reply target stay silent; reply failures are logged and never broadcast.
-- **Declarative Inbound Triggers** — `triggers` rules route normalized tasks by source, event, level, tags, mentions, chat type, title/prompt/id and metadata before queueing, choosing enqueue with a static `prompts/triggers/*.md` template + reply policy (`origin`/`none`/`notify`) or ignore; `triggersDefaultAction` handles unmatched events.
-- **Events Dashboard & Settings** — `/events` shows inbound source status, trigger routing rules (action/template provenance/conditions) and persisted task queue rows with detail panels; `/settings events` edits the Feishu long-connection App ID, App Secret and allowed chats, trigger default action, hooks switch, hook-event filters and hook trust actions.
+- **Live OCR & 11-Engine Web Search** — The **OCR** and **Web search fallback** built-in plugins are enabled by default (toggle them from `/marketplace`); configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
+- **DevLex Terminology Plugin** — The **DevLex terminology** built-in plugin (enabled by default; toggle from `/marketplace`) connects to the DevLex MCP server through `~/.dsh-pi/devlex.json` (or a `DEVLEX_ROOT` checkout) and exposes the model-callable `devlex` tool. Resolve developer jargon, colloquial descriptions and UI/UX symptoms to canonical concepts and English search keywords for code retrieval and technical Q&A, or use reverse mode to turn a desired effect into search keywords for GitHub, Dribbble, Behance and Awwwards.
+- **Self-Evolution Service** — The **Self-evolution** built-in plugin is enabled by default (toggle from `/marketplace`) and adds `/dsh evolve` and `dsh_evolve` for proposing, validating and evaluating system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline.
+- **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; the **Orchestration & swarm** built-in plugin is enabled by default (toggle from `/marketplace`) and coordinates subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
+- **Hooks** — The **Hooks** built-in plugin is enabled by default (toggle from `/marketplace`); `.dsh-pi/hooks.json` shell hooks are then inspected and trusted/re-voked with `/hooks`, and `/settings hooks` edits the hooks switch and per-event filters.
 
 ---
 
@@ -54,9 +53,9 @@ After the model explains `shipping.mjs`, `dsh-pi` predicts the next follow-up (`
 
 ### 3. Live Side Panel, Context Meter, Settings & Diagnostics
 
-Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Notify`, `Events & hooks`), browse the `/events` dashboard and `/settings events` panel (Feishu long connection, trigger default action, hook filters and trust), and inspect the `DSH stats` and `Session status` overlays with full pagination.
+Toggle the persistent right-hand session panel (`Ctrl+B`), inspect token composition in `/context`, review live toggles in `/settings` (`Language`, `Prompt prediction`, `Auto-open changed files`, `TypeSafe`, `OCR providers`, `Web Search providers`, `Hooks`), and inspect the `DSH stats` and `Session status` overlays with full pagination.
 
-![Real-machine tour of Ctrl+B side panel, /context, /settings, /events, /settings events, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
+![Real-machine tour of Ctrl+B side panel, /context, /settings, /dsh stats, and /status overlays](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.gif)
 
 ### 4. Guided Provider Setup & Masked Key Entry
 
@@ -86,6 +85,13 @@ dsh-pi
 2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, enter your API key in the masked field, and press `Enter` to activate the default model (or press `Tab` to customize endpoint/protocol).
 3. **Start working** — Try `Explain the first example in @README.md`. Press `Ctrl+O` to cycle tool detail levels, and press `Tab` or `→` to accept predicted follow-ups.
 
+Fresh sessions start with the `danger-full-access` permission preset: the file
+sandbox does not restrict edits and tool calls do not ask for approval. Switch
+the current conversation with `/permission read-only` or
+`/permission workspace-write` (or cycle with `Shift+Tab`), or set
+`DSH_PERMISSION_MODE=workspace-write` before launch to change the default for
+every surface; see [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md#default-permission-mode).
+
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Run `dsh-pi update [--check]` to update dsh-pi itself (or `/update` from the terminal): prerelease installs follow the `next` dist-tag, stable installs follow `latest`, and source checkouts update through git. Interactive launches also check at most every six hours and install a newer published release with the package manager that owns the installation before restarting. Set `DSH_PI_AUTO_UPDATE=0` to disable automatic DSH and dsh-pi updates, `DSH_PI_SELF_UPDATE=0` to disable only dsh-pi self-updates, `DSH_PI_DSH` to select a DSH executable, or run `dsh-pi update-dsh` to update the managed DSH manually.
 
 Profile changes and package updates are not hot-swapped into running terminals: the shipped profile disables DSH HMR, so edited profile configuration, model catalog projection writes and a replaced package take effect only in a session started after the change. Close other sessions before upgrading and reopen them (optionally with `/resume` or `dsh-pi --resume`); see [Configuration](docs/CONFIGURATION.md#profile-changes-and-hot-reload).
@@ -101,6 +107,7 @@ Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem 
 | Change the interface language | Open `/settings`, select **Language** and press `Enter` to switch between English (default) and 中文. The change takes effect immediately and is saved for future sessions. |
 | Accept a predicted follow-up | Press `Tab` or `→` at the end of the prompt; press `Esc` to dismiss or toggle in `/settings`. |
 | Edit a queued message | Press `Alt+Up` (or `Shift+Up`) to restore the last pending message to the prompt, or run `/queue` to pick, edit or remove one. |
+| Send or reclaim the queue | Press `Enter` twice while a reply runs to interrupt it and send every queued message now; press `Esc` to cancel the reply and return the queue to the prompt. |
 | Compare two approaches | Use `/fork` to branch the conversation and `/tree` to inspect session lineage. |
 | Find an earlier decision | Search transcripts with `Ctrl+F` / `/find`, or reuse past prompts via `Ctrl+P` / `/history`. |
 | Inspect tokens & KV cache | Open `/context` for message-level occupancy or `Ctrl+B` for the live session panel. |
@@ -121,19 +128,41 @@ dsh-pi -p 'Summarize this repository'        # native DSH one-shot answer
 git diff | dsh-pi                            # native DSH reads stdin
 dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
 dsh-pi acp                                   # Agent Client Protocol server over stdio
+dsh-pi sdk                                   # DSH SDK JSON-RPC server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
 dsh-pi update [--check] [--force]            # update dsh-pi itself (--check only reports)
 dsh-pi update-dsh                            # update the managed DSH runtime
 ```
 
-Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, hooks, and tools.
+Piped stdin, redirected stdout, and `-p` / `--mode json` run through native DSH headless while still loading `dsh-pi` rules, memory, skills, tools and the launcher-wide built-in plugin state.
 `dsh-pi acp` serves the shipped DSH `acp` profile over JSON-RPC stdio while
-mounting the same `dsh-pi` host row (persona, rules, memory, skills, hooks and
+mounting the same `dsh-pi` host row (persona, rules, memory, skills and
 tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
 `dsh-pi` with argument `acp`; the saved provider/model selection supplies the
 default route, clients can create, list, resume and cancel persistent sessions,
 and stdout carries only protocol traffic.
+`dsh-pi sdk` serves DSH's shipped `sdk` profile over JSON-RPC stdio while
+mounting the same `dsh-pi` host row through `bin/sdk.patch.yml`. Call it from
+application code with the bundled SDK client:
+
+```ts
+import { DshPiHarness } from '@deepseek-harness-pi/dsh-pi/sdk'
+
+const harness = new DshPiHarness()
+try {
+  const result = await harness.run('Summarize this repository in one sentence.')
+  console.log(result.finalResponse)
+} finally {
+  await harness.close()
+}
+```
+
+The client uses the saved dsh-pi provider/model selection when no route is
+given; `dsh-pi --profile sdk` also accepts the argv grammar of DSH's official
+TypeScript and Python SDK clients. See [docs/SDK.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/SDK.md)
+for sessions, commands, images, notifications, questions, approvals and
+official-client examples.
 
 ---
 
@@ -152,10 +181,10 @@ The SQLite database carries an explicit application id and schema version: a new
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.17.3` |
+| **Current version** | `0.17.4` |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4`; DSH itself runs on Node `^22.19 || >=24` |
-| **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, SDK, and `dsh-pi acp` — all over one shared DSH agent loop |
+| **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |
 | **Release platforms** | Prebuilt native TUI modules for Linux x64/arm64, macOS x64/arm64, and Windows x64; source builds add rustup and a system linker |
 | **Storage** | `~/.dsh-pi/data` for package installs or repo-local `data/` for source checkouts: SQLite sessions, routes, backups, and AES-256-GCM credentials |
 | **Terminal stack** | In-tree front end on `@oh-my-pi/pi-tui` plus a compact Rust Node-API module (`native/`) for ANSI text, input, completion, and SIXEL |
@@ -166,7 +195,7 @@ The SQLite database carries an explicit application id and schema version: a new
 ```mermaid
 flowchart LR
   CLI["bin/dsh-pi launcher"] --> TUI["src/terminal TUI"]
-  CLI --> HEADLESS["headless / ACP patch overlays"]
+  CLI --> HEADLESS["headless / ACP / SDK patch overlays"]
   TUI --> HOST["src host row: persona · rules · memory · skills · tools"]
   HEADLESS --> HOST
   HOST --> LOOP["DSH agent loop · tools · permissions · sessions"]
@@ -174,14 +203,14 @@ flowchart LR
   TUI --> NATIVE["native Rust Node-API"]
 ```
 
-The interactive terminal, headless modes, and ACP mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
+The interactive terminal, headless modes, ACP and SDK mount the same host row and provider/model selection; only the terminal rows are absent outside the TUI. See [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) for profile layout, service seams, and package invariants.
 
 ### Repository Layout
 
 | Path | Contents |
 | --- | --- |
-| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `workspace`), self-update, DSH-update and migration entry points |
-| `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, orchestration, evolution service |
+| `bin/` | `dsh-pi` launcher, profile overlays (`headless`, `acp`, `sdk`, `workspace`), self-update, DSH-update and migration entry points |
+| `src/` | DSH host row (persona, rules, memory, skills, hooks, tools), provider catalog/routes, SQLite data layer, SDK client, orchestration, evolution service |
 | `src/terminal/` | Interactive TUI: transcript, composer, overlays, file previews, settings, localization, input handling |
 | `native/` | Rust Node-API module implementing the TUI fast path (text, keys, completion, SIXEL framing) |
 | `prompts/`, `skills/` | Static Handlebars prompt templates and bundled skills |
@@ -215,6 +244,7 @@ CI runs the full check matrix on Bun `1.4.4` and `1.4.5`, a real PTY boot smoke 
 | [docs/COMMANDS.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/COMMANDS.md) | All terminal slash commands and `/dsh` subcommands |
 | [docs/CONFIGURATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md) | Configuration schema, defaults, and environment variables |
 | [docs/ARCHITECTURE.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md) | Architecture map, profile layout, and package invariants |
+| [docs/SDK.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/SDK.md) | SDK server, bundled client, sessions, streaming, approvals and official-client integration |
 | [docs/ORCHESTRATION.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/ORCHESTRATION.md) | Multi-agent delegation, orchestration audit, and opt-in swarm admission |
 | [docs/GLOSSARY.md](https://github.com/lanshi17/dsh-pi/blob/master/docs/GLOSSARY.md) | Canonical domain terms and their primary sources |
 | [CHANGELOG.md](https://github.com/lanshi17/dsh-pi/blob/master/CHANGELOG.md) | Release history |

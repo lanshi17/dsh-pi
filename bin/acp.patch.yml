@@ -4,14 +4,21 @@
 - id: credentials
   disabled: true
 
-# Match the interactive profile: prefer the model provider's native search,
-# then dsh-pi's pi-style Public Web fallback.
+# Match the interactive profile's default permission mode; DSH_PERMISSION_MODE
+# remains an explicit launch override.
+- id: sandbox-policy
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
+# Match the interactive profile's HTTP fetch provider; the Web search fallback
+# built-in plugin registers dsh-pi-public when it is enabled.
 - id: web
   config:
     fetchProvider: http
-    searchProvider: !!js >-
-      process.env.DSH_WEB_SEARCH_PROVIDER
-        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
 # Match the interactive profile: reconcile a stale todo list with actual work.
 - id: tool-todo
   config:
@@ -35,9 +42,10 @@
         ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
       ]
 
-# ACP clients never mount the terminal, but the shared host row (persona,
-# rules, memory, skills, prompts, hooks, tools and judge) still belongs to
-# every dsh-pi surface. Stdout stays protocol-only: nothing here writes to it.
+# ACP clients never mount the terminal, but the shared host row's core prompt
+# sections and skills still belong to every dsh-pi surface. Built-in plugins
+# stay disabled here until the profile or a later patch enables them. Stdout
+# stays protocol-only: nothing here writes to it.
 - insert:
     - id: dsh-pi
       name: ../lib/types/index.js
@@ -45,4 +53,3 @@
         persona: true
         rules: true
         skills: true
-        magicKeywords: true

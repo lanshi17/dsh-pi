@@ -4,14 +4,23 @@
 - id: credentials
   disabled: true
 
-# Match the interactive profile: prefer the model provider's native search,
-# then dsh-pi's pi-style Public Web fallback.
+# Match the interactive profile's default permission mode, while preserving
+# headless --add-dir grants and the DSH_PERMISSION_MODE override.
+- id: sandbox-policy
+  inject: [headlessStartup]
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+    additionalWritableRoots: !!js ctx.headlessStartup.additionalWritableRoots
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
+# Match the interactive profile's HTTP fetch provider; the Web search fallback
+# built-in plugin registers dsh-pi-public when it is enabled.
 - id: web
   config:
     fetchProvider: http
-    searchProvider: !!js >-
-      process.env.DSH_WEB_SEARCH_PROVIDER
-        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
 # Match the interactive profile: reconcile a stale todo list with actual work.
 - id: tool-todo
   config:
@@ -35,9 +44,9 @@
         ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
       ]
 
-# The non-interactive profiles still need the dsh-pi host row: persona, rules,
-# memory, skills, prompts, hooks, the dsh_rule/dsh_memory tools and the judge
-# all live there. Only the terminal rows are absent from this profile.
+# The non-interactive profiles still need the dsh-pi host row for its core
+# prompt sections and skills. Built-in plugins stay disabled here until the
+# profile or a later patch enables them.
 - insert:
     - id: dsh-pi
       name: ../lib/types/index.js
@@ -45,4 +54,3 @@
         persona: true
         rules: true
         skills: true
-        magicKeywords: true

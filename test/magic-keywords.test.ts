@@ -100,12 +100,12 @@ test('creates one hidden user-attributed notice', () => {
 })
 
 test('noticesFor gates on source and config', () => {
-  const enabled = resolveConfig({})
+  const enabled = resolveConfig({ magicKeywords: true })
   assert.equal(noticesFor([userMessage('ultrathink this')], enabled).length, 1)
   assert.equal(noticesFor([userMessage('ultrathink this', 'model')], enabled).length, 0)
   assert.equal(noticesFor([userMessage('ultrathink this')], resolveConfig({ magicKeywords: false })).length, 0)
-  assert.equal(noticesFor([userMessage('ultrathink this')], resolveConfig({ magicKeywordsUltrathink: false })).length, 0)
-  assert.equal(noticesFor([userMessage('chillax this')], resolveConfig({ magicKeywordsChillax: false })).length, 0)
+  assert.equal(noticesFor([userMessage('ultrathink this')], resolveConfig({ magicKeywords: true, magicKeywordsUltrathink: false })).length, 0)
+  assert.equal(noticesFor([userMessage('chillax this')], resolveConfig({ magicKeywords: true, magicKeywordsChillax: false })).length, 0)
   assert.deepEqual(
     noticesFor([userMessage('ultrathink, then chillax')], enabled).map(notice => notice.source.keyword),
     ['chillax'],
@@ -115,18 +115,18 @@ test('noticesFor gates on source and config', () => {
     ['chillax', 'orchestrate'],
   )
   assert.equal(
-    noticesFor([userMessage('ultrathink, then chillax')], resolveConfig({ magicKeywordsChillax: false }))[0]?.source.keyword,
+    noticesFor([userMessage('ultrathink, then chillax')], resolveConfig({ magicKeywords: true, magicKeywordsChillax: false }))[0]?.source.keyword,
     'ultrathink',
   )
   assert.equal(noticesFor([userMessage('orchestrate this')], enabled).length, 0)
   assert.equal(noticesFor([userMessage('orchestrate this')], enabled, { orchestrate: true }).length, 1)
-  assert.equal(noticesFor([userMessage('orchestrate this')], resolveConfig({ magicKeywordsOrchestrate: false }), { orchestrate: true }).length, 0)
+  assert.equal(noticesFor([userMessage('orchestrate this')], resolveConfig({ magicKeywords: true, magicKeywordsOrchestrate: false }), { orchestrate: true }).length, 0)
   assert.equal(noticesFor([userMessage('workflowz this')], enabled, { workflowz: true }).length, 1)
   assert.equal(noticesFor([userMessage('workflowz this')], enabled, {}).length, 0)
-  assert.equal(noticesFor([userMessage('workflowz this')], resolveConfig({ magicKeywordsWorkflowz: false }), { workflowz: true }).length, 0)
+  assert.equal(noticesFor([userMessage('workflowz this')], resolveConfig({ magicKeywords: true, magicKeywordsWorkflowz: false }), { workflowz: true }).length, 0)
   assert.equal(noticesFor([userMessage('jevify this')], enabled).length, 0)
   assert.equal(noticesFor([userMessage('jevify this')], enabled, { jevify: true }).length, 1)
-  assert.equal(noticesFor([userMessage('jevify this')], resolveConfig({ magicKeywordsJevify: false }), { jevify: true }).length, 0)
+  assert.equal(noticesFor([userMessage('jevify this')], resolveConfig({ magicKeywords: true, magicKeywordsJevify: false }), { jevify: true }).length, 0)
 })
 
 test('keywordAvailability gates each keyword on its own tools', () => {
@@ -138,7 +138,7 @@ test('keywordAvailability gates each keyword on its own tools', () => {
 
 test('the pre-step listener appends a notice after next()', async () => {
   const fake = createFakeContext()
-  apply(fake.ctx, {})
+  apply(fake.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const listeners = [...(fake.listeners.get('agent/pre-step') ?? [])]
   assert.equal(listeners.length, 2)
   const listener = listeners[0] as (
@@ -163,7 +163,7 @@ test('the pre-step listener appends a notice after next()', async () => {
 
 test('disabling magic keywords and rules registers no listener', () => {
   const fake = createFakeContext()
-  apply(fake.ctx, { magicKeywords: false, rules: false })
+  apply(fake.ctx, { magicKeywords: false, rules: false, advisor: false, orchestration: false })
   assert.equal(fake.listeners.get('agent/pre-step'), undefined)
 })
 
@@ -173,7 +173,7 @@ test('orchestrate only fires when a delegation tool is visible', async () => {
     register: () => () => {},
   }
   const withTools = createFakeContext({ tools })
-  apply(withTools.ctx, {})
+  apply(withTools.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const listener = [...(withTools.listeners.get('agent/pre-step') ?? [])][0] as (
     payload: { messages: unknown[]; agent?: unknown },
     next: () => Promise<PreStepDecisionLike>,
@@ -184,7 +184,7 @@ test('orchestrate only fires when a delegation tool is visible', async () => {
   assert.equal((decision.messages?.[1] as { source: { keyword: string } }).source.keyword, 'orchestrate')
 
   const withoutTools = createFakeContext()
-  apply(withoutTools.ctx, {})
+  apply(withoutTools.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const bare = [...(withoutTools.listeners.get('agent/pre-step') ?? [])][0] as typeof listener
   const bareDecision = await bare({ messages: [message], agent: {} }, async () => ({ kind: 'enter', messages: [message] }))
   assert.equal(bareDecision.messages?.length, 1)
@@ -196,7 +196,7 @@ test('workflowz only fires when the workflow tool is visible', async () => {
     register: () => () => {},
   }
   const fake = createFakeContext({ tools })
-  apply(fake.ctx, {})
+  apply(fake.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const listener = [...(fake.listeners.get('agent/pre-step') ?? [])][0] as (
     payload: { messages: unknown[]; agent?: unknown },
     next: () => Promise<PreStepDecisionLike>,
@@ -213,7 +213,7 @@ test('jevify only fires when a batch tool is visible', async () => {
     register: () => () => {},
   }
   const fake = createFakeContext({ tools })
-  apply(fake.ctx, {})
+  apply(fake.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const listener = [...(fake.listeners.get('agent/pre-step') ?? [])][0] as (
     payload: { messages: unknown[]; agent?: unknown },
     next: () => Promise<PreStepDecisionLike>,
@@ -224,7 +224,7 @@ test('jevify only fires when a batch tool is visible', async () => {
   assert.equal((decision.messages?.[1] as { source: { keyword: string } }).source.keyword, 'jevify')
 
   const withoutTools = createFakeContext()
-  apply(withoutTools.ctx, {})
+  apply(withoutTools.ctx, { magicKeywords: true, advisor: false, orchestration: false })
   const bare = [...(withoutTools.listeners.get('agent/pre-step') ?? [])][0] as typeof listener
   const bareDecision = await bare({ messages: [message], agent: {} }, async () => ({ kind: 'enter', messages: [message] }))
   assert.equal(bareDecision.messages?.length, 1)

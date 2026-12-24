@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.17.3",
+  "version": "0.17.4",
   "description": "Native interactive terminal (TUI) and plugin for DeepSeek Harness (DSH) with file previews, Git change review, model-generated prompt prediction, framed overlays, provider catalog, encrypted credentials, OCR, web search, and multi-agent workflows.",
   "keywords": [
     "dsh",
@@ -21,6 +21,8 @@
     "git-diff",
     "review",
     "acp",
+    "sdk",
+    "json-rpc",
     "deepseek-api"
   ],
   "type": "module",
@@ -41,6 +43,9 @@
     "docs/FEATURES.md",
     "docs/COMMANDS.md",
     "docs/CONFIGURATION.md",
+    "docs/SDK.md",
+    "docs/SDK.zh-CN.md",
+    "examples",
     "docs/assets",
     "docs/README.zh-CN.md",
     "README.md",
@@ -106,7 +111,6 @@
     }
   },
   "dependencies": {
-    "@larksuiteoapi/node-sdk": "^1.76.0",
     "diff": "^9.0.0",
     "saxes": "6.0.0",
     "yaml": "^2.9.1"
@@ -196,6 +200,10 @@
     "./sqlite-sessions": "./lib/types/sqlite-sessions.js",
     "./sqlite-credentials": "./lib/types/sqlite-credentials.js",
     "./sqlite-catalog": "./lib/types/sqlite-catalog.js",
+    "./sdk": {
+      "types": "./lib/types/sdk.d.ts",
+      "import": "./lib/types/sdk.js"
+    },
     "./terminal": {
       "types": "./lib/types/terminal/index.d.ts",
       "import": "./lib/types/terminal/index.js"

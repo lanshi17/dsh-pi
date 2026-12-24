@@ -32,6 +32,19 @@ export function editableQueueText(content: readonly ContentBlock[]): string {
 }
 
 /**
+ * Compose recalled queued prompt texts ahead of the existing draft, preserving
+ * queue order. Empty drafts or texts do not add separator lines.
+ * @param texts - queued prompt texts in delivery order.
+ * @param draft - current editor draft.
+ */
+export function recalledQueueDraft(texts: readonly string[], draft: string): string {
+  const queued = texts.filter(text => text.trim() !== '').join('\n\n')
+  if (queued === '') return draft
+  if (draft.trim() === '') return queued
+  return `${queued}\n\n${draft}`
+}
+
+/**
  * Collapse one message into a single preview line. Line breaks become a visible
  * return marker so a multi-line queued prompt still fits one row.
  * @param text - message text.

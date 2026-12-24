@@ -38,11 +38,11 @@ export class CommandHelpComponent implements Component {
     const descriptionWidth = Math.max(10, safeWidth - descriptionColumn)
     const strings = messages()
     const lines: string[] = [
-      this.palette.bold(this.palette.accent(strings.commands)),
+      this.palette.accent(this.palette.bold(strings.commands)),
       ...wrapTextWithAnsi(this.palette.dim(strings.helpHint), safeWidth),
     ]
     for (const section of this.sections) {
-      lines.push('', this.palette.bold(this.palette.accent(sectionTitle(section.title))))
+      lines.push('', this.palette.bold(sectionTitle(section.title)))
       for (const entry of section.entries) {
         lines.push(...this.renderEntry(entry, safeWidth, columnCap, descriptionColumn, descriptionWidth))
       }
@@ -61,7 +61,7 @@ export class CommandHelpComponent implements Component {
     // lets the wrapper keep whole alternatives on one line.
     const displayArgs = entry.args.replaceAll('|', ' | ')
     const usagePlain = displayArgs === '' ? entry.name : `${entry.name} ${displayArgs}`
-    const usage = `${this.palette.accent(entry.name)}${displayArgs === '' ? '' : ` ${this.palette.dim(displayArgs)}`}`
+    const usage = `${this.palette.bold(entry.name)}${displayArgs === '' ? '' : ` ${this.palette.dim(displayArgs)}`}`
     const inline = visibleWidth(usagePlain) <= columnCap
     if (inline) {
       const gap = ' '.repeat(Math.max(2, descriptionColumn - ENTRY_INDENT.length - visibleWidth(usagePlain)))

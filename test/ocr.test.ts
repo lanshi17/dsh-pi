@@ -56,7 +56,7 @@ async function fixture(t: TestContext) {
   }
   const ctx = createFakeContext(services).ctx
   const exec = (provider = 'official') => ({ agent: { session: { header: { cwd } }, model: { current: () => ({ provider }) } } })
-  const config = { ocrMineruEndpoint: `${origin}/file_parse`, ocrPaddleEndpoint: `${origin}/layout-parsing` }
+  const config = { ocrProvider: 'auto' as const, ocrMineruEndpoint: `${origin}/file_parse`, ocrPaddleEndpoint: `${origin}/layout-parsing` }
   return { ctx, exec, config, cwd, requests, reply }
 }
 
@@ -385,7 +385,7 @@ test('PaddleOCR cloud preset submits a multipart job, polls it, and converts JSO
 
 test('rich layout accepts Office and image formats and honors the 1000-page boundary', async t => {
   const { ctx, exec, cwd, requests, reply } = await fixture(t)
-  const tool = createOcrTool(ctx, resolveConfig({}))
+  const tool = createOcrTool(ctx, resolveConfig({ ocrProvider: 'auto' }))
   const purpose = 'rich_layout_recognition'
   reply.data = { ...recognition, purpose }
   for (const [path, signature] of Object.entries({
@@ -427,7 +427,7 @@ test('PaddleOCR posts PDF and image content with separate token and keyless mode
   assert.equal(requests[0]!.headers.get('authorization'), 'token external-test')
   assert.deepEqual(await requests[0]!.json(), { file: pdf.toString('base64'), fileType: 0, visualize: false })
   writeFileSync(join(cwd, 'scan.png'), '\x89PNG\r\n\x1a\n', 'latin1')
-  const tool = createOcrTool(ctx, resolveConfig({ ocrPaddleEndpoint: config.ocrPaddleEndpoint.replace('layout-parsing', 'ocr') }))
+  const tool = createOcrTool(ctx, resolveConfig({ ocrProvider: 'auto', ocrPaddleEndpoint: config.ocrPaddleEndpoint.replace('layout-parsing', 'ocr') }))
   reply.data = { result: { ocrResults: [{ prunedResult: { rec_texts: ['a', 'b'] } }] } }
   assert.equal(await tool.execute({ path: 'scan.png' }, exec('other')), 'PaddleOCR\nPage 1/1\na\nb')
   assert.equal(requests[1]!.headers.has('authorization'), false)
@@ -461,7 +461,7 @@ test('workspace escapes, excessive size, missing credentials and cancellation fa
   await assert.rejects(tool.execute(input, { ...exec(), signal: AbortSignal.abort() }), { name: 'AbortError' })
   const missing = createOcrTool(ctx, resolveConfig({ ...config, ocrMineruApiKeyEnv: 'OCR_TEST_ABSENT_KEY' }))
   await assert.rejects(missing.execute(input, exec('other')), /Missing mineru OCR credential/u)
-  await assert.rejects(createOcrTool(ctx, resolveConfig({})).execute(input, exec('other')), /No OCR endpoint/u)
+  await assert.rejects(createOcrTool(ctx, resolveConfig({ ocrProvider: 'auto' })).execute(input, exec('other')), /No OCR endpoint/u)
   truncateSync(join(cwd, input.path), 100 * 1024 * 1024 + 1)
   await assert.rejects(tool.execute(input, exec()), /100 MiB/u)
   assert.equal(requests.length, 0)
@@ -501,7 +501,7 @@ test('the shared host removes OCR from the model catalog when turned off', () =>
 
 test('dsh-pi/ocr-settings bridge persists volatile OCR fields and toggles dsh_ocr live', async () => {
   const host = createFakeHost()
-  let ocrProvider = 'off'
+  let ocrProvider = 'auto'
   let mineruEndpoint = ''
   const mutations: Array<{ namespace: string, changes: unknown[] }> = []
   const settings = {
@@ -518,15 +518,18 @@ test('dsh-pi/ocr-settings bridge persists volatile OCR fields and toggles dsh_oc
     ocrProvider: { get: () => ocrProvider } as unknown as 'off',
     ocrMineruEndpoint: { get: () => mineruEndpoint } as unknown as string,
   })
-  assert.ok(!host.tools.some(tool => tool.name === 'dsh_ocr'))
+  assert.ok(host.tools.some(tool => tool.name === 'dsh_ocr'))
 
   const bridge = fake.ctx.bail('dsh-pi/ocr-settings')
   assert.ok(bridge)
-  assert.equal(bridge.values.ocrProvider, 'off')
+  assert.equal(bridge.values.ocrProvider, 'auto')
+
+  await bridge.save({ ocrProvider: 'off' })
+  assert.ok(!host.tools.some(tool => tool.name === 'dsh_ocr'))
 
   await bridge.save({ ocrProvider: 'mineru', ocrMineruEndpoint: 'https://mineru.example/file_parse' })
   assert.ok(host.tools.some(tool => tool.name === 'dsh_ocr'))
-  assert.equal(mutations.length, 1)
+  assert.equal(mutations.length, 2)
   assert.equal(mutations[0]?.namespace, 'dsh-pi')
 
   const refreshed = fake.ctx.bail('dsh-pi/ocr-settings')

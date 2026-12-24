@@ -15,7 +15,7 @@ import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale } from '../i18n.js'
-import { openRowsPanel, shortSession, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, shortSession, type PanelRow, type PiPanelDeps } from '../pi.js'
 import { handoffFileFromEnv } from './handoff.js'
 import { modelProviderRow, providerSectionRow } from './provider-view.js'
 
@@ -55,7 +55,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
   const panel = (name: string, choices: Choice[]) => {
     openRowsPanel(deps, displayInlineText(name), choices.map(({ text, run, ...format }) => ({
       ...format, text: displayInlineText(text), selectable: !!run,
-    })), { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '92%', margin: 1 }, {
+    })), FULL_PAGE_OVERLAY, {
       actionLabel: t('open', '打开'),
       activate: controller => {
         const run = choices[controller.index]?.run
@@ -126,7 +126,7 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
       const messages = previewHistory(item.id)
       openRowsPanel(deps, displayInlineText(item.title), messages.length ? messages.map(message => ({
         text: `${message.role}  ${displayInlineText(message.text)}`, tone: message.role === 'user' ? 'accent' : undefined,
-      })) : [detail(t('No text messages', '暂无文本消息'))], { width: '85%', maxHeight: '90%', margin: 1 })
+      })) : [detail(t('No text messages', '暂无文本消息'))], FULL_PAGE_OVERLAY )
     }))
     panel(item.title, [...rows, back(reload)])
   }

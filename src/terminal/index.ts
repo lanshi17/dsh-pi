@@ -42,20 +42,12 @@ import { loadPrompt } from '../prompts.js'
 import { PI_AI_NAMESPACE } from '../provider-namespaces.js'
 import { matchesConfiguredIdentity } from './identity.ts'
 import { openJudgeSettings } from './chat/judge-settings.js'
-import { formatNotifySummary, openNotifySettings } from './chat/notify-webhook-settings.js'
 import { formatOcrSummary, openOcrSettings } from './chat/ocr-settings.js'
 import { modelProviderRow, providerSectionRow } from './chat/provider-view.js'
 import { formatWebSearchSummary, openWebSearchSettings } from './chat/web-search-settings.js'
-import {
-  buildTurnCompleteNotification,
-  DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV,
-  isValidNotifyWebhookUrl,
-  sendNotifyWebhook,
-} from '../notify-webhook.js'
-import { getActiveInboundTaskService, type InboundSourceStatus } from '../inbound-service.js'
 import { lazyModule } from './lazy.ts'
 import { HotkeyRegistry } from './chat/hotkey-registry.ts'
-import { openPiHub, openPiStats, openRowsPanel, shortSession, type PanelRow } from './pi.ts'
+import { FULL_PAGE_OVERLAY, openPiHub, openPiStats, openRowsPanel, sectionRow, shortSession, type PanelRow } from './pi.ts'
 import {
   assembleContextFor,
   type Agent,
@@ -71,6 +63,7 @@ import {
   queuedAttachmentIds,
   queuedPreviewText,
   queuedUserMessages,
+  recalledQueueDraft,
   recalledExtraBlocks,
   recalledMarkerKinds,
   type QueuedUserMessage,
@@ -93,6 +86,7 @@ import {
   type CtrlCEvent,
 } from './chat/exit-confirm.ts'
 import { CommandKey, pointerReport } from './chat/mouse.ts'
+import { DoubleEnter } from './chat/double-enter.ts'
 import { parseFileLocation, pathAtPosition } from './chat/file-preview.ts'
 import type { FilePreview as FilePreviewInstance, PreviewOptions } from './components/file-preview.ts'
 import { clipboardIsLocal, expandPasteSubmission, pasteAttachmentContext, readClipboardImage, readClipboardText, referencesAttachments } from './chat/paste-attachments.ts'
@@ -225,7 +219,7 @@ import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock, writeTmuxClipboard } from './chat/clipboard.ts'
 
-import { subagentTargetCompletions } from './chat/agent-completions.ts'
+import { subagentTargetCompletions, type SubagentCompletionRow } from './chat/agent-completions.ts'
 import type { StatusField } from './chat/status.ts'
 import { turnViewRange, withinTurnView, type TurnViewRange } from './chat/turn-view.ts'
 
@@ -274,7 +268,7 @@ import { handoffFileFromEnv, writeRestoreHandoff, writeResumeHandoff, writeUpdat
 import { openDataCenter } from './chat/data-center.ts'
 import { runSessionSecretsCommand, sessionSecretChoiceLabel } from './chat/session-secrets.ts'
 import { installPause } from './chat/pause.ts'
-import { ChatAutomation, type TurnCompletion } from './chat/automation.ts'
+import { ChatAutomation } from './chat/automation.ts'
 import { GoalInterview } from './chat/guided-goal.ts'
 import { registerCommitRecorder, parseCommitRequest, draftCommitMessage } from './chat/commit.ts'
 import { bootAgent } from '../agent-start.js'
@@ -295,7 +289,6 @@ import { setupRows } from './chat/setup.ts'
 import { BackgroundJobs } from './chat/background.ts'
 import type { AccountStateLike, WalletLike } from './chat/team-account.ts'
 import type { CollabServer } from '../collab.js'
-import { isInboundTask, type InboundTask } from '../tasks.js'
 import { latestTodos, todoRows } from './chat/todo.ts'
 import type { ChangelogView } from './chat/changelog.ts'
 import type { ScreenRecorder } from './chat/recorder.ts'
@@ -316,8 +309,14 @@ import {
   toggleSetting,
   writeTuiSettings,
   type SettingsExtraRow,
+  type SettingsSnapshot,
   type TuiSettings,
 } from './settings-file.ts'
+import {
+  openSettingsCenter,
+  type CenterHostSettingsEntry,
+  type SettingsCenterTabId,
+} from './chat/settings-center.ts'
 import type { TuiResumeHost, TuiRuntime } from './runtime.ts'
 import { ScrollbackSafeTerminal, createScreenController } from './screen.ts'
 import { WorkspaceFileSearch } from './chat/file-autocomplete.ts'
@@ -375,18 +374,19 @@ const providerAddModule = lazyModule(() => import('./chat/provider-add.ts'))
 const teamAccountModule = lazyModule(() => import('./chat/team-account.ts'))
 const collabModule = lazyModule(() => import('../collab.js'))
 const joinModule = lazyModule(() => import('./chat/join.ts'))
-const marketSearchModule = lazyModule(() => import('./chat/market-search.ts'))
 const contextActions = lazyModule(() => import('./chat/context-actions.ts'))
 const changelogModule = lazyModule(() => import('./chat/changelog.ts'))
 const hotkeysModule = lazyModule(() => import('./chat/hotkeys.ts'))
 const statsModule = lazyModule(() => import('./chat/stats.ts'))
 const recorderModule = lazyModule(() => import('./chat/recorder.ts'))
 const statsServerModule = lazyModule(() => import('./chat/stats-server.ts'))
-const eventPanelModule = lazyModule(() => import('./chat/events-panel.ts'))
+const hooksPanelModule = lazyModule(() => import('./chat/hooks-settings-panel.ts'))
 const hooksModule = lazyModule(() => import('../hooks.js'))
 const customToolsModule = lazyModule(() => import('../custom-tools.js'))
 const securityModule = lazyModule(() => import('../security.js'))
 const marketplaceModule = lazyModule(() => import('./chat/marketplace.ts'))
+const pluginMarketplaceModule = lazyModule(() => import('./chat/plugin-marketplace.ts'))
+const dshPluginMarketModule = lazyModule(() => import('./chat/dsh-plugin-market.ts'))
 const sessionMarkdownModule = lazyModule(() => import('./chat/session-markdown.ts'))
 const sessionJsonlModule = lazyModule(() => import('./chat/session-jsonl.ts'))
 const sessionJsonModule = lazyModule(() => import('./chat/session-json.ts'))
@@ -507,7 +507,7 @@ export abstract class TuiExtensionService extends Service {
 }
 
 export const name = 'ui-tui'
-export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'subagents', 'jobs', 'goals']
+export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'jobs', 'goals']
 
 /** Model guidance for path-only file references selected through the TUI. */
 export const FILE_REFERENCE_PROMPT = loadPrompt('file-reference')
@@ -744,8 +744,6 @@ export function createTuiChat(
   const liveErrors = new Set<number>()
   let reloadInFlight: 'plugins' | 'config' | undefined
   let committing = false
-  let onAutomationTurnEnd: ((result: TurnCompletion) => void) | undefined
-  const skipCompletionNotifyTurns = new Set<number>()
   const automation = new ChatAutomation({
     session: () => agent.session,
     ready: () => !disposed && !restarting && !compacting && !committing && !pause.paused && !reloadInFlight
@@ -756,7 +754,6 @@ export function createTuiChat(
       deliver(text)
     },
     notice: text => appendNotice(text, 'warning'),
-    onTurnEnd: result => { onAutomationTurnEnd?.(result) },
   })
   let retryTurn: number | undefined
   let menuTodos = latestTodos(agent.session.snapshotEvents())
@@ -798,7 +795,7 @@ export function createTuiChat(
   let autoPreview = resolved.autoPreview
   let sessionTitle = foldSessionTitle(agent.session.snapshotEvents())?.title
   /** Task-notification transport; `/settings` owns it after mount. */
-  let notificationMode: 'off' | 'osc9' | 'bell' | 'notify' = resolved.notify
+  let notificationMode: 'off' | 'osc9' | 'bell' = resolved.notify
   /** Working-indicator preset; `/activity` and `/settings` own it after mount. */
   let activityFlavor: 'ohm' | 'dots' | 'braille' = resolved.activity
   const statusGlyphs = (): Record<'ttft' | 'thinking' | 'responding' | 'tools', string> => ACTIVITY_GLYPHS[activityFlavor]
@@ -1168,28 +1165,57 @@ export function createTuiChat(
   }
 
   /**
-   * Pull one pending message out of the inbox and into the editor for editing.
-   * Removing first means the agent cannot claim the old copy while the user
+   * Pull pending messages out of the inbox and into the editor for editing.
+   * Removing first means the agent cannot claim an old copy while the user
    * rewrites it; submission then re-delivers it to the same queue boundary.
+   * Multiple messages keep their queue order ahead of the existing draft.
    */
-  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => {
-    if (disposed) return false
-    const current = queuedUserMessages(agent.inbox).find(candidate => candidate.id === entry.id)
-    if (current === undefined || !agent.inbox.remove(current.id)) {
-      appendNotice(messages().notices.queueGone, 'warning')
-      return false
+  const recallQueuedMessages = (entries: readonly QueuedUserMessage[]): number => {
+    if (disposed || entries.length === 0) return 0
+    const current = new Map(queuedUserMessages(agent.inbox).map(candidate => [candidate.id, candidate]))
+    const recalled: QueuedUserMessage[] = []
+    for (const entry of entries) {
+      const message = current.get(entry.id)
+      if (message === undefined || !agent.inbox.remove(message.id)) continue
+      recalled.push(message)
     }
-    const draft = editor.getText()
-    const nextText = draft.trim() === '' ? current.text : `${current.text}\n\n${draft}`
-    const extras = recalledExtraBlocks(current.message.content)
+    if (recalled.length === 0) {
+      appendNotice(messages().notices.queueGone, 'warning')
+      return 0
+    }
+    if (recalled.length < entries.length) appendNotice(messages().notices.queueGone, 'warning')
     recalledQueue ??= { targets: new Set<InboxTarget>(), extras: [] }
-    recalledQueue.targets.add(current.target)
-    recalledQueue.extras.push(...extras)
-    editor.reservePasteIds(queuedAttachmentIds(current.message.content))
-    editor.setText(nextText)
+    for (const message of recalled) {
+      recalledQueue.targets.add(message.target)
+      recalledQueue.extras.push(...recalledExtraBlocks(message.message.content))
+    }
+    for (const message of recalled) {
+      editor.reservePasteIds(queuedAttachmentIds(message.message.content))
+    }
+    editor.setText(recalledQueueDraft(recalled.map(message => message.text), editor.getText()))
     requestRender()
-    appendNotice(messages().notices.queueRecalled)
-    return true
+    appendNotice(recalled.length === 1 && entries.length === 1
+      ? messages().notices.queueRecalled
+      : messages().notices.queueRecalledMany(recalled.length))
+    return recalled.length
+  }
+
+  /**
+   * Pull one pending message out of the inbox and into the editor for editing.
+   * @returns whether the message was still pending and is now in the editor.
+   */
+  const recallQueuedMessage = (entry: QueuedUserMessage): boolean => recallQueuedMessages([entry]) > 0
+
+  /**
+   * Esc while a turn runs: keep pending user messages, cancel the turn, and
+   * put those messages back in the editor. Disabled by `escRecallsQueue`.
+   */
+  const cancelRunningTurn = (): void => {
+    if (resolved.escRecallsQueue) {
+      const queued = queuedUserMessages(agent.inbox)
+      if (queued.length > 0) recallQueuedMessages(queued)
+    }
+    agent.cancel({ kind: 'user' })
   }
 
   // Ctrl+C leaves only on a second press. The first one arms the exit and puts
@@ -1671,7 +1697,6 @@ export function createTuiChat(
       case 'turn/start':
         // Plan strip is turn-scoped: keep it after turn/end for reading, clear on the next turn.
         todo.update([])
-        skipCompletionNotifyTurns.delete(event.data.turn)
         if (options.live === true) resetPreview()
         break
       case 'session/title':
@@ -1697,7 +1722,7 @@ export function createTuiChat(
           case 'completed': {
             const answer = assistantAnswerText(content)
             if (answer.trim() !== '') assistantAnswers = recordAssistantAnswer(assistantAnswers, answer)
-            if (!skipCompletionNotifyTurns.delete(event.data.turn)) notifyTurnComplete(answer)
+            notifyTurnComplete()
             break
           }
           case 'error': {
@@ -2210,8 +2235,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ Transcript${role === undefined ? '' : ` · ${role}`} · ${String(total)} match${total === 1 ? '' : 'es'}${truncated}`,
-      rows,
-      { anchor: 'center', width: '88%', minWidth: 56, maxHeight: '88%', margin: 1 },
+      rows, FULL_PAGE_OVERLAY,
       {
         activate: (controller) => {
           const match = matches[controller.index]
@@ -2390,12 +2414,7 @@ export function createTuiChat(
       let lastTurn: number | undefined
       for (const entry of entries) {
         if (entry.turn !== lastTurn) {
-          rows.push({
-            text: zh ? `── 第 ${String(entry.turn)} 轮 ──` : `— turn ${String(entry.turn)} —`,
-            tone: 'accent',
-            bold: true,
-            selectable: false,
-          })
+          rows.push(sectionRow(zh ? `第 ${String(entry.turn)} 轮` : `Turn ${String(entry.turn)}`))
           rowEntries.push(undefined)
           lastTurn = entry.turn
         }
@@ -2408,8 +2427,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       titleParts.join(' · '),
-      view.rows,
-      { anchor: 'center', width: '70%', minWidth: 44, maxHeight: '70%', margin: 1 },
+      view.rows, FULL_PAGE_OVERLAY,
       {
         actionLabel: 'toggle',
         activate: (controller) => {
@@ -2454,8 +2472,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       titleFor(entries.length),
-      entries.slice(0, 30).map(rowFor),
-      { anchor: 'center', width: '78%', minWidth: 48, maxHeight: '80%', margin: 1 },
+      entries.slice(0, 30).map(rowFor), FULL_PAGE_OVERLAY,
       {
         actionLabel: 'insert',
         activate: (controller) => {
@@ -2668,9 +2685,7 @@ export function createTuiChat(
     if (files.length === 0) {
       return { kind: 'error', text: 'No Markdown files in workspace data yet; /local <name> creates one.' }
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), {
-      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('localFiles')} · ${String(files.length)}`, files.map(file => ({ text: file })), FULL_PAGE_OVERLAY, {
       actionLabel: 'edit',
       activate: controller => {
         const chosen = files[controller.index]
@@ -2797,7 +2812,7 @@ export function createTuiChat(
         ? [{ text: 'No turns to rewind to.', tone: 'dim', selectable: false }]
         : choices.map(choice => ({ text: `turn ${choice.turn} · ${choice.snippet}`, selectable: false }))
       rows.push({ text: 'Rewind with /rewind <turn>; the current session stays intact.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('rewind')} · ${String(choices.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('rewind')} · ${String(choices.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     }
     const turn = Number(argument)
@@ -2830,7 +2845,7 @@ export function createTuiChat(
         if (title !== undefined) titles.set(String(result.sessionId), title)
       }
       const rows = familyRows(entries, titles, clockLabel)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionTree')} · ${String(entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionTree')} · ${String(entries.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the session tree: ${errorChain(error)}` }
@@ -2873,9 +2888,7 @@ export function createTuiChat(
       model: selection === undefined ? 'unset' : displayText(targetLabel(selection)),
       effort: selection?.reasoningEffort === undefined ? 'default' : displayText(selection.reasoningEffort),
     }
-    openRowsPanel(piPanelDeps, contextTitle(report), contextRows(report), {
-      anchor: 'center', width: '88%', minWidth: 56, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, contextTitle(report), contextRows(report), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -2955,9 +2968,7 @@ export function createTuiChat(
     if (parsed.request.view === 'status') return openFilePreview('git')
     try {
       const view = await gitViewRows(gitRunner, cwd, parsed.request)
-      openRowsPanel(piPanelDeps, view.title, view.rows, {
-        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, view.title, view.rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       return {
@@ -2970,9 +2981,7 @@ export function createTuiChat(
   /** Side questions stay outside model history and live only in this mounted chat. */
   const sideAnswers: { question: string; model: string; rows: PanelRow[] }[] = []
   const showSideAnswer = (answer: typeof sideAnswers[number]): void => {
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answer.model}`, answer.rows, {
-      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answer.model}`, answer.rows, FULL_PAGE_OVERLAY )
   }
   const runBtw = async (rawInput: string): Promise<CommandResult> => {
     const question = rawInput.trim()
@@ -2980,8 +2989,7 @@ export function createTuiChat(
       if (!sideAnswers.length) return { kind: 'success', text: messages().notices.btwEmpty }
       const answers = sideAnswers.slice()
       openRowsPanel(piPanelDeps, `⬢ ${panelName('btw')} · ${answers.length}`,
-        answers.map(entry => ({ text: entry.question })),
-        { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1 }, {
+        answers.map(entry => ({ text: entry.question })), FULL_PAGE_OVERLAY, {
           actionLabel: messages().notices.providerOpenAction,
           activate: controller => {
             const answer = answers[controller.index]
@@ -3061,9 +3069,7 @@ export function createTuiChat(
       }, { cwd: path })
     },
     openPanel: (title, rows, action) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '88%', minWidth: 56, maxHeight: '80%', margin: 1,
-      }, {
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY, {
         actionLabel: action.actionLabel,
         activate: controller => {
           const index = controller.index
@@ -3123,25 +3129,11 @@ export function createTuiChat(
       ...skillsCount === undefined ? {} : { skills: skillsCount },
       sessionStore: sessionQueryService() !== undefined,
       planMode: planActive,
-    }, false), { anchor: 'center', width: '86%', minWidth: 56, maxHeight: '90%', margin: 1 })
+    }, false), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
   /** `/hooks`: status, trust and revocation for `.dsh-pi/hooks.json`. */
-  const runEvents = async (rawInput: string): Promise<CommandResult> => {
-    const argument = rawInput.trim().toLowerCase()
-    const panel = await eventPanelModule()
-    if (argument === '' || argument === 'status' || argument === 'overview') {
-      void panel.openEventsPanel(piPanelDeps, openConfirm, appendNotice)
-      return { kind: 'success' }
-    }
-    if (argument === 'settings' || argument === 'config' || argument === 'hooks' || argument === 'event') {
-      void panel.openEventSettings(piPanelDeps, openConfirm, appendNotice)
-      return { kind: 'success' }
-    }
-    return { kind: 'error', text: 'Usage: /events [settings]' }
-  }
-
   const runHooks = async (rawInput: string): Promise<CommandResult> => {
     const verb = rawInput.trim().toLowerCase()
     const { hooksStatus, hooksStatusText, trustHooks, untrustHooks } = await hooksModule()
@@ -3190,9 +3182,7 @@ export function createTuiChat(
         const isCustom = custom.has(schema.name)
         return [{ text: `${isCustom ? '✚' : ' '} ${schema.name.padEnd(18)} ${description}`, tone: isCustom ? 'accent' as const : undefined, selectable: false }]
       })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('tools')} · ${String(rows.length)}`, rows, {
-        anchor: 'center', width: '84%', minWidth: 48, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('tools')} · ${String(rows.length)}`, rows, FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     }
     if (verb === '' || verb === 'status') {
@@ -3233,22 +3223,34 @@ export function createTuiChat(
     return { kind: 'error', text: `Unknown /tools subcommand "${verb}".${hint} Usage: /tools [status|trust|untrust|reload]` }
   }
 
-  /** `/marketplace`: list, install or remove profile packages. */
+  const dshPluginSearchDeps = () => ({
+    panel: piPanelDeps,
+    confirm: openConfirm,
+    notice: appendNotice,
+    report: appendTranscript,
+  })
+  const openOnlinePluginSearch = async (query: string): Promise<void> => {
+    const { openDshPluginSearch } = await dshPluginMarketModule()
+    openDshPluginSearch(dshPluginSearchDeps(), query)
+  }
+  const promptOnlinePluginSearch = async (): Promise<void> => {
+    const { promptDshPluginSearch } = await dshPluginMarketModule()
+    promptDshPluginSearch(dshPluginSearchDeps())
+  }
+
+  /** `/marketplace`: open the plugin marketplace and manage external packages. */
   const runMarketplace = async (rawInput: string): Promise<CommandResult> => {
     const {
-      marketplaceRows,
       parseMarketplaceRequest,
       profileCommand,
       profileCommandReport,
-      profilePackagePath,
-      readProfilePackages,
     } = await marketplaceModule()
     const request = parseMarketplaceRequest(rawInput)
     if ('error' in request) return { kind: 'error', text: request.error }
     if (request.verb === 'list') {
-      const packages = readProfilePackages(profilePackagePath())
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(packages.dependencies.length)}`, marketplaceRows(packages), {
-        anchor: 'center', width: '84%', minWidth: 52, maxHeight: '86%', margin: 1,
+      const { openPluginMarketplace } = await pluginMarketplaceModule()
+      openPluginMarketplace(piPanelDeps, appendNotice, {
+        searchOnline: () => { void promptOnlinePluginSearch() },
       })
       return { kind: 'success' }
     }
@@ -3267,9 +3269,7 @@ export function createTuiChat(
             tone: index.error === undefined ? undefined : 'warning' as const,
             selectable: false,
           }))
-        openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(indexes.length)}`, rows, {
-          anchor: 'center', width: '84%', minWidth: 48, maxHeight: '86%', margin: 1,
-        })
+        openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${String(indexes.length)}`, rows, FULL_PAGE_OVERLAY )
         return { kind: 'success' }
       }
       const current = indexes.map(index => index.url)
@@ -3290,22 +3290,7 @@ export function createTuiChat(
       }
     }
     if (request.verb === 'search') {
-      const market = getService<{
-        listIndexes(): { url: string, title?: Record<string, string>, error?: string }[]
-        search(url: string, query: unknown): Promise<{ url: string, title?: Record<string, string>, entries: { name: string, defaultVersion?: string, installation?: { status?: string } }[] }>
-      }>(ctx, 'pluginMarket')
-      if (market === undefined) return { kind: 'success', text: messages().notices.marketNotMounted }
-      const indexes = market.listIndexes().filter(index => index.error === undefined)
-      if (indexes.length === 0) return { kind: 'success', text: messages().notices.marketNoIndexes }
-      const results = await Promise.all(indexes.map(index => market
-        .search(index.url, { text: request.text, sort: 'relevance', offset: 0, limit: 20 })
-        .catch(() => undefined)))
-      const usable = results.filter((result): result is NonNullable<typeof result> => result !== undefined)
-      const title = usable.length === 1 ? (usable[0]!.title?.['en'] ?? request.text) : request.text
-      const { marketSearchRows } = await marketSearchModule()
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('marketplace')} · ${title}`, marketSearchRows(usable.map(result => ({ ...result, title: result.title?.['en'] }))), {
-        anchor: 'center', width: '86%', minWidth: 52, maxHeight: '86%', margin: 1,
-      })
+      void openOnlinePluginSearch(request.text)
       return { kind: 'success' }
     }
     const verb = request.verb === 'install' ? 'add' : 'remove'
@@ -3330,14 +3315,10 @@ export function createTuiChat(
   const runSecurity = (rawInput: string): Promise<CommandResult> => executeSecurityCommand(rawInput, {
     cwd,
     openScanPanel: (title, rows) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '90%', minWidth: 60, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY )
     },
     openScanListPanel: (title, rows, onSelect) => {
-      openRowsPanel(piPanelDeps, title, rows, {
-        anchor: 'center', width: '60%', minWidth: 40, maxHeight: '80%', margin: 1,
-      }, {
+      openRowsPanel(piPanelDeps, title, rows, FULL_PAGE_OVERLAY, {
         actionLabel: 'show',
         activate: controller => {
           const index = controller.index
@@ -3548,7 +3529,7 @@ export function createTuiChat(
         openRowsPanel(piPanelDeps, `⬢ ${id} · ${messages().notices.bgTail}`, lines.map(text => ({
           text: text === '' ? ' ' : text,
           selectable: false,
-        })), { anchor: 'center', width: '86%', minWidth: 44, maxHeight: '80%', margin: 1 })
+        })), FULL_PAGE_OVERLAY )
         return { kind: 'success' }
       } catch (error: unknown) {
         return { kind: 'error', text: errorChain(error) }
@@ -3859,9 +3840,7 @@ export function createTuiChat(
   /** `/todo`: the agent's current todo list, read-only. */
   const showTodo = (): CommandResult => {
     const todos = latestTodos(agent.session.snapshotEvents())
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('todo')} · ${String(todos.length)}`, todoRows(todos), {
-      anchor: 'center', width: '70%', minWidth: 40, maxHeight: '80%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('todo')} · ${String(todos.length)}`, todoRows(todos), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -3960,9 +3939,7 @@ export function createTuiChat(
     if (argument !== '') return { kind: 'error', text: 'Usage: /stats [view|stop]' }
     const { computeStats, statsRows } = await statsModule()
     const stats = computeStats(agent.session.snapshotEvents(), tokens)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), {
-      anchor: 'center', width: '64%', minWidth: 42, maxHeight: '70%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('stats')}`, statsRows(stats), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
   sessionCleanups.push({ label: 'stats dashboard', run: stopStatsDashboard })
@@ -3984,9 +3961,7 @@ export function createTuiChat(
       return { text: `${label} · ${preview}` }
     })
     const title = (): string => `⬢ ${panelName('queue')} · ${String(entries.length)}`
-    openRowsPanel(piPanelDeps, title(), rows(), {
-      anchor: 'center', width: '86%', minWidth: 48, maxHeight: '80%', margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, title(), rows(), FULL_PAGE_OVERLAY, {
       actionLabel: 'edit',
       activate: (controller) => {
         const entry = entries[controller.index]
@@ -3996,8 +3971,13 @@ export function createTuiChat(
       remove: (controller) => {
         const entry = entries[controller.index]
         if (entry === undefined) return
-        if (agent.inbox.remove(entry.id)) appendNotice(messages().notices.queueRemoved)
-        else appendNotice(messages().notices.queueGone, 'warning')
+        if (agent.inbox.remove(entry.id)) {
+          appendNotice(messages().notices.queueRemoved)
+          controller.notify(messages().notices.queueRemoved, 'success')
+        } else {
+          appendNotice(messages().notices.queueGone, 'warning')
+          controller.notify(messages().notices.queueGone, 'warning')
+        }
         entries = queuedUserMessages(agent.inbox)
         if (entries.length === 0) {
           controller.close()
@@ -4013,9 +3993,7 @@ export function createTuiChat(
   /** `/hotkeys`: every bound shortcut, grouped and localized. */
   const showHotkeys = async (): Promise<CommandResult> => {
     const { hotkeyRows } = await hotkeysModule()
-    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows([...messages().hotkeys.groups, ...hotkeyRegistry.groups()]), {
-      anchor: 'center', width: '78%', minWidth: 48, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${messages().hotkeys.title}`, hotkeyRows([...messages().hotkeys.groups, ...hotkeyRegistry.groups()]), FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4035,9 +4013,7 @@ export function createTuiChat(
     const { readChangelog } = await changelogModule()
     const result = readChangelog([cwd, dirname(fileURLToPath(import.meta.url))], view)
     if (result === undefined) return { kind: 'success', text: messages().notices.changelogNotFound }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, {
-      anchor: 'center', width: '86%', minWidth: 52, maxHeight: '90%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('changelog')} · ${String(result.releases)}`, result.rows, FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4074,13 +4050,7 @@ export function createTuiChat(
       appendNotice(messages().notices.noTurns)
       return { kind: 'success' }
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('timeline')} · ${String(choices.length)}`, timelineRows(choices, clockLabel), {
-      anchor: 'center',
-      width: '80%',
-      minWidth: 48,
-      maxHeight: '90%',
-      margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('timeline')} · ${String(choices.length)}`, timelineRows(choices, clockLabel), FULL_PAGE_OVERLAY, {
       actionLabel: 'view',
       activate: (controller) => {
         const choice = choices[controller.index]
@@ -4089,6 +4059,102 @@ export function createTuiChat(
       },
     })
     return { kind: 'success' }
+  }
+
+  /** Snapshot of the terminal preferences for `/settings` and the configuration center. */
+  const readTuiSettingsSnapshot = (): SettingsSnapshot => settingsSnapshot({
+    fullscreen: resolved.fullscreen,
+    mouseTracking: resolved.mouseTracking,
+    fullscreenExitTranscript: resolved.fullscreenExitTranscript,
+    showReasoning: resolved.showReasoning,
+    showHardwareCursor: resolved.showHardwareCursor,
+    vim: resolved.vim,
+    promptPrediction: promptPredictor.enabled,
+    autoPreview,
+    notify: notificationMode,
+    activity: activityFlavor,
+    theme: { palette: currentFlavor },
+  })
+
+  /** Apply one terminal preference toggle and its live side effects. */
+  const applyTuiSetting = (key: keyof SettingsSnapshot, patch: TuiSettings, label: string): boolean => {
+    if (patch.lang !== undefined) {
+      const result = switchLanguage(patch.lang)
+      if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
+      return result.kind !== 'error'
+    }
+    try {
+      writeTuiSettings(settingsFilePath(), patch)
+    } catch (error: unknown) {
+      appendNotice(`Could not save settings: ${errorChain(error)}`, 'error')
+      return false
+    }
+    if (key === 'palette' && patch.palette !== undefined) {
+      applyThemeFlavor(patch.palette)
+    } else if (key === 'showReasoning' && patch.showReasoning !== undefined) {
+      appendNotice('Model reasoning is never shown in this terminal.')
+    } else if (key === 'promptPrediction' && patch.promptPrediction !== undefined) {
+      promptPredictor.setEnabled(patch.promptPrediction)
+      appendNotice(currentLocale() === 'zh'
+        ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
+        : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
+    } else if (key === 'autoPreview' && patch.autoPreview !== undefined) {
+      autoPreview = patch.autoPreview
+      appendNotice(currentLocale() === 'zh'
+        ? `任务完成后自动打开改动预览：${patch.autoPreview ? '开' : '关'}。`
+        : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
+    } else if (key === 'notify' && patch.notify !== undefined) {
+      notificationMode = patch.notify
+      appendNotice(`Task notifications: ${patch.notify}.`)
+    } else if (key === 'activity' && patch.activity !== undefined) {
+      activityFlavor = patch.activity
+      appendNotice(`Working indicator: ${patch.activity}.`)
+      requestRender()
+    } else {
+      appendNotice(`${label}: ${patch[key] === true ? 'on' : patch[key] === false ? 'off' : String(patch[key])}. Applies on the next launch.`)
+    }
+    return true
+  }
+
+  /** Host settings bridges shown under Settings in `/settings` and the configuration center. */
+  const hostSettingsEntries = (): readonly CenterHostSettingsEntry[] => {
+    const zh = currentLocale() === 'zh'
+    const entries: CenterHostSettingsEntry[] = []
+    const judge = ctx.bail('dsh-pi/judge-settings')
+    if (judge) {
+      entries.push({
+        label: 'TypeSafe',
+        value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`,
+        open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const ocr = ctx.bail('dsh-pi/ocr-settings')
+    if (ocr) {
+      entries.push({
+        label: zh ? 'OCR 供应商' : 'OCR providers',
+        value: `${formatOcrSummary(ocr.values, zh)}  ›`,
+        open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const search = ctx.bail('dsh-pi/web-search-settings')
+    if (search) {
+      entries.push({
+        label: zh ? 'Web Search 供应商' : 'Web Search providers',
+        value: `${formatWebSearchSummary(search.values, zh)}  ›`,
+        open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
+    }
+    const hooks = ctx.bail('dsh-pi/hooks-settings')
+    if (hooks) {
+      entries.push({
+        label: zh ? 'Hooks' : 'Hooks',
+        value: `${hooks.values.hooks ? messages().values.on : messages().values.off} · ${String(hooks.values.hookEvents.length)} ${zh ? '事件' : 'events'}  ›`,
+        open: () => {
+          void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
+        },
+      })
+    }
+    return entries
   }
 
   /** Presentation preferences and host settings (TypeSafe, OCR, Web Search). */
@@ -4106,88 +4172,28 @@ export function createTuiChat(
       void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice)
       return { kind: 'success' }
     }
-    if (argument === 'notify') {
-      void openNotifySettings(piPanelDeps, openConfirm, appendNotice)
+    if (argument === 'hooks' || argument === 'hook') {
+      void hooksPanelModule().then(panel => panel.openHooksSettings(piPanelDeps, openConfirm, appendNotice))
       return { kind: 'success' }
     }
-    if (argument === 'events' || argument === 'hooks' || argument === 'event') {
-      void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
-      return { kind: 'success' }
-    }
-    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|notify|events]' }
-    const file = settingsFilePath()
-    let state = settingsSnapshot({
-      fullscreen: resolved.fullscreen,
-      mouseTracking: resolved.mouseTracking,
-      fullscreenExitTranscript: resolved.fullscreenExitTranscript,
-      showReasoning: resolved.showReasoning,
-      showHardwareCursor: resolved.showHardwareCursor,
-      vim: resolved.vim,
-      promptPrediction: promptPredictor.enabled,
-      autoPreview,
-      notify: resolved.notify,
-      activity: resolved.activity,
-      theme: { palette: resolved.theme.palette },
-    })
+    if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|hooks]' }
+    let state = readTuiSettingsSnapshot()
     const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
-      const zh = currentLocale() === 'zh'
-      const extras: { readonly entry: SettingsExtraRow, readonly open: () => void }[] = []
-      const judge = ctx.bail('dsh-pi/judge-settings')
-      if (judge) {
-        extras.push({
-          entry: { label: 'TypeSafe', value: `${judge.values.typesafe ? messages().values.on : messages().values.off}  ›`, tone: 'accent' },
-          open: () => { void openJudgeSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const ocr = ctx.bail('dsh-pi/ocr-settings')
-      if (ocr) {
-        extras.push({
-          entry: { label: zh ? 'OCR 供应商' : 'OCR providers', value: `${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const search = ctx.bail('dsh-pi/web-search-settings')
-      if (search) {
-        extras.push({
-          entry: { label: zh ? 'Web Search 供应商' : 'Web Search providers', value: `${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const notify = ctx.bail('dsh-pi/notify-webhook-settings')
-      if (notify) {
-        extras.push({
-          entry: { label: zh ? '通知渠道' : 'Notify', value: `${formatNotifySummary(notify.values, zh)}  ›`, tone: 'accent' },
-          open: () => { void openNotifySettings(piPanelDeps, openConfirm, appendNotice) },
-        })
-      }
-      const inbound = ctx.bail('dsh-pi/inbound-settings')
-      if (inbound) {
-        const running = getActiveInboundTaskService()?.status().filter(status => status.state === 'started').length ?? 0
-        extras.push({
-          entry: {
-            label: zh ? '事件与 Hooks' : 'Events & hooks',
-            value: `${String(running)} ${zh ? '源' : 'src'} · ${String(inbound.values.triggerCount)} ${zh ? '规则' : 'rules'}  ›`,
-            tone: 'accent',
-          },
-          open: () => {
-            void eventPanelModule().then(panel => panel.openEventSettings(piPanelDeps, openConfirm, appendNotice))
-          },
-        })
-      }
-      return extras
+      return hostSettingsEntries().map(entry => ({
+        entry: {
+          label: entry.label,
+          value: entry.value,
+          ...entry.tone === undefined ? {} : { tone: entry.tone },
+        },
+        open: entry.open,
+      }))
     }
     const renderRows = (): PanelRow[] => formatSettingsPanelRows(
       settingsRows(state),
       buildExtras().map(extra => extra.entry),
     )
     const title = (): string => `⬢ ${messages().settings.title}`
-    openRowsPanel(piPanelDeps, title(), renderRows(), {
-      anchor: 'center',
-      width: '76%',
-      minWidth: 44,
-      maxHeight: '90%',
-      margin: 1,
-    }, {
+    openRowsPanel(piPanelDeps, title(), renderRows(), FULL_PAGE_OVERLAY, {
       actionLabel: 'toggle',
       activate: (controller) => {
         const base = settingsRows(state)
@@ -4201,47 +4207,10 @@ export function createTuiChat(
           return
         }
         const patch = toggleSetting(state, row.key)
-        if (patch.lang !== undefined) {
-          const result = switchLanguage(patch.lang)
-          state = { ...state, lang: patch.lang }
-          controller.setTitle(title())
-          controller.setRows(renderRows())
-          if (result.text) appendNotice(result.text, result.kind === 'error' ? 'error' : 'info')
-          return
-        }
-        try {
-          writeTuiSettings(file, patch)
-        } catch (error: unknown) {
-          appendNotice(`Could not save settings: ${errorChain(error)}`, 'error')
-        }
+        applyTuiSetting(row.key, patch, row.label)
         state = { ...state, ...patch } as typeof state
+        controller.setTitle(title())
         controller.setRows(renderRows())
-        if (row.key === 'palette' && patch.palette !== undefined) {
-          applyThemeFlavor(patch.palette)
-        } else if (row.key === 'showReasoning' && patch.showReasoning !== undefined) {
-          appendNotice('Model reasoning is never shown in this terminal.')
-        } else if (row.key === 'promptPrediction' && patch.promptPrediction !== undefined) {
-          promptPredictor.setEnabled(patch.promptPrediction)
-          appendNotice(currentLocale() === 'zh'
-            ? `输入预测补全：${patch.promptPrediction ? '开' : '关'}。`
-            : `Prompt prediction: ${patch.promptPrediction ? 'on' : 'off'}.`)
-        } else if (row.key === 'autoPreview' && patch.autoPreview !== undefined) {
-          autoPreview = patch.autoPreview
-          appendNotice(currentLocale() === 'zh'
-            ? `任务完成后自动打开改动预览：${patch.autoPreview ? '开' : '关'}。`
-            : `Auto-open changed files after tasks: ${patch.autoPreview ? 'on' : 'off'}.`)
-        } else if (row.key === 'notify' && patch.notify !== undefined) {
-          notificationMode = patch.notify
-          appendNotice(patch.notify === 'notify'
-            ? 'Task notifications: notify (configure URL and token in /settings notify).'
-            : `Task notifications: ${patch.notify}.`)
-        } else if (row.key === 'activity' && patch.activity !== undefined) {
-          activityFlavor = patch.activity
-          appendNotice(`Working indicator: ${patch.activity}.`)
-          requestRender()
-        } else {
-          appendNotice(`${row.label}: ${patch[row.key] === true ? 'on' : patch[row.key] === false ? 'off' : String(patch[row.key])}. Applies on the next launch.`)
-        }
       },
     })
     return { kind: 'success' }
@@ -4669,9 +4638,7 @@ export function createTuiChat(
       return { kind: 'success' }
     }
     try {
-      openRowsPanel(piPanelDeps, `⬢ Team`, teamRows(teams.isEnabled(agent), teams.listTasks(agent)), {
-        anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1,
-      })
+      openRowsPanel(piPanelDeps, `⬢ Team`, teamRows(teams.isEnabled(agent), teams.listTasks(agent)), FULL_PAGE_OVERLAY )
       return { kind: 'success' }
     } catch (error: unknown) {
       const message = errorChain(error)
@@ -4713,7 +4680,7 @@ export function createTuiChat(
         : balance === null
           ? balanceRows(state, undefined, [], 'not available for this credential')
           : balanceRows(state, balance.value, balance.bonusWallets)
-      openRowsPanel(piPanelDeps, `⬢ Balance`, rows, { anchor: 'center', width: '62%', minWidth: 40, maxHeight: '60%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ Balance`, rows, FULL_PAGE_OVERLAY )
     } catch (error: unknown) {
       if (!isDisposed()) appendNotice(messages().notices.balanceFailed(errorChain(error)), 'error')
     }
@@ -4777,7 +4744,7 @@ export function createTuiChat(
     if (ocr) {
       section(t('OCR providers', 'OCR 供应商'))
       push(
-        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›`, tone: 'accent' },
+        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›` },
         () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
       )
     }
@@ -4785,12 +4752,12 @@ export function createTuiChat(
     if (search) {
       section(t('Web Search providers', 'Web Search 供应商'))
       push(
-        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›`, tone: 'accent' },
+        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›` },
         () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
       )
     }
     openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(listed.size)}`, entries.map(entry => entry.row),
-      { anchor: 'center', width: '72%', minWidth: 44, maxHeight: '90%', margin: 1 }, {
+      FULL_PAGE_OVERLAY, {
         actionLabel: messages().notices.providerOpenAction,
         initialIndex: initialIndex ?? 0,
         activate: controller => {
@@ -4810,7 +4777,7 @@ export function createTuiChat(
     const rows: PanelRow[] = servers.length === 0
       ? [{ text: 'No MCP servers are configured or registered.', tone: 'dim', selectable: false }]
       : mcpRows(servers)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('mcp')} · ${String(servers.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('mcp')} · ${String(servers.length)}`, rows, FULL_PAGE_OVERLAY)
     return { kind: 'success' }
   }
 
@@ -4823,7 +4790,7 @@ export function createTuiChat(
       const rows: PanelRow[] = snapshot.entries.length === 0
         ? [{ text: 'No Loader entries in this profile.', tone: 'dim', selectable: false }]
         : pluginRows(snapshot.entries)
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('plugins')} · ${String(snapshot.entries.length)}`, rows, { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('plugins')} · ${String(snapshot.entries.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the plugin inventory: ${errorChain(error)}` }
@@ -4840,7 +4807,7 @@ export function createTuiChat(
         ? [{ text: 'No agent presets are declared.', tone: 'dim', selectable: false }]
         : presetRows(presets)
       rows.push({ text: 'Presets compose at session creation; this profile uses its configured default.', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('presets')} · ${String(presets.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('presets')} · ${String(presets.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read the presets: ${errorChain(error)}` }
@@ -4863,7 +4830,7 @@ export function createTuiChat(
         ? [{ text: 'No sessions are stored yet.', tone: 'dim', selectable: false }]
         : workspaceRows(groups, agent.session.header.cwd)
       rows.push({ text: 'Resuming a session in another workspace restarts the terminal there (/resume, Tab = all).', tone: 'dim', selectable: false })
-      openRowsPanel(piPanelDeps, `⬢ ${panelName('workspaces')} · ${String(groups.length)}`, rows, { anchor: 'center', width: '82%', minWidth: 44, maxHeight: '90%', margin: 1 })
+      openRowsPanel(piPanelDeps, `⬢ ${panelName('workspaces')} · ${String(groups.length)}`, rows, FULL_PAGE_OVERLAY)
       return { kind: 'success' }
     } catch (error: unknown) {
       return { kind: 'error', text: `Could not read workspaces: ${errorChain(error)}` }
@@ -4931,7 +4898,7 @@ export function createTuiChat(
     const rows = jobs.length === 0
       ? [{ text: 'No background jobs in this session.', tone: 'dim' as const, selectable: false }]
       : jobRows(jobs, clockLabel)
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('jobs')} · ${String(jobs.length)}`, rows, { anchor: 'center', width: '76%', minWidth: 48, maxHeight: '90%', margin: 1 })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('jobs')} · ${String(jobs.length)}`, rows, FULL_PAGE_OVERLAY )
     return { kind: 'success' }
   }
 
@@ -4941,8 +4908,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ Session trace · ${rows.length} events`,
-      rows.length === 0 ? [{ text: 'No events in this session yet.', tone: 'dim', selectable: false }] : rows,
-      { anchor: 'center', width: '86%', minWidth: 48, maxHeight: '90%', margin: 1 },
+      rows.length === 0 ? [{ text: 'No events in this session yet.', tone: 'dim', selectable: false }] : rows, FULL_PAGE_OVERLAY,
     )
     return { kind: 'success' }
   }
@@ -5011,8 +4977,7 @@ export function createTuiChat(
     openRowsPanel(
       piPanelDeps,
       `⬢ ${panelName('theme')} · ${currentFlavor}`,
-      rows,
-      { anchor: 'center', width: '60%', minWidth: 44, maxHeight: '40%', margin: 1 },
+      rows, FULL_PAGE_OVERLAY,
       {
         actionLabel: 'apply',
         initialIndex: Math.max(0, options.findIndex(option => option.id === currentFlavor)),
@@ -5141,9 +5106,7 @@ export function createTuiChat(
       requestRender()
       return
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, {
-      anchor: 'center', width: '88%', minWidth: 56, maxHeight: '92%', margin: 1,
-    })
+    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, FULL_PAGE_OVERLAY )
   }
 
   // Skill listing is async while `createTuiChat` is synchronous, so the TUI
@@ -5213,7 +5176,9 @@ export function createTuiChat(
                 const match = /^(send|steer|show|info|interrupt)\s+(.*)$/u.exec(argumentPrefix)
                 if (match !== null) {
                   try {
-                    const rows = await ctx.subagents.listDescendants(agent.id)
+                    const subagents = getService<{ listDescendants(agentId: string): Promise<readonly SubagentCompletionRow[]> }>(ctx, 'subagents')
+                    if (subagents === undefined) return null
+                    const rows = await subagents.listDescendants(agent.id)
                     const items = subagentTargetCompletions(rows, match[1]!, match[2] ?? '')
                     return items.length === 0 ? null : items
                   } catch {
@@ -5491,6 +5456,49 @@ export function createTuiChat(
       description: currentLocale() === 'zh' ? '数据中心 · 历史对话、供应商、模型、密钥与备份' : 'Manage conversations, providers, models, keys and backups',
       input: { hint: '[sessions [query]|archived [query]|providers|models|keys|backups]' },
       handler: ({ rawInput }) => dataCenter(rawInput),
+    })
+    register({
+      name: 'config',
+      description: currentLocale() === 'zh'
+        ? '统一配置中心 · 设置、供应商、模型、插件、管理面板'
+        : 'Configuration center · settings, providers, models, plugins and management panels',
+      input: { hint: '[settings|providers|models|plugins|advanced]' },
+      handler: ({ rawInput }) => {
+        const argument = rawInput.trim().toLowerCase()
+        const tabs: readonly SettingsCenterTabId[] = ['settings', 'providers', 'models', 'plugins', 'advanced']
+        if (argument !== '' && !(tabs as readonly string[]).includes(argument)) {
+          return { kind: 'error', text: 'Usage: /config [settings|providers|models|plugins|advanced]' }
+        }
+        openSettingsCenter({
+          panel: piPanelDeps,
+          readSettingsSnapshot: readTuiSettingsSnapshot,
+          applySetting: applyTuiSetting,
+          hostSettings: hostSettingsEntries,
+          configurableProviderIds: () => new Set(configuredProviderPresets().map(preset => preset.id)),
+          openProviderPicker,
+          openProviderRoute: (name, profile) => {
+            if (profile !== undefined) {
+              editProvider(name, profile)
+              return
+            }
+            openProviderKeyPrompt(presetForRoute(name, {}))
+          },
+          openOcrSettings: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+          openWebSearchSettings: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
+          openDshPluginSearch: () => { void promptOnlinePluginSearch() },
+          selectModel: (provider, model) => modelController.selectRoute(provider, model),
+          notify: appendNotice,
+          openDataCenter: () => { void dataCenter('') },
+          openSessionSecrets: () => {
+            runSessionSecretsCommand(piPanelDeps, { notice: appendNotice, confirm: openConfirm }, '')
+          },
+          openMcp: () => { showMcp() },
+          openPresets: () => { void showPresets() },
+          openLoaderPlugins: () => { void showPlugins() },
+          openWorkspaces: () => { void showWorkspaces() },
+        }, argument === '' ? {} : { tab: argument as SettingsCenterTabId })
+        return { kind: 'success' }
+      },
     })
     register({ name: 'restart', description: 'Restart the launcher and resume this session in its workspace',
       handler: ({ rawInput }) => restart(rawInput) })
@@ -5950,8 +5958,8 @@ export function createTuiChat(
     })
     register({
       name: 'marketplace',
-      description: 'List, install or remove profile packages through the host CLI',
-      input: { hint: '[list|install <package>|remove <package>]' },
+      description: 'Open the plugin marketplace; install or remove external profile packages',
+      input: { hint: '[list|search <text>|install <package>|remove <package>]' },
       handler: ({ rawInput }) => runMarketplace(rawInput),
     })
     register({
@@ -6006,14 +6014,6 @@ export function createTuiChat(
       name: 'login',
       description: 'Manage stored credentials in the data center',
       handler: () => dataCenter('keys'),
-    })
-    register({
-      name: 'events',
-      description: currentLocale() === 'zh'
-        ? '查看事件源、触发器路由与任务队列，或配置事件与 Hooks'
-        : 'Show event sources, trigger routing and task queue; configure events & hooks',
-      input: { hint: '[settings]' },
-      handler: ({ rawInput }) => runEvents(rawInput),
     })
     register({
       name: 'hooks',
@@ -6236,42 +6236,8 @@ export function createTuiChat(
   }
 
   /** Emit the configured completion notification without drawing anything. */
-  const notifyTurnComplete = (answer = ''): void => {
+  const notifyTurnComplete = (): void => {
     if (notificationMode === 'off') return
-    if (notificationMode === 'notify') {
-      const bridge = ctx.bail('dsh-pi/notify-webhook-settings')
-      if (!bridge) {
-        ctx.logger.warn('ui-tui: notify channel is unavailable; settings bridge is not mounted')
-        return
-      }
-      const values = bridge.values
-      if (!isValidNotifyWebhookUrl(values.url)) {
-        ctx.logger.warn('ui-tui: notify skipped; configure the URL in /settings notify')
-        return
-      }
-      const ref = values.tokenEnv.trim() || DEFAULT_NOTIFY_WEBHOOK_TOKEN_ENV
-      void (async () => {
-        const token = (await resolveRouteKey(ctx, ref))?.trim() ?? ''
-        if (token === '') {
-          ctx.logger.warn('ui-tui: notify skipped; the token is not configured')
-          return
-        }
-        const delivery = await sendNotifyWebhook({
-          url: values.url,
-          token,
-          timeoutMs: values.timeoutMs,
-          message: buildTurnCompleteNotification({
-            ...sessionTitle === undefined ? {} : { sessionTitle },
-            cwd,
-            ...answer.trim() === '' ? {} : { answer },
-          }),
-        })
-        ctx.logger.info?.(`ui-tui: notify delivered (HTTP ${String(delivery.status)})`)
-      })().catch((error: unknown) => {
-        ctx.logger.warn(`ui-tui: notify failed: ${errorChain(error)}`)
-      })
-      return
-    }
     // OSC 9 is line-bounded: strip controls and newlines, like every other
     // terminal-bound string, or a crafted title can escape the sequence.
     const text = displayText(`${sessionTitle ?? 'DeepSeek Harness'} · turn complete`).replace(/[\r\n]+/gu, ' ')
@@ -7106,7 +7072,7 @@ export function createTuiChat(
     data => matchesKey(data, Key.ctrl('l')), () => { screen.refreshPointer(); ui.invalidate(); ui.requestRender(true) })
   registerBuiltinHotkey('turn.cancel', 'Esc', 'Cancel a running turn',
     data => matchesKey(data, Key.escape) && agent.status === 'running',
-    () => { if (!dialogOwnsCancel()) agent.cancel({ kind: 'user' }) })
+    () => { if (!dialogOwnsCancel()) cancelRunningTurn() })
   registerBuiltinHotkey('turn.interrupt', 'Ctrl+C', 'Copy selection, cancel or exit',
     data => (data.length > 1 && isInterruptBurst(data)) || matchesKey(data, Key.ctrl('c')),
     data => { handleCtrlC(interruptEvent(data)) })
@@ -7117,12 +7083,44 @@ export function createTuiChat(
       else if (editor.getText() === '') requestExit()
     })
 
+  /**
+   * Double Enter while running: abort the reply and wake the driver so every
+   * pending inbox message is delivered immediately. The last pending user
+   * message is briefly re-enqueued with `send(..., wakeup)` after `keepInbox`
+   * cancellation; while the abort is still settling, `send` routes the wake to
+   * the next turn without discarding the remaining queue.
+   */
+  const flushQueuedAndInterrupt = (): void => {
+    if (disposed || agent.status !== 'running') return
+    if (overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
+      || (preview !== undefined && ui.getFocused() === preview)) return
+    const last = lastQueuedUserMessage(agent.inbox)
+    if (last === undefined || !agent.inbox.remove(last.id)) {
+      agent.cancel({ kind: 'user' })
+      return
+    }
+    agent.cancel({ kind: 'user' }, { keepInbox: true })
+    agent.send(last.message, last.target, true)
+  }
+  const doubleEnter = new DoubleEnter(() => {
+    if (disposed) return
+    try {
+      flushQueuedAndInterrupt()
+    } catch (error: unknown) {
+      if (!disposed) appendNotice(`Could not interrupt the running turn: ${errorChain(error)}`, 'error')
+    }
+  }, { windowMs: resolved.doubleEnterMs })
+
   let copyingSelection = false
   const commandKey = selection && resolved.mouseTracking ? new CommandKey() : undefined
   const removeInputListener = ui.addInputListener((data) => {
-    if (commandKey?.observe(data)) return { consume: true }
+    if (commandKey?.observe(data)) {
+      doubleEnter.reset()
+      return { consume: true }
+    }
     const pointer = pointerReport(data, commandKey)
     if (pointer) {
+      doubleEnter.reset()
       if (!disposed) {
         const modal = overlayManager.hasActiveOverlay() || questionContainer.children.length > 0
         if (!modal && preview !== undefined) {
@@ -7170,14 +7168,17 @@ export function createTuiChat(
         copyingSelection = selection.copy()
         if (copyingSelection) {
           disarmExit()
+          doubleEnter.reset()
           return { consume: true }
         }
       } else if (copyingSelection || selection.active) {
         if (event === 'release') copyingSelection = false
+        doubleEnter.reset()
         return { consume: true }
       }
     }
     if (selection?.active && (isTerminalReport(data) || /^\x1b\[574(?:42|48)(?:;[\d:]+)?u$/u.test(data))) {
+      doubleEnter.reset()
       return { consume: true }
     }
     if (selection?.clear() && !disposed) ui.requestRender()
@@ -7189,17 +7190,27 @@ export function createTuiChat(
       disarmExit()
     }
     if (overlayManager.hasActiveOverlay()) {
+      doubleEnter.reset()
       lastDialogKeyAt = now()
       return undefined
     }
     if (preview !== undefined && ui.getFocused() === preview) {
+      doubleEnter.reset()
       if (matchesKey(data, Key.f4) || matchesKey(data, Key.ctrl('b')) || matchesKey(data, Key.ctrl('l'))) {
         if (hotkeyRegistry.dispatch(data)) return { consume: true }
       }
       preview.handleInput(data)
       return { consume: true }
     }
-    if (hotkeyRegistry.dispatch(data)) return { consume: true }
+    if (hotkeyRegistry.dispatch(data)) {
+      doubleEnter.reset()
+      return { consume: true }
+    }
+    if (agent.status === 'running' && !editor.disableSubmit && !editor.isShowingAutocomplete() && editor.vimMode === 'insert') {
+      if (doubleEnter.handle(data)) return { consume: true }
+    } else {
+      doubleEnter.reset()
+    }
     return undefined
   })
 
@@ -7359,6 +7370,13 @@ export function createTuiChat(
       'warning',
     )
   })
+  const disposeModelFailover = ctx.on('dsh-pi/model-failover', (notice) => {
+    if (notice.agent !== agent) return
+    appendNotice(
+      `Model quota exhausted on ${notice.from.provider}/${notice.from.model}; switched to ${notice.to.provider}/${notice.to.model} and continuing.`,
+      'warning',
+    )
+  })
   const disposeAgent = ctx.on('agent/disposed', ({ agent: subject }) => {
     if (subject !== agent) return
     clearSessionSecrets(String(agent.session.id))
@@ -7397,6 +7415,7 @@ export function createTuiChat(
       terminal.onRemoteFailure = undefined
     }
     clearExitSettle()
+    doubleEnter.dispose()
     promptPredictor.dispose()
     disposeCommandChanges()
     disposeSkillChanges()
@@ -7412,6 +7431,7 @@ export function createTuiChat(
     disposeStatus()
     disposeError()
     disposeTransportRecovery()
+    disposeModelFailover()
     disposeAgent()
     for (const dispose of disposePiPanels) dispose()
     modelController.detach()
@@ -7509,52 +7529,6 @@ export function createTuiChat(
       editor.onSubmit(runtime.initialPrompt)
     } finally {
       acceptingShellLines = true
-    }
-  }
-
-  const formatInboundStatus = (status: InboundSourceStatus): void => {
-    if (status.kind === 'feishu') {
-      if (status.state === 'started') {
-        appendNotice(messages().notices.feishuLongConnectionStarted)
-      } else if (status.state === 'warning') {
-        appendNotice(messages().notices.feishuNoCredentials, 'warning')
-      } else if (status.state === 'failed') {
-        appendNotice(messages().notices.feishuStartFailed(status.message ?? 'unknown error'), 'warning')
-      }
-    }
-  }
-  const inboundService = getActiveInboundTaskService()
-  if (inboundService !== undefined) {
-    const appendInboundTask = (task: InboundTask): void => {
-      if (task.source === 'feishu') {
-        const event = typeof task.metadata?.['event'] === 'string' ? task.metadata['event'] : 'im.message.receive_v1'
-        appendNotice(messages().notices.feishuTaskQueued(event, task.id))
-      }
-    }
-    for (const status of inboundService.status()) formatInboundStatus(status)
-    const unsubscribeInbound = inboundService.subscribe((event) => {
-      if (disposed) return
-      if (event.type === 'source') formatInboundStatus(event.status)
-      else appendInboundTask(event.task)
-    })
-    const detachInboundSink = inboundService.attachSink((task) => {
-      if (disposed) return false
-      return automation.enqueue(task.prompt, task)
-    })
-    sessionCleanups.push({
-      label: 'inbound task service',
-      run: () => {
-        unsubscribeInbound()
-        detachInboundSink()
-      },
-    })
-    onAutomationTurnEnd = (completion) => {
-      if (!isInboundTask(completion.meta)) return
-      const task = completion.meta
-      if (completion.outcome === 'completed' && completion.turn !== undefined) {
-        skipCompletionNotifyTurns.add(completion.turn)
-      }
-      void inboundService.completeTask(task, completion.outcome, completion.answer)
     }
   }
 
@@ -7763,19 +7737,21 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
     runtime.terminal.write(displayText(`ui-tui: session "${sessionId}" failed to start: ${errorChain(error)}\n`))
     runtime.exit(1)
   }
-  ctx.effect(() => () => {
+  ctx.effect(() => async () => {
     const controller = mounted
     const handle = mountedHandle
     mounted = undefined
     mountedAgent = undefined
     mountedHandle = undefined
     resetContributionState()
-    void controller?.dispose().catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: terminal dispose failed: ${errorChain(error)}`)
-    })
-    void handle?.dispose().catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: agent handle dispose failed: ${errorChain(error)}`)
-    })
+    await Promise.all([
+      controller?.dispose().catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: terminal dispose failed: ${errorChain(error)}`)
+      }),
+      handle?.dispose().catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: agent handle dispose failed: ${errorChain(error)}`)
+      }),
+    ])
   }, 'ui-tui')
 
   const boot = async (): Promise<void> => {

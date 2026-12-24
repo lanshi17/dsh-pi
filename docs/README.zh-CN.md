@@ -21,15 +21,14 @@
 - **内嵌文件预览与改动浏览**：预览内嵌在主界面右侧三分之一栏，不再弹出居中窗口。每次任务完成且有文件改动时，默认自动打开本轮「任务改动」供查阅（可在 `/settings` 关闭「任务完成后自动打开改动」）。按 `F4` 切换 Git 改动，输入 `/changes` 分组浏览冲突、已暂存、未暂存与未跟踪文件，`Tab` 在补丁与磁盘原文间切换，`/changes chat` 按文件汇总当前会话中成功完成的工具编辑；`/preview README.md:11` 直接跳到指定行，按 `m` 在 Markdown 排版与带行号原文间切换，`Esc` 关闭预览并回到草稿，也支持 `⌘+左键` / `Ctrl+左键` 点击会话或输入框里的本地路径。
 - **终端回滚与命令历史**。滚轮翻阅终端输出，空输入框下按 `↑`、`↓` 浏览历史命令。直接拖选文字并使用终端的复制快捷键。
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
-- **圆角浮层面板与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme` 统一采用圆角边框与中文列宽对齐。
+- **全视口页面与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme`、`/resume` 统一采用全视口页面：带图标标题栏、分隔线、中性加粗分组标题、仅用于焦点与主操作的强调色、内联状态行和一致的底部按键提示；`/model` 等快速输入与表单仍保留居中对话框。
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入 API 密钥至 AES-256-GCM 加密库并自动选模。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
+- **DevLex 术语检索插件**：**DevLex 术语检索**内置插件默认启用（可在 `/marketplace` 切换），通过 `~/.dsh-pi/devlex.json`（或 `DEVLEX_ROOT` 指定的 DevLex 检出目录）连接 DevLex MCP 服务，注册模型可调用的 `devlex` 工具。可将开发者黑话、口语描述与 UI/UX 现象解析为规范概念和英文检索关键词，用于代码检索与技术问答；反向模式将目标效果转换为 GitHub、Dribbble、Behance、Awwwards 检索关键词。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
-- **Notify 渠道与飞书通知**：在 `/settings notify` 配置 notification-hub `/notify` 接口（地址、超时、加密令牌/凭据引用及测试发送）。将「任务通知」切换为 `notify` 后，每轮任务完成会以 `Authorization: Bearer` 推送 `{title, content, level, tags, metadata}`；飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 直接回复原消息或群。发送失败只记录日志，不影响任务。
-- **飞书事件驱动任务**：设置 `feishuEvents: true` 并通过飞书官方 SDK 长连接接收事件（`feishuAppId` + 加密保存的 `feishuAppSecretEnv`，无需公网地址/隧道）。飞书群 @ 提及与用户私聊触发任务；notify 自动创建的运维告警群里的机器人消息无需 @ 即可触发，普通群聊需 @ 或在 `feishuAllowedChats` 中放行。`/settings events` 可编辑 App ID、App Secret 与允许会话；事件按 id 去重，`im.message.receive_v1` 文本消息作为任务加入当前聊天。
-- **持久化入站队列与 ReplyRouter**：入站任务和去重记录持久化到 DSH SQLite，重启后保留并按至少一次语义补投；`ReplyRouter` 按任务来源回传结果：飞书任务用 `feishuAppId`/`feishuAppSecretEnv` 回复原消息或群，trigger 配置 `reply: notify` 时经已配置的 Notify 渠道发送 `task-reply`；无回复目标的任务保持静默，回复失败只记录日志，不广播到任务通知。
-- **声明式入站 Triggers**：`triggers` 在入队前按来源、事件、等级、标签、@ 提及、群类型、标题/正文/ID 前缀和 metadata 匹配任务，首条命中的启用规则决定 `enqueue`（可套用 `prompts/triggers/*.md` 静态模板与 `origin`/`none`/`notify` 回复策略）或 `ignore`；无规则命中时由 `triggersDefaultAction` 决定。
-- **事件面板与配置界面**：`/events` 展示入站来源状态、触发器规则状态（动作/模板来源/条件摘要）与持久化任务队列列表（可打开任务详情）；`/settings events` 配置飞书长连接（开关、App ID、App Secret、允许会话）、触发器默认动作、Hooks 开关、Hook 事件过滤及 Hook 信任操作。
+- **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
+- **统一配置中心**：`/config` 打开一个铺满整个视口的全屏 TUI 管理页面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行；`/config providers` 等直接进入指定分区。
+- **Hooks**：**Hooks** 内置插件默认启用（可在 `/marketplace` 停用）；通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示
 
@@ -49,9 +48,9 @@
 
 ### 3. 实时会话侧栏、上下文分析、设置与诊断面板
 
-依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Notify 与事件入口）、`/events` 事件看板、`/settings events` 事件与 Hooks 配置（飞书长连接、触发器默认动作、Hook 过滤与信任）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
+依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/settings` 当前开关（含语言、输入预测补全、任务完成后自动打开改动、TypeSafe、OCR、Web Search、Hooks）、`/dsh stats`（DSH 统计）与 `/status`（会话状态）诊断面板。
 
-![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/events、/settings events、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.17.3 中文实机演示：Ctrl+B 侧栏、/context、/settings、/dsh stats 与 /status 面板巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
 ### 4. 供应商目录引导与遮罩密钥录入
 
@@ -77,12 +76,15 @@ dsh-pi
 2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥。按 `Enter` 自动选择模型并设为新会话默认值。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。需要自定义地址、协议或模型时，先按 `Tab` 展开完整表单。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
+新会话默认使用 `danger-full-access` 权限预设：文件沙箱不限制修改，工具调用也不会弹出审批。可在当前对话中执行 `/permission read-only` 或 `/permission workspace-write`（或按 `Shift+Tab` 循环切换），或在启动前设置 `DSH_PERMISSION_MODE=workspace-write` 修改所有入口的默认值；详见[默认权限模式](CONFIGURATION.md#default-permission-mode)。
+
 ## 常见工作流
 
 | 想做什么 | 在终端里怎么做 |
 | --- | --- |
 | 切换界面语言 | 界面默认使用英文。输入 `/settings`，选中 **Language（语言）**，按 `Enter` 在英文和中文之间切换。选择立即生效并自动保存。也可以直接输入 `/lang zh` 或 `/lang en`。 |
 | 采用模型预测的下一句 | 在输入框直接按 `Tab` 或行尾 `→` 填充；`Esc` 忽略，或在 `/settings` 中开关「输入预测补全」。 |
+| 发送或撤回消息队列 | 回复过程中连按两下 `Enter` 会中断当前回复并立即发送队列中所有待发消息；按 `Esc` 取消当前回复，并将排队消息按顺序撤回输入框。 |
 | 尝试另一种实现 | 用 `/fork` 分出一条新对话，保留原会话。用 `/tree` 查看分支关系。 |
 | 找回之前的决定 | 用 `Ctrl+F` / `/find` 搜索会话内容，用 `Ctrl+P` / `/history` 找回并复用提问。 |
 | 排查上下文与缓存命中 | 用 `/context` 查看每条消息 Token 占比，或按 `Ctrl+B` 打开右侧实时状态栏。 |
@@ -145,7 +147,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 安装版始终使用 `~/.dsh-pi/data`，源码检出始终使用仓库内 `data/`；旧安装目录中的 `data/`、旧 JSONL 和旧偏好不会被自动迁移或导入，重新安装也不会恢复已删除的数据目录。丢失 `credentials.key` 会导致已保存的密钥无法解密。
 
-交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
+交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp`、`sdk` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
 
 `dsh-pi update [--check]` 更新 dsh-pi 自身：预发布版跟随 `next` dist-tag，稳定版跟随 `latest`，由拥有当前全局安装的包管理器（bun 或 npm）安装精确版本并校验包版本；源码检出拒绝自更新，请用 `git pull` 后重新构建。交互启动同样每六小时最多检查一次已发布的 dsh-pi 新版本，在启动应用前安装并重新启动；设置 `DSH_PI_SELF_UPDATE=0` 只关闭 dsh-pi 自更新，`DSH_PI_AUTO_UPDATE=0` 同时关闭 DSH 与 dsh-pi 的自动检查。切换 dist-tag 可用 `--tag <latest|next|版本>`，强制重装用 `--force`。终端内 `/update [--check]` 只检查并报告可用版本；`/update` 在确认有新版本后通过启动器交接退出、持独占安装锁安装并重启会话，没有启动器交接时提示运行 `dsh-pi update`。
 
@@ -153,7 +155,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。自定义路由的密钥变量由路由名自动生成，无需填写。默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
-TypeSafe 默认 `auto`：配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，会自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；没有已配置的判断供应商路由时保持关闭；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
+TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplace` 停用）；`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 
@@ -178,6 +180,7 @@ git diff | dsh-pi                        # 原生 DSH 从 stdin 读取任务
 dsh-pi --mode json '解释这个模块'          # 原生 DSH 换行分隔事件
 dsh-pi headless --help                   # 原生 DSH headless 选项
 dsh-pi acp                               # 通过 stdio 提供 Agent Client Protocol
+dsh-pi sdk                               # 通过 stdio 提供 DSH SDK JSON-RPC
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
 dsh-pi --resume <dsh-session-id>         # 恢复 DSH 会话
@@ -189,22 +192,38 @@ dsh-pi update-dsh                        # 更新托管的 DSH 运行时
 
 在用户目录（`~`）、`/root` 或文件系统根目录 `/` 启动 `dsh-pi` 时，新会话默认在 `<目录>/tmp/` 下创建并执行，目录按需自动创建，避免把临时文件混进用户目录或根目录。其他目录（包括 Git 仓库根目录）保留自身工作区。显式工作区（`--cwd`、`/move`、worktree 切换）和恢复已有会话（`--resume`、`/resume`）仍使用指定的目录；从上述根目录运行 `-c` 时会在默认的 `tmp/` 工作区查找最近会话。
 
-`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行（persona、规则/记忆、技能、prompt 命令、hooks、`dsh_rule`/`dsh_memory`、judge），只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
+`-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行的核心提示段与技能，并共享同一份启动器级内置插件启用状态，只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 
 `dsh-pi acp` 通过 JSON-RPC stdio 运行 DSH 自带的 `acp` profile，并用 `bin/acp.patch.yml` 挂载同一套 `dsh-pi` 宿主行（persona、规则/记忆、技能、hooks 与工具）。在 Zed 等 ACP 客户端中把命令设为 `dsh-pi`、参数设为 `acp`；默认路由来自已保存的供应商/模型选择，客户端可创建、列出、恢复和取消持久化会话，stdout 只承载协议消息。
+
+`dsh-pi sdk` 通过 JSON-RPC stdio 运行 DSH 自带的 `sdk` profile，并用 `bin/sdk.patch.yml` 挂载同一套 `dsh-pi` 宿主行。在应用代码里可用包自带客户端调用：
+
+```ts
+import { DshPiHarness } from '@deepseek-harness-pi/dsh-pi/sdk'
+
+const harness = new DshPiHarness()
+try {
+  const result = await harness.run('用一句话总结这个仓库。')
+  console.log(result.finalResponse)
+} finally {
+  await harness.close()
+}
+```
+
+省略路由时客户端自动读取 dsh-pi 保存的默认供应商/模型；`dsh-pi --profile sdk` 也兼容 DSH 官方 TypeScript 与 Python SDK 客户端的参数。会话复用、命令与图片、流式通知、选择题、审批及官方客户端示例见 [SDK 接入文档](SDK.zh-CN.md)。
 
 ## 交互终端概览
 
 | 方面 | 要点 |
 | --- | --- |
 | 转录 | 轮次执行期间显示紧凑的操作日志，完成后发布一条最终 Markdown 报告，失败以警告形式呈现。`/details`、`/view`、`/tool` 用于查看输出与历史轮次。 |
-| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）。`!<command>` 在工作区执行 shell 命令；`/secrets` 中带变量名的当前会话条目仅导出到 shell 子进程的环境变量：`!<command>` 命令（可直接使用 `$变量名`）以及模型为同一会话调用的 shell 工具；模型只能看到变量名，看不到变量值，未命名条目不导出；当命令请求 sudo 密码、SSH 口令或其他密码时，终端显示 `*` 遮罩输入框等待手动输入并将密码仅发送给子进程，也可用 `↑`/`↓` 选择 `/secrets` 中当前会话已保存的密钥复用（`Esc` 取消）；`/bg` 运行后台命令。 |
+| 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）；回复过程中连按两下 `Enter` 中断回复并立即发送全部排队消息（`doubleEnterMs` 默认 350，设 0 禁用），按 `Esc` 取消回复并把全部排队消息按顺序撤回输入框（`escRecallsQueue` 默认开启）。`!<command>` 在工作区执行 shell 命令；`/secrets` 中带变量名的当前会话条目仅导出到 shell 子进程的环境变量：`!<command>` 命令（可直接使用 `$变量名`）以及模型为同一会话调用的 shell 工具；模型只能看到变量名，看不到变量值，未命名条目不导出；当命令请求 sudo 密码、SSH 口令或其他密码时，终端显示 `*` 遮罩输入框等待手动输入并将密码仅发送给子进程，也可用 `↑`/`↓` 选择 `/secrets` 中当前会话已保存的密钥复用（`Esc` 取消）；`/bg` 运行后台命令。 |
 | 会话 | `/new` 在进程内新开会话，`/resume` 选择已持久化的会话；`/fork`、`/rewind`、`/tree`、`/pin`、`/title` 管理谱系与标题。 |
 | 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 文件预览 | 按 `F4` 或输入 `/changes` 浏览 Git 改动。`/changes chat` 按文件汇总当前会话视图中成功执行的工具编辑。`/preview docs/README.zh-CN.md:20` 直接跳到第 20 行。 |
-| 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；可选的 `lsp`、`dap`、`browser`、`/security`、`/collab` 通过配置启用，`/marketplace` 管理 profile 的软件包。 |
+| 扩展 | `/dsh` 管理规则、记忆、技能、关键词与工作流；`lsp`、`dap`、`browser`、`/security`、`/collab` 等内置插件默认启用、可在 `/marketplace` 或 `/config` 停用；`/marketplace` 联网查询 dsh-plugin 目录并管理 profile 的软件包。 |
 | 滚动与复制 | 默认使用终端原生回滚、拖选和复制。默认模式启动时清空当前屏幕和旧回滚记录，之后保留本次会话的输出。输入框固定在实时视图底部，向上回滚时可查看较早的输出。部分终端在全屏时会把滚轮转换为方向键，可用 `PgUp`、`PgDn` 翻页。 |
 
 如需在应用内滚动和跨屏拖选，在 `/settings` 开启「全屏（备用屏幕）」和「全屏时接管鼠标」（`mouseTracking`，默认关闭）并重启。以下说明仅适用于开启接管后的全屏会话。
@@ -271,10 +290,10 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.17.3` |
+| **当前版本** | `0.17.4` |
 | **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`；DSH 自身运行在 Node `^22.19 || >=24` 上 |
-| **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、SDK 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
+| **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
 | **发布平台** | 预构建原生 TUI 模块覆盖 Linux x64/arm64、macOS x64/arm64 与 Windows x64；源码构建另需 rustup 和系统链接器 |
 | **存储** | 安装版使用 `~/.dsh-pi/data`，源码检出使用仓库内 `data/`：SQLite 会话、路由、备份与 AES-256-GCM 加密凭据 |
 | **终端栈** | 基于 `@oh-my-pi/pi-tui` 的仓库内终端前端，加上 `native/` 中精简的 Rust Node-API 模块（ANSI 文本、键盘输入、补全与 SIXEL） |
@@ -285,7 +304,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 ```mermaid
 flowchart LR
   CLI["bin/dsh-pi 启动器"] --> TUI["src/terminal 交互终端"]
-  CLI --> HEADLESS["headless / ACP patch 覆盖层"]
+  CLI --> HEADLESS["headless / ACP / SDK patch 覆盖层"]
   TUI --> HOST["src 宿主行：persona · 规则 · 记忆 · 技能 · 工具"]
   HEADLESS --> HOST
   HOST --> LOOP["DSH 智能体循环 · 工具 · 权限 · 会话"]
@@ -293,14 +312,14 @@ flowchart LR
   TUI --> NATIVE["native Rust Node-API"]
 ```
 
-交互终端、headless 与 ACP 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
+交互终端、headless、ACP 与 SDK 挂载同一宿主行以及同一份供应商/模型选择，区别只在于是否挂载终端行。profile 结构、服务接缝与包不变量见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。
 
 ### 仓库结构
 
 | 路径 | 内容 |
 | --- | --- |
-| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`workspace`）、自更新、DSH 更新与迁移入口 |
-| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、编排与自进化服务 |
+| `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`sdk`、`workspace`）、自更新、DSH 更新与迁移入口 |
+| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、SDK 客户端、编排与自进化服务 |
 | `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
 | `native/` | Rust Node-API 模块，实现 TUI 快速路径（文本、按键、补全与 SIXEL 帧） |
 | `prompts/`、`skills/` | 静态 Handlebars 提示模板与内置技能 |
@@ -316,6 +335,7 @@ flowchart LR
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 行映射、profile 结构与包不变量。 |
+| [SDK.zh-CN.md](SDK.zh-CN.md) | SDK 服务端、内置客户端、会话、流式通知、审批与官方客户端接入。 |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | 多智能体委派、编排审计与默认关闭的蜂群准入实现。 |
 | [GLOSSARY.md](GLOSSARY.md) | 领域术语的规范定义与主要源码位置。 |
 | [智能体蜂群设计与实现](planned/agent-swarm/README.md) | 设计文档与默认关闭的 P1 资源准入实现：百任务调度、内存保护、任务状态机、流式有界输出与验收场景。不是当前版本的默认行为说明。 |

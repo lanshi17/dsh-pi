@@ -13,7 +13,7 @@ import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale } from '../i18n.js'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
 
 type Action = () => void
 type Choice = PanelRow & { run?: Action }
@@ -88,7 +88,7 @@ function createSessionSecretsUi(deps: PiPanelDeps, actions: SessionSecretsAction
   const panel = (name: string, choices: Choice[]) => {
     openRowsPanel(deps, displayInlineText(name), choices.map(({ text, run, ...format }) => ({
       ...format, text: displayInlineText(text), selectable: !!run,
-    })), { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '92%', margin: 1 }, {
+    })), FULL_PAGE_OVERLAY, {
       actionLabel: t('open', '打开'),
       activate: controller => {
         const run = choices[controller.index]?.run

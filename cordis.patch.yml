@@ -24,18 +24,23 @@
 - id: hmr
   disabled: true
 
-# Prefer the model provider's own search (native DeepSeek server-side search
-# when DEEPSEEK_API_KEY is configured); otherwise select dsh-pi's pi-style
-# Public Web provider (Startpage, DuckDuckGo, Ecosia, Google, Mojeek, then
-# Bing RSS) so `web_search` is usable without a DeepSeek credential. An
-# explicit DSH_WEB_SEARCH_PROVIDER, user settings, or a later profile patch
-# still overrides this default.
+# Default new sessions to full file access without approval prompts. The
+# environment override remains available for stricter deployments.
+- id: sandbox-policy
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
+# DeepSeek keeps its own search preference while configured. When the
+# Web search fallback built-in plugin is enabled and no DeepSeek credential is
+# usable, dsh-pi's Public Web provider is the only usable search provider and
+# DSH selects it automatically.
 - id: web
   config:
     fetchProvider: http
-    searchProvider: !!js >-
-      process.env.DSH_WEB_SEARCH_PROVIDER
-        ?? (process.env.DEEPSEEK_API_KEY ? undefined : 'dsh-pi-public')
 
 # Reuse DSH's built-in stale-list reminder instead of adding a second planner.
 # An unfinished `todo_write` list that goes 24 assistant steps without a

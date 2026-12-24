@@ -59,6 +59,24 @@ export interface TransportRecoveryNotice {
   readonly message: string
 }
 
+/** Notice emitted when dsh-pi switches models after a quota failure. */
+export interface ModelFailoverNotice {
+  readonly agent: unknown
+  readonly from: {
+    readonly provider: string
+    readonly model: string
+    readonly reasoningEffort?: string
+  }
+  readonly to: {
+    readonly provider: string
+    readonly model: string
+    readonly reasoningEffort?: string
+  }
+  readonly failure: { readonly code: string; readonly message: string }
+  readonly turn: number
+  readonly step: number
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Events {
     /** A rule file changed; the footer counter should re-read it. */
@@ -73,6 +91,8 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/reload-plugins'(cwd: string): { commands: number; bundled: number } | undefined
     /** Extended recovery scheduled another attempt after a transport failure or upstream queue wait. */
     'dsh-pi/transport-recovery'(notice: TransportRecoveryNotice): void
+    /** A model quota failure selected the next available route and continues the turn. */
+    'dsh-pi/model-failover'(notice: ModelFailoverNotice): void
     /** The merged skill catalog changed; `/dsh skills` should re-read it. */
     'skills/change'(): void
   }

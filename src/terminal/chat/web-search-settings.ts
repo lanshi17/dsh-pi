@@ -14,7 +14,7 @@ import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale, messages } from '../i18n.js'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
 import { validProviderUrl } from './provider-add.js'
 
 type Confirm = (title: string, detail: string, accept: () => void, cancel: () => void, label: string) => void
@@ -48,7 +48,7 @@ function engineKeyLabel(
   if (info?.configured) {
     return {
       label: info.source === 'file' ? t('Encrypted', '已加密') : t('Environment', '环境变量'),
-      tone: 'success',
+      tone: undefined,
     }
   }
   return {
@@ -147,10 +147,9 @@ async function openEnginesPanel(
         }
         if (entry.enabled) {
           if (entry.rank > 1) {
-            actions.push({
-              text: t('Move to #1 priority', '置顶为第 1 优先级'),
-              tone: 'accent',
-              activate() {
+          actions.push({
+            text: t('Move to #1 priority', '置顶为第 1 优先级'),
+            activate() {
                 const next = [entry.id, ...active.filter(id => id !== entry.id)]
                 void persist(() => save({ webSearchEngines: next }), 0)
               },
@@ -169,7 +168,6 @@ async function openEnginesPanel(
         } else {
           actions.push({
             text: t('Enable engine (top priority)', '启用并置顶为第 1 优先级'),
-            tone: 'accent',
             activate() {
               void persist(() => save({ webSearchEngines: [entry.id, ...active] }), 0)
             },
@@ -182,7 +180,7 @@ async function openEnginesPanel(
           })
         }
         actions.push({ text: t('Back', '返回'), tone: 'dim', activate: () => reopen(currentIndex) })
-        openRowsPanel(deps, `${spec.title} · ${spec.id}`, actions, { anchor: 'center', width: '70%', minWidth: 42, maxHeight: 16, margin: 1 }, {
+        openRowsPanel(deps, `${spec.title} · ${spec.id}`, actions, FULL_PAGE_OVERLAY, {
           actionLabel: t('select', '选择'),
           activate(controller) {
             const idx = controller.index
@@ -207,7 +205,7 @@ async function openEnginesPanel(
     activate: returnToParent,
   })
 
-  openRowsPanel(deps, t('Web Search Engines · Priority & Keys', 'Web Search 引擎顺序与密钥'), rows, { anchor: 'center', width: '84%', minWidth: 48, maxHeight: '94%', margin: 1 }, {
+  openRowsPanel(deps, t('Web Search Engines · Priority & Keys', 'Web Search 引擎顺序与密钥'), rows, FULL_PAGE_OVERLAY, {
     initialIndex: Math.min(selected, Math.max(0, rows.length - 1)),
     actionLabel: t('manage', '管理'),
     activate(controller) {
@@ -255,7 +253,6 @@ export async function openWebSearchSettings(
     : ''
   rows.push({
     text: `${t('DSH search provider', 'DSH 搜索供应商')}  ${values.searchProvider || t('auto', '自动')}${mountedHint}`,
-    tone: 'accent',
     activate() {
       const next = nextInCycle(providerIds, values.searchProvider)
       void persist(() => save({ searchProvider: next }))
@@ -264,7 +261,7 @@ export async function openWebSearchSettings(
 
   rows.push({
     text: `${t('Public fallback (dsh-pi-public)', '公开搜索回退 (dsh-pi-public)')}  ${values.webSearch ? messages().values.on : messages().values.off}`,
-    tone: values.webSearch ? 'success' : 'dim',
+    tone: values.webSearch ? undefined : 'dim',
     activate() {
       void persist(() => save({ webSearch: !values.webSearch }))
     },
@@ -297,7 +294,6 @@ export async function openWebSearchSettings(
   const ellipsis = values.webSearchEngines.length > 3 ? ` … (${String(values.webSearchEngines.length)})` : ''
   rows.push({
     text: `${t('Engines & API keys', '搜索引擎顺序与密钥')}  ${preview}${ellipsis}  ›`,
-    tone: 'accent',
     activate() {
       void openEnginesPanel(deps, confirm, notice, () => reopen(selected))
     },
@@ -346,7 +342,7 @@ export async function openWebSearchSettings(
     },
   })
 
-  openRowsPanel(deps, t('Web Search Providers', 'Web Search 供应商配置'), rows, { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '94%', margin: 1 }, {
+  openRowsPanel(deps, t('Web Search Providers', 'Web Search 供应商配置'), rows, FULL_PAGE_OVERLAY, {
     initialIndex: Math.min(selected, Math.max(0, rows.length - 1)),
     actionLabel: t('edit', '编辑'),
     activate(controller) {

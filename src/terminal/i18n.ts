@@ -161,7 +161,7 @@ export interface Messages {
   readonly panels: Readonly<Record<
     'context' | 'git' | 'worktrees' | 'security' | 'securityScans' | 'timeline' | 'sessionTree'
     | 'localFiles' | 'theme' | 'marketplace' | 'piHub' | 'piStats' | 'rewind' | 'btw'
-    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue' | 'events',
+    | 'providers' | 'mcp' | 'plugins' | 'presets' | 'workspaces' | 'credentials' | 'jobs' | 'sessionStatus' | 'todo' | 'changelog' | 'stats' | 'tools' | 'queue',
     string
   >>
   /** Short values shared by panels. */
@@ -188,10 +188,6 @@ export interface Messages {
     readonly collabAlready: (url: string) => string
     readonly collabStarted: (url: string) => string
     readonly collabStopped: string
-    readonly feishuLongConnectionStarted: string
-    readonly feishuNoCredentials: string
-    readonly feishuStartFailed: (message: string) => string
-    readonly feishuTaskQueued: (event: string, id: string) => string
     readonly securityDisabled: string
     readonly securityScanning: (names: string) => string
     readonly securityNoScans: string
@@ -270,6 +266,7 @@ export interface Messages {
     readonly queueEmpty: string
     readonly queueGone: string
     readonly queueRecalled: string
+    readonly queueRecalledMany: (count: number) => string
     readonly queueRemoved: string
     readonly recordStarted: (path: string) => string
     readonly recordStopped: (path: string) => string
@@ -617,7 +614,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: 'Changelog',
       stats: 'Session stats',
       tools: 'Tools',
-      events: 'Events',
     },
     values: { on: 'on', off: 'off', shown: 'shown', hidden: 'hidden' },
     panelHints: {
@@ -635,10 +631,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `Collab already running: ${url}`,
       collabStarted: url => `Collab link: ${url}\nRead-only, loopback only. Guests can watch; they cannot prompt, steer or approve.`,
       collabStopped: 'Collab stopped.',
-      feishuLongConnectionStarted: 'Feishu long connection ready · verified messages queue tasks into this chat.',
-      feishuNoCredentials: 'Feishu long connection is enabled but App ID or App Secret is missing (set feishuAppId/DSH_PI_FEISHU_APP_ID and DSH_PI_FEISHU_APP_SECRET).',
-      feishuStartFailed: message => `Feishu long connection failed to start: ${message}`,
-      feishuTaskQueued: (event, id) => `Feishu event ${event} accepted (${id}); operations task queued.`,
       securityDisabled: 'Security scanning is disabled (set security: true in the profile patch).',
       securityScanning: names => `Security scan running (${names})…`,
       securityNoScans: 'No stored scans yet; run /security scan.',
@@ -714,6 +706,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       queueEmpty: 'No queued messages.',
       queueGone: 'That queued message was already delivered or removed.',
       queueRecalled: 'Restored the queued message to the input for editing.',
+      queueRecalledMany: count => `Restored ${String(count)} queued messages to the input for editing.`,
       queueRemoved: 'Removed the queued message.',
       recordStarted: path => `Recording to ${path} (replay with asciinema play).`,
       recordStopped: path => `Recording stopped: ${path}.`,
@@ -825,9 +818,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: 'Keyboard shortcuts',
       groups: [
         { title: 'Editing', items: [
-          { keys: 'Enter', action: 'Submit typed text in the command menu, confirm in dialogs' },
+          { keys: 'Enter', action: 'Submit typed text in the command menu, confirm in dialogs; press twice while replying to interrupt and send the queue' },
           { keys: 'Tab', action: 'Complete names, arguments, @files and /skill: names' },
-          { keys: 'Esc', action: 'Close an overlay, clear the draft, cancel a turn' },
+          { keys: 'Esc', action: 'Close an overlay, clear the draft, or cancel a turn while restoring its queued messages to the editor' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
           { keys: 'Alt+Up', action: 'Restore the last queued message to the input for editing' },
           { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
@@ -1118,7 +1111,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       changelog: '更新日志',
       stats: '会话统计',
       tools: '工具',
-      events: '事件',
     },
     values: { on: '开', off: '关', shown: '显示', hidden: '隐藏' },
     panelHints: {
@@ -1136,10 +1128,6 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       collabAlready: url => `协作已在运行：${url}`,
       collabStarted: url => `协作链接：${url}\n只读、仅回环地址。访客只能观看，不能提问、引导或审批。`,
       collabStopped: '协作已停止。',
-      feishuLongConnectionStarted: '飞书长连接已就绪 · 验证通过的消息会作为任务加入当前会话。',
-      feishuNoCredentials: '已启用飞书长连接但缺少 App ID 或 App Secret（设置 feishuAppId/DSH_PI_FEISHU_APP_ID 与 DSH_PI_FEISHU_APP_SECRET）。',
-      feishuStartFailed: message => `飞书长连接启动失败：${message}`,
-      feishuTaskQueued: (event, id) => `已接收飞书事件 ${event}（${id}），任务已入队。`,
       securityDisabled: '安全扫描已禁用（在 profile patch 中设置 security: true）。',
       securityScanning: names => `安全扫描进行中（${names}）…`,
       securityNoScans: '还没有已保存的扫描；先运行 /security scan。',
@@ -1215,6 +1203,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       queueEmpty: '没有排队中的消息。',
       queueGone: '该排队消息已被处理或移除。',
       queueRecalled: '已将排队消息放回输入框重新编辑。',
+      queueRecalledMany: count => `已将 ${String(count)} 条排队消息放回输入框重新编辑。`,
       queueRemoved: '已移除排队消息。',
       recordStarted: path => `正在录制到 ${path}（可用 asciinema play 回放）。`,
       recordStopped: path => `录制已停止：${path}。`,
@@ -1326,9 +1315,9 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       title: '键盘快捷键',
       groups: [
         { title: '编辑', items: [
-          { keys: 'Enter', action: '命令补全时提交原文，弹窗中确认选择' },
+          { keys: 'Enter', action: '命令补全时提交原文，弹窗中确认选择；回复中连按两下可中断并发送队列' },
           { keys: 'Tab', action: '补全命令名、参数、@文件 与 /skill: 名称' },
-          { keys: 'Esc', action: '关闭面板、清空草稿、取消当前轮' },
+          { keys: 'Esc', action: '关闭面板、清空草稿，或取消当前轮并将排队消息撤回输入框' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
           { keys: 'Alt+Up', action: '将最后一条排队消息放回输入框重新编辑' },
           { keys: 'Shift+Tab', action: '切换权限预设' },

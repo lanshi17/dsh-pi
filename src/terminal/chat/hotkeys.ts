@@ -8,7 +8,7 @@
  */
 
 import { visibleWidth } from '#omp-tui'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** One shortcut group. */
 export interface HotkeyGroup {
@@ -26,7 +26,7 @@ export function hotkeyRows(groups: readonly HotkeyGroup[]): PanelRow[] {
   const rows: PanelRow[] = []
   for (const group of groups) {
     if (rows.length > 0) rows.push({ text: '', selectable: false })
-    rows.push({ text: group.title, tone: 'accent', bold: true, selectable: false })
+    rows.push(sectionRow(group.title))
     for (const item of group.items) {
       const pad = ' '.repeat(Math.max(0, width - visibleWidth(item.keys)) + 2)
       rows.push({ text: `  ${item.keys}${pad}${item.action}`, selectable: false })

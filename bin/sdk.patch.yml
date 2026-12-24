@@ -1,0 +1,55 @@
+# The built-in SDK profile uses DSH's JSON-RPC stdio server over dsh-base.
+- id: session-persistence-jsonl
+  disabled: true
+- id: credentials
+  disabled: true
+
+# Match the interactive profile's default permission mode; DSH_PERMISSION_MODE
+# remains an explicit launch override.
+- id: sandbox-policy
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  config:
+    policy: !!js "(process.env.DSH_PERMISSION_MODE ?? 'danger-full-access') === 'danger-full-access' ? 'never' : 'ask'"
+
+# Match the interactive profile's HTTP fetch provider; the Web search fallback
+# built-in plugin registers dsh-pi-public when it is enabled.
+- id: web
+  config:
+    fetchProvider: http
+# Match the interactive profile: reconcile a stale todo list with actual work.
+- id: tool-todo
+  config:
+    allowParallelInProgress: true
+    reminder:
+      enabled: true
+      intervalSteps: 24
+- insert:
+    - id: dsh-pi-sessions
+      name: ../lib/types/sqlite-sessions.js
+    - id: dsh-pi-credentials
+      name: ../lib/types/sqlite-credentials.js
+
+# Match the interactive profile: union the current directory's .agents/skills
+# with the launcher-resolved shared skill library.
+- id: skill-filesystem
+  config:
+    customSkillDirs: !!js >-
+      [
+        process.getBuiltinModule('node:path').join(process.cwd(), '.agents', 'skills'),
+        ...(process.env.DSH_PI_GENERAL_SKILLS_DIR ? [process.env.DSH_PI_GENERAL_SKILLS_DIR] : []),
+      ]
+
+# SDK clients never mount the terminal, but the shared host row's core prompt
+# sections and skills still belong to every dsh-pi surface. Built-in plugins
+# stay disabled here until the profile or a later patch enables them. Stdout
+# carries only SDK JSON-RPC: nothing here writes to it.
+- insert:
+    - id: dsh-pi
+      name: ../lib/types/index.js
+      config:
+        persona: true
+        rules: true
+        skills: true

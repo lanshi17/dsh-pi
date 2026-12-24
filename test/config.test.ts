@@ -11,7 +11,6 @@ import {
   DEFAULT_WEB_SEARCH_ENDPOINT,
   resolveConfig,
 } from '../src/config.js'
-import type { TriggerRuleConfig } from '../src/triggers.js'
 
 test('schema defaults match the resolved view', () => {
   const resolved = resolveConfig({})
@@ -30,7 +29,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.projectCommandsDir, DEFAULT_PROJECT_COMMANDS)
   assert.equal(resolved.userCommandsDir, DEFAULT_USER_COMMANDS)
   assert.equal(resolved.personaText, '')
-  assert.equal(resolved.typesafe, 'auto', 'judge auto-enables for configured free judge routes')
+  assert.equal(resolved.typesafe, 'auto', 'built-in plugins are enabled by default (auto judge waits for a configured route)')
   assert.equal(resolved.ruleTool, true)
   assert.equal(resolved.ocrProvider, 'auto')
   assert.equal(resolved.ocrMineruPreset, 'custom')
@@ -38,6 +37,19 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.ocrMineruEndpoint, '')
   assert.equal(resolved.ocrPaddleEndpoint, '')
   assert.equal(resolved.webSearch, true)
+  assert.equal(resolved.providerExtensions, true)
+  assert.equal(resolved.modelFailover, true)
+  assert.equal(resolved.advisor, true)
+  assert.equal(resolved.orchestration, true)
+  assert.equal(resolved.hooks, true)
+  assert.equal(resolved.customTools, true)
+  assert.equal(resolved.lsp, true)
+  assert.equal(resolved.dap, true)
+  assert.equal(resolved.browser, true)
+  assert.equal(resolved.devlex, true)
+  assert.equal(resolved.security, true)
+  assert.equal(resolved.collab, true)
+  assert.equal(resolved.evolution, true)
   assert.equal(resolved.webSearchGuidance, true)
   assert.equal(resolved.webSearchEndpoint, DEFAULT_WEB_SEARCH_ENDPOINT)
   assert.equal(resolved.promptCommandPrefix, 'dsh-')
@@ -46,88 +58,6 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.queueWaitRetries, 4)
   assert.equal(resolved.queueWaitDelayMs, 20_000)
   assert.equal(resolved.queueWaitMaxDelayMs, 300_000)
-  assert.equal(resolved.notifyWebhookUrl, '')
-  assert.equal(resolved.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
-  assert.equal(resolved.notifyWebhookTimeoutMs, 10_000)
-  assert.equal(resolved.feishuEvents, false)
-  assert.equal(resolved.feishuAppId, '')
-  assert.equal(resolved.feishuAppSecretEnv, 'DSH_PI_FEISHU_APP_SECRET')
-  assert.deepEqual(resolved.feishuAllowedChats, [])
-  assert.deepEqual(resolved.triggers, [])
-  assert.equal(resolved.triggersDefaultAction, 'enqueue')
-})
-
-test('notify channel config keeps values and clamps the timeout', () => {
-  const config = resolveConfig({
-    notifyWebhookUrl: 'https://notify.lanshi.dev/notify',
-    notifyWebhookTokenEnv: 'CUSTOM_WEBHOOK_TOKEN',
-    notifyWebhookTimeoutMs: 2_500,
-  })
-  assert.equal(config.notifyWebhookUrl, 'https://notify.lanshi.dev/notify')
-  assert.equal(config.notifyWebhookTokenEnv, 'CUSTOM_WEBHOOK_TOKEN')
-  assert.equal(config.notifyWebhookTimeoutMs, 2_500)
-
-  const clamped = resolveConfig({ notifyWebhookTimeoutMs: 1, notifyWebhookTokenEnv: '' })
-  assert.equal(clamped.notifyWebhookTimeoutMs, 100)
-  assert.equal(clamped.notifyWebhookTokenEnv, 'DSH_PI_NOTIFY_WEBHOOK_TOKEN')
-})
-
-test('Feishu event config keeps valid values and filters chats', () => {
-  const config = resolveConfig({
-    feishuEvents: true,
-    feishuAppId: 'cli_demo',
-    feishuAppSecretEnv: 'CUSTOM_FEISHU_SECRET',
-    feishuAllowedChats: ['oc 1', 'oc 1', '  ', 'oc 2'],
-  })
-  assert.equal(config.feishuEvents, true)
-  assert.equal(config.feishuAppId, 'cli_demo')
-  assert.equal(config.feishuAppSecretEnv, 'CUSTOM_FEISHU_SECRET')
-  assert.deepEqual(config.feishuAllowedChats, ['oc 1', 'oc 2'])
-})
-
-test('trigger rules normalize conditions and default actions', () => {
-  const config = resolveConfig({
-    triggers: [
-      {
-        id: ' ops ',
-        enabled: false,
-        when: {
-          sources: ['feishu', 'feishu', '  '],
-          levels: ['warning', 'error'],
-          tagsAny: ['ops'],
-          titleContains: '  GPU  ',
-          metadata: { host: 'node-1', retries: 2, nested: { ignored: true } },
-          unknownField: 'ignored',
-        },
-        action: 'ignore',
-        reply: 'none',
-        promptTemplate: ' triggers/ops-alert ',
-      },
-      { action: 'bogus', reply: 'bogus', promptTemplate: '' },
-    ] as unknown as TriggerRuleConfig[],
-    triggersDefaultAction: 'ignore',
-  })
-  assert.equal(config.triggersDefaultAction, 'ignore')
-  assert.deepEqual(config.triggers, [
-    {
-      id: 'ops',
-      enabled: false,
-      when: {
-        sources: ['feishu'],
-        levels: ['warning', 'error'],
-        tagsAny: ['ops'],
-        titleContains: 'GPU',
-        metadata: { host: 'node-1', retries: '2' },
-      },
-      action: 'ignore',
-      reply: 'none',
-      promptTemplate: 'triggers/ops-alert',
-    },
-    { action: 'enqueue' },
-  ])
-  const malformed = resolveConfig({ triggers: 'nope' as unknown as [], triggersDefaultAction: 'bogus' as 'enqueue' })
-  assert.deepEqual(malformed.triggers, [])
-  assert.equal(malformed.triggersDefaultAction, 'enqueue')
 })
 
 test('resolveConfig reads DSH volatile references live', () => {
@@ -145,27 +75,6 @@ test('resolveConfig reads DSH volatile references live', () => {
   rulesPath = '   '
   assert.equal(config.magicKeywords, false)
   assert.equal(config.projectRulesPath, DEFAULT_PROJECT_RULES)
-})
-
-test('notify and Feishu settings panel fields read live DSH references', () => {
-  let tokenRef = 'LIVE_NOTIFY_TOKEN'
-  let secretRef = 'LIVE_FEISHU_SECRET'
-  let chats = ['oc_1']
-  const config = resolveConfig({
-    notifyWebhookTokenEnv: { get: () => tokenRef } as unknown as string,
-    feishuAppSecretEnv: { get: () => secretRef } as unknown as string,
-    feishuAllowedChats: { get: () => chats } as unknown as string[],
-  })
-  assert.equal(config.notifyWebhookTokenEnv, 'LIVE_NOTIFY_TOKEN')
-  assert.equal(config.feishuAppSecretEnv, 'LIVE_FEISHU_SECRET')
-  assert.deepEqual(config.feishuAllowedChats, ['oc_1'])
-
-  tokenRef = 'NEXT_NOTIFY_TOKEN'
-  secretRef = 'NEXT_FEISHU_SECRET'
-  chats = ['oc_2', 'oc_2', '']
-  assert.equal(config.notifyWebhookTokenEnv, 'NEXT_NOTIFY_TOKEN')
-  assert.equal(config.feishuAppSecretEnv, 'NEXT_FEISHU_SECRET')
-  assert.deepEqual(config.feishuAllowedChats, ['oc_2'])
 })
 
 test('hook and trust overrides stay visible in the resolved config', () => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { ChatAutomation, type TurnCompletion } from '../src/terminal/chat/automation.ts'
+import { ChatAutomation } from '../src/terminal/chat/automation.ts'
 import { parseSchedule } from '../src/terminal/chat/automation-time.ts'
 
 /** Drive time and the live DSH turn boundary independently. */
@@ -12,7 +12,6 @@ class Chat {
   ready = true
   sent: string[] = []
   notices: string[] = []
-  ends: TurnCompletion[] = []
   turn = 0
   alarms = new Map<() => void, number>()
   automation = new ChatAutomation({
@@ -20,7 +19,6 @@ class Chat {
     ready: () => this.ready,
     send: text => this.send(text),
     notice: text => this.notices.push(text),
-    onTurnEnd: result => this.ends.push(result),
     clock: {
       now: () => this.time,
       after: (delay, fire) => {
@@ -142,23 +140,6 @@ test('long deadlines survive the Node timer cap and session change or disposal i
   }
 })
 
-test('enqueue carries caller metadata into turn completion callbacks with the final answer', () => {
-  const chat = new Chat()
-  const meta = { id: 'evt-1', source: 'feishu' }
-  assert.equal(chat.automation.enqueue('检查磁盘', meta), true)
-  chat.advance()
-  assert.deepEqual(chat.sent, ['检查磁盘'])
-  chat.complete('磁盘正常')
-  assert.deepEqual(chat.ends, [{ outcome: 'completed', answer: '磁盘正常', turn: 1, meta }])
-
-  assert.equal(chat.automation.enqueue('再次检查', { id: 'evt-2', source: 'feishu' }), true)
-  chat.advance()
-  chat.fail('NETWORK')
-  assert.equal(chat.ends.length, 2)
-  assert.equal(chat.ends[1]?.outcome, 'error')
-  assert.deepEqual(chat.ends[1]?.meta, { id: 'evt-2', source: 'feishu' })
-})
-
 test('reset scheduling uses a live provider hint measured from the event, never policy backoff or expired hints', () => {
   const chat = new Chat()
   const reset = () => chat.automation.command('schedule', 'reset check')
@@ -241,33 +222,6 @@ test('blocked, interrupted, failed, empty and completed loops do not automatical
     assert.deepEqual(chat.sent, ['work'])
     assert.equal(chat.automation.pending, false)
   }
-})
-
-test('externally enqueued tasks wait for admission, preserve order and reject disposed chats', () => {
-  const chat = new Chat()
-  chat.ready = false
-  assert.equal(chat.automation.enqueue('ops event one'), true)
-  assert.equal(chat.automation.enqueue('ops event two'), true)
-  assert.equal(chat.automation.enqueue('   '), false)
-  chat.advance(1000)
-  assert.deepEqual(chat.sent, [])
-  chat.ready = true
-  chat.automation.wake()
-  chat.advance()
-  assert.deepEqual(chat.sent, ['ops event one'])
-  chat.complete()
-  chat.advance(1000)
-  assert.deepEqual(chat.sent, ['ops event one', 'ops event two'])
-  chat.complete()
-  assert.equal(chat.automation.pending, false)
-
-  const swapped = new Chat()
-  assert.equal(swapped.automation.enqueue('before swap'), true)
-  swapped.session = {}
-  assert.equal(swapped.automation.enqueue('after swap'), false)
-  assert.equal(swapped.automation.pending, false)
-  swapped.automation.dispose()
-  assert.equal(swapped.automation.enqueue('after dispose'), false)
 })
 
 test('a discarded or synchronously rejected admission releases the slot without retries', () => {

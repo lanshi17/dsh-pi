@@ -12,7 +12,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import { displayInlineText } from '../components/text.ts'
 import { currentLocale } from '../i18n.ts'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 import type { SessionTokenTotals } from './tokens.ts'
 import { cacheHitRate, formatTokens } from './tokens.ts'
 
@@ -98,14 +98,9 @@ export function contextRows(report: ContextReport): PanelRow[] {
     return { text: `${field.label}${pad}${field.value}` }
   })
   rows.push({ text: '', selectable: false })
-  rows.push({
-    text: zh
-      ? `最重消息 · 前 ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} / 共 ${String(nodes.length)} 条`
-      : `Heaviest messages · ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} of ${String(nodes.length)}`,
-    tone: 'accent',
-    bold: true,
-    selectable: false,
-  })
+  rows.push(sectionRow(zh
+    ? `最重消息 · 前 ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} / 共 ${String(nodes.length)} 条`
+    : `Heaviest messages · ${String(Math.min(CONTEXT_DETAIL_ROWS, nodes.length))} of ${String(nodes.length)}`))
   if (nodes.length === 0) {
     rows.push({ text: t('No messages on the surface yet.', '当前暂无表面消息。'), tone: 'dim', selectable: false })
     return rows

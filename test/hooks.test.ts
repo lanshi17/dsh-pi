@@ -130,7 +130,7 @@ test('runHookCommand runs the shell with the payload on stdin', async () => {
   const denied = await runHookCommand('echo blocked >&2; exit 2', '', process.cwd(), 5_000, {})
   assert.equal(denied.code, 2)
   assert.match(denied.stderr, /blocked/u)
-  const timed = await runHookCommand('sleep 5', '', process.cwd(), 100, {})
+  const timed = await runHookCommand('exec sleep 60', '', process.cwd(), 100, {})
   assert.equal(timed.timedOut, true)
 })
 

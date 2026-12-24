@@ -86,6 +86,8 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
         personaText: 'REAL CORDIS PERSONA',
         projectRulesPath: join(root, 'project.md'),
         userRulesPath: join(root, 'user.md'),
+        orchestration: true,
+        ocrProvider: 'auto',
       })
     },
   })
@@ -104,7 +106,10 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   assert.equal(skills.skills.length, 5)
   assert.equal(commands.commands.length, 3)
   assert.deepEqual(commands.commands.map(command => command.name), ['dsh', 'dsh-agents', 'supervisor'])
-  assert.deepEqual(tools.tools.map(tool => tool.name), ['dsh_rule', 'dsh_memory', 'dsh_ocr'])
+  assert.deepEqual(
+    tools.tools.map(tool => tool.name).sort(),
+    ['browser', 'dap', 'devlex', 'dsh_evolve', 'dsh_memory', 'dsh_ocr', 'dsh_rule', 'lsp'],
+  )
 
   const command = commands.commands[0]
   assert.ok(command)
@@ -116,7 +121,7 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   assert.equal(result.kind, 'success')
   assert.match(readFileSync(join(root, 'project.md'), 'utf8'), /- Keep the real Cordis test/u)
 
-  const tool = tools.tools[0]
+  const tool = tools.tools.find(entry => entry.name === 'dsh_rule')
   assert.ok(tool)
   const toolExec = { agent: { session: { header: { cwd: root } } } }
   assert.equal(await tool.execute({ action: 'list' }, toolExec), '[project #1] Keep the real Cordis test')

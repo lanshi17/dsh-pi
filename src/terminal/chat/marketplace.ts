@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { homeDirectory } from '../../utils.js'
-import type { PanelRow } from '../pi.ts'
+import { sectionRow, type PanelRow } from '../pi.ts'
 
 /** The profile this product boots. */
 export const PROFILE_NAME = 'dsh-pi'
@@ -223,7 +223,7 @@ export function marketplaceRows(packages: ProfilePackages): PanelRow[] {
   const rows: PanelRow[] = [
     { text: `Profile  ${packages.path}`, tone: 'dim', selectable: false },
     { text: '', selectable: false },
-    { text: 'Packages', tone: 'accent', bold: true, selectable: false },
+    sectionRow('Packages'),
   ]
   if (packages.dependencies.length === 0) {
     rows.push({ text: '  none declared', tone: 'dim', selectable: false })
@@ -232,7 +232,7 @@ export function marketplaceRows(packages: ProfilePackages): PanelRow[] {
       rows.push({ text: `  ${dependency.name}  ${dependency.version}`, selectable: false })
     }
   }
-  rows.push({ text: '', selectable: false }, { text: 'Bundles', tone: 'accent', bold: true, selectable: false })
+  rows.push({ text: '', selectable: false }, sectionRow('Bundles'))
   if (packages.bundles.length === 0) {
     rows.push({ text: '  none declared', tone: 'dim', selectable: false })
   } else {

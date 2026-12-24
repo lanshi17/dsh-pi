@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "devlex": {
+      "command": "/path/to/DevLex/.venv/bin/python",
+      "args": [
+        "-m",
+        "devlex_ml.mcp_server",
+        "--db",
+        "/path/to/DevLex/artifacts/devlex.sqlite"
+      ],
+      "env": {
+        "PYTHONPATH": "/path/to/DevLex/python"
+      },
+      "cwd": "/path/to/DevLex"
+    }
+  }
+}

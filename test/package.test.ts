@@ -29,14 +29,18 @@ test('package.json and dsh-plugin.json agree', () => {
 })
 
 test('the published file list and bin target exist', () => {
-  for (const required of ['lib', 'skills', 'prompts', 'bin', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  for (const required of ['lib', 'skills', 'prompts', 'bin', 'examples', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) {
     assert.ok(files.includes(required), `package files is missing ${required}`)
   }
-  for (const present of ['skills/dsh-workflow/SKILL.md', 'skills/context-management/SKILL.md', 'prompts/persona.md', 'bin/dsh-pi', 'bin/dsh-child.mjs', 'bin/workspace.patch.yml', 'bin/headless.patch.yml', 'bin/acp.patch.yml', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json']) {
+  for (const present of ['skills/dsh-workflow/SKILL.md', 'skills/context-management/SKILL.md', 'prompts/persona.md', 'bin/dsh-pi', 'bin/dsh-child.mjs', 'bin/workspace.patch.yml', 'bin/headless.patch.yml', 'bin/acp.patch.yml', 'bin/sdk.patch.yml', 'examples/sdk-call.mjs', 'scripts/doctor.mjs', 'cordis.patch.yml', 'dsh-plugin.json']) {
     assert.ok(existsSync(`${ROOT}${present}`), `missing ${present}`)
   }
   if (process.platform !== 'win32') {
     assert.ok((statSync(`${ROOT}bin/dsh-pi`).mode & 0o111) !== 0, 'bin/dsh-pi is not executable')
   }
   assert.equal((pkg['bin'] as Record<string, string>)['dsh-pi'], './bin/dsh-pi')
+  assert.deepEqual((pkg['exports'] as Record<string, unknown>)['./sdk'], {
+    types: './lib/types/sdk.d.ts',
+    import: './lib/types/sdk.js',
+  })
 })

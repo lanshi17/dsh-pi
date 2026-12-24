@@ -11,7 +11,6 @@ export const DATABASE_SCHEMA_VERSION = 1
 const KNOWN_TABLES = new Set([
   'sessions', 'session_events', 'session_history',
   'credentials', 'credential_writer',
-  'inbound_tasks', 'inbound_task_dedupe',
   'prompt_history', 'model_presets',
   'catalog_projection', 'model_settings', 'providers', 'models',
 ])

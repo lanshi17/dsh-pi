@@ -1,9 +1,12 @@
 # Architecture
 
 dsh-pi is a DSH bundle with an in-tree terminal. The host row
-(`lib/types/index.js`) contributes the persona, rules, memory, skills,
-keywords, `/dsh` commands and `dsh_rule`, `dsh_memory` and `dsh_ocr` tools. The same profile
-serves the interactive terminal and native headless runs.
+(`lib/types/index.js`) contributes the persona, rules, memory, skills, `/dsh`
+commands and `dsh_rule`, `dsh_memory` tools. The same profile serves the
+interactive terminal and native headless runs. Optional features are built-in
+plugins listed in `src/builtin-plugins.ts`; they are installed and enabled by
+default, and disabled only by profile config or the launcher-wide
+`~/.dsh-pi/builtin-plugins.json` override file.
 
 ## Profile
 
@@ -14,12 +17,13 @@ package.json   dependencies: { "@deepseek-harness-pi/dsh-pi": "link:…" }
                dsh.profile.bundles: ["@deepseek-ai/dsh-base", "@deepseek-harness-pi/dsh-pi"]
 ```
 
-The host row also owns the TypeSafe judge (`src/typesafe.ts` for the System One
-transport, `src/judge.ts` for the two answerers). It registers on the
-`approval/request` and `user-questions/request` waterfalls before either
-frontend does, claims a request only when the judge's confidence clears the
-configured threshold, and otherwise calls `next()`; a missing key, an outage or
-a malformed answer never fails a request closed.
+When the TypeSafe judge built-in plugin is enabled, the host row owns the judge
+(`src/typesafe.ts` for the System One transport, `src/judge.ts` for the two
+answerers). It registers on the `approval/request` and
+`user-questions/request` waterfalls before either frontend does, claims a
+request only when the judge's confidence clears the configured threshold, and
+otherwise calls `next()`; a missing key, an outage or a malformed answer never
+fails a request closed.
 
 `cordis.patch.yml` is the bundle patch applied after `dsh-base`:
 
@@ -59,64 +63,41 @@ Print mode, JSON mode, non-TTY stdin/stdout and `dsh-pi headless` delegate
 to `dsh --profile headless`. DSH owns the headless profile, CLI parsing,
 permissions, output format and exit status. The launcher mounts the same
 `dsh-pi` host row through `bin/headless.patch.yml` (persona, rules, memory,
-skills, prompts, hooks, `dsh_rule`/`dsh_memory`/`dsh_ocr` and the judge) so non-interactive
-surfaces behave like the interactive one; only the terminal rows are absent.
-
-## Inbound event sources and shared task queue
-
-The Feishu adapter (`src/feishu-events.ts` plus
-`src/feishu-long-connection.ts`) parses, filters and normalizes incoming group
-@ mentions and direct messages. The host row owns `src/inbound-service.ts`,
-which reads the resolved source settings, starts and stops the Feishu long
-connection during host activation (including headless/ACP processes without a
-terminal), hands protocol-neutral `InboundTask` records (`src/tasks.ts`) to one
-`TaskQueue`, and owns the `ReplyRouter`. The adapter never calls
-`ChatAutomation`, schedules its own retries or posts UI notices. The queue owns
-idempotency (source event id or a shared `idempotencyKey`), late sink
-attachment, bounded busy-chat admission retries and pending-task limits. A
-terminal chat only attaches a sink (`automation.enqueue(prompt, task)`) and
-subscribes to source-status/task-acceptance events for notices; headless,
-RPC and ACP hosts leave tasks persisted for the next chat mount. Each task
-carries an `InboundReplyTarget` (`none`, `feishu`, or `notify`).
-
-The queue persists tasks and dedupe entries in the shared DSH SQLite database
-(`src/task-store.ts`, tables `inbound_tasks` and `inbound_task_dedupe`). A task
-is stored as `queued`, marked `accepted` when the chat sink admits it, and
-removed by `TaskQueue.complete` when its turn completes; accepted rows left by
-a crash or restart are re-delivered (at-least-once) while their dedupe entry
-suppresses duplicate source deliveries. Without `DSH_HOME` the queue falls back
-to memory.
-
-`ChatAutomation.enqueue(prompt, meta)` carries the `InboundTask` through its
-flight and reports `{ outcome, answer, turn, meta }` to a best-effort
-`onTurnEnd` host callback; the turn transcript's answer is captured even for
-non-loop tasks. The host service's `completeTask` runs `src/reply-router.ts`,
-which dispatches completions by `replyTo.kind`: Feishu tasks reply to the
-originating message/chat through
-`src/feishu-reply.ts` (tenant token cached per app credential pair;
-`feishuAppId` plus the `feishuAppSecretEnv` credential), `reply: notify` tasks send a
-`task-reply` notification through the configured `notifyWebhookUrl`/token.
-Tasks with no reply target stay silent; router failures are logged, never fail
-the turn, and never broadcast through the separate task-notification transport.
-
-Before queueing, `InboundTaskService` evaluates `config.triggers` through
-`src/triggers.ts`: ordered rules match normalized task fields, choose
-`enqueue`/`ignore`, optionally render a static prompt asset from `prompts/`
-(project/user overlays included) with task variables, and may override the
-reply policy (`origin`/`none`/`notify`). `triggersDefaultAction` decides
-unmatched events; a missing template logs a warning and falls back to the raw
-prompt so an alert is never silently lost.
+skills, `/dsh` commands and `dsh_rule`/`dsh_memory`) so non-interactive surfaces
+behave like the interactive one; only the terminal rows are absent, and the
+launcher-wide built-in plugin state is shared with the interactive profile.
 
 ## Native DSH ACP
 
 `dsh-pi acp` delegates to `dsh --profile acp`, DSH's automation-only Agent
 Client Protocol server over JSON-RPC stdio. DSH owns the protocol surface,
 session lifecycle, MCP mounts, permissions and cancellation. The launcher
-mounts the shared `dsh-pi` host row, SQLite sessions/credentials, web-search
-fallback and skill roots through `bin/acp.patch.yml`, then overlays the saved
+mounts the shared `dsh-pi` host row, SQLite sessions/credentials, built-in
+plugin state and skill roots through `bin/acp.patch.yml`, then overlays the saved
 `dsh-pi` provider/model selection onto the `acp` row so an editor or
 automation client reaches the same configured route. Stdout carries only
 protocol traffic; build and catalog diagnostics stay on stderr.
+
+## Native DSH SDK
+
+`dsh-pi sdk` delegates to `dsh --profile sdk`, DSH's stdio JSON-RPC SDK
+application, and mounts the shared `dsh-pi` host row, SQLite
+sessions/credentials, web-search fallback, tool-todo reminder and skill roots
+through `bin/sdk.patch.yml`. `runSdk` also passes the SQLite catalog projection
+generated for the active `dsh-pi` profile as a launch patch, so providers saved
+in the terminal are available to SDK initialization. Stdout carries only
+JSON-RPC frames. The launcher also accepts `--profile sdk`, the argv grammar
+used by DSH's official TypeScript and Python SDK clients through their
+`dshBin`/`dsh_bin` option, so either client can launch dsh-pi as its runtime.
+
+The package export `@deepseek-harness-pi/dsh-pi/sdk` (`src/sdk.ts`) is the
+bundled client. `DshPiHarness`/`DshPiSession` mirror DSH's high-level run API,
+while `DshPiClient` speaks the wire protocol directly. The client spawns the
+launcher in SDK mode, resolves the saved provider/model selection from
+`dsh-pi data models` when omitted, owns notification subscriptions and user
+question/approval callbacks, and reaps the runtime subprocess with a bounded
+shutdown ladder. The SDK runtime shares the same private data home as the
+interactive terminal; the launcher ignores an inherited `DSH_HOME` by design.
 
 ## Maintaining OMP and DSH
 

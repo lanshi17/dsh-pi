@@ -27,7 +27,7 @@ import { CredentialInput } from '../components/credential-input.js'
 import { FindPrompt } from '../components/dialogs.js'
 import { displayInlineText } from '../components/text.js'
 import { currentLocale, messages } from '../i18n.js'
-import { openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
+import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../pi.js'
 
 type Confirm = (title: string, detail: string, accept: () => void, cancel: () => void, label: string) => void
 
@@ -135,7 +135,7 @@ export async function openOcrSettings(
   }
   rows.push({
     text: `${t('OCR provider', 'OCR 供应商')}  ${providerDescriptions[values.ocrProvider]}`,
-    tone: values.ocrProvider === 'off' ? 'warning' : 'accent',
+    tone: values.ocrProvider === 'off' ? 'warning' : undefined,
     activate() {
       const next = nextInCycle(OCR_PROVIDERS, values.ocrProvider)
       void persist(() => save({ ocrProvider: next }))
@@ -191,7 +191,6 @@ export async function openOcrSettings(
     if (isMineru) {
       rows.push({
         text: `${spec.title} ${t('preset', '预设')}  ${mineruPresetDescriptions[activePreset]}`,
-        tone: 'accent',
         activate() {
           const next = nextInCycle(OCR_MINERU_PRESETS, activePreset)
           const patch: { -readonly [K in keyof OcrSettingsValues]?: OcrSettingsValues[K] } = { ocrMineruPreset: next, ocrMineruEndpoint: '' }
@@ -203,7 +202,6 @@ export async function openOcrSettings(
     if (isPaddle) {
       rows.push({
         text: `${spec.title} ${t('preset', '预设')}  ${paddlePresetDescriptions[activePaddle]}`,
-        tone: 'accent',
         activate() {
           const next = nextInCycle(OCR_PADDLE_PRESETS, activePaddle)
           const patch: { -readonly [K in keyof OcrSettingsValues]?: OcrSettingsValues[K] } = { ocrPaddlePreset: next, ocrPaddleEndpoint: '' }
@@ -286,7 +284,7 @@ export async function openOcrSettings(
             }] : []),
             { text: t('Back', '返回'), tone: 'dim', activate: () => reopen(currentIndex) },
           ]
-          openRowsPanel(deps, `${spec.title} · ${targetRef}`, actions, { anchor: 'center', width: '68%', minWidth: 40, maxHeight: 14, margin: 1 }, {
+          openRowsPanel(deps, `${spec.title} · ${targetRef}`, actions, FULL_PAGE_OVERLAY, {
             actionLabel: t('select', '选择'),
             activate(controller) {
               const idx = controller.index
@@ -360,7 +358,7 @@ export async function openOcrSettings(
   addCycle('anthropicMedia', t('Anthropic media mode', 'Anthropic 附件/媒体模式'), MEDIA_MODES)
   addCycle('anthropicFilePurpose', t('Anthropic OCR purpose', 'Anthropic OCR 用途'), FILE_PURPOSES)
 
-  openRowsPanel(deps, t('OCR Providers', 'OCR 供应商配置'), rows, { anchor: 'center', width: '82%', minWidth: 46, maxHeight: '94%', margin: 1 }, {
+  openRowsPanel(deps, t('OCR Providers', 'OCR 供应商配置'), rows, FULL_PAGE_OVERLAY, {
     initialIndex: Math.min(selected, Math.max(0, rows.length - 1)),
     actionLabel: t('edit', '编辑'),
     activate(controller) {
