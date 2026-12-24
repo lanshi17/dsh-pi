@@ -7294,6 +7294,13 @@ export function createTuiChat(
       'warning',
     )
   })
+  const disposeModelFailover = ctx.on('dsh-pi/model-failover', (notice) => {
+    if (notice.agent !== agent) return
+    appendNotice(
+      `Model quota exhausted on ${notice.from.provider}/${notice.from.model}; switched to ${notice.to.provider}/${notice.to.model} and continuing.`,
+      'warning',
+    )
+  })
   const disposeAgent = ctx.on('agent/disposed', ({ agent: subject }) => {
     if (subject !== agent) return
     clearSessionSecrets(String(agent.session.id))
@@ -7347,6 +7354,7 @@ export function createTuiChat(
     disposeStatus()
     disposeError()
     disposeTransportRecovery()
+    disposeModelFailover()
     disposeAgent()
     for (const dispose of disposePiPanels) dispose()
     modelController.detach()

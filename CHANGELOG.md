@@ -2,6 +2,12 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- Add the **Model quota failover** built-in plugin (`modelFailover`, enabled by default, toggle from `/marketplace`): a quota failure (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording) switches the session to the next available model and automatically continues the turn, preferring the same model on another provider, then other models on the same provider, then other models on other providers; exhausted routes are skipped until they succeed again and subagent route allowlists are respected.
+
 ## [0.17.3-rc.3] — 2026-12-23
 
 ### Added

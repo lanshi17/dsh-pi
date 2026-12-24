@@ -53,6 +53,13 @@ test('response modules use the providerExtensions plugin gate', () => {
   assert.equal(resolveConfig({ providerExtensions: false }).providerExtensions, false)
 })
 
+test('model failover is a built-in plugin gated by modelFailover', () => {
+  assert.equal(builtinPlugin('model-failover')?.configKey, 'modelFailover')
+  assert.equal(resolveConfig({}).modelFailover, true)
+  assert.equal(resolveConfig({ modelFailover: false }).modelFailover, false)
+  assert.equal(activeBuiltinPlugins(resolveConfig({ modelFailover: false })).has('model-failover'), false)
+})
+
 test('host bridge lists state and persists toggles through settings.mutate', async () => {
   const calls: unknown[] = []
   const fake = createFakeContext({

@@ -38,6 +38,7 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.ocrPaddleEndpoint, '')
   assert.equal(resolved.webSearch, true)
   assert.equal(resolved.providerExtensions, true)
+  assert.equal(resolved.modelFailover, true)
   assert.equal(resolved.advisor, true)
   assert.equal(resolved.orchestration, true)
   assert.equal(resolved.hooks, true)

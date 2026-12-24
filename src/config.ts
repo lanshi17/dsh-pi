@@ -329,6 +329,8 @@ export interface Config {
   queueWaitDelayMs?: number
   /** Maximum one upstream queue wait in milliseconds, including provider Retry-After. */
   queueWaitMaxDelayMs?: number
+  /** Built-in model failover plugin: switch to the next available model when quota is exhausted. */
+  modelFailover?: boolean
 }
 
 /** Fully resolved config; all defaults applied. */
@@ -481,6 +483,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   queueWaitRetries: nonNeg(4, true, 20),
   queueWaitDelayMs: pos(20_000, true, { min: 1_000, max: 60_000 }),
   queueWaitMaxDelayMs: pos(300_000, true, { min: 1_000, max: 3_600_000 }),
+  modelFailover: bool(true),
 }
 
 function buildFieldSchema(spec: FieldSpec) {

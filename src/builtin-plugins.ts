@@ -23,6 +23,7 @@ export type BuiltinPluginId =
   | 'judge'
   | 'orchestration'
   | 'provider-extensions'
+  | 'model-failover'
   | 'lsp'
   | 'dap'
   | 'browser'
@@ -128,6 +129,15 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
     enabled: config => config.providerExtensions,
     write: enabled => enabled,
   },
+  boolPlugin(
+    'model-failover',
+    'modelFailover',
+    { en: 'Model quota failover', zh: '模型额度自动切换' },
+    {
+      en: 'Switch to the next available model when the current model quota is exhausted, preferring the same model on another provider.',
+      zh: '当前模型额度用尽时自动切换到下一个可用模型，优先切换到其他提供商的同一模型。',
+    },
+  ),
   {
     id: 'lsp',
     configKey: 'lsp',

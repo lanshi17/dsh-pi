@@ -129,6 +129,10 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     if (seed !== undefined) agent.model.select(seed)
   }
   let contextWindow: number | undefined
+  let resolvedSelectionKey: string | undefined
+  const selectionKey = (selection: ModelSelection | undefined): string => (
+    selection === undefined ? '' : JSON.stringify([selection.provider, selection.model])
+  )
   // One catalog read backs every keystroke of `/model <Tab>`; it is dropped
   // when adapters or the route change so a stale route is never suggested.
   let choiceCache: Promise<ModelChoice[]> | undefined
@@ -145,6 +149,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
   const resolveContextWindow = (selected: ModelSelection | undefined): void => {
     contextWindow = undefined
     awaitingAdapter = false
+    resolvedSelectionKey = selectionKey(selected)
     const resolution: Promise<ContextResolution> = selected === undefined
       ? Promise.resolve({ kind: 'resolved', contextWindow: undefined } as const)
       : ctx.llm.resolveModelInfo(selected.provider, selected.model).then(
@@ -175,6 +180,16 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     choiceCache = undefined
     if (deps.isDisposed() || !awaitingAdapter) return
     resolveContextWindow(current())
+  })
+  const disposeSelectionListener = ctx.on('session/event', (session, event) => {
+    if (session !== agent.session || event.type !== 'model/selection') return
+    choiceCache = undefined
+    queueMicrotask(() => {
+      if (deps.isDisposed()) return
+      const selected = current()
+      if (selectionKey(selected) === resolvedSelectionKey) return
+      resolveContextWindow(selected)
+    })
   })
   resolveContextWindow(current())
 
@@ -435,6 +450,7 @@ export function createModelController(deps: ModelControllerDeps): ModelControlle
     },
     detach(): void {
       disposeAdapterListener()
+      disposeSelectionListener()
       options.detach()
     },
   }

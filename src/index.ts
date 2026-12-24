@@ -49,6 +49,7 @@ import { createOcrTool, registerOcrSettings } from './ocr.js'
 import { registerAnthropic } from './anthropic.js'
 import { registerResponses } from './responses.js'
 import { registerTransportRecovery } from './transport-recovery.js'
+import { registerModelFailover } from './model-failover.js'
 import { registerPromptSections } from './persona.js'
 import { probeProfile } from './profile.js'
 import { contributionState } from './registry-state.js'
@@ -116,6 +117,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     registerAnthropic(ctx, config)
     registerTransportRecovery(ctx, config, logger)
   }
+  if (pluginOn('model-failover')) registerModelFailover(ctx, logger)
   registerShellSessionSecrets(ctx, logger)
   let registeredSkills: number | undefined
   let reloadBundledSkills: (() => void) | undefined
