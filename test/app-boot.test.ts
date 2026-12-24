@@ -3042,6 +3042,48 @@ test('the real app switches the model from the picker', { skip: !canBoot() }, as
   }
 })
 
+test('/model persists while reconciling a profile patch that changed on disk', { skip: !canBoot() }, async () => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  try {
+    createProfile(home, provider.port)
+    const app = startApp(home)
+    try {
+      await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+      const patch = join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml')
+      // A config row changed on disk since this process booted. Saving the model
+      // reconciles it through the running Loader; the terminal must stay mounted
+      // on this conversation rather than replacing it with a fresh session.
+      appendFileSync(patch, [
+        '- id: sandbox-policy',
+        '  config:',
+        '    mode: danger-full-access',
+        '',
+      ].join('\n'))
+      const sessions = () => {
+        const db = new DatabaseSync(join(home, 'dsh-pi.sqlite'), { readOnly: true })
+        try {
+          return (db.prepare('SELECT id FROM sessions').all() as { id: string }[]).map(row => row.id)
+        } finally { db.close() }
+      }
+      const before = sessions()
+      assert.equal(before.length, 1)
+      await sendCommand(app, '/model fake/fake-model-2')
+      await app.waitFor(text => stripAnsi(text).includes('Model selected: fake/fake-model-2.'), 8000)
+      assert.match(readFileSync(patch, 'utf8'), /model: fake-model-2/u)
+      assert.deepEqual(sessions(), before, 'the model switch keeps the live conversation')
+      const exit = app.waitExit()
+      app.write('/q\r')
+      assert.equal(await exit, 0)
+    } finally {
+      if (app.child.exitCode === null) app.child.kill('SIGKILL')
+    }
+  } finally {
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('the real app lists the timeline and freezes a past turn', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider({ sequence: ['REPLY ONE', 'REPLY TWO'] })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))

@@ -217,7 +217,7 @@ import { searchTranscript } from './chat/search.ts'
 import { FIND_ROLES, parseFindRequest, type FindRole } from './chat/find-request.ts'
 import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock, writeTmuxClipboard } from './chat/clipboard.ts'
 
-import { subagentTargetCompletions } from './chat/agent-completions.ts'
+import { subagentTargetCompletions, type SubagentCompletionRow } from './chat/agent-completions.ts'
 import type { StatusField } from './chat/status.ts'
 import { turnViewRange, withinTurnView, type TurnViewRange } from './chat/turn-view.ts'
 
@@ -505,7 +505,7 @@ export abstract class TuiExtensionService extends Service {
 }
 
 export const name = 'ui-tui'
-export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'subagents', 'jobs', 'goals']
+export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'jobs', 'goals']
 
 /** Model guidance for path-only file references selected through the TUI. */
 export const FILE_REFERENCE_PROMPT = loadPrompt('file-reference')
@@ -5145,7 +5145,9 @@ export function createTuiChat(
                 const match = /^(send|steer|show|info|interrupt)\s+(.*)$/u.exec(argumentPrefix)
                 if (match !== null) {
                   try {
-                    const rows = await ctx.subagents.listDescendants(agent.id)
+                    const subagents = getService<{ listDescendants(agentId: string): Promise<readonly SubagentCompletionRow[]> }>(ctx, 'subagents')
+                    if (subagents === undefined) return null
+                    const rows = await subagents.listDescendants(agent.id)
                     const items = subagentTargetCompletions(rows, match[1]!, match[2] ?? '')
                     return items.length === 0 ? null : items
                   } catch {
@@ -7650,19 +7652,21 @@ export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): voi
     runtime.terminal.write(displayText(`ui-tui: session "${sessionId}" failed to start: ${errorChain(error)}\n`))
     runtime.exit(1)
   }
-  ctx.effect(() => () => {
+  ctx.effect(() => async () => {
     const controller = mounted
     const handle = mountedHandle
     mounted = undefined
     mountedAgent = undefined
     mountedHandle = undefined
     resetContributionState()
-    void controller?.dispose().catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: terminal dispose failed: ${errorChain(error)}`)
-    })
-    void handle?.dispose().catch((error: unknown) => {
-      ctx.logger.warn(`ui-tui: agent handle dispose failed: ${errorChain(error)}`)
-    })
+    await Promise.all([
+      controller?.dispose().catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: terminal dispose failed: ${errorChain(error)}`)
+      }),
+      handle?.dispose().catch((error: unknown) => {
+        ctx.logger.warn(`ui-tui: agent handle dispose failed: ${errorChain(error)}`)
+      }),
+    ])
   }, 'ui-tui')
 
   const boot = async (): Promise<void> => {
