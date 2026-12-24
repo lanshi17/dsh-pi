@@ -2,6 +2,12 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.17.3-rc.5] — 2026-12-24
+
+### Changed
+
+- Refresh the `next` preview package from the current `preview` branch; no runtime behavior changed since `0.17.3-rc.4`.
+
 ## [0.17.3-rc.4] — 2026-12-24
 
 ### Added
