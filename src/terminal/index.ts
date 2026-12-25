@@ -4568,7 +4568,7 @@ export function createTuiChat(
         presets,
         choose: (preset: ProviderPreset) => {
           void overlay.close()
-          openProviderKeyPrompt(preset)
+          openProviderKeyPrompt(presetForRoute(preset.id, readProviderProfiles(ctx).get(preset.id) ?? {}))
         },
         cancel: () => {
           void overlay.close()

@@ -2165,10 +2165,16 @@ test('models.yml custom providers load into the catalog and accept keys without 
     assert.match(edited, /id: fixture-custom/u)
     assert.doesNotMatch(edited + stripAnsi(app.output()), /custom-typed-key/u)
 
-    // A models.yml override of a built-in route keeps its endpoint and key reference.
-    const beforeOpenai = app.output().length
-    await sendCommand(app, '/provider edit openai')
-    await app.waitFor(text => stripAnsi(text.slice(beforeOpenai)).includes('Edit provider "openai"'))
+    // A models.yml override of a built-in route keeps its endpoint and key reference
+    // through the `/provider add` picker path, not only through `/provider edit`.
+    const beforePicker = app.output().length
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforePicker)).includes('Choose a model provider'))
+    app.write('openai\r')
+    await app.waitFor(text => {
+      const rendered = stripAnsi(text.slice(beforePicker))
+      return rendered.includes('Add provider · OpenAI') && rendered.includes(base) && rendered.includes('openai-responses')
+    })
     const beforeOpenaiKey = app.output().length
     app.write('proxy-openai-key\r')
     await app.waitFor(text => stripAnsi(text.slice(beforeOpenaiKey)).includes('Provider "openai" saved'))
