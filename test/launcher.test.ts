@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -573,6 +573,52 @@ test('setup keeps profile dependencies already linked to the current package sto
   assert.equal(result.status, 0, result.stderr)
   assert.doesNotMatch(result.stdout + result.stderr, /clearing profile dependencies/u)
   assert.equal(readFileSync(join(fixture.dir, 'marker'), 'utf8').trim(), 'marker-present')
+})
+
+test('setup replaces a profile package link that points at another dsh-pi copy', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-setup-link-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const home = installedHome(dir)
+  const profile = join(home, 'profiles', 'dsh-pi')
+  const stale = join(dir, 'stale-release')
+  const link = join(profile, 'node_modules', '@deepseek-harness-pi', 'dsh-pi')
+  const bin = join(dir, 'fake-bin')
+  const log = join(dir, 'calls.log')
+  const linkLog = join(dir, 'link.log')
+  mkdirSync(join(profile, 'node_modules', '@deepseek-harness-pi'), { recursive: true })
+  mkdirSync(stale, { recursive: true })
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(stale, 'package.json'), JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '0.0.1' }))
+  symlinkSync(stale, link, 'dir')
+  writeFileSync(join(profile, 'package.json'), JSON.stringify({
+    dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${dir}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
+  }))
+  writeFileSync(join(bin, 'dsh'), `#!/bin/sh
+if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
+if [ "$1" = "plugin" ]; then
+  printf '%s\\n' "$*" >> "$FAKE_LOG"
+  if [ "$4" = "add" ]; then
+    if [ -L "$PROFILE_LINK" ]; then echo linked > "$LINK_LOG"; else echo missing > "$LINK_LOG"; fi
+    ln -s "$ROOT_DIR" "$PROFILE_LINK"
+  fi
+  exit 0
+fi
+exit 0
+`, { mode: 0o755 })
+  const result = run(['setup'], {
+    ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, TEST_INSTALL: dir,
+    DSH_PI_AUTO_UPDATE: '0', FAKE_LOG: log, LINK_LOG: linkLog,
+    PROFILE_LINK: link, ROOT_DIR: dir,
+  })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout + result.stderr, /clearing a profile link to another dsh-pi copy/u)
+  assert.equal(readFileSync(linkLog, 'utf8').trim(), 'missing')
+  assert.equal(realpathSync(link), realpathSync(dir))
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), [
+    'plugin --profile dsh-pi add ' + dir,
+    'plugin --profile dsh-pi install',
+  ])
 })
 
 test('a profile linked to another checkout keeps and drives that checkout', { skip: process.platform === 'win32' }, () => {

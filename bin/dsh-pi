@@ -24,7 +24,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { localEnvironment, packaged } from './local-data.mjs'
-import { removeStaleProfileDependencies } from './profile-store.mjs'
+import { removeStalePackageLink, removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -1038,6 +1038,9 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
   if (existsSync(join(dir, 'package.json')) && name !== undefined && profileLinksThisCheckout(dir, name)) return
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
     output.write('dsh-pi setup: clearing profile dependencies left on an old package store\n')
+  }
+  if (removeStalePackageLink(dir, PACKAGE_NAME, ROOT)) {
+    output.write('dsh-pi setup: clearing a profile link to another dsh-pi copy\n')
   }
   // DSH seeds a missing patch with an empty template. Project saved routes first,
   // or the next catalog sync will interpret the template as a deliberate deletion.
