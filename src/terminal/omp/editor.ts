@@ -183,6 +183,7 @@ export class Editor implements Component {
   private baseTheme: EditorTheme
   private adapter
   private readonly model: FieldModel
+  private pageRows: () => number = () => 10
   private editorPaddingX = 0
   private maxHeight: number | undefined
   private useTerminalCursor = false
@@ -219,6 +220,7 @@ export class Editor implements Component {
     this.model = new FieldModel('editor', {
       onChange: textChanged => this.handleModelChange(textChanged),
       expandEdit: (from, to, text, current) => this.expandAtomicEdit(from, to, text, current),
+      pageRows: () => this.pageRows(),
     })
   }
 
@@ -411,6 +413,11 @@ export class Editor implements Component {
 
   setMaxHeight(height: number | undefined): void {
     this.maxHeight = height === undefined ? undefined : Math.max(1, Math.trunc(height))
+  }
+
+  /** Page size reported to OMP's field widget (`rows - 2` on the terminal backend). */
+  setPageRows(rows: number | (() => number)): void {
+    this.pageRows = typeof rows === 'number' ? () => Math.max(1, Math.trunc(rows)) : () => Math.max(1, Math.trunc(rows()))
   }
 
   setPaddingX(padding: number): void {

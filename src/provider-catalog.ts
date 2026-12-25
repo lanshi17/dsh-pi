@@ -93,3 +93,8 @@ export function anthropicDefaults(api: unknown, baseURL: unknown): ProtocolDefau
 export function providerDefaults(api: unknown, baseURL: unknown): ProtocolDefaults | undefined {
   return responsesDefaults(api, baseURL) ?? anthropicDefaults(api, baseURL)
 }
+
+/** Packaged catalog row for one built-in provider route. */
+export function providerCatalogEntry(id: string): Record<string, unknown> | undefined {
+  return providerCatalog.find(row => row['id'] === id)
+}

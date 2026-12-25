@@ -46,6 +46,22 @@ export interface HintEditorOptions {
 
 const LITERAL_SUBMISSION = /^\s*[!/]/u
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+const EDITOR_MAX_HEIGHT_MIN = 6
+const EDITOR_MAX_HEIGHT_MAX = 18
+const EDITOR_RESERVED_ROWS = 12
+const EDITOR_FALLBACK_ROWS = 24
+const EDITOR_MIN_CHROME_ROWS = 4
+const EDITOR_MIN_RENDERED_ROWS = 3
+
+/**
+ * OMP 19's terminal composer cap (`computeEditorMaxHeight` in its interactive
+ * mode). The editor's own render removes its two border rows from this budget.
+ */
+export function computeEditorMaxHeight(terminalRows: number): number {
+  const rows = Number.isFinite(terminalRows) && terminalRows > 0 ? terminalRows : EDITOR_FALLBACK_ROWS
+  const comfortable = Math.max(EDITOR_MAX_HEIGHT_MIN, Math.min(EDITOR_MAX_HEIGHT_MAX, rows - EDITOR_RESERVED_ROWS))
+  return Math.max(EDITOR_MIN_RENDERED_ROWS, Math.min(comfortable, rows - EDITOR_MIN_CHROME_ROWS))
+}
 
 /** Split a string into its first grapheme and remaining tail. */
 function splitFirstGrapheme(text: string): { first: string; rest: string } {
@@ -83,6 +99,7 @@ export class HintEditor extends Editor {
     this.tui = tui
     this.theme = theme
     this.frame = options.frame ?? 'horizontal'
+    this.setPageRows(() => Math.max(1, this.tui.terminal.rows - 2))
     if (options.vim) this.setVimEnabled(true)
     this.setPaddingX(options.paddingX ?? 0)
     this.setBorderStyle('pi')
@@ -225,7 +242,7 @@ export class HintEditor extends Editor {
     const innerWidth = Math.max(1, width - promptWidth - padding * 2)
     // The pi composer draws matching horizontal rules around the editable rows,
     // followed by the menu. Search backwards so typed rules stay in the draft.
-    const raw = this.renderRows(innerWidth, Math.max(5, Math.floor(this.tui.terminal.rows * 0.3)) + 2)
+    const raw = this.renderRows(innerWidth, computeEditorMaxHeight(this.tui.terminal.rows))
     const bottom = this.isShowingAutocomplete() ? raw.lastIndexOf(raw[0]!) : raw.length - 1
     const indent = ' '.repeat(padding)
     const prefixed: string[] = []

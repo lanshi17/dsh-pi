@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
+import { isDeepStrictEqual } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import { parseDocument } from 'yaml'
 import { openDatabase } from './database.js'
 import { checkedDataPath, writeAtomic } from './data-paths.js'
+import { loadProviderConfigFile } from './provider-config-file.js'
 import { getService } from './services.js'
 import { DEEPSEEK_NAMESPACE, DEFAULT_MODEL_NAMESPACE, PI_AI_NAMESPACE } from './provider-namespaces.js'
 
@@ -51,7 +53,9 @@ function schema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS model_settings (id TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS providers (name TEXT PRIMARY KEY, config TEXT NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS models (provider TEXT REFERENCES providers(name) ON DELETE CASCADE,
-      id TEXT NOT NULL, config TEXT NOT NULL, PRIMARY KEY(provider, id)) STRICT`)
+      id TEXT NOT NULL, config TEXT NOT NULL, PRIMARY KEY(provider, id)) STRICT;
+    CREATE TABLE IF NOT EXISTS catalog_file_providers (profile TEXT NOT NULL, name TEXT NOT NULL,
+      previous TEXT, PRIMARY KEY(profile, name)) STRICT`)
 }
 
 function load(db: DatabaseSync): Patch[] {
@@ -151,13 +155,76 @@ function syncCatalog(db: DatabaseSync, home: string, profile: string): { readonl
   if (restore || !exists || last === current) entries.splice(0, entries.length, ...structuredClone(before))
   const changed = digest(before) !== digest(entries)
   if (changed) store(db, entries)
-  const result = changed ? load(db) : before
+  let result = changed ? load(db) : before
   if ((restore || !exists || current === last) && current !== digest(result)) {
     writeProjection(db, profile, path, result)
   } else if (current !== last) {
     db.prepare('INSERT OR REPLACE INTO catalog_projection VALUES (?, ?)').run(profile, current)
   }
+  result = mergeProviderConfigFile(db, home, profile, path, result)
   return { path, result }
+}
+
+/**
+ * Layer `~/.dsh-pi/agent/models.yml` providers over the saved catalog. File
+ * providers replace their previous injected version while keeping any saved
+ * profile fields the file does not mention; removing a file provider restores
+ * the profile it shadowed, or deletes a route the file alone created.
+ */
+function mergeProviderConfigFile(
+  db: DatabaseSync,
+  home: string,
+  profile: string,
+  path: string,
+  entries: Patch[],
+): Patch[] {
+  const file = loadProviderConfigFile()
+  const previousRows = new Map<string, string | null>()
+  for (const row of db.prepare('SELECT name, previous FROM catalog_file_providers WHERE profile = ?').all(profile)) {
+    previousRows.set(String(row.name), row.previous === null ? null : String(row.previous))
+  }
+  const fileProviders = file.providers
+  const nextRows = new Map<string, string | null>()
+  const merged = structuredClone(entries)
+  let pi = merged.find(entry => entry.id === PI_AI_NAMESPACE)
+  const hasFile = Object.keys(fileProviders).length > 0
+  if ((hasFile || previousRows.size > 0) && pi === undefined) {
+    pi = { id: PI_AI_NAMESPACE, config: {} }
+    merged.push(pi)
+  }
+  if (pi !== undefined) {
+    const config = pi.config
+    const providers = (config['providers'] ??= Object.create(null)) as Record<string, Config>
+    for (const [name, previous] of previousRows) {
+      if (Object.hasOwn(fileProviders, name)) continue
+      if (previous === null) delete providers[name]
+      else providers[name] = JSON.parse(previous) as Config
+    }
+    for (const [name, provider] of Object.entries(fileProviders)) {
+      const seen = previousRows.get(name)
+      const base = seen !== undefined
+        ? seen === null ? {} : JSON.parse(seen) as Config
+        : record(providers[name]) ? providers[name] as Config : undefined
+      if (seen === undefined) nextRows.set(name, base === undefined ? null : JSON.stringify(base))
+      else nextRows.set(name, seen)
+      providers[name] = { ...base ?? {}, ...provider }
+    }
+  }
+  if (!isDeepStrictEqual(merged, entries)) {
+    store(db, merged)
+    const stored = load(db)
+    writeProjection(db, profile, path, stored)
+    updateFileRows(db, profile, nextRows)
+    return stored
+  }
+  updateFileRows(db, profile, nextRows)
+  return entries
+}
+
+function updateFileRows(db: DatabaseSync, profile: string, rows: ReadonlyMap<string, string | null>): void {
+  db.prepare('DELETE FROM catalog_file_providers WHERE profile = ?').run(profile)
+  const insert = db.prepare('INSERT INTO catalog_file_providers (profile, name, previous) VALUES (?, ?, ?)')
+  for (const [name, previous] of rows) insert.run(profile, name, previous)
 }
 
 /** Offline maintenance runs under the launcher's exclusive installation lock. */

@@ -28,7 +28,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Queue Steering & Double-Enter Flush** — Messages sent while a turn runs steer or queue above the composer; edit the last one with `Alt+Up`/`Shift+Up` or `/queue`. Press `Enter` twice to interrupt the reply and send every queued message immediately, or press `Esc` to cancel and restore the queue to the editor in order.
 - **Model Quota Failover** — The **Model quota failover** built-in plugin reacts to quota errors by switching the session to the next available route (preferring the same model on another provider, then other models), then continues the turn; the saved default model is not overwritten.
 - **Full-Viewport Pages & Live Side Panel** — Toggle the live right-hand session panel with `Ctrl+B`, or open full-viewport, scrollable pages for `/status`, `/context`, `/settings`, `/dsh hub`, `/dsh stats`, `/tool`, `/git diff`, `/resume`, and `/keys`. Pages share one hierarchy: an accented header, a hairline rule, neutral bold section headings, accent reserved for focus and primary actions, an inline status line, and consistent footer key hints. Quick prompts and forms such as `/model` stay in centered dialogs.
-- **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage, and selects a default model automatically.
+- **Built-in Provider Catalog & DeepSeek APIs** — Supports DeepSeek Responses, Anthropic Messages, and OpenAI-compatible routes. `/provider add` searches the built-in catalog, accepts masked API keys into AES-256-GCM encrypted SQLite storage (multiple keys per route rotate on an invalid key before other retries), and selects a default model automatically. Built-in routes are key-only; add custom endpoints and model lists through `~/.dsh-pi/agent/models.yml`.
 - **Live OCR & 11-Engine Web Search** — The **OCR** and **Web search fallback** built-in plugins are enabled by default (toggle them from `/marketplace`); configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **DevLex Terminology Plugin** — The **DevLex terminology** built-in plugin (enabled by default; toggle from `/marketplace`) connects to the DevLex MCP server through `~/.dsh-pi/devlex.json` (or a `DEVLEX_ROOT` checkout) and exposes the model-callable `devlex` tool. Resolve developer jargon, colloquial descriptions and UI/UX symptoms to canonical concepts and English search keywords for code retrieval and technical Q&A, or use reverse mode to turn a desired effect into search keywords for GitHub, Dribbble, Behance and Awwwards.
 - **Self-Evolution Service** — The **Self-evolution** built-in plugin is enabled by default (toggle from `/marketplace`) and adds `/dsh evolve` and `dsh_evolve` for proposing, validating and evaluating system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline.
@@ -61,7 +61,7 @@ After a short explanation of `shipping.mjs`, toggle the persistent right-hand se
 
 ### 4. Guided Provider Setup & Masked Key Entry
 
-Search the built-in catalog via `/provider add`, enter your API key in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically.
+Search the built-in catalog via `/provider add`, enter one or more API keys in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically. Custom providers are injected through `~/.dsh-pi/agent/models.yml`.
 
 <details>
 <summary>Watch provider onboarding · catalog search, masked API key entry, and model selection</summary>
@@ -84,7 +84,7 @@ dsh-pi
 ```
 
 1. **Explore the workspace** — Launch `dsh-pi` in any Git repository. Type `/` to browse commands, `/git diff` to inspect unstaged edits, or `Ctrl+B` to toggle the live session panel.
-2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, enter your API key in the masked field, and press `Enter` to activate the default model (or press `Tab` to customize endpoint/protocol).
+2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, and enter its API key in the masked field. `Enter` saves the key and activates the default model; open the provider again to add another key. Built-in endpoints are fixed; custom routes live in `~/.dsh-pi/agent/models.yml`.
 3. **Start working** — Try `Explain the first example in @README.md`. Press `Ctrl+O` to cycle tool detail levels, and press `Tab` or `→` to accept predicted follow-ups.
 
 Fresh sessions start with the `danger-full-access` permission preset: the file

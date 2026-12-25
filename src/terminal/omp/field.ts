@@ -313,6 +313,7 @@ export class FieldModel {
   }
 
   private widgetContext(): WidgetContext {
+    const pageRows = this.callbacks.pageRows
     return {
       emit: event => this.handleEvent(event),
       state: <T>(name: string, init: () => T): Signal<T> => {
@@ -326,7 +327,7 @@ export class FieldModel {
       keypath: '',
       focus: () => {},
       get pageRows(): number {
-        return 10
+        return pageRows?.() ?? 10
       },
     }
   }
@@ -366,37 +367,12 @@ export class FieldModel {
 
   /** Feed one OMP 19 canonical key through fieldWidget. */
   feedKey(key: KeyEvent | RawKeyEvent): boolean {
-    const cx = this.widgetContext()
-    const run = (): boolean => editorFieldWidget.key?.(this.node, key, cx) ?? false
-    return this.editsText(key) ? this.withoutSettleLayout(run) : run()
+    return editorFieldWidget.key?.(this.node, key, this.widgetContext()) ?? false
   }
 
   /** Feed a paste event through fieldWidget (atomic payload handling stays in AttachmentEditor). */
   feedPaste(text: string, widget: WidgetContext = this.widgetContext()): boolean {
-    return this.withoutSettleLayout(() => editorFieldWidget.paste?.(this.node, { text } satisfies PasteEvent, widget) ?? false)
-  }
-
-  private editsText(key: KeyEvent | RawKeyEvent): boolean {
-    if (key.kind === 'release') return false
-    if (key.id === 'text' || key.id === 'backspace' || key.id === 'delete' || key.id === 'tab') return true
-    if (key.id === 'enter' || key.id === '\r' || key.id === '\n') return true
-    return key.text !== undefined && key.text !== '' && !/^(?:ctrl|alt|super)\+/u.test(key.id)
-  }
-
-  // OMP's fieldWidget re-layouts every wrapped row after each edit to update its
-  // scroll window when maxLines is set. Painting already windows the field
-  // around the caret, so hide the limit while text changes: huge drafts stay
-  // linear instead of re-laying out the whole document per keystroke, while
-  // navigation keys keep the configured page size.
-  private withoutSettleLayout<T>(run: () => T): T {
-    const limit = this.maxLinesSignal()
-    if (limit === undefined) return run()
-    this.maxLinesSignal.set(undefined)
-    try {
-      return run()
-    } finally {
-      this.maxLinesSignal.set(limit)
-    }
+    return editorFieldWidget.paste?.(this.node, { text } satisfies PasteEvent, widget) ?? false
   }
 
   dispose(): void {

@@ -2113,7 +2113,7 @@ test('built-in provider onboarding only asks for the API key', { skip: !canBoot(
   }
 })
 
-test('provider search prefills an editable route and saves the selected discovered model', { skip: !canBoot() }, async (t) => {
+test('models.yml custom providers load into the catalog and accept keys without endpoint editing', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider({ listModels: true })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => {
@@ -2122,72 +2122,51 @@ test('provider search prefills an editable route and saves the selected discover
     rmSync(home, { recursive: true, force: true })
   })
   createProfile(home, provider.port)
-  const app = startApp(home, undefined, { TOKENSPLUS_API_KEY: undefined })
+  const base = `http://127.0.0.1:${String(provider.port)}/v1`
+  mkdirSync(join(home, '.dsh-pi', 'agent'), { recursive: true })
+  const modelsFile = join(home, '.dsh-pi', 'agent', 'models.yml')
+  const originalModels = [
+    'providers:',
+    '  custom-gw:',
+    `    baseUrl: ${base}`,
+    '    api: openai-completions',
+    '    apiKey: CUSTOM_GW_KEY',
+    '    models: [fixture-custom]',
+    '',
+  ].join('\n')
+  writeFileSync(modelsFile, originalModels)
+  const app = startApp(home, undefined, { CUSTOM_GW_KEY: undefined })
   try {
     await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-    app.write('/provider add\r')
-    await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
-    app.write('token\r')
-    await app.waitFor(text => {
-      const rendered = stripAnsi(text)
-      return rendered.includes('Add provider · TokenPlus') && rendered.includes('https://api.tokenplus.cn/v1')
-    })
-    // Tab opens the full editable form; from Model, move back to Base URL and direct discovery at the test server.
-    app.write('\t')
-    await app.waitFor(text => stripAnsi(text).includes('Add a model provider'))
-
-    const base = `http://127.0.0.1:${String(provider.port)}/v1`
-    app.write(`\x1b[Z\x1b[Z\x15${base}\x0b`)
-    await app.waitFor(text => stripAnsi(text).includes('Enter accepts'))
-    app.write('wrong-key\r\t\t\t\t\r')
-    await app.waitFor(text => stripAnsi(text).includes('No models discovered'))
-    const beforeRetry = app.output().length
-    app.write('\x0b')
-    await app.waitFor(text => stripAnsi(text.slice(beforeRetry)).includes('Enter accepts'))
-    app.write('\x15test-key\r\r')
-    await app.waitFor(text => stripAnsi(text).includes('Provider "tokensplus" saved'))
+    await sendCommand(app, '/model custom-gw/fixture-custom')
+    await app.waitFor(text => stripAnsi(text).includes('Model selected: custom-gw/fixture-custom.'))
     const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    const route = patch.slice(patch.indexOf('tokensplus:'))
-    assert.ok(route.includes(base))
-    assert.match(route, /api: openai-responses/u)
-    assert.match(route, /apiKeyEnv: TOKENSPLUS_API_KEY/u)
-    assert.match(route, /id: fixture-listed-model/u)
-    assert.doesNotMatch(route, /test-key/u)
-    assert.doesNotMatch(stripAnsi(app.output()), /test-key/u)
-    // Shape the saved route like a real user profile: extra retry policy and several models.
-    const seeded = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    writeFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), seeded.replace('id: fixture-listed-model', 'id: fixture-listed-model\n        retryPolicy:\n          mode: normal\n          maxRetries: 5'))
-    await sendCommand(app, '/model tokensplus/fixture-new-model')
-    await app.waitFor(text => stripAnsi(text).includes('Model selected: tokensplus/fixture-new-model.'))
-    const beforePanel = app.output().length
-    await sendCommand(app, '/provider')
-    await app.waitFor(text => /❯\s+● tokensplus/u.test(stripAnsi(text.slice(beforePanel))))
-    app.write('\r')
-    await app.waitFor(text => stripAnsi(text).includes('Edit provider "tokensplus"'))
+    assert.ok(patch.includes('custom-gw:'))
+    assert.ok(patch.includes(base))
+    assert.match(patch, /api: openai-completions/u)
+    assert.match(patch, /apiKeyEnv: CUSTOM_GW_KEY/u)
+    assert.match(patch, /id: fixture-custom/u)
+
+    const before = app.output().length
+    await sendCommand(app, '/provider edit custom-gw')
+    await app.waitFor(text => stripAnsi(text.slice(before)).includes('Edit provider "custom-gw"'))
     const beforeKey = app.output().length
-    app.write('\x0b')
-    await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Enter accepts'))
-    const beforeSave = app.output().length
-    // Switch to Chat Completions for the fixture and keep the existing model selection.
-    app.write('rotated-key\r\t \t\t\t\r')
-    await app.waitFor(text => stripAnsi(text.slice(beforeSave)).includes('Provider "tokensplus" saved'))
+    app.write('custom-typed-key\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Provider "custom-gw" saved'))
+    assert.equal(readFileSync(modelsFile, 'utf8'), originalModels)
     const edited = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    assert.match(edited.slice(edited.indexOf('tokensplus:')), /api: openai-completions/u)
-    assert.match(edited, /id: fixture-listed-model/u)
-    assert.match(edited, /id: fixture-new-model/u)
-    assert.match(edited.slice(edited.indexOf('tokensplus:')), /retryPolicy:/u)
-    assert.doesNotMatch(edited + stripAnsi(app.output()), /rotated-key|wrong-key/u)
+    assert.ok(edited.includes(base))
+    assert.match(edited, /api: openai-completions/u)
+    assert.match(edited, /id: fixture-custom/u)
+    assert.doesNotMatch(edited + stripAnsi(app.output()), /custom-typed-key/u)
     const dbFile = join(home, 'dsh-pi.sqlite')
     const sql = new DatabaseSync(dbFile, { readOnly: true })
     assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
-    assert.equal(sql.prepare("SELECT count(*) AS n FROM models WHERE provider = 'tokensplus'").get()?.n, 2)
     sql.close()
     assert.equal(existsSync(join(home, '.credentials.yaml')), false)
     for (const file of [dbFile, `${dbFile}-wal`]) if (existsSync(file)) {
-      assert.doesNotMatch(readFileSync(file, 'latin1'), /wrong-key|rotated-key|test-key/u)
+      assert.doesNotMatch(readFileSync(file, 'latin1'), /custom-typed-key/u)
     }
-    app.write('hello after key rotation\r')
-    await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
     const exit = app.waitExit()
     app.write('/q\r')
     assert.equal(await exit, 0)

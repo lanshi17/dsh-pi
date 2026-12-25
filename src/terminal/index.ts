@@ -198,11 +198,12 @@ import {
   targetLabel,
   type DetailsSelection,
 } from './components/dialogs.ts'
-import { ProviderKeyPrompt, ProviderPresetPicker, ProviderWizard } from './components/provider-wizard.ts'
+import { ProviderKeyPrompt, ProviderPresetPicker } from './components/provider-wizard.ts'
 import { readProviderProfiles, resolveRouteKey } from '../model-catalog.js'
-import type { ProviderDraft, ProviderKeyPreset } from './components/provider-wizard.ts'
+import type { ProviderKeyPreset } from './components/provider-wizard.ts'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { providerDefaults } from '../provider-catalog.js'
+import { addProviderKey, describeProviderKeySlots, removeProviderKey } from '../provider-keys.js'
 import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type ProviderPreset } from './chat/provider-presets.ts'
 import type { ProviderAddProfile } from './chat/provider-add.ts'
 import { parseSkillCommand, SKILL_COMMAND_PREFIX } from './chat/skill-invocation.ts'
@@ -4397,7 +4398,7 @@ export function createTuiChat(
           return messages().notices.providerCredentialUnavailable
         }
       }
-      if (existing === undefined) {
+      if (existing === undefined || profile.catalog === true) {
         await settings.mutate(PI_AI_NAMESPACE, [{ op: 'set', path, value }])
       } else {
         const previous: { id: string }[] = Array.isArray(existing.models) ? existing.models : []
@@ -4445,14 +4446,14 @@ export function createTuiChat(
     return {
       id: name,
       label: preset?.label ?? name,
-      baseUrl: typeof profile.baseURL === 'string' ? profile.baseURL : preset?.baseUrl ?? '',
-      api: typeof profile.api === 'string' ? profile.api : preset?.api ?? '',
-      apiKeyEnv: typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : preset?.apiKeyEnv ?? '',
+      baseUrl: preset?.baseUrl || (typeof profile.baseURL === 'string' ? profile.baseURL : ''),
+      api: preset?.api || (typeof profile.api === 'string' ? profile.api : ''),
+      apiKeyEnv: preset?.apiKeyEnv || (typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : ''),
       ...preset?.defaultModel === undefined ? {} : { defaultModel: preset.defaultModel },
     }
   }
 
-  /** Built-in provider onboarding: one masked API key, then model discovery and selection. */
+  /** Built-in providers only manage keys; custom routes are injected from models.yml. */
   const openProviderKeyPrompt = (preset: ProviderKeyPreset, editing = false): void => {
     const overlay = overlayManager.open({
       create: () => new ProviderKeyPrompt({
@@ -4463,40 +4464,73 @@ export function createTuiChat(
         preset,
         editing,
         envPresent: variable => (process.env[variable] ?? '') !== '',
-        hasStoredKey: async variable => (await ctx.get('credentials', false)?.describe(credentialRef(variable)))?.configured === true,
+        listKeys: async () => preset.apiKeyEnv === ''
+          ? []
+          : (await describeProviderKeySlots(ctx, preset.apiKeyEnv)).map(slot => ({
+            index: slot.index,
+            ref: slot.ref,
+            ...slot.source === undefined ? {} : { source: slot.source },
+          })),
         render: requestRender,
-        advanced: () => {
-          void overlay.close()
-          openProviderWizard({
-            name: preset.id,
-            baseUrl: preset.baseUrl,
-            api: preset.api === '' ? undefined : preset.api,
-            apiKeyEnv: preset.apiKeyEnv,
-            ...preset.defaultModel === undefined ? {} : { model: preset.defaultModel },
-          })
-        },
+        close: () => { void overlay.close() },
         cancel: () => {
           void overlay.close()
           appendNotice(messages().notices.providerAddCancelled)
         },
         submit: async (apiKey) => {
-          const catalog = isCatalogRoute(preset.id)
+          const ref = preset.apiKeyEnv
+          const catalog = isCatalogRoute(preset.id) || PROVIDER_PRESETS.some(entry => entry.id === preset.id)
           const configured = readProviderProfiles(ctx).get(preset.id)
-          const defaults = configured === undefined ? providerDefaults(preset.api, preset.baseUrl) : undefined
+          const canonical = configured !== undefined
+            && Object.keys(configured).every(key => key === 'apiKeyEnv' || key === 'displayName')
+          let keyForRoute = apiKey
+          let addedSlot: number | undefined
+          if (apiKey !== undefined && ref !== '') {
+            const slots = await describeProviderKeySlots(ctx, ref)
+            if (slots.length > 0 || !catalog || canonical) {
+              try {
+                const added = await addProviderKey(ctx, ref, apiKey)
+                addedSlot = added.index
+                keyForRoute = undefined
+              } catch (error: unknown) {
+                const detail = errorChain(error)
+                return messages().notices.providerAddFailed(detail.replaceAll(apiKey, '[redacted]'))
+              }
+            }
+          }
+          if (!catalog) {
+            // models.yml custom routes keep their file-defined route config; the prompt only manages keys.
+            if (ref === '' && apiKey !== undefined) return messages().notices.providerCredentialUnavailable
+            if (apiKey !== undefined) appendNotice(messages().notices.providerAddSaved(preset.id))
+            requestRender()
+            return undefined
+          }
+          if (canonical) {
+            if (apiKey !== undefined) appendNotice(messages().notices.providerAddSaved(preset.id))
+            requestRender()
+            return undefined
+          }
+          const defaults = providerDefaults(preset.api, preset.baseUrl)
           let model = preset.defaultModel ?? ''
+          const discoveryKey = keyForRoute ?? (ref === '' ? undefined : await resolveRouteKey(ctx, ref))
           try {
             const discovered = defaults?.models ?? await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
               provider: preset.id,
               ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
               ...preset.api === '' ? {} : { api: preset.api },
-              ...apiKey === undefined ? {} : { apiKey },
+              ...discoveryKey === undefined ? {} : { apiKey: discoveryKey },
             }, AbortSignal.timeout(15_000))
             const chosen = selectPresetModel(preset, discovered.map(entry => entry.id))
             if (chosen !== undefined) model = chosen
           } catch (error: unknown) {
-            if (!catalog || model === '') {
+            if (model === '') {
               const detail = errorChain(error)
-              return messages().notices.providerAddFailed(apiKey === undefined ? detail : detail.replaceAll(apiKey, '[redacted]'))
+              if (addedSlot !== undefined) {
+                try { await removeProviderKey(ctx, ref, addedSlot) } catch { /* best-effort rollback */ }
+              }
+              return messages().notices.providerAddFailed(
+                discoveryKey === undefined ? detail : detail.replaceAll(discoveryKey, '[redacted]'),
+              )
             }
           }
           if (model === '') return messages().notices.providerDiscoveryEmpty
@@ -4504,17 +4538,19 @@ export function createTuiChat(
             name: preset.id,
             api: preset.api,
             baseURL: preset.baseUrl,
-            ...preset.apiKeyEnv === '' ? {} : { apiKeyEnv: preset.apiKeyEnv },
+            ...ref === '' ? {} : { apiKeyEnv: ref },
             model,
             ...catalog && !defaults ? { catalog: true } : {},
             ...defaults ? { presetModels: true } : {},
             asDefault: !editing,
-          }, apiKey)
-          if (error === undefined) void overlay.close()
+          }, keyForRoute)
+          if (error !== undefined && addedSlot !== undefined) {
+            try { await removeProviderKey(ctx, ref, addedSlot) } catch { /* best-effort rollback */ }
+          }
           return error
         },
       }),
-      options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 18, margin: 1 },
+      options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 22, margin: 1 },
     })
     requestRender()
   }
@@ -4530,10 +4566,6 @@ export function createTuiChat(
           void overlay.close()
           openProviderKeyPrompt(preset)
         },
-        chooseCustom: () => {
-          void overlay.close()
-          openProviderWizard()
-        },
         cancel: () => {
           void overlay.close()
           appendNotice(messages().notices.providerAddCancelled)
@@ -4544,82 +4576,18 @@ export function createTuiChat(
     requestRender()
   }
 
-  /** Open the route form on one stored profile, prefilled and in editing mode. */
+  /** Open API-key management on one stored profile; built-in endpoints stay immutable. */
   const editProvider = (name: string, profile: Record<string, unknown>, modelId?: string): void => {
-    if (modelId === undefined && isCatalogRoute(name) && profile.baseURL === undefined
-      && profile.api === undefined && !Array.isArray(profile.models)) {
-      openProviderKeyPrompt(presetForRoute(name, profile), true)
+    if (modelId !== undefined) {
+      appendNotice(messages().notices.providerNotEditable(name), 'warning')
       return
     }
-    const models: { id?: string, contextWindow?: number }[] = Array.isArray(profile.models) ? profile.models : []
-    const current = agent.model.current()
-    const model = modelId === undefined
-      ? (current?.provider === name ? models.find(entry => entry.id === current.model) : undefined) ?? models[0]
-      : models.find(entry => entry.id === modelId)
-    const preset = configuredProviderPresets().find(entry => entry.id === name)
-    openProviderWizard({
-      name,
-      baseUrl: typeof profile.baseURL === 'string' ? profile.baseURL : preset?.baseUrl ?? '',
-      api: typeof profile.api === 'string' ? profile.api : preset?.api || undefined,
-      apiKeyEnv: typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : preset?.apiKeyEnv,
-      model: model?.id ?? modelId ?? preset?.defaultModel,
-      context: model?.contextWindow,
-    }, true)
-  }
-
-  const openProviderWizard = (initial?: Partial<ProviderDraft>, editing = false): void => {
-    const overlay = overlayManager.open({
-      create: () => new ProviderWizard({
-        palette,
-        strings: editing ? { ...messages().notices.providerWizard, title: messages().notices.providerEditTitle(initial?.name ?? '') }
-          : messages().notices.providerWizard,
-        initial,
-        editing,
-        envPresent: variable => (process.env[variable] ?? '') !== '',
-        hasStoredKey: async variable => (await ctx.get('credentials', false)?.describe(credentialRef(variable)))?.configured === true,
-        render: requestRender,
-        probe: async (baseURL, apiKeyEnv, api, enteredKey) => {
-          const apiKey = enteredKey ?? (apiKeyEnv === '' ? undefined : await resolveRouteKey(ctx, apiKeyEnv))
-          try {
-            const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, { baseURL, api, apiKey }, AbortSignal.timeout(15_000))
-            return { models: models.map(model => model.id) }
-          } catch (error: unknown) {
-            const raw = error instanceof Error ? error.message : String(error)
-            const redacted = apiKey && apiKey.length > 0 ? raw.replaceAll(apiKey, '[redacted]') : raw
-            return { error: redacted }
-          }
-        },
-        submit: async (draft, apiKey) => {
-          let model = draft.model
-          if (model === '') {
-            try {
-              const models = await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
-                baseURL: draft.baseUrl, api: draft.api, apiKey,
-              }, AbortSignal.timeout(5_000))
-              model = models[0]?.id ?? ''
-            } catch {
-              // Do not show errors from a request carrying a new secret.
-            }
-            if (model === '') return messages().notices.providerDiscoveryEmpty
-          }
-          const error = await saveProviderRoute({
-            name: draft.name, baseURL: draft.baseUrl, api: draft.api,
-            ...draft.apiKeyEnv === '' ? {} : { apiKeyEnv: draft.apiKeyEnv },
-            model,
-            ...draft.context === undefined ? {} : { contextWindow: draft.context },
-            asDefault: draft.asDefault,
-          }, apiKey)
-          if (error === undefined) void overlay.close()
-          return error
-        },
-        cancel: () => {
-          void overlay.close()
-          appendNotice(messages().notices.providerAddCancelled)
-        },
-      }),
-      options: { anchor: 'center', width: '80%', minWidth: 56, maxHeight: 24, margin: 1 },
-    })
-    requestRender()
+    const preset = presetForRoute(name, profile)
+    if (preset.apiKeyEnv === '') {
+      appendNotice(messages().notices.providerNotEditable(name), 'warning')
+      return
+    }
+    openProviderKeyPrompt(preset, true)
   }
 
   /** `/team`: the root session's durable task board and Team mode. */

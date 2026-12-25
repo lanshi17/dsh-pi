@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { sep } from 'node:path'
 import { test } from 'node:test'
 import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
-import { HintEditor, shortenCwd } from '../src/terminal/chat/helpers.ts'
+import { computeEditorMaxHeight, HintEditor, shortenCwd } from '../src/terminal/chat/helpers.ts'
 import { ModelDialog, PromptContextComponent } from '../src/terminal/components/dialogs.ts'
 import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
 import { ContextCardComponent, HeaderComponent } from '../src/terminal/components/transcript.ts'
@@ -10,6 +10,14 @@ import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
 import { parseTuiPromptTemplate } from '../src/terminal/prompt.ts'
 
 const palette = createPalette(false)
+
+test('composer height follows OMP terminal sizing', () => {
+  assert.equal(computeEditorMaxHeight(8), 4)
+  assert.equal(computeEditorMaxHeight(18), 6)
+  assert.equal(computeEditorMaxHeight(24), 12)
+  assert.equal(computeEditorMaxHeight(40), 18)
+  assert.equal(computeEditorMaxHeight(Number.NaN), 12)
+})
 
 test('welcome reflows complete localized actions and keeps a session title on compact screens', t => {
   const locale = currentLocale()

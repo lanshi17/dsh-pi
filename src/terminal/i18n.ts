@@ -287,8 +287,6 @@ export interface Messages {
     /** `/provider add` preset picker. */
     readonly providerPicker: {
       readonly title: string
-      readonly custom: string
-      readonly customHint: string
       readonly noMatch: string
       readonly footer: string
       readonly filterLabel?: string
@@ -303,47 +301,10 @@ export interface Messages {
       readonly keyLabel: string
       readonly hint: string
       readonly existingKey: (variable: string) => string
+      readonly keysConfigured: (count: number) => string
       readonly needKey: (variable: string) => string
       readonly saving: string
       readonly saveFailed: string
-    }
-    /** `/provider add` advanced/custom wizard: labels, hints and validation. */
-    readonly providerWizard: {
-      readonly title: string
-      readonly labels: {
-        readonly name: string
-        readonly baseUrl: string
-        readonly api: string
-        readonly model: string
-        readonly context: string
-        readonly asDefault: string
-      }
-      readonly navHint: string
-      readonly probeHint: string
-      readonly modelNoMatch?: string
-      readonly yes?: string
-      readonly no?: string
-      readonly cycleHint?: string
-      readonly toggleHint?: string
-      readonly gatewayCount?: (count: number) => string
-      readonly probing: string
-      readonly saving: string
-      readonly saveFailed: string
-      /** `Ctrl+K` key entry: masked dialog, its footer and the form hint. */
-      readonly secret: {
-        readonly label: string
-        readonly dialogHint: string
-        readonly openHint: string
-      }
-      readonly probeOk: (count: number) => string
-      readonly probeFailed: (message: string) => string
-      readonly probeNoKey: (variable: string) => string
-      readonly errors: {
-        readonly name: string
-        readonly baseUrl: string
-        readonly model: string
-        readonly context: string
-      }
     }
     readonly providerAddTitle: (name: string) => string
     readonly providerAddSaved: (name: string) => string
@@ -726,9 +687,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewAlready: url => `Stats dashboard already running: ${url}`,
       providerPicker: {
         title: 'Choose a model provider',
-        custom: '＋ Custom route…',
-        customHint: 'start from an empty form',
-        noMatch: 'No preset matches; use the custom route.',
+        noMatch: 'No provider matches.',
         footer: 'Type to search · ↑/↓ choose · Enter opens/expands · ←/→ collapse/expand · Esc clears search or closes',
         filterLabel: 'Filter',
         count: (shown, total) => shown === total
@@ -741,43 +700,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
         defaultModel: model => `Default model  ${model}`,
         keyLabel: 'API key',
-        hint: 'Enter saves and selects a model · Tab opens the full form · Esc cancels',
-        existingKey: variable => `Key for ${variable} is already set; leave blank to reuse`,
+        hint: 'Enter saves the API key · blank Enter completes the route · Esc cancels',
+        existingKey: variable => `Key for ${variable} is already set; leave blank to save and select a model`,
+        keysConfigured: count => `API keys configured: ${String(count)}`,
         needKey: variable => `Enter the API key for ${variable}`,
-        saving: 'Saving and selecting a model…',
+        saving: 'Saving the API key…',
         saveFailed: 'Could not save the provider.',
-      },
-      providerWizard: {
-        title: 'Add a model provider',
-        labels: {
-          name: 'Name', baseUrl: 'Base URL', api: 'Protocol',
-          model: 'Model', context: 'Context window', asDefault: 'Default route',
-        },
-        navHint: 'Tab/Shift+Tab move · Enter on the last row saves · Esc cancels',
-        probeHint: 'Ctrl+T fetches the model list',
-        modelNoMatch: 'No matching models · type another query or Esc closes the list',
-        yes: 'yes',
-        no: 'no',
-        cycleHint: 'space cycles',
-        toggleHint: 'space toggles',
-        gatewayCount: count => `${String(count)} from gateway`,
-        probing: 'fetching models…',
-        saving: 'Saving provider…',
-        saveFailed: 'Could not save the provider.',
-        secret: {
-          label: 'API key',
-          dialogHint: 'Enter accepts · Esc clears',
-          openHint: 'Ctrl+K API key',
-        },
-        probeOk: count => `✓ ${String(count)} models found; pick one below`,
-        probeFailed: message => `✗ could not fetch models: ${message}`,
-        probeNoKey: variable => `✗ No key for ${variable}. Enter it with Ctrl+K.`,
-        errors: {
-          name: 'Name must be lower-case letters, digits and dashes.',
-          baseUrl: 'Base URL must start with http:// or https://.',
-          model: 'Pick or type a model id.',
-          context: 'Context window must be a positive integer.',
-        },
       },
       providerAddTitle: name => `Add provider "${name}"?`,
       providerAddSaved: name => `Provider "${name}" saved; the next request can use it.`,
@@ -1223,9 +1151,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       statsViewAlready: url => `统计面板已在运行：${url}`,
       providerPicker: {
         title: '选择模型供应商',
-        custom: '＋ 自定义路由…',
-        customHint: '从空白表单开始',
-        noMatch: '没有匹配的预置，请使用自定义路由。',
+        noMatch: '没有匹配的供应商。',
         footer: '输入搜索 · ↑/↓ 选择 · Enter 打开/展开 · ←/→ 折叠/展开 · Esc 清空搜索或关闭',
         filterLabel: '筛选',
         count: (shown, total) => shown === total
@@ -1238,43 +1164,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         endpoint: (baseUrl, api) => `接口地址  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
         defaultModel: model => `默认模型  ${model}`,
         keyLabel: 'API 密钥',
-        hint: 'Enter 保存并自动选择模型 · Tab 打开完整表单 · Esc 取消',
-        existingKey: variable => `已设置 ${variable} 的密钥，可留空复用`,
+        hint: 'Enter 保存 API 密钥 · 留空按 Enter 完成当前路由 · Esc 取消',
+        existingKey: variable => `已设置 ${variable} 的密钥，可留空保存并选择模型`,
+        keysConfigured: count => `已配置 API 密钥：${String(count)}`,
         needKey: variable => `请输入 ${variable} 的 API 密钥`,
-        saving: '正在保存并选择模型…',
+        saving: '正在保存 API 密钥…',
         saveFailed: '无法保存供应商。',
-      },
-      providerWizard: {
-        title: '添加模型供应商',
-        labels: {
-          name: '名称', baseUrl: '接口地址', api: '协议',
-          model: '模型', context: '上下文窗口', asDefault: '设为默认',
-        },
-        navHint: 'Tab/Shift+Tab 切换 · 最后一行按 Enter 保存 · Esc 取消',
-        probeHint: 'Ctrl+T 获取模型列表',
-        modelNoMatch: '没有匹配的模型 · 换个关键词，或按 Esc 关闭列表',
-        yes: '是',
-        no: '否',
-        cycleHint: '空格切换',
-        toggleHint: '空格切换',
-        gatewayCount: count => `已获取 ${String(count)} 个`,
-        probing: '正在获取模型…',
-        saving: '正在保存供应商…',
-        saveFailed: '无法保存供应商。',
-        secret: {
-          label: 'API 密钥',
-          dialogHint: 'Enter 确认 · Esc 清空',
-          openHint: 'Ctrl+K 输入密钥',
-        },
-        probeOk: count => `✓ 找到 ${String(count)} 个模型，可在下方选择`,
-        probeFailed: message => `✗ 获取模型失败：${message}`,
-        probeNoKey: variable => `✗ ${variable} 没有可用密钥，按 Ctrl+K 输入。`,
-        errors: {
-          name: '名称只能包含小写字母、数字和短横线。',
-          baseUrl: '接口地址必须以 http:// 或 https:// 开头。',
-          model: '请选择或输入模型 ID。',
-          context: '上下文窗口必须是正整数。',
-        },
       },
       providerAddTitle: name => `添加 provider "${name}"？`,
       providerAddSaved: name => `Provider "${name}" 已保存；下一次请求即可使用。`,

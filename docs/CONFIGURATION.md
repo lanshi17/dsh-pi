@@ -293,7 +293,28 @@ is mounted.
 
 ### DeepSeek with openai-responses
 
-Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Existing profiles keep their protocol. To switch an existing one, open `/provider edit deepseek`, press `Tab` if shown the key-only prompt and set the endpoint and protocol. Select `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` with `/model`.
+Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; add one or more API keys from `/provider` or `/provider add` (each open saves the next slot; blank `Enter` reuses an existing key) and select `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` with `/model`. If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
+
+### Custom providers (`models.yml`)
+
+Built-in providers do not expose endpoint or protocol editing in the TUI. Inject custom routes through `~/.dsh-pi/agent/models.yml` (or `models.yaml`), shaped like OMP's models file:
+
+```yaml
+providers:
+  my-gateway:
+    displayName: My Gateway
+    baseUrl: https://gateway.example.test/v1
+    api: openai-completions
+    apiKey: MY_GATEWAY_API_KEY
+    models:
+      - id: some-model
+        name: Some Model
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+```
+
+`apiKey` is a credential reference (or environment variable) name; inline secrets are rejected. Add extra keys through the TUI prompt or sibling references (`MY_GATEWAY_API_KEY_2`, …); they rotate on authentication failures. Remove a custom provider by deleting its `providers` entry or the file; saved profiles shadowed by the file are restored.
 
 The following `dsh-pi` settings apply only to supported models on the official Responses endpoint. The model, protocol and key reference come from the active provider profile.
 

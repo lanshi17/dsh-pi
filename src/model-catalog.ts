@@ -20,6 +20,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { LlmConfigurableProvider, LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
 import { PI_AI_NAMESPACE } from './provider-namespaces.js'
+import { attemptKeyFor } from './provider-keys.js'
 import { getService } from './services.js'
 import { isRecord } from './typesafe.js'
 
@@ -137,6 +138,8 @@ export function readProviderProfiles(ctx: Context): Map<string, Record<string, u
  * @returns the key, or `undefined` when nothing holds one.
  */
 export async function resolveRouteKey(ctx: Context, apiKeyEnv: string): Promise<string | undefined> {
+  const attempt = attemptKeyFor(apiKeyEnv)
+  if (attempt !== undefined) return attempt
   return (await ctx.get('credentials', false)?.resolve(credentialRef(apiKeyEnv)))?.value ?? process.env[apiKeyEnv]
 }
 

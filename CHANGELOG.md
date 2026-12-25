@@ -9,6 +9,14 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 - Install OMP's platform package with optional dependencies enabled. The full native package increases installation size (about 262 MB on the tested Linux x64 system). Only macOS source builds require Rust.
 - Remove the local OMP Rust fork, source merge scripts, copied declarations and custom Vim, math and Mermaid parsers. Editing and formatting now follow OMP behavior.
 
+### Added
+
+- Built-in provider onboarding is key-only: `/provider add` and `/provider` prompt for masked API keys only, storing the primary key in SQLite and additional keys as sibling credential references (`<BASE>_2`, …, up to ten) that rotate on `AUTH`/401/403 failures before transport retries. Custom endpoints, protocols and model lists are injected through `~/.dsh-pi/agent/models.yml` (or `models.yaml`), layered over the saved catalog and restored when removed.
+
+### Changed
+
+- Restore OMP parity in the composer: field key/paste handling uses the native OMP field layout and scroll path, and the chat editor derives its page rows and maximum height from the live terminal height using OMP's formula.
+
 ### Integration
 
 - Pair OMP `19.8.14` with DSH `0.3.0-rc.4`. Keep the shared DSH host, plugin catalog, previews, prompt prediction, orchestration, SQLite sessions and encrypted credentials. No data migration is required.

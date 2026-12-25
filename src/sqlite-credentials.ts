@@ -11,6 +11,7 @@ import {
   type CredentialRecordInfo, type CredentialRef, type ResolvedCredential,
 } from '@deepseek-ai/dsh-credentials'
 import { openDatabase } from './database.js'
+import { currentProviderKeyAttempt } from './provider-keys.js'
 import { isProcessAlive } from './utils.js'
 
 export { protectChatText } from './session-secrets.js'
@@ -325,6 +326,10 @@ export default class SqliteCredentialProvider extends CredentialProvider {
   }
 
   override async resolve(ref: CredentialRef): Promise<ResolvedCredential | undefined> {
+    const attempt = currentProviderKeyAttempt()
+    if (attempt !== undefined && attempt.baseRef === String(ref)) {
+      return { value: attempt.key, source: 'file' }
+    }
     const stored = this.refresh().get(ref)?.value
     if (typeof stored === 'string') return { value: stored, source: 'file' }
     const env = this.ctx.get('launchEnvironment') as LaunchEnvironment | undefined

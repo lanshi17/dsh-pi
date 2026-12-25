@@ -13,6 +13,7 @@ const KNOWN_TABLES = new Set([
   'credentials', 'credential_writer',
   'prompt_history', 'model_presets',
   'catalog_projection', 'model_settings', 'providers', 'models',
+  'catalog_file_providers',
 ])
 
 interface SchemaState {
