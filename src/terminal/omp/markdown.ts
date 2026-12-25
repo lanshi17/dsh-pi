@@ -10,10 +10,6 @@ import type { Theme } from '@oh-my-pi/pi-tui/theme/contract'
 import type { ColorDepth } from '@oh-my-pi/pi-tui/theme/color'
 import type { DefaultTextStyle, MarkdownTheme, SymbolTheme } from './types.ts'
 
-const BOLD = (text: string): string => (text === '' ? text : `\x1b[1m${text}\x1b[22m`)
-const ITALIC = (text: string): string => (text === '' ? text : `\x1b[3m${text}\x1b[23m`)
-const UNDERLINE = (text: string): string => (text === '' ? text : `\x1b[4m${text}\x1b[24m`)
-const STRIKE = (text: string): string => (text === '' ? text : `\x1b[9m${text}\x1b[29m`)
 const INVERSE = (text: string): string => (text === '' ? text : `\x1b[7m${text}\x1b[27m`)
 const FAINT = (text: string): string => (text === '' ? text : `\x1b[2m${text}\x1b[22m`)
 

@@ -92,14 +92,6 @@ function sanitizeLoadedText(text: string): string {
     .replace(/[\x00-\x09\x0b-\x1f\x7f]/gu, '')
 }
 
-function offsetToPosition(text: string, offset: number): VimPosition {
-  const target = Math.max(0, Math.min(text.length, offset))
-  const before = text.slice(0, target)
-  const line = before.split('\n').length - 1
-  const lastNewline = before.lastIndexOf('\n')
-  return { line, col: target - (lastNewline + 1) }
-}
-
 function mergeKeyEvents(events: readonly KeyEvent[]): KeyEvent[] {
   const merged: KeyEvent[] = []
   let run = ''

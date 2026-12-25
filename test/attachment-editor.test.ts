@@ -231,6 +231,53 @@ test('a wrapped marker stays on one row even when adjacent text touches both end
   assert.equal(editor.getDisplayText(), 'before[paste #1 · 20 lines]after')
 })
 
+test('multiline line and cursor caches track edits across line boundaries and undo', () => {
+  const { editor } = createEditor()
+  editor.setText('one\ntwo\nthree')
+  assert.deepEqual(editor.getLines(), ['one', 'two', 'three'])
+  assert.deepEqual(editor.getCursor(), { line: 2, col: 5 })
+
+  editor.handleInput('Z')
+  assert.equal(editor.getText(), 'one\ntwo\nthreeZ')
+  assert.deepEqual(editor.getLines(), ['one', 'two', 'threeZ'])
+  assert.deepEqual(editor.getCursor(), { line: 2, col: 6 })
+  editor.handleInput('\x1f')
+  assert.equal(editor.getText(), 'one\ntwo\nthree')
+  assert.deepEqual(editor.getLines(), ['one', 'two', 'three'])
+
+  editor.handleInput('\x01')
+  editor.handleInput('\x1b[A')
+  editor.handleInput('\x1b[A')
+  assert.deepEqual(editor.getCursor(), { line: 0, col: 0 })
+  editor.handleInput('X')
+  assert.equal(editor.getText(), 'Xone\ntwo\nthree')
+  assert.deepEqual(editor.getLines(), ['Xone', 'two', 'three'])
+  assert.deepEqual(editor.getCursor(), { line: 0, col: 1 })
+
+  // Delete the line break at the end of the first line, then undo it.
+  for (let i = 0; i < 3; i += 1) editor.handleInput('\x1b[C')
+  editor.handleInput('\x1b[3~')
+  assert.equal(editor.getText(), 'Xonetwo\nthree')
+  assert.deepEqual(editor.getLines(), ['Xonetwo', 'three'])
+  assert.deepEqual(editor.getCursor(), { line: 0, col: 4 })
+  editor.handleInput('\x1f')
+  assert.equal(editor.getText(), 'Xone\ntwo\nthree')
+  assert.deepEqual(editor.getLines(), ['Xone', 'two', 'three'])
+  assert.deepEqual(editor.getCursor(), { line: 0, col: 4 })
+
+  // Backspace at the start of line 1 joins it onto line 0.
+  editor.setText('aa\nbb\ncc')
+  editor.handleInput('\x01')
+  editor.handleInput('\x1b[A')
+  editor.handleInput('\x1b[A')
+  editor.handleInput('\x1b[B')
+  assert.deepEqual(editor.getCursor(), { line: 1, col: 0 })
+  editor.handleInput('\x7f')
+  assert.equal(editor.getText(), 'aabb\ncc')
+  assert.deepEqual(editor.getLines(), ['aabb', 'cc'])
+  assert.deepEqual(editor.getCursor(), { line: 0, col: 2 })
+})
+
 test('Up at the start of a draft without history preserves undo', () => {
   const { editor } = createEditor()
   paste(editor, TWENTY_LINES)

@@ -12,6 +12,7 @@ const agent = '@deepseek-ai/dsh-agent'
 const loop = '@deepseek-ai/dsh-agent-loop'
 const tui = '@oh-my-pi/pi-tui'
 const bindings = '@oh-my-pi/pi-natives'
+const codingAgent = '@oh-my-pi/pi-coding-agent'
 const range = '>=0.3.0-rc.2 <0.4.0'
 const pkg = {
   version: '0.20.0',
@@ -51,6 +52,27 @@ test('DSH follows the CLI RC number, rejects incomplete releases and keeps the l
   drift.devDependencies[loop] = pkg.devDependencies[loop]
   drift.peerDependencies[agent] = '*'
   assert.throws(() => pinned(drift, 'dsh'), /peer mismatch/)
+})
+
+test('OMP sync keeps the bundled coding-agent helper on the terminal release', async t => {
+  const helperPkg = structuredClone(pkg)
+  helperPkg.devDependencies[codingAgent] = '17.4.2'
+  assert.equal(pinned(helperPkg, 'omp').current, '17.4.2')
+  const drift = structuredClone(helperPkg)
+  drift.devDependencies[codingAgent] = '17.4.3'
+  assert.throws(() => pinned(drift, 'omp'), /must match/)
+  const root = await mkdtemp(join(tmpdir(), 'upstream-helper-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const [file, text] of [['package.json', JSON.stringify(helperPkg)], ['bun.lock', 'old']]) {
+    await writeFile(join(root, file), text)
+  }
+  const result = await plan(helperPkg, 'omp', undefined, registry('17.5.0', ['17.4.2', '17.5.0']))
+  await sync(root, result, false, async (_, dir) => {
+    await writeFile(join(dir, 'bun.lock'), 'new')
+  })
+  const next = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+  assert.equal(next.dependencies[tui], '17.5.0')
+  assert.equal(next.devDependencies[codingAgent], '17.5.0')
 })
 
 test('API comparison reports removed re-exports and changed function types', () => {
