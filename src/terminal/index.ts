@@ -4443,12 +4443,16 @@ export function createTuiChat(
 
   const presetForRoute = (name: string, profile: Record<string, unknown>): ProviderKeyPreset => {
     const preset = configuredProviderPresets().find(entry => entry.id === name)
+    const baseUrl = typeof profile.baseURL === 'string' && profile.baseURL !== '' ? profile.baseURL : preset?.baseUrl
+    const api = typeof profile.api === 'string' && profile.api !== '' ? profile.api : preset?.api
+    const apiKeyEnv = typeof profile.apiKeyEnv === 'string' && profile.apiKeyEnv !== ''
+      ? profile.apiKeyEnv : preset?.apiKeyEnv
     return {
       id: name,
       label: preset?.label ?? name,
-      baseUrl: preset?.baseUrl || (typeof profile.baseURL === 'string' ? profile.baseURL : ''),
-      api: preset?.api || (typeof profile.api === 'string' ? profile.api : ''),
-      apiKeyEnv: preset?.apiKeyEnv || (typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : ''),
+      baseUrl: baseUrl ?? '',
+      api: api ?? '',
+      apiKeyEnv: apiKeyEnv ?? '',
       ...preset?.defaultModel === undefined ? {} : { defaultModel: preset.defaultModel },
     }
   }

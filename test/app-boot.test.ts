@@ -2132,6 +2132,11 @@ test('models.yml custom providers load into the catalog and accept keys without 
     '    api: openai-completions',
     '    apiKey: CUSTOM_GW_KEY',
     '    models: [fixture-custom]',
+    '  openai:',
+    `    baseUrl: ${base}`,
+    '    api: openai-responses',
+    '    apiKey: PROXY_OPENAI_KEY',
+    '    models: [fixture-override]',
     '',
   ].join('\n')
   writeFileSync(modelsFile, originalModels)
@@ -2159,13 +2164,35 @@ test('models.yml custom providers load into the catalog and accept keys without 
     assert.match(edited, /api: openai-completions/u)
     assert.match(edited, /id: fixture-custom/u)
     assert.doesNotMatch(edited + stripAnsi(app.output()), /custom-typed-key/u)
+
+    // A models.yml override of a built-in route keeps its endpoint and key reference.
+    const beforeOpenai = app.output().length
+    await sendCommand(app, '/provider edit openai')
+    await app.waitFor(text => stripAnsi(text.slice(beforeOpenai)).includes('Edit provider "openai"'))
+    const beforeOpenaiKey = app.output().length
+    app.write('proxy-openai-key\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforeOpenaiKey)).includes('Provider "openai" saved'))
+    const overridden = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const openaiRoute = overridden.slice(overridden.indexOf('openai:'))
+    assert.ok(openaiRoute.includes(base))
+    assert.match(openaiRoute, /apiKeyEnv: PROXY_OPENAI_KEY/u)
+    assert.match(openaiRoute, /api: openai-responses/u)
+    assert.match(openaiRoute, /id: fixture-override/u)
+    assert.doesNotMatch(openaiRoute, /OPENAI_API_KEY/u)
+    assert.doesNotMatch(overridden + stripAnsi(app.output()), /proxy-openai-key/u)
+    const beforeReopen = app.output().length
+    await sendCommand(app, '/provider edit openai')
+    await app.waitFor(text => stripAnsi(text.slice(beforeReopen)).includes('#1 PROXY_OPENAI_KEY · file'))
+    app.write('\u001B')
+    await new Promise(resolve => setTimeout(resolve, 500))
+
     const dbFile = join(home, 'dsh-pi.sqlite')
     const sql = new DatabaseSync(dbFile, { readOnly: true })
-    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 2)
     sql.close()
     assert.equal(existsSync(join(home, '.credentials.yaml')), false)
     for (const file of [dbFile, `${dbFile}-wal`]) if (existsSync(file)) {
-      assert.doesNotMatch(readFileSync(file, 'latin1'), /custom-typed-key/u)
+      assert.doesNotMatch(readFileSync(file, 'latin1'), /custom-typed-key|proxy-openai-key/u)
     }
     const exit = app.waitExit()
     app.write('/q\r')

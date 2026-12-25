@@ -61,14 +61,35 @@ test('addProviderKey stores keys in contiguous slots and describe reports them w
   assert.deepEqual(resolved.map(slot => slot.value), ['key-one', 'key-two'])
 })
 
-test('removeProviderKey compacts later keys and replaceProviderKeys clears trailing slots', async () => {
+test('removeProviderKey unsets one slot without copying environment keys into the store', async () => {
   const credentials = fakeCredentials({ ROUTE_KEY: 'one', ROUTE_KEY_2: 'two', ROUTE_KEY_3: 'three' })
   const fake = createFakeContext({ credentials })
   await removeProviderKey(fake.ctx, 'ROUTE_KEY', 2)
-  assert.deepEqual(credentials.values, new Map([['ROUTE_KEY', 'one'], ['ROUTE_KEY_2', 'three']]))
+  assert.deepEqual(credentials.values, new Map([['ROUTE_KEY', 'one'], ['ROUTE_KEY_3', 'three']]))
   await replaceProviderKeys(fake.ctx, 'ROUTE_KEY', ['only'])
   assert.deepEqual(credentials.values, new Map([['ROUTE_KEY', 'only']]))
   await assert.rejects(() => addProviderKey(fake.ctx, 'ROUTE_KEY', ''), /empty/u)
+
+  const stored = new Map([['ROUTE_KEY_2', 'new-store-key']])
+  const written: string[] = []
+  const mixed = createFakeContext({
+    credentials: {
+      async resolve(ref: string) {
+        if (ref === 'ROUTE_KEY') return { value: 'from-env', source: 'env' }
+        const value = stored.get(ref)
+        return value === undefined ? undefined : { value, source: 'file' }
+      },
+      async describe(ref: string) {
+        if (ref === 'ROUTE_KEY') return { configured: true, source: 'env' }
+        return { configured: stored.has(ref), source: stored.has(ref) ? 'file' : undefined }
+      },
+      async set(ref: string, value: string) { written.push(ref); stored.set(ref, value) },
+      async unset(ref: string) { stored.delete(ref) },
+    },
+  })
+  await removeProviderKey(mixed.ctx, 'ROUTE_KEY', 2)
+  assert.equal(stored.has('ROUTE_KEY'), false)
+  assert.deepEqual(written, [])
 })
 
 test('rotator tracks the last successful slot and picks untried slots after failure', () => {

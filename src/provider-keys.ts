@@ -167,18 +167,18 @@ export async function setProviderKey(ctx: Context, baseRef: string, index: numbe
   await store.set(credentialRef(providerKeyRef(baseRef, index)), checked.value)
 }
 
-/** Remove one key slot and compact the remaining keys down to contiguous slots. */
+/**
+ * Remove one stored key slot. Only that reference is unset: other slots stay
+ * in place, so an environment-backed key is never copied into the store and
+ * the next key add fills the free slot.
+ */
 export async function removeProviderKey(ctx: Context, baseRef: string, index: number): Promise<void> {
   const store = credentialStore(ctx)
   if (store === undefined) throw new Error('The credential service is not mounted.')
-  const slots = await resolveProviderKeySlots(ctx, baseRef)
-  const remaining = slots.filter(slot => slot.index !== index).map(slot => slot.value!)
-  for (let position = 1; position <= MAX_PROVIDER_KEYS; position += 1) {
-    const ref = credentialRef(providerKeyRef(baseRef, position))
-    const value = remaining[position - 1]
-    if (value === undefined) await store.unset(ref)
-    else await store.set(ref, value)
+  if (!Number.isSafeInteger(index) || index < 1 || index > MAX_PROVIDER_KEYS) {
+    throw new Error(`Key number must be between 1 and ${String(MAX_PROVIDER_KEYS)}.`)
   }
+  await store.unset(credentialRef(providerKeyRef(baseRef, index)))
 }
 
 /** Replace the full ordered key list, unsetting trailing slots. */
