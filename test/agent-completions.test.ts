@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { subagentTargetCompletions } from '../src/terminal/chat/agent-completions.ts'
-import type { SubagentCompletionRow } from '../src/terminal/chat/agent-completions.ts'
+import { subagentTargetCompletions } from '../src/terminal/chat/composer/agent-completions.ts'
+import type { SubagentCompletionRow } from '../src/terminal/chat/composer/agent-completions.ts'
 
 const rows: SubagentCompletionRow[] = [
   { id: 'child-a-123456789', kind: 'child', name: 'scout', activity: 'running', mode: 'continuable' },

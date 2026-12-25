@@ -15,7 +15,7 @@ import {
   buildSideQuestionPrompt,
   recentConversation,
   type SideQuestionStreamer,
-} from '../src/terminal/chat/side-question.ts'
+} from '../src/terminal/chat/session/side-question.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent

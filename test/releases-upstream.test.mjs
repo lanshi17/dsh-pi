@@ -13,17 +13,17 @@ const loop = '@deepseek-ai/dsh-agent-loop'
 const tui = '@oh-my-pi/pi-tui'
 const bindings = '@oh-my-pi/pi-natives'
 const codingAgent = '@oh-my-pi/pi-coding-agent'
-const range = '>=0.3.0-rc.2 <0.4.0'
+const range = '>=0.4.0-alpha.1 <0.5.0'
 const pkg = {
   version: '0.20.0',
-  devDependencies: { [agent]: '0.3.0-rc.4', [loop]: '0.3.0-rc.4' },
+  devDependencies: { [agent]: '0.4.0-alpha.1', [loop]: '0.4.0-alpha.1' },
   engines: { dsh: range }, peerDependencies: { [agent]: range }, dependencies: { yaml: '^2', [tui]: '17.4.2', [bindings]: '17.4.2' },
   upstreamLimits: { ompRange: '^17.4.2', bundleBytes: 200, dependencies: 3 },
 }
 
-function registry(latest, versions = [latest]) {
+function registry(latest, versions = [latest], tags = { latest }) {
   return async (name, version) => version ? { name, version } : {
-    'dist-tags': { latest }, versions: Object.fromEntries(versions.map(v => [v, {
+    'dist-tags': tags, versions: Object.fromEntries(versions.map(v => [v, {
       name, version: v, dependencies: name === tui ? { [bindings]: v } : { [agent]: v },
     }])),
   }
@@ -36,18 +36,18 @@ test('OMP selects the highest compatible stable version even when latest is a br
   assert.match((await plan(pkg, 'omp', 'latest', lookup)).issues.join(), /outside/)
 })
 
-test('DSH follows the CLI RC number, rejects incomplete releases and keeps the launcher floor', async () => {
-  const lookup = registry('0.3.0-rc.10')
+test('DSH follows the preview line, rejects incomplete releases and keeps the launcher floor', async () => {
+  const lookup = registry('0.4.0-rc.1', ['0.4.0-alpha.1', '0.4.0-rc.1'])
   const result = await plan(pkg, 'dsh', undefined, lookup)
-  assert.equal(result.target, '0.3.0-rc.10')
+  assert.equal(result.target, '0.4.0-rc.1')
   assert.equal(result.metadata.get(loop).version, result.target)
   await assert.rejects(plan(pkg, 'dsh', undefined, (name, version) => name === loop ? { version: '0.1.0' } : lookup(name, version)), /Unavailable/)
-  for (const target of ['0.3.0-rc.1', '0.3.1-alpha.1', '0.4.0']) {
+  for (const target of ['0.3.0-rc.4', '0.4.0-alpha.0', '0.4.0-rc.0', '0.5.0']) {
     const rejected = await plan(pkg, 'dsh', target, registry(target))
     await assert.rejects(sync('/unused', rejected, false), /outside/)
   }
   const drift = structuredClone(pkg)
-  drift.devDependencies[loop] = '0.3.0-rc.3'
+  drift.devDependencies[loop] = '0.4.0-alpha.2'
   assert.throws(() => pinned(drift, 'dsh'), /exact version/)
   drift.devDependencies[loop] = pkg.devDependencies[loop]
   drift.peerDependencies[agent] = '*'
@@ -88,7 +88,7 @@ test('DSH sync preserves peers and release policy, with no writes after resolver
   t.after(() => rm(root, { recursive: true, force: true }))
   const original = JSON.stringify(pkg)
   for (const [file, text] of [['package.json', original], ['bun.lock', 'old']]) await writeFile(join(root, file), text)
-  const result = await plan(pkg, 'dsh', undefined, registry('0.3.1'))
+  const result = await plan(pkg, 'dsh', undefined, registry('0.4.1'))
   const resolver = async (_, dir) => {
     assert.notEqual(dir, root)
     assert.equal(await readFile(join(dir, 'bun.lock'), 'utf8'), 'old')
@@ -100,7 +100,7 @@ test('DSH sync preserves peers and release policy, with no writes after resolver
   assert.equal(await readFile(join(root, 'bun.lock'), 'utf8'), 'old')
   await sync(root, result, false, resolver)
   const next = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-  assert.deepEqual(next, { ...pkg, devDependencies: { ...pkg.devDependencies, [agent]: '0.3.1', [loop]: '0.3.1' } })
+  assert.deepEqual(next, { ...pkg, devDependencies: { ...pkg.devDependencies, [agent]: '0.4.1', [loop]: '0.4.1' } })
   assert.equal(await readFile(join(root, 'bun.lock'), 'utf8'), 'new')
 })
 
@@ -136,7 +136,7 @@ test('joint sync resolves once and produces a single patch release only when pin
     await writeFile(join(dir, 'bun.lock'), 'new')
   }
   const updates = [await plan(pkg, 'omp', undefined, registry('17.5.0')),
-    await plan(pkg, 'dsh', undefined, registry('0.3.1'))]
+    await plan(pkg, 'dsh', undefined, registry('0.4.1'))]
   const release = dry => sync(root, updates, dry, resolver, true)
   await release(true)
   assert.deepEqual(await read('package.json'), pkg)
@@ -146,16 +146,34 @@ test('joint sync resolves once and produces a single patch release only when pin
   assert.equal(next.version, '0.20.1')
   assert.deepEqual(await read('dsh-plugin.json'), { ...plugin, version: next.version })
   assert.equal(pinned(next, 'omp').current, '17.5.0')
-  assert.equal(pinned(next, 'dsh').current, '0.3.1')
+  assert.equal(pinned(next, 'dsh').current, '0.4.1')
   const unchanged = updates.map(result => ({ ...result, current: result.target }))
   await sync(root, unchanged, false, resolver, true)
   assert.equal(resolutions, 2)
   assert.deepEqual(await read('package.json'), next)
 })
 
-test('a breaking DSH latest does not hide supported stable maintenance releases', async () => {
-  const lookup = registry('0.4.0', ['0.3.0', '0.3.9', '0.4.0'])
-  assert.equal((await plan(pkg, 'dsh', undefined, lookup)).target, '0.3.9')
+test('a newer breaking DSH major does not hide supported preview-line releases', async () => {
+  const lookup = registry('0.5.0', ['0.3.0', '0.3.9', '0.4.0-alpha.1', '0.4.0-rc.2', '0.4.0', '0.5.0'], { latest: '0.5.0', alpha: '0.4.0-rc.2' })
+  assert.equal((await plan(pkg, 'dsh', undefined, lookup)).target, '0.4.0')
+  assert.equal((await plan(pkg, 'dsh', 'latest', lookup)).target, '0.4.0')
+})
+
+test('preview auto releases advance the prerelease number instead of requiring a stable version', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'preview-sync-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const preview = { ...structuredClone(pkg), version: '0.18.0-rc.1' }
+  const plugin = { version: preview.version, id: 'dsh-pi' }
+  await writeFile(join(root, 'package.json'), JSON.stringify(preview))
+  await writeFile(join(root, 'dsh-plugin.json'), JSON.stringify(plugin))
+  await writeFile(join(root, 'bun.lock'), 'old')
+  const result = await plan(preview, 'dsh', undefined, registry('0.4.1'))
+  const resolver = async (_, dir) => { await writeFile(join(dir, 'bun.lock'), 'new') }
+  await sync(root, result, false, resolver, true)
+  const next = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+  assert.equal(next.version, '0.18.0-rc.2')
+  assert.equal(JSON.parse(await readFile(join(root, 'dsh-plugin.json'), 'utf8')).version, '0.18.0-rc.2')
+  assert.equal(pinned(next, 'dsh').current, '0.4.1')
 })
 
 test('smoke coverage reads Bun summaries from stderr and rejects mismatched counts', () => {

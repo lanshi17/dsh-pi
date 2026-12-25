@@ -11,12 +11,12 @@ import {
   replaceProviderKeys,
   resolveProviderKeySlots,
   runWithProviderKeyAttempt,
-} from '../src/provider-keys.ts'
+} from '../src/providers/keys/provider-keys.ts'
 import {
   ProviderKeyRotator,
   isProviderKeyAuthFailure,
   registerProviderKeyRotation,
-} from '../src/provider-key-rotation.ts'
+} from '../src/providers/keys/provider-key-rotation.ts'
 import { createFakeContext } from './helpers.ts'
 
 function fakeCredentials(initial: Record<string, string> = {}) {

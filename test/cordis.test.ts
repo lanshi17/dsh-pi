@@ -9,8 +9,8 @@ import type {
   PromptSectionLike,
   SkillRegistrationLike,
   ToolDefinitionLike,
-} from '../src/contracts.js'
-import { apply } from '../src/index.js'
+} from '../src/shared/contracts/contracts.js'
+import { apply } from '../src/app/index.js'
 
 
 class FakeSystemPrompt extends Service {

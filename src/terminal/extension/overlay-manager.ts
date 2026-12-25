@@ -8,13 +8,13 @@
 
 import { Service, type Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { TuiExtensionService } from '../index.ts'
+import type { TuiExtensionService } from './service.ts'
 import type {
   Component,
   Focusable,
 } from '#omp-tui'
 import { matchesKey, type KeyId } from '#omp-tui'
-import type { HotkeyRegistry } from '../chat/hotkey-registry.ts'
+import type { HotkeyRegistry } from '../core/hotkey-registry.ts'
 import type {
   TuiComponent,
   TuiHotkey,

@@ -16,9 +16,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
-import { workspaceDataDir } from '../src/data-paths.ts'
-import { DshPiHarness } from '../src/sdk.ts'
-import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
+import { workspaceDataDir } from '../src/shared/config/data-paths.ts'
+import { DshPiHarness } from '../src/app/sdk.ts'
+import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/core/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
 
@@ -40,7 +40,7 @@ function bootFailureReason(): string | undefined {
   if (process.platform !== 'linux' && process.platform !== 'darwin') return `unsupported platform: ${process.platform}`
   if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return 'missing `script` binary'
   if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return 'missing `dsh` binary'
-  if (!existsSync(join(repo, 'lib', 'types', 'index.js'))) return 'missing built lib/types/index.js'
+  if (!existsSync(join(repo, 'lib', 'types', 'app', 'index.js'))) return 'missing built lib/types/app/index.js'
   return undefined
 }
 
@@ -3337,6 +3337,39 @@ test('the configuration center switches sections and toggles a setting', { skip:
   assert.match(stripAnsi(app.output()), /Data center/u)
   app.write('\u001B')
   await new Promise(resolve => setTimeout(resolve, 300))
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
+test('the configuration center edits the shared auxiliary model row', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-aux-model-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/config models\r')
+  await app.waitFor(text => /Auxiliary models/u.test(stripAnsi(text))
+    && /Shared default · automatic/u.test(stripAnsi(text)), 10_000)
+  // End selects the last task row (Auto review); four rows up is Shared default.
+  app.write('\x1b[F')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  for (let step = 0; step < 4; step += 1) {
+    app.write('\x1b[A')
+    await new Promise(resolve => setTimeout(resolve, 80))
+  }
+  app.write('\r')
+  await app.waitFor(text => /Shared auxiliary model/u.test(stripAnsi(text))
+    && /fake\/fake-model-2/u.test(stripAnsi(text)), 6000)
+  // The editor lists Automatic first; End selects the last sorted route.
+  app.write('\x1b[F')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  app.write('\r')
+  await app.waitFor(text => /Shared auxiliary model: fake\/fake-model-2/u.test(stripAnsi(text)), 6000)
+  const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /- id: auxiliary-model[\s\S]*?model:\s*\n\s*provider: fake[\s\S]*?model: fake-model-2/u)
   const exit = app.waitExit()
   app.write('/q\r')
   assert.equal(await exit, 0)

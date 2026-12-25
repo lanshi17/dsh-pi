@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseResponsesUsage } from '../src/responses-usage.ts'
+import { parseResponsesUsage } from '../src/shared/providers/responses-usage.ts'
 
 test('Responses splits cached input and keeps reasoning inside output', () => {
   const usage = parseResponsesUsage({

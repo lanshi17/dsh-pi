@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
+import { resolveConfig } from '../src/shared/config/config.js'
 import {
   addRule,
   clearRules,
@@ -19,7 +19,7 @@ import {
   ruleFileUnreadable,
   removeRule,
   sanitizeRuleText,
-} from '../src/rules.js'
+} from '../src/security/rules.js'
 
 function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-rules-'))

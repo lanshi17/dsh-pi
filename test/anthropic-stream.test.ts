@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BlockAssembler, LlmError } from '@deepseek-ai/dsh-llm'
-import { anthropicChunks, providerError } from '../src/anthropic-stream.js'
+import { anthropicChunks, providerError } from '../src/providers/anthropic/stream.js'
 
 const sse = (events: unknown[]) => new Response(
   events.map(event => `event: ${(event as { type: string }).type}\ndata: ${JSON.stringify(event)}\n\n`).join(''),

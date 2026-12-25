@@ -8,10 +8,10 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { clipboardIsLocal } from '../src/terminal/core/clipboard.ts'
 import {
   readClipboardText,
   PasteAttachmentStore,
-  clipboardIsLocal,
   decodeAttachmentUri,
   decodeMacClipboardHex,
   decodePowerShellImage,
@@ -23,7 +23,7 @@ import {
   pastedImagePath,
   referencesAttachments,
   shouldCollapsePaste,
-} from '../src/terminal/chat/paste-attachments.ts'
+} from '../src/terminal/chat/composer/paste-attachments.ts'
 
 test('paste collapse thresholds: inline inside, collapsed past either bound', () => {
   assert.equal(shouldCollapsePaste('hello world'), false)

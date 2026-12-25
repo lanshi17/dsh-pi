@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import type { CommandInvocationLike, CommandResultLike } from '../src/contracts.js'
-import { apply } from '../src/index.js'
+import type { CommandInvocationLike, CommandResultLike } from '../src/shared/contracts/contracts.js'
+import { apply } from '../src/app/index.js'
 import { createFakeContext, createFakeHost } from './helpers.js'
 
 function invocation(cwd: string, rawInput: string): CommandInvocationLike {
@@ -76,7 +76,7 @@ test('every documented /dsh subcommand answers without throwing', t => {
 
   const keywords = run(' keywords') as { kind: string; text?: string }
   assert.match(keywords.text ?? '', /jevify/u)
-  assert.match(keywords.text ?? '', /batch\/delegation tool visible|needs run_code, subagent or workflow/u)
+  assert.match(keywords.text ?? '', /batch\/delegation tool visible|needs run_code or subagent/u)
 
   const hint = command.input?.hint ?? ''
   for (const verb of ['status', 'config', 'context', 'reload', 'rules', 'rule', 'clear', 'memory', 'review', 'commit', 'handoff', 'skills', 'persona', 'keywords', 'doctor', 'hub', 'stats', 'help']) {

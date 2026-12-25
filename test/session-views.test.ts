@@ -16,8 +16,8 @@ import {
   tokenSummary,
   traceEntries,
   traceRows,
-} from '../src/terminal/chat/session-views.ts'
-import { DEFAULT_INIT_SKILL } from '../src/terminal/config.ts'
+} from '../src/terminal/chat/session/session-views.ts'
+import { DEFAULT_INIT_SKILL } from '../src/terminal/core/config.ts'
 
 function event(seq: number, type: string, time = 1_700_000_000_000 + seq * 1_000): SessionEvent {
   return { seq, type, time } as unknown as SessionEvent

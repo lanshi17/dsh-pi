@@ -9,8 +9,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.ts'
-import type { LoggerLike } from '../src/contracts.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import type { LoggerLike } from '../src/shared/contracts/contracts.ts'
 import {
   hooksFilePath,
   hooksStatus,
@@ -27,7 +27,7 @@ import {
   trustHooks,
   untrustHooks,
   userHooksFilePath,
-} from '../src/hooks.ts'
+} from '../src/security/hooks.ts'
 import { createFakeContext } from './helpers.ts'
 
 function tempDir(t: { after(fn: () => void): void }): string {

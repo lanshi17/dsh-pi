@@ -5,13 +5,13 @@ import {
   ScrollIndicator,
   TranscriptViewport,
   underlineTextInStyledLine,
-} from '../src/terminal/components/transcript-viewport.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+} from '../src/terminal/components/transcript/transcript-viewport.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import { CURSOR_MARKER, TUI, type Component, type Terminal } from '#omp-tui'
-import { CommandKey, pointerReport } from '../src/terminal/chat/mouse.ts'
-import { InlineFrames } from '../src/terminal/components/inline-frames.ts'
-import { FullscreenLayout } from '../src/terminal/components/fullscreen-layout.ts'
-import { stripAnsi } from '../src/terminal/components/text.ts'
+import { CommandKey, pointerReport } from '../src/terminal/core/mouse.ts'
+import { InlineFrames } from '../src/terminal/components/transcript/inline-frames.ts'
+import { FullscreenLayout } from '../src/terminal/components/layout/fullscreen-layout.ts'
+import { stripAnsi } from '../src/terminal/core/text.ts'
 
 class Source implements Component {
   lines: string[] = []
@@ -532,6 +532,16 @@ test('TranscriptViewport findNext walks occurrences and lines with wraparound', 
   assert.equal(component.findNext('token', -1), true, 'wraps backward to the last match')
   assert.ok(component.render(80).join('\n').includes('token three'))
   assert.equal(component.findNext('missing', 1), false)
+})
+
+test('TranscriptViewport findNext matches phrases wrapped across rows', () => {
+  const source = new Source()
+  source.lines = ['alpha', 'the TARGET phrase is', 'split across rows', 'omega']
+  const component = new TranscriptViewport(source, () => 2, createTranscriptScrollState())
+  component.render(80)
+  assert.equal(component.scrollToText('TARGET PHRASE IS split', 'TARGET'), true)
+  assert.equal(component.findNext('TARGET PHRASE IS split', 1), true)
+  assert.equal(component.findNext('TARGET PHRASE IS split', -1), true)
 })
 
 test('TranscriptViewport advances through occurrences on one line', () => {

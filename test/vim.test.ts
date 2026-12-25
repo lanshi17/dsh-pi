@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { HintEditor } from '../src/terminal/chat/helpers.ts'
-import { PromptContextComponent } from '../src/terminal/components/dialogs.ts'
-import { DEFAULT_LEFT_PROMPT, DEFAULT_RIGHT_PROMPT } from '../src/terminal/config.ts'
-import { parseTuiPromptTemplate } from '../src/terminal/prompt.ts'
+import { HintEditor } from '../src/terminal/core/helpers.ts'
+import { PromptContextComponent } from '../src/terminal/components/dialogs/dialogs.ts'
+import { DEFAULT_LEFT_PROMPT, DEFAULT_RIGHT_PROMPT } from '../src/terminal/core/config.ts'
+import { parseTuiPromptTemplate } from '../src/terminal/core/prompt.ts'
 
 function modalEditor() {
   return new HintEditor({ terminal: { rows: 24, cols: 80 } } as never, {} as never, { vim: true })

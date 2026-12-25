@@ -5,8 +5,8 @@
  */
 
 import { mkdirSync, readFileSync } from 'node:fs'
-import { writeAtomic } from '../data-paths.js'
-import { workspaceDataPath } from '../data-paths.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { workspaceDataPath } from '../shared/config/data-paths.js'
 import type { EvolutionCandidate, EvolutionLedger } from './types.js'
 
 const EMPTY_LEDGER: EvolutionLedger = Object.freeze({ version: 1, sequence: 0, candidates: [] })

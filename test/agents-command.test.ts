@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agentsHelp, createAgentsCommand, formatRoster, runAgentsCommand } from '../src/agents-command.js'
-import type { CommandInvocationLike, SubagentDescendantLike, SubagentsLike } from '../src/contracts.js'
+import { agentsHelp, createAgentsCommand, formatRoster, runAgentsCommand } from '../src/commands/agents-command.js'
+import type { CommandInvocationLike, SubagentDescendantLike, SubagentsLike } from '../src/shared/contracts/contracts.js'
 
 const ROWS: readonly SubagentDescendantLike[] = [
   { kind: 'child', id: 'child-1111', activity: 'running', mode: 'continuable', name: 'reviewer', path: 'reviewer', depth: 1, hasChildren: true },

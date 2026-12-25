@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import { ModelDialog, type ModelChoice } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
-import { matchEffort, modelArgumentCompletions } from '../src/terminal/chat/model-command.ts'
+import { ModelDialog, type ModelChoice } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
+import { matchEffort, modelArgumentCompletions } from '../src/terminal/chat/commands/model-command.ts'
 
 const choices: ModelChoice[] = [
   { provider: 'deepseek', model: 'deepseek-v4.1-flash', modelName: 'DeepSeek V4.1 Flash', description: 'fast' },

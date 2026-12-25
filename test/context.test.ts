@@ -15,8 +15,8 @@ import {
   contextRows,
   contextTitle,
   type ContextReport,
-} from '../src/terminal/chat/context.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+} from '../src/terminal/chat/session/context.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent

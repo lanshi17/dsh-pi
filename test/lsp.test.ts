@@ -23,8 +23,8 @@ import {
   readLspConfig,
   serverForFile,
   type LspConfig,
-} from '../src/lsp.ts'
-import { createLspTool, registerLspTool } from '../src/lsp-tool.ts'
+} from '../src/tools/lsp/lsp.ts'
+import { createLspTool, registerLspTool } from '../src/tools/lsp/lsp-tool.ts'
 
 const fixture = fileURLToPath(new URL('./fixtures/fake-lsp.mjs', import.meta.url))
 

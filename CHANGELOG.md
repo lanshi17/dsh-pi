@@ -2,6 +2,24 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.18.0] — 2026-12-25
+
+Preview release on the DSH 0.4 line. The stable channel (`master` / `latest`) stays on DSH `0.3.0-rc.4`; no stable files or data migrations are changed here.
+
+### Added
+
+- Adopt DSH `0.4.0-alpha.1`: preview pins and peer ranges move to `>=0.4.0-alpha.1 <0.5.0`, Cordis to `4.2.2-alpha.3`, and Schemastery to `3.20.2-alpha.3`. `dsh-pi update-dsh` resolves the highest compatible DSH release from the registry `dist-tags` (so the preview line tracks `alpha`/preview builds instead of the stable-only `latest` tag), while explicit downgrade floors stay enforced.
+- Add auxiliary model configuration support: `/config models` now lists the shared auxiliary default and the four DSH task rows (Session titles, Timeline reports, Translation, Auto review), and lets you choose automatic/primary/shared or an exact provider/model route. Settings persist through the live DSH profile rows (`auxiliary-model`, `auxiliary-model-<task>`); `/config` and headless/ACP/SDK share the same provider catalog and keys.
+- Repurpose the `workflowz` magic keyword for the DSH 0.4 PTC tool registry: it now activates only when the `run_code` program entry is visible and instructs the model to script deterministic pipelines with TypeScript `tools.<name>(...)` calls. The removed `workflow` and `ralph` tools are dropped from prompts, availability checks and task guidance.
+- Adopt DSH 0.4's unified Session fork APIs: `/fork` and `/rewind` create child data through `Session.readonlyView().fork()` and start it with `ctx.agents.createFromData()`; SQLite persistence now stores fork parents by shared prefix, verifies the inherited cut, and reports `delete: false` / `SESSION_DELETE_UNSUPPORTED` from the new persistence contract.
+- Document DSH 0.4 context compaction (`quoteRatio`, `quoteTokens`, `retainTail`, `minSummaryTokens`, overflow retries) and the PTC tool-registry opt-in in configuration docs; multi-directory workspaces remain available through DSH's Workspace v3 environment rows for profiles that mount the workspace registry (the shipped dsh-pi terminal profile keeps its single-workspace launcher behavior).
+
+### Changed
+
+- Migrate transport recovery and model quota failover to the `agent/request-finish` waterfall and `RequestFinishAction`; successful requests are never retried, and only `error`/`aborted` finishes classify transport, queue or quota failures.
+- Migrate the host to Cordis 4.2 semantics: `agentCarrier`, `parentAgentOptionsForDelegation`, `dsh-agent-tool-presentation`, and the old fork/request-error shapes are no longer referenced; custom tools, presets and plugins register through the native or PTC `dsh-tools` roots.
+- Refresh README, Chinese docs, architecture, commands and configuration references for the preview kernel, auxiliary models, PTC mode, compaction defaults and the stable-branch boundary; the 0.20.0 demo assets and changelog history remain unchanged.
+
 ## [0.20.0] — 2026-12-24
 
 ### Breaking changes

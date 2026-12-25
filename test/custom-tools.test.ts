@@ -9,8 +9,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.ts'
-import type { LoggerLike, ToolDefinitionLike } from '../src/contracts.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import type { LoggerLike, ToolDefinitionLike } from '../src/shared/contracts/contracts.ts'
 import {
   MAX_TOOL_FILE_BYTES,
   customToolsStatus,
@@ -23,7 +23,7 @@ import {
   trustCustomTools,
   untrustCustomTools,
   userToolsDir,
-} from '../src/custom-tools.ts'
+} from '../src/tools/custom-tools.ts'
 import { createFakeContext } from './helpers.ts'
 
 function tempRoot(t: { after(fn: () => void): void }): { cwd: string, home: string } {

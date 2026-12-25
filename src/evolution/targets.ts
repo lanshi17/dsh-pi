@@ -8,11 +8,11 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import { loadPromptCommandsDetailed } from '../custom-commands.js'
-import { writeAtomic } from '../data-paths.js'
-import { loadPrompt, listBuiltinPromptNames, promptOverlayDirs, resolvePromptAsset } from '../prompts.js'
-import { homeDirectory } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { loadPromptCommandsDetailed } from '../tools/custom-commands.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { loadPrompt, listBuiltinPromptNames, promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
+import { homeDirectory } from '../shared/text/utils.js'
 import { expandHomePath } from './skill-registry.js'
 import {
   PROMPT_CANDIDATE_FILE,

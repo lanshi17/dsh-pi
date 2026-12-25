@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
+import { resolveConfig } from '../src/shared/config/config.js'
 import {
   addMemory,
   clearMemory,
@@ -23,11 +23,11 @@ import {
   memoryBudget,
   memoryFileUnreadable,
   memoryFilePath,
-  redactSecrets,
   removeMemory,
-} from '../src/memory.js'
-import { createMemoryTool, MEMORY_TOOL_NAME } from '../src/memory-tool.js'
-import { MEMORY_SECTION, registerPromptSections } from '../src/persona.js'
+} from '../src/tools/memory/memory.js'
+import { redactSecrets } from '../src/shared/runtime/secrets.js'
+import { createMemoryTool, MEMORY_TOOL_NAME } from '../src/tools/memory/memory-tool.js'
+import { MEMORY_SECTION, registerPromptSections } from '../src/security/persona.js'
 
 function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-memory-'))

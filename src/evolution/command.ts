@@ -7,8 +7,8 @@
  * @module dsh-pi/evolution/command
  */
 
-import type { CommandInvocationLike, CommandResultLike } from '../contracts.js'
-import { messageOf } from '../utils.js'
+import type { CommandInvocationLike, CommandResultLike } from '../shared/contracts/contracts.js'
+import { messageOf } from '../shared/text/utils.js'
 import { renderCandidateDiff } from './proposal.js'
 import type { EvolutionService } from './service.js'
 import type {

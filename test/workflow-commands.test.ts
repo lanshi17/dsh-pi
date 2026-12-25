@@ -13,7 +13,7 @@ import {
   WORKFLOW_COMMANDS,
   workflowPreflight,
   workflowPrompt,
-} from '../src/workflow-commands.js'
+} from '../src/commands/workflow-commands.js'
 
 test('every workflow command builds its own contract', () => {
   assert.deepEqual([...WORKFLOW_COMMANDS], ['review', 'commit', 'handoff'])

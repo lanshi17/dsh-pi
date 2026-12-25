@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { setupRows, type SetupFacts } from '../src/terminal/chat/setup.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { setupRows, type SetupFacts } from '../src/terminal/chat/host/setup.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function facts(overrides: Partial<SetupFacts> = {}): SetupFacts {
   return {

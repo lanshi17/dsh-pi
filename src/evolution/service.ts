@@ -9,11 +9,11 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import type { LoggerLike } from '../contracts.js'
-import { writeAtomic } from '../data-paths.js'
-import { promptOverlayDirs, resolvePromptAsset } from '../prompts.js'
-import { messageOf } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import type { LoggerLike } from '../shared/contracts/contracts.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
+import { messageOf } from '../shared/text/utils.js'
 import {
   ensureDir,
   ledgerPath,

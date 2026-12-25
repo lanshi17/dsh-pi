@@ -7,8 +7,8 @@ import {
   loadProviderConfigFile,
   parseProviderConfigFile,
   providerConfigDir,
-} from '../src/provider-config-file.ts'
-import { prepareCatalog } from '../src/sqlite-catalog.ts'
+} from '../src/shared/config/provider-config-file.ts'
+import { prepareCatalog } from '../src/storage/sqlite/sqlite-catalog.ts'
 
 test('models.yml adds custom providers with endpoint, protocol, credential ref and models', () => {
   const providers = parseProviderConfigFile(`

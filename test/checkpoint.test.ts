@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
-import { checkpointSessionCache } from '../src/terminal/chat/checkpoint.ts'
+import { checkpointSessionCache } from '../src/terminal/chat/session/checkpoint.ts'
 
 const session = { id: 'main-session-1' } as unknown as Session
 

@@ -159,8 +159,13 @@ export class ProcessTerminal implements Terminal {
     if (!this.active) return
     const callback = this.disconnectHandler
     this.detachInput()
-    this.active = false
-    callback?.()
+    try {
+      // Keep `active` true through the callback so TUI.stop()'s terminal.stop()
+      // still disables bracketed paste/Kitty keys and restores raw mode.
+      callback?.()
+    } finally {
+      this.active = false
+    }
   }
 
   private detachInput(): void {

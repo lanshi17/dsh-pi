@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Session } from '@deepseek-ai/dsh-session'
-import { formatCompactTokens, formatTokenArrow } from '../src/terminal/chat/tokens.ts'
-import { runCompact, runShake } from '../src/terminal/chat/context-actions.ts'
+import { formatCompactTokens, formatTokenArrow } from '../src/terminal/core/tokens.ts'
+import { runCompact, runShake } from '../src/terminal/chat/session/context-actions.ts'
 import { createFakeContext } from './helpers.js'
 
 test('compaction token notices use a compact arrow', () => {

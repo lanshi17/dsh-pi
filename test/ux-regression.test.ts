@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CombinedAutocompleteProvider, visibleWidth } from '#omp-tui'
-import { shortenCwd, HintEditor } from '../src/terminal/chat/helpers.ts'
-import { formatCompletionTime } from '../src/terminal/chat/timing.ts'
+import { shortenCwd, HintEditor } from '../src/terminal/core/helpers.ts'
+import { formatCompletionTime } from '../src/terminal/core/timing.ts'
 import {
   AssistantReportComponent,
   collapseBlankLines,
@@ -11,11 +11,11 @@ import {
   ToolActivityComponent,
   ToolCardComponent,
   UserMessageComponent,
-} from '../src/terminal/components/transcript.ts'
-import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
-import { CommandHelpComponent } from '../src/terminal/components/help.ts'
-import { createPalette, dialogSelectTheme, editorTheme, markdownTheme } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+} from '../src/terminal/components/transcript/transcript.ts'
+import { formatResumeTimestamp, ModelDialog, ResumePicker, type ResumeCandidate } from '../src/terminal/components/dialogs/dialogs.ts'
+import { CommandHelpComponent } from '../src/terminal/components/dialogs/help.ts'
+import { createPalette, dialogSelectTheme, editorTheme, markdownTheme } from '../src/terminal/core/theme.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 import { sep } from 'node:path'
 
 const palette = createPalette(false)

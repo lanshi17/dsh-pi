@@ -9,7 +9,7 @@
  * @module dsh-pi/orchestration/swarm/resources
  */
 
-import type { SwarmConfig, SwarmPoolsConfig } from '../../config.js'
+import type { SwarmConfig, SwarmPoolsConfig } from '../../shared/config/config.js'
 
 export type PoolName = keyof SwarmPoolsConfig
 export const POOL_NAMES: readonly PoolName[] = [

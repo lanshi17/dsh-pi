@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { activeBuiltinPlugins, builtinPlugin } from '../src/builtin-plugins.ts'
-import { resolveConfig } from '../src/config.ts'
+import { activeBuiltinPlugins, builtinPlugin } from '../src/app/builtin-plugins.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
 import {
   DEVLEX_REQUEST_TIMEOUT_MS,
   DevlexError,
@@ -21,8 +21,8 @@ import {
   parseDevlexConfig,
   readDevlexConfig,
   type DevlexConfig,
-} from '../src/devlex.ts'
-import { createDevlexTool, formatDevlexPayload, registerDevlexTool } from '../src/devlex-tool.ts'
+} from '../src/tools/devlex/devlex.ts'
+import { createDevlexTool, formatDevlexPayload, registerDevlexTool } from '../src/tools/devlex/devlex-tool.ts'
 
 const fixture = fileURLToPath(new URL('./fixtures/fake-devlex.mjs', import.meta.url))
 

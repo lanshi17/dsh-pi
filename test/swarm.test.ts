@@ -11,7 +11,7 @@ import {
   resolveConfig,
   swarmConfigIssues,
   type SwarmConfig,
-} from '../src/config.js'
+} from '../src/shared/config/config.js'
 import type { Assignment } from '../src/orchestration/contracts.js'
 import { ArtifactStore, BoundedOutput, BufferBudget, OutputBudgetError } from '../src/orchestration/swarm/output.js'
 import { ResourceGate, memoryAdmission, type PoolName } from '../src/orchestration/swarm/resources.js'

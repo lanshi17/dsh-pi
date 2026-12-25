@@ -22,7 +22,7 @@ import {
   readQuestionPlan,
   registerTypesafeJudge,
   type TypesafeJudgeHandle,
-} from '../src/judge.ts'
+} from '../src/security/judge.ts'
 import {
   TYPESAFE_DEFAULT_BASE_URL,
   TYPESAFE_DEFAULT_MODEL,
@@ -33,11 +33,11 @@ import {
   type TypesafeConnection,
   type TypesafeJudgment,
   type TypesafeQuestion,
-} from '../src/typesafe.ts'
-import { resolveConfig } from '../src/config.ts'
-import type { LoggerLike } from '../src/contracts.ts'
-import { createPiCommand, runPiCommand } from '../src/command.ts'
-import { apply } from '../src/index.ts'
+} from '../src/security/typesafe.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import type { LoggerLike } from '../src/shared/contracts/contracts.ts'
+import { createPiCommand, runPiCommand } from '../src/commands/command.ts'
+import { apply } from '../src/app/index.ts'
 import { createFakeContext, createFakeHost } from './helpers.ts'
 
 const quietLogger: LoggerLike = {

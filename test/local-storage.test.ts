@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { openDatabase } from '../src/database.ts'
-import { WorkspaceFileSearch } from '../src/terminal/chat/file-autocomplete.ts'
+import { openDatabase } from '../src/shared/runtime/database.ts'
+import { WorkspaceFileSearch } from '../src/terminal/chat/composer/file-autocomplete.ts'
 import { installedHome, installedLauncher } from './installed-launcher.ts'
 
 function fixture(t: TestContext) {
@@ -86,7 +86,7 @@ test('setup repairs a missing profile without indexing the empty DSH template ov
   rmSync(profile, { recursive: true })
   const dsh = join(pkg, 'dsh')
   writeFileSync(dsh, `#!/bin/sh
-if [ "$1" = '--version' ]; then echo 0.3.0-rc.3; exit 0; fi
+if [ "$1" = '--version' ]; then echo 0.4.0-alpha.1; exit 0; fi
 profile="$DSH_HOME/profiles/dsh-pi"
 mkdir -p "$profile"
 [ -f "$profile/cordis.patch.yml" ] || echo '[]' > "$profile/cordis.patch.yml"

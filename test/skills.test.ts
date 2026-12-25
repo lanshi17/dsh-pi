@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { stripFrontmatter } from '../src/skills.js'
+import { stripFrontmatter } from '../src/tools/skills.js'
 
 test('stripFrontmatter keeps a plain body and removes LF/CRLF frontmatter', () => {
   assert.equal(stripFrontmatter('Just the body'), 'Just the body')

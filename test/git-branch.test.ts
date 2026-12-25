@@ -14,7 +14,7 @@ import {
   gitBranchFromHead,
   resolveGitDirectory,
   watchGitBranch,
-} from '../src/terminal/chat/git-branch.ts'
+} from '../src/terminal/chat/git/git-branch.ts'
 
 async function waitFor(predicate: () => boolean, timeoutMs = 5_000): Promise<void> {
   const deadline = Date.now() + timeoutMs

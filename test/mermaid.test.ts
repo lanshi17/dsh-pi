@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
-import { UserMessageComponent } from '../src/terminal/components/transcript.ts'
+import { createPalette, markdownTheme } from '../src/terminal/core/theme.ts'
+import { UserMessageComponent } from '../src/terminal/components/transcript/transcript.ts'
 
 function render(source: string) {
   const palette = createPalette(false)

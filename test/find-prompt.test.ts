@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
-import { FindPrompt } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { FindPrompt } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 
 function prompt(): { component: FindPrompt; submitted: string[]; cancelled: number } {
   const state = { component: undefined as unknown as FindPrompt, submitted: [] as string[], cancelled: 0 }

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { computeStats, formatDuration, statsRows } from '../src/terminal/chat/stats.ts'
+import { computeStats, formatDuration, statsRows } from '../src/terminal/chat/automation/stats.ts'
 
 function event(type: string, time: number, data: Record<string, unknown> = {}): SessionEvent {
   return { type, time, data } as unknown as SessionEvent

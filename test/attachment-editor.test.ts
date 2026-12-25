@@ -11,13 +11,13 @@
 import assert from 'node:assert/strict'
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { expandPasteSubmission } from '../src/terminal/chat/paste-attachments.ts'
+import { expandPasteSubmission } from '../src/terminal/chat/composer/paste-attachments.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { TUI, visibleWidth } from '#omp-tui'
-import { AttachmentEditor, readPastedImageFile } from '../src/terminal/chat/attachment-editor.ts'
-import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
+import { AttachmentEditor, readPastedImageFile } from '../src/terminal/chat/composer/attachment-editor.ts'
+import { createPalette, editorTheme } from '../src/terminal/core/theme.ts'
 
 /** Minimal terminal double: the editor only needs dimensions and a write sink. */
 function fakeTerminal(): { write(data: string): void, columns: number, rows: number } {
@@ -580,4 +580,103 @@ test('submission expands markers through the payload store', () => {
   // rewriteable to display form through the editor.
   assert.match(submitted, /\[paste #1 \+020 lines\]/)
   assert.equal(editor.displayRewrite(submitted), 'look [paste #1 · 20 lines]')
+})
+
+test('Vim insert sessions undo as one change', () => {
+  const { editor } = createEditor({ vim: true })
+  editor.handleInput('i')
+  for (const char of 'hello') editor.handleInput(char)
+  editor.handleInput('\x1b')
+  assert.equal(editor.getText(), 'hello')
+  editor.handleInput('u')
+  assert.equal(editor.getText(), '', 'one undo reverts the whole insert session')
+})
+
+test('undo restores a deleted attachment payload', () => {
+  const { editor } = createEditor()
+  paste(editor, TWENTY_LINES)
+  editor.handleInput('\x7f')
+  assert.equal(editor.getText(), '')
+  assert.deepEqual(editor.pasteStore.ids, [])
+  editor.handleInput('\x1f')
+  assert.match(editor.getText(), /^\[paste #1 /)
+  assert.equal(editor.pasteStore.get(1)?.kind, 'text')
+  assert.equal(editor.getDisplayText(), '[paste #1 · 20 lines]')
+})
+
+test('raw LF inserts a newline instead of submitting', () => {
+  const { editor } = createEditor()
+  const submissions: string[] = []
+  editor.onSubmit = value => { submissions.push(value) }
+  editor.handleInput('first')
+  editor.handleInput('\n')
+  editor.handleInput('second')
+  assert.equal(editor.getText(), 'first\nsecond')
+  assert.deepEqual(submissions, [])
+  editor.handleInput('\r')
+  assert.deepEqual(submissions, ['first\nsecond'])
+})
+
+test('history recall from a first-line column preserves the draft attachment', () => {
+  const { editor } = createEditor()
+  editor.addToHistory('older prompt')
+  paste(editor, TWENTY_LINES)
+  editor.handleInput('\x01')
+  editor.handleInput('\x1b[C')
+  editor.handleInput('\x1b[A')
+  assert.equal(editor.getText(), 'older prompt')
+  editor.handleInput('\x1b[B')
+  assert.match(editor.getText(), /^\[paste #1 /)
+  assert.equal(editor.pasteStore.get(1)?.kind, 'text')
+})
+
+test('Vim history steps preserve and restore draft attachments', () => {
+  const { editor } = createEditor({ vim: true })
+  editor.addToHistory('older prompt')
+  paste(editor, TWENTY_LINES)
+  editor.handleInput('\x1b')
+  editor.handleInput('k')
+  assert.equal(editor.getText(), 'older prompt')
+  editor.handleInput('j')
+  assert.match(editor.getText(), /^\[paste #1 /)
+  assert.equal(editor.pasteStore.get(1)?.kind, 'text')
+})
+
+test('Vim append dot-repeat, Replace backspace and submit reset work', () => {
+  const { editor } = createEditor({ vim: true })
+  for (const key of ['i', 'a', 'b', 'c', '\x1b', '0', 'x', 'a', 'X', '\x1b', '.']) editor.handleInput(key)
+  assert.equal(editor.getText(), 'bXXc')
+
+  editor.setText('abc')
+  for (const key of ['0', 'R', 'X', '\x7f', '\x1b']) editor.handleInput(key)
+  assert.equal(editor.getText(), 'abc', 'Replace backspace restores the overwritten grapheme')
+
+  editor.setText('')
+  editor.handleInput('d')
+  editor.handleInput('\r')
+  editor.handleInput('i')
+  editor.handleInput('ok')
+  assert.equal(editor.getText(), 'ok', 'a pending operator does not survive submit')
+})
+
+test('Vim command-line colon opens slash input', () => {
+  const { editor } = createEditor({ vim: true })
+  editor.handleInput(':')
+  assert.equal(editor.vimMode, 'insert')
+  assert.equal(editor.getText(), '/')
+})
+
+test('Ctrl+V repeat and release do not trigger extra clipboard reads', async () => {
+  const { editor } = createEditor()
+  let probes = 0
+  editor.clipboardProbe = async () => {
+    probes += 1
+    return 'x'
+  }
+  editor.handleInput('\x1b[118;5u')
+  editor.handleInput('\x1b[118;5:2u')
+  editor.handleInput('\x1b[118;5:3u')
+  await new Promise(resolve => setTimeout(resolve, 20))
+  assert.equal(probes, 1)
+  assert.equal(editor.getText(), 'x')
 })

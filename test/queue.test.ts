@@ -5,12 +5,13 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { visibleWidth } from '#omp-tui'
 import { createUserMessage, type ContentBlock, type MessageSource } from '@deepseek-ai/dsh-llm'
 import type { UserMessage } from '@deepseek-ai/dsh-session'
-import { PendingQueueComponent } from '../src/terminal/components/queue.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { expandPasteSubmission } from '../src/terminal/chat/paste-attachments.ts'
-import { PasteAttachmentStore } from '../src/terminal/chat/paste-attachments.ts'
+import { PendingQueueComponent } from '../src/terminal/components/layout/queue.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { expandPasteSubmission } from '../src/terminal/chat/composer/paste-attachments.ts'
+import { PasteAttachmentStore } from '../src/terminal/chat/composer/paste-attachments.ts'
 import {
   editableQueueText,
   lastQueuedUserMessage,
@@ -20,8 +21,8 @@ import {
   recalledQueueDraft,
   recalledExtraBlocks,
   recalledMarkerKinds,
-} from '../src/terminal/chat/queue.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+} from '../src/terminal/chat/session/queue.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function user(text: string, source: MessageSource = { kind: 'user' }): UserMessage {
   return createUserMessage({
@@ -133,5 +134,16 @@ test('PendingQueueComponent renders grouped rows and the edit hint', () => {
     assert.match(zh, /Alt\+Up 编辑/u)
   } finally {
     setLocale('en')
+  }
+})
+
+test('PendingQueueComponent keeps narrow rows inside the terminal width', () => {
+  const component = new PendingQueueComponent(() => [
+    { target: 'next-step', text: 'steer now' },
+  ], createPalette(false))
+  for (const width of [4, 8, 12]) {
+    for (const row of component.render(width)) {
+      assert.ok(visibleWidth(row) <= width, `row overflows width ${String(width)}: ${JSON.stringify(row)}`)
+    }
   }
 })

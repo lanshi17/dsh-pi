@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import type { PreStepDecisionLike } from '../src/events.js'
-import { apply } from '../src/index.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import type { PreStepDecisionLike } from '../src/shared/contracts/events.js'
+import { apply } from '../src/app/index.js'
 import {
   MAGIC_KEYWORDS,
   createNotice,
@@ -10,7 +10,7 @@ import {
   keywordAvailability,
   maskNonProse,
   noticesFor,
-} from '../src/magic-keywords.js'
+} from '../src/tools/magic-keywords.js'
 import { createFakeContext } from './helpers.js'
 
 function userMessage(text: string, kind = 'user'): { role: 'user'; content: { type: 'text'; text: string }[]; source: { kind: string } } {
@@ -130,9 +130,9 @@ test('noticesFor gates on source and config', () => {
 })
 
 test('keywordAvailability gates each keyword on its own tools', () => {
-  assert.deepEqual(keywordAvailability(['run_code']), { orchestrate: false, workflowz: false, jevify: true })
+  assert.deepEqual(keywordAvailability(['run_code']), { orchestrate: false, workflowz: true, jevify: true })
   assert.deepEqual(keywordAvailability(['subagent']), { orchestrate: true, workflowz: false, jevify: true })
-  assert.deepEqual(keywordAvailability(['workflow']), { orchestrate: true, workflowz: true, jevify: true })
+  assert.deepEqual(keywordAvailability(['workflow']), { orchestrate: false, workflowz: false, jevify: false })
   assert.deepEqual(keywordAvailability(['read', 'bash']), { orchestrate: false, workflowz: false, jevify: false })
 })
 
@@ -190,9 +190,9 @@ test('orchestrate only fires when a delegation tool is visible', async () => {
   assert.equal(bareDecision.messages?.length, 1)
 })
 
-test('workflowz only fires when the workflow tool is visible', async () => {
+test('workflowz only fires when the PTC run_code tool is visible', async () => {
   const tools = {
-    getAll: () => [{ name: 'workflow' }, { name: 'read' }],
+    getAll: () => [{ name: 'run_code' }, { name: 'read' }],
     register: () => () => {},
   }
   const fake = createFakeContext({ tools })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { RemoteClipboard } from '../src/terminal/chat/remote-clipboard.ts'
-import type { PastePayload } from '../src/terminal/chat/paste-attachments.ts'
+import { RemoteClipboard } from '../src/terminal/core/remote-clipboard.ts'
+import type { PastePayload } from '../src/terminal/chat/composer/paste-attachments.ts'
 
 const ST = '\x1b\\'
 const OSC = '\x1b]5522;'

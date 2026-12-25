@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { probeProfile } from '../src/profile.js'
+import { probeProfile } from '../src/app/profile.js'
 import { createFakeContext } from './helpers.js'
 
 function fixture(): { dir: string; cleanup(): void } {

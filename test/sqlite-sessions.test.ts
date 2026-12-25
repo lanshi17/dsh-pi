@@ -16,8 +16,8 @@ import {
   SessionAlreadyExistsError, SessionAlreadyOwnedError, SessionFormatUnsupportedError, SessionHandleClosedError,
   SessionOwnershipLostError, SessionPersistenceCorruptionError, SessionPersistenceNotFoundError, SessionReadOnlyError,
 } from '@deepseek-ai/dsh-session-persistence'
-import { DATABASE_APPLICATION_ID, DATABASE_SCHEMA_VERSION, openDatabase } from '../src/database.ts'
-import * as sqlite from '../src/sqlite-sessions.ts'
+import { DATABASE_APPLICATION_ID, DATABASE_SCHEMA_VERSION, openDatabase } from '../src/shared/runtime/database.ts'
+import * as sqlite from '../src/storage/sqlite/sqlite-sessions.ts'
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-pi-sqlite-'))
@@ -183,7 +183,7 @@ test('cross-process single writer, concurrent reads, crash recovery and stale-to
   const child = `
     import assert from 'node:assert/strict'
     import { Context } from '@deepseek-ai/cordis'
-    import * as sqlite from ${JSON.stringify(new URL('../src/sqlite-sessions.ts', import.meta.url).href)}
+    import * as sqlite from ${JSON.stringify(new URL('../src/storage/sqlite/sqlite-sessions.ts', import.meta.url).href)}
     const ctx = new Context()
     await ctx.plugin(sqlite)
     const store = ctx.sessionPersistence
@@ -293,4 +293,51 @@ test('database schema identity rejects foreign and newer stores while adopting l
   unrelated.close()
   process.env.DSH_HOME = unrelatedHome
   assert.throws(() => openDatabase(), /Refusing unrelated SQLite database/)
+})
+
+test('fork persistence validates parent prefix, inherited cut and deletion capability', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  assert.deepEqual(store.capabilities(), { delete: false })
+  await assert.rejects(store.reserveDeletion(id), { code: 'SESSION_DELETE_UNSUPPORTED' })
+
+  const parentId = SessionId('fork-parent')
+  const parent = await store.create(buildSessionHeader(parentId))
+  await parent.append([start(0)])
+
+  const childId = SessionId('fork-child')
+  const seeded = { ...buildSessionHeader(childId), isSeeded: true, parentSession: parentId }
+  const continuation = [start(2)]
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(1),
+      parentSource: { sessionId: parentId, endSeq: SessionLogOffset(2), continuation },
+    }),
+    { code: 'SESSION_FORK_INHERITED_COUNT_MISMATCH' },
+  )
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(2),
+      parentSource: { sessionId: parentId, endSeq: SessionLogOffset(2), continuation },
+    }),
+    { code: 'SESSION_FORK_PREFIX_NOT_PERSISTED' },
+  )
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(0),
+      parentSource: { sessionId: SessionId('missing-parent'), endSeq: SessionLogOffset(0), continuation: [] },
+    }),
+    SessionPersistenceNotFoundError,
+  )
+
+  const child = await store.create(seeded, {
+    inheritedEventCount: SessionLogOffset(1),
+    parentSource: { sessionId: parentId, endSeq: SessionLogOffset(1), continuation: [start(1)] },
+  })
+  const reader = await store.open(childId, 'read')
+  assert.equal(reader.inheritedEventCount, 1)
+  assert.deepEqual((await reader.read()).events, [start(0), start(1)])
+  await child.close()
+  await parent.close()
 })

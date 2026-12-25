@@ -118,9 +118,15 @@ function mergeKeyEvents(events: readonly KeyEvent[]): KeyEvent[] {
 /** Tokenize raw stdin bytes into OMP 19 key events, preserving escape sequences. */
 export function decodeKeyStream(data: string): KeyEvent[] {
   const events: KeyEvent[] = []
+  if (data === '') return events
+  // Segment once instead of re-segmenting the remaining suffix per character;
+  // a long text burst followed by Enter would otherwise be quadratic.
+  const segments = Array.from(GRAPHEME_SEGMENTER.segment(data), part => ({ index: part.index, segment: part.segment }))
+  let segmentIndex = 0
   let index = 0
   while (index < data.length) {
-    const rest = data.slice(index)
+    while (segmentIndex < segments.length && segments[segmentIndex]!.index < index) segmentIndex += 1
+    const rest = data[index] === '\x1b' ? data.slice(index) : ''
     if (rest.startsWith('\x1b')) {
       const csi = /^\x1b\[[0-9:;<=>?]*[ -/]*[@-~]/u.exec(rest)?.[0]
       if (csi !== undefined) {
@@ -167,11 +173,8 @@ export function decodeKeyStream(data: string): KeyEvent[] {
       index += 1
       continue
     }
-    let segment = ''
-    for (const part of GRAPHEME_SEGMENTER.segment(rest)) {
-      segment = part.segment
-      break
-    }
+    const next = segments[segmentIndex]
+    const segment = next !== undefined && next.index === index ? next.segment : data[index]!
     const decoded = decodeRawKey(segment)
     events.push(decoded ?? { id: segment, raw: segment, text: segment, kind: 'press' as const })
     index += segment.length
@@ -200,6 +203,8 @@ export class Editor implements Component {
   private vimState: VimState | null = null
   private vimAppliedMode: VimMode = 'insert'
   private vimInsertStart: { readonly text: string; readonly cursor: number } | null = null
+  private vimInsertPending = false
+  private vimReplaceLog: Array<{ readonly from: number; readonly inserted: string; readonly original: string }> = []
   private readonly registers = new Map<string, VimRegister>()
   private unnamedRegister: VimRegister | null = null
 
@@ -221,8 +226,18 @@ export class Editor implements Component {
       onChange: textChanged => this.handleModelChange(textChanged),
       expandEdit: (from, to, text, current) => this.expandAtomicEdit(from, to, text, current),
       pageRows: () => this.pageRows(),
+      captureUndo: () => this.captureUndoState(),
+      restoreUndo: state => this.restoreUndoState(state),
     })
   }
+
+  /** Component-owned state stored beside one undo snapshot. */
+  protected captureUndoState(): unknown {
+    return undefined
+  }
+
+  /** Restore component-owned state carried by an undo/redone snapshot. */
+  protected restoreUndoState(_state: unknown): void {}
 
   private expandAtomicEdit(
     from: number,
@@ -526,7 +541,12 @@ export class Editor implements Component {
     const value = this.model.text.trim()
     this.dismissAutocomplete(false)
     this.historyIndex = -1
+    if (this.vimState !== null && this.vimState.mode !== 'insert' && this.vimState.mode !== 'replace') {
+      this.processVimEvent({ id: 'escape', raw: '\x1b', kind: 'press' })
+    }
     this.vimInsertStart = null
+    this.vimInsertPending = false
+    this.vimReplaceLog = []
     this.suppressAutocompleteRefresh = true
     try {
       this.model.setText('', 0)
@@ -567,12 +587,15 @@ export class Editor implements Component {
 
   setVimMode(enabled: boolean): void {
     if (enabled === (this.vimState !== null)) return
+    this.model.endUndoGroup()
     this.vimInsertStart = null
+    this.vimInsertPending = false
+    this.vimReplaceLog = []
     this.vimState = enabled ? new VimState() : null
     this.vimAppliedMode = 'insert'
     if (this.vimState !== null) {
       this.vimState.mode = 'insert'
-      this.vimState.slashCommands = false
+      this.vimState.slashCommands = true
     }
     this.model.clearSelection()
     this.model.setMode(undefined)
@@ -642,20 +665,33 @@ export class Editor implements Component {
     }
   }
 
-  private applyVimMode(mode: VimMode): void {
+  private applyVimMode(mode: VimMode, deferInsertStart = false): void {
     const vim = this.vimState
     if (vim === null) return
     const previous = this.vimAppliedMode
     if (previous === mode) return
     if ((previous === 'insert' || previous === 'replace') && mode !== 'insert' && mode !== 'replace') {
       this.recordVimInsert()
+      this.model.endUndoGroup()
+      this.vimInsertPending = false
+      this.vimReplaceLog = []
     }
     this.vimAppliedMode = mode
     vim.mode = mode
     if (mode === 'insert' || mode === 'replace') {
       vim.anchor = null
       this.model.clearSelection()
-      this.vimInsertStart = { text: this.model.text, cursor: this.model.cursor }
+      this.model.beginUndoGroup()
+      this.vimReplaceLog = []
+      if (deferInsertStart) {
+        this.vimInsertStart = null
+        this.vimInsertPending = true
+      } else {
+        this.vimInsertStart = { text: this.model.text, cursor: this.model.cursor }
+        this.vimInsertPending = false
+      }
+    } else {
+      this.vimReplaceLog = []
     }
     this.syncVimSelection()
     this.onVimModeChange?.(mode)
@@ -668,7 +704,7 @@ export class Editor implements Component {
           this.model.setCursor(this.positionOffset(command.to))
           break
         case 'mode':
-          this.applyVimMode(command.mode)
+          this.applyVimMode(command.mode, true)
           break
         case 'yank': {
           const range = command.linewise
@@ -727,11 +763,16 @@ export class Editor implements Component {
           this.vimHistorySearch()
           break
         case 'commandLine':
+          if (this.model.text === '') this.model.insertText('/')
           break
         case 'historyStep':
           this.browseHistory(command.older, command.count)
           break
       }
+    }
+    if (this.vimInsertPending && (this.vimAppliedMode === 'insert' || this.vimAppliedMode === 'replace')) {
+      this.vimInsertStart = { text: this.model.text, cursor: this.model.cursor }
+      this.vimInsertPending = false
     }
     this.syncVimSelection()
   }
@@ -889,16 +930,22 @@ export class Editor implements Component {
     if (fromLine < 0 || fromLine >= lines.length || lineCount < 2) return
     const endLine = Math.min(lines.length - 1, fromLine + lineCount - 1)
     const start = this.positionOffset({ line: fromLine, col: 0 }, lines)
-    const end = endLine + 1 < lines.length ? this.positionOffset({ line: endLine + 1, col: 0 }, lines) : this.model.text.length
-    const parts: string[] = []
-    for (let line = fromLine; line <= endLine; line++) {
-      const value = (lines[line] ?? '').replace(/^\s+/u, '')
-      if (line === fromLine) parts.push(lines[line] ?? '')
-      else if (spaces && (parts[parts.length - 1]?.trim() !== '' && value !== '')) parts.push(value)
-      else parts.push(value)
+    const end = endLine + 1 < lines.length
+      ? this.positionOffset({ line: endLine + 1, col: 0 }, lines)
+      : this.model.text.length
+    let text = lines[fromLine] ?? ''
+    let cursor = text.length
+    for (let line = fromLine + 1; line <= endLine; line += 1) {
+      const raw = lines[line] ?? ''
+      const trim = spaces ? (/^[ \t]*/u.exec(raw)?.[0].length ?? 0) : 0
+      const next = raw.slice(trim)
+      cursor = text.length
+      const gap = !spaces || text.length === 0 || next.length === 0 || /[ \t]$/u.test(text) || next.startsWith(')')
+        ? ''
+        : /[.!?]$/u.test(text) ? '  ' : ' '
+      text += gap + next
     }
-    const joined = parts.join(spaces ? ' ' : '')
-    this.model.replaceRange(start, end, joined, start + joined.length)
+    this.model.replaceRange(start, end, text, start + cursor)
   }
 
   private vimIndent(fromLine: number, toLine: number, out: boolean): void {
@@ -907,9 +954,17 @@ export class Editor implements Component {
     const endLine = Math.max(0, Math.min(lines.length - 1, Math.max(fromLine, toLine)))
     const start = this.positionOffset({ line: startLine, col: 0 }, lines)
     const end = endLine + 1 < lines.length ? this.positionOffset({ line: endLine + 1, col: 0 }, lines) : this.model.text.length
-    const changed = lines.slice(startLine, endLine + 1).map(line => out ? line.replace(/^ {1,2}/u, '') : `  ${line}`).join('\n')
+    const changedLines = lines.slice(startLine, endLine + 1).map((line) => {
+      if (!out) return line.length === 0 ? line : `${line.startsWith('\t') ? '\t' : '  '}${line}`
+      if (line.startsWith('\t')) return line.slice(1)
+      const spaces = /^ */u.exec(line)?.[0].length ?? 0
+      return line.slice(Math.min(2, spaces))
+    })
+    const changed = changedLines.join('\n')
     const suffix = endLine + 1 < lines.length ? '\n' : ''
-    this.model.replaceRange(start, end, changed + suffix, start + changed.length)
+    const first = changedLines[0] ?? ''
+    const firstNonBlank = /^[ \t]*/u.exec(first)?.[0].length ?? 0
+    this.model.replaceRange(start, end, changed + suffix, start + firstNonBlank)
   }
 
   private vimRepeat(record: VimInsertRecord, times: number, newline: boolean, overwrite: boolean): void {
@@ -950,6 +1005,12 @@ export class Editor implements Component {
     // No prompt-history search host is installed in dsh-pi; leave the draft.
   }
 
+  /** Hook around prompt-history replacement for attachment/history owners. */
+  protected beforeHistoryRecall(_older: boolean): void {}
+
+  /** Hook after prompt-history replacement finishes. */
+  protected afterHistoryRecall(): void {}
+
   private browseHistory(older: boolean, count = 1): boolean {
     const steps = Math.max(1, count)
     if (older) {
@@ -957,7 +1018,9 @@ export class Editor implements Component {
       const next = Math.min(this.history.length - 1, this.historyIndex + steps)
       if (next < 0 || next === this.historyIndex && this.historyIndex === this.history.length - 1) return false
       this.historyIndex = next
+      this.beforeHistoryRecall(true)
       this.setHistoryText(this.history[next] ?? '')
+      this.afterHistoryRecall()
       this.historyIndex = next
       return true
     }
@@ -965,11 +1028,15 @@ export class Editor implements Component {
     const next = this.historyIndex - steps
     if (next >= 0) {
       this.historyIndex = next
+      this.beforeHistoryRecall(false)
       this.setHistoryText(this.history[next] ?? '')
+      this.afterHistoryRecall()
       this.historyIndex = next
     } else {
       this.historyIndex = -1
+      this.beforeHistoryRecall(false)
       this.setHistoryText('')
+      this.afterHistoryRecall()
     }
     return true
   }
@@ -978,7 +1045,11 @@ export class Editor implements Component {
     this.dismissAutocomplete(false)
     this.suppressAutocompleteRefresh = true
     try {
-      this.model.setText(sanitizeLoadedText(text), undefined)
+      const normalized = sanitizeLoadedText(text)
+      this.model.setText(normalized, undefined)
+      if (this.vimState !== null && this.vimState.mode === 'normal' && normalized !== '') {
+        this.model.setCursor(prevGraphemeStart(normalized, normalized.length))
+      }
     } finally {
       this.suppressAutocompleteRefresh = false
     }
@@ -1015,6 +1086,12 @@ export class Editor implements Component {
     if (vim.mode === 'insert') return false
     if (vim.mode === 'replace') {
       if (event.id === 'backspace' || event.id === 'shift+backspace') {
+        const previous = this.vimReplaceLog.pop()
+        if (previous !== undefined) {
+          const end = previous.from + previous.inserted.length
+          this.model.replaceRange(previous.from, end, previous.original, previous.from)
+          return true
+        }
         if (this.model.cursor > 0) this.model.setCursor(prevGraphemeStart(this.model.text, this.model.cursor))
         return true
       }
@@ -1022,15 +1099,14 @@ export class Editor implements Component {
         for (const char of graphemes(event.text)) {
           const text = this.model.text
           const cursor = this.model.cursor
-          if (cursor < text.length) {
-            const end = nextGraphemeStart(text, cursor)
-            this.model.replaceRange(cursor, end, char, cursor + char.length)
-          } else {
-            this.model.replaceRange(cursor, cursor, char, cursor + char.length)
-          }
+          const end = cursor < text.length ? nextGraphemeStart(text, cursor) : cursor
+          const original = text.slice(cursor, end)
+          this.vimReplaceLog.push({ from: cursor, inserted: char, original })
+          this.model.replaceRange(cursor, end, char, cursor + char.length)
         }
         return true
       }
+      this.vimReplaceLog = []
     }
     const awaiting = /[fFtTr]$/u.test(vim.pendingText)
     if (awaiting && event.id === 'space') return this.runVimChar(' ')
@@ -1085,7 +1161,7 @@ export class Editor implements Component {
       }
       return true
     }
-    if (parseKey(data) === 'enter' || data === '\r' || data === '\n') {
+    if (data !== '\n' && (parseKey(data) === 'enter' || data === '\r')) {
       if (this.autocompleteEnterAccepts) {
         const item = state.list.getSelectedItem()
         if (item !== null) {
@@ -1185,7 +1261,7 @@ export class Editor implements Component {
       if (this.handleHistoryKey(data)) return
     }
     const parsed = parseKey(data)
-    if (parsed === 'enter' || data === '\r' || data === '\n') {
+    if (data !== '\n' && (parsed === 'enter' || data === '\r')) {
       this.handleEnter()
       return
     }
@@ -1229,6 +1305,16 @@ export class Editor implements Component {
       }
       if (vim !== null && event.id === 'ctrl+[') {
         this.processVimEvent(event)
+        continue
+      }
+      // Typing at the end of a long draft would otherwise re-wrap the whole
+      // line through the field widget on every character. Insert directly;
+      // this is the same edit the widget emits, minus its layout settle pass.
+      if (event.id === 'text' && event.text !== undefined && event.text !== ''
+        && this.model.text.length > 512 && this.model.cursor === this.model.text.length
+        && this.model.selectionRange() === null
+        && (vim === null || vim.mode === 'insert')) {
+        this.model.insertText(event.text)
         continue
       }
       this.model.feedKey(event)

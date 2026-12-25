@@ -4,10 +4,8 @@
  * the hardware-cursor marker for IME placement.
  */
 import type { KeyEvent } from '@oh-my-pi/pi-tui'
-import { CURSOR_MARKER, decodePrintableKey, decodeRawKey, padding, parseKey, replaceTabs, sliceWithWidth, truncateToWidth, visibleWidth } from './primitives.ts'
+import { CURSOR_MARKER, decodePrintableKey, decodeRawKey, padding, parseKey, replaceTabs, truncateToWidth, visibleWidth } from './primitives.ts'
 import { FieldModel } from './field.ts'
-import { paintCompatField } from './render-field.ts'
-import { DEFAULT_EDITOR_THEME, editorThemeAdapter } from './theme.ts'
 import type { Component, Focusable } from './types.ts'
 import type { RawKeyEvent } from './primitives.ts'
 
@@ -19,7 +17,6 @@ function toSingleLine(text: string): string {
 
 export class Input implements Component, Focusable {
   private readonly model: FieldModel
-  private readonly adapter = editorThemeAdapter(DEFAULT_EDITOR_THEME)
   focused = false
   prompt = '> '
   mask = false
@@ -107,44 +104,44 @@ export class Input implements Component, Focusable {
     return false
   }
 
-  private renderMasked(width: number): string[] {
+  renderMaskedPreview(text: string, width: number): readonly string[] {
+    return this.renderWindow(width, text, this.model.cursor)
+  }
+
+  private renderWindow(width: number, value: string, cursor: number, maskAll = false): string[] {
     const prompt = this.prompt
     const available = width - visibleWidth(prompt)
     if (available <= 0) return [truncateToWidth(prompt, width, '').padEnd(width, ' ')]
-    const value = this.model.text
-    const graphemes = [...value]
-    const cursorChars = [...value.slice(0, this.model.cursor)].length
-    let visibleValue = '•'.repeat(graphemes.length)
-    if (cursorChars >= graphemes.length) visibleValue += ' '
-    const before = [...visibleValue].slice(0, cursorChars).join('')
-    const at = [...visibleValue][cursorChars] ?? ' '
-    const after = [...visibleValue].slice(cursorChars + 1).join('')
-    const cursorWidth = visibleWidth(at)
-    const beforeWidth = visibleWidth(before)
-    const remaining = Math.max(0, available - beforeWidth - cursorWidth)
-    const afterClamped = sliceWithWidth(after, 0, remaining, true).text
-    const cursorText = this.useTerminalCursor ? at : `\x1b[7m${at}\x1b[27m`
-    const rendered = before + (this.focused ? CURSOR_MARKER : '') + cursorText + afterClamped
+    const cells = [...value]
+    const masked = maskAll ? cells.map(() => '•') : cells
+    const cursorIndex = Math.min(masked.length, [...value.slice(0, cursor)].length)
+    if (cursorIndex >= masked.length) masked.push(' ')
+    const cursorCell = masked[cursorIndex] ?? ' '
+    const cursorWidth = Math.max(1, visibleWidth(cursorCell))
+    let beforeWidth = 0
+    for (let index = 0; index < cursorIndex; index += 1) beforeWidth += visibleWidth(masked[index]!)
+    let start = 0
+    while (start < cursorIndex && beforeWidth + cursorWidth > available) {
+      beforeWidth -= visibleWidth(masked[start]!)
+      start += 1
+    }
+    const before = masked.slice(start, cursorIndex).join('')
+    let remaining = Math.max(0, available - beforeWidth - cursorWidth)
+    let after = ''
+    for (let index = cursorIndex + 1; index < masked.length && remaining > 0; index += 1) {
+      const cell = masked[index]!
+      const width = visibleWidth(cell)
+      if (width > remaining) break
+      after += cell
+      remaining -= width
+    }
+    const cursorText = this.useTerminalCursor ? cursorCell : `\x1b[7m${cursorCell}\x1b[27m`
+    const rendered = before + (this.focused ? CURSOR_MARKER : '') + cursorText + after
     return [prompt + rendered + padding(Math.max(0, available - visibleWidth(rendered)))]
   }
 
   render(width: number): readonly string[] {
     const safeWidth = Math.max(0, Math.trunc(width))
-    if (this.mask) return this.renderMasked(safeWidth)
-    this.model.setPrompt(this.prompt)
-    this.model.setMaxLines(undefined)
-    this.model.setTerm(this.useTerminalCursor
-      ? { caret: 'none', caretEnd: 'none' }
-      : { caret: 'block', caretEnd: 'block' })
-    const painted = paintCompatField({
-      node: this.model.node,
-      width: safeWidth,
-      theme: this.adapter,
-      focused: this.focused,
-      wrap: false,
-      markCursor: true,
-      placeMarkerBeforeStyle: true,
-    })
-    return painted.rows.length === 0 ? [padding(safeWidth)] : painted.rows
+    return this.renderWindow(safeWidth, this.model.text, this.model.cursor, this.mask)
   }
 }

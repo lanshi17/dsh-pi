@@ -7,9 +7,12 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import type { PanelRow } from '../src/contracts.js'
-import { executeSecurityCommand } from '../src/terminal/chat/security-command.ts'
-import { executeWorktreeCommand } from '../src/terminal/chat/worktree-command.ts'
+import type { PanelRow } from '../src/shared/contracts/contracts.js'
+import type { SecurityBridge } from '../src/shared/contracts/bridges.js'
+import { executeSecurityCommand } from '../src/terminal/chat/commands/security-command.ts'
+import { executeWorktreeCommand } from '../src/terminal/chat/commands/worktree-command.ts'
+import { registerTerminalBridges } from '../src/app/terminal-bridges.ts'
+import { createFakeContext } from './helpers.ts'
 
 test('executeWorktreeCommand handles add/switch/remove validation and unknown subcommands', async () => {
   const notices: string[] = []
@@ -58,8 +61,13 @@ test('executeSecurityCommand reports disabled state, runs plan/scan/show, and su
 
   const panels: { title: string, rows: readonly PanelRow[] }[] = []
   const notices: string[] = []
+  const fake = createFakeContext()
+  registerTerminalBridges(fake.ctx)
+  const bridge = fake.bail('dsh-pi/security') as SecurityBridge | undefined
+  assert.ok(bridge)
   const deps = {
     cwd,
+    bridge,
     isEnabled: () => true,
     readConfig: () => ({ scanners: { demo: { command: 'demo', args: [], format: 'semgrep' as const } } }),
     runner: async () => ({ code: 0, stdout: JSON.stringify({ results: [] }), stderr: '' }),

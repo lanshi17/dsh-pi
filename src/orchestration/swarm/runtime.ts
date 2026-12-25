@@ -8,7 +8,7 @@
  * @module dsh-pi/orchestration/swarm/runtime
  */
 
-import { assertSwarmConfig, type SwarmConfig } from '../../config.js'
+import { assertSwarmConfig, type SwarmConfig } from '../../shared/config/config.js'
 import type { Assignment } from '../contracts.js'
 import { defaultIncrementMiB, ResourceGate, type PressureState, type ResourceGateSnapshot } from './resources.js'
 

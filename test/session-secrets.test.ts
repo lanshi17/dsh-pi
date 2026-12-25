@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { maskSecretDraft } from '../src/secrets.js'
+import { maskSecretDraft } from '../src/shared/runtime/secrets.js'
 import {
   addSessionSecret, clearSessionSecrets, isSessionSecretName, listSessionSecrets, protectChatText,
   formatSessionSecretVariables, removeSessionSecret, resolveSessionSecret, sessionSecretEnvironment,
   sessionSecretVariableNames,
-} from '../src/session-secrets.js'
-import { runSessionSecretsCommand } from '../src/terminal/chat/session-secrets.ts'
-import type { PiPanelDeps } from '../src/terminal/pi.ts'
+} from '../src/shared/runtime/session-secrets.js'
+import { runSessionSecretsCommand } from '../src/terminal/chat/session/session-secrets.ts'
+import type { PiPanelDeps } from '../src/terminal/components/panels.ts'
 
 test('recognized pasted private keys and passwords stay in the current session only', t => {
   clearSessionSecrets('s1')

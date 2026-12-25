@@ -19,8 +19,8 @@ import {
   parseBrowserConfig,
   readBrowserConfig,
   type CdpTransport,
-} from '../src/browser.ts'
-import { createBrowserTool, registerBrowserTool } from '../src/browser-tool.ts'
+} from '../src/tools/browser/browser.ts'
+import { createBrowserTool, registerBrowserTool } from '../src/tools/browser/browser-tool.ts'
 
 function tempDir(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-browser-'))
@@ -207,7 +207,7 @@ test('a closed connection rejects pending work', async () => {
 test('a failed Page.navigate leaves no load waiter or unhandled rejection behind', async t => {
   const dir = tempDir(t)
   const repo = fileURLToPath(new URL('..', import.meta.url))
-  const browserModule = new URL('../src/browser.ts', import.meta.url).href
+  const browserModule = new URL('../src/tools/browser/browser.ts', import.meta.url).href
   const program = join(dir, 'navigate-fail.mts')
   writeFileSync(program, [
     `import { BrowserManager, type CdpTransport } from ${JSON.stringify(browserModule)}`,

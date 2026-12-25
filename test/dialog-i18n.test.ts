@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FindPrompt, ModelDialog, QuestionDialog, ResumePicker, summarizeResumeCandidate } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { FindPrompt, ModelDialog, QuestionDialog, ResumePicker, summarizeResumeCandidate } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { messages, setLocale } from '../src/terminal/core/i18n.ts'
 
 test('the model picker, find prompt and question dialog render in Chinese', () => {
   const palette = createPalette(false)
@@ -80,6 +80,80 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
     assert.match(resumeText, /全部工作区 \(1\)/u)
     assert.match(resumeText, /已保存/u)
     assert.doesNotMatch(resumeText, /persisted/u)
+  } finally {
+    setLocale('en')
+  }
+})
+
+test('masked custom answers keep the caret and undo across renders', () => {
+  const palette = createPalette(false)
+  const dialog = new QuestionDialog(
+    { id: 'q', question: 'Enter value', options: [] },
+    1,
+    1,
+    1,
+    5,
+    () => 20,
+    palette,
+    () => {},
+    () => {},
+  )
+  dialog.focused = true
+  for (const char of 'token=abc') dialog.handleInput(char)
+  for (let index = 0; index < 3; index += 1) dialog.handleInput('\x1b[D')
+  const input = (dialog as unknown as {
+    input: {
+      model: { cursor: number; canUndo(): boolean }
+      handleInput(data: string): void
+      getValue(): string
+    }
+  }).input
+  dialog.render(80)
+  assert.equal(input.model.cursor, 6)
+  assert.equal(input.model.canUndo(), true)
+  input.handleInput('X')
+  assert.equal(input.getValue(), 'token=Xabc')
+})
+
+test('Ctrl+C in a custom question answer cancels the question', () => {
+  let cancelled = 0
+  const dialog = new QuestionDialog(
+    { id: 'q', question: 'Proceed?', options: [{ label: 'Yes' }] },
+    1,
+    1,
+    1,
+    5,
+    () => 20,
+    createPalette(false),
+    () => assert.fail('must not submit'),
+    () => { cancelled += 1 },
+  )
+  dialog.focused = true
+  dialog.handleInput('\t')
+  dialog.handleInput('\x03')
+  assert.equal(cancelled, 1)
+})
+
+test('view, find and compact question notices localize', () => {
+  const palette = createPalette(false)
+  try {
+    setLocale('zh')
+    assert.match(messages().notices.viewingTurn(2), /正在查看第 2 轮/u)
+    assert.match(messages().notices.noTranscriptMatch('foo', 'tool'), /没有匹配“foo”的会话记录/u)
+    const dialog = new QuestionDialog(
+      { id: 'q', question: 'Proceed?', detail: 'detail '.repeat(40), options: [{ label: 'Yes' }] },
+      1,
+      1,
+      1,
+      5,
+      () => 6,
+      palette,
+      () => {},
+      () => {},
+    )
+    const text = dialog.render(80).join('\n')
+    assert.match(text, /Tab 自定义回答/u)
+    assert.doesNotMatch(text, /Tab custom|Esc interrupt/u)
   } finally {
     setLocale('en')
   }

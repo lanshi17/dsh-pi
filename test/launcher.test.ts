@@ -48,15 +48,17 @@ function updateFixture(t: TestContext) {
   const bun = join(dir, 'bun')
   const installs = join(dir, 'installs')
   const lookups = join(dir, 'lookups')
-  writeFileSync(old, '#!/bin/sh\nprintf "%s\\n" "${PATH_VERSION:-0.2.1-rc.3}"\n', { mode: 0o755 })
+  writeFileSync(old, '#!/bin/sh\nprintf "%s\\n" "${PATH_VERSION:-0.3.0-rc.4}"\n', { mode: 0o755 })
   writeFileSync(bun, `#!/bin/sh
 case "$1" in
   pm)
     [ "$2" = 'view' ] || exit 64
-    [ "$3" = '@deepseek-ai/dsh@latest' ] || exit 64
+    [ "$3" = '@deepseek-ai/dsh' ] || exit 64
+    [ "$4" = 'dist-tags' ] || exit 64
+    [ "$5" = '--json' ] || exit 64
     printf '%s\\n' "$LATEST" >> "$LOOKUPS"
     [ "$OFFLINE" != '1' ] || exit 1
-    if [ -n "$LATEST_JSON" ]; then printf '%s\\n' "$LATEST_JSON"; else printf '"%s"\\n' "$LATEST"; fi
+    if [ -n "$TAGS_JSON" ]; then printf '%s\\n' "$TAGS_JSON"; else printf '{"alpha":"%s"}\\n' "$LATEST"; fi
     ;;
   add)
     [ "$2" = '--exact' ] || exit 64
@@ -72,7 +74,7 @@ esac
 `, { mode: 0o755 })
   const env = {
     ...process.env, DSH_PI_DSH: '', DSH_PI_AUTO_UPDATE: '', TEST_INSTALL: dir, DSH_HOME: installedHome(dir),
-    PATH: `${dir}:${process.env.PATH ?? ''}`, INSTALLS: installs, LOOKUPS: lookups, LATEST: '0.3.0-rc.2',
+    PATH: `${dir}:${process.env.PATH ?? ''}`, INSTALLS: installs, LOOKUPS: lookups, LATEST: '0.4.0-alpha.1',
   }
   return { dir, old, installs, lookups, env }
 }
@@ -82,17 +84,17 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const update = (overrides: NodeJS.ProcessEnv = {}) => run(['update-dsh'], { ...env, ...overrides })
   const version = (overrides: NodeJS.ProcessEnv = {}) => run(['headless', '--version'], { ...env, ...overrides }).stdout.trim()
 
-  assert.equal(version(), '0.2.1-rc.3')
+  assert.equal(version(), '0.3.0-rc.4')
   const rejected = run(['setup'], env)
   assert.equal(rejected.status, 1)
-  assert.match(rejected.stderr, /DSH 0\.2\.1-rc\.3 is unsupported.*dsh-pi update-dsh/u)
-  for (const target of ['0.2.2-rc.5', '0.3.0-alpha.1', '0.3.0-rc.1', '0.4.0', 'not-a-version']) {
+  assert.match(rejected.stderr, /DSH 0\.3\.0-rc\.4 is unsupported.*dsh-pi update-dsh/u)
+  for (const target of ['0.3.0-rc.4', '0.4.0-alpha.0', '0.4.0-rc.0', '0.5.0', 'not-a-version']) {
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
-    assert.match(unsupported.stderr, /outside the supported/u)
+    assert.match(unsupported.stderr, /supported preview line/u)
   }
-  for (const LATEST_JSON of ['[]', '["0.3.0-rc.2","0.3.1"]', '["0.4.0"]']) {
-    assert.match(update({ LATEST_JSON }).stderr, /outside the supported/u)
+  for (const TAGS_JSON of ['[]', '{"stable":"0.3.0-rc.4"}', '{"alpha":"0.5.0"}']) {
+    assert.match(update({ TAGS_JSON }).stderr, /supported preview line/u)
   }
   assert.equal(existsSync(installs), false)
 
@@ -100,18 +102,22 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   assert.equal(first.status, 0, first.stderr)
   const unchanged = update()
   assert.equal(unchanged.status, 0, unchanged.stderr)
-  assert.equal(readFileSync(installs, 'utf8'), '0.3.0-rc.2\n')
-  assert.equal(version(), '0.3.0-rc.2')
+  assert.equal(readFileSync(installs, 'utf8'), '0.4.0-alpha.1\n')
+  assert.equal(version(), '0.4.0-alpha.1')
 
-  const broken = update({ LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0' })
+  const broken = update({ LATEST: '0.4.0-rc.1', INSTALLED_VERSION: '0.4.0-alpha.1' })
   assert.equal(broken.status, 1)
   assert.match(broken.stderr, /did not report the expected version/u)
-  assert.equal(version(), '0.3.0-rc.2')
+  assert.equal(version(), '0.4.0-alpha.1')
 
-  const newer = update({ LATEST: '0.3.1' })
+  const newer = update({ LATEST: '0.4.0-rc.1' })
   assert.equal(newer.status, 0, newer.stderr)
-  assert.equal(version(), '0.3.1')
-  assert.equal(version({ DSH_PI_DSH: old }), '0.2.1-rc.3')
+  assert.equal(version(), '0.4.0-rc.1')
+  assert.equal(version({ DSH_PI_DSH: old }), '0.3.0-rc.4')
+
+  const mixed = update({ TAGS_JSON: '{"latest":"0.3.0-rc.4","alpha":"0.4.0-alpha.1"}' })
+  assert.equal(mixed.status, 0, mixed.stderr)
+  assert.equal(version(), '0.4.0-alpha.1')
 })
 
 test('interactive startup checks for updates, keeps a runnable host offline, and respects overrides', { skip: process.platform === 'win32' }, t => {
@@ -133,32 +139,32 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   const history = () => readFileSync(lookups, 'utf8').trim().split('\n')
   const expire = () => utimesSync(join(env.DSH_HOME, 'state', 'dsh-pi-runtime', 'last-check'), 0, 0)
 
-  assert.equal(run(['headless', '--version'], env).stdout.trim(), '0.2.1-rc.3')
-  start('0.3.0', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.3.0' })
-  start('0.3.0', { DSH_PI_DSH: old, PATH_VERSION: '0.3.0' })
+  assert.equal(run(['headless', '--version'], env).stdout.trim(), '0.3.0-rc.4')
+  start('0.4.0-alpha.1', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.4.0-alpha.1' })
+  start('0.4.0-alpha.1', { DSH_PI_DSH: old, PATH_VERSION: '0.4.0-alpha.1' })
   assert.equal(existsSync(lookups), false)
 
-  start('0.3.0-rc.2', { LATEST_JSON: '["0.3.0-rc.2"]' })
-  assert.deepEqual(history(), ['0.3.0-rc.2'])
-  start('0.3.0-rc.2', { LATEST: '0.3.1' })
-  assert.deepEqual(history(), ['0.3.0-rc.2'])
+  start('0.4.0-alpha.1', {})
+  assert.deepEqual(history(), ['0.4.0-alpha.1'])
+  start('0.4.0-alpha.1', {})
+  assert.deepEqual(history(), ['0.4.0-alpha.1'])
 
   expire()
-  assert.match(start('0.3.0-rc.2', { OFFLINE: '1' }), /automatic DSH update skipped/u)
-  start('0.3.0-rc.2')
-  assert.deepEqual(history(), ['0.3.0-rc.2', '0.3.0-rc.2'])
+  assert.match(start('0.4.0-alpha.1', { OFFLINE: '1' }), /automatic DSH update skipped/u)
+  start('0.4.0-alpha.1')
+  assert.deepEqual(history(), ['0.4.0-alpha.1', '0.4.0-alpha.1'])
 
   expire()
-  assert.match(start('0.3.0-rc.2', { LATEST: '0.3.1', INSTALLED_VERSION: '0.3.0-rc.1' }), /automatic DSH update skipped/u)
+  assert.match(start('0.4.0-alpha.1', { LATEST: '0.4.0-rc.1', INSTALLED_VERSION: '0.3.0-rc.4' }), /automatic DSH update skipped/u)
   expire()
-  start('0.3.0-rc.3', { LATEST: '0.3.0-rc.3', LATEST_JSON: '["0.3.0-rc.3"]' })
+  start('0.4.0-rc.1', { LATEST: '0.4.0-rc.1' })
   expire()
-  start('0.3.1', { LATEST: '0.3.1' })
+  start('0.4.0', { LATEST: '0.4.0' })
   expire()
-  start('0.3.2', { LATEST: '0.3.2' })
+  start('0.4.1', { LATEST: '0.4.1' })
   expire()
-  start('0.3.2', { LATEST: '0.3.2-rc.2' })
-  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.3.0-rc.2', '0.3.1', '0.3.0-rc.3', '0.3.1', '0.3.2'])
+  start('0.4.1', { LATEST: '0.4.0-alpha.2' })
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0-rc.1', '0.4.0', '0.4.1'])
 })
 
 /**
@@ -187,7 +193,7 @@ function relaunch(request: object): { status: number | null; launches: string[];
     const done = join(dir, 'handoff-done')
     const fake = join(bin, 'dsh')
     writeFileSync(fake, `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'resume=%s cwd=%s\\n' "\${DSH_RESUME_SESSION:-none}" "$PWD" >> "$FAKE_LOG"
 if [ ! -f "$FAKE_DONE" ]; then
@@ -241,8 +247,8 @@ test('a stale checkout builds with the local compiler', { skip: process.platform
     symlinkSync(join(ROOT, 'native'), join(checkout, 'native'), 'dir')
     cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
     for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
-    mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
-    const staleEntry = join(checkout, 'lib', 'types', 'index.js')
+    mkdirSync(join(checkout, 'lib', 'types', 'app'), { recursive: true })
+    const staleEntry = join(checkout, 'lib', 'types', 'app', 'index.js')
     writeFileSync(staleEntry, 'stale build')
     writeFileSync(join(checkout, 'lib', 'types', 'ghost.js'), 'no source owns this')
     const past = new Date(Date.now() - 60_000)
@@ -253,7 +259,7 @@ test('a stale checkout builds with the local compiler', { skip: process.platform
     mkdirSync(bin, { recursive: true })
     const log = join(dir, 'launches.txt')
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'boot\\n' >> "$FAKE_LOG"
 exit 0
@@ -295,8 +301,8 @@ test('ensureBuild fails fast when the build lock cannot be created for a non-EEX
     cpSync(join(ROOT, 'src'), join(checkout, 'src'), { recursive: true })
     cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
     for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
-    mkdirSync(join(checkout, 'lib', 'types'), { recursive: true })
-    const staleEntry = join(checkout, 'lib', 'types', 'index.js')
+    mkdirSync(join(checkout, 'lib', 'types', 'app'), { recursive: true })
+    const staleEntry = join(checkout, 'lib', 'types', 'app', 'index.js')
     writeFileSync(staleEntry, 'stale build')
     const past = new Date(Date.now() - 60_000)
     utimesSync(staleEntry, past, past)
@@ -534,7 +540,7 @@ function setupStoreFixture(oldStore: boolean): { dir: string; run: () => { statu
   const log = join(dir, 'calls.log')
   mkdirSync(bin, { recursive: true })
   writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then
   printf '%s\\n' "$*" >> "$FAKE_LOG"
   if [ "$4" = "add" ]; then
@@ -595,7 +601,7 @@ test('setup replaces a profile package link that points at another dsh-pi copy',
     dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
   }))
   writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then
   printf '%s\\n' "$*" >> "$FAKE_LOG"
   if [ "$4" = "add" ]; then
@@ -631,11 +637,11 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     const log = join(dir, 'log')
     for (const path of [
       join(profile, 'node_modules', '@deepseek-harness-pi'),
-      join(linked, 'lib', 'types'),
+      join(linked, 'lib', 'types', 'app'),
       bin,
     ]) mkdirSync(path, { recursive: true })
     writeFileSync(join(linked, 'package.json'), JSON.stringify({ name: '@deepseek-harness-pi/dsh-pi', version: '9.9.9' }))
-    writeFileSync(join(linked, 'lib', 'types', 'index.js'), '')
+    writeFileSync(join(linked, 'lib', 'types', 'app', 'index.js'), '')
     writeFileSync(join(profile, 'package.json'), JSON.stringify({
       dependencies: { '@deepseek-harness-pi/dsh-pi': `link:${linked}` },
       dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-harness-pi/dsh-pi'] } },
@@ -644,7 +650,7 @@ test('a profile linked to another checkout keeps and drives that checkout', { sk
     // A plugin install would replace the checkout; failing it proves the
     // launcher never tried.
     writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.1\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then echo plugin >> "$FAKE_LOG"; exit 1; fi
 printf '%s\\n' "$*" >> "$FAKE_LOG"
 exit 0
@@ -718,7 +724,7 @@ test('interactive launch at the user directory runs in its tmp workspace', { ski
   }))
   const log = join(dir, 'launches.txt')
   writeFileSync(join(bin, 'dsh'), `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf '%s\\n' "$PWD" >> "$FAKE_LOG"
 exit 0
@@ -880,7 +886,7 @@ test('interactive startup self-updates dsh-pi once per interval, keeps failures 
   const fakeDsh = join(fixture.dir, 'fake-bin', 'dsh')
   const boots = join(fixture.dir, 'boots.log')
   writeFileSync(fakeDsh, `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'BOOTED\\n' >> "$BOOTS_LOG"
 exit 0
@@ -952,7 +958,7 @@ test('an update handoff installs the checked release and resumes the same sessio
   const boots = join(fixture.dir, 'boots.log')
   const done = join(fixture.dir, 'handoff-done')
   writeFileSync(fakeDsh, `#!/bin/sh
-if [ "$1" = "--version" ]; then printf '0.3.0-rc.2\\n'; exit 0; fi
+if [ "$1" = "--version" ]; then printf '0.4.0-alpha.1\\n'; exit 0; fi
 if [ "$1" = "plugin" ]; then exit 0; fi
 printf 'resume=%s\\n' "\${DSH_RESUME_SESSION:-none}" >> "$BOOTS_LOG"
 if [ ! -f "$HANDOFF_DONE" ]; then

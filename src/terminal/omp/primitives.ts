@@ -191,7 +191,7 @@ export function parseKittySequence(data: string): ParsedKittySequence | null {
 export function decodePrintableKey(data: string): string | undefined {
   if (!data.includes('\x1b')) return undefined
   const key = decodeKey(data, { kitty: true, backspaceIsCtrl: false })
-  if (key === null || key.text === undefined || key.text === '') return undefined
+  if (key === null || key.kind === 'release' || key.text === undefined || key.text === '') return undefined
   if (/(?:^|\+)(?:ctrl|alt|super)\+/.test(key.id)) return undefined
   return key.text
 }
@@ -641,4 +641,3 @@ export function renderTopRule(ctx: TopRuleContext): string {
   }
   return borderColor(box.horizontal.repeat(width))
 }
-

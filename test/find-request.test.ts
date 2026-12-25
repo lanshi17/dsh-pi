@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FIND_USAGE, parseFindRequest } from '../src/terminal/chat/find-request.ts'
+import { FIND_USAGE, parseFindRequest } from '../src/terminal/chat/workspace/find-request.ts'
 
 test('parseFindRequest reads an optional role scope', () => {
   assert.deepEqual(parseFindRequest('token'), { query: 'token' })

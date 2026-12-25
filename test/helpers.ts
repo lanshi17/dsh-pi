@@ -12,7 +12,7 @@ import type {
   PromptSectionLike,
   SkillRegistrationLike,
   ToolDefinitionLike,
-} from '../src/contracts.js'
+} from '../src/shared/contracts/contracts.js'
 
 interface ChildContext {
   effect(fn: () => () => void, label?: string): () => void

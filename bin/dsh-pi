@@ -147,7 +147,7 @@ function parseInvocation(argv) {
 
 // Compiled history code only exists after ensureBuild / ensureProfile on a source checkout.
 async function latestSession() {
-  const { latestSessionIn } = await import('../lib/types/data-history.js')
+  const { latestSessionIn } = await import('../lib/types/storage/data/data-history.js')
   return latestSessionIn(process.cwd())
 }
 
@@ -172,7 +172,7 @@ function headlessStartsNewSession(argv) {
 
 /** Move a fresh launch at a repository root into its `tmp/` workspace. */
 async function applyDefaultWorkspace() {
-  const { prepareSessionWorkspace } = await import('../lib/types/workspace-default.js')
+  const { prepareSessionWorkspace } = await import('../lib/types/shared/config/workspace-default.js')
   const workspace = prepareSessionWorkspace(process.cwd())
   if (workspace !== process.cwd()) process.chdir(workspace)
 }
@@ -216,7 +216,7 @@ async function runAcp(argv) {
   if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
     const entries = await prepareModels()
     if (entries.length) {
-      const { catalogSelection } = await import('../lib/types/sqlite-catalog.js')
+      const { catalogSelection } = await import('../lib/types/storage/sqlite/sqlite-catalog.js')
       const selection = catalogSelection(entries)
       const overlay = selection === undefined
         ? entries
@@ -308,7 +308,7 @@ function dshHome() {
 
 async function prepareModels() {
   // The launcher also runs on an unbuilt checkout. Load compiled modules only after ensureBuild.
-  const { prepareCatalog } = await import('../lib/types/sqlite-catalog.js')
+  const { prepareCatalog } = await import('../lib/types/storage/sqlite/sqlite-catalog.js')
   return prepareCatalog()
 }
 
@@ -336,13 +336,26 @@ function managedDsh() {
 
 const AUTO_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
+function dshVersionOrder(version) {
+  const [core, pre] = version.split('+', 1)[0].split('-', 2)
+  const [major, minor, patch] = core.split('.').map(Number)
+  if (pre === undefined) return [major, minor, patch, 2, 0]
+  const [label, count] = pre.split('.')
+  return [major, minor, patch, label === 'alpha' ? 0 : 1, Number(count)]
+}
+
+function compareDshVersions(left, right) {
+  const a = dshVersionOrder(left)
+  const b = dshVersionOrder(right)
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index]
+  }
+  return 0
+}
+
 function isAtLeastDshVersion(version, target) {
-  if (!compatibleDshVersion(version)) return false
-  const [, , patch, , rc] = version.split('+', 1)[0].split(/[.-]/u)
-  const [, , targetPatch, , targetRc] = target.split('+', 1)[0].split(/[.-]/u)
-  return patch === targetPatch
-    ? Number(rc ?? Infinity) >= Number(targetRc ?? Infinity)
-    : Number(patch) > Number(targetPatch)
+  if (!compatibleDshVersion(version) || !compatibleDshVersion(target)) return false
+  return compareDshVersions(version, target) >= 0
 }
 
 function updateDsh({ automatic = false, current } = {}) {
@@ -355,17 +368,20 @@ function updateDsh({ automatic = false, current } = {}) {
   mkdirSync(dir, { recursive: true })
   // Throttle failed checks too, so offline launches do not keep waiting on registry metadata.
   writeFileSync(stamp, '')
-  const result = runInherit('bun', ['pm', 'view', `${pkg}@latest`, 'version', '--json'], {
+  const result = runInherit('bun', ['pm', 'view', pkg, 'dist-tags', '--json'], {
     cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', automatic ? 'ignore' : 'inherit'],
     timeout: automatic ? 5_000 : undefined,
     env: process.env,
   })
   if (result.error !== undefined) throw result.error
-  if (result.status !== 0) throw new Error('could not look up the latest DSH release')
-  const latest = JSON.parse(result.stdout)
-  const target = Array.isArray(latest) && latest.length === 1 ? latest[0] : latest
-  if (typeof target !== 'string' || !compatibleDshVersion(target)) {
-    throw new Error(`bun latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
+  if (result.status !== 0) throw new Error('could not look up the DSH release tags')
+  const tags = JSON.parse(result.stdout)
+  const releases = tags !== null && typeof tags === 'object' && !Array.isArray(tags)
+    ? Object.values(tags).filter(target => typeof target === 'string' && compatibleDshVersion(target))
+    : []
+  const target = releases.sort(compareDshVersions).at(-1)
+  if (target === undefined) {
+    throw new Error(`the registry offers no DSH release on the supported preview line (minimum 0.4.0-alpha.1); found ${JSON.stringify(tags)}`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
@@ -430,7 +446,7 @@ function parseUpdateArgs(argv) {
 
 async function loadSelfUpdate() {
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-  return import('../lib/types/self-update.js')
+  return import('../lib/types/app/self-update.js')
 }
 
 async function refreshProfileAfterUpdate() {
@@ -834,7 +850,7 @@ function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
   // A retained package store may still contain the previous release, not a checkout.
   if (root === undefined || packaged(root)) return
-  if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
+  if (!existsSync(join(root, 'lib', 'types', 'app', 'index.js'))) return
   ROOT = root
 }
 
@@ -868,7 +884,7 @@ function newestMtime(dir) {
 
 /** Whether the shipped `lib` is older than the checkout's sources. */
 function buildIsStale() {
-  const entry = join(ROOT, 'lib', 'types', 'index.js')
+  const entry = join(ROOT, 'lib', 'types', 'app', 'index.js')
   if (!existsSync(entry)) return true
   if (!existsSync(join(ROOT, 'src'))) return false
   const tui = join(ROOT, 'lib', 'omp-tui.js')
@@ -1030,7 +1046,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
   }
   if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
   if (!compatibleDshVersion(version)) {
-    throw new Error(`DSH ${version} is unsupported. Run dsh-pi update-dsh to install the latest compatible release, or check DSH_PI_DSH if set.`)
+    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-alpha.1). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
   }
   const dir = profileDir()
   const name = packageName()
@@ -1056,7 +1072,7 @@ let exclusive
 async function manageData(argv) {
   // The compiled service is available only after building a source checkout.
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-  const { dataCommand } = await import('../lib/types/data-center.js')
+  const { dataCommand } = await import('../lib/types/storage/data/data-center.js')
   const result = await dataCommand(argv, exclusive)
   process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result, null, 2)}\n`)
 }

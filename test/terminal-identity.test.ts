@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { matchesConfiguredIdentity } from '../src/terminal/identity.js'
+import { matchesConfiguredIdentity } from '../src/terminal/app/identity.js'
 
 test('matches a launcher-pinned exact session id', () => {
   assert.equal(matchesConfiguredIdentity('main', 'main'), true)

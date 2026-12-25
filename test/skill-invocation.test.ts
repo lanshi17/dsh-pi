@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseSkillCommand } from '../src/terminal/chat/skill-invocation.ts'
+import { parseSkillCommand } from '../src/terminal/chat/workspace/skill-invocation.ts'
 
 test('parseSkillCommand keeps the skill name and trailing instructions', () => {
   assert.deepEqual(parseSkillCommand('/skill:usage-evidence'), {

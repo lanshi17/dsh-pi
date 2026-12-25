@@ -6,10 +6,10 @@
  * @module dsh-pi/evolution/tool
  */
 
-import { cwdFromExec } from '../data-paths.js'
-import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../contracts.js'
-import { registerOptionalTool } from '../tool-helpers.js'
-import { messageOf } from '../utils.js'
+import { cwdFromExec } from '../shared/config/data-paths.js'
+import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../shared/contracts/contracts.js'
+import { registerOptionalTool } from '../tools/tool-helpers.js'
+import { messageOf } from '../shared/text/utils.js'
 import {
   formatCandidateDetails,
   formatCandidateList,

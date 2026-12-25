@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { retryablePrompt } from '../src/terminal/chat/retry.ts'
+import { retryablePrompt } from '../src/terminal/chat/session/retry.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent

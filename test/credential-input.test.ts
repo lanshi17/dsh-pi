@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { inspect } from 'node:util'
 import { visibleWidth } from '#omp-tui'
-import { CredentialInput } from '../src/terminal/components/credential-input.js'
-import { BRACKETED_PASTE_END, BRACKETED_PASTE_START } from '../src/terminal/components/text.js'
+import { CredentialInput } from '../src/terminal/components/dialogs/credential-input.js'
+import { BRACKETED_PASTE_END, BRACKETED_PASTE_START } from '../src/terminal/core/text.js'
+import { setKittyProtocolActive } from '../src/terminal/omp/primitives.ts'
 
 test('typed keys stay masked even in narrow dialogs and submit only after editing', () => {
   const saved: string[] = []
@@ -70,5 +71,21 @@ test('Esc and Ctrl+C cancel and discard pending key text', () => {
     assert.equal(cancelled, true)
     assert.doesNotMatch(input.render(50).join('\n'), /never-submit|•/u)
     input.handleInput('\r')
+  }
+})
+
+test('Kitty key releases do not duplicate typed credentials', () => {
+  const saved: string[] = []
+  setKittyProtocolActive(true)
+  try {
+    const input = new CredentialInput('TEST', value => saved.push(value), assert.fail, false)
+    input.handleInput('\x1b[97u')
+    input.handleInput('\x1b[97;1:3u')
+    input.handleInput('\x1b[98u')
+    input.handleInput('\x1b[98;1:3u')
+    input.handleInput('\r')
+    assert.deepEqual(saved, ['ab'])
+  } finally {
+    setKittyProtocolActive(false)
   }
 })

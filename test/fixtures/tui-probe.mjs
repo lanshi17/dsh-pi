@@ -7,9 +7,9 @@
  */
 import { spawnSync } from 'node:child_process'
 import { TUI, Text } from '#omp-tui'
-import { createPalette, setAccentOverride } from '../../src/terminal/components/theme.ts'
-import { withSuspendedUi } from '../../src/terminal/chat/suspend.ts'
-import { createScreenController, ScrollbackSafeTerminal } from '../../src/terminal/screen.ts'
+import { createPalette, setAccentOverride } from '../../src/terminal/core/theme.ts'
+import { withSuspendedUi } from '../../src/terminal/chat/session/suspend.ts'
+import { createScreenController, ScrollbackSafeTerminal } from '../../src/terminal/core/screen.ts'
 
 const terminal = new ScrollbackSafeTerminal()
 const ui = new TUI(terminal, false)

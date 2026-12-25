@@ -9,8 +9,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { CommandHelpComponent } from '../src/terminal/components/help.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { CommandHelpComponent } from '../src/terminal/components/dialogs/help.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import {
   LOCALES,
   MESSAGES,
@@ -20,9 +20,9 @@ import {
   resolveLocale,
   sectionTitle,
   setLocale,
-} from '../src/terminal/i18n.ts'
-import { readTuiSettings, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
-import { setupRows } from '../src/terminal/chat/setup.ts'
+} from '../src/terminal/core/i18n.ts'
+import { readTuiSettings, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/core/settings-file.ts'
+import { setupRows } from '../src/terminal/chat/host/setup.ts'
 
 test('both catalogs carry the same non-empty keys', () => {
   assert.deepEqual([...LOCALES], ['en', 'zh'])

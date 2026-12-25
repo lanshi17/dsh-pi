@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { Container, visibleWidth } from '#omp-tui'
-import { ChildActivity } from '../src/terminal/components/child-activity.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { ChildActivity } from '../src/terminal/components/transcript/child-activity.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 
 function event(type: string, data: unknown): SessionEvent {
   return { type, data, ignorable: type.startsWith('plugin:') || undefined } as SessionEvent

@@ -53,15 +53,28 @@ export async function plan(pkg, channel, requested, lookup = registry) {
   const { current, packages } = pinned(pkg, channel)
   const name = channel === 'omp' ? tui : dsh
   const index = await lookup(name)
-  const latest = index['dist-tags']?.latest
-  if (!latest || semver.valid(latest) !== latest || !index.versions[latest]) throw new Error(`Invalid latest tag for ${name}`)
   const range = channel === 'omp' ? pkg.upstreamLimits.ompRange : pkg.engines.dsh
-  // A new major on latest must not starve updates on the supported line.
-  const eligible = Object.keys(index.versions).filter(version =>
-    semver.valid(version) && semver.lte(version, latest) && !index.versions[version].deprecated &&
-    (channel === 'omp' ? !semver.prerelease(version) : compatibleDshVersion(version)))
-  const candidate = semver.maxSatisfying(eligible, range)
-  const target = requested === 'latest' ? latest : requested ?? (candidate && semver.gt(candidate, current) ? candidate : current)
+  let latest
+  let candidate
+  if (channel === 'omp') {
+    latest = index['dist-tags']?.latest
+    if (!latest || semver.valid(latest) !== latest || !index.versions[latest]) throw new Error(`Invalid latest tag for ${name}`)
+    // A new major on latest must not starve updates on the supported line.
+    const eligible = Object.keys(index.versions).filter(version =>
+      semver.valid(version) && semver.lte(version, latest) && !index.versions[version].deprecated &&
+      !semver.prerelease(version))
+    candidate = semver.maxSatisfying(eligible, range)
+  } else {
+    // The preview channel follows the supported prerelease line rather than
+    // the registry's stable `latest` tag, which may still be on 0.3.x.
+    const eligible = Object.keys(index.versions).filter(version =>
+      semver.valid(version) && !index.versions[version].deprecated && compatibleDshVersion(version))
+    candidate = semver.maxSatisfying(eligible, range)
+    latest = candidate ?? index['dist-tags']?.latest
+  }
+  const target = requested === 'latest'
+    ? (channel === 'omp' ? latest : (candidate ?? latest))
+    : requested ?? (candidate && semver.gt(candidate, current) ? candidate : current)
   if (semver.valid(target) !== target || !index.versions[target]) throw new Error(`Unknown release ${name}@${target}`)
   const issues = []
   if (semver.lt(target, current)) issues.push('Downgrades require manual review')

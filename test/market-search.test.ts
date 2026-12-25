@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { marketSearchRows } from '../src/terminal/chat/market-search.ts'
+import { marketSearchRows } from '../src/terminal/chat/marketplace/market-search.ts'
 
 test('marketSearchRows renders one header per index and one row per entry', () => {
   const rows = marketSearchRows([

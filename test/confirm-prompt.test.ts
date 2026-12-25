@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { ConfirmPrompt } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { ConfirmPrompt } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 
 function prompt(): { component: ConfirmPrompt; confirmed: () => number; cancelled: () => number } {
   let confirms = 0

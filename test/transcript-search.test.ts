@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { searchTranscript } from '../src/terminal/chat/search.ts'
+import { searchTranscript } from '../src/terminal/chat/workspace/search.ts'
 
 function event(type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { type, data, time: 0 } as unknown as SessionEvent
@@ -89,4 +89,29 @@ test('searchTranscript restricts matches to one role', () => {
 test('searchTranscript ignores an empty query', () => {
   assert.deepEqual(searchTranscript(events, '   '), { matches: [], total: 0 })
   assert.deepEqual(searchTranscript(events, 'absent'), { matches: [], total: 0 })
+})
+
+test('assistant search ignores hidden tool-call arguments and duplicates', () => {
+  const hidden = searchTranscript([
+    event('assistant/message', {
+      turn: 1,
+      message: {
+        content: [
+          { type: 'text', text: 'answer' },
+          { type: 'tool-call', id: 'c1', name: 'bash', arguments: 'secret_arg' },
+        ],
+      },
+    }),
+    event('tool/call', { callId: 'c1', name: 'bash', arguments: 'secret_arg', turn: 1 }),
+  ], 'secret_arg')
+  assert.deepEqual(hidden.matches.map(match => match.role), ['tool'])
+  assert.equal(hidden.total, 1)
+})
+
+test('searchTranscript normalizes whitespace in the query', () => {
+  const result = searchTranscript([
+    event('assistant/message', { message: { content: [{ type: 'text', text: 'foo   bar' }] }, stream: [] }),
+  ], 'foo  bar')
+  assert.equal(result.total, 1)
+  assert.match(result.matches[0]?.snippet ?? '', /foo bar/u)
 })

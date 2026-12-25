@@ -5,10 +5,10 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { ResolvedConfig } from '../config.js'
-import type { CommandInvocationLike, CommandResultLike, LoggerLike, ToolsLike } from '../contracts.js'
-import { getService, whenService } from '../services.js'
-import { messageOf } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import type { CommandInvocationLike, CommandResultLike, LoggerLike, ToolsLike } from '../shared/contracts/contracts.js'
+import { getService, whenService } from '../shared/contracts/services.js'
+import { messageOf } from '../shared/text/utils.js'
 import {
   runEvolutionCommand,
   type EvolutionAutoControl,

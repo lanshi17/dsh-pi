@@ -11,11 +11,11 @@ import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
 import {
   familyEntries,
   familyRows,
-  forkSeed,
+  forkBoundary,
   rewindBoundary,
   snippet,
   turnChoices,
-} from '../src/terminal/chat/session-family.ts'
+} from '../src/terminal/chat/session/session-family.ts'
 
 function event(seq: number, type: string, data: unknown = {}): SessionEvent {
   return { seq, type, time: 1_700_000_000_000 + seq * 1_000, data } as unknown as SessionEvent
@@ -38,29 +38,27 @@ function twoTurns(): SessionEvent[] {
   ]
 }
 
-test('a whole-log fork copies the closed conversation', () => {
-  const seed = forkSeed(twoTurns())
-  assert.equal(seed.length, 7)
-  assert.equal(seed.at(-1)?.type, 'turn/end')
+test('a whole-log fork ends at the last closed event', () => {
+  assert.equal(forkBoundary(twoTurns()), 6)
 })
 
 test('a fork refuses an open turn, an empty log and a bad boundary', () => {
   const open = [...twoTurns().slice(0, 6)]
-  assert.throws(() => forkSeed(open), /ends inside open turn 2/u)
-  assert.throws(() => forkSeed([]), /no events/u)
-  assert.throws(() => forkSeed([event(0, 'session/start')]), /no completed turn/u)
-  assert.throws(() => forkSeed(twoTurns(), 1), /ends inside open turn 1/u)
-  assert.throws(() => forkSeed(twoTurns(), 99), /past the last event/u)
+  assert.throws(() => forkBoundary(open), /ends inside open turn 2/u)
+  assert.throws(() => forkBoundary([]), /no events/u)
+  assert.throws(() => forkBoundary([event(0, 'session/start')]), /no completed turn/u)
+  assert.throws(() => forkBoundary(twoTurns(), 1), /ends inside open turn 1/u)
+  assert.throws(() => forkBoundary(twoTurns(), 99), /past the last event/u)
   const broken = twoTurns()
   broken[3] = { ...broken[3], seq: 4 } as SessionEvent
-  assert.throws(() => forkSeed(broken), /not contiguous/u)
+  assert.throws(() => forkBoundary(broken), /not contiguous/u)
 })
 
 test('rewind boundaries land just before the chosen turn', () => {
   const events = twoTurns()
   assert.equal(rewindBoundary(events, 2), 3, 'turn 2 starts at seq 4, so the copy ends at 3')
   assert.equal(rewindBoundary(events, 1), 0, 'rewinding before turn 1 leaves only the session start')
-  assert.equal(forkSeed(events, 0).length, 1)
+  assert.equal(forkBoundary(events, 0), 0)
   assert.throws(() => rewindBoundary(events, 9), /no turn 9/u)
 })
 

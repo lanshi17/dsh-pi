@@ -4,17 +4,17 @@ import { visibleWidth } from '#omp-tui'
 import {
   DIALOG_CURSOR_BLINK_PHASE_MS,
   DialogCursor,
-} from '../src/terminal/components/dialog-cursor.ts'
+} from '../src/terminal/components/dialogs/dialog-cursor.ts'
 import {
   FindPrompt,
   ModelDialog,
   QuestionDialog,
   ResumePicker,
-} from '../src/terminal/components/dialogs.ts'
-import { ProviderKeyPrompt, type ProviderKeyPromptStrings } from '../src/terminal/components/provider-wizard.ts'
-import { CredentialInput } from '../src/terminal/components/credential-input.ts'
-import { PiPanel } from '../src/terminal/pi.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+} from '../src/terminal/components/dialogs/dialogs.ts'
+import { ProviderKeyPrompt, type ProviderKeyPromptStrings } from '../src/terminal/components/dialogs/provider-wizard.ts'
+import { CredentialInput } from '../src/terminal/components/dialogs/credential-input.ts'
+import { PiPanel } from '../src/terminal/components/panels.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import { TuiOverlayManager } from '../src/terminal/extension/overlay-manager.ts'
 
 const palette = createPalette(false)

@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { DshPiClient, DshPiHarness } from '../src/sdk.ts'
+import { DshPiClient, DshPiHarness } from '../src/app/sdk.ts'
 
 function fakeRuntime(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-fake-'))

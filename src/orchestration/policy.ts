@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path'
-import { checkedDataPath } from '../data-paths.js'
-import { type PriceEntry } from '../cost.js'
+import { checkedDataPath } from '../shared/config/data-paths.js'
+import { type PriceEntry } from '../shared/runtime/cost.js'
 import { isPlainJsonRecord, type ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { Assignment, DelegationPlan, ResultAssessment } from './contracts.js'
 

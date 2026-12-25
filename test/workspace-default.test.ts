@@ -14,7 +14,7 @@ import {
   prepareSessionWorkspace,
   TMP_WORKSPACE_DIR,
   usesTmpWorkspace,
-} from '../src/workspace-default.ts'
+} from '../src/shared/config/workspace-default.ts'
 
 test('the user directory defaults new sessions to its tmp directory', t => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-workspace-'))

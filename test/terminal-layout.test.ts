@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { sep } from 'node:path'
 import { test } from 'node:test'
 import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
-import { computeEditorMaxHeight, HintEditor, shortenCwd } from '../src/terminal/chat/helpers.ts'
-import { ModelDialog, PromptContextComponent } from '../src/terminal/components/dialogs.ts'
-import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
-import { ContextCardComponent, HeaderComponent } from '../src/terminal/components/transcript.ts'
-import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
-import { parseTuiPromptTemplate } from '../src/terminal/prompt.ts'
+import { computeEditorMaxHeight, HintEditor, shortenCwd } from '../src/terminal/core/helpers.ts'
+import { ModelDialog, PromptContextComponent } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette, editorTheme } from '../src/terminal/core/theme.ts'
+import { ContextCardComponent, HeaderComponent } from '../src/terminal/components/transcript/transcript.ts'
+import { currentLocale, setLocale } from '../src/terminal/core/i18n.ts'
+import { parseTuiPromptTemplate } from '../src/terminal/core/prompt.ts'
 
 const palette = createPalette(false)
 

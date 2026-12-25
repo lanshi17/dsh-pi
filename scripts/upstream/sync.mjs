@@ -65,10 +65,14 @@ export async function sync(root, results, dryRun, resolve = runBun, release = fa
   }
   if (release) {
     const plugin = JSON.parse(await read('dsh-plugin.json'))
-    if (plugin.version !== pkg.version || !semver.valid(pkg.version) || semver.prerelease(pkg.version)) {
-      throw new Error('Automatic releases require matching stable package and plugin versions')
+    if (plugin.version !== pkg.version || !semver.valid(pkg.version)) {
+      throw new Error('Automatic releases require matching package and plugin versions')
     }
-    pkg.version = plugin.version = semver.inc(pkg.version, 'patch')
+    const bumped = semver.prerelease(pkg.version)
+      ? semver.inc(pkg.version, 'prerelease')
+      : semver.inc(pkg.version, 'patch')
+    if (bumped === null) throw new Error(`Could not bump version from ${pkg.version}`)
+    pkg.version = plugin.version = bumped
     changes.set('dsh-plugin.json', JSON.stringify(plugin, null, 2) + '\n')
     report.push(`Release ${pkg.version}`)
   }

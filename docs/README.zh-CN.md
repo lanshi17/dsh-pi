@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/%40deepseek-harness-pi%2Fdsh-pi)](../LICENSE)
 [![bun](https://img.shields.io/badge/runtime-Bun-f472b6?logo=bun)](https://bun.sh/)
 [![CI](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml/badge.svg)](https://github.com/lanshi17/dsh-pi/actions/workflows/ci.yml)
-[![DSH](https://img.shields.io/badge/DSH-0.3.x-5B58FF)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.4.x%20preview-5B58FF)](https://github.com/deepseek-ai/deepseek-harness)
 
 [English](../README.md) · **中文** · [实机演示](#实机演示) · [快速上手](#快速上手) · [仓库详情](#仓库详情) · [命令速查](#常用命令) · [配置](#配置)
 
@@ -30,6 +30,7 @@
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 - **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
 - **统一配置中心**：`/config` 打开一个铺满整个视口的全屏 TUI 管理页面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行；`/config providers` 等直接进入指定分区。
+- **DSH 0.4 预览内核**：预览版固定 DSH `0.4.0-alpha.1`（`>=0.4.0-alpha.1 <0.5.0`），纳入任务级辅助模型配置（`/config models` 可编辑共享默认值与会话标题、时间线、翻译、自动审查四项覆盖）、统一的 `Session.readonlyView().fork()` / `AgentFactory.start` 生命周期、`agent/request-finish` 恢复事件、PTC `run_code` 工具注册（`workflowz` 关键字改为驱动 `run_code` 程序）、引用近期对话与超限重试的上下文压缩，以及 SQLite 会话持久化的删除能力声明。正式版 `master` 仍搭配 DSH `0.3.0-rc.4` 稳定内核。
 - **Hooks**：**Hooks** 内置插件默认启用（可在 `/marketplace` 停用）；通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
 ## 实机演示
@@ -65,7 +66,7 @@
 
 ## 快速上手
 
-安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。0.20.0 使用 DSH `0.3.0-rc.4` 验证，对应 Node `^24.22.3 || >=26.13.1`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0` 使用 DSH `0.4.0-alpha.1` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
@@ -230,7 +231,7 @@ try {
 
 如需在应用内滚动和跨屏拖选，在 `/settings` 开启「全屏（备用屏幕）」和「全屏时接管鼠标」（`mouseTracking`，默认关闭）并重启。以下说明仅适用于开启接管后的全屏会话。
 
-按住 `⌘`（Command）并用左键点击会话、输入框或改动列表中的文件路径，可在终端内只读预览。支持 `src/app.ts:42:3`、`README.md#L20` 和带引号的空格路径。如果终端拦截了组合键，或 SSH、tmux 没有转发修饰键，请用 `Ctrl+左键` 或 `/preview 路径`。
+按住 `⌘`（Command）并用左键点击会话、输入框或改动列表中的文件路径，可在终端内只读预览。支持 `src/app/index.ts:42:3`、`README.md#L20` 和带引号的空格路径。如果终端拦截了组合键，或 SSH、tmux 没有转发修饰键，请用 `Ctrl+左键` 或 `/preview 路径`。
 
 在 Mac 的 Ghostty 里通过 SSH 使用 shpool 或 tmux 时，保持鼠标上报开启。在会话区按住左键拖选并滚动滚轮，松开后按 `Ctrl+C` 复制，再到本机其他窗口按 `Cmd+V` 粘贴。
 
@@ -278,7 +279,7 @@ SSH 粘贴附件、工作风格、规则与记忆、技能与魔法关键词、P
 
 ## 配置
 
-profile 的 `cordis.patch.yml` 中，`dsh-pi` 行配置宿主扩展，`tui` 行配置终端（`fullscreen`、`fullscreenExitTranscript`、配色与提示模板）。全部键、默认值与环境变量见 [配置文档](CONFIGURATION.md)，终端 schema 见 [`src/terminal/config.ts`](../src/terminal/config.ts)。
+profile 的 `cordis.patch.yml` 中，`dsh-pi` 行配置宿主扩展，`tui` 行配置终端（`fullscreen`、`fullscreenExitTranscript`、配色与提示模板）。全部键、默认值与环境变量见 [配置文档](CONFIGURATION.md)，终端 schema 见 [`src/terminal/core/config.ts`](../src/terminal/core/config.ts)。源码按职责分层见 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md#source-layout)。
 
 在不影响现有 DSH home 的情况下查看 profile 实际配置：
 
@@ -292,8 +293,8 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.20.0` |
-| **宿主** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.3.0-rc.2 <0.4.0` |
+| **当前版本** | `0.18.0`（预览通道） |
+| **宿主** | 本预览分支使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-alpha.1 <0.5.0`；正式版分支 `master` 保持 DSH `0.3.0-rc.4`（`>=0.3.0-rc.2 <0.4.0`） |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`，Node 版本按所装 DSH CLI 的要求选择 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
 | **发布平台** | Linux x64/arm64、macOS x64/arm64 与 Windows x64，使用 OMP 对应的平台包 |
@@ -321,8 +322,16 @@ flowchart LR
 | 路径 | 内容 |
 | --- | --- |
 | `bin/` | `dsh-pi` 启动器、profile 覆盖层（`headless`、`acp`、`sdk`、`workspace`）、自更新、DSH 更新与迁移入口 |
-| `src/` | DSH 宿主行（persona、规则、记忆、技能、hooks、工具）、供应商目录与路由、SQLite 数据层、SDK 客户端、编排与自进化服务 |
-| `src/terminal/` | 交互终端：转录、输入框、浮层面板、文件预览、设置、本地化与输入处理 |
+| `src/app/` | 组合根：宿主行、profile、SDK/JSON-RPC、自更新、内置插件注册表、终端桥实现 |
+| `src/shared/` | 宿主与终端共享的契约与内核：`contracts/`、`config/`、`providers/`、`runtime/`、`text/` |
+| `src/providers/` | 模型协议与路由：`anthropic/`、`responses/`、`keys/`、`models/`、流式传输与媒体适配 |
+| `src/tools/` | 模型工具与集成：`browser/`、`dap/`、`devlex/`、`lsp/`、`memory/`，以及 OCR、搜索、技能、自定义工具等 |
+| `src/security/` | 安全扫描、TypeSafe judge、hooks、规则、信任存储与 persona |
+| `src/storage/` | 持久化：`sqlite/` 会话/凭据/目录、`data/` 备份/历史/数据中心/维护、`credentials/` |
+| `src/commands/` | 宿主斜杠命令实现 |
+| `src/orchestration/`、`src/evolution/`、`src/capability/` | 多智能体编排、自进化服务、多根配置发现注册表 |
+| `src/session/` | 会话工作区准备 |
+| `src/terminal/` | 交互终端：`app/` 组合根，`core/` 叶级 UI 原语（i18n/文本/主题/提示注册/配置默认值/设置文件/屏幕/鼠标/剪贴板/快捷键表/计时），`chat/` 按 `commands/`、`settings/`、`session/`、`composer/`、`git/`、`workspace/`、`automation/`、`marketplace/`、`providers/`、`host/`、`shared/` 分类，`components/` 按 `dialogs/`、`layout/`、`transcript/` 分类，另有 `extension/` 与 `omp/` 适配层 |
 | `native/` | macOS 本地鼠标点击时的 Command 键状态探测 |
 | `prompts/`、`skills/` | 静态 Handlebars 提示模板与内置技能 |
 | `scripts/` | 构建、原生/打包/架构/manifest 检查、doctor 与上游同步验证工具 |
@@ -336,7 +345,7 @@ flowchart LR
 | [FEATURES.md](FEATURES.md) | 交互终端界面、SSH 粘贴附件、规则/记忆/技能、Prompt 命令、TypeSafe judge。 |
 | [COMMANDS.md](COMMANDS.md) | 全部终端命令与 `/dsh` 子命令。 |
 | [CONFIGURATION.md](CONFIGURATION.md) | `dsh-pi` 与 `tui` 配置键、默认值与环境变量。 |
-| [UPSTREAM-DESIGN.zh-CN.md](UPSTREAM-DESIGN.zh-CN.md) | 0.20.0 的 OMP 与 DSH 集成边界、自动更新和回退。 |
+| [UPSTREAM-DESIGN.zh-CN.md](UPSTREAM-DESIGN.zh-CN.md) | 0.18 预览版的 OMP 与 DSH 集成边界、自动更新和回退。 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 宿主插件、profile 结构与打包约束。 |
 | [SDK.zh-CN.md](SDK.zh-CN.md) | SDK 服务端、内置客户端、会话、流式通知、审批与官方客户端接入。 |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | 多智能体委派、编排审计与默认关闭的蜂群准入实现。 |

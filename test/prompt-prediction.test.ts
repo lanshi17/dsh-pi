@@ -10,15 +10,15 @@ import { test } from 'node:test'
 import { CURSOR_MARKER, visibleWidth } from '#omp-tui'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { HintEditor } from '../src/terminal/chat/helpers.ts'
-import { createPalette, editorTheme } from '../src/terminal/components/theme.ts'
+import { HintEditor } from '../src/terminal/core/helpers.ts'
+import { createPalette, editorTheme } from '../src/terminal/core/theme.ts'
 import {
   ghostSuffix,
   predictNextPrompt,
   PromptPredictor,
   sanitizePrediction,
-} from '../src/terminal/chat/prompt-prediction.ts'
-import type { SideQuestionStreamer } from '../src/terminal/chat/side-question.ts'
+} from '../src/terminal/chat/composer/prompt-prediction.ts'
+import type { SideQuestionStreamer } from '../src/terminal/chat/session/side-question.ts'
 
 function makeEvent(type: 'user/message' | 'assistant/message', text: string): SessionEvent {
   if (type === 'user/message') {

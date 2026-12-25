@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createJsonRpcFrameReader, encodeJsonRpcFrame } from '../src/jsonrpc.ts'
+import { createJsonRpcFrameReader, encodeJsonRpcFrame } from '../src/app/jsonrpc.ts'
 
 test('encodeJsonRpcFrame writes a Content-Length header and JSON body', () => {
   const frame = encodeJsonRpcFrame({ jsonrpc: '2.0', id: 1, method: 'x' })

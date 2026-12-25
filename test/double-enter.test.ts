@@ -6,12 +6,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  DEFAULT_DOUBLE_ENTER_MS,
   DOUBLE_ENTER_SETTLE_MS,
   DoubleEnter,
   classifyDoubleEnterInput,
-} from '../src/terminal/chat/double-enter.ts'
-import { resolveTuiConfig } from '../src/terminal/config.ts'
+} from '../src/terminal/chat/composer/double-enter.ts'
+import { DEFAULT_DOUBLE_ENTER_MS } from '../src/terminal/core/defaults.ts'
+import { resolveTuiConfig } from '../src/terminal/core/config.ts'
 
 function harness(options: { windowMs?: number, settleMs?: number } = {}) {
   let now = 0

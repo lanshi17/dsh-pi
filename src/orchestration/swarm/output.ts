@@ -13,7 +13,7 @@ import { createHash, randomUUID, type Hash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { open, rename, mkdir, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
-import { prefixBytes } from '../../utils.ts'
+import { prefixBytes } from '../../shared/text/utils.ts'
 
 export class OutputBudgetError extends Error {
   constructor(message: string) {

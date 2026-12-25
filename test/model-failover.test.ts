@@ -5,10 +5,10 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Agent, ModelSelection, RequestErrorAction } from '@deepseek-ai/dsh-agent'
+import type { Agent, ModelSelection, RequestFinishAction } from '@deepseek-ai/dsh-agent'
 import type { LlmFailure } from '@deepseek-ai/dsh-llm'
-import type { ModelFailoverNotice } from '../src/events.ts'
-import { apply } from '../src/index.ts'
+import type { ModelFailoverNotice } from '../src/shared/contracts/events.ts'
+import { apply } from '../src/app/index.ts'
 import {
   collectAvailableRoutes,
   isQuotaFailure,
@@ -18,7 +18,7 @@ import {
   selectFailoverRoute,
   type LlmCatalogLike,
   type ModelRoute,
-} from '../src/model-failover.ts'
+} from '../src/providers/models/model-failover.ts'
 import { createFakeContext, type FakeContext } from './helpers.ts'
 
 async function flush(): Promise<void> {
@@ -28,14 +28,14 @@ async function flush(): Promise<void> {
 async function runWaterfall(
   fake: FakeContext,
   payload: unknown,
-  downstream: () => Promise<RequestErrorAction> = async () => undefined,
-): Promise<RequestErrorAction> {
-  const listeners = [...(fake.listeners.get('agent/request-error') ?? [])]
+  downstream: () => Promise<RequestFinishAction> = async () => undefined,
+): Promise<RequestFinishAction> {
+  const listeners = [...(fake.listeners.get('agent/request-finish') ?? [])]
   let index = 0
-  const next = async (): Promise<RequestErrorAction> => {
+  const next = async (): Promise<RequestFinishAction> => {
     const listener = listeners[index++]
     if (listener === undefined) return downstream()
-    return listener(payload, next) as Promise<RequestErrorAction>
+    return listener(payload, next) as Promise<RequestFinishAction>
   }
   return next()
 }
@@ -116,8 +116,8 @@ function errorPayload(agent: Agent, provider = 'p1', failure = quotaFailure()): 
     agent,
     turn: 1,
     step: 1,
-    provider,
-    failure,
+    config: { provider },
+    reason: { kind: 'error', failure },
     retryPolicy: undefined,
     signal: new AbortController().signal,
   }
@@ -323,9 +323,9 @@ test('failover yields to downstream retry, ignores non-quota/aborted failures, a
 test('the model-failover built-in plugin registers its listener only when enabled', () => {
   const enabled = createFakeContext()
   apply(enabled.ctx, { providerExtensions: false, modelFailover: true })
-  assert.ok((enabled.listeners.get('agent/request-error')?.size ?? 0) > 0)
+  assert.ok((enabled.listeners.get('agent/request-finish')?.size ?? 0) > 0)
 
   const disabled = createFakeContext()
   apply(disabled.ctx, { providerExtensions: false, modelFailover: false })
-  assert.equal(disabled.listeners.get('agent/request-error')?.size ?? 0, 0)
+  assert.equal(disabled.listeners.get('agent/request-finish')?.size ?? 0, 0)
 })

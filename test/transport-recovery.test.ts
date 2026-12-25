@@ -7,10 +7,10 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.ts'
-import { classifyHttpFailure, classifyProviderFailure } from '../src/provider-stream.ts'
-import { queueWaitDelayMs, recoveryDelayMs, registerTransportRecovery } from '../src/transport-recovery.ts'
-import type { TransportRecoveryNotice } from '../src/events.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import { classifyHttpFailure, classifyProviderFailure } from '../src/providers/stream.ts'
+import { queueWaitDelayMs, recoveryDelayMs, registerTransportRecovery } from '../src/providers/transport-recovery.ts'
+import type { TransportRecoveryNotice } from '../src/shared/contracts/events.ts'
 import { createFakeContext } from './helpers.ts'
 
 test('classifyProviderFailure marks TLS ECONNRESET and fetch errors as retryable TRANSPORT with full cause chain', () => {
@@ -43,7 +43,7 @@ test('classifyHttpFailure maps 5xx/408/429/401/400 into canonical DSH retry code
 })
 
 async function runWaterfall(fake: ReturnType<typeof createFakeContext>, payload: unknown): Promise<unknown> {
-  const listeners = [...(fake.listeners.get('agent/request-error') ?? [])]
+  const listeners = [...(fake.listeners.get('agent/request-finish') ?? [])]
   let index = 0
   const next = async (): Promise<unknown> => {
     const listener = listeners[index++]
@@ -51,6 +51,23 @@ async function runWaterfall(fake: ReturnType<typeof createFakeContext>, payload:
     return listener(payload, next)
   }
   return next()
+}
+
+function finishPayload(
+  agent: unknown,
+  failure: Record<string, unknown>,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    agent,
+    turn: 1,
+    step: 1,
+    config: { provider: 'deepseek' },
+    reason: { kind: 'error', failure },
+    retryPolicy: undefined,
+    signal: new AbortController().signal,
+    ...overrides,
+  }
 }
 
 test('registerTransportRecovery retries transient TRANSPORT failures up to configured limit and emits rounded notices', async () => {
@@ -69,18 +86,13 @@ test('registerTransportRecovery retries transient TRANSPORT failures up to confi
 
   const agent = { id: 'main', session: { id: 's1' } }
   const controller = new AbortController()
-  const payload = {
-    agent,
-    turn: 1,
-    step: 1,
-    provider: 'deepseek',
-    failure: {
+  const payload = finishPayload(agent, {
       code: 'TRANSPORT',
       message: 'Connection error.: Client network socket disconnected before secure TLS connection was established (ECONNRESET)',
-    },
-    retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['TRANSPORT'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
-    signal: controller.signal,
-  }
+    }, {
+      retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['TRANSPORT'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
+      signal: controller.signal,
+    })
 
   const first = await runWaterfall(fake, payload)
   const second = await runWaterfall(fake, payload)
@@ -122,20 +134,15 @@ test('registerTransportRecovery waits out upstream queue responses and honours p
 
   const agent = { id: 'main', session: { id: 's-queue' } }
   const controller = new AbortController()
-  const payload = {
-    agent,
-    turn: 1,
-    step: 1,
-    provider: 'deepseek',
-    failure: { code: 'RATE_LIMIT', message: 'upstream queue full', status: 429, providerRetryAfterMs: 30_000 },
+  const payload = finishPayload(agent, { code: 'RATE_LIMIT', message: 'upstream queue full', status: 429, providerRetryAfterMs: 30_000 }, {
     retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['RATE_LIMIT', 'SERVER'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
     signal: controller.signal,
-  }
+  })
 
   const first = await runWaterfall(fake, payload)
   const second = await runWaterfall(fake, {
     ...payload,
-    failure: { code: 'SERVER', message: 'server is busy' },
+    reason: { kind: 'error', failure: { code: 'SERVER', message: 'server is busy' } },
   })
   const third = await runWaterfall(fake, payload)
 
@@ -156,22 +163,16 @@ test('registerTransportRecovery keeps queue waits separate from transport retrie
   let sleeper = true
   registerTransportRecovery(fake.ctx, config, fake.ctx.logger, { sleep: async () => sleeper })
   const agent = { id: 'main', session: { id: 's-mixed' } }
-  const payload = {
-    agent,
-    turn: 1,
-    step: 1,
-    provider: 'deepseek',
-    failure: { code: 'TRANSPORT', message: 'ECONNRESET' },
+  const payload = finishPayload(agent, { code: 'TRANSPORT', message: 'ECONNRESET' }, {
     retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['TRANSPORT', 'RATE_LIMIT'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
-    signal: new AbortController().signal,
-  }
+  })
   assert.deepEqual(await runWaterfall(fake, payload), { kind: 'retry' })
-  assert.deepEqual(await runWaterfall(fake, { ...payload, failure: { code: 'RATE_LIMIT', message: 'queued' } }), { kind: 'retry' })
+  assert.deepEqual(await runWaterfall(fake, { ...payload, reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'queued' } } }), { kind: 'retry' })
   assert.equal(await runWaterfall(fake, payload), undefined)
-  assert.equal(await runWaterfall(fake, { ...payload, failure: { code: 'RATE_LIMIT', message: 'queued' } }), undefined)
+  assert.equal(await runWaterfall(fake, { ...payload, reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'queued' } } }), undefined)
 
   sleeper = false
-  const cancelled = await runWaterfall(fake, { ...payload, turn: 2, failure: { code: 'SERVER', message: 'busy' } })
+  const cancelled = await runWaterfall(fake, { ...payload, turn: 2, reason: { kind: 'error', failure: { code: 'SERVER', message: 'busy' } } })
   assert.equal(cancelled, undefined)
 })
 
@@ -181,37 +182,30 @@ test('registerTransportRecovery skips non-transport errors, disabled config, alw
   registerTransportRecovery(fake.ctx, config, fake.ctx.logger, { sleep: async () => true })
   const agent = { id: 'main', session: { id: 's2' } }
 
-  const authFail = await runWaterfall(fake, {
-    agent,
-    turn: 1,
-    step: 1,
-    provider: 'deepseek',
-    failure: { code: 'AUTH', message: 'invalid key' },
+  const authFail = await runWaterfall(fake, finishPayload(agent, { code: 'AUTH', message: 'invalid key' }, {
     retryPolicy: { mode: 'normal' as const, maxRetries: 5, retryableCodes: ['TRANSPORT'], initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
-    signal: new AbortController().signal,
-  })
+  }))
   assert.equal(authFail, undefined)
 
-  const alwaysMode = await runWaterfall(fake, {
-    agent,
+  const success = await runWaterfall(fake, {
+    ...finishPayload(agent, { code: 'TRANSPORT', message: 'ECONNRESET' }),
+    reason: { kind: 'stop' },
+  })
+  assert.equal(success, undefined, 'a successful request is never retried')
+
+  const alwaysMode = await runWaterfall(fake, finishPayload(agent, { code: 'TRANSPORT', message: 'ECONNRESET' }, {
     turn: 1,
     step: 2,
-    provider: 'deepseek',
-    failure: { code: 'TRANSPORT', message: 'ECONNRESET' },
     retryPolicy: { mode: 'always' as const, initialDelayMs: 500, maxDelayMs: 10_000, jitterRatio: 0.1 },
-    signal: new AbortController().signal,
-  })
+  }))
   assert.equal(alwaysMode, undefined)
 
   const aborted = new AbortController()
   aborted.abort()
-  const abortedResult = await runWaterfall(fake, {
-    agent,
+  const abortedResult = await runWaterfall(fake, finishPayload(agent, { code: 'TRANSPORT', message: 'ECONNRESET' }, {
     turn: 1,
     step: 3,
-    provider: 'deepseek',
-    failure: { code: 'TRANSPORT', message: 'ECONNRESET' },
     signal: aborted.signal,
-  })
+  }))
   assert.equal(abortedResult, undefined)
 })

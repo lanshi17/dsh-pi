@@ -10,12 +10,12 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { AskUserQuestionAnswer } from '@deepseek-ai/dsh-user-questions'
 import type { AskUserQuestionRequestEvent, QuestionTimeoutId } from '@deepseek-ai/dsh-user-questions/types'
-import { QuestionDialog } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { createQuestionQueue } from '../src/terminal/chat/questions.ts'
-import { watchQuestionTimeout, type QuestionTimeoutService } from '../src/terminal/chat/question-timeout.ts'
+import { QuestionDialog } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { createQuestionQueue } from '../src/terminal/chat/session/questions.ts'
+import { watchQuestionTimeout, type QuestionTimeoutService } from '../src/terminal/chat/session/question-timeout.ts'
 import type { TuiOverlayManager } from '../src/terminal/extension/overlay-manager.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 const AGENT = { id: 'agent-1', session: { id: 'session-1' } } as unknown as Agent
 const TIMEOUT_ID = 'timeout-1' as QuestionTimeoutId
@@ -230,5 +230,43 @@ test('the question queue observes, holds, and settles a timed request', async ()
   dialog.handleInput('\r')
   assert.equal(holds(), 1)
   assert.deepEqual(await pending, { answers: [{ id: 'q1', selected: ['Yes'] }] })
+  queue.unregister()
+})
+
+test('the question queue rejects a pre-aborted request without hanging', async () => {
+  let answerer: ((request: AskUserQuestionRequestEvent, next: () => Promise<AskUserQuestionAnswer>) => Promise<AskUserQuestionAnswer>) | undefined
+  const ctx = {
+    get() { return undefined },
+    on(event: string, listener: typeof answerer) {
+      if (event === 'user-questions/request') answerer = listener
+      return () => {}
+    },
+  } as unknown as Context
+  const queue = createQuestionQueue({
+    ctx,
+    agent: AGENT,
+    resolved: {
+      maxQuestionOptions: 4,
+      questionDialogWidth: 80,
+      questionDialogMaxHeight: 20,
+    } as never,
+    palette: createPalette(false),
+    overlayManager: {
+      open() { assert.fail('an aborted request must not open an overlay') },
+    } as unknown as TuiOverlayManager,
+    requestRender: () => {},
+    isDisposed: () => false,
+    questionMaxHeight: () => 20,
+  })
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(
+    answerer!({
+      agent: AGENT,
+      signal: controller.signal,
+      questions: [{ id: 'q1', question: 'Proceed?', options: [{ label: 'Yes' }] }],
+    }, async () => { throw new Error('must not delegate') }),
+    /interrupted before the user answered/u,
+  )
   queue.unregister()
 })

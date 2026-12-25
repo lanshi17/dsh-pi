@@ -18,10 +18,10 @@ import {
   registerAdvisor,
   reviewMaterial,
   type AdvisorHandle,
-} from '../src/advisor.ts'
-import { resolveConfig } from '../src/config.ts'
-import type { LoggerLike } from '../src/contracts.ts'
-import type { PreStepDecisionLike } from '../src/events.ts'
+} from '../src/tools/advisor.ts'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import type { LoggerLike } from '../src/shared/contracts/contracts.ts'
+import type { PreStepDecisionLike } from '../src/shared/contracts/events.ts'
 import { createFakeContext } from './helpers.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {

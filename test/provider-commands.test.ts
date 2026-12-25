@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { apply } from '../src/index.js'
-import { PI_COMPLETION_HINT, PI_SUBCOMMANDS } from '../src/pi-grammar.js'
-import { WEB_SEARCH_ENGINES } from '../src/web-search.js'
-import { argumentCompletions } from '../src/terminal/chat/slash.js'
+import { apply } from '../src/app/index.js'
+import { PI_COMPLETION_HINT, PI_SUBCOMMANDS } from '../src/shared/text/pi-grammar.js'
+import { WEB_SEARCH_ENGINES } from '../src/shared/config/config.js'
+import { argumentCompletions } from '../src/terminal/core/slash.js'
 import { createFakeContext, createFakeHost } from './helpers.js'
 
 function createInteractiveHost(initial: Record<string, unknown> = {}) {

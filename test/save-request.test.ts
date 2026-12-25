@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseSaveRequest, SAVE_USAGE } from '../src/terminal/chat/save-request.ts'
+import { parseSaveRequest, SAVE_USAGE } from '../src/terminal/chat/session/save-request.ts'
 
 test('parseSaveRequest reads a plain path or the default', () => {
   assert.deepEqual(parseSaveRequest(''), { path: '' })

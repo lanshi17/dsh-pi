@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { balanceRows, teamRows } from '../src/terminal/chat/team-account.ts'
+import { balanceRows, teamRows } from '../src/terminal/chat/host/team-account.ts'
 
 test('teamRows shows mode, counts and each task', () => {
   const rows = teamRows(true, [

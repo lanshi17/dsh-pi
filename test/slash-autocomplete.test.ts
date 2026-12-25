@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { CombinedAutocompleteProvider } from '#omp-tui'
-import { ReferenceAutocompleteProvider } from '../src/terminal/chat/autocomplete.ts'
-import { WorkspaceFileSearch } from '../src/terminal/chat/file-autocomplete.ts'
-import { currentLocale, messages, setLocale } from '../src/terminal/i18n.ts'
+import { ReferenceAutocompleteProvider } from '../src/terminal/chat/composer/autocomplete.ts'
+import { WorkspaceFileSearch } from '../src/terminal/chat/composer/file-autocomplete.ts'
+import { currentLocale, messages, setLocale } from '../src/terminal/core/i18n.ts'
 
 function menu(status?: () => Readonly<Record<string, string>>) {
   const base = new CombinedAutocompleteProvider([

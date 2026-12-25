@@ -28,9 +28,9 @@
       intervalSteps: 24
 - insert:
     - id: dsh-pi-sessions
-      name: ../lib/types/sqlite-sessions.js
+      name: ../lib/types/storage/sqlite/sqlite-sessions.js
     - id: dsh-pi-credentials
-      name: ../lib/types/sqlite-credentials.js
+      name: ../lib/types/storage/sqlite/sqlite-credentials.js
 
 # Match the interactive profile: union the current directory's .agents/skills
 # with the launcher-resolved shared skill library.
@@ -48,7 +48,7 @@
 # carries only SDK JSON-RPC: nothing here writes to it.
 - insert:
     - id: dsh-pi
-      name: ../lib/types/index.js
+      name: ../lib/types/app/index.js
       config:
         persona: true
         rules: true

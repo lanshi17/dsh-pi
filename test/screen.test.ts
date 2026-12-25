@@ -13,8 +13,8 @@ import {
   createScreenController,
   isDetachedTtyError,
   stripScrollbackClear,
-} from '../src/terminal/screen.ts'
-import { resolveTuiConfig } from '../src/terminal/config.ts'
+} from '../src/terminal/core/screen.ts'
+import { resolveTuiConfig } from '../src/terminal/core/config.ts'
 
 const RESET = '\x1b[0m'
 const CLEAR_SCREEN = '\x1b[2J\x1b[H'

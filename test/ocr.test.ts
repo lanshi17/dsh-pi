@@ -8,15 +8,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import { apply } from '../src/index.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { apply } from '../src/app/index.js'
+import { createOcrTool } from '../src/tools/ocr.js'
 import {
-  createOcrTool,
   mineruEffectiveEndpoint,
   mineruKeyRef,
   paddleEffectiveEndpoint,
   paddleKeyRef,
-} from '../src/ocr.js'
+} from '../src/shared/contracts/provider-options.js'
 import { createFakeContext, createFakeHost } from './helpers.js'
 
 const pdf = Buffer.from('%PDF-1.7\n% test')

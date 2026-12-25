@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { statusPanelRows } from '../src/terminal/chat/status.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { statusPanelRows } from '../src/terminal/chat/session/status.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 test('statusPanelRows aligns labels and appends prompt and tools', () => {
   const rows = statusPanelRows(

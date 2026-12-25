@@ -7,8 +7,8 @@
 
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { createTwoFilesPatch } from 'diff'
-import type { ResolvedConfig } from '../config.js'
-import { loadPrompt, promptOverlayDirs } from '../prompts.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { loadPrompt, promptOverlayDirs } from '../shared/text/prompts.js'
 import { parseCommandLine, runProcess } from './process.js'
 import type {
   EvolutionRoute,

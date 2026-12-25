@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
+import { currentLocale, setLocale } from '../src/terminal/core/i18n.ts'
 import {
   formatSettingsPanelRows,
   mergeTuiSettings,
@@ -20,7 +20,7 @@ import {
   settingsSnapshot,
   toggleSetting,
   writeTuiSettings,
-} from '../src/terminal/settings-file.ts'
+} from '../src/terminal/core/settings-file.ts'
 
 test('the settings file path sits beside the user rules', () => {
   assert.equal(settingsFilePath('/home/me'), '/home/me/.dsh-pi/settings.json')

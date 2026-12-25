@@ -12,9 +12,9 @@
 
 import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import { workspaceDataPath } from '../data-paths.js'
-import { homeDirectory } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { workspaceDataPath } from '../shared/config/data-paths.js'
+import { homeDirectory } from '../shared/text/utils.js'
 import { parseCommandLine, runProcess, type ProcessResult } from './process.js'
 import type { EvolutionUsageRow } from './types.js'
 

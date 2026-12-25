@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { startStatsDashboard } from '../src/terminal/chat/stats-server.ts'
+import { startStatsDashboard } from '../src/terminal/chat/automation/stats-server.ts'
 
 const stats = {
   turns: 2, steps: 3, userMessages: 1, assistantMessages: 3, toolCalls: 4,

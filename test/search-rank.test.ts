@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { rankModelChoices, rankModelIds, rankSearch } from '../src/terminal/chat/search-rank.ts'
+import { rankModelChoices, rankModelIds, rankSearch } from '../src/terminal/core/search-rank.ts'
 
 interface Entry {
   readonly id: string

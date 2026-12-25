@@ -7,10 +7,10 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { createBackup, deleteBackup, listBackups, restoreBackup, verifyBackup } from '../src/data-backups.js'
-import { openDatabase } from '../src/database.js'
-import { prepareCatalog } from '../src/sqlite-catalog.js'
-import { setStoredKey } from '../src/sqlite-credentials.js'
+import { createBackup, deleteBackup, listBackups, restoreBackup, verifyBackup } from '../src/storage/data/data-backups.js'
+import { openDatabase } from '../src/shared/runtime/database.js'
+import { prepareCatalog } from '../src/storage/sqlite/sqlite-catalog.js'
+import { setStoredKey } from '../src/storage/sqlite/sqlite-credentials.js'
 
 function installation(t: TestContext): string {
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-backups-'))

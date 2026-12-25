@@ -9,9 +9,9 @@ import {
   sectionRow,
   type PanelRow,
   type PiPanelDeps,
-} from '../src/terminal/pi.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+} from '../src/terminal/components/panels.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 import type { TuiOverlayHost } from '../src/terminal/extension/types.ts'
 
 function host(rows: number, columns = 80): TuiOverlayHost {

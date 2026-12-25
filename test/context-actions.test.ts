@@ -11,9 +11,9 @@ import { PersistedSessionDataService } from '@deepseek-ai/dsh-session-data-persi
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { Session as SessionClass, SessionStore } from '@deepseek-ai/dsh-session-store'
 import { TokenMeter } from '@deepseek-ai/dsh-token-meter'
-import { runExport, runShake } from '../src/terminal/chat/context-actions.ts'
-import { renderSessionHtml } from '../src/terminal/chat/session-html.ts'
-import { renderSessionMarkdown } from '../src/terminal/chat/session-markdown.ts'
+import { runExport, runShake } from '../src/terminal/chat/session/context-actions.ts'
+import { renderSessionHtml } from '../src/terminal/chat/session/session-html.ts'
+import { renderSessionMarkdown } from '../src/terminal/chat/session/session-markdown.ts'
 
 const attachment = `<attachment id="1" type="paste" size="many">\n${'原文'.repeat(5000)}\n</attachment>`
 const prompt = '请保留整个问题 [paste #1] ' + '问题'.repeat(5000)

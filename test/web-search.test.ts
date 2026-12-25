@@ -2,15 +2,15 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import { registerPromptSections, WEB_SEARCH_SECTION } from '../src/persona.js'
-import type { PromptSectionLike } from '../src/contracts.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { registerPromptSections, WEB_SEARCH_SECTION } from '../src/security/persona.js'
+import type { PromptSectionLike } from '../src/shared/contracts/contracts.js'
+import { WEB_SEARCH_ENGINES } from '../src/shared/config/config.js'
 import {
   createWebSearchProvider,
   registerWebSearch,
-  WEB_SEARCH_ENGINES,
   WEB_SEARCH_PROVIDER_ID,
-} from '../src/web-search.js'
+} from '../src/tools/web-search.js'
 import { createFakeContext } from './helpers.js'
 
 type Engine = (typeof WEB_SEARCH_ENGINES)[number]

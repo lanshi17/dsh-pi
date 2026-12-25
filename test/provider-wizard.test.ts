@@ -7,11 +7,11 @@ import {
   providerHost,
   type ProviderKeyPromptStrings,
   type ProviderKeySlotInfo,
-} from '../src/terminal/components/provider-wizard.ts'
+} from '../src/terminal/components/dialogs/provider-wizard.ts'
 import {
   mergeProviderDirectory, PROVIDER_PRESETS, searchProviderPresets, selectPresetModel,
-} from '../src/terminal/chat/provider-presets.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+} from '../src/terminal/core/provider-presets.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 
 const keyStrings: ProviderKeyPromptStrings = {
   title: label => `Add provider · ${label}`,
@@ -249,6 +249,20 @@ test('providerHost extracts the endpoint host for picker labels', () => {
   assert.equal(providerHost('https://api.openai.com/v1'), 'api.openai.com')
   assert.equal(providerHost(''), '')
   assert.equal(providerHost('not a url'), '')
+})
+
+test('the provider picker fits a short available height', () => {
+  const picker = new ProviderPresetPicker({
+    palette: createPalette(false, 'dark', 'violet'),
+    strings: { title: 'Choose', noMatch: 'No provider matches.', footer: 'Type to search · ↑/↓ choose · Enter confirm · Esc close' },
+    presets: PROVIDER_PRESETS,
+    choose: () => {},
+    cancel: () => {},
+    availableRows: () => 10,
+  })
+  for (let index = 0; index < 10; index += 1) picker.handleInput('\x1b[B')
+  const rows = picker.render(80)
+  assert.ok(rows.length <= 10, `picker height ${String(rows.length)} exceeds 10 rows`)
 })
 
 test('key prompt masks input, saves one key and closes', async () => {

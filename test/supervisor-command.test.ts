@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SubagentActivationSpec, SubagentResult } from '@deepseek-ai/dsh-subagent'
-import { observeCommandProgress } from '../src/command-progress.js'
-import type { CommandInvocationLike } from '../src/contracts.js'
+import { observeCommandProgress } from '../src/commands/command-progress.js'
+import type { CommandInvocationLike } from '../src/shared/contracts/contracts.js'
 import {
   DEFAULT_WORKERS,
   MAX_WORKERS,
@@ -17,7 +17,7 @@ import {
   workerBrief,
   type SupervisorStreamer,
   type SupervisorSubagents,
-} from '../src/supervisor-command.js'
+} from '../src/commands/supervisor-command.js'
 
 const route = { provider: 'fake', model: 'fake-model' }
 

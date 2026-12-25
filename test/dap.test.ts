@@ -26,8 +26,8 @@ import {
   readDapConfig,
   resolveAdapter,
   type DapConfig,
-} from '../src/dap.ts'
-import { createDapTool, registerDapTool } from '../src/dap-tool.ts'
+} from '../src/tools/dap/dap.ts'
+import { createDapTool, registerDapTool } from '../src/tools/dap/dap-tool.ts'
 
 const fixture = fileURLToPath(new URL('./fixtures/fake-dap.mjs', import.meta.url))
 
@@ -213,7 +213,7 @@ test('a refused initialize leaves no handshake waiter behind', async t => {
   const dir = tempDir(t)
   const repo = fileURLToPath(new URL('..', import.meta.url))
   const refuse = fileURLToPath(new URL('./fixtures/fake-dap-refuse.mjs', import.meta.url))
-  const dapModule = new URL('../src/dap.ts', import.meta.url).href
+  const dapModule = new URL('../src/tools/dap/dap.ts', import.meta.url).href
   const program = join(dir, 'refuse.mts')
   writeFileSync(program, [
     `import { DapManager } from ${JSON.stringify(dapModule)}`,

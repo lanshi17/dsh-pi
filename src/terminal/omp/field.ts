@@ -14,6 +14,8 @@ export interface FieldSnapshot {
   readonly text: string
   readonly cursor: number
   readonly lines: readonly string[]
+  /** Component-owned undo state (for example attachment payloads). */
+  readonly extra?: unknown
 }
 
 export interface FieldCallbacks {
@@ -27,6 +29,10 @@ export interface FieldCallbacks {
     text: string,
     current: string,
   ) => { readonly from: number; readonly to: number }
+  /** Capture component-owned state alongside one undo snapshot. */
+  readonly captureUndo?: () => unknown
+  /** Restore component-owned state when undo/redo applies a snapshot. */
+  readonly restoreUndo?: (extra: unknown) => void
 }
 
 const MAX_UNDO = 500
@@ -45,6 +51,7 @@ export class FieldModel {
   private readonly nodeStates = new Map<string, Signal<unknown>>()
   private readonly undoStack: FieldSnapshot[] = []
   private readonly redoStack: FieldSnapshot[] = []
+  private undoGroupBase: FieldSnapshot | undefined
   private readonly disposeNode: () => void
   private readonly callbacks: FieldCallbacks
 
@@ -146,13 +153,40 @@ export class FieldModel {
   }
 
   private snapshot(): FieldSnapshot {
-    return { text: this.textSignal(), cursor: this.cursor, lines: this.linesCache }
+    const extra = this.callbacks.captureUndo?.()
+    return {
+      text: this.textSignal(),
+      cursor: this.cursor,
+      lines: this.linesCache,
+      ...extra === undefined ? {} : { extra },
+    }
   }
 
   private pushUndo(): void {
+    if (this.undoGroupBase !== undefined) {
+      this.redoStack.length = 0
+      return
+    }
     this.undoStack.push(this.snapshot())
     if (this.undoStack.length > MAX_UNDO) this.undoStack.shift()
     this.redoStack.length = 0
+  }
+
+  /** Merge every edit until {@link endUndoGroup} into one undoable session. */
+  beginUndoGroup(): void {
+    this.undoGroupBase ??= this.snapshot()
+  }
+
+  /** Close the active edit group, committing it only when text changed. */
+  endUndoGroup(): void {
+    const base = this.undoGroupBase
+    this.undoGroupBase = undefined
+    if (base === undefined) return
+    if (this.textSignal() !== base.text) {
+      this.undoStack.push(base)
+      if (this.undoStack.length > MAX_UNDO) this.undoStack.shift()
+      this.redoStack.length = 0
+    }
   }
 
   private linesAfterEdit(from: number, to: number, insert: string): readonly string[] {
@@ -217,6 +251,7 @@ export class FieldModel {
    */
   setText(text: string, cursor?: number, anchor: number | null = null): void {
     const changed = text !== this.textSignal()
+    this.undoGroupBase = undefined
     this.undoStack.length = 0
     this.redoStack.length = 0
     this.linesCache = text.split('\n')
@@ -281,6 +316,7 @@ export class FieldModel {
   }
 
   undo(count = 1): boolean {
+    this.endUndoGroup()
     let changed = false
     for (let i = 0; i < count; i++) {
       const previous = this.undoStack.pop()
@@ -288,6 +324,7 @@ export class FieldModel {
       this.redoStack.push(this.snapshot())
       const before = this.textSignal()
       this.clearSelection()
+      this.callbacks.restoreUndo?.(previous.extra)
       this.write(previous.text, previous.cursor, null, before, previous.lines)
       changed = true
     }
@@ -295,6 +332,7 @@ export class FieldModel {
   }
 
   redo(count = 1): boolean {
+    this.endUndoGroup()
     let changed = false
     for (let i = 0; i < count; i++) {
       const next = this.redoStack.pop()
@@ -302,6 +340,7 @@ export class FieldModel {
       this.undoStack.push(this.snapshot())
       const before = this.textSignal()
       this.clearSelection()
+      this.callbacks.restoreUndo?.(next.extra)
       this.write(next.text, next.cursor, null, before, next.lines)
       changed = true
     }
@@ -309,7 +348,8 @@ export class FieldModel {
   }
 
   canUndo(): boolean {
-    return this.undoStack.length > 0 || this.node.fieldSelection?.anchor != null
+    return this.undoStack.length > 0 || this.undoGroupBase !== undefined
+      || this.node.fieldSelection?.anchor != null
   }
 
   private widgetContext(): WidgetContext {

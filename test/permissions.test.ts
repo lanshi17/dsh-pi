@@ -7,15 +7,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { CombinedAutocompleteProvider } from '#omp-tui'
-import { ReferenceAutocompleteProvider } from '../src/terminal/chat/autocomplete.ts'
-import { WorkspaceFileSearch } from '../src/terminal/chat/file-autocomplete.ts'
+import { ReferenceAutocompleteProvider } from '../src/terminal/chat/composer/autocomplete.ts'
+import { WorkspaceFileSearch } from '../src/terminal/chat/composer/file-autocomplete.ts'
 import {
   currentPermissionPreset,
   nextPermissionPreset,
   permissionPresetChoices,
   permissionPresetCompletions,
   type PermissionPresetsLike,
-} from '../src/terminal/chat/permissions.ts'
+} from '../src/terminal/chat/settings/permissions.ts'
 
 function service(): PermissionPresetsLike {
   return {

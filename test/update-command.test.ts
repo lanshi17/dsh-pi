@@ -7,14 +7,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
-import type { SelfUpdateResult } from '../src/self-update.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import type { SelfUpdateResult } from '../src/app/self-update.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 import {
   executeUpdateCommand,
   parseUpdateRequest,
   updateCheckEnv,
   type UpdateCommandDeps,
-} from '../src/terminal/chat/update.ts'
+} from '../src/terminal/chat/commands/update.ts'
 
 function deps(overrides: Partial<UpdateCommandDeps> & { result?: SelfUpdateResult } = {}): {
   deps: UpdateCommandDeps

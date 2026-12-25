@@ -19,11 +19,11 @@ test('package.json and dsh-plugin.json agree', () => {
   assert.equal(manifest.id, 'dsh-pi')
   assert.equal(manifest.name, 'dsh-pi')
   assert.equal(manifest.version, pkg['version'])
-  assert.equal(manifest.facets.host.entry, 'lib/types/index.js')
+  assert.equal(manifest.facets.host.entry, 'lib/types/app/index.js')
   assert.equal(manifest.facets.host.apiVersion, 'v1alpha1')
   assert.ok(Array.isArray(manifest.permissions))
   assert.equal(typeof pkg['repository'], 'object')
-  assert.match(String((pkg['engines'] as Record<string, unknown>)['dsh']), /\^?0\.3/u)
+  assert.match(String((pkg['engines'] as Record<string, unknown>)['dsh']), /0\.4/u)
   assert.match(String(pkg['packageManager']), /^bun@/u)
   assert.match(String((pkg['engines'] as Record<string, unknown>)['bun']), /^>=?1\.4/u)
 })
@@ -40,7 +40,7 @@ test('the published file list and bin target exist', () => {
   }
   assert.equal((pkg['bin'] as Record<string, string>)['dsh-pi'], './bin/dsh-pi')
   assert.deepEqual((pkg['exports'] as Record<string, unknown>)['./sdk'], {
-    types: './lib/types/sdk.d.ts',
-    import: './lib/types/sdk.js',
+    types: './lib/types/app/sdk.d.ts',
+    import: './lib/types/app/sdk.js',
   })
 })

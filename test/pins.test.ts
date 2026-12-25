@@ -19,7 +19,7 @@ import {
   readPins,
   unpinSession,
   writePins,
-} from '../src/terminal/chat/pins.ts'
+} from '../src/terminal/chat/workspace/pins.ts'
 
 function tempStore(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-pins-'))
