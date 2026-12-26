@@ -377,5 +377,3 @@ export interface CustomToolsBridge {
   untrust(): void
   reload(cwd: string): Promise<CustomToolsStatusInfo>
 }
-
-
