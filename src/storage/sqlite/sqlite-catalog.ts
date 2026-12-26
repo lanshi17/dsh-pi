@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import { parseDocument } from 'yaml'
 import { openDatabase } from '../../shared/runtime/database.js'
+import { isRecord } from '../../shared/contracts/guards.js'
 import { checkedDataPath, writeAtomic } from '../../shared/config/data-paths.js'
 import { loadProviderConfigFile } from '../../shared/config/provider-config-file.js'
 import { getService } from '../../shared/contracts/services.js'
@@ -34,17 +35,13 @@ function documentAt(file: string) {
   return { doc, entries: entries.filter((row): row is Patch => row && sections.includes(row.id) && row.config && !row.insert) }
 }
 
-function record(value: unknown): value is Config {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
 /** Secrets belong to credential references. Never copy inline auth or executable YAML into the catalog. */
 function validate(config: unknown): void {
   if (Array.isArray(config)) return config.forEach(validate)
-  if (!record(config)) return
+  if (!isRecord(config)) return
   for (const [key, value] of Object.entries(config)) {
     if (/^(?:__jsExpr|api[-_]?key|access[-_]?token|authorization|password|secret|token|cookie|x-api-key)$/iu.test(key)
-      || (key === 'headers' && record(value) && Object.keys(value).length > 0)) {
+      || (key === 'headers' && isRecord(value) && Object.keys(value).length > 0)) {
       throw new Error('Use static provider settings and apiKeyEnv references. Inline secrets, custom headers and expressions cannot be imported.')
     }
     if (key === 'baseURL' && typeof value === 'string') {
@@ -100,13 +97,13 @@ function store(db: DatabaseSync, entries: Patch[]): void {
     const { providers, ...options } = config
     settings.run(id, JSON.stringify(options))
     for (const [name, route] of Object.entries(providers ?? {})) {
-      if (!record(route)) throw new Error('Invalid provider settings')
+      if (!isRecord(route)) throw new Error('Invalid provider settings')
       const { models, ...metadata } = route
       provider.run(name, JSON.stringify(models === undefined ? metadata : { ...metadata, models: [] }))
       if (models === undefined) continue
       if (!Array.isArray(models)) throw new Error('Invalid provider model list')
       for (const definition of models) {
-        if (!record(definition) || typeof definition.id !== 'string') throw new Error('Missing provider model id')
+        if (!isRecord(definition) || typeof definition.id !== 'string') throw new Error('Missing provider model id')
         model.run(name, definition.id, JSON.stringify(definition))
       }
     }
@@ -122,7 +119,7 @@ export function stageCatalogRestore(db: DatabaseSync): void {
   schema(db)
   const patches = load(db)
   for (const patch of patches) {
-    if (!sections.includes(patch.id) || !record(patch.config)) throw new Error('Invalid catalog in backup')
+    if (!sections.includes(patch.id) || !isRecord(patch.config)) throw new Error('Invalid catalog in backup')
   }
   db.exec(`UPDATE catalog_projection SET digest = 'restore';
     INSERT OR REPLACE INTO catalog_projection VALUES ('dsh-pi', 'restore')`)
@@ -211,7 +208,7 @@ function mergeProviderConfigFile(
       const seen = previousRows.get(name)
       const base = seen !== undefined
         ? seen === null ? {} : JSON.parse(seen) as Config
-        : record(providers[name]) ? providers[name] as Config : undefined
+        : isRecord(providers[name]) ? providers[name] as Config : undefined
       if (seen === undefined) nextRows.set(name, base === undefined ? null : JSON.stringify(base))
       else nextRows.set(name, seen)
       providers[name] = { ...base ?? {}, ...provider }

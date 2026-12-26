@@ -1,6 +1,7 @@
 /** Canonical DSH mutation results and conservative, line-level ownership. */
 import { diffLines } from 'diff'
 import { isAbsolute } from 'node:path'
+import { isRecord } from '../../../shared/contracts/guards.js'
 
 export class CommitError extends Error {}
 
@@ -10,12 +11,8 @@ export interface FileChange {
   readonly after: string | null
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function mutation(value: unknown): value is FileChange {
-  return record(value) && typeof value.path === 'string' && isAbsolute(value.path)
+  return isRecord(value) && typeof value.path === 'string' && isAbsolute(value.path)
     && (value.before === null || typeof value.before === 'string')
     && (value.after === null || typeof value.after === 'string')
     && !(value.before === null && value.after === null)
@@ -23,7 +20,7 @@ function mutation(value: unknown): value is FileChange {
 
 /** `value`, unlike `meta.diffs`, contains complete, applied file images. */
 export function toolChanges(name: string, value: unknown): FileChange[] {
-  if (!record(value)) return []
+  if (!isRecord(value)) return []
   if (name === 'edit' || name === 'write') {
     if (!mutation(value) || value.after === null || value.before === value.after) return []
     // An update can report a null before-image when the provider's byte cap
@@ -34,7 +31,7 @@ export function toolChanges(name: string, value: unknown): FileChange[] {
   if (name !== 'apply_patch' || value.phase !== 'commit' || value.cancelled !== false || !Array.isArray(value.operations)) return []
   const changes: FileChange[] = []
   for (const op of value.operations) {
-    if (!record(op) || op.status !== 'completed' || !Array.isArray(op.changes)) return []
+    if (!isRecord(op) || op.status !== 'completed' || !Array.isArray(op.changes)) return []
     const [first, second] = op.changes
     if (!mutation(first) || op.changes.length !== (op.kind === 'move' ? 2 : 1)) return []
     switch (op.kind) {

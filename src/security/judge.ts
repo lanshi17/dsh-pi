@@ -32,7 +32,8 @@ import { loadPrompt, renderPrompt } from '../shared/text/prompts.js'
 import type { JudgeControlLike, LoggerLike } from '../shared/contracts/contracts.js'
 import { readProviderProfiles } from '../shared/providers/provider-profiles.js'
 import { PROVIDER_JUDGES } from '../shared/providers/provider-catalog.js'
-import { truncateText } from '../shared/text/utils.js'
+import { sessionCwdOf } from '../shared/runtime/session-cwd.js'
+import { messageContentText, truncateText } from '../shared/text/utils.js'
 import {
   TYPESAFE_MODELS,
   judgeTypesafe,
@@ -244,11 +245,6 @@ export function registerTypesafeJudge(
     return session === undefined ? undefined : traceOfSession(session)
   }
 
-  const workspaceOf = (agent: unknown): string => {
-    const session = sessionOf(agent) as { readonly header?: { readonly cwd?: unknown } } | undefined
-    const cwd = session?.header?.cwd
-    return typeof cwd === 'string' ? cwd : ''
-  }
 
   let credential: { ref: string, configured: boolean } | undefined
   const connection = async (agent?: unknown): Promise<TypesafeConnection | undefined> => {
@@ -284,7 +280,7 @@ export function registerTypesafeJudge(
   const recordSessionEvent = (session: object, event: SessionEvent): void => {
     if (event.type === 'user/message') {
       if (event.data.source.kind !== 'user') return
-      const text = messageText(event.data.content)
+      const text = messageContentText(event.data.content, true)
       if (text !== '') traceOfSession(session).lastUser = truncateText(text, MAX_PROMPT_CHARS)
       return
     }
@@ -308,7 +304,7 @@ export function registerTypesafeJudge(
     const trace = traceOf(request.agent)
     const call = request.callId === undefined ? undefined : trace?.calls.get(String(request.callId))
     const reason = request.reason ?? request.displayReason?.['en']
-    const workspace = workspaceOf(request.agent)
+    const workspace = sessionCwdOf(request.agent) ?? ''
     try {
       counters.judgments += 1
       const judgment = await judgeTypesafe(current, {
@@ -680,18 +676,6 @@ function judgeSummary(judgment: TypesafeJudgment): string {
     return `${judgment.model} ${choice.choice} ${choice.confidence.toFixed(2)}`
   }
   return judgment.model
-}
-
-/** Concatenated text blocks of one message. */
-function messageText(content: unknown): string {
-  if (!Array.isArray(content)) return ''
-  const parts: string[] = []
-  for (const block of content) {
-    if (typeof block !== 'object' || block === null) continue
-    const record = block as { readonly type?: unknown; readonly text?: unknown }
-    if (record.type === 'text' && typeof record.text === 'string' && record.text !== '') parts.push(record.text)
-  }
-  return parts.join('\n')
 }
 
 /** The Session object used as the trace key, when the agent exposes one. */

@@ -1,4 +1,5 @@
 /** Session sampling, named model presets and a one-turn model handoff. */
+import { isRecord } from '../../../shared/contracts/guards.js'
 import { sameRoute } from '../../../shared/providers/provider-profiles.js'
 import { openDatabase } from '../../../shared/runtime/database.js'
 import { isDeepStrictEqual } from 'node:util'
@@ -100,19 +101,15 @@ function parseSampling(raw: string, current: Sampling): Sampling | string {
   return next
 }
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function validSampling(value: unknown): value is Sampling {
-  return record(value) && Object.entries(value).every(([key, item]) => validValue(key, item))
+  return isRecord(value) && Object.entries(value).every(([key, item]) => validValue(key, item))
 }
 
 function parsePresets(data: unknown): Map<string, Preset> {
-  if (!record(data)) throw new Error('Invalid model presets')
+  if (!isRecord(data)) throw new Error('Invalid model presets')
   const presets = new Map<string, Preset>()
   for (const [name, value] of Object.entries(data)) {
-    if (!presetName.test(name) || !record(value)
+    if (!presetName.test(name) || !isRecord(value)
       || typeof value.provider !== 'string' || !value.provider || typeof value.model !== 'string' || !value.model
       || (value.reasoningEffort !== undefined && typeof value.reasoningEffort !== 'string')
       || !validSampling(value.sampling)) {

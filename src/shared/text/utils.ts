@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
+import { isRecord } from '../contracts/guards.js'
 
 /**
  * Minimal shared core utilities (single source of truth for error formatting
@@ -21,6 +22,38 @@ export function homeDirectory(): string {
 /** Render any thrown value into a readable message string. */
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/** Render a boolean flag as a compact status word. */
+export function onOff(value: boolean): string {
+  return value ? 'on' : 'off'
+}
+
+/** Format a count with its singular or plural noun. */
+export function formatCount(value: number, singular: string, plural = `${singular}s`): string {
+  return `${String(value)} ${value === 1 ? singular : plural}`
+}
+
+/**
+ * Flatten message content into display text.
+ * @param content - raw or block-array message content.
+ * @param strict - ignore raw strings and empty text blocks when true.
+ * @returns text blocks joined by newlines.
+ */
+export function messageContentText(content: unknown, strict = false): string {
+  if (typeof content === 'string') return strict ? '' : content
+  if (!Array.isArray(content)) return ''
+  const parts: string[] = []
+  for (const block of content) {
+    if (typeof block === 'string') {
+      if (!strict) parts.push(block)
+      continue
+    }
+    if (!isRecord(block) || block['type'] !== 'text' || typeof block['text'] !== 'string') continue
+    if (strict && block['text'] === '') continue
+    parts.push(block['text'])
+  }
+  return parts.join('\n')
 }
 
 /**

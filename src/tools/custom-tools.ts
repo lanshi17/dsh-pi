@@ -21,6 +21,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../shared/contracts/contracts.js'
 import { whenService } from '../shared/contracts/services.js'
+import { sessionCwdOf } from '../shared/runtime/session-cwd.js'
 import { readTrustFile, sha256Text, writeTrustFile } from '../security/trust-store.js'
 import { expandHomePath, homeDirectory, messageOf } from '../shared/text/utils.js'
 
@@ -391,15 +392,3 @@ export function registerCustomTools(
   }
 }
 
-/** The session workspace one agent reports. */
-function sessionCwdOf(agent: unknown): string | undefined {
-  const record = typeof agent === 'object' && agent !== null ? agent as Record<string, unknown> : undefined
-  const session = typeof record?.['session'] === 'object' && record['session'] !== null
-    ? record['session'] as Record<string, unknown>
-    : undefined
-  const header = typeof session?.['header'] === 'object' && session['header'] !== null
-    ? session['header'] as Record<string, unknown>
-    : undefined
-  const cwd = header?.['cwd']
-  return typeof cwd === 'string' && cwd.trim() !== '' ? cwd : undefined
-}

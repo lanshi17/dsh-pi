@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import type {} from '@deepseek-ai/cordis'
 import type { Config, ResolvedConfig } from '../shared/config/config.js'
 import { writeAtomic } from '../shared/config/data-paths.js'
+import { recordOf } from '../shared/contracts/guards.js'
 import { homeDirectory } from '../shared/text/utils.js'
 
 import type {
@@ -278,9 +279,7 @@ export function readSharedPlugins(home: string = homeDirectory()): SharedBuiltin
   } catch {
     return emptySharedPlugins()
   }
-  const record = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-    ? parsed as Record<string, unknown>
-    : undefined
+  const record = recordOf(parsed)
   const known = new Set<string>(BUILTIN_PLUGINS.map(plugin => plugin.id))
   const readIds = (value: unknown): Set<BuiltinPluginId> => new Set(Array.isArray(value)
     ? value.filter((id): id is BuiltinPluginId => typeof id === 'string' && known.has(id))

@@ -18,6 +18,8 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { resolveConfig, type Config as ConfigInput, type ResolvedConfig } from '../shared/config/config.js'
+import { sessionCwd } from '../shared/runtime/session-cwd.js'
+import { onOff } from '../shared/text/utils.js'
 import type {
   CommandsLike,
   LoggerLike,
@@ -181,7 +183,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   })
 
   ctx.on('agent/created', (payload: { readonly agent?: unknown }): undefined => {
-    setPromptOverlayDirs(promptOverlayDirs(config, sessionCwdOf(payload.agent)))
+    setPromptOverlayDirs(promptOverlayDirs(config, sessionCwd(payload.agent)))
     return undefined
   })
   // rc.2 persists inbox splices before agent/pre-step. Decorate the public
@@ -369,7 +371,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     // Prompt commands follow the first Session's workspace. `/dsh reload`
     // re-reads them without restarting; the command names are process-global.
     ctx.on('agent/created', payload => {
-      loadCommands(sessionCwdOf(payload.agent))
+      loadCommands(sessionCwd(payload.agent))
       return undefined
     })
     ctx.effect(() => () => {
@@ -553,17 +555,3 @@ function registerCore(
   })
 }
 
-function sessionCwdOf(agent: unknown): string {
-  const record = typeof agent === 'object' && agent !== null ? agent as Record<string, unknown> : undefined
-  const session = typeof record?.session === 'object' && record.session !== null
-    ? record.session as Record<string, unknown>
-    : undefined
-  const header = typeof session?.header === 'object' && session.header !== null
-    ? session.header as Record<string, unknown>
-    : undefined
-  return typeof header?.cwd === 'string' && header.cwd.trim() !== '' ? header.cwd : process.cwd()
-}
-
-function onOff(value: boolean): string {
-  return value ? 'on' : 'off'
-}

@@ -85,7 +85,8 @@ import type { OcrSettingsBridge, WebSearchSettingsBridge } from '../shared/contr
 import { BUNDLED_SKILLS } from '../tools/skills.js'
 import { pluginVersion } from '../shared/config/version.js'
 import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
-import { messageOf } from '../shared/text/utils.js'
+import { sessionCwd } from '../shared/runtime/session-cwd.js'
+import { messageOf, onOff } from '../shared/text/utils.js'
 
 /** Slash-command name. */
 export const COMMAND_NAME = 'dsh'
@@ -222,7 +223,7 @@ export function registerPiCommand(ctx: Context, options: PiCommandOptions): (() 
 export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions & { readonly evolve?: undefined }): CommandResultLike
 export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions): CommandResultLike | Promise<CommandResultLike>
 export function runPiCommand(invocation: CommandInvocationLike, options: PiCommandOptions): CommandResultLike | Promise<CommandResultLike> {
-  const cwd = invocationCwd(invocation)
+  const cwd = sessionCwd(invocation.agent)
   options.setCwd?.(cwd)
   const input = invocation.rawInput.trim()
   const verb = (/^\S+/u.exec(input)?.[0] ?? '').toLowerCase()
@@ -1159,20 +1160,6 @@ function fileState(file: string, count: number): string {
   } catch {
     return 'missing'
   }
-}
-
-function invocationCwd(invocation: CommandInvocationLike): string {
-  try {
-    const cwd = invocation.agent?.session?.header?.cwd
-    if (typeof cwd === 'string' && cwd.trim() !== '') return cwd
-  } catch {
-    // Fall through to the process directory.
-  }
-  return process.cwd()
-}
-
-function onOff(value: boolean): string {
-  return value ? 'on' : 'off'
 }
 
 function success(text: string): CommandResultLike {

@@ -24,6 +24,7 @@ import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike } from '../shared/contracts/contracts.js'
 import { HOOK_EVENT_NAMES } from '../shared/contracts/hook-events.js'
+import { sessionCwd } from '../shared/runtime/session-cwd.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
 import { getService } from '../shared/contracts/services.js'
 import type {
@@ -444,17 +445,13 @@ export function registerHooks(
     return results
   }
 
-  const cwdOf = (agent: unknown): string => {
-    const candidate = typeof agent === 'object' && agent !== null ? agent as HookSessionLike : undefined
-    return candidate?.session.header.cwd ?? process.cwd()
-  }
   const sessionIdOf = (agent: unknown): string => {
     const candidate = typeof agent === 'object' && agent !== null ? agent as HookSessionLike : undefined
     return candidate === undefined ? '' : String(candidate.session.id)
   }
 
   const disposeCreated = ctx.on('agent/created', (payload: { readonly agent?: unknown }): undefined => {
-    const cwd = cwdOf(payload.agent)
+    const cwd = sessionCwd(payload.agent)
     const entries = hooksFor(cwd, 'session-start')
     if (entries.length === 0) return undefined
     const body = hookPayload({ event: 'session-start', sessionId: sessionIdOf(payload.agent), cwd })
@@ -465,7 +462,7 @@ export function registerHooks(
   const disposePre = ctx.on('tools/pre-execute', async (exec, next: () => Promise<PreToolDecision>) => {
     const decision = await next()
     if (decision.kind !== 'allow') return decision
-    const cwd = cwdOf(exec.agent)
+    const cwd = sessionCwd(exec.agent)
     const entries = hooksFor(cwd, 'pre-tool', exec.name)
     if (entries.length === 0) return decision
     const body = hookPayload({
@@ -487,7 +484,7 @@ export function registerHooks(
   })
 
   const disposeResult = ctx.on('tools/result', (exec, result): undefined => {
-    const cwd = cwdOf(exec.agent)
+    const cwd = sessionCwd(exec.agent)
     const entries = hooksFor(cwd, 'post-tool', exec.name)
     if (entries.length === 0) return undefined
     const ok = (result as { readonly ok?: boolean }).ok !== false
@@ -506,7 +503,7 @@ export function registerHooks(
   })
 
   const disposeTurn = ctx.on('agent/turn-stopping', (payload: { readonly agent?: unknown; readonly turn?: unknown }): undefined => {
-    const cwd = cwdOf(payload.agent)
+    const cwd = sessionCwd(payload.agent)
     const entries = hooksFor(cwd, 'turn-end')
     if (entries.length === 0) return undefined
     const body = hookPayload({

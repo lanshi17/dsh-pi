@@ -39,7 +39,7 @@ import {
   type MountedWebSearchProvider,
   type WebSearchSettingsValues,
 } from '../shared/contracts/provider-options.js'
-import { isRecord } from '../shared/contracts/guards.js'
+import { isRecord, recordOf } from '../shared/contracts/guards.js'
 
 /** Provider id shown in DSH's web search provider picker. */
 export const WEB_SEARCH_PROVIDER_ID = 'dsh-pi-public'
@@ -215,16 +215,10 @@ async function fetchJson(
     throw new Error(`${label} API error (${response.status})`)
   }
   const payload: unknown = JSON.parse(await readBoundedResponseText(response, label))
-  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+  if (!isRecord(payload)) {
     throw new Error(`${label} API returned an unexpected response body`)
   }
-  return payload as Record<string, unknown>
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
+  return payload
 }
 
 function stringField(record: Record<string, unknown>, ...keys: readonly string[]): string | undefined {
@@ -259,7 +253,7 @@ async function searchExa(query: string, ctx: SearchContext, signal?: AbortSignal
   const results = Array.isArray(payload.results) ? payload.results : []
   const sources: WebSearchSourceLike[] = []
   for (const value of results) {
-    const result = asRecord(value)
+    const result = recordOf(value)
     if (result === undefined) continue
     const url = stringField(result, 'url')
     if (url === undefined || !/^https?:\/\//iu.test(url)) continue
@@ -295,7 +289,7 @@ async function searchTavily(query: string, ctx: SearchContext, signal?: AbortSig
   const results = Array.isArray(payload.results) ? payload.results : []
   const sources: WebSearchSourceLike[] = []
   for (const value of results) {
-    const result = asRecord(value)
+    const result = recordOf(value)
     if (result === undefined) continue
     const url = stringField(result, 'url')
     if (url === undefined || !/^https?:\/\//iu.test(url)) continue
@@ -323,7 +317,7 @@ async function searchSerpApi(query: string, ctx: SearchContext, signal?: AbortSi
   const results = Array.isArray(payload.organic_results) ? payload.organic_results : []
   const sources: WebSearchSourceLike[] = []
   for (const value of results) {
-    const result = asRecord(value)
+    const result = recordOf(value)
     if (result === undefined) continue
     const urlValue = stringField(result, 'link')
     if (urlValue === undefined || !/^https?:\/\//iu.test(urlValue)) continue
@@ -347,7 +341,7 @@ async function searchSemanticScholar(query: string, ctx: SearchContext, signal?:
   const results = Array.isArray(payload.data) ? payload.data : []
   const sources: WebSearchSourceLike[] = []
   for (const value of results) {
-    const result = asRecord(value)
+    const result = recordOf(value)
     if (result === undefined) continue
     const paperId = stringField(result, 'paperId')
     const urlValue = stringField(result, 'url')
@@ -366,7 +360,7 @@ async function searchSemanticScholar(query: string, ctx: SearchContext, signal?:
 }
 
 function openAlexAbstract(value: unknown): string | undefined {
-  const inverted = asRecord(value)
+  const inverted = recordOf(value)
   if (inverted === undefined) return undefined
   const words: Array<[number, string]> = []
   for (const [word, positions] of Object.entries(inverted)) {
@@ -394,9 +388,9 @@ async function searchOpenAlex(query: string, ctx: SearchContext, signal?: AbortS
   const results = Array.isArray(payload.results) ? payload.results : []
   const sources: WebSearchSourceLike[] = []
   for (const value of results) {
-    const result = asRecord(value)
+    const result = recordOf(value)
     if (result === undefined) continue
-    const location = asRecord(result.primary_location)
+    const location = recordOf(result.primary_location)
     const doi = stringField(result, 'doi')
     const doiUrl = doi === undefined ? undefined : (/^https?:\/\//iu.test(doi) ? doi : `https://doi.org/${doi}`)
     const urlValue = stringField(location ?? {}, 'landing_page_url')

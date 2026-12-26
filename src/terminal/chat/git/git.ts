@@ -10,6 +10,7 @@
 import { execFile } from 'node:child_process'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { sectionRow, type PanelRow } from '../../components/panels.ts'
+import { formatCount } from '../../../shared/text/utils.js'
 
 /** Which repository view `/git` opens. */
 export type GitView = 'status' | 'diff' | 'log'
@@ -368,11 +369,6 @@ export async function runGitCommand(runner: GitRunner, cwd: string, args: readon
     throw new GitError(`git ${args[0] ?? ''} failed: ${detail}`)
   }
   return result.stdout
-}
-
-/** Singular/plural count with an optional irregular plural. */
-function formatCount(value: number, singular: string, plural = `${singular}s`): string {
-  return `${String(value)} ${value === 1 ? singular : plural}`
 }
 
 /**

@@ -11,6 +11,7 @@
 
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { AssembleContextLike, PromptSectionLike, SystemPromptLike } from '../shared/contracts/contracts.js'
+import { sessionCwd } from '../shared/runtime/session-cwd.js'
 import { loadPrompt, promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
 import { formatMemorySection, loadMemory } from '../storage/memory/memory-store.js'
 import { formatRulesSection, loadRules } from './rules.js'
@@ -130,20 +131,7 @@ export function registerPromptSections(
   return disposers
 }
 
-/**
- * Resolve the directory rules are read from for one assembly.
- * @param context - prompt assembly context; a Session header carries its cwd.
- * @returns the session directory, else the process directory.
- */
-export function sessionCwd(context: AssembleContextLike | undefined): string {
-  try {
-    const cwd = context?.session?.header?.cwd
-    if (typeof cwd === 'string' && cwd.trim() !== '') return cwd
-  } catch {
-    // A malformed or foreign Session object must not break prompt assembly.
-  }
-  return process.cwd()
-}
+export { sessionCwd }
 
 function sessionId(context: AssembleContextLike | undefined): string | undefined {
   try {

@@ -20,6 +20,7 @@ import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, readdirSync, unlinkSync, type Dirent } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { checkedDataPath, writeAtomic } from '../shared/config/data-paths.js'
+import { recordOf } from '../shared/contracts/guards.js'
 
 /** Strings whose UTF-8 encoding is strictly larger than this go to `blobs/`. */
 export const BLOB_THRESHOLD_BYTES = 16 * 1024
@@ -51,12 +52,6 @@ export interface JsonStringEncodingOptions {
   readonly inline?: (value: Record<string, unknown>) => boolean
 }
 
-function jsonRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
-}
-
 function installationHome(home: string | undefined): string {
   const value = home ?? process.env['DSH_HOME']
   if (!value) throw new Error('DSH_HOME is not initialized')
@@ -84,7 +79,7 @@ function blobPath(hash: string, home: string | undefined, create: boolean): stri
 
 /** Whether a decoded JSON value is one stored blob reference. */
 export function isBlobRef(value: unknown): value is BlobRef {
-  const record = jsonRecord(value)
+  const record = recordOf(value)
   if (record === undefined) return false
   const keys = Object.keys(record)
   return keys.length === 2
@@ -94,7 +89,7 @@ export function isBlobRef(value: unknown): value is BlobRef {
 }
 
 function isBlobEscape(value: unknown): value is { readonly $dshBlobEscape: unknown } {
-  const record = jsonRecord(value)
+  const record = recordOf(value)
   if (record === undefined) return false
   return Object.keys(record).length === 1 && Object.hasOwn(record, BLOB_ESCAPE_KEY)
 }
@@ -199,7 +194,7 @@ function encodeJson(
     return writeBlobText(value, home)
   }
   if (Array.isArray(value)) return value.map(item => encodeJson(item, home, externalize, inline))
-  const record = jsonRecord(value)
+  const record = recordOf(value)
   if (record === undefined) return value
   const childExternalize = externalize && inline?.(record) !== true
   const encoded: Record<string, unknown> = {}
@@ -209,7 +204,7 @@ function encodeJson(
 }
 
 function decodeLiteralObject(payload: unknown, home: string | undefined): unknown {
-  const record = jsonRecord(payload)
+  const record = recordOf(payload)
   if (record === undefined) return decodeJson(payload, home)
   const decoded: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(record)) decoded[key] = decodeJson(item, home)
@@ -219,7 +214,7 @@ function decodeLiteralObject(payload: unknown, home: string | undefined): unknow
 function decodeJson(value: unknown, home: string | undefined): unknown {
   if (typeof value === 'string') return value
   if (Array.isArray(value)) return value.map(item => decodeJson(item, home))
-  const record = jsonRecord(value)
+  const record = recordOf(value)
   if (record === undefined) return value
   if (isBlobRef(record)) return readBlobText(record, home)
   if (isBlobEscape(record)) return decodeLiteralObject(record[BLOB_ESCAPE_KEY], home)
@@ -264,14 +259,14 @@ export function collectBlobRefs(value: unknown, out: Set<string>): void {
     for (const item of value) collectBlobRefs(item, out)
     return
   }
-  const record = jsonRecord(value)
+  const record = recordOf(value)
   if (record === undefined) return
   if (isBlobEscape(record)) {
     const payload = record[BLOB_ESCAPE_KEY]
     if (Array.isArray(payload)) {
       for (const item of payload) collectBlobRefs(item, out)
     } else {
-      const payloadRecord = jsonRecord(payload)
+      const payloadRecord = recordOf(payload)
       if (payloadRecord !== undefined) {
         for (const item of Object.values(payloadRecord)) collectBlobRefs(item, out)
       }

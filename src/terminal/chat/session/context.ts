@@ -8,6 +8,7 @@
  */
 
 import { visibleWidth } from '#omp-tui'
+import { formatCount } from '../../../shared/text/utils.js'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { TokenMeasurement } from '@deepseek-ai/dsh-token-meter'
 import { displayInlineText } from '../../core/text.ts'
@@ -142,11 +143,6 @@ function occupancyPercent(report: ContextReport): number | undefined {
 /** ` · 25%` for a part of a non-empty whole, otherwise nothing. */
 function shareOf(part: number, whole: number): string {
   return whole <= 0 ? '' : ` · ${String(Math.round(part / whole * 100))}%`
-}
-
-/** Singular/plural count for one labelled quantity. */
-function formatCount(value: number, noun: string): string {
-  return `${String(value)} ${noun}${value === 1 ? '' : 's'}`
 }
 
 /** Human phrase for the measurement's anchor. */

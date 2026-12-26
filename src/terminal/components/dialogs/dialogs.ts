@@ -26,6 +26,7 @@ import {
 import type { LlmModelInfo, LlmModelReasoningInfo, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type {} from '../../../shared/contracts/events.js'
 import { maskSecretDraft } from '../../../shared/runtime/secrets.ts'
+import { formatCount } from '../../../shared/text/utils.js'
 import { protectChatText } from '../../../shared/runtime/session-secrets.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
@@ -171,7 +172,7 @@ export function formatDiagnosticTime(value: number): string {
  * @returns The formatted count.
  */
 export function formatDiagnosticCount(value: number, singular: string): string {
-  return `${String(value)} ${singular}${value === 1 ? '' : 's'}`
+  return formatCount(value, singular)
 }
 
 /** The left/right template line rendered above the editor. */

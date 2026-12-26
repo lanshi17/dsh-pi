@@ -9,6 +9,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { recordOf } from '../contracts/guards.js'
 import { HOOK_EVENT_NAMES, type HookEventName } from '../contracts/hook-events.js'
 
 /** Where dsh-pi stores the default rule files. */
@@ -613,21 +614,15 @@ function parseField(spec: FieldSpec, rawValue: unknown): unknown {
   }
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {}
-}
-
 function positive(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return fallback
   return Math.max(1, Math.round(value))
 }
 
 function parseSwarmConfig(value: unknown, fallback: SwarmConfig): SwarmConfig {
-  const raw = record(unwrap(value))
-  const rawPools = record(raw.pools)
-  const rawBuffers = record(raw.buffers)
+  const raw = recordOf(unwrap(value)) ?? {}
+  const rawPools = recordOf(raw.pools) ?? {}
+  const rawBuffers = recordOf(raw.buffers) ?? {}
   return Object.freeze({
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : fallback.enabled,
     initialConcurrency: positive(raw.initialConcurrency, fallback.initialConcurrency),

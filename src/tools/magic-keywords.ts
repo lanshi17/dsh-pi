@@ -25,6 +25,7 @@ import type { LoggerLike, ToolCatalogLike } from '../shared/contracts/contracts.
 import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from '../shared/contracts/events.js'
 import { loadPrompt } from '../shared/text/prompts.js'
 import { getService } from '../shared/contracts/services.js'
+import { messageContentText } from '../shared/text/utils.js'
 
 /** Keywords implemented by dsh-pi. */
 export const MAGIC_KEYWORDS = ['ultrathink', 'chillax', 'orchestrate', 'workflowz', 'jevify'] as const
@@ -460,7 +461,7 @@ export function noticesFor(
   const found = new Set<MagicKeyword>()
   for (const message of messages) {
     if (message.source?.kind !== 'user') continue
-    for (const keyword of detectMagicKeywords(textOf(message), [...enabled])) {
+    for (const keyword of detectMagicKeywords(messageContentText(message.content), [...enabled])) {
       found.add(keyword)
     }
   }
@@ -540,7 +541,7 @@ function availabilityFor(ctx: Context, config: ResolvedConfig, payload: PreStepP
 
 function namedByUser(payload: PreStepPayloadLike, keyword: MagicKeyword): boolean {
   return payload.messages.some(message =>
-    message.source?.kind === 'user' && detectMagicKeywords(textOf(message), [keyword]).includes(keyword))
+    message.source?.kind === 'user' && detectMagicKeywords(messageContentText(message.content), [keyword]).includes(keyword))
 }
 
 function visibleToolNames(ctx: Context, agent: unknown): string[] {
@@ -553,19 +554,3 @@ function visibleToolNames(ctx: Context, agent: unknown): string[] {
   }
 }
 
-function textOf(message: AgentMessageLike): string {
-  const content = message.content
-  if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return ''
-  const parts: string[] = []
-  for (const block of content) {
-    if (typeof block === 'string') {
-      parts.push(block)
-      continue
-    }
-    if (typeof block !== 'object' || block === null) continue
-    const record = block as Record<string, unknown>
-    if (record.type === 'text' && typeof record.text === 'string') parts.push(record.text)
-  }
-  return parts.join('\n')
-}

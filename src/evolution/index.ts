@@ -8,6 +8,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { CommandInvocationLike, CommandResultLike, LoggerLike, ToolsLike } from '../shared/contracts/contracts.js'
 import { getService, whenService } from '../shared/contracts/services.js'
+import { sessionCwd, sessionCwdOf } from '../shared/runtime/session-cwd.js'
 import { messageOf } from '../shared/text/utils.js'
 import {
   runEvolutionCommand,
@@ -18,20 +19,6 @@ import type { OptimizerLlm } from './proposal.js'
 import { EvolutionService } from './service.js'
 import { registerEvolutionTool, routeFromAgent } from './tool.js'
 import type { EvolutionCycleReport, EvolutionRoute } from './types.js'
-
-function workspaceFromAgent(agent: unknown): string | undefined {
-  if (typeof agent !== 'object' || agent === null) return undefined
-  const session = (agent as { readonly session?: unknown }).session
-  if (typeof session !== 'object' || session === null) return undefined
-  const header = (session as { readonly header?: unknown }).header
-  if (typeof header !== 'object' || header === null) return undefined
-  const cwd = (header as { readonly cwd?: unknown }).cwd
-  return typeof cwd === 'string' && cwd.trim() !== '' ? cwd : undefined
-}
-
-function invocationWorkspace(invocation: CommandInvocationLike): string {
-  return invocation.agent?.session?.header?.cwd ?? process.cwd()
-}
 
 /**
  * Activate the self-evolution service when enabled by config.
@@ -66,7 +53,7 @@ export function registerEvolution(
 
   ctx.on('agent/created', (payload: { readonly agent?: unknown }): undefined => {
     recordRoute(routeFromAgent(payload.agent))
-    const cwd = workspaceFromAgent(payload.agent)
+    const cwd = sessionCwdOf(payload.agent)
     if (cwd !== undefined) activeCwd = cwd
     return undefined
   })
@@ -151,7 +138,7 @@ export function registerEvolution(
   const control: EvolutionControl = {
     auto,
     async runCommand(rest: string, invocation: CommandInvocationLike): Promise<CommandResultLike> {
-      const workspace = invocationWorkspace(invocation)
+      const workspace = sessionCwd(invocation.agent)
       activeCwd = workspace
       const route = routeFromAgent(invocation.agent)
       recordRoute(route)

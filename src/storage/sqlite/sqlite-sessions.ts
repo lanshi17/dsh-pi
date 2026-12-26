@@ -17,6 +17,7 @@ import {
   type SessionPersistenceStatOptions,
 } from '@deepseek-ai/dsh-session-persistence'
 import { externalizeJsonStrings, hydrateBlobRefs } from '../blobs.js'
+import { recordOf } from '../../shared/contracts/guards.js'
 import { openDatabase } from '../../shared/runtime/database.js'
 import { isProcessAlive } from '../../shared/text/utils.js'
 
@@ -27,12 +28,6 @@ type Row = Record<string, SQLOutputValue>
 interface StoredMetadata {
   readonly header: SessionHeader
   readonly inheritedEventCount: SessionLogOffset
-}
-
-function record(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
 
 function corruption(message: string, cause?: unknown): Error {
@@ -84,7 +79,7 @@ function metadata(
   inherited: SessionLogOffset | undefined,
   fail: (message: string, cause?: unknown) => Error,
 ): StoredMetadata {
-  const candidate = record(input)
+  const candidate = recordOf(input)
   if (candidate === undefined) throw fail(`Invalid session header for "${fallbackId}"`)
   const labelId = typeof candidate['id'] === 'string' ? candidate['id'] : fallbackId
   const header = validateHeader(candidate, labelId, fail)

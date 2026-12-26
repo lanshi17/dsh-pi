@@ -8,6 +8,7 @@
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { createTwoFilesPatch } from 'diff'
 import type { ResolvedConfig } from '../shared/config/config.js'
+import { recordOf } from '../shared/contracts/guards.js'
 import { loadPrompt, promptOverlayDirs } from '../shared/text/prompts.js'
 import { parseCommandLine, runProcess } from './process.js'
 import type {
@@ -57,12 +58,6 @@ export interface OptimizerRequestPayload {
   readonly metadata: Readonly<Record<string, string>>
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
-}
-
 /**
  * Extract one JSON object from a model answer, tolerating fences and prose.
  * @param text - model output.
@@ -78,7 +73,7 @@ export function parseProposalJson(text: string): Record<string, unknown> {
   for (const candidate of candidates) {
     try {
       const parsed: unknown = JSON.parse(candidate)
-      const record = asRecord(parsed)
+      const record = recordOf(parsed)
       if (record !== undefined) return record
     } catch {
       // Try the next slice.
@@ -182,7 +177,7 @@ export async function generateProposal(input: ProposalInput): Promise<RawProposa
     } catch {
       throw new Error('evolution optimizer stdout is not JSON')
     }
-    const payload = asRecord(parsed)
+    const payload = recordOf(parsed)
     if (payload === undefined) throw new Error('evolution optimizer output must be a JSON object')
     return normalizeProposal(payload, argv[0] ?? 'optimizer')
   }

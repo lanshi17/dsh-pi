@@ -17,7 +17,9 @@ import { MessageId } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-llm/message'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike } from '../shared/contracts/contracts.js'
-import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from '../shared/contracts/events.js'
+import type { PreStepDecisionLike, PreStepPayloadLike } from '../shared/contracts/events.js'
+import { sessionCwd } from '../shared/runtime/session-cwd.js'
+import { messageContentText } from '../shared/text/utils.js'
 import { loadRules, type Rule, type RuleSet } from './rules.js'
 
 /** Producer source stamped on conditional-rule notices. */
@@ -129,7 +131,7 @@ export function registerConditionalRules(
       try {
         const text = payload.messages
           .filter(message => message.source?.kind === 'user')
-          .map(textOf)
+          .map(message => messageContentText(message.content))
           .join('\n')
         if (text.trim() === '') return decision
         const matches = matchConditionalRules(loadRules(config, sessionCwd(payload.agent)), text)
@@ -149,30 +151,3 @@ export function registerConditionalRules(
   }
 }
 
-function sessionCwd(agent: unknown): string {
-  const record = typeof agent === 'object' && agent !== null ? agent as Record<string, unknown> : undefined
-  const session = typeof record?.session === 'object' && record.session !== null
-    ? record.session as Record<string, unknown>
-    : undefined
-  const header = typeof session?.header === 'object' && session.header !== null
-    ? session.header as Record<string, unknown>
-    : undefined
-  return typeof header?.cwd === 'string' && header.cwd.trim() !== '' ? header.cwd : process.cwd()
-}
-
-function textOf(message: AgentMessageLike): string {
-  const content = message.content
-  if (typeof content === 'string') return content
-  if (!Array.isArray(content)) return ''
-  const parts: string[] = []
-  for (const block of content) {
-    if (typeof block === 'string') {
-      parts.push(block)
-      continue
-    }
-    if (typeof block !== 'object' || block === null) continue
-    const record = block as Record<string, unknown>
-    if (record.type === 'text' && typeof record.text === 'string') parts.push(record.text)
-  }
-  return parts.join('\n')
-}

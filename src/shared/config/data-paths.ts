@@ -2,8 +2,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { isRecord } from '../contracts/guards.js'
+import { sessionCwdOf } from '../runtime/session-cwd.js'
 import { homeDirectory } from '../text/utils.js'
-import type { CommandInvocationLike } from '../contracts/contracts.js'
 
 /** The launcher always sets DSH_HOME. Standalone plugin hosts use their cwd sandbox. */
 export function workspaceDataDir(cwd: string, dshHome = process.env['DSH_HOME']): string {
@@ -14,8 +15,7 @@ export function workspaceDataDir(cwd: string, dshHome = process.env['DSH_HOME'])
 
 /** Tools can be invoked by a different session than the one that registered them. */
 export function cwdFromExec(exec: unknown): string | undefined {
-  const cwd = (exec as CommandInvocationLike | undefined)?.agent?.session?.header?.cwd
-  return typeof cwd === 'string' && cwd.trim() !== '' ? cwd : undefined
+  return isRecord(exec) ? sessionCwdOf(exec['agent']) : undefined
 }
 
 function escapes(path: string): boolean {
