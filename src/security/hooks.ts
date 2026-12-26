@@ -24,7 +24,6 @@ import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike } from '../shared/contracts/contracts.js'
 import { HOOK_EVENT_NAMES } from '../shared/contracts/hook-events.js'
-import { expandHome } from '../shared/text/rule-text.js'
 import { readTrustFile, sha256Text, writeTrustFile } from './trust-store.js'
 import { getService } from '../shared/contracts/services.js'
 import type {
@@ -33,7 +32,7 @@ import type {
   HooksSettingsValues,
   HooksStatusInfo,
 } from '../shared/contracts/bridges.js'
-import { homeDirectory, messageOf } from '../shared/text/utils.js'
+import { expandHomePath, homeDirectory, messageOf } from '../shared/text/utils.js'
 
 /** Events a hook file may register. */
 export const HOOK_EVENTS = HOOK_EVENT_NAMES
@@ -399,9 +398,9 @@ export function registerHooks(
   activeHookMaxOutputChars = config.hookMaxOutputChars
   activeHookDenyExitCode = config.hookDenyExitCode
   activeHookEvents = new Set(config.hookEvents.filter(event => (HOOK_EVENTS as readonly string[]).includes(event)))
-  activeHooksTrustPath = config.hooksTrustPath === '' ? undefined : expandHome(config.hooksTrustPath)
+  activeHooksTrustPath = config.hooksTrustPath === '' ? undefined : expandHomePath(config.hooksTrustPath)
   activeProjectHooksPath = config.projectHooksPath === '' ? undefined : config.projectHooksPath
-  activeUserHooksPath = config.userHooksPath === '' ? undefined : resolve(expandHome(config.userHooksPath))
+  activeUserHooksPath = config.userHooksPath === '' ? undefined : resolve(expandHomePath(config.userHooksPath))
   setHooksEnabled(config.hooks)
   if (!config.hooks) return { statusText: cwd => hooksStatusText(hooksStatus(cwd, home, false)), dispose: () => {} }
 

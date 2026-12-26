@@ -24,6 +24,12 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { messages } from './i18n.ts'
 import type { Palette } from './theme.ts'
 
+/** Return the next entry in a cyclic option list. */
+export function nextInCycle<T>(list: readonly T[], current: T): T {
+  const index = list.indexOf(current)
+  return list[(index + 1) % list.length]!
+}
+
 /** Fixed-width input prefixes, mirroring the editor patch this port previously used. */
 export interface HintEditorPrompt {
   /** Prefix rendered on the first input row. */

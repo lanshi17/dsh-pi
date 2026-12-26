@@ -1,4 +1,5 @@
 /** Session sampling, named model presets and a one-turn model handoff. */
+import { sameRoute } from '../../../shared/providers/provider-profiles.js'
 import { openDatabase } from '../../../shared/runtime/database.js'
 import { isDeepStrictEqual } from 'node:util'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
@@ -150,10 +151,6 @@ function savePreset(home: string | undefined, name: string, value?: Preset): voi
     if (value) db.prepare('INSERT OR REPLACE INTO model_presets VALUES (?, ?)').run(name, JSON.stringify(value))
     else db.prepare('DELETE FROM model_presets WHERE name = ?').run(name)
   } finally { db.close() }
-}
-
-function sameRoute(a: ModelSelection | undefined, b: Pick<ModelSelection, 'provider' | 'model'>): boolean {
-  return a?.provider === b.provider && a.model === b.model
 }
 
 interface SamplingProposal {

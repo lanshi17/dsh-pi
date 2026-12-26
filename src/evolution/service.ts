@@ -13,7 +13,7 @@ import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike } from '../shared/contracts/contracts.js'
 import { writeAtomic } from '../shared/config/data-paths.js'
 import { promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
-import { messageOf } from '../shared/text/utils.js'
+import { expandHomePath, messageOf } from '../shared/text/utils.js'
 import {
   ensureDir,
   ledgerPath,
@@ -27,7 +27,6 @@ import { parseCommandLine, runProcess } from './process.js'
 import { generateProposal, type OptimizerLlm } from './proposal.js'
 import {
   createSkillRegistryClient,
-  expandHomePath,
   type RegistryAssetRecord,
   type SkillRegistryClient,
 } from './skill-registry.js'

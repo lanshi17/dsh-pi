@@ -1,4 +1,5 @@
 import { homedir } from 'node:os'
+import { resolve } from 'node:path'
 
 /**
  * Minimal shared core utilities (single source of truth for error formatting
@@ -20,6 +21,38 @@ export function homeDirectory(): string {
 /** Render any thrown value into a readable message string. */
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Expand a leading `~` or `~/` to the current home directory.
+ * @param path - configured filesystem path.
+ * @returns an absolute path when the input starts with `~`.
+ */
+export function expandHomePath(path: string): string {
+  if (path === '~') return homeDirectory()
+  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
+  return path
+}
+
+/**
+ * Truncate one string at `max` characters, marking a cut with an ellipsis.
+ * @param value - source text.
+ * @param max - longest retained prefix, in characters.
+ * @returns the original text or a bounded prefix ending in `…`.
+ */
+export function truncateText(value: string, max: number): string {
+  return value.length <= max ? value : `${value.slice(0, max)}…`
+}
+
+/**
+ * Escape a closing prompt tag so untrusted text cannot end its enclosing block.
+ * @param text - content rendered inside a tagged section.
+ * @param tag - enclosing tag name.
+ * @returns text with closing occurrences escaped.
+ */
+export function escapeClosingTag(text: string, tag: string): string {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+  return text.replace(new RegExp(`</${escaped}>`, 'giu'), `<\\/${tag}>`)
 }
 
 /** Keep the longest prefix within a UTF-8 byte budget, never splitting a code point. */

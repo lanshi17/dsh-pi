@@ -9,6 +9,8 @@
  * @module dsh-pi/terminal/chat/permissions
  */
 
+import { isRecord } from '../../../shared/contracts/guards.js'
+
 /** One catalog option exposed by the host permission-preset service. */
 export interface PermissionPresetCatalogOption {
   readonly value: string
@@ -28,10 +30,6 @@ export interface PermissionPresetChoice {
   readonly value: string
   readonly label: string
   readonly description: string
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function nonEmptyString(value: unknown): string | undefined {

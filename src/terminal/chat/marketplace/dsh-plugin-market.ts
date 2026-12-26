@@ -9,6 +9,7 @@
  * @module dsh-pi/terminal/chat/dsh-plugin-market
  */
 
+import { recordOf } from '../../../shared/contracts/guards.js'
 import { FindPrompt } from '../../components/dialogs/dialogs.ts'
 import { displayInlineText } from '../../core/text.ts'
 import { FULL_PAGE_OVERLAY, PiPanel, sectionRow, type PanelRow, type PiPanelDeps } from '../../components/panels.ts'
@@ -81,12 +82,6 @@ interface RawEntry {
   readonly a?: unknown
   readonly sg?: unknown
   readonly fk?: unknown
-}
-
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
 
 function textOf(value: unknown): string {

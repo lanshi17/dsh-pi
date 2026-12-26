@@ -21,9 +21,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../shared/contracts/contracts.js'
 import { whenService } from '../shared/contracts/services.js'
-import { expandHome } from '../shared/text/rule-text.js'
 import { readTrustFile, sha256Text, writeTrustFile } from '../security/trust-store.js'
-import { homeDirectory, messageOf } from '../shared/text/utils.js'
+import { expandHomePath, homeDirectory, messageOf } from '../shared/text/utils.js'
 
 /** Most tool files loaded from both roots. */
 export const MAX_TOOL_FILES = 20
@@ -372,7 +371,7 @@ export function registerCustomTools(
   currentHome = options.home ?? homeDirectory()
   activeMaxFiles = config.customToolMaxFiles
   activeMaxBytes = config.customToolMaxBytes
-  activeToolsTrustPath = config.toolsTrustPath === '' ? undefined : expandHome(config.toolsTrustPath)
+  activeToolsTrustPath = config.toolsTrustPath === '' ? undefined : expandHomePath(config.toolsTrustPath)
   if (!enabled) return () => {}
   whenService<ToolsLike>(ctx, 'tools', service => {
     toolsService = service

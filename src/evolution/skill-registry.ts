@@ -14,7 +14,7 @@ import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import { workspaceDataPath } from '../shared/config/data-paths.js'
-import { homeDirectory } from '../shared/text/utils.js'
+import { expandHomePath, homeDirectory } from '../shared/text/utils.js'
 import { parseCommandLine, runProcess, type ProcessResult } from './process.js'
 import type { EvolutionUsageRow } from './types.js'
 
@@ -119,12 +119,6 @@ export interface DecideExperimentInput {
   readonly reject: boolean
   readonly reason?: string
   readonly signal?: AbortSignal
-}
-
-export function expandHomePath(path: string): string {
-  if (path === '~') return homeDirectory()
-  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
-  return path
 }
 
 function resolveAbsolute(path: string, base: string): string {

@@ -12,8 +12,7 @@ import type { ResolvedConfig } from '../shared/config/config.js'
 import { loadPromptCommandsDetailed } from '../tools/custom-commands.js'
 import { writeAtomic } from '../shared/config/data-paths.js'
 import { loadPrompt, listBuiltinPromptNames, promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
-import { homeDirectory } from '../shared/text/utils.js'
-import { expandHomePath } from './skill-registry.js'
+import { expandHomePath, homeDirectory } from '../shared/text/utils.js'
 import {
   PROMPT_CANDIDATE_FILE,
   type EvolutionScope,

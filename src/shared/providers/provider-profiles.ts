@@ -34,6 +34,18 @@ export function settingsValueAt(root: unknown, path: readonly string[]): unknown
   return current
 }
 
+/** One provider/model route identity. */
+export interface ProviderRouteLike {
+  readonly provider: string
+  readonly model: string
+}
+
+/** Whether two provider/model routes name the same route. */
+export function sameRoute(left: ProviderRouteLike | undefined, right: ProviderRouteLike | undefined): boolean {
+  return left !== undefined && right !== undefined
+    && left.provider === right.provider && left.model === right.model
+}
+
 /**
  * Read the effective pi-ai provider profiles from the live settings service.
  * @param ctx - host context carrying the optional settings service.

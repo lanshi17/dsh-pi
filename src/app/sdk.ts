@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { dirname, extname, isAbsolute, resolve } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { isRecord } from '../shared/contracts/guards.js'
 
 /** Retained stderr lines used to diagnose an unexpected runtime death. */
 const STDERR_TAIL_LIMIT = 400
@@ -1213,10 +1214,6 @@ function finalResponse(events: readonly SdkSessionEvent[]): string {
 function terminalFinishReason(event: SdkSessionEvent | undefined): string | null {
   if (event === undefined || !isRecord(event.data) || !isRecord(event.data.reason)) return null
   return typeof event.data.reason.kind === 'string' ? event.data.reason.kind : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function objectParams(params: unknown): Record<string, unknown> {

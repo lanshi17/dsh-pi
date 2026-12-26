@@ -17,6 +17,7 @@
 
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import { isRecord } from '../shared/contracts/guards.js'
+import { truncateText } from '../shared/text/utils.js'
 
 /** Public TypeSafe API root. */
 export const TYPESAFE_DEFAULT_BASE_URL = 'https://api.typesafe.ai'
@@ -226,7 +227,7 @@ export async function judgeTypesafe(
     if (!response.ok) {
       const text = await readBoundedBody(response, MAX_ERROR_CHARS * 4).catch(() => '')
       const failure = new TypesafeError(
-        `typesafe ${String(response.status)}${text === '' ? '' : `: ${truncate(text, MAX_ERROR_CHARS)}`}`,
+        `typesafe ${String(response.status)}${text === '' ? '' : `: ${truncateText(text, MAX_ERROR_CHARS)}`}`,
         response.status,
       )
       if (!retryable(response.status) || attempt + 1 >= attempts) throw failure
@@ -434,9 +435,3 @@ function trimSlash(value: string): string {
   return value.replace(/\/+$/u, '')
 }
 
-/** Truncate diagnostic text. */
-function truncate(value: string, max: number): string {
-  return value.length <= max ? value : `${value.slice(0, max)}…`
-}
-
-/** Plain-object guard. */

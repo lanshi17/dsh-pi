@@ -10,8 +10,9 @@
  * @module dsh-pi/terminal/chat/pins
  */
 
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { writeAtomic } from '../../../shared/config/data-paths.js'
 import { homeDirectory } from '../../../shared/text/utils.js'
 
 /** Most pinned sessions the store keeps; older pins fall off the end. */
@@ -85,19 +86,7 @@ export function readPins(file: string): readonly string[] {
  * @param ids - ids to persist, newest first.
  */
 export function writePins(file: string, ids: readonly string[]): void {
-  mkdirSync(dirname(file), { recursive: true })
-  const temporary = `${file}.${String(process.pid)}.tmp`
-  writeFileSync(temporary, `${JSON.stringify({ version: 1, pinned: [...ids] }, null, 2)}\n`, 'utf8')
-  try {
-    renameSync(temporary, file)
-  } catch (error: unknown) {
-    try {
-      unlinkSync(temporary)
-    } catch {
-      // The temporary file is already gone; the original rename failure is the one to report.
-    }
-    throw error
-  }
+  writeAtomic(file, `${JSON.stringify({ version: 1, pinned: [...ids] }, null, 2)}\n`)
 }
 
 /**

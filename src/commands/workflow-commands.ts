@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import type { CommandResultLike } from '../shared/contracts/contracts.js'
+import { recordOf } from '../shared/contracts/guards.js'
 import { workspaceDataPath } from '../shared/config/data-paths.js'
 import { renderPrompt } from '../shared/text/prompts.js'
 import { messageOf } from '../shared/text/utils.js'
@@ -196,11 +197,5 @@ function handoffPrompt(note: string, file: string): string {
 function oneLine(text: string): string {
   const collapsed = text.replace(/[\x00-\x1f\x7f-\x9f]+/gu, ' ').replace(/\s+/gu, ' ').trim()
   return collapsed.length <= MAX_WORKFLOW_INPUT ? collapsed : `${collapsed.slice(0, MAX_WORKFLOW_INPUT - 1)}…`
-}
-
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
 

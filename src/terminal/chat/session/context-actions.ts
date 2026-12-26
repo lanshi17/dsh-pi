@@ -5,6 +5,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { createUserMessage, errorChain, type ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEventInput, SessionSeq } from '@deepseek-ai/dsh-session'
+import { recordOf } from '../../../shared/contracts/guards.js'
 import type {} from '@deepseek-ai/dsh-session-reference'
 import type {} from '@deepseek-ai/dsh-token-meter'
 import { workspaceDataPath } from '../../../shared/config/data-paths.js'
@@ -128,12 +129,6 @@ export interface CompactCommandOptions {
   readonly agent?: unknown
   readonly signal?: AbortSignal
   readonly commandId?: string
-}
-
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
 
 /** Translate expected host compaction failures into concise command outcomes. */

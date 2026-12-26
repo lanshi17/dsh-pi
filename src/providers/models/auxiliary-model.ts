@@ -15,8 +15,8 @@ import {
   AUXILIARY_SLOT_PREFIX,
   AUXILIARY_TASKS,
   parseAuxiliarySelection,
+  routeOf,
   type AuxiliaryModelOverview,
-  type AuxiliaryRoute,
   type AuxiliarySelection,
   type AuxiliarySharedSelection,
   type AuxiliaryTaskId,
@@ -37,14 +37,6 @@ interface SettingsLike {
 type AuxiliarySettingOp =
   | { readonly op: 'set'; readonly path: string[]; readonly value: unknown }
   | { readonly op: 'unset'; readonly path: string[] }
-
-function routeOf(value: unknown): AuxiliaryRoute | undefined {
-  if (!isRecord(value)) return undefined
-  const provider = value['provider']
-  const model = value['model']
-  if (typeof provider !== 'string' || provider.trim() === '' || typeof model !== 'string' || model.trim() === '') return undefined
-  return { provider, model }
-}
 
 
 function valueOf(descriptors: readonly SettingsDescriptorLike[], ns: string): unknown {

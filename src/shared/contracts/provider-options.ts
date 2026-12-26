@@ -210,7 +210,7 @@ export interface AuxiliaryModelOverview {
   readonly tasks: readonly AuxiliaryTaskState[]
 }
 
-function routeOf(value: unknown): AuxiliaryRoute | undefined {
+export function routeOf(value: unknown): AuxiliaryRoute | undefined {
   if (!isRecord(value)) return undefined
   const provider = value['provider']
   const model = value['model']

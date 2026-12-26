@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { ResolvedConfig } from '../config/config.js'
 import { findPackageFile } from '../config/package-files.js'
-import { homeDirectory } from './utils.js'
+import { expandHomePath, homeDirectory } from './utils.js'
 
 const cache = new Map<string, string>()
 
@@ -34,12 +34,6 @@ export interface PromptAsset {
 }
 
 let activeOverlays: PromptOverlayDirs = {}
-
-function expandHomePath(path: string): string {
-  if (path === '~') return homeDirectory()
-  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
-  return path
-}
 
 /**
  * Resolve the workspace and user prompt override directories.

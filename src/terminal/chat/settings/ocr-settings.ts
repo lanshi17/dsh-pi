@@ -27,15 +27,11 @@ import {
 import { CredentialInput } from '../../components/dialogs/credential-input.js'
 import { FindPrompt } from '../../components/dialogs/dialogs.js'
 import { displayInlineText } from '../../core/text.js'
+import { nextInCycle } from '../../core/helpers.js'
 import { currentLocale, messages } from '../../core/i18n.js'
 import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../../components/panels.js'
 
 type Confirm = (title: string, detail: string, accept: () => void, cancel: () => void, label: string) => void
-
-function nextInCycle<T>(list: readonly T[], current: T): T {
-  const index = list.indexOf(current)
-  return list[(index + 1) % list.length]!
-}
 
 /** Compact one-line summary for `/settings` and `/provider` entry rows. */
 export function formatOcrSummary(values: OcrSettingsValues, zh: boolean): string {

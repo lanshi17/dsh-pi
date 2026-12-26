@@ -15,9 +15,8 @@ import { isAbsolute, resolve } from 'node:path'
 import { loadCapability, type CapabilityResult, type Provider, type Sourced } from '../capability/index.js'
 import { DEFAULT_PROMPT_COMMAND_PREFIX, type ResolvedConfig } from '../shared/config/config.js'
 import type { CommandInvocationLike, CommandResultLike, CommandsLike, LoggerLike } from '../shared/contracts/contracts.js'
-import { expandHome } from '../shared/text/rule-text.js'
 import { createFollowup } from '../commands/workflow-commands.js'
-import { homeDirectory, messageOf } from '../shared/text/utils.js'
+import { expandHomePath, homeDirectory, messageOf } from '../shared/text/utils.js'
 
 /** Longest command file accepted, in bytes. */
 export const MAX_COMMAND_FILE_BYTES = 64_000
@@ -51,9 +50,9 @@ export function commandRoots(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
 ): readonly { readonly scope: 'project' | 'user'; readonly dir: string }[] {
-  const user = expandHome(config.userCommandsDir)
+  const user = expandHomePath(config.userCommandsDir)
   return [
-    { scope: 'project' as const, dir: resolve(cwd, expandHome(config.projectCommandsDir)) },
+    { scope: 'project' as const, dir: resolve(cwd, expandHomePath(config.projectCommandsDir)) },
     { scope: 'user' as const, dir: isAbsolute(user) ? user : resolve(homeDirectory(), user) },
   ]
 }

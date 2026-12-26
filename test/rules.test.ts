@@ -18,8 +18,8 @@ import {
   ruleBudget,
   ruleFileUnreadable,
   removeRule,
-  sanitizeRuleText,
 } from '../src/security/rules.js'
+import { sanitizeRuleText } from '../src/shared/text/rule-text.js'
 
 function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-rules-'))

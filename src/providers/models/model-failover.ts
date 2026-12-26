@@ -30,6 +30,7 @@ import type { UserMessage } from '@deepseek-ai/dsh-session'
 import type { LoggerLike } from '../../shared/contracts/contracts.js'
 import type { ModelFailoverNotice } from '../../shared/contracts/events.js'
 import { getService } from '../../shared/contracts/services.js'
+import { sameRoute } from '../../shared/providers/provider-profiles.js'
 
 declare module '@deepseek-ai/dsh-llm/message' {
   interface MessageSourceMap {
@@ -81,12 +82,6 @@ export function isQuotaFailure(failure: Pick<LlmFailure, 'code' | 'message' | 's
 /** Stable identity for one provider/model route. */
 export function routeKey(route: ModelRoute): string {
   return JSON.stringify([route.provider, route.model])
-}
-
-/** Compare two routes by provider and model. */
-export function sameRoute(left: ModelRoute | undefined, right: ModelRoute | undefined): boolean {
-  return left !== undefined && right !== undefined
-    && left.provider === right.provider && left.model === right.model
 }
 
 function routeLabel(route: ModelRoute): string {

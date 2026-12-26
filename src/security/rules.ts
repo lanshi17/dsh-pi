@@ -8,9 +8,10 @@
 
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import type { ResolvedConfig } from '../shared/config/config.js'
-import { expandHome, sanitizeRuleText } from '../shared/text/rule-text.js'
+import { sanitizeRuleText } from '../shared/text/rule-text.js'
 import { storePath, writeAtomic } from '../shared/config/data-paths.js'
 import { renderPrompt } from '../shared/text/prompts.js'
+import { escapeClosingTag, expandHomePath } from '../shared/text/utils.js'
 
 /** Which rule file a rule belongs to. */
 export type RuleScope = 'project' | 'user'
@@ -108,7 +109,7 @@ const RULE_LINE = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/u
  */
 export function ruleFilePath(scope: RuleScope, config: ResolvedConfig, cwd: string): string {
   const configured = scope === 'project' ? config.projectRulesPath : config.userRulesPath
-  return storePath(scope, cwd, expandHome(configured))
+  return storePath(scope, cwd, expandHomePath(configured))
 }
 
 /**
@@ -445,7 +446,7 @@ export function formatRulesSection(set: RuleSet): string {
 
   const emit = (rule: Rule): boolean => {
     if (rule.when !== undefined) return false
-    const line = `- ${escapeClosingTag(rule.body)}`
+    const line = `- ${escapeClosingTag(rule.body, RULES_TAG)}`
     const size = Buffer.byteLength(line, 'utf8') + 1
     if (accepted >= MAX_PROMPT_RULES || (accepted > 0 && bytes + size > MAX_PROMPT_BYTES)) {
       omitted += 1
@@ -490,13 +491,6 @@ function makeRule(scope: RuleScope, text: string, file: string): Rule {
     ...(parsed?.when === undefined ? {} : { when: parsed.when }),
     file,
   }
-}
-
-/** Compatibility re-exports; shared consumers import `shared/text/rule-text.js`. */
-export { expandHome, sanitizeRuleText }
-
-function escapeClosingTag(text: string): string {
-  return text.replace(new RegExp(`</${RULES_TAG}>`, 'giu'), `<\\/${RULES_TAG}>`)
 }
 
 function readSafely(file: string): string {

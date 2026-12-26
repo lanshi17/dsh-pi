@@ -12,7 +12,8 @@ import { readFileSync } from 'node:fs'
 import type { ResolvedConfig } from '../../shared/config/config.js'
 import { storePath } from '../../shared/config/data-paths.js'
 import { redactSecrets } from '../../shared/runtime/secrets.js'
-import { expandHome, sanitizeRuleText } from '../../shared/text/rule-text.js'
+import { sanitizeRuleText } from '../../shared/text/rule-text.js'
+import { escapeClosingTag, expandHomePath } from '../../shared/text/utils.js'
 
 /** Which memory file an entry belongs to. */
 export type MemoryScope = 'project' | 'user'
@@ -64,10 +65,6 @@ export function normalizeMemoryText(raw: string): string {
   return sanitizeMemoryText(redactSecrets(raw))
 }
 
-function escapeClosingTag(text: string): string {
-  return text.replace(new RegExp(`</${MEMORY_TAG}>`, 'giu'), `<\\/${MEMORY_TAG}>`)
-}
-
 /**
  * Resolve the file backing one scope.
  * @param scope - project or user.
@@ -77,7 +74,7 @@ function escapeClosingTag(text: string): string {
  */
 export function memoryFilePath(scope: MemoryScope, config: ResolvedConfig, cwd: string): string {
   const configured = scope === 'project' ? config.projectMemoryPath : config.userMemoryPath
-  return storePath(scope, cwd, expandHome(configured))
+  return storePath(scope, cwd, expandHomePath(configured))
 }
 
 /**
@@ -150,7 +147,7 @@ export function formatMemorySection(set: MemorySet): string {
   let bytes = 0
   let omitted = 0
   const emit = (entry: MemoryEntry): void => {
-    const line = `- ${escapeClosingTag(entry.text)}`
+    const line = `- ${escapeClosingTag(entry.text, MEMORY_TAG)}`
     const size = Buffer.byteLength(line, 'utf8') + 1
     if (accepted >= MAX_PROMPT_ENTRIES || (accepted > 0 && bytes + size > MAX_PROMPT_BYTES)) {
       omitted += 1

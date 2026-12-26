@@ -4,7 +4,11 @@
  * search, image headers, terminal capability reporting and rule rendering.
  */
 import { decodeKey } from '@oh-my-pi/pi-tui/driver/input/keys'
+import { decodeMouse } from '@oh-my-pi/pi-tui/driver/input/mouse'
+import { classifyMultiplexer, isSsh } from '@oh-my-pi/pi-tui/driver/mux/detect'
+import { wrapScreenPassthrough, wrapTmuxPassthrough } from '@oh-my-pi/pi-tui/driver/mux/tmux'
 import { writeTerminalSequence } from '@oh-my-pi/pi-tui/driver/session'
+import { fuzzyMatch as upstreamFuzzyMatch } from '@oh-my-pi/pi-coding-agent/utils/fuzzy'
 import * as session from '@oh-my-pi/pi-tui/driver/session'
 import {
   Ellipsis,
@@ -22,9 +26,20 @@ import {
   replaceTabs,
 } from '@oh-my-pi/pi-tui/text/width'
 import { DEFAULT_TAB_WIDTH } from '@oh-my-pi/pi-utils'
-import type { TerminalCapabilities } from '@oh-my-pi/pi-tui/driver/contract'
+import type { MouseEvent as OmpMouseEvent, TerminalCapabilities } from '@oh-my-pi/pi-tui/driver/contract'
 
-export { Ellipsis, replaceTabs, padTo, sliceColumns, writeTerminalSequence, ompVisibleWidth as visibleWidth }
+export {
+  classifyMultiplexer,
+  Ellipsis,
+  isSsh,
+  replaceTabs,
+  padTo,
+  sliceColumns,
+  wrapScreenPassthrough,
+  wrapTmuxPassthrough,
+  writeTerminalSequence,
+  ompVisibleWidth as visibleWidth,
+}
 
 /** Zero-width IME/hardware-cursor marker the OMP 18 components emitted in rendered rows. */
 export const CURSOR_MARKER = '\x1b_pi:c\x07'
@@ -240,29 +255,37 @@ export interface SgrMouseEvent {
   leftClick: boolean
 }
 
-export function parseSgrMouse(data: string): SgrMouseEvent | null {
-  let button: number
-  let col: number
-  let row: number
-  let release: boolean
-  const sgr = /^\x1b\[<(\d+);(\d+);(\d+)([Mm])$/.exec(data)
-  if (sgr !== null) {
-    button = Number(sgr[1])
-    col = Number(sgr[2]) - 1
-    row = Number(sgr[3]) - 1
-    release = sgr[4] === 'm'
-  } else if (data.length === 6 && data.startsWith('\x1b[M')) {
-    button = data.charCodeAt(3) - 32
-    col = data.charCodeAt(4) - 33
-    row = data.charCodeAt(5) - 33
-    release = (button & 3) === 3 && (button & 96) === 0
-  } else {
-    return null
+const SGR_BUTTON_CODE: Readonly<Record<OmpMouseEvent['button'], number>> = {
+  left: 0,
+  middle: 1,
+  right: 2,
+  none: 3,
+  'wheel-up': 64,
+  'wheel-down': 65,
+  'wheel-left': 66,
+  'wheel-right': 67,
+}
+
+function sgrButtonCode(event: OmpMouseEvent): number {
+  let code = SGR_BUTTON_CODE[event.button]
+  if (code < 64) {
+    if (event.mods.includes('shift')) code |= 4
+    if (event.mods.includes('alt')) code |= 8
+    if (event.mods.includes('ctrl')) code |= 16
+    if (event.action === 'drag' || event.action === 'move') code |= 32
   }
+  return code
+}
+
+export function parseSgrMouse(data: string): SgrMouseEvent | null {
+  const event = decodeMouse(data)
+  if (event === null) return null
+  const release = event.action === 'release' || data.endsWith('m')
+  const button = sgrButtonCode(event)
   const wheel = (button & 64) !== 0 && (button & 2) === 0 ? ((button & 1) !== 0 ? 1 as const : -1 as const) : null
   const motion = (button & 32) !== 0 && wheel === null
   const leftClick = !release && wheel === null && !motion && (button & 3) === 0
-  return { button, col, row, release, wheel, motion, leftClick }
+  return { button, col: event.col, row: event.row, release, wheel, motion, leftClick }
 }
 
 // ─── Keybindings ────────────────────────────────────────────────────────────
@@ -352,156 +375,9 @@ export interface FuzzyMatch {
   score: number
 }
 
-function normalizeSearch(value: string): string {
-  return value
-    .replace(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2')
-    .replace(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .toLowerCase()
-    .replace(/[^\p{Letter}\p{Mark}\p{Number}]+/gu, ' ')
-    .trim()
-    .replace(/\s+/gu, ' ')
-}
-
-function characterScore(query: string, text: string): { score: number; span: number } | null {
-  if (query.length === 0) return { score: 0, span: 0 }
-  if (query.length > text.length) return null
-  let qi = 0
-  let score = 0
-  let first = -1
-  let last = -1
-  let consecutive = 0
-  for (let i = 0; i < text.length && qi < query.length; i++) {
-    if (text[i] !== query[qi]) continue
-    if (first < 0) first = i
-    if (last === i - 1) {
-      consecutive++
-      score -= consecutive * 5
-    } else {
-      consecutive = 0
-      if (last >= 0) score += (i - last - 1) * 2
-    }
-    score += i * 0.1
-    last = i
-    qi++
-  }
-  if (qi < query.length) return null
-  return { score, span: last - first + 1 }
-}
-
-interface SearchIndex {
-  normalized: string
-  compact: string
-  compactStarts: Set<number>
-  words: { text: string; index: number }[]
-}
-
-function searchIndex(text: string): SearchIndex {
-  const normalized = normalizeSearch(text)
-  const words: { text: string; index: number }[] = []
-  const compactStarts = new Set<number>()
-  let index = 0
-  let compact = 0
-  if (normalized !== '') {
-    for (const word of normalized.split(' ')) {
-      words.push({ text: word, index })
-      compactStarts.add(compact)
-      index += word.length + 1
-      compact += word.length
-    }
-  }
-  return { normalized, compact: normalized.replaceAll(' ', ''), compactStarts, words }
-}
-
-function wordStartIndex(index: SearchIndex, needle: string): number {
-  if (needle === '' || index.compact.length === 0) return -1
-  const first = index.compact.indexOf(needle)
-  if (first < 0) return -1
-  if (index.compactStarts.has(first)) return first
-  if (needle.length < 3) return -1
-  for (let at = index.compact.indexOf(needle, first + 1); at >= 0; at = index.compact.indexOf(needle, at + 1)) {
-    if (index.compactStarts.has(at)) return at
-  }
-  return -1
-}
-
-function scoreToken(token: string, index: SearchIndex): FuzzyMatch | null {
-  if (token === '') return { matches: true, score: 0 }
-  if (index.words.length === 0) return null
-  let best: FuzzyMatch | null = null
-  const at = wordStartIndex(index, token)
-  if (at >= 0) best = { matches: true, score: -140 + at * 0.01 }
-  for (const word of index.words) {
-    let candidate: FuzzyMatch | null = null
-    if (word.text === token) candidate = { matches: true, score: -200 + word.index * 0.01 }
-    else if (word.text.startsWith(token)) {
-      candidate = { matches: true, score: -170 + (word.text.length - token.length) * 0.5 + word.index * 0.01 }
-    } else if (token.startsWith(word.text) && token.length - word.text.length <= 2) {
-      candidate = { matches: true, score: -150 + token.length - word.text.length + word.index * 0.01 }
-    } else {
-      const pos = word.text.indexOf(token)
-      if (pos >= 0) {
-        candidate = { matches: true, score: -20 + pos + word.index * 0.01 }
-      } else {
-        const chars = characterScore(token, word.text)
-        if (chars !== null) {
-          const maxSpan = Math.max(token.length + 2, Math.ceil(token.length * 1.8))
-          if (chars.span <= maxSpan) candidate = { matches: true, score: -40 + chars.score + word.index * 0.01 }
-        }
-      }
-    }
-    if (candidate !== null && (best === null || candidate.score < best.score)) best = candidate
-  }
-  if (best !== null) return best
-  if (token.length >= 2 && token.length <= 4) {
-    let qi = 0
-    let firstIndex = -1
-    for (const word of index.words) {
-      if (word.text[0] !== token[qi]) continue
-      if (firstIndex < 0) firstIndex = word.index
-      qi++
-      if (qi === token.length) return { matches: true, score: -30 + qi * 4 - token.length * 2 + firstIndex * 0.01 }
-    }
-  }
-  return null
-}
-
-function swapVariants(token: string): string[] {
-  const out: string[] = []
-  for (let i = 0; i + 1 < token.length; i++) {
-    const a = token[i]!
-    const b = token[i + 1]!
-    if ((/[a-z]/u.test(a) && /\d/u.test(b)) || (/\d/u.test(a) && /[a-z]/u.test(b))) {
-      out.push(`${token.slice(0, i)}${b}${a}${token.slice(i + 2)}`)
-    }
-  }
-  return out
-}
-
-/** Word-local fuzzy matcher with the old `lower is better` score convention. */
+/** Backed by OMP's shared matcher: query 2+ reruns use its cached/prepared path. */
 export function fuzzyMatch(query: string, text: string): FuzzyMatch {
-  const normalizedQuery = normalizeSearch(query)
-  if (normalizedQuery === '') return { matches: true, score: 0 }
-  const index = searchIndex(text)
-  if (index.words.length === 0) return { matches: false, score: 0 }
-  const tokens = normalizedQuery.split(' ')
-  let score = 0
-  const phrase = index.normalized.indexOf(normalizedQuery)
-  if (phrase >= 0 && (phrase === 0 || index.normalized[phrase - 1] === ' ')) score -= 1000 + phrase * 0.01
-  const compactQuery = normalizedQuery.replaceAll(' ', '')
-  const compactAt = wordStartIndex(index, compactQuery)
-  if (compactAt >= 0) score -= 1200 + compactAt * 0.01
-  for (const token of tokens) {
-    let match = scoreToken(token, index)
-    for (const variant of swapVariants(token)) {
-      const swapped = scoreToken(variant, index)
-      if (swapped !== null && (match === null || swapped.score + 5 < match.score)) {
-        match = { matches: true, score: swapped.score + 5 }
-      }
-    }
-    if (match === null || !match.matches) return { matches: false, score: 0 }
-    score += match.score
-  }
-  return { matches: true, score }
+  return upstreamFuzzyMatch(query, text)
 }
 
 // ─── Images ─────────────────────────────────────────────────────────────────

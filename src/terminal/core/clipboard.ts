@@ -10,6 +10,14 @@ import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
 import { delimiter, join } from 'node:path'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import {
+  classifyMultiplexer as upstreamClassifyMultiplexer,
+  isSsh,
+  wrapScreenPassthrough,
+  wrapTmuxPassthrough,
+} from '#omp-tui'
+
+export { wrapScreenPassthrough, wrapTmuxPassthrough }
 
 /** Largest reply body sent through one OSC 52 sequence. */
 export const MAX_CLIPBOARD_CHARS = 100_000
@@ -29,49 +37,18 @@ export function osc52Sequence(text: string): string {
 }
 
 /**
- * Classify the multiplexer layer from the environment. Session markers win over
- * `TERM`, which survives `sudo`/`su` and env-sanitizing launchers that strip
- * them; a direct terminal classifies as `null`.
- * @param env - environment to read (defaults to the process).
- * @returns the layer that must forward escape sequences, or `null`.
+ * Clipboard-relevant multiplexer layer, mapped from the upstream detector.
+ * Non-passthrough hosts (herdr/cmux/wmux/orca) behave as a direct terminal.
+ * @param env - environment to classify.
+ * @returns the multiplexer layer that needs a passthrough envelope.
  */
 export function classifyMultiplexer(env: Readonly<Record<string, string | undefined>> = process.env): ClipboardMultiplexer {
-  if (env.TMUX !== undefined && env.TMUX !== '') return 'tmux'
-  if (env.STY !== undefined && env.STY !== '') return 'screen'
-  if (env.ZELLIJ !== undefined && env.ZELLIJ !== '') return 'zellij'
-  const term = (env.TERM ?? '').toLowerCase()
-  if (term.startsWith('tmux')) return 'tmux'
-  if (term.startsWith('screen')) return 'screen'
-  return null
-}
-
-/**
- * Wrap a sequence in tmux's DCS passthrough envelope: tmux strips one ESC level
- * and types the payload into the attached client's terminal.
- * @param sequence - bytes to forward unchanged.
- * @returns the envelope with every ESC of the payload doubled.
- */
-export function wrapTmuxPassthrough(sequence: string): string {
-  return `\x1bPtmux;${sequence.replaceAll('\x1b', '\x1b\x1b')}\x1b\\`
+  const id = upstreamClassifyMultiplexer(env)
+  return id === 'tmux' || id === 'screen' || id === 'zellij' ? id : null
 }
 
 /** GNU screen caps one DCS string, so a payload rides in chunks of this many characters. */
 export const SCREEN_PASSTHROUGH_CHUNK = 768
-
-/**
- * Wrap a sequence in GNU screen's DCS passthrough, chunked under screen's own
- * string limit. Screen forwards each chunk verbatim, so the client reassembles
- * the sequence from consecutive writes.
- * @param sequence - bytes to forward unchanged.
- * @returns one or more DCS envelopes.
- */
-export function wrapScreenPassthrough(sequence: string): string {
-  let wrapped = ''
-  for (let index = 0; index < sequence.length; index += SCREEN_PASSTHROUGH_CHUNK) {
-    wrapped += `\x1bP${sequence.slice(index, index + SCREEN_PASSTHROUGH_CHUNK)}\x1b\\`
-  }
-  return wrapped
-}
 
 /**
  * Everything one clipboard write sends to the terminal.
@@ -450,5 +427,5 @@ export const CLIPBOARD_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', '
 
 /** Whether the readable clipboard belongs to this terminal rather than a remote host. */
 export function clipboardIsLocal(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
-  return (env.SSH_CONNECTION ?? '') === '' && (env.SSH_TTY ?? '') === '' && (env.SSH_CLIENT ?? '') === ''
+  return !isSsh(env)
 }

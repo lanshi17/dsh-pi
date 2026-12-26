@@ -8,9 +8,11 @@
  * @module dsh-pi/terminal/settings-file
  */
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { visibleWidth } from '#omp-tui'
+import { recordOf } from '../../shared/contracts/guards.js'
+import { writeAtomic } from '../../shared/config/data-paths.js'
 import { homeDirectory } from '../../shared/text/utils.js'
 import { DEFAULT_FULLSCREEN, type Config, type TuiThemeConfig } from './config.ts'
 import { PALETTE_FLAVORS, type PaletteFlavor } from './theme.ts'
@@ -65,11 +67,6 @@ export interface SettingsRow {
  */
 export function settingsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'settings.json')
-}
-
-/** Whether a parsed value is a plain object. */
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
 }
 
 /**
@@ -129,10 +126,7 @@ export function mergeTuiSettings(config: Config, settings: TuiSettings): Config 
  */
 export function writeTuiSettings(file: string, patch: TuiSettings): void {
   const next: Record<string, unknown> = { ...readFileRaw(file), ...patch }
-  mkdirSync(dirname(file), { recursive: true })
-  const temporary = `${file}.${process.pid}.tmp`
-  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`)
-  renameSync(temporary, file)
+  writeAtomic(file, `${JSON.stringify(next, null, 2)}\n`)
 }
 
 /** Existing file object, or an empty one. */

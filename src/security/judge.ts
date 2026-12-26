@@ -32,6 +32,7 @@ import { loadPrompt, renderPrompt } from '../shared/text/prompts.js'
 import type { JudgeControlLike, LoggerLike } from '../shared/contracts/contracts.js'
 import { readProviderProfiles } from '../shared/providers/provider-profiles.js'
 import { PROVIDER_JUDGES } from '../shared/providers/provider-catalog.js'
+import { truncateText } from '../shared/text/utils.js'
 import {
   TYPESAFE_MODELS,
   judgeTypesafe,
@@ -284,7 +285,7 @@ export function registerTypesafeJudge(
     if (event.type === 'user/message') {
       if (event.data.source.kind !== 'user') return
       const text = messageText(event.data.content)
-      if (text !== '') traceOfSession(session).lastUser = truncate(text, MAX_PROMPT_CHARS)
+      if (text !== '') traceOfSession(session).lastUser = truncateText(text, MAX_PROMPT_CHARS)
       return
     }
     if (event.type !== 'tool/call') return
@@ -490,7 +491,7 @@ export interface ApprovalStateInput {
 export function approvalState(input: ApprovalStateInput): Record<string, unknown> {
   return {
     tool: input.toolName,
-    ...input.reason === undefined || input.reason === '' ? {} : { reason: truncate(input.reason, MAX_PROMPT_CHARS) },
+    ...input.reason === undefined || input.reason === '' ? {} : { reason: truncateText(input.reason, MAX_PROMPT_CHARS) },
     ...input.arguments === undefined ? {} : { arguments: argumentValue(input.arguments) },
     ...input.workspace === undefined || input.workspace === '' ? {} : { workspace: input.workspace },
     ...input.userRequest === undefined || input.userRequest === '' ? {} : { userRequest: input.userRequest },
@@ -651,7 +652,7 @@ function questionsState(items: readonly AskUserQuestionItem[], userRequest: stri
       id: item.id,
       question: item.question,
       ...item.header === undefined ? {} : { header: item.header },
-      ...item.detail === undefined ? {} : { detail: truncate(item.detail, MAX_PROMPT_CHARS) },
+      ...item.detail === undefined ? {} : { detail: truncateText(item.detail, MAX_PROMPT_CHARS) },
       ...item.multiSelect === true ? { multiSelect: true } : {},
       options: (item.options ?? []).map(option => ({
         label: option.label,
@@ -663,7 +664,7 @@ function questionsState(items: readonly AskUserQuestionItem[], userRequest: stri
 
 /** Tool arguments as JSON when they parse, else the bounded raw string. */
 function argumentValue(raw: string): unknown {
-  const bounded = truncate(raw, MAX_ARGUMENT_CHARS)
+  const bounded = truncateText(raw, MAX_ARGUMENT_CHARS)
   try {
     return JSON.parse(bounded) as unknown
   } catch {
@@ -706,7 +707,3 @@ function clampThreshold(value: number): number {
   return Math.min(1, value)
 }
 
-/** Bounded text. */
-function truncate(value: string, max: number): string {
-  return value.length <= max ? value : `${value.slice(0, max)}…`
-}
