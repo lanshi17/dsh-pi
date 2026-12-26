@@ -39,6 +39,10 @@ test('the published file list and bin target exist', () => {
     assert.ok((statSync(`${ROOT}bin/dsh-pi`).mode & 0o111) !== 0, 'bin/dsh-pi is not executable')
   }
   assert.equal((pkg['bin'] as Record<string, string>)['dsh-pi'], './bin/dsh-pi')
+  assert.deepEqual((pkg['exports'] as Record<string, unknown>)['./adk'], {
+    types: './lib/types/app/adk.d.ts',
+    import: './lib/types/app/adk.js',
+  })
   assert.deepEqual((pkg['exports'] as Record<string, unknown>)['./sdk'], {
     types: './lib/types/app/sdk.d.ts',
     import: './lib/types/app/sdk.js',

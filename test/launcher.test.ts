@@ -36,6 +36,7 @@ test('the launcher answers --version and --help without dsh', () => {
   assert.match(help.stdout, /dsh-pi doctor/u)
   assert.match(help.stdout, /dsh-pi acp/u)
   assert.match(help.stdout, /dsh-pi sdk/u)
+  assert.match(help.stdout, /dsh-pi agent build/u)
   assert.match(help.stdout, /--resume <session>/u)
   assert.match(help.stdout, /--mode json/u)
   assert.doesNotMatch(help.stdout, /dsh-pi (?:omp|legacy)/u)

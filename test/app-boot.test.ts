@@ -17,6 +17,7 @@ import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/shared/config/data-paths.ts'
+import { Agent as AdkAgent, Runner as AdkRunner } from '../src/app/adk.ts'
 import { DshPiHarness } from '../src/app/sdk.ts'
 import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/core/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
@@ -4550,5 +4551,45 @@ test('/compact reports a token arrow and rejects arguments in the live app', { s
   } finally {
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('agent build executes write and read tools through the real SDK session', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-build-'))
+  const cwd = join(home, 'ws')
+  const file = join(cwd, 'example.txt')
+  const provider = await startFakeProvider({
+    script: async body => {
+      const { messages } = JSON.parse(body) as { messages: { role: string, content: unknown }[] }
+      const last = messages.findLast(message => message.role === 'tool'
+        || (message.role === 'user' && JSON.stringify(message.content).includes('Original task')))
+      if (!last) return 'No issues'
+      const text = JSON.stringify(last.content)
+      if (last.role === 'tool') return text.includes('build-proof') ? 'verified' : 'wrote file'
+      if (text.includes('Implement the requested changes')) {
+        return [{ id: 'write_fixture', name: 'write', args: { file_path: file, content: 'build-proof' } }]
+      }
+      if (text.includes('Review the changes against')) {
+        return [{ id: 'read_fixture', name: 'read', args: { file_path: file } }]
+      }
+      return 'plan ready'
+    },
+  })
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'sdk', 131072)
+  const runner = new AdkRunner({
+    agent: new AdkAgent({ name: 'builder', provider: 'fake', model: 'fake-model' }),
+    runtime: { cwd, processCwd: cwd, dshPiBin: installedLauncher(home), env: testEnv(home) },
+  })
+  try {
+    const result = await runner.build({ task: 'Write example.txt and check its contents' })
+    assert.equal(readFileSync(file, 'utf8').trim(), 'build-proof')
+    assert.equal(result.finalResponse, 'verified')
+  } finally {
+    await runner.close()
   }
 })

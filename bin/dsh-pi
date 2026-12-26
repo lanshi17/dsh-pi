@@ -61,6 +61,7 @@ Usage:
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
   dsh-pi acp [arguments]          serve Agent Client Protocol over stdio
+  dsh-pi agent build <task>      plan, implement and verify through dsh-pi ADK
   dsh-pi sdk [arguments]          serve DSH SDK JSON-RPC over stdio
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
@@ -1106,6 +1107,26 @@ switch (command) {
 }
 
 try {
+  if (command === 'agent' && args[1] === 'build') {
+    const task = args.slice(2).join(' ').trim()
+    if (!task || task === '--help' || task === '-h') {
+      process.stderr.write('Usage: dsh-pi agent build <task>\nRuns plan, implement and verify in the current directory with SDK permissions.\n')
+      process.exit(task ? 0 : 1)
+    }
+    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+    const { Agent, Runner } = await import('../lib/types/app/adk.js')
+    const runner = new Runner({ agent: new Agent({ name: 'build' }) })
+    try {
+      const result = await runner.build({
+        task,
+        onStep: step => process.stderr.write(`[${step.sessionId}] ${step.name} completed\n`),
+      })
+      process.stdout.write(`${result.finalResponse}\n`)
+    } finally {
+      await runner.close()
+    }
+    process.exit(0)
+  }
   if (command === 'attach') {
     const { copyAttachment } = await import('./attach.mjs')
     await copyAttachment(args.slice(1))

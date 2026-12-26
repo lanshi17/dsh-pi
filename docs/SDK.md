@@ -190,3 +190,42 @@ The official clients pass their selected provider/model in `initialize`; choose 
 - `timeZone` accepts UTC or an IANA `Area/Location` name for prompt inputs; omitted values sample the runtime process zone.
 - Set `DSH_PI_DSH` to choose another compatible `dsh` executable. Set `DSH_PI_AUTO_UPDATE=0` to skip launcher update checks.
 - `dsh-pi sdk` is a non-interactive surface and never runs the TUI or interactive self-update.
+
+## dsh-pi ADK
+
+The TypeScript and JavaScript entry point borrows the Agent, Runner and event stream pattern from Google ADK. Each Runner owns a DshPiHarness that starts `dsh-pi sdk`. DSH runs the model and tools. No Google dependency is required.
+
+```ts
+import { Agent, Runner } from '@deepseek-harness-pi/dsh-pi/adk'
+
+const agent = new Agent({ name: 'reviewer', instruction: 'Review code and cite file paths.' })
+const runner = new Runner({ agent })
+try {
+  const first = await runner.run({ newMessage: 'Review the current Git diff.' })
+  console.log(first.finalResponse)
+  for await (const event of runner.runAsync({
+    sessionId: first.sessionId,
+    newMessage: 'Which changes need tests?',
+  })) {
+    if (event.type === 'notification') console.error(event.notification.method)
+    else console.log(event.result.finishReason, event.result.finalResponse)
+  }
+} finally {
+  await runner.close()
+}
+```
+
+- Agent accepts provider, model, reasoningEffort and maxTokens with SDK defaults. The instruction enters history as a user text block on each turn and has no system privileges. Instructions cannot start with a slash because DSH could interpret them as commands. Inputs whose first text starts with a slash pass through unchanged, including absolute paths.
+- Pass text or SDK content blocks as newMessage. Omit sessionId for a fresh session. Across processes, call `await runner.resumeSession(savedId)` before reusing the ID. This requires a compatible DSH with persistence enabled.
+- runAsync yields ordered session-tree notifications followed by one final result. Check finishReason for the outcome. Protocol failures throw. Leaving the iterator early stops consumption while execution continues.
+- Pass SDK launch options, patches and onUserQuestion through runtime. Register approvals on runner.harness.client as described above. The SDK defaults to danger-full-access. Configure isolation before accepting untrusted inputs.
+
+After building, try `bun examples/adk-call.mjs "Review the current diff"`.
+
+### Agent Build mode
+
+Run `dsh-pi agent build "Fix empty parser inputs and add regression tests"` in the target workspace. LangGraph runs plan, implement and verify in order. Each node builds an OpenAI Agents SDK agent with `Agent.create()`. Its custom model delegates one turn to the ADK runner. All turns use one DSH session, including the saved model route, tools and permissions. OpenAI SDK tracing is disabled. Only the configured DSH provider needs credentials.
+
+Use `await runner.build({ task, onStep, onNotification })` with an ADK Runner. Supply `steps: [{ name, instruction }, ...]` to replace the default sequence. Each step returns its name, sessionId and finalResponse. Resume persisted sessions before passing their ID. Build mode loads the package's optional dependencies on demand and works independently of the shared langgraph-adk skill.
+
+The CLI prints progress and session ID to stderr and the last response to stdout. Exceptions, non-completed turns, empty responses and replies starting with `[BLOCKED]` stop execution with a nonzero exit code. Changes made so far remain on disk. Completion relies on the agent's report. Run independent CI checks for acceptance. SDK permissions default to danger-full-access, and the planning step's read-only instruction is prompt guidance.

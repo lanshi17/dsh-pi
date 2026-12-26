@@ -66,7 +66,7 @@
 
 ## 快速上手
 
-安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0` 使用 DSH `0.4.0-alpha.2` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0-alpha.1` 使用 DSH `0.4.0-alpha.2` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
@@ -183,6 +183,7 @@ git diff | dsh-pi                        # 原生 DSH 从 stdin 读取任务
 dsh-pi --mode json '解释这个模块'          # 原生 DSH 换行分隔事件
 dsh-pi headless --help                   # 原生 DSH headless 选项
 dsh-pi acp                               # 通过 stdio 提供 Agent Client Protocol
+dsh-pi agent build "修复解析器测试"        # 在同一 SDK 会话内规划、实现、验证
 dsh-pi sdk                               # 通过 stdio 提供 DSH SDK JSON-RPC
 dsh-pi -c                                # 继续当前目录最近的可用对话，没有则新建
 dsh-pi -c --cwd ../project               # 继续指定目录的最近对话
@@ -198,6 +199,8 @@ dsh-pi update-dsh                        # 更新托管的 DSH 运行时
 `-p`、`--print`、`--json`、`--mode text|json`、管道 stdin 或重定向 stdout 都会选择原生 `headless` DSH profile，而不是交互式 `dsh-pi` profile；`bin/headless.patch.yml` 仍会挂载 `dsh-pi` 宿主行的核心提示段与技能，并共享同一份启动器级内置插件启用状态，只是不挂载终端行。交互终端中，位置参数组成启动后提交的一条初始提示；以 `-` 开头的提示需在 `--` 之后传入。脚本可用 `dsh-pi headless` 直接向 DSH 传递选项。headless 恢复时需要从会话记录的工作区运行并传入 `--session-id`（或经启动器传入 `--resume`）。
 
 `dsh-pi acp` 通过 JSON-RPC stdio 运行 DSH 自带的 `acp` profile，并用 `bin/acp.patch.yml` 挂载同一套 `dsh-pi` 宿主行（persona、规则/记忆、技能、hooks 与工具）。在 Zed 等 ACP 客户端中把命令设为 `dsh-pi`、参数设为 `acp`；默认路由来自已保存的供应商/模型选择，客户端可创建、列出、恢复和取消持久化会话，stdout 只承载协议消息。
+
+使用 [dsh-pi ADK](SDK.zh-CN.md#dsh-pi-adk) 可以在 TypeScript 或 JavaScript 中定义智能体、复用会话并流式接收事件。
 
 `dsh-pi sdk` 通过 JSON-RPC stdio 运行 DSH 自带的 `sdk` profile，并用 `bin/sdk.patch.yml` 挂载同一套 `dsh-pi` 宿主行。在应用代码里可用包自带客户端调用：
 
@@ -293,7 +296,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.18.0`（预览通道） |
+| **当前版本** | `0.18.0-alpha.1`（预览通道） |
 | **宿主** | 本预览分支使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-alpha.2 <0.5.0`；正式版分支 `master` 保持 DSH `0.3.0-rc.4`（`>=0.3.0-rc.2 <0.4.0`） |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`，Node 版本按所装 DSH CLI 的要求选择 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |

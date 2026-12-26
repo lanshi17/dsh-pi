@@ -54,7 +54,9 @@ const require = createNodeRequire(import.meta.url);` },
       builder.onResolve({ filter: /^(?:bun(?::sqlite)?$|@oh-my-pi\/(?:pi-ai|pi-agent-core|pi-catalog|snapcompact)(?:\/|$))/ },
         ({ path }) => ({ path, external: true, sideEffects: false }))
       builder.onResolve({ filter: /^bun:jsc$/ }, () => ({ path: join(import.meta.dirname, 'tui-jsc.mjs') }))
-      builder.onResolve({ filter: /^@oh-my-pi\/pi-natives$/ }, () => ({
+      // These subpaths share the root exports and load the addon on Windows.
+      // Keep the Bun-only loader out of the Node TUI bundle.
+      builder.onResolve({ filter: /^@oh-my-pi\/pi-natives(?:\/(?:path|sqlite-locks))?$/ }, () => ({
         path: './omp-native.js', external: true,
       }))
       builder.onResolve({ filter: /^bun:ffi$/ }, ({ importer }) =>
@@ -63,6 +65,10 @@ const require = createNodeRequire(import.meta.url);` },
     },
   }],
 })
+
+if (Object.keys(metafile.inputs).some(file => file.endsWith('/pi-natives/native/loader-state.js'))) {
+  throw new Error('TUI bundled a duplicate pi-natives loader. Route its import through omp-native.js.')
+}
 
 // Ship the license texts for the packages actually included in the bundle.
 const packages = new Set(['node_modules/@oh-my-pi/pi-natives'])

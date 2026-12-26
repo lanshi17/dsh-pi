@@ -75,7 +75,7 @@ Search the built-in catalog via `/provider add`, enter one or more API keys in t
 
 ## Quick Start
 
-Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0` targets DSH `0.4.0-alpha.2` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
+Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0-alpha.1` targets DSH `0.4.0-alpha.2` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
 
 **Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 
@@ -131,6 +131,7 @@ dsh-pi -p 'Summarize this repository'        # native DSH one-shot answer
 git diff | dsh-pi                            # native DSH reads stdin
 dsh-pi --mode json 'Summarize this repo'     # newline-delimited JSON events
 dsh-pi acp                                   # Agent Client Protocol server over stdio
+dsh-pi agent build "Fix the parser tests"    # plan, implement and verify in one SDK session
 dsh-pi sdk                                   # DSH SDK JSON-RPC server over stdio
 dsh-pi -c                                    # continue the latest session in this directory
 dsh-pi --resume <session-id>                 # resume a specific session
@@ -145,6 +146,9 @@ tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
 `dsh-pi` with argument `acp`; the saved provider/model selection supplies the
 default route, clients can create, list, resume and cancel persistent sessions,
 and stdout carries only protocol traffic.
+
+Use the [dsh-pi ADK](docs/SDK.md#dsh-pi-adk) to define an agent, reuse sessions and stream events from TypeScript or JavaScript.
+
 `dsh-pi sdk` serves DSH's shipped `sdk` profile over JSON-RPC stdio while
 mounting the same `dsh-pi` host row through `bin/sdk.patch.yml`. Call it from
 application code with the bundled SDK client:
@@ -184,7 +188,7 @@ The SQLite database carries an explicit application id and schema version: a new
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.18.0` (preview line) |
+| **Current version** | `0.18.0-alpha.1` (preview line) |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-alpha.2 <0.5.0` on this preview branch; stable `master` remains `>=0.3.0-rc.2 <0.4.0` with DSH `0.3.0-rc.4` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4` and Node as required by the installed DSH CLI |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |

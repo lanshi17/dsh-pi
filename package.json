@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-harness-pi/dsh-pi",
-  "version": "0.18.0",
+  "version": "0.18.0-alpha.1",
   "description": "OMP terminal and DeepSeek Harness (DSH) integration with a shared plugin catalog, file previews, encrypted credentials and multi-agent workflows.",
   "keywords": [
     "dsh",
@@ -151,6 +151,12 @@
     "@deepseek-ai/dsh-user-questions": ">=0.4.0-alpha.2 <0.5.0",
     "@deepseek-ai/schemastery": "^3.20.0 || ^3.20.2-alpha.4"
   },
+  "optionalDependencies": {
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@openai/agents": "0.25.0",
+    "zod": "4.6.7"
+  },
   "devDependencies": {
     "@oh-my-pi/pi-coding-agent": "19.8.14",
     "esbuild": "^0.27.0",
@@ -205,6 +211,10 @@
     "./sqlite-sessions": "./lib/types/storage/sqlite/sqlite-sessions.js",
     "./sqlite-credentials": "./lib/types/storage/sqlite/sqlite-credentials.js",
     "./sqlite-catalog": "./lib/types/storage/sqlite/sqlite-catalog.js",
+    "./adk": {
+      "types": "./lib/types/app/adk.d.ts",
+      "import": "./lib/types/app/adk.js"
+    },
     "./sdk": {
       "types": "./lib/types/app/sdk.d.ts",
       "import": "./lib/types/app/sdk.js"
