@@ -63,12 +63,12 @@ export function dshInvocation(args, env = process.env) {
 }
 
 /**
- * Preview builds on the 0.4 line, starting at 0.4.0-alpha.1. The stable
+ * Preview builds on the 0.4 line, starting at 0.4.0-alpha.2. The stable
  * channel stays on the current stable kernel until the 0.4 line is released.
  */
 export function compatibleDshVersion(version) {
   const match = /^0\.4\.(0|[1-9]\d*)(?:-(alpha|rc)\.(0|[1-9]\d*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.exec(version);
   if (match === null) return false;
   if (match[2] === undefined) return true;
-  return Number(match[3]) >= 1;
+  return match[2] === 'alpha' ? Number(match[3]) >= 2 : Number(match[3]) >= 1;
 }

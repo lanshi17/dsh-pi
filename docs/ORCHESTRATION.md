@@ -1,6 +1,6 @@
 # DSH orchestration audit and migration
 
-> Preview-kernel note (DSH `0.4.0-alpha.1`): the `workflow` and `ralph` tools below were removed by DSH 0.4. This audit's 0.3 baseline is kept as historical evidence; dsh-pi's preview prompts and tool gating now use `subagent`/`subagent_fork`/`task` for `orchestrate` and the PTC `run_code` entry for `workflowz`. See [Configuration](CONFIGURATION.md#ptc-tool-registry-dsh-04-preview).
+> Preview-kernel note (DSH `0.4.0-alpha.2`): the `workflow` and `ralph` tools below were removed by DSH 0.4. This audit's 0.3 baseline is kept as historical evidence; dsh-pi's preview prompts and tool gating now use `subagent`/`subagent_fork`/`task` for `orchestrate` and the PTC `run_code` entry for `workflowz`. See [Configuration](CONFIGURATION.md#ptc-tool-registry-dsh-04-preview).
 
 TASK-ORCH · Protocol v2 · feature T3 · Tooling repo-native (omp 19.6.1, 2026-12-15) · ChangeSet n/a. Base c84c5ef. Design draft. See the evidence section for implementation and verification scope.
 

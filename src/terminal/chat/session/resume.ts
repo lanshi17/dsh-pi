@@ -9,7 +9,7 @@ import { stat } from 'node:fs/promises'
 import type { TUI } from '#omp-tui'
 import type { Agent, AgentStatus } from '@deepseek-ai/dsh-agent'
 import { errorChain } from '@deepseek-ai/dsh-llm'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import type { SessionProjectionCache } from '@deepseek-ai/dsh-session-projection-cache'
@@ -297,7 +297,8 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
     /* v8 ignore stop */
     const initialStatus = deps.agentStatus()
     if (initialStatus !== 'idle') throw new Error(`Resume requires an idle agent (status: ${initialStatus}).`)
-    const record = (await query.listSessions()).find(candidate => candidate.header.id === sessionId)
+    const record = (await query.filterSessions([{ kind: 'id', values: [sessionId] }]))
+      .find(candidate => candidate.header.id === sessionId)
     if (record === undefined) throw new Error(`Session "${sessionId}" is no longer available.`)
     const candidate = summarize(record, undefined, undefined)
     if (candidate.disabledReason !== undefined) throw new Error(candidate.disabledReason)
@@ -421,7 +422,9 @@ export function createResumeController(deps: ResumeControllerDeps): ResumeContro
   return {
     async resumeById(id: string) {
       if (agent.status !== 'idle') throw new Error('Resume requires an idle agent.')
-      const record = (await sessionQuery()?.listSessions())?.find(entry => entry.header.id === id)
+      const sessionId = SessionId(id)
+      const record = (await sessionQuery()?.filterSessions([{ kind: 'id', values: [sessionId] }]))
+        ?.find(entry => entry.header.id === sessionId)
       if (!record) throw new Error('This session is no longer available.')
       const candidate = summarize(record, undefined, undefined)
       if (candidate.disabledReason) throw new Error(candidate.disabledReason)

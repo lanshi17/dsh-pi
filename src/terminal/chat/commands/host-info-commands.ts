@@ -10,6 +10,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { TeamService } from '@deepseek-ai/dsh-agent-team'
 import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import type { SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
@@ -80,11 +81,7 @@ export function createHostInfoCommands(deps: HostInfoCommandsDeps): HostInfoComm
   /** `/team`: the root session's durable task board and Team mode. */
   const showTeam = async (rawInput: string): Promise<CommandResult> => {
     const { teamRows } = await teamAccountModule()
-    const teams = getService<{
-      isEnabled(agent: unknown): boolean
-      setEnabled(agent: unknown, enabled: boolean): Promise<void>
-      listTasks(agent: unknown): { id: string, subject: string, status: 'pending' | 'in_progress' | 'completed' | 'deleted', ownerName?: string }[]
-    }>(ctx, 'agentTeams')
+    const teams = getService<TeamService>(ctx, 'agentTeams')
     if (teams === undefined) return { kind: 'success', text: messages().notices.teamNotMounted }
     const argument = rawInput.trim().toLowerCase()
     if (argument === 'on' || argument === 'off') {

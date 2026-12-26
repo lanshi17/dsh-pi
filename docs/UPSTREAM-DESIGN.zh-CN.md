@@ -23,9 +23,9 @@ DSH 是唯一执行宿主。交互终端只消费宿主事件。插件继续通�
 
 ## 自动更新
 
-当前预览兼容目标为 OMP `19.8.14` 和 DSH `0.4.0-alpha.1`（`engines.dsh >=0.4.0-alpha.1 <0.5.0`）；正式版分支 `master` 仍保持 DSH `0.3.0-rc.4`（`>=0.3.0-rc.2 <0.4.0`），两条通道互不混用依赖范围。OMP 19 换用 Surface API 后，包根不再导出 `Editor`、`TUI` 等 OMP 18 组件。`src/terminal/omp/` 保留 dsh-pi 和扩展依赖的旧组件形状，但绘制、编辑、帧输出、历史滚动、图片协议、按键、Markdown/Mermaid、Vim 状态机和补全均由 OMP 19 的实现承担；不复制旧组件源码。DSH 预览通道选择兼容的已发布版本（允许预发布线，不依赖仍是稳定线的 `latest` 标签），子包的独立标签不决定宿主版本。
+当前预览兼容目标为 OMP `19.8.14` 和 DSH `0.4.0-alpha.2`（`engines.dsh >=0.4.0-alpha.2 <0.5.0`）；正式版分支 `master` 仍保持 DSH `0.3.0-rc.4`（`>=0.3.0-rc.2 <0.4.0`），两条通道互不混用依赖范围。OMP 19 换用 Surface API 后，包根不再导出 `Editor`、`TUI` 等 OMP 18 组件。`src/terminal/omp/` 保留 dsh-pi 和扩展依赖的旧组件形状，但绘制、编辑、帧输出、历史滚动、图片协议、按键、Markdown/Mermaid、Vim 状态机和补全均由 OMP 19 的实现承担；不复制旧组件源码。DSH 预览通道选择兼容的已发布版本（允许预发布线，不依赖仍是稳定线的 `latest` 标签），子包的独立标签不决定宿主版本。
 
-本次 0.4 预览内核纳入：任务级辅助模型配置（`/config models` 编辑共享默认值与会话标题/时间线/翻译/自动审查覆盖）、`AgentFactory.start` 与 `Session.readonlyView().fork()` / `agents.createFromData()` 生命周期、`agent/request-finish` 恢复事件、PTC `run_code` 工具注册（`workflowz` 改为驱动 `run_code`，移除不再存在的 `workflow`/`ralph` 工具引用）、引用近期对话并支持超限重试的上下文压缩，以及 SQLite 会话持久化的 `capabilities()`/`reserveDeletion()` 契约。多目录工作区由 DSH Workspace v3 与 `session-environment` 提供，dsh-pi 终端仍保持单会话工作区启动方式，profile 挂载 workspace registry 时继承其多目录环境。
+本次 0.4 预览内核纳入：`ctx.agents.create()`/`resume()`/`createFromData()` 与 `AgentHandle` 生命周期、`agent.ctx` 作用域、`ctx.subagents` 命名提供方与 Agent Teams（`ctx.agentTeams`）、`ctx.goals`、Session Event + Inbox 状态，以及带稳定 `persistenceId` 和合并 `session-persistence/flush` 通知的 `SessionData` / `SessionPersistence`。同时保留任务级辅助模型配置（`/config models` 编辑共享默认值与会话标题/时间线/翻译/自动审查覆盖）、`agent/request-finish` 恢复事件、PTC `run_code` 工具注册（`workflowz` 改为驱动 `run_code`，移除不再存在的 `workflow`/`ralph` 工具引用）、引用近期对话并支持超限重试的上下文压缩，以及 SQLite 会话持久化的 `capabilities()`/`reserveDeletion()` 契约。多目录工作区由 DSH Workspace v3 与 `session-environment` 提供，dsh-pi 终端仍保持单会话工作区启动方式，profile 挂载 workspace registry 时继承其多目录环境。
 
 1. **发现**。每六小时一次的定时任务和手动触发共用 `bun run upstream:check` 的选择逻辑。OMP 在声明的兼容范围内选择稳定版本，TUI 和原生包同版。DSH 在声明的预览兼容范围内选择最高的已发布兼容版本（遍历 `dist-tags` 与版本列表，允许 `alpha`/`rc` 预览线），校验全部核心包、peer 和实际 Node 版本。报告超出范围的版本，禁止自动降级。
 2. **组装**。`bun run upstream:sync --dry-run` 预览。实际同步在临时目录一次解析锁文件。无更新时不产生提交。有更新时自动发行流程通过 `bun run upstream:sync --release` 只递增一次补丁号，并同步插件清单。自动变更不得修改插件源码、用户配置或数据。

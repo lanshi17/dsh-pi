@@ -13,10 +13,10 @@ const loop = '@deepseek-ai/dsh-agent-loop'
 const tui = '@oh-my-pi/pi-tui'
 const bindings = '@oh-my-pi/pi-natives'
 const codingAgent = '@oh-my-pi/pi-coding-agent'
-const range = '>=0.4.0-alpha.1 <0.5.0'
+const range = '>=0.4.0-alpha.2 <0.5.0'
 const pkg = {
   version: '0.20.0',
-  devDependencies: { [agent]: '0.4.0-alpha.1', [loop]: '0.4.0-alpha.1' },
+  devDependencies: { [agent]: '0.4.0-alpha.2', [loop]: '0.4.0-alpha.2' },
   engines: { dsh: range }, peerDependencies: { [agent]: range }, dependencies: { yaml: '^2', [tui]: '17.4.2', [bindings]: '17.4.2' },
   upstreamLimits: { ompRange: '^17.4.2', bundleBytes: 200, dependencies: 3 },
 }
@@ -37,17 +37,17 @@ test('OMP selects the highest compatible stable version even when latest is a br
 })
 
 test('DSH follows the preview line, rejects incomplete releases and keeps the launcher floor', async () => {
-  const lookup = registry('0.4.0-rc.1', ['0.4.0-alpha.1', '0.4.0-rc.1'])
+  const lookup = registry('0.4.0-rc.1', ['0.4.0-alpha.2', '0.4.0-rc.1'])
   const result = await plan(pkg, 'dsh', undefined, lookup)
   assert.equal(result.target, '0.4.0-rc.1')
   assert.equal(result.metadata.get(loop).version, result.target)
   await assert.rejects(plan(pkg, 'dsh', undefined, (name, version) => name === loop ? { version: '0.1.0' } : lookup(name, version)), /Unavailable/)
-  for (const target of ['0.3.0-rc.4', '0.4.0-alpha.0', '0.4.0-rc.0', '0.5.0']) {
+  for (const target of ['0.3.0-rc.4', '0.4.0-alpha.0', '0.4.0-alpha.1', '0.4.0-rc.0', '0.5.0']) {
     const rejected = await plan(pkg, 'dsh', target, registry(target))
     await assert.rejects(sync('/unused', rejected, false), /outside/)
   }
   const drift = structuredClone(pkg)
-  drift.devDependencies[loop] = '0.4.0-alpha.2'
+  drift.devDependencies[loop] = '0.4.0-rc.1'
   assert.throws(() => pinned(drift, 'dsh'), /exact version/)
   drift.devDependencies[loop] = pkg.devDependencies[loop]
   drift.peerDependencies[agent] = '*'
@@ -154,7 +154,7 @@ test('joint sync resolves once and produces a single patch release only when pin
 })
 
 test('a newer breaking DSH major does not hide supported preview-line releases', async () => {
-  const lookup = registry('0.5.0', ['0.3.0', '0.3.9', '0.4.0-alpha.1', '0.4.0-rc.2', '0.4.0', '0.5.0'], { latest: '0.5.0', alpha: '0.4.0-rc.2' })
+  const lookup = registry('0.5.0', ['0.3.0', '0.3.9', '0.4.0-alpha.2', '0.4.0-rc.2', '0.4.0', '0.5.0'], { latest: '0.5.0', alpha: '0.4.0-rc.2' })
   assert.equal((await plan(pkg, 'dsh', undefined, lookup)).target, '0.4.0')
   assert.equal((await plan(pkg, 'dsh', 'latest', lookup)).target, '0.4.0')
 })

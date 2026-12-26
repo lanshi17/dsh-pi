@@ -2,6 +2,20 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- Adapt DSH `0.4.0-alpha.2`: preview pins, `engines.dsh` and peer ranges move to `>=0.4.0-alpha.2 <0.5.0`, Cordis to `4.2.2-alpha.4`, and Schemastery to `3.20.2-alpha.4`; add `@deepseek-ai/dsh-agent-team` for typed Agent Teams integration.
+- Track the alpha.2 architecture capabilities across existing surfaces: `ctx.agents.create()`/`resume()`/`createFromData()` with `AgentHandle` lifecycle and `agent.ctx` scoping, named `ctx.subagents` providers, `ctx.agentTeams`, `ctx.goals`, Session Event + Inbox state, and `SessionData`/`SessionPersistence`.
+- SQLite session persistence now exposes a stable `persistenceId` (`sqlite` + canonical database path) and emits coalesced `session-persistence/flush` notifications after committed creates and non-empty appends, so derived indexes can reconcile by point `stat` without full listings.
+- Single-session resume preflight and `/resume <id>` use the alpha.2 `SessionQueryEngine.filterSessions` id predicate to read only the requested session metadata.
+
+### Changed
+
+- Launcher compatibility now requires DSH `0.4.0-alpha.2` or newer on the 0.4 preview line (`rc` and final releases remain accepted); `dsh-pi update-dsh` and doctor messages report the new floor.
+- Refresh preview version references in README, Chinese docs, architecture and configuration guides for alpha.2.
+
 ## [0.18.0] — 2026-12-25
 
 Preview release on the DSH 0.4 line. The stable channel (`master` / `latest`) stays on DSH `0.3.0-rc.4`; no stable files or data migrations are changed here.

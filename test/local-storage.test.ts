@@ -86,7 +86,7 @@ test('setup repairs a missing profile without indexing the empty DSH template ov
   rmSync(profile, { recursive: true })
   const dsh = join(pkg, 'dsh')
   writeFileSync(dsh, `#!/bin/sh
-if [ "$1" = '--version' ]; then echo 0.4.0-alpha.1; exit 0; fi
+if [ "$1" = '--version' ]; then echo 0.4.0-alpha.2; exit 0; fi
 profile="$DSH_HOME/profiles/dsh-pi"
 mkdir -p "$profile"
 [ -f "$profile/cordis.patch.yml" ] || echo '[]' > "$profile/cordis.patch.yml"

@@ -21,7 +21,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 ## Highlights
 
 - **Unified Configuration Center** — `/config` opens one full-screen TUI page filling the entire viewport for settings, providers, models, plugins and advanced management panels. Switch sections with `1–5`, `Tab` or `←/→`; `Enter` changes the selected row. `/config providers` (or any section name) opens directly on that tab. On the DSH 0.4 preview kernel, `/config models` also edits the shared auxiliary model and the per-task overrides for Session titles, Timeline reports, Translation and Auto review.
-- **DSH 0.4 preview kernel** — Preview builds pin DSH `0.4.0-alpha.1` (`>=0.4.0-alpha.1 <0.5.0`): task-level auxiliary model routing, unified `Session.readonlyView().fork()` / `AgentFactory.start` lifecycles, `agent/request-finish` recovery, PTC `run_code` tool bindings (the `workflowz` keyword), compaction with quoted recent dialogue and overflow retries, and the SQLite persistence deletion contract. The stable channel on `master` remains paired with DSH `0.3.0-rc.4`.
+- **DSH 0.4 preview kernel** — Preview builds pin DSH `0.4.0-alpha.2` (`>=0.4.0-alpha.2 <0.5.0`): `ctx.agents.create()`/`resume()`/`createFromData()` with `AgentHandle` ownership and `agent.ctx` scoping, named `ctx.subagents` providers and Agent Teams (`ctx.agentTeams`), `ctx.goals`, Session Event + Inbox state, and `SessionData`/`SessionPersistence` with stable store identity plus coalesced `session-persistence/flush` notifications. Task-level auxiliary model routing, `agent/request-finish` recovery, PTC `run_code` tool bindings (the `workflowz` keyword), and compaction with quoted recent dialogue and overflow retries remain included. The stable channel on `master` remains paired with DSH `0.3.0-rc.4`.
 - **Plugin Marketplace** — `/marketplace` opens the plugin marketplace. Built-in plugins ship installed and enabled by default; select an entry and press Enter to disable or re-enable it, then restart dsh-pi. The page lists profile bundles and built-ins alongside `Search dsh-plugin online…`, which queries the community `dsh-plugin` catalog over HTTPS and installs a chosen plugin after confirmation through `dsh plugin --profile dsh-pi add <spec>`. `/marketplace search <text>` opens the same online results directly; `/marketplace install|remove` still manage exact package specs.
 - **Embedded file previews** — Changes open in an embedded right-hand panel occupying one third of the screen, not a modal window. Each completed task with file edits opens its **Task edits** automatically (default; toggle **Auto-open changed files** in `/settings`). Press `F4` to toggle Git changes, run `/changes chat` to review conversation edits, or `/preview README.md:20` to read a workspace file. `Tab` switches between the patch and the file on disk; `Esc` returns to your draft.
 - **Native scrollback and command history** — Scroll the terminal with the mouse wheel. At an empty prompt, use `↑` and `↓` to browse commands. Inline startup clears the screen and earlier scrollback, then places the prompt at the bottom of the live view.
@@ -75,7 +75,7 @@ Search the built-in catalog via `/provider add`, enter one or more API keys in t
 
 ## Quick Start
 
-Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0` targets DSH `0.4.0-alpha.1` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
+Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0` targets DSH `0.4.0-alpha.2` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
 
 **Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 
@@ -185,7 +185,7 @@ The SQLite database carries an explicit application id and schema version: a new
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
 | **Current version** | `0.18.0` (preview line) |
-| **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-alpha.1 <0.5.0` on this preview branch; stable `master` remains `>=0.3.0-rc.2 <0.4.0` with DSH `0.3.0-rc.4` |
+| **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-alpha.2 <0.5.0` on this preview branch; stable `master` remains `>=0.3.0-rc.2 <0.4.0` with DSH `0.3.0-rc.4` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4` and Node as required by the installed DSH CLI |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |
 | **Release platforms** | Linux x64/arm64, macOS x64/arm64 and Windows x64 with OMP platform packages |

@@ -104,6 +104,48 @@ test('durable snapshots, isolated readers, atomic append, cancellation and reope
   assert.equal((await reopened.stat(id))?.eventCount, 4)
 })
 
+test('persistence identity and flush batches describe durable changes to derived indexes', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  const file = join(realpathSync(process.env.DSH_HOME!), 'dsh-pi.sqlite')
+  assert.equal(store.persistenceId, JSON.stringify(['sqlite', file]))
+
+  const batches: string[][] = []
+  const off = ctx.on('session-persistence/flush', (ids) => {
+    batches.push(ids.map(String))
+  })
+  try {
+    const writer = await store.create(buildSessionHeader(id))
+    await writer.append([start(0)])
+    store.drainFlushed()
+    assert.deepEqual(batches, [[String(id)]], 'create and append coalesce into one id per window')
+    await writer.append([])
+    store.drainFlushed()
+    assert.equal(batches.length, 1, 'an empty append is not a durable change')
+    await writer.append([start(1)])
+    store.drainFlushed()
+    assert.deepEqual(batches, [[String(id)], [String(id)]])
+    const db = openDatabase()
+    try {
+      db.exec(`CREATE TRIGGER reject_flush BEFORE INSERT ON session_events WHEN NEW.seq = 2
+        BEGIN SELECT RAISE(ABORT, 'rollback'); END`)
+      await assert.rejects(writer.append([start(2)]), /rollback/)
+      store.drainFlushed()
+      assert.deepEqual(batches, [[String(id)], [String(id)]], 'a rolled-back write emits no flush')
+    } finally {
+      db.exec('DROP TRIGGER IF EXISTS reject_flush')
+      db.close()
+    }
+    await writer.close()
+  } finally {
+    off()
+  }
+  await ctx.fiber.dispose()
+  const reopened = (await mount()).sessionPersistence
+  assert.equal(reopened.persistenceId, store.persistenceId, 'the store identity survives reopen')
+})
+
 test('routes live DSH events, flushes and releases on detach, restores exact fork cut and UTF-8 messages', async t => {
   const mount = await fixture(t)
   const ctx = await mount()

@@ -381,7 +381,7 @@ function updateDsh({ automatic = false, current } = {}) {
     : []
   const target = releases.sort(compareDshVersions).at(-1)
   if (target === undefined) {
-    throw new Error(`the registry offers no DSH release on the supported preview line (minimum 0.4.0-alpha.1); found ${JSON.stringify(tags)}`)
+    throw new Error(`the registry offers no DSH release on the supported preview line (minimum 0.4.0-alpha.2); found ${JSON.stringify(tags)}`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
@@ -1046,7 +1046,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
   }
   if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
   if (!compatibleDshVersion(version)) {
-    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-alpha.1). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
+    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-alpha.2). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
   }
   const dir = profileDir()
   const name = packageName()

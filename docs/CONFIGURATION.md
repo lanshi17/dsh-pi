@@ -2,7 +2,7 @@
 
 Packages under `node_modules` share the invoking user's `~/.dsh-pi/data` across upgrades. Standalone checkouts use `<checkout>/data`. Run `dsh-pi data` to locate this private directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
 
-This branch is the DSH 0.4 preview line (`0.18.0`, DSH `0.4.0-alpha.1`). The stable channel on `master` keeps DSH `0.3.0-rc.4` and none of the preview-only rows below are required there.
+This branch is the DSH 0.4 preview line (`0.18.0`, DSH `0.4.0-alpha.2`). The stable channel on `master` keeps DSH `0.3.0-rc.4` and none of the preview-only rows below are required there.
 
 ## Profile changes and hot reload
 

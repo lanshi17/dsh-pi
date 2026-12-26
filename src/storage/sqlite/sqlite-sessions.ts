@@ -160,10 +160,13 @@ class Store {
   readonly db = openDatabase()
   readonly handles = new Set<Handle>()
   readonly writers = new Map<SessionId, Handle>()
+  readonly root: string
   private readonly lookup
   private readonly selectEvents
   private readonly insertEvent
   private readonly advance
+  private flushListener: ((id: SessionId) => void) | undefined
+  private readonly changed = new Set<SessionId>()
 
   constructor(private readonly warn?: (message: string) => void) {
     try {
@@ -183,10 +186,28 @@ class Store {
       this.selectEvents = this.db.prepare('SELECT seq, event FROM session_events WHERE session_id = ? AND seq >= ? ORDER BY seq LIMIT ?')
       this.insertEvent = this.db.prepare('INSERT INTO session_events(session_id, seq, event) VALUES (?, ?, ?)')
       this.advance = this.db.prepare('UPDATE sessions SET event_count = ? WHERE id = ?')
+      const database = this.db.prepare('PRAGMA database_list').get() as { file?: unknown } | undefined
+      this.root = typeof database?.file === 'string' && database.file !== '' ? database.file : ':memory:'
     } catch (error) {
       this.db.close()
       throw error
     }
+  }
+
+  /** Install the durable-change notifier owned by the active persistence service. */
+  setFlushListener(listener: ((id: SessionId) => void) | undefined): void {
+    this.flushListener = listener
+  }
+
+  private markChanged(id: SessionId): void {
+    this.changed.add(id)
+  }
+
+  private flushChanged(): void {
+    if (this.changed.size === 0) return
+    const ids = [...this.changed]
+    this.changed.clear()
+    for (const id of ids) this.flushListener?.(id)
   }
 
   // Never await with the SQLite writer lock held. Owner checks, events and cursor commit together.
@@ -195,8 +216,10 @@ class Store {
     try {
       const result = work()
       this.db.exec('COMMIT')
+      this.flushChanged()
       return result
     } catch (error) {
+      this.changed.clear()
       if (this.db.isTransaction) this.db.exec('ROLLBACK')
       throw error
     }
@@ -219,12 +242,14 @@ class Store {
   insert(header: SessionHeader, inherited: SessionLogOffset, token: string | null): void {
     this.db.prepare('INSERT INTO sessions(id, header, inherited, owner_pid, owner_token) VALUES (?, ?, ?, ?, ?)')
       .run(header.id, JSON.stringify(header), inherited, token ? process.pid : null, token)
+    this.markChanged(header.id)
   }
 
   append(id: SessionId, cursor: number, events: readonly SessionEvent[]): void {
     assertContiguous(id, events, cursor)
     for (const event of events) this.insertEvent.run(id, event.seq, encodeEvent(event))
     this.advance.run(cursor + events.length, id)
+    if (events.length > 0) this.markChanged(id)
   }
 
   read(id: SessionId, offset: number, length: number): SessionEvent[] {
@@ -372,7 +397,11 @@ class Handle implements SessionHandle {
 class SqliteSessionPersistence extends SessionPersistence {
   override readonly name = name
 
-  constructor(ctx: Context, private readonly store: Store) { super(ctx) }
+  constructor(ctx: Context, private readonly store: Store) {
+    super(ctx, { kind: 'sqlite', root: store.root })
+    store.setFlushListener(id => { this.notifyFlushed(id) })
+    ctx.effect(() => () => { store.setFlushListener(undefined) }, 'sessionPersistence.sqliteFlush')
+  }
 
   async create(input: SessionHeader, options?: SessionPersistenceCreateOptions): Promise<SessionHandle> {
     options?.signal?.throwIfAborted()
