@@ -1,0 +1,362 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/folder.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>folder</title>
+      <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" />
+    </symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/brain.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>brain</title>
+      <path d="M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8" />
+      <path d="M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8" />
+      <path d="M17.5 16a3.5 3.5 0 0 0 0 -7h-.5" />
+      <path d="M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0" />
+      <path d="M6.5 16a3.5 3.5 0 0 1 0 -7h.5" />
+      <path d="M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10" />
+    </symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/archive.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>archive</title>
+      <path d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2" />
+      <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+      <path d="M10 12l4 0" />
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/database.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>database</title>
+      <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+      <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+      <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+    </symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/file-text.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>file-text</title>
+      <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+      <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+      <path d="M9 9l1 0" />
+      <path d="M9 13l6 0" />
+      <path d="M9 17l6 0" />
+    </symbol>
+    <symbol id="i-function" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/function.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>function</title>
+      <path d="M4 6.667a2.667 2.667 0 0 1 2.667 -2.667h10.666a2.667 2.667 0 0 1 2.667 2.667v10.666a2.667 2.667 0 0 1 -2.667 2.667h-10.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -10.666" />
+      <path d="M9 15.5v.25c0 .69 .56 1.25 1.25 1.25c.71 0 1.304 -.538 1.374 -1.244l.752 -7.512a1.381 1.381 0 0 1 1.374 -1.244c.69 0 1.25 .56 1.25 1.25v.25" />
+      <path d="M9 12h6" />
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/settings.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>settings</title>
+      <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+      <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+    </symbol>
+    <symbol id="i-braces" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/braces.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>braces</title>
+      <path d="M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2" />
+      <path d="M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2" />
+    </symbol>
+    <symbol id="i-arrows-right-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/arrows-right-left.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>arrows-right-left</title>
+      <path d="M21 7l-18 0" />
+      <path d="M18 10l3 -3l-3 -3" />
+      <path d="M6 20l-3 -3l3 -3" />
+      <path d="M3 17l18 0" />
+    </symbol>
+    <symbol id="i-schema" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/schema.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>schema</title>
+      <path d="M5 2h5v4h-5l0 -4" />
+      <path d="M15 10h5v4h-5l0 -4" />
+      <path d="M5 18h5v4h-5l0 -4" />
+      <path d="M5 10h5v4h-5l0 -4" />
+      <path d="M10 12h5" />
+      <path d="M7.5 6v4" />
+      <path d="M7.5 14v4" />
+    </symbol>
+    <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/tools.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>tools</title>
+      <path d="M3 21h4l13 -13a1.5 1.5 0 0 0 -4 -4l-13 13v4" />
+      <path d="M14.5 5.5l4 4" />
+      <path d="M12 8l-5 -5l-4 4l5 5" />
+      <path d="M7 8l-1.5 1.5" />
+      <path d="M16 12l5 5l-4 4l-5 -5" />
+      <path d="M16 17l-1.5 1.5" />
+    </symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/server.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>server</title>
+      <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3" />
+      <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2" />
+      <path d="M7 8l0 .01" />
+      <path d="M7 16l0 .01" />
+    </symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/cpu.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>cpu</title>
+      <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+      <path d="M9 9h6v6h-6l0 -6" />
+      <path d="M3 10h2" />
+      <path d="M3 14h2" />
+      <path d="M10 3v2" />
+      <path d="M14 3v2" />
+      <path d="M21 10h-2" />
+      <path d="M21 14h-2" />
+      <path d="M14 21v-2" />
+      <path d="M10 21v-2" />
+    </symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/stack.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>stack</title>
+      <path d="M12 6l-8 4l8 4l8 -4l-8 -4" />
+      <path d="M4 14l8 4l8 -4" />
+    </symbol>
+    <symbol id="i-list-details" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/list-details.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>list-details</title>
+      <path d="M13 5h8" />
+      <path d="M13 9h5" />
+      <path d="M13 15h8" />
+      <path d="M13 19h5" />
+      <path d="M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />
+      <path d="M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" />
+    </symbol>
+    <symbol id="i-device-desktop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/device-desktop.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>device-desktop</title>
+      <path d="M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10" />
+      <path d="M7 20h10" />
+      <path d="M9 16v4" />
+      <path d="M15 16v4" />
+    </symbol>
+    <symbol id="i-layers-intersect" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/layers-intersect.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>layers-intersect</title>
+      <path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+      <path d="M4 10a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+    </symbol>
+    <symbol id="i-terminal-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Icons: Tabler Icons bundled (MIT License), source: assets/icons/tabler/outline/terminal-2.svg, license: https://github.com/tabler/tabler-icons/blob/main/LICENSE -->
+      <title>terminal-2</title>
+      <path d="M8 9l3 3l-3 3" />
+      <path d="M13 15l3 0" />
+      <path d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -12" />
+    </symbol>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#64748b" />
+    </marker>
+    <marker id="arrowBack" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto">
+      <path d="M9,0 L9,6 L0,3 z" fill="#64748b" />
+    </marker>
+    <marker id="arrowAccent" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb" />
+    </marker>
+  </defs>
+  <style>
+    text{font-family:Inter,"Noto Sans CJK SC",Arial,sans-serif;fill:#1e293b}
+    .title{font-size:26px;font-weight:700}
+    .subtitle{font-size:14px;fill:#64748b}
+    .layerTitle{font-size:18px;font-weight:700}
+    .layerSub{font-size:13px;fill:#475569}
+    .subhead{font-size:16px;font-weight:700}
+    .label{font-size:15px;font-weight:600}
+    .small{font-size:12px;fill:#475569}
+    .panel{fill:#f8fafc;stroke:#cbd5e1;stroke-width:2}
+    .subpanel{fill:#fff;stroke:#cbd5e1;stroke-width:2}
+    .node{fill:#fff;stroke:#94a3b8;stroke-width:2}
+    .accent{fill:#eff6ff;stroke:#3b82f6;stroke-width:2.5}
+    .soft{fill:#f0fdf4;stroke:#86b99a;stroke-width:2}
+    .arrow{stroke:#64748b;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+    .accentArrow{stroke:#2563eb;stroke-width:2.5;fill:none;marker-end:url(#arrowAccent)}
+    .dash{stroke-dasharray:8 7}
+  </style>
+  <rect width="1200" height="760" fill="#fff" id="canvas" />
+
+  <g id="header">
+    <text x="55" y="52" class="title">dsh-pi 分层架构</text>
+    <text x="55" y="78" class="subtitle">单向静态依赖 · 运行时桥接 · 终端与宿主分离</text>
+  </g>
+
+  <g id="layer-composition">
+    <rect x="100" y="104" width="1000" height="88" rx="15" class="panel" />
+    <text x="126" y="138" class="layerTitle">入口与装配</text>
+    <text x="126" y="160" class="layerSub">启动器 · Profile · 模式补丁</text>
+
+    <g id="module-launcher">
+      <rect x="360" y="120" width="340" height="56" rx="12" class="node" />
+      <use href="#i-terminal-2" x="374" y="136" width="24" height="24" color="#475569" />
+      <text x="408" y="145" class="label">启动器</text>
+      <text x="408" y="163" class="small">TUI · Headless · ACP · SDK</text>
+    </g>
+    <g id="module-profile">
+      <rect x="720" y="120" width="340" height="56" rx="12" class="node" />
+      <use href="#i-layers-intersect" x="734" y="136" width="24" height="24" color="#475569" />
+      <text x="768" y="145" class="label">Profile 与模式补丁</text>
+      <text x="768" y="163" class="small">Cordis 装配 · 表面补丁</text>
+    </g>
+  </g>
+
+  <g id="connectors-entry-runtime">
+    <path d="M360 192 V218" class="arrow" />
+    <path d="M840 192 V218" class="arrow" />
+    <text x="600" y="211" text-anchor="middle" class="small">装配 · 挂载</text>
+  </g>
+
+  <g id="layer-runtime">
+    <rect x="100" y="220" width="1000" height="218" rx="15" class="panel" />
+    <text x="126" y="250" class="layerTitle">运行表面</text>
+    <text x="126" y="272" class="layerSub">交互终端与宿主扩展是两个独立激活面</text>
+
+    <g id="panel-terminal">
+      <rect x="126" y="286" width="440" height="138" rx="12" class="subpanel" />
+      <text x="142" y="310" class="subhead">交互终端</text>
+      <text x="260" y="310" class="small">Presentation</text>
+
+      <g id="module-terminal-app">
+        <rect x="142" y="322" width="199" height="44" rx="10" class="node" />
+        <use href="#i-device-desktop" x="154" y="332" width="24" height="24" color="#475569" />
+        <text x="186" y="342" class="label">终端应用</text>
+        <text x="186" y="359" class="small">Terminal app</text>
+      </g>
+      <g id="module-feature-controllers">
+        <rect x="353" y="322" width="199" height="44" rx="10" class="node" />
+        <use href="#i-list-details" x="365" y="332" width="24" height="24" color="#475569" />
+        <text x="397" y="342" class="label">功能控制器</text>
+        <text x="397" y="359" class="small">Commands · panels</text>
+      </g>
+      <g id="module-ui-components">
+        <rect x="142" y="372" width="199" height="44" rx="10" class="node" />
+        <use href="#i-stack" x="154" y="382" width="24" height="24" color="#475569" />
+        <text x="186" y="392" class="label">UI 组件</text>
+        <text x="186" y="409" class="small">Transcript · panels</text>
+      </g>
+      <g id="module-omp-runtime">
+        <rect x="353" y="372" width="199" height="44" rx="10" class="node" />
+        <use href="#i-cpu" x="365" y="382" width="24" height="24" color="#475569" />
+        <text x="397" y="392" class="label">OMP 运行时</text>
+        <text x="397" y="409" class="small">Input · rendering</text>
+      </g>
+    </g>
+
+    <g id="panel-host">
+      <rect x="634" y="286" width="440" height="138" rx="12" class="subpanel" />
+      <text x="650" y="310" class="subhead">宿主扩展</text>
+      <text x="750" y="310" class="small">Host extensions</text>
+
+      <g id="module-host-row">
+        <rect x="650" y="322" width="199" height="44" rx="10" class="node" />
+        <use href="#i-server" x="662" y="332" width="24" height="24" color="#475569" />
+        <text x="694" y="342" class="label">宿主行</text>
+        <text x="694" y="359" class="small">Host row</text>
+      </g>
+      <g id="module-builtin-plugins">
+        <rect x="861" y="322" width="199" height="44" rx="10" class="node" />
+        <use href="#i-tools" x="873" y="332" width="24" height="24" color="#475569" />
+        <text x="905" y="342" class="label">内置插件</text>
+        <text x="905" y="359" class="small">Tools · orchestration</text>
+      </g>
+      <g id="module-domain-services">
+        <rect x="650" y="372" width="199" height="44" rx="10" class="node" />
+        <use href="#i-schema" x="662" y="382" width="24" height="24" color="#475569" />
+        <text x="694" y="392" class="label">领域模块</text>
+        <text x="694" y="409" class="small">Models · tools · data</text>
+      </g>
+      <g id="module-terminal-bridges">
+        <rect x="861" y="372" width="199" height="44" rx="10" class="accent" />
+        <use href="#i-arrows-right-left" x="873" y="382" width="24" height="24" color="#2563eb" />
+        <text x="905" y="392" class="label">终端桥接</text>
+        <text x="905" y="409" class="small">Bridge events</text>
+      </g>
+    </g>
+
+    <g id="connector-runtime-bridge">
+      <path d="M572 350 H628" class="arrow dash" marker-start="url(#arrowBack)" />
+      <text x="600" y="338" text-anchor="middle" class="small">桥接</text>
+    </g>
+  </g>
+
+  <g id="connectors-runtime-kernel">
+    <path d="M360 438 V464" class="arrow" />
+    <path d="M840 438 V464" class="arrow" />
+    <text x="600" y="457" text-anchor="middle" class="small">仅依赖公共面</text>
+  </g>
+
+  <g id="layer-shared">
+    <rect x="100" y="466" width="1000" height="88" rx="15" class="panel" />
+    <text x="126" y="500" class="layerTitle">共享内核</text>
+    <text x="126" y="522" class="layerSub">单向依赖公共面</text>
+
+    <g id="module-contracts">
+      <rect x="340" y="480" width="174" height="56" rx="12" class="node" />
+      <use href="#i-braces" x="352" y="496" width="24" height="24" color="#475569" />
+      <text x="384" y="505" class="label">契约与桥接</text>
+      <text x="384" y="523" class="small">Events · guards</text>
+    </g>
+    <g id="module-config-metadata">
+      <rect x="526" y="480" width="174" height="56" rx="12" class="node" />
+      <use href="#i-settings" x="538" y="496" width="24" height="24" color="#475569" />
+      <text x="570" y="505" class="label">配置与元数据</text>
+      <text x="570" y="523" class="small">Paths · metadata</text>
+    </g>
+    <g id="module-runtime-helpers">
+      <rect x="712" y="480" width="174" height="56" rx="12" class="node" />
+      <use href="#i-function" x="724" y="496" width="24" height="24" color="#475569" />
+      <text x="756" y="505" class="label">运行时辅助</text>
+      <text x="756" y="523" class="small">DB · secrets</text>
+    </g>
+    <g id="module-text-prompts">
+      <rect x="898" y="480" width="174" height="56" rx="12" class="node" />
+      <use href="#i-file-text" x="910" y="496" width="24" height="24" color="#475569" />
+      <text x="942" y="505" class="label">文本与提示词</text>
+      <text x="942" y="523" class="small">Prompts · rules</text>
+    </g>
+  </g>
+
+  <g id="connectors-host-persistence">
+    <path d="M1100 400 H1144 V626 H1104" class="arrow" />
+  </g>
+
+  <g id="layer-persistence">
+    <rect x="100" y="582" width="1000" height="88" rx="15" class="soft" />
+    <text x="126" y="616" class="layerTitle">持久化与资产</text>
+    <text x="126" y="638" class="layerSub">由宿主领域服务读写</text>
+
+    <g id="module-sqlite">
+      <rect x="340" y="596" width="174" height="56" rx="12" class="node" />
+      <use href="#i-database" x="352" y="612" width="24" height="24" color="#475569" />
+      <text x="384" y="621" class="label">SQLite 存储</text>
+      <text x="384" y="639" class="small">Sessions · creds</text>
+    </g>
+    <g id="module-data-maintenance">
+      <rect x="526" y="596" width="174" height="56" rx="12" class="node" />
+      <use href="#i-archive" x="538" y="612" width="24" height="24" color="#475569" />
+      <text x="570" y="621" class="label">数据与维护</text>
+      <text x="570" y="639" class="small">Backups · history</text>
+    </g>
+    <g id="module-memory-store">
+      <rect x="712" y="596" width="174" height="56" rx="12" class="node" />
+      <use href="#i-brain" x="724" y="612" width="24" height="24" color="#475569" />
+      <text x="756" y="621" class="label">记忆存储</text>
+      <text x="756" y="639" class="small">JSONL reader</text>
+    </g>
+    <g id="module-workspace-assets">
+      <rect x="898" y="596" width="174" height="56" rx="12" class="node" />
+      <use href="#i-folder" x="910" y="612" width="24" height="24" color="#475569" />
+      <text x="942" y="621" class="label">工作区资产</text>
+      <text x="942" y="639" class="small">Prompts · skills</text>
+    </g>
+  </g>
+
+  <g id="legend">
+    <line x1="100" y1="700" x2="1100" y2="700" stroke="#cbd5e1" stroke-width="1.5" />
+    <path d="M100 720 H160" class="arrow" />
+    <text x="172" y="725" class="small">静态依赖 / 装配（单向）</text>
+    <path d="M420 720 H500" class="arrow dash" marker-start="url(#arrowBack)" />
+    <text x="512" y="725" class="small">运行时桥接（Cordis 事件）</text>
+    <rect x="760" y="707" width="22" height="22" rx="5" class="accent" />
+    <text x="792" y="725" class="small">强调：终端桥接边界</text>
+  </g>
+</svg>

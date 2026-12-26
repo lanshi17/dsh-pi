@@ -8,6 +8,8 @@ plugins listed in `src/app/builtin-plugins.ts`; they are installed and enabled b
 default, and disabled only by profile config or the launcher-wide
 `~/.dsh-pi/builtin-plugins.json` override file.
 
+![dsh-pi 分层架构：单向静态依赖与运行时桥接](assets/architecture.svg)
+
 ## System map
 
 Arrows point from dependant to dependency (configuration/import). The static
