@@ -46,6 +46,8 @@ export interface ModelChoice extends ModelSelection {
   modelName: string
   description?: string
   reasoning?: LlmModelReasoningInfo
+  /** Provider-advertised context capacity, when known. */
+  contextWindow?: number
 }
 
 /**
@@ -124,15 +126,17 @@ export async function readModelChoices(
       models.push({ provider: provider.id, id: current.model, name: current.model })
     }
     return Promise.all(models.map(async (model): Promise<ModelChoice> => {
-      const reasoning = await ctx.llm.resolveModelInfo(provider.id, model.id)
-        .then(info => info.reasoning)
+      const resolved = await ctx.llm.resolveModelInfo(provider.id, model.id)
         .catch(() => undefined)
+      const reasoning = resolved?.reasoning
+      const contextWindow = resolved?.context?.contextWindow
       return {
         provider: provider.id,
         model: model.id,
         modelName: model.name,
         ...model.description === undefined ? {} : { description: model.description },
         ...reasoning === undefined ? {} : { reasoning },
+        ...contextWindow === undefined ? {} : { contextWindow },
       }
     }))
   }))
@@ -309,18 +313,22 @@ export function renderFilterRow(
   return `${line}${' '.repeat(gap)}${noteText}`
 }
 
-/** Keyboard model selector rendered as a bordered overlay, with a filter box and per-model reasoning-effort cycling. */
+/**
+ * Keyboard model selector in the OMP picker-sheet idiom: search row, provider
+ * scope cycling, model rows with the current marker, a detail block with the
+ * highlighted route's reasoning slider, and a key-hint footer.
+ */
 export class ModelDialog implements Component {
-  private list: SelectList
-  private listMaxVisible: number
-  private matchCount = 0
   private readonly cursor = new DialogCursor()
   private readonly filter = new DialogInput(this.cursor)
-  private readonly items: Map<string, SelectItem>
-  private readonly choices: Map<string, ModelChoice>
-  private readonly efforts: Map<string, ReasoningEffortId | undefined>
+  private readonly choices: ModelChoice[] = []
+  private readonly efforts = new Map<string, ReasoningEffortId | undefined>()
   private currentValue: string | undefined
+  private selectedValue: string | undefined
+  private providerScope: string | undefined
   private refreshing: boolean
+  private matchCount = 0
+  private scopeCount = 0
 
   constructor(
     choices: readonly ModelChoice[],
@@ -332,13 +340,9 @@ export class ModelDialog implements Component {
     private readonly availableRows: () => number = () => Infinity,
     refreshing = false,
   ) {
-    this.items = new Map()
-    this.choices = new Map()
-    this.efforts = new Map()
     this.refreshing = refreshing
     this.populate(choices, current, false)
-    this.listMaxVisible = maxVisible
-    this.list = this.buildList(this.currentValue, 56)
+    this.selectedValue = this.currentValue ?? this.firstValue()
   }
 
   private populate(
@@ -347,14 +351,13 @@ export class ModelDialog implements Component {
     preserveEfforts: boolean,
   ): void {
     const previousEfforts = preserveEfforts ? new Map(this.efforts) : undefined
-    this.items.clear()
-    this.choices.clear()
+    this.choices.length = 0
     this.efforts.clear()
     this.currentValue = current === undefined ? undefined : targetLabel(current)
     for (const choice of choices) {
       const value = targetLabel(choice)
       const isCurrent = current?.provider === choice.provider && current.model === choice.model
-      this.choices.set(value, choice)
+      this.choices.push(choice)
       const preserved = previousEfforts?.has(value) ? previousEfforts.get(value) : undefined
       this.efforts.set(
         value,
@@ -364,12 +367,41 @@ export class ModelDialog implements Component {
             ? current.reasoningEffort ?? choice.reasoning?.defaultEffort
             : choice.reasoning?.defaultEffort,
       )
-      this.items.set(value, {
-        value,
-        label: displayText(isCurrent ? `● ${value}` : value),
-        description: this.describeChoice(choice, isCurrent),
-      })
     }
+    const providers = this.providers()
+    if (this.providerScope !== undefined && !providers.includes(this.providerScope)) {
+      this.providerScope = undefined
+    }
+  }
+
+  private providers(): string[] {
+    return [...new Set(this.choices.map(choice => choice.provider))].sort((left, right) => left.localeCompare(right))
+  }
+
+  private scopedChoices(): ModelChoice[] {
+    const scoped = this.providerScope === undefined
+      ? this.choices
+      : this.choices.filter(choice => choice.provider === this.providerScope)
+    this.scopeCount = scoped.length
+    const query = this.filter.getValue().trim()
+    const visible = query === '' ? [...scoped] : rankModelChoices(scoped, query)
+    this.matchCount = visible.length
+    return visible
+  }
+
+  private firstValue(): string | undefined {
+    return this.scopedChoices()[0] === undefined ? undefined : targetLabel(this.scopedChoices()[0]!)
+  }
+
+  private selectedChoice(visible = this.scopedChoices()): ModelChoice | undefined {
+    const found = this.selectedValue === undefined
+      ? undefined
+      : visible.find(choice => targetLabel(choice) === this.selectedValue)
+    return found ?? visible[0]
+  }
+
+  private resetSelection(): void {
+    this.selectedValue = this.scopedChoices()[0] === undefined ? undefined : targetLabel(this.scopedChoices()[0]!)
   }
 
   /** Replace the advertised model list in place while keeping filter text and selection. */
@@ -378,95 +410,62 @@ export class ModelDialog implements Component {
     current: ModelSelection | undefined,
     refreshing = false,
   ): void {
-    const selected = this.list.getSelectedItem()?.value
+    const selected = this.selectedValue
     this.refreshing = refreshing
     this.populate(choices, current, true)
-    this.list = this.buildList(selected ?? this.currentValue, this.listWidth ?? 56)
-    this.invalidate()
+    const visible = this.scopedChoices()
+    this.selectedValue = selected !== undefined && visible.some(choice => targetLabel(choice) === selected)
+      ? selected
+      : this.currentValue ?? this.firstValue()
   }
 
   /** Toggle the background catalog-refresh indicator in the dialog title. */
   setRefreshing(refreshing: boolean): void {
     if (this.refreshing === refreshing) return
     this.refreshing = refreshing
-    this.invalidate()
   }
 
-  /** Build a SelectList over the currently filtered items, selecting `selectValue` when present. */
-  private buildList(selectValue: string | undefined, width: number): SelectList {
-    const items = this.filteredItems()
-    this.matchCount = items.length
-    // pi-tui drops the description column when the primary column leaves less
-    // than ten columns for it, so the cap scales with the dialog's actual
-    // width: wide terminals keep full `provider/model` routes (34-51 columns)
-    // and narrow ones trade route width for a surviving description. Clipped
-    // ids carry an explicit ellipsis instead of vanishing mid-string.
-    const cap = Math.max(24, Math.min(56, width - 18))
-    const list = new SelectList(items, this.listMaxVisible, dialogSelectTheme(this.palette, () => this.cursor.glyph('❯')), {
-      overflowSearch: false,
-      minPrimaryColumnWidth: 24,
-      maxPrimaryColumnWidth: cap,
-      truncatePrimary: ({ text, maxWidth }) => truncateToWidth(text, maxWidth),
-    })
-    const index = selectValue === undefined ? 0 : items.findIndex(item => item.value === selectValue)
-    list.setSelectedIndex(Math.max(0, index))
-    list.onSelect = (item) => { this.confirm(item) }
-    list.onCancel = this.cancel
-    return list
+  private moveSelection(delta: -1 | 1): void {
+    const visible = this.scopedChoices()
+    if (visible.length === 0) return
+    const selected = this.selectedChoice(visible)
+    const index = Math.max(0, visible.findIndex(choice => choice === selected))
+    const next = visible[(index + delta + visible.length) % visible.length]
+    if (next !== undefined) this.selectedValue = targetLabel(next)
   }
 
-  /** Width the list was last built for; undefined until the first render measures it. */
-  private listWidth: number | undefined
-
-  /** Items matching the filter box, best fuzzy route/name/description match first. */
-  private filteredItems(): SelectItem[] {
-    const query = this.filter.getValue().trim()
-    if (query === '') return [...this.items.values()]
-    return rankModelChoices([...this.choices.values()], query)
-      .map(choice => this.items.get(targetLabel(choice)))
-      .filter((item): item is SelectItem => item !== undefined)
+  private cycleProvider(): void {
+    const scopes: Array<string | undefined> = [undefined, ...this.providers()]
+    const index = scopes.indexOf(this.providerScope)
+    this.providerScope = scopes[(index + 1) % scopes.length]
+    const visible = this.scopedChoices()
+    this.selectedValue = visible.some(choice => targetLabel(choice) === this.currentValue)
+      ? this.currentValue
+      : this.firstValue()
   }
 
-  private confirm(item: SelectItem): void {
-    const selected = this.choices.get(item.value)
-    /* v8 ignore next -- SelectList only returns values built from `choices`. */
-    if (selected === undefined) return
-    this.done({ choice: selected, reasoningEffort: this.efforts.get(item.value) })
-  }
-
-  private describeChoice(choice: ModelChoice, isCurrent: boolean): string {
-    const effortLabel = targetReasoningLabel(choice, this.efforts.get(targetLabel(choice)))
-    return [
-      displayText(choice.modelName),
-      ...choice.description === undefined ? [] : [displayText(choice.description)],
-      ...effortLabel === undefined ? [] : [displayText(effortLabel)],
-      ...isCurrent ? [messages().pickers.model.current] : [],
-    ].join(' · ')
-  }
-
-  private cycleReasoningEffort(): void {
-    const selectedItem = this.list.getSelectedItem()
-    /* v8 ignore next -- the dialog is opened only for a non-empty catalog. */
-    if (selectedItem === null) return
-    const choice = this.choices.get(selectedItem.value)
-    if (choice?.reasoning === undefined) return
-    const current = this.efforts.get(selectedItem.value)
+  private cycleReasoningEffort(direction: -1 | 1 = 1): void {
+    const selected = this.selectedChoice()
+    if (selected?.reasoning === undefined) return
+    const value = targetLabel(selected)
     const efforts: Array<ReasoningEffortId | undefined> = [
-      ...choice.reasoning.defaultEffort === undefined ? [undefined] : [],
-      ...choice.reasoning.efforts.map(effort => effort.id),
+      ...selected.reasoning.defaultEffort === undefined ? [undefined] : [],
+      ...selected.reasoning.efforts.map(effort => effort.id),
     ]
-    const currentIndex = efforts.indexOf(current)
-    const next = efforts[(currentIndex + 1) % efforts.length]
-    this.efforts.set(selectedItem.value, next)
-    const item = this.items.get(selectedItem.value)
-    /* v8 ignore next -- items and choices are constructed from the same values. */
-    if (item === undefined) return
-    item.description = this.describeChoice(choice, selectedItem.value === this.currentValue)
+    const currentIndex = efforts.indexOf(this.efforts.get(value))
+    const nextIndex = (currentIndex + direction + efforts.length) % efforts.length
+    this.efforts.set(value, efforts[nextIndex])
+  }
+
+  private confirm(): void {
+    const selected = this.selectedChoice()
+    if (selected === undefined) return
+    const value = targetLabel(selected)
+    this.done({ choice: selected, reasoningEffort: this.efforts.get(value) })
   }
 
   invalidate(): void {
     this.filter.invalidate()
-    this.list.invalidate()
   }
 
   /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
@@ -476,68 +475,175 @@ export class ModelDialog implements Component {
 
   handleInput(data: string): void {
     if (matchesKey(data, Key.shift(Key.tab))) {
-      this.cycleReasoningEffort()
+      this.cycleReasoningEffort(1)
+    } else if ((matchesKey(data, Key.left) || matchesKey(data, Key.right)) && this.filter.getValue() === '') {
+      this.cycleReasoningEffort(matchesKey(data, Key.right) ? 1 : -1)
+    } else if (matchesKey(data, Key.tab)) {
+      this.cycleProvider()
     } else if (matchesKey(data, Key.escape)) {
       if (this.filter.getValue() === '') this.cancel()
       else {
         this.filter.setValue('')
-        this.list = this.buildList(undefined, this.listWidth ?? 56)
+        this.resetSelection()
       }
-    } else if (
-      matchesKey(data, Key.up)
-      || matchesKey(data, Key.down)
-      || matchesKey(data, Key.enter)
-    ) {
-      this.list.handleInput(data)
+    } else if (matchesKey(data, Key.up)) {
+      this.moveSelection(-1)
+    } else if (matchesKey(data, Key.down)) {
+      this.moveSelection(1)
+    } else if (matchesKey(data, Key.enter)) {
+      this.confirm()
     } else {
       const previous = this.filter.getValue()
       this.filter.focused = true
       this.filter.handleInput(data)
-      if (this.filter.getValue() !== previous) {
-        const selected = this.list.getSelectedItem()
-        this.list = this.buildList(selected?.value, this.listWidth ?? 56)
-      }
+      if (this.filter.getValue() !== previous) this.resetSelection()
     }
     this.invalidate()
+  }
+
+  private rowLabel(choice: ModelChoice, selected: boolean, width: number): string {
+    const isCurrent = targetLabel(choice) === this.currentValue
+    const marker = selected ? `${this.palette.accent(this.cursor.glyph('❯'))} ` : '  '
+    const route = `${this.palette.dim(`${choice.provider}/`)}${selected ? this.palette.accent(choice.model) : choice.model}`
+    const current = isCurrent ? ` ${this.palette.success('●')}` : ''
+    const metaText = [choice.modelName !== '' && choice.modelName !== choice.model ? choice.modelName : '', choice.contextWindow]
+      .filter((part): part is string | number => part !== '')
+      .map(part => typeof part === 'number' ? `${Math.round(part / 1000)}k` : part)
+      .join(' · ')
+    const leftWidth = visibleWidth(marker) + visibleWidth(route) + visibleWidth(current)
+    const available = width - leftWidth
+    const meta = metaText !== '' && available >= visibleWidth(metaText) + 4 ? this.palette.dim(metaText) : ''
+    const room = width - visibleWidth(marker) - visibleWidth(current) - (meta === '' ? 0 : visibleWidth(meta) + 2)
+    const shownRoute = truncateToWidth(route, Math.max(1, room))
+    const gap = meta === ''
+      ? ' '.repeat(Math.max(0, width - visibleWidth(marker) - visibleWidth(shownRoute) - visibleWidth(current)))
+      : '  '
+    return `${marker}${shownRoute}${current}${gap}${meta}`
+  }
+
+  private detailRows(selected: ModelChoice | undefined, width: number): [string, string] {
+    if (selected === undefined) return [this.palette.dim(messages().pickers.model.noSelection), '']
+    const pickerStrings = messages().pickers.model
+    const value = targetLabel(selected)
+    const isCurrent = value === this.currentValue
+    const facts = [
+      selected.modelName === '' ? selected.model : selected.modelName,
+      ...isCurrent ? [pickerStrings.current] : [],
+      ...selected.description === undefined || selected.description === '' ? [] : [selected.description],
+      ...selected.contextWindow === undefined ? [] : [pickerStrings.contextWindow(selected.contextWindow)],
+    ]
+    const line1 = truncateToWidth(this.palette.dim(facts.join(' · ')), width)
+    if (selected.reasoning === undefined) return [line1, truncateToWidth(this.palette.dim(pickerStrings.noReasoning), width)]
+    const selectedEffort = this.efforts.get(value)
+    const steps: Array<{ readonly effort: ReasoningEffortId | undefined; readonly label: string }> = [
+      ...selected.reasoning.defaultEffort === undefined
+        ? [{ effort: undefined, label: pickerStrings.defaultEffort }]
+        : [],
+      ...selected.reasoning.efforts.map(effort => ({ effort: effort.id, label: effort.name })),
+    ]
+    const slider = steps.map(step => {
+      const label = displayText(step.label)
+      return step.effort === selectedEffort ? this.palette.accent(`[${label}]`) : label
+    }).join(this.palette.dim(' · '))
+    return [line1, truncateToWidth(`${this.palette.dim(`${pickerStrings.reasoning}: `)}${slider}`, width)]
   }
 
   render(width: number): string[] {
     const innerWidth = Math.max(1, width - 4)
     this.filter.focused = true
-    const rows = this.availableRows()
-    const footer = wrapTextWithAnsi(this.palette.dim(messages().pickers.model.footer), innerWidth)
-    // Reserve two borders, the filter, and one choice before adding hints.
-    const hints = rows >= 4 + footer.length ? footer : []
-    const spacious = rows >= 6 + this.maxVisible + hints.length
-    const choiceRows = Math.max(1, rows - 3 - hints.length - (spacious ? 2 : 0))
-    // SelectList adds a position indicator below a windowed list.
-    const maxVisible = Math.min(this.maxVisible, Math.max(1, choiceRows - 1))
-    if (this.listMaxVisible !== maxVisible || this.listWidth === undefined || Math.abs(innerWidth - this.listWidth) >= 8) {
-      const current = this.list.getSelectedItem()
-      this.listWidth = innerWidth
-      this.listMaxVisible = maxVisible
-      this.list = this.buildList(current?.value, innerWidth)
-    }
-    const selected = this.list.getSelectedItem()
     const pickerStrings = messages().pickers.model
+    const visible = this.scopedChoices()
+    const selected = this.selectedChoice(visible)
+    if (selected !== undefined) this.selectedValue = targetLabel(selected)
+    const budget = Number.isFinite(this.availableRows())
+      ? Math.max(4, Math.floor(this.availableRows()))
+      : this.maxVisible + 12
+    const bodyBudget = Math.max(0, budget - 2)
+    const footerLines = bodyBudget > 1
+      ? wrapTextWithAnsi(this.palette.dim(pickerStrings.footer), innerWidth)
+      : []
     const filterLine = renderFilterRow(
       this.palette,
       this.filter,
       pickerStrings.filterLabel,
-      pickerStrings.count(this.matchCount, this.items.size),
+      pickerStrings.count(this.matchCount, this.scopeCount),
       innerWidth,
     )
-    const query = displayText(this.filter.getValue().trim())
+    const selectedValue = selected === undefined ? undefined : targetLabel(selected)
+    const selectedEffort = selectedValue === undefined ? undefined : this.efforts.get(selectedValue)
+    const effortLabel = selected?.reasoning === undefined
+      ? pickerStrings.noReasoning
+      : pickerStrings.thinking(selectedEffort === undefined
+        ? pickerStrings.defaultEffort
+        : targetReasoningLabel(selected, selectedEffort) ?? pickerStrings.defaultEffort)
+    const statusLine = truncateToWidth(
+      `${this.palette.dim(pickerStrings.status)} · ${this.palette.dim(pickerStrings.providerScope(this.providerScope ?? pickerStrings.allProviders))} · ${this.palette.dim(effortLabel)}`,
+      innerWidth,
+    )
+    const details = this.detailRows(selected, innerWidth)
+
+    let remaining = bodyBudget
+    let showFilter = false
+    let showFooter = false
+    let showStatus = false
+    let showDetails = false
+    let listCapacity = 1
+    if (remaining >= 2) {
+      showFilter = true
+      remaining -= 1
+    }
+    if (remaining >= 1 + footerLines.length) {
+      showFooter = true
+      remaining -= footerLines.length
+    }
+    if (remaining >= 2) {
+      showStatus = true
+      remaining -= 1
+    }
+    if (remaining >= 1 + 3) {
+      showDetails = true
+      remaining -= 3
+    }
+    listCapacity = Math.max(1, Math.min(this.maxVisible, remaining))
+
+    const body: string[] = []
+    if (showStatus) body.push(statusLine)
+    if (showFilter) body.push(filterLine)
+    if (visible.length === 0) {
+      const query = displayText(this.filter.getValue().trim())
+      body.push(truncateToWidth(this.palette.dim(`  ${pickerStrings.noMatch(query)}`), innerWidth))
+    } else {
+      const selectedIndex = Math.max(0, selected === undefined ? 0 : visible.findIndex(choice => choice === selected))
+      const start = Math.max(0, Math.min(selectedIndex - Math.floor(listCapacity / 2), visible.length - listCapacity))
+      const end = Math.min(visible.length, start + listCapacity)
+      if (visible.length > listCapacity) {
+        const bar = Array.from({ length: Math.max(1, end - start) }, (_, index) => {
+          const pos = start + index
+          const thumbStart = Math.floor(start / visible.length * listCapacity)
+          const thumbSize = Math.max(1, Math.floor(listCapacity * listCapacity / visible.length))
+          return pos >= thumbStart && pos < thumbStart + thumbSize
+            ? this.palette.accent('█')
+            : this.palette.dim('│')
+        })
+        for (let index = start; index < end; index += 1) {
+          const choice = visible[index]!
+          const rowWidth = Math.max(1, innerWidth - 1)
+          const row = this.rowLabel(choice, choice === selected, rowWidth)
+          body.push(`${row}${bar[index - start] ?? ''}`)
+        }
+      } else {
+        for (let index = start; index < end; index += 1) {
+          body.push(this.rowLabel(visible[index]!, visible[index] === selected, innerWidth))
+        }
+      }
+    }
+    if (showDetails) body.push('', details[0], details[1])
+    if (showFooter) body.push(...footerLines)
+    if (body.length < bodyBudget) {
+      // Keep the dialog compact to its content rather than forcing a tall frame.
+    }
     const title = this.refreshing ? `${pickerStrings.title} · ${pickerStrings.refreshing}` : pickerStrings.title
-    return renderDialog(title, [
-      filterLine,
-      ...spacious ? [''] : [],
-      ...selected === null
-        ? [this.palette.dim(`  ${pickerStrings.noMatch(query)}`)]
-        : this.list.render(innerWidth).slice(0, choiceRows),
-      ...spacious ? [''] : [],
-      ...hints,
-    ], width, this.palette)
+    return renderDialog(title, body.slice(0, Math.max(0, bodyBudget)), width, this.palette)
   }
 }
 

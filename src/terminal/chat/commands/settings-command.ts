@@ -10,9 +10,9 @@ import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import { currentLocale, messages, type Locale } from '../../core/i18n.ts'
 import { lazyModule } from '../../core/lazy.ts'
-import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../../components/panels.ts'
+import { FULL_PAGE_OVERLAY, type PiPanelDeps } from '../../components/panels.ts'
+import { SettingsPrefsDialog, type SettingsPrefsEntry, type SettingsPrefsStrings } from '../../components/dialogs/settings-prefs.ts'
 import {
-  formatSettingsPanelRows,
   settingsFilePath,
   settingsRows,
   settingsSnapshot,
@@ -211,6 +211,8 @@ export function createSettingsCommands(deps: SettingsCommandsDeps): SettingsComm
     }
     if (argument) return { kind: 'error', text: 'Usage: /settings [typesafe|ocr|search|hooks]' }
     let state = readTuiSettingsSnapshot()
+    let dialog: SettingsPrefsDialog | undefined
+    let closeSettings: (() => void) | undefined
     const buildExtras = (): readonly { readonly entry: SettingsExtraRow, readonly open: () => void }[] => {
       return hostSettingsEntries().map(entry => ({
         entry: {
@@ -221,31 +223,94 @@ export function createSettingsCommands(deps: SettingsCommandsDeps): SettingsComm
         open: entry.open,
       }))
     }
-    const renderRows = (): PanelRow[] => formatSettingsPanelRows(
-      settingsRows(state),
-      buildExtras().map(extra => extra.entry),
-    )
-    const title = (): string => `⬢ ${messages().settings.title}`
-    openRowsPanel(piPanelDeps, title(), renderRows(), FULL_PAGE_OVERLAY, {
-      actionLabel: 'toggle',
-      activate: (controller) => {
-        const base = settingsRows(state)
-        const row = base[controller.index]
-        if (row === undefined) {
-          const extra = buildExtras()[controller.index - base.length]
-          if (extra) {
-            controller.close()
+    const prefsStrings = (): SettingsPrefsStrings => {
+      const zh = currentLocale() === 'zh'
+      const t = (en: string, cn: string): string => zh ? cn : en
+      return {
+        title: `⬢ ${messages().settings.title}`,
+        searchPlaceholder: t('Search settings…', '搜索设置…'),
+        count: (shown, total) => t(`${String(shown)} of ${String(total)} settings`, `${String(shown)}/${String(total)} 项设置`),
+        noMatch: t('No matching settings', '没有匹配的设置'),
+        footer: t(
+          '↑/↓ select · Enter change · Tab section · / search · Esc close',
+          '↑/↓ 选择 · Enter 修改 · Tab 分区 · / 搜索 · Esc 关闭',
+        ),
+        footerSearch: t(
+          'Enter change · Esc clear search · Esc close',
+          'Enter 修改 · Esc 清除搜索 · Esc 关闭',
+        ),
+      }
+    }
+    const hints = (): Record<keyof SettingsSnapshot, string> => {
+      const zh = currentLocale() === 'zh'
+      const t = (en: string, cn: string): string => zh ? cn : en
+      return {
+        fullscreen: t('Use the alternate screen buffer (next launch).', '使用备用屏幕缓冲区（下次启动生效）。'),
+        mouseTracking: t('Capture mouse input in full screen (next launch).', '全屏时接管鼠标输入（下次启动生效）。'),
+        fullscreenExitTranscript: t('Replay the transcript on exit (next launch).', '退出全屏时重放对话记录（下次启动生效）。'),
+        showReasoning: t('Show the reasoning phase indicator.', '显示推理阶段指示。'),
+        showHardwareCursor: t('Use the terminal hardware cursor (next launch).', '使用终端硬件光标（下次启动生效）。'),
+        vim: t('Enable Vim keybindings in the editor.', '在编辑器中启用 Vim 键位。'),
+        promptPrediction: t('Predict the next prompt from history.', '根据历史预测下一段输入。'),
+        autoPreview: t('Open changed files after a task completes.', '任务完成后自动打开改动文件。'),
+        notify: t('Choose how task notifications are delivered.', '选择任务通知方式。'),
+        activity: t('Choose the working-indicator animation.', '选择运行中指示动画。'),
+        lang: t('Interface language, applied immediately.', '界面语言，立即生效。'),
+        palette: t('Terminal color palette flavor.', '终端配色主题。'),
+      }
+    }
+    const appearanceKeys = new Set<keyof SettingsSnapshot>([
+      'fullscreen', 'fullscreenExitTranscript', 'showReasoning', 'lang', 'palette', 'showHardwareCursor',
+    ])
+    const buildEntries = (): SettingsPrefsEntry[] => {
+      const zh = currentLocale() === 'zh'
+      const t = (en: string, cn: string): string => zh ? cn : en
+      const descriptions = hints()
+      const entries: SettingsPrefsEntry[] = settingsRows(state).map((row) => ({
+        id: `setting:${row.key}`,
+        section: appearanceKeys.has(row.key) ? t('Appearance', '外观') : t('Interaction', '交互'),
+        label: row.label,
+        value: `${row.value}${row.live ? '' : `  (${messages().settings.nextLaunch})`}`,
+        hint: descriptions[row.key],
+        activate: () => {
+          const patch = toggleSetting(state, row.key)
+          if (applyTuiSetting(row.key, patch, row.label) === false) return
+          state = { ...state, ...patch } as typeof state
+          dialog?.setStrings(prefsStrings())
+          dialog?.setEntries(buildEntries())
+        },
+      }))
+      for (const extra of buildExtras()) {
+        entries.push({
+          id: `extra:${extra.entry.label}`,
+          section: t('Host settings', '宿主设置'),
+          label: extra.entry.label,
+          value: extra.entry.value.replace(/\s*›\s*$/u, ''),
+          hint: t(`Open ${extra.entry.label} settings.`, `打开 ${extra.entry.label} 设置。`),
+          activate: () => {
+            closeSettings?.()
             extra.open()
-          }
-          return
-        }
-        const patch = toggleSetting(state, row.key)
-        if (applyTuiSetting(row.key, patch, row.label) === false) return
-        state = { ...state, ...patch } as typeof state
-        controller.setTitle(title())
-        controller.setRows(renderRows())
+          },
+        })
+      }
+      return entries
+    }
+    piPanelDeps.overlayManager.open({
+      create: host => {
+        closeSettings = () => { host.close() }
+        dialog = new SettingsPrefsDialog({
+          palette: piPanelDeps.palette,
+          strings: prefsStrings(),
+          entries: buildEntries(),
+          activate: entry => entry.activate(),
+          cancel: () => { host.close() },
+          availableRows: () => host.viewport.rows,
+        })
+        return dialog
       },
+      options: FULL_PAGE_OVERLAY,
     })
+    requestRender()
     return { kind: 'success' }
   }
 

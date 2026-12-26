@@ -21,14 +21,15 @@ import type { TuiOverlayManager } from '../../extension/overlay-manager.ts'
 import type { Palette } from '../../core/theme.ts'
 import { ProviderKeyPrompt, ProviderPresetPicker } from '../../components/dialogs/provider-wizard.ts'
 import type { ProviderKeyPreset } from '../../components/dialogs/provider-wizard.ts'
+import { ProviderSheet, type ProviderSheetItem, type ProviderSheetTone } from '../../components/dialogs/provider-sheet.ts'
 import { lazyModule } from '../../core/lazy.ts'
 import { currentLocale, messages, panelName } from '../../core/i18n.ts'
-import { FULL_PAGE_OVERLAY, openRowsPanel, type PanelRow, type PiPanelDeps } from '../../components/panels.ts'
+import type { PiPanelDeps } from '../../components/panels.ts'
 import { formatOcrSummary, openOcrSettings } from '../settings/ocr-settings.ts'
 import { formatWebSearchSummary, openWebSearchSettings } from '../settings/web-search-settings.ts'
 import { mergeProviderDirectory, PROVIDER_PRESETS, selectPresetModel, type ProviderPreset } from '../../core/provider-presets.ts'
 import type { ProviderAddProfile } from '../providers/provider-add.ts'
-import { modelProviderRow, providerSectionRow } from '../settings/provider-view.ts'
+import { declaredModelCount } from '../settings/provider-view.ts'
 
 const providerAddModule = lazyModule(() => import('../providers/provider-add.ts'))
 
@@ -407,77 +408,123 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
     const zh = currentLocale() === 'zh'
     const t = (en: string, cn: string) => zh ? cn : en
     const configurable = new Set(configuredProviderPresets().map(preset => preset.id))
-    const entries: { readonly row: PanelRow, readonly activate?: () => void }[] = []
-    let initialIndex: number | undefined
-    const push = (row: PanelRow, activate?: () => void, preferred = false) => {
-      const index = entries.length
-      entries.push({ row: activate === undefined ? { ...row, selectable: false } : row, activate })
-      if (preferred && activate !== undefined && initialIndex === undefined) initialIndex = index
+    const items: ProviderSheetItem[] = []
+    const listed = new Set<string>()
+    const modelSection = t('Model providers', '模型供应商')
+
+    const profileLabel = (profile: Record<string, unknown> | undefined): string | undefined => {
+      const value = profile?.['displayName']
+      return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
     }
-    const section = (title: string) => {
-      entries.push({ row: providerSectionRow(title) })
+    const addProvider = (
+      id: string,
+      label: string | undefined,
+      profile: Record<string, unknown> | undefined,
+      registered: boolean,
+    ): void => {
+      listed.add(id)
+      const configurableRoute = configurable.has(id)
+      const activate = profile !== undefined
+        ? () => editProvider(id, profile)
+        : configurableRoute ? () => openProviderKeyPrompt(presetForRoute(id, {})) : undefined
+      const display = profileLabel(profile) ?? label ?? id
+      const status: string[] = []
+      if (current?.provider === id) status.push(`● ${t('current', '当前')}`)
+      else if (defaults?.provider === id) status.push(`● ${t('default', '默认')}`)
+      else if (profile !== undefined) status.push(`✓ ${t('configured', '已配置')}`)
+      else status.push(configurableRoute ? `○ ${t('not configured', '未配置')}` : `○ ${t('built-in', '内置')}`)
+      const meta: string[] = []
+      if (display !== id) meta.push(id)
+      if (profile !== undefined) {
+        const count = declaredModelCount(profile)
+        if (Array.isArray(profile['models'])) {
+          meta.push(count === 1
+            ? t('1 model', '1 个模型')
+            : count === 0 ? t('no models', '无模型') : t(`${String(count)} models`, `${String(count)} 个模型`))
+        }
+        const key = profile['apiKeyEnv']
+        if (typeof key === 'string' && key.trim() !== '') meta.push(`${t('key', '密钥')} ${key.trim()}`)
+        if (!registered) meta.push(t('adapter not registered', '适配器未注册'))
+      }
+      const tone: ProviderSheetTone = profile !== undefined && !registered
+        ? 'warning'
+        : current?.provider === id || defaults?.provider === id
+          ? 'success'
+          : 'dim'
+      items.push({
+        id: `provider:${id}`,
+        section: modelSection,
+        label: display,
+        detail: [...status, ...meta].join(' · '),
+        tone,
+        ...activate === undefined ? { disabled: true } : { activate },
+      })
     }
 
-    section(t('Model providers', '模型供应商'))
-    push({ text: `＋ ${t('Add model provider', '添加模型供应商')}…`, tone: 'accent' }, () => openProviderPicker())
-    const listed = new Set<string>()
+    items.push({
+      id: 'provider:add',
+      section: modelSection,
+      label: `＋ ${t('Add model provider', '添加模型供应商')}…`,
+      detail: t('choose a gateway or route', '选择网关或自定义路由'),
+      tone: 'accent',
+      activate: () => openProviderPicker(),
+    })
     for (const provider of providers) {
-      listed.add(provider.id)
-      const profile = profiles.get(provider.id)
-      const configurableRoute = configurable.has(provider.id)
-      const activate = profile !== undefined
-        ? () => editProvider(provider.id, profile)
-        : configurableRoute ? () => openProviderKeyPrompt(presetForRoute(provider.id, {})) : undefined
-      push(modelProviderRow({
-        name: provider.id,
-        label: provider.name,
-        ...profile === undefined ? {} : { profile },
-        registered: true,
-        current: current?.provider === provider.id,
-        isDefault: defaults?.provider === provider.id,
-        configurable: configurableRoute,
-        actionable: activate !== undefined,
-      }, t), activate, current?.provider === provider.id)
+      addProvider(provider.id, provider.name, profiles.get(provider.id), true)
     }
     for (const [name, profile] of profiles) {
       if (listed.has(name)) continue
-      listed.add(name)
-      push(modelProviderRow({
-        name,
-        profile,
-        registered: false,
-        current: current?.provider === name,
-        isDefault: defaults?.provider === name,
-        configurable: configurable.has(name),
-        actionable: true,
-      }, t), () => editProvider(name, profile), current?.provider === name)
+      addProvider(name, undefined, profile, false)
     }
     const ocr = ctx.bail('dsh-pi/ocr-settings')
     if (ocr) {
-      section(t('OCR providers', 'OCR 供应商'))
-      push(
-        { text: `${t('OCR service', 'OCR 服务')}  ${formatOcrSummary(ocr.values, zh)}  ›` },
-        () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
-      )
+      items.push({
+        id: 'provider:ocr',
+        section: t('OCR providers', 'OCR 供应商'),
+        label: t('OCR service', 'OCR 服务'),
+        detail: formatOcrSummary(ocr.values, zh),
+        tone: 'accent',
+        activate: () => { void openOcrSettings(piPanelDeps, openConfirm, appendNotice) },
+      })
     }
     const search = ctx.bail('dsh-pi/web-search-settings')
     if (search) {
-      section(t('Web Search providers', 'Web Search 供应商'))
-      push(
-        { text: `${t('Search service', '搜索服务')}  ${formatWebSearchSummary(search.values, zh)}  ›` },
-        () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
-      )
-    }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('providers')} · ${String(listed.size)}`, entries.map(entry => entry.row),
-      FULL_PAGE_OVERLAY, {
-        actionLabel: messages().notices.providerOpenAction,
-        initialIndex: initialIndex ?? 0,
-        activate: controller => {
-          const entry = entries[controller.index]
-          controller.close()
-          entry?.activate?.()
-        },
+      items.push({
+        id: 'provider:search',
+        section: t('Web Search providers', 'Web Search 供应商'),
+        label: t('Search service', '搜索服务'),
+        detail: formatWebSearchSummary(search.values, zh),
+        tone: 'accent',
+        activate: () => { void openWebSearchSettings(piPanelDeps, openConfirm, appendNotice) },
       })
+    }
+    const title = `⬢ ${panelName('providers')} · ${String(listed.size)}`
+    const initialId = current !== undefined && listed.has(current.provider) ? `provider:${current.provider}` : undefined
+    const overlay = overlayManager.open({
+      create: host => new ProviderSheet({
+        palette,
+        strings: {
+          title,
+          searchHint: t('Type to search providers…', '输入以搜索供应商…'),
+          searchLabel: t('Search: ', '搜索：'),
+          noMatch: t('No providers match.', '没有匹配的供应商。'),
+          footer: t(
+            '↑/↓ choose · Enter open · Type to search · Esc close',
+            '↑/↓ 选择 · Enter 打开 · 输入搜索 · Esc 关闭',
+          ),
+        },
+        items,
+        ...initialId === undefined ? {} : { initialId },
+        choose: (item) => {
+          void overlay.close()
+          item.activate?.()
+        },
+        cancel: () => { void overlay.close() },
+        availableRows: () => Math.min(22, host.viewport.rows - 2),
+      }),
+      options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 22, margin: 1 },
+    })
+    requestRender()
     return { kind: 'success' }
   }
 

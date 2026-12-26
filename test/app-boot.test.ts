@@ -3031,7 +3031,7 @@ test('the real app switches the model from the picker', { skip: !canBoot() }, as
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/model\r')
-      await app.waitFor(text => text.includes('Select model'), 20_000)
+      await app.waitFor(text => text.includes('Switch Model'), 20_000)
       app.write('fake-model-2')
       await new Promise(resolve => setTimeout(resolve, 400))
       app.write('\r')

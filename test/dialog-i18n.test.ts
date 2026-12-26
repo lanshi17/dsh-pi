@@ -22,7 +22,7 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
       () => {},
     )
     let text = model.render(80).join('\n')
-    assert.match(text, /选择模型/u)
+    assert.match(text, /切换模型/u)
     assert.match(text, /Shift\+Tab 推理档位/u)
     model.handleInput('zzz')
     text = model.render(80).join('\n')

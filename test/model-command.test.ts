@@ -104,7 +104,7 @@ test('ModelDialog opens immediately with refreshing title and updates choices in
     () => 20,
     true,
   )
-  assert.match(dialog.render(80)[0] ?? '', /Select model · Refreshing…/u)
+  assert.match(dialog.render(80)[0] ?? '', /Switch Model · Refreshing…/u)
   // User types a filter and cycles reasoning effort while refresh is still in flight.
   for (const ch of 'alpha') dialog.handleInput(ch)
   dialog.handleInput('\x1b[Z') // Shift+Tab cycles low -> high
@@ -189,7 +189,7 @@ test('ModelDialog shows filter label, result count, current marker and query-spe
   const rendered = dialog.render(88).join('\n')
   assert.match(rendered, /Filter/u)
   assert.match(rendered, /2 models/u)
-  assert.match(rendered, /● p\/alpha-1/u)
+  assert.match(rendered, /❯ p\/alpha-1 ●/u)
   assert.match(rendered, /Alpha 1 · current/u)
   for (const char of 'zzz') dialog.handleInput(char)
   const empty = dialog.render(88).join('\n')

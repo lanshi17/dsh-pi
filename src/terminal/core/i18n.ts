@@ -392,6 +392,16 @@ export interface Messages {
       readonly current: string
       readonly refreshing: string
       readonly footer: string
+      /** OMP-style sheet status and detail copy. */
+      readonly status: string
+      readonly allProviders: string
+      readonly providerScope: (provider: string) => string
+      readonly thinking: (label: string) => string
+      readonly noReasoning: string
+      readonly defaultEffort: string
+      readonly contextWindow: (tokens: number) => string
+      readonly reasoning: string
+      readonly noSelection: string
     }
     readonly find: {
       readonly title: string
@@ -497,7 +507,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       'Start a line with ! to run a shell command.',
       '/dsh stats shows token usage and session activity.',
       '/dsh rule saves a preference for this project.',
-      'In /model, Shift+Tab changes reasoning effort.',
+      'In /model, Tab cycles providers; Shift+Tab or ←/→ changes reasoning effort.',
       'Ctrl+V pastes an image or text. Over SSH, use your terminal’s paste shortcut.',
     ],
     sessionPanel: {
@@ -781,7 +791,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Alt+P', action: 'Pin or unpin the highlighted session' },
           { keys: 'Ctrl+R', action: 'Toggle the reasoning phase indicator' },
           { keys: 'Ctrl+E', action: 'Jump back to the latest preview lines' },
-          { keys: 'Shift+Tab', action: 'Cycle reasoning effort in the model picker' },
+          { keys: 'Tab / Shift+Tab / ←/→', action: 'Cycle provider scope or reasoning effort in the model picker' },
         ] },
         { title: 'Session', items: [
           { keys: 'Ctrl+C', action: 'Copy an in-app selection, cancel the turn, clear input or press twice when idle to exit' },
@@ -842,7 +852,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     pickers: {
       model: {
-        title: 'Select model',
+        title: 'Switch Model',
         filterLabel: 'Filter',
         count: (shown, total) => shown === total
           ? `${String(total)} ${total === 1 ? 'model' : 'models'}`
@@ -850,7 +860,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: query => query === '' ? 'No models match the filter' : `No models match the filter “${query}”`,
         current: 'current',
         refreshing: 'Refreshing…',
-        footer: 'Type to filter · ↑/↓ move · Shift+Tab reasoning · Enter select · Esc clear/close',
+        footer: 'Type to search · ↑/↓ · Tab provider · Shift+Tab reasoning · Enter · Esc clear/close',
+        status: 'Session model · applies to new steps',
+        allProviders: 'All providers',
+        providerScope: provider => `provider ${provider}`,
+        thinking: label => `thinking ${label}`,
+        noReasoning: 'no reasoning levels',
+        defaultEffort: 'Default',
+        contextWindow: tokens => `ctx ${Math.round(tokens / 1000)}k`,
+        reasoning: 'thinking',
+        noSelection: 'No models available',
       },
       find: {
         title: 'Search transcript',
@@ -965,7 +984,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       '以 ! 开头，直接运行终端命令。',
       '输入 /dsh stats 查看用量和会话动态。',
       '用 /dsh rule 保存当前项目的偏好。',
-      '在 /model 中按 Shift+Tab 切换推理强度。',
+      '在 /model 中，Tab 切换供应商；Shift+Tab 或 ←/→ 切换推理强度。',
       'Ctrl+V 粘贴图片或文本。通过 SSH 连接时，请使用本机终端的粘贴快捷键。',
     ],
     sessionPanel: {
@@ -1249,7 +1268,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Alt+P', action: '置顶或取消置顶高亮会话' },
           { keys: 'Ctrl+R', action: '显示或隐藏推理阶段提示' },
           { keys: 'Ctrl+E', action: '回到最新预览内容' },
-          { keys: 'Shift+Tab', action: '在模型选择器中切换推理档位' },
+          { keys: 'Tab / Shift+Tab / ←/→', action: '在模型选择器中切换供应商范围或推理档位' },
         ] },
         { title: '会话控制', items: [
           { keys: 'Ctrl+C', action: '复制应用内选区，取消轮次、清空输入或空闲时连按两次退出' },
@@ -1310,7 +1329,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
     },
     pickers: {
       model: {
-        title: '选择模型',
+        title: '切换模型',
         filterLabel: '筛选',
         count: (shown, total) => shown === total
           ? `${String(total)} 个模型`
@@ -1318,7 +1337,16 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         noMatch: query => query === '' ? '没有匹配的模型' : `没有匹配的模型：“${query}”`,
         current: '当前',
         refreshing: '正在刷新…',
-        footer: '输入以过滤 · ↑/↓ 移动 · Shift+Tab 推理档位 · Enter 选择 · Esc 清除/关闭',
+        footer: '输入以搜索 · ↑/↓ · Tab 供应商 · Shift+Tab 推理档位 · Enter · Esc 清除/关闭',
+        status: '会话模型 · 应用于后续步骤',
+        allProviders: '全部供应商',
+        providerScope: provider => `供应商 ${provider}`,
+        thinking: label => `推理 ${label}`,
+        noReasoning: '无推理档位',
+        defaultEffort: '默认',
+        contextWindow: tokens => `上下文 ${Math.round(tokens / 1000)}k`,
+        reasoning: '推理',
+        noSelection: '没有可用模型',
       },
       find: {
         title: '搜索会话',
