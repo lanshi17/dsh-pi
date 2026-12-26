@@ -363,7 +363,7 @@ is mounted.
 
 ### DeepSeek with openai-responses
 
-Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; add one or more API keys from `/provider` or `/provider add` (each open saves the next slot; blank `Enter` reuses an existing key) and select `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` with `/model`. If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
+Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; manage one or more API keys from `/provider` or `/provider add` (`↑`/`↓` selects an existing slot to replace or the next free slot to append; `Delete` twice removes the selected slot; blank `Enter` reuses an existing key). After saving a key, pick `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` in the default-model picker (or later with `/model`; `Esc` in the picker skips changing the default). If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
 
 ### Custom providers (`models.yml`)
 
@@ -384,7 +384,7 @@ providers:
         input: [text, image]
 ```
 
-`apiKey` is a credential reference (or environment variable) name; inline secrets are rejected. Add extra keys through the TUI prompt or sibling references (`MY_GATEWAY_API_KEY_2`, …); they rotate on authentication failures. Remove a custom provider by deleting its `providers` entry or the file; saved profiles shadowed by the file are restored.
+`apiKey` is a credential reference (or environment variable) name; inline secrets are rejected. Add, replace or remove keys through the TUI prompt or sibling references (`MY_GATEWAY_API_KEY_2`, …); they rotate on authentication failures. Remove a custom provider by deleting its `providers` entry or the file; saved profiles shadowed by the file are restored.
 
 The following `dsh-pi` settings apply only to supported models on the official Responses endpoint. The model, protocol and key reference come from the active provider profile.
 

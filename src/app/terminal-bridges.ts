@@ -32,6 +32,7 @@ import {
   addProviderKey,
   describeProviderKeySlots,
   removeProviderKey,
+  setProviderKey,
 } from '../providers/keys/provider-keys.js'
 import {
   createScannerRunner,
@@ -91,6 +92,7 @@ export function registerTerminalBridges(ctx: Context): void {
     refreshModels: () => refreshProviderModels(ctx),
     describeKeySlots: baseRef => describeProviderKeySlots(ctx, baseRef),
     addKey: (baseRef, rawKey) => addProviderKey(ctx, baseRef, rawKey),
+    setKey: (baseRef, index, rawKey) => setProviderKey(ctx, baseRef, index, rawKey),
     removeKey: (baseRef, index) => removeProviderKey(ctx, baseRef, index),
     readAuxiliary: () => readAuxiliaryModels(ctx),
     setAuxiliary: (task, selection) => setAuxiliaryModel(ctx, task, selection),

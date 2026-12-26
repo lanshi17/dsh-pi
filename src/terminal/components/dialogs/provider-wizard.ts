@@ -3,8 +3,10 @@
  *
  * Built-in routes are fixed catalog entries: the user supplies one or more
  * API keys and the endpoint, protocol and model catalog come from the
- * installed provider metadata. Custom routes are injected out of band through
- * `~/.dsh-pi/agent/models.yml` instead of an editable wizard.
+ * installed provider metadata. The key prompt only shows editable credential
+ * state; choosing the new-session default model is a separate picker step.
+ * Custom routes are injected out of band through `~/.dsh-pi/agent/models.yml`
+ * instead of an editable wizard.
  *
  * @module dsh-pi/terminal/components/provider-wizard
  */
@@ -27,13 +29,16 @@ import { renderDialog, renderFilterRow } from './dialogs.ts'
 import { displayText } from '../../core/text.ts'
 import { dialogSelectTheme, type Palette } from '../../core/theme.ts'
 import { searchProviderPresets, type ProviderPreset } from '../../core/provider-presets.ts'
+import { rankSearch } from '../../core/search-rank.ts'
 
 /** Localized labels, hints and messages for the key-only onboarding. */
 export interface ProviderKeyPromptStrings {
   readonly title: (label: string) => string
-  readonly endpoint: (baseUrl: string, api: string) => string
-  readonly defaultModel: (model: string) => string
   readonly keyLabel: string
+  readonly addKeyLabel: (index: number) => string
+  readonly replaceKeyLabel: (index: number) => string
+  readonly deleteConfirm: (index: number) => string
+  readonly removing: (index: number) => string
   readonly hint: string
   readonly existingKey: (variable: string) => string
   readonly keysConfigured: (count: number) => string
@@ -49,7 +54,7 @@ export interface ProviderKeySlotInfo {
   readonly source?: string
 }
 
-/** The built-in route a key-only prompt collects credentials for. */
+/** Route metadata that accompanies a key-only prompt; not rendered as fields. */
 export interface ProviderKeyPreset {
   readonly id: string
   readonly label: string
@@ -71,9 +76,13 @@ export interface ProviderKeyPromptDeps {
   /**
    * Save one typed key (kept dialog-local so another key can be added), or
    * complete the route with an existing key when `apiKey` is `undefined`.
+   * `replaceIndex` targets an existing key slot; omitting it adds the key to
+   * the next free slot.
    * @returns an error message, or `undefined` on success.
    */
-  submit(apiKey: string | undefined): void | Promise<string | undefined>
+  submit(apiKey: string | undefined, replaceIndex?: number): void | Promise<string | undefined>
+  /** Delete one configured slot; resolves to an error message, or `undefined` on success. */
+  remove(index: number): void | Promise<string | undefined>
   /** Close after the route is saved or keys were added. */
   close(): void
   /** Close without saving anything this session. */
@@ -86,11 +95,13 @@ export interface ProviderKeyPromptDeps {
 }
 
 /**
- * Built-in provider onboarding: one masked API-key field. Enter stores the
- * typed key into the next free slot and closes, so reopening the provider adds
- * another key; a blank Enter reuses an existing key and completes the route.
- * Endpoint, protocol, credential reference and default model come from the
- * registry; there is no endpoint editing path here.
+ * Built-in provider onboarding: one masked API-key field with a selectable
+ * slot list. Enter stores the typed key into the selected existing slot or the
+ * next free slot and closes; blank Enter reuses an existing key and completes
+ * the route; Delete twice removes the selected existing slot. Editing mode
+ * starts on the first configured key, while onboarding starts on the add-key
+ * row. Endpoint, protocol and credential reference come from the registry, so
+ * the prompt renders only credential state the user can act on.
  */
 export class ProviderKeyPrompt implements Component, Focusable {
   focused = true
@@ -98,15 +109,17 @@ export class ProviderKeyPrompt implements Component, Focusable {
   private readonly input = new Input()
   private slots: readonly ProviderKeySlotInfo[] = []
   private loaded = false
+  private selected: number | 'new' | undefined
+  private pendingDelete: number | undefined
   private saving = false
   private status = ''
-  private statusTone: 'dim' | 'success' | 'error' = 'dim'
+  private statusTone: 'dim' | 'success' | 'warning' | 'error' = 'dim'
   private disposed = false
 
   constructor(private readonly deps: ProviderKeyPromptDeps) {
     void deps.listKeys().then((slots) => {
       if (this.disposed) return
-      this.slots = slots
+      this.slots = [...slots].sort((left, right) => left.index - right.index)
       this.loaded = true
       this.deps.render()
     }, () => {
@@ -126,12 +139,53 @@ export class ProviderKeyPrompt implements Component, Focusable {
     signal.addEventListener('abort', () => { this.disposed = true }, { once: true })
   }
 
-  private nextIndex(): number {
+  private freeKeyIndex(): number | undefined {
     const used = new Set(this.slots.map(slot => slot.index))
     for (let index = 1; index <= MAX_PROVIDER_KEYS; index += 1) {
       if (!used.has(index)) return index
     }
-    return MAX_PROVIDER_KEYS
+    return undefined
+  }
+
+  private targets(): readonly (number | 'new')[] {
+    const indexes = this.slots.map(slot => slot.index)
+    return this.freeKeyIndex() === undefined ? indexes : [...indexes, 'new']
+  }
+
+  private currentTarget(): number | 'new' {
+    const targets = this.targets()
+    if (this.selected !== undefined && targets.includes(this.selected)) return this.selected
+    if (this.deps.editing === true && this.slots.length > 0) return this.slots[0]!.index
+    if (this.freeKeyIndex() !== undefined) return 'new'
+    return targets[0] ?? 'new'
+  }
+
+  private moveSelection(delta: number): void {
+    const targets = this.targets()
+    if (targets.length <= 1) return
+    const position = targets.indexOf(this.currentTarget())
+    this.selected = targets[(position + delta + targets.length) % targets.length]!
+    this.input.setValue('')
+    this.pendingDelete = undefined
+    this.status = ''
+    this.deps.render()
+  }
+
+  private removeSelected(): void {
+    const target = this.currentTarget()
+    if (target === 'new') return
+    if (this.pendingDelete !== target) {
+      this.pendingDelete = target
+      this.status = this.deps.strings.deleteConfirm(target)
+      this.statusTone = 'warning'
+      this.deps.render()
+      return
+    }
+    this.pendingDelete = undefined
+    this.saving = true
+    this.status = this.deps.strings.removing(target)
+    this.statusTone = 'dim'
+    this.settle(this.deps.remove(target))
   }
 
   /** Whether a form completion has any credential to reuse. */
@@ -170,6 +224,8 @@ export class ProviderKeyPrompt implements Component, Focusable {
   }
 
   private save(): void {
+    const target = this.currentTarget()
+    this.pendingDelete = undefined
     const key = this.input.getValue().trim()
     if (key === '') {
       const variable = this.deps.preset.apiKeyEnv
@@ -186,7 +242,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
     this.saving = true
     this.status = this.deps.strings.saving
     this.statusTone = 'dim'
-    this.settle(this.deps.submit(key))
+    this.settle(target === 'new' ? this.deps.submit(key) : this.deps.submit(key, target))
   }
 
   handleInput(data: string): void {
@@ -195,12 +251,23 @@ export class ProviderKeyPrompt implements Component, Focusable {
       this.deps.cancel()
       return
     }
+    if (matchesKey(data, Key.up) || matchesKey(data, Key.down)) {
+      this.moveSelection(matchesKey(data, Key.up) ? -1 : 1)
+      this.invalidate()
+      return
+    }
+    if (matchesKey(data, Key.delete) && this.input.getValue() === '') {
+      this.removeSelected()
+      this.invalidate()
+      return
+    }
     if (matchesKey(data, Key.enter)) {
       this.save()
       this.invalidate()
       return
     }
     this.input.handleInput(data)
+    this.pendingDelete = undefined
     this.status = ''
     this.invalidate()
   }
@@ -208,40 +275,42 @@ export class ProviderKeyPrompt implements Component, Focusable {
   render(width: number): string[] {
     const { preset, strings, palette } = this.deps
     const inner = Math.max(1, width - 4)
-    const headLines: string[] = []
-    if (preset.baseUrl !== '') {
-      for (const line of wrapTextWithAnsi(palette.dim(strings.endpoint(preset.baseUrl, preset.api)), inner)) headLines.push(line)
-    }
-    if (preset.defaultModel !== undefined) {
-      for (const line of wrapTextWithAnsi(palette.dim(strings.defaultModel(preset.defaultModel)), inner)) headLines.push(line)
-    }
     const slotLines: string[] = []
     if (this.slots.length > 0) {
       for (const line of wrapTextWithAnsi(palette.dim(strings.keysConfigured(this.slots.length)), inner)) slotLines.push(line)
+      const target = this.currentTarget()
       for (const slot of this.slots) {
         const detail = slot.source === undefined ? '' : ` · ${slot.source}`
-        slotLines.push(truncateToWidth(palette.dim(`  #${String(slot.index)} ${slot.ref}${detail}`), inner, ''))
+        const marker = target === slot.index
+          ? `${palette.accent(this.cursor.glyph('❯'))} `
+          : '  '
+        slotLines.push(truncateToWidth(`${marker}${palette.dim(`#${String(slot.index)} ${slot.ref}${detail}`)}`, inner, ''))
+      }
+      const freeIndex = this.freeKeyIndex()
+      if (freeIndex !== undefined) {
+        const marker = target === 'new'
+          ? `${palette.accent(this.cursor.glyph('❯'))} `
+          : '  '
+        slotLines.push(truncateToWidth(`${marker}${palette.dim(strings.addKeyLabel(freeIndex))}`, inner, ''))
       }
     } else if (this.loaded && preset.apiKeyEnv !== '' && this.deps.envPresent(preset.apiKeyEnv)) {
       for (const line of wrapTextWithAnsi(palette.dim(strings.existingKey(preset.apiKeyEnv)), inner)) slotLines.push(line)
     }
     const tailLines: string[] = []
-    const index = this.nextIndex()
-    const keyNumber = index > 1 ? ` #${String(index)}` : ''
+    const target = this.currentTarget()
+    const index = target === 'new' ? (this.freeKeyIndex() ?? 1) : target
+    const label = target === 'new'
+      ? `${strings.keyLabel}${index > 1 ? ` #${String(index)}` : ''}`
+      : strings.replaceKeyLabel(target)
     const masked = '•'.repeat(this.input.getValue().length)
-    tailLines.push(`${palette.accent(`${strings.keyLabel}${keyNumber}`)}: ${masked}${this.cursor.glyph('▏')}`)
+    tailLines.push(`${palette.accent(label)}: ${masked}${this.cursor.glyph('▏')}`)
     if (this.status !== '') {
       for (const line of wrapTextWithAnsi(palette[this.statusTone](this.status), inner)) tailLines.push(line)
     }
     tailLines.push('')
     for (const line of wrapTextWithAnsi(palette.dim(strings.hint), inner)) tailLines.push(line)
     const maxRows = Math.max(4, Math.min(22, this.deps.availableRows?.() ?? 22))
-    let head = headLines
-    let slotBudget = maxRows - 2 - head.length - tailLines.length
-    if (slotBudget < 0) {
-      head = head.slice(0, Math.max(0, head.length + slotBudget))
-      slotBudget = 0
-    }
+    const slotBudget = Math.max(0, maxRows - 2 - tailLines.length)
     let visibleSlots = slotLines
     if (slotLines.length > slotBudget) {
       visibleSlots = slotBudget <= 0
@@ -253,8 +322,151 @@ export class ProviderKeyPrompt implements Component, Focusable {
             palette.dim(`  … +${String(Math.max(1, this.slots.length - (slotBudget - 2)))} more keys`),
           ]
     }
-    const body = [...head, ...visibleSlots, ...tailLines]
+    const body = [...visibleSlots, ...tailLines]
     return renderDialog(strings.title(preset.label), body, width, palette)
+  }
+}
+
+/** One model advertised by the provider route being onboarded. */
+export interface ProviderModelOption {
+  readonly id: string
+  readonly name?: string
+  readonly contextWindow?: number
+}
+
+/** Localized strings for the provider onboarding default-model picker. */
+export interface ProviderModelPickerStrings {
+  readonly title: (provider: string) => string
+  readonly filterLabel?: string
+  readonly count?: (shown: number, total: number) => string
+  readonly noMatch: string
+  readonly footer: string
+}
+
+/** Collaborators the provider default-model picker calls. */
+export interface ProviderModelPickerDeps {
+  readonly palette: Palette
+  readonly strings: ProviderModelPickerStrings
+  readonly providerLabel: string
+  readonly models: readonly ProviderModelOption[]
+  readonly initialId?: string
+  /** Enter on the highlighted model: save it as the default route. */
+  choose(model: string): void
+  /** Escape with no filter: keep the saved route but leave the default unchanged. */
+  cancel(): void
+  readonly availableRows?: () => number
+}
+
+function modelDescription(model: ProviderModelOption): string {
+  const parts: string[] = []
+  if (model.name !== undefined && model.name.trim() !== '' && model.name !== model.id) parts.push(model.name)
+  if (model.contextWindow !== undefined) parts.push(`${String(Math.round(model.contextWindow / 1000))}k`)
+  return parts.join(' · ')
+}
+
+/**
+ * OMP-style default-model step after provider onboarding: search the models
+ * the route advertises, Enter saves the highlighted one as the new-session
+ * default, and Escape skips changing the default while keeping the route.
+ */
+export class ProviderModelPicker implements Component, Focusable {
+  focused = false
+  private readonly cursor = new DialogCursor()
+  private readonly filter = new DialogInput(this.cursor)
+  private list: SelectList
+  private matchCount = 0
+
+  constructor(private readonly deps: ProviderModelPickerDeps) {
+    this.list = new SelectList([], 12, dialogSelectTheme(deps.palette, () => this.cursor.glyph('❯')), { overflowSearch: false })
+    this.rebuild(deps.initialId)
+  }
+
+  invalidate(): void {
+    this.filter.invalidate()
+    this.list.invalidate()
+  }
+
+  /** Bind the overlay host's repaint and lifetime to the shared dialog cursor. */
+  attachDialogCursor(redraw: () => void, signal: AbortSignal): void {
+    this.cursor.attach(redraw, signal)
+  }
+
+  private matched(): readonly ProviderModelOption[] {
+    const query = this.filter.getValue().trim()
+    if (query === '') return this.deps.models
+    return rankSearch(this.deps.models, query, model => [
+      { text: model.id, penalty: 0 },
+      { text: model.name ?? '', penalty: 30 },
+    ])
+  }
+
+  private rebuild(preserveValue?: string): void {
+    const matched = this.matched()
+    this.matchCount = matched.length
+    const items: SelectItem[] = matched.map(model => ({
+      value: model.id,
+      label: displayText(model.id),
+      description: displayText(modelDescription(model)),
+    }))
+    const list = new SelectList(items, 12, dialogSelectTheme(this.deps.palette, () => this.cursor.glyph('❯')), { overflowSearch: false })
+    const selected = preserveValue ?? this.deps.initialId
+    const index = selected === undefined ? -1 : items.findIndex(item => item.value === selected)
+    if (index >= 0) list.setSelectedIndex(index)
+    list.onSelect = item => {
+      const model = matched.find(candidate => candidate.id === item.value)
+      if (model !== undefined) this.deps.choose(model.id)
+    }
+    list.onCancel = this.deps.cancel
+    this.list = list
+  }
+
+  handleInput(data: string): void {
+    if (matchesKey(data, Key.escape)) {
+      if (this.filter.getValue() !== '') {
+        this.filter.setValue('')
+        this.rebuild()
+      } else {
+        this.deps.cancel()
+      }
+    } else if (
+      matchesKey(data, Key.up) || matchesKey(data, Key.down) || matchesKey(data, Key.enter)
+      || matchesKey(data, Key.pageUp) || matchesKey(data, Key.pageDown)
+    ) {
+      this.list.handleInput(data)
+    } else {
+      const previous = this.filter.getValue()
+      this.filter.focused = true
+      this.filter.handleInput(data)
+      if (this.filter.getValue() !== previous) this.rebuild()
+    }
+    this.invalidate()
+  }
+
+  render(width: number): string[] {
+    const inner = Math.max(1, width - 4)
+    this.filter.focused = true
+    const noMatchLines = this.matchCount === 0 ? [this.deps.palette.dim(this.deps.strings.noMatch)] : []
+    const footerLines = wrapTextWithAnsi(this.deps.palette.dim(this.deps.strings.footer), inner)
+    const maxRows = Math.max(5, Math.min(22, this.deps.availableRows?.() ?? 22))
+    const listRows = Math.max(1, maxRows - 2 - 1 - 1 - noMatchLines.length - 1 - footerLines.length)
+    this.list.setMaxVisible(listRows)
+    const note = this.deps.strings.count?.(this.matchCount, this.deps.models.length)
+      ?? `${String(this.matchCount)}/${String(this.deps.models.length)}`
+    const filterLine = renderFilterRow(
+      this.deps.palette,
+      this.filter,
+      this.deps.strings.filterLabel ?? '',
+      note,
+      inner,
+    )
+    return renderDialog(this.deps.strings.title(this.deps.providerLabel), [
+      filterLine,
+      '',
+      ...noMatchLines,
+      ...this.list.render(inner),
+      '',
+      ...footerLines,
+    ], width, this.deps.palette)
   }
 }
 

@@ -24,7 +24,7 @@ interface DataActions {
   restore(id: string): Promise<CommandResult>
   model(route: string): void
   addProvider(): void
-  editProvider(name: string, profile: Record<string, unknown>, model?: string): void
+  editProvider(name: string, profile: Record<string, unknown>): void
 }
 
 function stamp(time: number): string {
@@ -156,7 +156,6 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
       action(t('Add provider', '添加供应商'), actions.addProvider, 'accent'),
     ]
     for (const [name, profile] of profiles) {
-      const source = String(profile.baseURL ?? profile.api ?? '')
       const row = modelProviderRow({
         name,
         label: registeredNames.get(name),
@@ -169,8 +168,10 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
       }, t)
       rows.push(action(row.text, () => {
         const ref = typeof profile.apiKeyEnv === 'string' ? profile.apiKeyEnv : undefined
-        const choices = [detail(source), action(t('Edit provider', '编辑供应商'), () => actions.editProvider(name, profile)),
-          action(t('Manage models', '管理模型'), () => models(name))]
+        const choices = [action(t('Edit provider', '编辑供应商'), () => actions.editProvider(name, profile))]
+        if (Array.isArray(profile.models) && profile.models.length > 0) {
+          choices.push(action(t('Manage models', '管理模型'), () => models(name)))
+        }
         if (ref) choices.push(action(`${t('API key', '密钥')} · ${ref}`, () => keyDetail(ref)))
         choices.push(action(t('Remove provider', '移除供应商'), () => confirm(t('Remove provider', '移除供应商'),
           `${name} · ${t('Remove all its models; keep the credential.', '同时移除该供应商的全部模型，保留密钥。')}`, async () => {
@@ -220,7 +221,6 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
             await defaults.saveSelection({ provider: name, model: id })
             reload()
           }))
-          choices.push(action(t('Edit model', '编辑模型'), () => actions.editProvider(name, profile, id)))
           if (entries.length > 1) choices.push(action(t('Remove model', '移除模型'), () => confirm(t('Remove model', '移除模型'), route, async () => {
             await mutate(name, id)
             reload()
@@ -228,7 +228,6 @@ export async function openDataCenter(deps: PiPanelDeps, actions: DataActions, ra
           panel(route, [...choices, back(reload)])
         }))
       }
-      rows.push(action(`+ ${name} · ${t('Add model', '添加模型')}`, () => actions.editProvider(name, profile, '')))
     }
     if (!profiles.size) rows.push(action(t('Add provider', '添加供应商'), actions.addProvider))
     panel(filter ?? t('Models', '模型'), [...rows, back(filter ? providers : home)])

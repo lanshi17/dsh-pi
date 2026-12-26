@@ -92,6 +92,7 @@ export interface ProvidersBridge {
   refreshModels(): Promise<string[]>
   describeKeySlots(baseRef: string): Promise<readonly ProviderKeySlotInfo[]>
   addKey(baseRef: string, rawKey: string): Promise<ProviderKeySlotInfo>
+  setKey(baseRef: string, index: number, rawKey: string): Promise<void>
   removeKey(baseRef: string, index: number): Promise<void>
   readAuxiliary(): AuxiliaryModelOverview | undefined
   setAuxiliary(task: AuxiliaryTaskId | undefined, selection: AuxiliarySelection | undefined): Promise<void>

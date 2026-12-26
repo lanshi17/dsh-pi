@@ -19,8 +19,12 @@ import { getService } from '../../../shared/contracts/services.js'
 import type { ProvidersBridge } from '../../../shared/contracts/bridges.js'
 import type { TuiOverlayManager } from '../../extension/overlay-manager.ts'
 import type { Palette } from '../../core/theme.ts'
-import { ProviderKeyPrompt, ProviderPresetPicker } from '../../components/dialogs/provider-wizard.ts'
-import type { ProviderKeyPreset } from '../../components/dialogs/provider-wizard.ts'
+import {
+  ProviderKeyPrompt,
+  ProviderModelPicker,
+  ProviderPresetPicker,
+} from '../../components/dialogs/provider-wizard.ts'
+import type { ProviderKeyPreset, ProviderModelOption } from '../../components/dialogs/provider-wizard.ts'
 import { ProviderSheet, type ProviderSheetItem, type ProviderSheetTone } from '../../components/dialogs/provider-sheet.ts'
 import { lazyModule } from '../../core/lazy.ts'
 import { currentLocale, messages, panelName } from '../../core/i18n.ts'
@@ -65,7 +69,7 @@ export interface ProviderCommands {
   /** Open the preset picker used by `/provider add` and data-center entry points. */
   openProviderPicker(): void
   /** Reopen the key prompt for a stored profile. */
-  editProvider(name: string, profile: Record<string, unknown>, modelId?: string): void
+  editProvider(name: string, profile: Record<string, unknown>): void
   /** Open the key prompt for one concrete route preset. */
   openProviderKeyPrompt(preset: ProviderKeyPreset, editing?: boolean): void
   /** Resolve one configured route's display/edit preset. */
@@ -158,8 +162,21 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
       messages().notices.providerAddTitle(parsed.profile.name),
       JSON.stringify(value, null, 2),
       () => {
-        void saveProviderRoute(parsed.profile).then(error => {
-          if (error !== undefined) appendNotice(error, 'error')
+        void saveProviderRoute(parsed.profile).then(async (error) => {
+          if (error !== undefined) {
+            appendNotice(error, 'error')
+          } else {
+            try {
+              if (parsed.profile.asDefault === true) {
+                await deps.selectRoute(parsed.profile.name, parsed.profile.model)
+                appendNotice(messages().notices.providerAddSavedDefault(parsed.profile.name, parsed.profile.model))
+              } else {
+                appendNotice(messages().notices.providerAddSaved(parsed.profile.name))
+              }
+            } catch (selectionError: unknown) {
+              appendNotice(messages().notices.providerAddFailed(errorChain(selectionError)), 'error')
+            }
+          }
           requestRender()
         })
       },
@@ -210,15 +227,10 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
           ...!profile.apiKeyEnv && existing.apiKeyEnv ? [{ op: 'unset' as const, path: [...path, 'apiKeyEnv'] }] : [],
         ])
       }
-      if (profile.asDefault === true) await deps.selectRoute(profile.name, profile.model)
-      appendNotice(profile.asDefault === true
-        ? messages().notices.providerAddSavedDefault(profile.name, profile.model)
-        : messages().notices.providerAddSaved(profile.name))
     } catch (error: unknown) {
       const detail = errorChain(error)
       return messages().notices.providerAddFailed(apiKey === undefined ? detail : detail.replaceAll(apiKey, '[redacted]'))
     }
-    requestRender()
   }
 
   /** `/provider add` with no flags: pick a known gateway, or start blank. */
@@ -280,7 +292,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
           void overlay.close()
           appendNotice(messages().notices.providerAddCancelled)
         },
-        submit: async (apiKey) => {
+        submit: async (apiKey, replaceIndex) => {
           const ref = preset.apiKeyEnv
           const catalog = isCatalogRoute(preset.id) || PROVIDER_PRESETS.some(entry => entry.id === preset.id)
           const configured = providerBridge?.readProfiles().get(preset.id)
@@ -292,17 +304,30 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
           const customizedCatalog = catalog && configured !== undefined && !canonical
           let keyForRoute = apiKey
           let addedSlot: number | undefined
+          let replacedSlot: number | undefined
           if (apiKey !== undefined && ref !== '') {
-            const slots = (await providerBridge?.describeKeySlots(ref)) ?? []
-            if (slots.length > 0 || !catalog || canonical) {
+            if (replaceIndex !== undefined) {
               try {
                 if (providerBridge === undefined) throw new Error('Provider settings are unavailable in this profile.')
-                const added = await providerBridge.addKey(ref, apiKey)
-                addedSlot = added.index
+                await providerBridge.setKey(ref, replaceIndex, apiKey)
+                replacedSlot = replaceIndex
                 keyForRoute = undefined
               } catch (error: unknown) {
                 const detail = errorChain(error)
                 return messages().notices.providerAddFailed(detail.replaceAll(apiKey, '[redacted]'))
+              }
+            } else {
+              const slots = (await providerBridge?.describeKeySlots(ref)) ?? []
+              if (slots.length > 0 || !catalog || canonical) {
+                try {
+                  if (providerBridge === undefined) throw new Error('Provider settings are unavailable in this profile.')
+                  const added = await providerBridge.addKey(ref, apiKey)
+                  addedSlot = added.index
+                  keyForRoute = undefined
+                } catch (error: unknown) {
+                  const detail = errorChain(error)
+                  return messages().notices.providerAddFailed(detail.replaceAll(apiKey, '[redacted]'))
+                }
               }
             }
           }
@@ -318,44 +343,135 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             requestRender()
             return undefined
           }
+          if (replacedSlot !== undefined && configured !== undefined) {
+            appendNotice(messages().notices.providerAddSaved(preset.id))
+            requestRender()
+            return undefined
+          }
           const defaults = providerDefaults(preset.api, preset.baseUrl)
-          let model = preset.defaultModel ?? ''
           const discoveryKey = keyForRoute ?? (ref === '' ? undefined : await providerBridge?.resolveRouteKey(ref))
-          try {
-            const discovered = defaults?.models ?? await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
-              provider: preset.id,
-              ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
-              ...preset.api === '' ? {} : { api: preset.api },
-              ...discoveryKey === undefined ? {} : { apiKey: discoveryKey },
-            }, AbortSignal.timeout(15_000))
-            const chosen = selectPresetModel(preset, discovered.map(entry => entry.id))
-            if (chosen !== undefined) model = chosen
-          } catch (error: unknown) {
-            if (model === '') {
-              const detail = errorChain(error)
-              if (addedSlot !== undefined) {
-                try { if (providerBridge !== undefined) await providerBridge.removeKey(ref, addedSlot) } catch { /* best-effort rollback */ }
-              }
-              return messages().notices.providerAddFailed(
-                discoveryKey === undefined ? detail : detail.replaceAll(discoveryKey, '[redacted]'),
-              )
+          const options: ProviderModelOption[] = []
+          const seen = new Set<string>()
+          const addOption = (entry: { readonly id: string; readonly name?: unknown; readonly contextWindow?: unknown }): void => {
+            if (entry.id.trim() === '' || seen.has(entry.id)) return
+            seen.add(entry.id)
+            options.push({
+              id: entry.id,
+              ...typeof entry.name === 'string' && entry.name.trim() !== '' ? { name: entry.name.trim() } : {},
+              ...typeof entry.contextWindow === 'number' && entry.contextWindow > 0
+                ? { contextWindow: entry.contextWindow }
+                : {},
+            })
+          }
+          let discoveryError: unknown
+          if (Array.isArray(configured?.models)) {
+            for (const entry of configured.models) {
+              if (typeof entry !== 'object' || entry === null) continue
+              const record = entry as Record<string, unknown>
+              const id = record['id']
+              if (typeof id === 'string') addOption({ id, name: record['name'], contextWindow: record['contextWindow'] })
             }
           }
-          if (model === '') return messages().notices.providerDiscoveryEmpty
+          if (options.length === 0) {
+            try {
+              const discovered = defaults?.models ?? await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
+                provider: preset.id,
+                ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
+                ...preset.api === '' ? {} : { api: preset.api },
+                ...discoveryKey === undefined ? {} : { apiKey: discoveryKey },
+              }, AbortSignal.timeout(15_000))
+              for (const entry of discovered) addOption(entry)
+            } catch (error: unknown) {
+              discoveryError = error
+            }
+          }
+          if (options.length === 0 && preset.defaultModel !== undefined) addOption({ id: preset.defaultModel })
+          if (options.length === 0) {
+            if (addedSlot !== undefined) {
+              try { if (providerBridge !== undefined) await providerBridge.removeKey(ref, addedSlot) } catch { /* best-effort rollback */ }
+            }
+            if (discoveryError === undefined) return messages().notices.providerDiscoveryEmpty
+            const detail = errorChain(discoveryError)
+            return messages().notices.providerAddFailed(
+              discoveryKey === undefined ? detail : detail.replaceAll(discoveryKey, '[redacted]'),
+            )
+          }
+          const initial = selectPresetModel(preset, options.map(option => option.id)) ?? options[0]!.id
+          const redact = (text: string): string => {
+            let result = text
+            for (const secret of [apiKey, discoveryKey, keyForRoute]) {
+              if (secret !== undefined && secret !== '') result = result.replaceAll(secret, '[redacted]')
+            }
+            return result
+          }
           const error = await saveProviderRoute({
             name: preset.id,
             api: preset.api,
             baseURL: preset.baseUrl,
             ...ref === '' ? {} : { apiKeyEnv: ref },
-            model,
+            model: initial,
             ...catalog && !defaults && !customizedCatalog ? { catalog: true } : {},
             ...defaults ? { presetModels: true } : {},
-            asDefault: !editing,
+            asDefault: false,
           }, keyForRoute)
-          if (error !== undefined && addedSlot !== undefined) {
-            try { if (providerBridge !== undefined) await providerBridge.removeKey(ref, addedSlot) } catch { /* best-effort rollback */ }
+          if (error !== undefined) {
+            if (addedSlot !== undefined) {
+              try { if (providerBridge !== undefined) await providerBridge.removeKey(ref, addedSlot) } catch { /* best-effort rollback */ }
+            }
+            return error
           }
-          return error
+          if (editing) {
+            appendNotice(messages().notices.providerAddSaved(preset.id))
+            requestRender()
+            return undefined
+          }
+          const chooseDefault = async (model: string): Promise<void> => {
+            try {
+              await deps.selectRoute(preset.id, model)
+              appendNotice(messages().notices.providerAddSavedDefault(preset.id, model))
+            } catch (selectionError: unknown) {
+              appendNotice(messages().notices.providerAddFailed(redact(errorChain(selectionError))), 'error')
+            }
+            requestRender()
+          }
+          if (options.length === 1) {
+            await chooseDefault(initial)
+            return undefined
+          }
+          const picker = overlayManager.open({
+            create: host => new ProviderModelPicker({
+              palette,
+              strings: messages().notices.providerModelPicker,
+              providerLabel: preset.label,
+              models: options,
+              initialId: initial,
+              choose: (model) => {
+                void picker.close()
+                void chooseDefault(model)
+              },
+              cancel: () => {
+                void picker.close()
+                appendNotice(messages().notices.providerAddSaved(preset.id))
+                requestRender()
+              },
+              availableRows: () => Math.min(22, host.viewport.rows - 2),
+            }),
+            options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 22, margin: 1 },
+          })
+          requestRender()
+          return undefined
+        },
+        remove: async (index) => {
+          if (preset.apiKeyEnv === '') return messages().notices.providerCredentialUnavailable
+          try {
+            if (providerBridge === undefined) throw new Error('Provider settings are unavailable in this profile.')
+            await providerBridge.removeKey(preset.apiKeyEnv, index)
+            appendNotice(messages().notices.providerKeyRemoved(index, preset.apiKeyEnv))
+            requestRender()
+            return undefined
+          } catch (error: unknown) {
+            return messages().notices.providerAddFailed(errorChain(error))
+          }
         },
       }),
       options: { anchor: 'center', width: '72%', minWidth: 52, maxHeight: 22, margin: 1 },
@@ -386,11 +502,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
   }
 
   /** Open API-key management on one stored profile; built-in endpoints stay immutable. */
-  const editProvider = (name: string, profile: Record<string, unknown>, modelId?: string): void => {
-    if (modelId !== undefined) {
-      appendNotice(messages().notices.providerNotEditable(name), 'warning')
-      return
-    }
+  const editProvider = (name: string, profile: Record<string, unknown>): void => {
     const preset = presetForRoute(name, profile)
     if (preset.apiKeyEnv === '') {
       appendNotice(messages().notices.providerNotEditable(name), 'warning')
@@ -424,8 +536,9 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
     ): void => {
       listed.add(id)
       const configurableRoute = configurable.has(id)
+      const editable = profile !== undefined && presetForRoute(id, profile).apiKeyEnv !== ''
       const activate = profile !== undefined
-        ? () => editProvider(id, profile)
+        ? editable ? () => editProvider(id, profile) : undefined
         : configurableRoute ? () => openProviderKeyPrompt(presetForRoute(id, {})) : undefined
       const display = profileLabel(profile) ?? label ?? id
       const status: string[] = []

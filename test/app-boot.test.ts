@@ -2072,7 +2072,7 @@ test('provider add writes the route into the profile patch', { skip: !canBoot() 
   }
 })
 
-test('built-in provider onboarding only asks for the API key', { skip: !canBoot() }, async (t) => {
+test('built-in provider onboarding asks for the API key and lets the user choose the default model', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => {
@@ -2087,12 +2087,19 @@ test('built-in provider onboarding only asks for the API key', { skip: !canBoot(
     app.write('/provider add\r')
     await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
     app.write('deepseek\r')
-    await app.waitFor(text => {
-      const rendered = stripAnsi(text)
-      return rendered.includes('Add provider · DeepSeek') && rendered.includes('Default model  deepseek-v4-pro')
-    })
+    await app.waitFor(text => stripAnsi(text).includes('Add provider · DeepSeek'))
+    const keyFrame = stripAnsi(app.output())
+    const keyTail = keyFrame.slice(keyFrame.lastIndexOf('Add provider · DeepSeek'))
+    assert.match(keyTail, /API key:/u)
+    assert.doesNotMatch(keyTail, /Default model|Endpoint\s+https:\/\/api\.deepseek\.com/u)
     const quickKey = 'quick-fixture-key'
     app.write(`${quickKey}\r`)
+    await app.waitFor(text => stripAnsi(text).includes('Choose default model · DeepSeek'))
+    const pickerFrame = stripAnsi(app.output())
+    const pickerTail = pickerFrame.slice(pickerFrame.lastIndexOf('Choose default model · DeepSeek'))
+    assert.match(pickerTail, /deepseek-v4-pro/u)
+    assert.match(pickerTail, /deepseek-flash/u)
+    app.write('\r')
     await app.waitFor(text => stripAnsi(text).includes('Provider "deepseek" saved and set as the default (deepseek/deepseek-v4-pro).'))
     const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
     const route = patch.slice(patch.indexOf('deepseek:'))
@@ -2171,10 +2178,12 @@ test('models.yml custom providers load into the catalog and accept keys without 
     app.write('/provider add\r')
     await app.waitFor(text => stripAnsi(text.slice(beforePicker)).includes('Choose a model provider'))
     app.write('openai\r')
-    await app.waitFor(text => {
-      const rendered = stripAnsi(text.slice(beforePicker))
-      return rendered.includes('Add provider · OpenAI') && rendered.includes(base) && rendered.includes('openai-responses')
-    })
+    await app.waitFor(text => stripAnsi(text.slice(beforePicker)).includes('Add provider · OpenAI'))
+    const openaiKeyFrame = stripAnsi(app.output())
+    const openaiKeyTail = openaiKeyFrame.slice(openaiKeyFrame.lastIndexOf('Add provider · OpenAI'))
+    assert.match(openaiKeyTail, /API key:/u)
+    assert.equal(openaiKeyTail.includes(base), false)
+    assert.doesNotMatch(openaiKeyTail, /openai-responses/u)
     const beforeOpenaiKey = app.output().length
     app.write('proxy-openai-key\r')
     await app.waitFor(text => stripAnsi(text.slice(beforeOpenaiKey)).includes('Provider "openai" saved'))

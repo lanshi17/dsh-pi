@@ -300,15 +300,25 @@ export interface Messages {
     /** `/provider add` built-in key-only onboarding. */
     readonly providerKey: {
       readonly title: (label: string) => string
-      readonly endpoint: (baseUrl: string, api: string) => string
-      readonly defaultModel: (model: string) => string
       readonly keyLabel: string
+      readonly addKeyLabel: (index: number) => string
+      readonly replaceKeyLabel: (index: number) => string
+      readonly deleteConfirm: (index: number) => string
+      readonly removing: (index: number) => string
       readonly hint: string
       readonly existingKey: (variable: string) => string
       readonly keysConfigured: (count: number) => string
       readonly needKey: (variable: string) => string
       readonly saving: string
       readonly saveFailed: string
+    }
+    /** Default-model step after provider key onboarding. */
+    readonly providerModelPicker: {
+      readonly title: (provider: string) => string
+      readonly filterLabel: string
+      readonly count: (shown: number, total: number) => string
+      readonly noMatch: string
+      readonly footer: string
     }
     readonly providerAddTitle: (name: string) => string
     readonly providerAddSaved: (name: string) => string
@@ -321,6 +331,7 @@ export interface Messages {
     readonly providerDiscoveryEmpty: string
     readonly providerOpenAction: string
     readonly providerAddFailed: (message: string) => string
+    readonly providerKeyRemoved: (index: number, ref: string) => string
     readonly providerRemoveTitle: (name: string) => string
     readonly providerRemoved: (name: string) => string
     readonly providerRemovedDefault: (name: string) => string
@@ -715,15 +726,26 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       providerKey: {
         title: label => `Add provider · ${label}`,
-        endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
-        defaultModel: model => `Default model  ${model}`,
         keyLabel: 'API key',
-        hint: 'Enter saves the API key · blank Enter completes the route · Esc cancels',
-        existingKey: variable => `Key for ${variable} is already set; leave blank to save and select a model`,
+        addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
+        replaceKeyLabel: index => `Replace API key #${String(index)}`,
+        deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+        removing: index => `Removing API key #${String(index)}…`,
+        hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
+        existingKey: variable => `Key for ${variable} is already set; leave blank to reuse it`,
         keysConfigured: count => `API keys configured: ${String(count)}`,
         needKey: variable => `Enter the API key for ${variable}`,
         saving: 'Saving the API key…',
         saveFailed: 'Could not save the provider.',
+      },
+      providerModelPicker: {
+        title: provider => `Choose default model · ${provider}`,
+        filterLabel: 'Filter',
+        count: (shown, total) => shown === total
+          ? `${String(total)} ${total === 1 ? 'model' : 'models'}`
+          : `${String(shown)} of ${String(total)} models`,
+        noMatch: 'No model matches.',
+        footer: 'Type to search · ↑/↓ select · Enter set default · Esc skip',
       },
       providerAddTitle: name => `Add provider "${name}"?`,
       providerAddSaved: name => `Provider "${name}" saved; the next request can use it.`,
@@ -736,6 +758,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       providerDiscoveryEmpty: 'No models discovered. Check the endpoint and key, or enter a model ID.',
       providerOpenAction: 'open',
       providerAddFailed: message => `Could not save the provider: ${message}`,
+      providerKeyRemoved: (index, ref) => `API key #${String(index)} (${ref}) removed; an environment fallback may still apply.`,
       providerRemoveTitle: name => `Remove provider "${name}"?`,
       providerRemoved: name => `Provider "${name}" removed.`,
       providerRemovedDefault: name => `Provider "${name}" removed, but it was the new-session default; pick another with /model.`,
@@ -1192,15 +1215,26 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       },
       providerKey: {
         title: label => `添加供应商 · ${label}`,
-        endpoint: (baseUrl, api) => `接口地址  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
-        defaultModel: model => `默认模型  ${model}`,
         keyLabel: 'API 密钥',
-        hint: 'Enter 保存 API 密钥 · 留空按 Enter 完成当前路由 · Esc 取消',
-        existingKey: variable => `已设置 ${variable} 的密钥，可留空保存并选择模型`,
+        addKeyLabel: index => index <= 1 ? '新增 API 密钥' : `新增 API 密钥 #${String(index)}`,
+        replaceKeyLabel: index => `替换 API 密钥 #${String(index)}`,
+        deleteConfirm: index => `再按一次 Delete 删除 API 密钥 #${String(index)}`,
+        removing: index => `正在删除 API 密钥 #${String(index)}…`,
+        hint: '↑/↓ 选择密钥 · Enter 保存或替换 · Del 删除所选 · 留空按 Enter 继续 · Esc 取消',
+        existingKey: variable => `已设置 ${variable} 的密钥，可留空复用`,
         keysConfigured: count => `已配置 API 密钥：${String(count)}`,
         needKey: variable => `请输入 ${variable} 的 API 密钥`,
         saving: '正在保存 API 密钥…',
         saveFailed: '无法保存供应商。',
+      },
+      providerModelPicker: {
+        title: provider => `选择默认模型 · ${provider}`,
+        filterLabel: '筛选',
+        count: (shown, total) => shown === total
+          ? `${String(total)} 个模型`
+          : `${String(shown)}/${String(total)} 个模型`,
+        noMatch: '没有匹配的模型。',
+        footer: '输入搜索 · ↑/↓ 选择 · Enter 设为默认 · Esc 跳过',
       },
       providerAddTitle: name => `添加 provider "${name}"？`,
       providerAddSaved: name => `Provider "${name}" 已保存；下一次请求即可使用。`,
@@ -1213,6 +1247,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       providerDiscoveryEmpty: '未获取到模型，请检查接口地址和密钥，或手动填写模型 ID。',
       providerOpenAction: '打开',
       providerAddFailed: message => `无法保存 provider：${message}`,
+      providerKeyRemoved: (index, ref) => `已移除 API 密钥 #${String(index)}（${ref}）；环境变量中的密钥仍可能生效。`,
       providerRemoveTitle: name => `删除 provider "${name}"？`,
       providerRemoved: name => `Provider "${name}" 已删除。`,
       providerRemovedDefault: name => `Provider "${name}" 已删除，但它原本是新会话默认模型；请用 /model 另选。`,

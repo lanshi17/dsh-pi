@@ -21,10 +21,12 @@ const palette = createPalette(false)
 
 const keyPromptStrings: ProviderKeyPromptStrings = {
   title: label => `Add provider · ${label}`,
-  endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
-  defaultModel: model => `Default model  ${model}`,
   keyLabel: 'API key',
-  hint: 'Enter adds a key · blank Enter saves · Esc closes',
+  addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
+  replaceKeyLabel: index => `Replace API key #${String(index)}`,
+  deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+  removing: index => `Removing API key #${String(index)}…`,
+  hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
   existingKey: variable => `Key for ${variable} is already set`,
   keysConfigured: count => `API keys configured: ${String(count)}`,
   needKey: variable => `Enter the API key for ${variable}`,
@@ -131,6 +133,7 @@ test('question, resume, wizard and credential dialogs blink their cursors too', 
     listKeys: async () => [],
     render: () => {},
     submit: () => {},
+    remove: () => {},
     close: () => {},
     cancel: () => {},
   })

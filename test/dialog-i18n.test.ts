@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FindPrompt, ModelDialog, QuestionDialog, ResumePicker, summarizeResumeCandidate } from '../src/terminal/components/dialogs/dialogs.ts'
+import { ProviderModelPicker } from '../src/terminal/components/dialogs/provider-wizard.ts'
 import { createPalette } from '../src/terminal/core/theme.ts'
 import { messages, setLocale } from '../src/terminal/core/i18n.ts'
 
@@ -39,6 +40,18 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
     const currentText = current.render(80).join('\n')
     assert.match(currentText, /Model M · 当前/u)
     assert.doesNotMatch(currentText, / — /u)
+
+    const providerModel = new ProviderModelPicker({
+      palette,
+      strings: messages().notices.providerModelPicker,
+      providerLabel: 'OpenAI',
+      models: [{ id: 'gpt-6' }],
+      choose: () => {},
+      cancel: () => {},
+    })
+    const providerModelText = providerModel.render(80).join('\n')
+    assert.match(providerModelText, /选择默认模型 · OpenAI/u)
+    assert.match(providerModelText, /Esc 跳过/u)
 
     const find = new FindPrompt(palette, () => {}, () => {})
     text = find.render(80).join('\n')

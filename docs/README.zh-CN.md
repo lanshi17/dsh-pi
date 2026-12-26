@@ -24,7 +24,7 @@
 - **消息队列与双回车立即发送**：运行中发送的消息会引导或排队在输入框上方，可用 `Alt+Up`/`Shift+Up` 或 `/queue` 重新编辑最后一条；连按两下 `Enter` 会中断回复并立即发送全部排队消息，按 `Esc` 取消回复并把队列按顺序撤回输入框。
 - **模型配额故障切换**：**Model quota failover** 内置插件在配额错误时切换到下一条可用路由（优先同一模型的其他供应商，其次同供应商的其他模型），随后继续当前回合，且不覆盖已保存的默认模型。
 - **全视口页面与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme`、`/resume` 统一采用全视口页面：带图标标题栏、分隔线、中性加粗分组标题、仅用于焦点与主操作的强调色、内联状态行和一致的底部按键提示；`/model` 等快速输入与表单仍保留居中对话框。
-- **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入一个或多个 API 密钥至 AES-256-GCM 加密库（密钥失效时先轮换下一把密钥，再进入其他重试）并自动选模。内置供应商只填密钥；自定义地址与模型通过 `~/.dsh-pi/agent/models.yml` 注入。
+- **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入一个或多个 API 密钥至 AES-256-GCM 加密库（密钥失效时先轮换下一把密钥，再进入其他重试），保存后打开可搜索的默认模型选择器，由你选择新会话使用的模型。内置供应商只填密钥；自定义地址与模型通过 `~/.dsh-pi/agent/models.yml` 注入。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **DevLex 术语检索插件**：**DevLex 术语检索**内置插件默认启用（可在 `/marketplace` 切换），通过 `~/.dsh-pi/devlex.json`（或 `DEVLEX_ROOT` 指定的 DevLex 检出目录）连接 DevLex MCP 服务，注册模型可调用的 `devlex` 工具。可将开发者黑话、口语描述与 UI/UX 现象解析为规范概念和英文检索关键词，用于代码检索与技术问答；反向模式将目标效果转换为 GitHub、Dribbble、Behance、Awwwards 检索关键词。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
@@ -58,9 +58,9 @@
 ### 4. 供应商目录引导与遮罩密钥录入
 
 <details>
-<summary>查看供应商接入实机演示 · 目录搜索、掩码密钥录入、保存并设为默认模型</summary>
+<summary>查看供应商接入实机演示 · 目录搜索、掩码密钥录入、选择默认模型</summary>
 
-![搜索 DeepSeek，在掩码框中输入 API 密钥并自动选择模型](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
+![搜索 DeepSeek，在掩码框中输入 API 密钥并选择默认模型](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-provider.gif)
 
 </details>
 
@@ -76,7 +76,7 @@ dsh-pi
 ```
 
 1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
-2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥、自动选择模型并设为新会话默认值，再次打开可添加下一把密钥。留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥并打开默认模型选择器，选择高亮模型并按 `Enter` 设为新会话默认值，按 `Esc` 可跳过并保留当前默认。已有密钥时用 `↑`/`↓` 选择已有密钥槽进行替换，或选择新增密钥槽追加下一把，选中已有密钥槽后连按两次 `Delete` 可删除该密钥；留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 新会话默认使用 `danger-full-access` 权限预设：文件沙箱不限制修改，工具调用也不会弹出审批。可在当前对话中执行 `/permission read-only` 或 `/permission workspace-write`（或按 `Shift+Tab` 循环切换），或在启动前设置 `DSH_PERMISSION_MODE=workspace-write` 修改所有入口的默认值；详见[默认权限模式](CONFIGURATION.md#default-permission-mode)。
@@ -107,7 +107,7 @@ DSH 负责智能体、模型、工具、权限与会话。交互终端、print/J
 | `/data sessions [关键词]` | 跨工作区查找标题、目录和消息，预览最近十条文字消息，打开、改名、归档。改名与归档只影响数据中心，不改原始记录。 |
 | `/data archived` | 查看与取消归档。运行中的会话不能归档。 |
 | `/data providers` | 添加、编辑或移除自定义供应商，查看对应模型与密钥引用。 |
-| `/data models` | 切换当前模型、单独设置新对话默认模型、增改模型。移除最后一个模型请改为移除供应商。 |
+| `/data models` | 切换当前模型、单独设置新对话默认模型、移除声明模型。移除最后一个模型请改为移除供应商。 |
 | `/data keys` 或 `/login` | 查看来源，新增、更换或删除加密凭据。先填引用名（如 `EXAMPLE_API_KEY`），再在掩码框中填密钥。删除后环境变量可能仍生效。 |
 | `/data backups` | 创建、校验、恢复或删除 SQLite 快照。快照在 `data/dsh/backups/`，恢复先退出当前程序，再由启动器执行。 |
 | `/data maintain` | 运行 `PRAGMA integrity_check` 和 `foreign_key_check`，截断 WAL，并清理未被数据库或任何 SQLite 快照引用的 `blobs/` 孤立文件。 |
@@ -156,13 +156,13 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 ### 凭据
 
-通过 `/provider add` 接入内置供应商时，优先选择目录中的默认模型，或使用接口返回的首个模型。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
+通过 `/provider add` 接入内置供应商时，保存密钥后会列出目录或接口返回的模型，默认高亮目录推荐模型，由你确认或改选新会话默认模型；按 `Esc` 跳过则只保留已保存的路由，之后可用 `/model` 选择。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplace` 停用）；`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 
 ### DeepSeek 文档问答与联网
 
-已有路由可用 `/provider edit deepseek` 修改，若进入密钥框，按 `Tab` 展开完整表单。将地址设为 `https://api.deepseek.com`，协议选 `openai-responses`。已有配置不会自动迁移。
+已有路由可用 `/provider edit deepseek` 管理密钥；密钥框只显示可编辑的密钥槽与输入框，编辑模式下默认选中第一把密钥，可用 `↑`/`↓` 切换槽位替换或新增，连按两次 `Delete` 删除所选已有密钥，不展示也不能修改地址、协议或模型列表。DeepSeek 的固定地址为 `https://api.deepseek.com`，协议为 `openai-responses`；已有配置不会自动迁移。
 
 - `/model deepseek/deepseek-flash` 支持原生图片、文档问答和按需加载工具。执行 `dsh-pi attach 报告.pdf` 后将附件粘贴到对话，输入问题。Files API 保存文件 24 小时，同进程、相同凭据和解析用途下复用上传结果。重启后可能重新上传并计费。
 - `/model deepseek/deepseek-v4-pro` 使用服务端网页搜索，附件通过 OCR 提取文字。Flash 使用延迟工具或自定义补丁时沿用 DSH 搜索。可在[配置](CONFIGURATION.md#deepseek-with-openai-responses)中切换。
@@ -222,7 +222,7 @@ try {
 | 转录 | 轮次执行期间显示紧凑的操作日志，完成后发布一条最终 Markdown 报告，失败以警告形式呈现。`/details`、`/view`、`/tool` 用于查看输出与历史轮次。 |
 | 编辑器与 shell | 多行编辑、`@file` 与参数补全、括号粘贴；运行中发送的引导与 `/queue` 排队的消息显示在输入框上方，按 `Alt+Up`（或 `Shift+Up`）或运行 `/queue` 可将最后一条排队消息放回输入框重新编辑（`/queue` 面板中按 `d` 可移除）；回复过程中连按两下 `Enter` 中断回复并立即发送全部排队消息（`doubleEnterMs` 默认 350，设 0 禁用），按 `Esc` 取消回复并把全部排队消息按顺序撤回输入框（`escRecallsQueue` 默认开启）。`!<command>` 在工作区执行 shell 命令；`/secrets` 中带变量名的当前会话条目仅导出到 shell 子进程的环境变量：`!<command>` 命令（可直接使用 `$变量名`）以及模型为同一会话调用的 shell 工具；模型只能看到变量名，看不到变量值，未命名条目不导出；当命令请求 sudo 密码、SSH 口令或其他密码时，终端显示 `*` 遮罩输入框等待手动输入并将密码仅发送给子进程，也可用 `↑`/`↓` 选择 `/secrets` 中当前会话已保存的密钥复用（`Esc` 取消）；`/bg` 运行后台命令。 |
 | 会话 | `/new` 在进程内新开会话，`/resume` 选择已持久化的会话；`/fork`、`/rewind`、`/tree`、`/pin`、`/title` 管理谱系与标题。 |
-| 模型 | `/model` 选择路由，`/provider` 编辑路由，`/effort` 设置推理强度；选择会持久化为默认值。 |
+| 模型 | `/model` 选择路由，`/provider` 管理供应商密钥，`/effort` 设置推理强度；选择会持久化为默认值。 |
 | 搜索与历史 | `/find` 搜索提问、回复、工具调用与结果；`/history` 搜索已提交提示；`/status`、`/context` 显示诊断与上下文占用。 |
 | 显示与导出 | `/theme`、`/color` 调整配色，`/scroll`、`PgUp`/`PgDn` 翻页，`/save` 导出 Markdown 或 JSON。 |
 | 文件预览 | 按 `F4` 或输入 `/changes` 浏览 Git 改动。`/changes chat` 按文件汇总当前会话视图中成功执行的工具编辑。`/preview docs/README.zh-CN.md:20` 直接跳到第 20 行。 |

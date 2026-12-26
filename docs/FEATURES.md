@@ -177,8 +177,9 @@ providers, models, plugins and management links under one surface:
   notifications) plus the mounted host settings entries (TypeSafe, OCR, Web
   Search, Hooks). `Enter` toggles a preference inline; host entries open their
   specialized settings panels.
-- **Providers** — model provider routes with add/edit actions, plus the OCR and
-  Web Search provider panels.
+- **Providers** — model provider routes with add/API-key actions (and the
+  post-key default-model picker during onboarding), plus the OCR and Web Search
+  provider panels.
 - **Models** — advertised model routes with current/default markers; `Enter`
   selects a route inline and persists it as the new-session default.
 - **Plugins** — the same built-in plugin marketplace list (enabled by default)

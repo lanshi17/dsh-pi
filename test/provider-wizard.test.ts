@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import { Key, visibleWidth } from '#omp-tui'
 import {
   ProviderKeyPrompt,
+  ProviderModelPicker,
   ProviderPresetPicker,
   providerHost,
   type ProviderKeyPromptStrings,
   type ProviderKeySlotInfo,
+  type ProviderModelPickerStrings,
 } from '../src/terminal/components/dialogs/provider-wizard.ts'
 import {
   mergeProviderDirectory, PROVIDER_PRESETS, searchProviderPresets, selectPresetModel,
@@ -15,15 +17,25 @@ import { createPalette } from '../src/terminal/core/theme.ts'
 
 const keyStrings: ProviderKeyPromptStrings = {
   title: label => `Add provider · ${label}`,
-  endpoint: (baseUrl, api) => `Endpoint  ${baseUrl}${api === '' ? '' : ` · ${api}`}`,
-  defaultModel: model => `Default model  ${model}`,
   keyLabel: 'API key',
-  hint: 'Enter adds a key · blank Enter saves and selects a model · Esc closes',
-  existingKey: variable => `Key for ${variable} is already set; leave blank to save and select a model`,
+  addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
+  replaceKeyLabel: index => `Replace API key #${String(index)}`,
+  deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+  removing: index => `Removing API key #${String(index)}…`,
+  hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
+  existingKey: variable => `Key for ${variable} is already set; leave blank to reuse it`,
   keysConfigured: count => `API keys configured: ${String(count)}`,
   needKey: variable => `Enter the API key for ${variable}`,
   saving: 'Saving the API key…',
   saveFailed: 'Could not save the provider.',
+}
+
+const modelStrings: ProviderModelPickerStrings = {
+  title: provider => `Choose default model · ${provider}`,
+  filterLabel: 'Filter',
+  count: (shown, total) => `${String(shown)} of ${String(total)} models`,
+  noMatch: 'No model matches.',
+  footer: 'Type to search · ↑/↓ select · Enter set default · Esc skip',
 }
 
 const SEQUENCES: Record<string, string> = {
@@ -33,6 +45,7 @@ const SEQUENCES: Record<string, string> = {
   [Key.space]: ' ',
   [Key.up]: '\x1b[A',
   [Key.down]: '\x1b[B',
+  [Key.delete]: '\x1b[3~',
 }
 
 function textOf(component: { render(width: number): readonly string[] }, width = 76): string {
@@ -42,6 +55,8 @@ function textOf(component: { render(width: number): readonly string[] }, width =
 interface PromptHarness {
   readonly prompt: ProviderKeyPrompt
   readonly submitted: (string | undefined)[]
+  readonly targets: (number | undefined)[]
+  readonly removed: number[]
   readonly saved: string[]
   readonly closed: number[]
   readonly cancelled: number[]
@@ -56,8 +71,11 @@ function promptHarness(options: {
   readonly slots?: readonly ProviderKeySlotInfo[]
   readonly editing?: boolean
   readonly fail?: string
+  readonly removeFail?: string
 } = {}): PromptHarness {
   const submitted: (string | undefined)[] = []
+  const targets: (number | undefined)[] = []
+  const removed: number[] = []
   const saved: string[] = []
   const closed: number[] = []
   const cancelled: number[] = []
@@ -73,13 +91,29 @@ function promptHarness(options: {
     envPresent: variable => (options.env ?? {})[variable] !== undefined,
     listKeys: async () => [...slots],
     render: () => { renders += 1 },
-    submit: async (apiKey): Promise<string | undefined> => {
+    submit: async (apiKey, replaceIndex): Promise<string | undefined> => {
       submitted.push(apiKey)
+      targets.push(replaceIndex)
       if (options.fail !== undefined) return options.fail
       if (apiKey !== undefined) {
         saved.push(apiKey)
-        slots.push({ index: slots.length + 1, ref: slots.length === 0 ? 'OPENAI_API_KEY' : `OPENAI_API_KEY_${String(slots.length + 1)}`, source: 'file' })
+        if (replaceIndex !== undefined) {
+          const slot = slots.find(candidate => candidate.index === replaceIndex)
+          if (slot !== undefined) slots.splice(slots.indexOf(slot), 1, { ...slot, source: 'file' })
+        } else {
+          const used = new Set(slots.map(slot => slot.index))
+          let index = 1
+          while (used.has(index)) index += 1
+          slots.push({ index, ref: index === 1 ? 'OPENAI_API_KEY' : `OPENAI_API_KEY_${String(index)}`, source: 'file' })
+        }
       }
+      return undefined
+    },
+    remove: async (index): Promise<string | undefined> => {
+      if (options.removeFail !== undefined) return options.removeFail
+      removed.push(index)
+      const position = slots.findIndex(slot => slot.index === index)
+      if (position >= 0) slots.splice(position, 1)
       return undefined
     },
     close: () => { closed.push(1) },
@@ -89,6 +123,8 @@ function promptHarness(options: {
   return {
     prompt,
     submitted,
+    targets,
+    removed,
     saved,
     closed,
     cancelled,
@@ -268,8 +304,8 @@ test('the provider picker fits a short available height', () => {
 test('key prompt masks input, saves one key and closes', async () => {
   const h = promptHarness()
   const initial = h.frame()
-  assert.match(initial, /Endpoint\s+https:\/\/api\.openai\.com\/v1 · openai-responses/u)
-  assert.match(initial, /Default model\s+gpt-5\.5/u)
+  assert.match(initial, /Add provider · OpenAI/u)
+  assert.doesNotMatch(initial, /api\.openai\.com|openai-responses|gpt-5\.5|Endpoint|Default model/u)
   assert.match(initial, /API key:/u)
   h.type('sk-secret-one')
   assert.doesNotMatch(h.frame(), /sk-secret-one/u)
@@ -287,12 +323,149 @@ test('a second open labels the next key slot for multi-key onboarding', async ()
   await flush()
   assert.match(h.frame(), /API keys configured: 1/u)
   assert.match(h.frame(), /#1 OPENAI_API_KEY · file/u)
+  assert.match(h.frame(), /Add API key #2/u)
   assert.match(h.frame(), /API key #2:/u)
   h.type('sk-secret-two')
   h.key(Key.enter)
   await flush()
   assert.deepEqual(h.submitted, ['sk-secret-two'])
+  assert.deepEqual(h.targets, [undefined])
   assert.equal(h.closed.length, 1)
+})
+
+test('editing a provider selects the first key slot and replaces it in place', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }],
+  })
+  await flush()
+  const frame = h.frame()
+  assert.match(frame, /Replace API key #1:/u)
+  assert.match(frame, /#1 OPENAI_API_KEY · file/u)
+  assert.match(frame, /Add API key #2/u)
+  h.type('sk-replacement')
+  assert.doesNotMatch(h.frame(), /sk-replacement/u)
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.submitted, ['sk-replacement'])
+  assert.deepEqual(h.targets, [1])
+  assert.deepEqual(h.saved, ['sk-replacement'])
+  assert.equal(h.closed.length, 1)
+})
+
+test('arrow keys move between existing key slots and the add-key row', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [
+      { index: 1, ref: 'OPENAI_API_KEY', source: 'file' },
+      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file' },
+    ],
+  })
+  await flush()
+  assert.match(h.frame(), /Replace API key #1:/u)
+  h.key(Key.down)
+  assert.match(h.frame(), /Replace API key #2:/u)
+  h.key(Key.down)
+  assert.match(h.frame(), /❯ Add API key #3/u)
+  assert.match(h.frame(), /API key #3:/u)
+  h.type('sk-third')
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.submitted, ['sk-third'])
+  assert.deepEqual(h.targets, [undefined])
+  assert.equal(h.closed.length, 1)
+})
+
+test('arrow keys edit an existing slot while adding from the catalog path', async () => {
+  const h = promptHarness({ slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }] })
+  await flush()
+  assert.match(h.frame(), /API key #2:/u)
+  h.key(Key.up)
+  assert.match(h.frame(), /Replace API key #1:/u)
+  h.type('sk-replaced-first')
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.submitted, ['sk-replaced-first'])
+  assert.deepEqual(h.targets, [1])
+  assert.equal(h.closed.length, 1)
+})
+
+test('moving the slot selection clears the masked draft to avoid writing to the wrong key', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [
+      { index: 1, ref: 'OPENAI_API_KEY', source: 'file' },
+      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file' },
+    ],
+  })
+  await flush()
+  h.type('sk-first-draft')
+  assert.match(h.frame(), /•{13}/u)
+  h.key(Key.down)
+  assert.match(h.frame(), /Replace API key #2:/u)
+  assert.doesNotMatch(h.frame(), /•/u)
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.submitted, [undefined])
+})
+
+test('Delete asks for confirmation before removing the selected existing key slot', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [
+      { index: 1, ref: 'OPENAI_API_KEY', source: 'file' },
+      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file' },
+    ],
+  })
+  await flush()
+  h.key(Key.delete)
+  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  assert.deepEqual(h.removed, [])
+  assert.equal(h.closed.length, 0)
+  h.key(Key.delete)
+  await flush()
+  assert.deepEqual(h.removed, [1])
+  assert.deepEqual(h.submitted, [])
+  assert.equal(h.closed.length, 1)
+})
+
+test('Delete on the add-key row never removes a key', async () => {
+  const h = promptHarness({ slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }] })
+  await flush()
+  h.key(Key.delete)
+  assert.doesNotMatch(h.frame(), /Press Delete again/u)
+  assert.deepEqual(h.removed, [])
+  assert.equal(h.closed.length, 0)
+})
+
+test('typing after the first Delete cancels the pending removal', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }],
+  })
+  await flush()
+  h.key(Key.delete)
+  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  h.type('x')
+  assert.doesNotMatch(h.frame(), /Press Delete again/u)
+  h.key(Key.down, Key.up)
+  h.key(Key.delete)
+  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  assert.deepEqual(h.removed, [])
+})
+
+test('a failed slot removal keeps the dialog open with the error', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }],
+    removeFail: 'Could not remove the key.',
+  })
+  await flush()
+  h.key(Key.delete, Key.delete)
+  await flush()
+  assert.match(h.frame(), /Could not remove the key\./u)
+  assert.equal(h.closed.length, 0)
+  assert.deepEqual(h.removed, [])
 })
 
 test('key prompt lists existing keys and closes on blank Enter after a saved key', async () => {
@@ -343,7 +516,7 @@ test('Esc without any key closes as a cancel', async () => {
   assert.equal(h.closed.length, 0)
 })
 
-test('key prompt wraps endpoint and hint at narrow widths', async () => {
+test('key prompt wraps its hint at narrow widths without rendering fixed route metadata', async () => {
   const prompt = new ProviderKeyPrompt({
     palette: createPalette(false, 'dark', 'violet'),
     strings: keyStrings,
@@ -355,6 +528,7 @@ test('key prompt wraps endpoint and hint at narrow widths', async () => {
     listKeys: async () => [],
     render: () => {},
     submit: () => {},
+    remove: () => {},
     close: () => {},
     cancel: () => {},
   })
@@ -363,5 +537,61 @@ test('key prompt wraps endpoint and hint at narrow widths', async () => {
     const rows = prompt.render(width)
     assert.ok(rows.every(row => visibleWidth(row) <= width), `rows fit ${String(width)}`)
   }
-  assert.match(textOf(prompt, 40), /Long Gateway/u)
+  const frame = textOf(prompt, 40)
+  assert.match(frame, /Long Gateway/u)
+  assert.doesNotMatch(frame, /generativelanguage|google-generative-ai|gemini-4-neon/u)
+})
+
+test('provider model picker filters advertised models and selects the highlighted default', () => {
+  const chosen: string[] = []
+  const palette = createPalette(false, 'dark', 'violet')
+  const picker = new ProviderModelPicker({
+    palette,
+    strings: modelStrings,
+    providerLabel: 'OpenAI',
+    models: [
+      { id: 'gpt-6' },
+      { id: 'gpt-5.5', name: 'GPT 5.5', contextWindow: 200_000 },
+    ],
+    initialId: 'gpt-5.5',
+    choose: model => { chosen.push(model) },
+    cancel: () => assert.fail('Enter must choose, not skip'),
+  })
+  const frame = textOf(picker)
+  assert.match(frame, /Choose default model · OpenAI/u)
+  assert.match(frame, /GPT 5\.5 · 200k/u)
+  assert.match(frame, /2 of 2 models/u)
+  picker.handleInput('\r')
+  assert.deepEqual(chosen, ['gpt-5.5'])
+
+  for (const char of 'gpt-6') picker.handleInput(char)
+  assert.match(textOf(picker), /1 of 2 models/u)
+  assert.doesNotMatch(textOf(picker), /gpt-5\.5/u)
+  picker.handleInput('\r')
+  assert.deepEqual(chosen, ['gpt-5.5', 'gpt-6'])
+})
+
+test('provider model picker shows no-match feedback and skips without choosing', () => {
+  const palette = createPalette(false, 'dark', 'violet')
+  let cancelled = 0
+  const picker = new ProviderModelPicker({
+    palette,
+    strings: modelStrings,
+    providerLabel: 'OpenAI',
+    models: [{ id: 'gpt-6' }],
+    choose: () => assert.fail('Esc must skip'),
+    cancel: () => { cancelled += 1 },
+    availableRows: () => 10,
+  })
+  for (const char of 'zzz') picker.handleInput(char)
+  assert.match(textOf(picker), /No model matches\./u)
+  picker.handleInput('\x1b')
+  assert.equal(cancelled, 0, 'first Esc clears the filter')
+  assert.match(textOf(picker), /gpt-6/u)
+  picker.handleInput('\x1b')
+  assert.equal(cancelled, 1)
+  for (let width = 20; width <= 40; width += 4) {
+    const rows = picker.render(width)
+    assert.ok(rows.every(row => visibleWidth(row) <= width), `rows fit ${String(width)}`)
+  }
 })
