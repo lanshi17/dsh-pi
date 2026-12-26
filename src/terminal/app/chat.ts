@@ -188,7 +188,6 @@ import {
   DetailsDialog,
   ConfirmPrompt,
   FindPrompt,
-  formatDiagnosticCount,
   formatDiagnosticNumber,
   formatDiagnosticTime,
   PromptContextComponent,
@@ -209,7 +208,7 @@ import { FIND_ROLES, parseFindRequest, type FindRole } from '../chat/workspace/f
 import { assistantAnswerAt, assistantAnswerText, classifyMultiplexer, clipboardFacts, clipboardSequences, codeExtension, codeLanguages, MAX_CLIPBOARD_CHARS, nativeClipboardCommands, normalizeLanguage, recordAssistantAnswer, selectCodeBlock, writeTmuxClipboard } from '../core/clipboard.ts'
 
 import { subagentTargetCompletions, type SubagentCompletionRow } from '../chat/composer/agent-completions.ts'
-import type { StatusField } from '../chat/session/status.ts'
+import type { StatusReport } from '../core/status-report.ts'
 import { turnViewRange, withinTurnView, type TurnViewRange } from '../chat/session/turn-view.ts'
 
 import { pathArgumentCompletions } from '../chat/composer/path-completion.ts'
@@ -326,6 +325,7 @@ const saveRequestModule = lazyModule(() => import('../chat/session/save-request.
 const copyRequestModule = lazyModule(() => import('../chat/composer/copy-request.ts'))
 const contextModule = lazyModule(() => import('../chat/session/context.ts'))
 const statusRowsModule = lazyModule(() => import('../chat/session/status.ts'))
+const statusDialogModule = lazyModule(() => import('../components/dialogs/status-info.ts'))
 
 /** First terminal Cordis state: FAILED, DISPOSED, and UNLOADING are unusable. */
 const FIBER_FAILED = 3 as FiberState.FAILED
@@ -3603,24 +3603,24 @@ export function createTuiChat(
     const assembly = await ctx.systemPrompt.assemble(assembleContextFor(agent, signal))
     /* v8 ignore next -- disposal during the awaited assembly is covered by command-owner teardown tests. */
     if (disposed) return
-    /* v8 ignore next -- SystemPrompt always emits at least its required base section. */
-    const systemPrompt = displayText(renderPrompt(assembly)) || '(empty)'
-    const registeredTools = assembly.tools.map(tool => displayText(tool.name)).join(', ') || '(none)'
+    const zh = currentLocale() === 'zh'
+    const t = (en: string, cn: string) => zh ? cn : en
+    const systemPrompt = displayText(renderPrompt(assembly))
+    const toolNames = assembly.tools.map(tool => displayText(tool.name))
     const events = agent.session.snapshotEvents()
     const latestActivity = events.at(-1)?.time ?? agent.session.header.createdAt
     const usedContext = Math.max(0, Math.round(ctx.tokenMeter.measure(agent.session).totalTokens))
-    let context = `${formatDiagnosticNumber(usedContext)} used · capacity unknown`
     const contextWindow = modelController.contextWindow()
-    if (contextWindow !== undefined) {
-      const contextPercent = Math.round(usedContext / contextWindow * 100)
-      context = `${String(contextPercent)}% used (${formatDiagnosticNumber(usedContext)} / ${formatDiagnosticNumber(contextWindow)})`
-    }
+    const contextPercent = contextWindow === undefined ? undefined : Math.round(usedContext / contextWindow * 100)
+    const contextSummary = contextWindow === undefined
+      ? zh
+        ? `已用 ${formatDiagnosticNumber(usedContext)} · 容量未知`
+        : `${formatDiagnosticNumber(usedContext)} used · capacity unknown`
+      : `${formatDiagnosticNumber(usedContext)} / ${formatDiagnosticNumber(contextWindow)}`
     const rate = cacheHitRate(tokens)
     const turns = events.filter(event => event.type === 'turn/start').length
     const steps = events.filter(event => event.type === 'step/start').length
     const toolCalls = events.filter(event => event.type === 'tool/call').length
-    const zh = currentLocale() === 'zh'
-    const t = (en: string, cn: string) => zh ? cn : en
     const selection = currentSelection()
     const model = selection === undefined ? t('unset', '未设置') : displayText(targetLabel(selection))
     const effort = selection === undefined
@@ -3628,69 +3628,111 @@ export function createTuiChat(
       : selection.reasoningEffort === undefined
         ? t('default', '默认')
         : displayText(selection.reasoningEffort)
-    const contextText = contextWindow === undefined
-      ? context
-      : zh
-        ? `已用 ${String(Math.round(usedContext / contextWindow * 100))}%（${formatDiagnosticNumber(usedContext)} / ${formatDiagnosticNumber(contextWindow)}）`
-        : context
-    const fields: StatusField[] = [
-      { label: t('Session', '会话'), value: displayText(agent.session.id) },
-      { label: t('Title', '标题'), value: displayText(sessionTitle ?? t('untitled', '未命名')) },
-      { label: t('Directory', '工作区'), value: displayText(cwd) },
-      {
-        label: t('Model', '模型'),
-        value: zh
-          ? `${model}（推理档位 ${effort}；推理阶段提示${showReasoning ? '显示' : '隐藏'}）`
-          : `${model} (effort ${effort}; reasoning phase indicator ${showReasoning ? 'shown' : 'hidden'})`,
+    const report: StatusReport = {
+      identity: [
+        { label: t('Session', '会话'), value: displayText(agent.session.id) },
+        { label: t('Title', '标题'), value: displayText(sessionTitle ?? t('untitled', '未命名')) },
+        { label: t('Directory', '工作区'), value: displayText(cwd) },
+        { label: t('Created', '创建于'), value: formatDiagnosticTime(agent.session.header.createdAt) },
+        { label: t('Active', '最近活跃'), value: formatDiagnosticTime(latestActivity) },
+      ],
+      context: {
+        label: t('Context window', '上下文窗口'),
+        summary: contextSummary,
+        ...contextPercent === undefined ? {} : { percentText: `${String(contextPercent)}%`, percent: contextPercent },
       },
-      {
-        label: t('Mode', '模式'),
-        value: planActive
-          ? t('plan (exit_plan_mode presents the plan for approval)', '规划模式（exit_plan_mode 提交审批）')
-          : t('execute', '执行模式'),
+      groups: [
+        {
+          heading: t('Provider', '供应商'),
+          layout: 'fields',
+          fields: [
+            { label: t('Model', '模型'), value: model },
+            { label: t('Effort', '推理档位'), value: effort },
+            {
+              label: t('Reasoning phase', '推理阶段提示'),
+              value: showReasoning ? t('shown', '显示') : t('hidden', '隐藏'),
+            },
+          ],
+        },
+        {
+          heading: t('Modes', '模式'),
+          layout: 'fields',
+          fields: [
+            {
+              label: t('Agent', '代理'),
+              value: agent.status === 'running' ? t('running', '运行中') : t('idle', '空闲'),
+            },
+            {
+              label: t('Mode', '模式'),
+              value: planActive
+                ? t('plan (exit_plan_mode presents the plan for approval)', '规划模式（exit_plan_mode 提交审批）')
+                : t('execute', '执行模式'),
+            },
+          ],
+        },
+        {
+          heading: t('Activity', '活动'),
+          layout: 'stats',
+          fields: [
+            { label: t('Events', '事件'), value: formatDiagnosticNumber(events.length) },
+            { label: t('Turns', '轮次'), value: formatDiagnosticNumber(turns) },
+            { label: t('Steps', '步骤'), value: formatDiagnosticNumber(steps) },
+            { label: t('Tool calls', '工具调用'), value: formatDiagnosticNumber(toolCalls) },
+          ],
+        },
+        {
+          heading: t('Tokens', '用量'),
+          layout: 'stats',
+          fields: [
+            { label: t('Input', '输入'), value: formatDiagnosticNumber(tokens.input) },
+            { label: t('Output', '输出'), value: formatDiagnosticNumber(tokens.output) },
+            { label: t('Total', '合计'), value: formatDiagnosticNumber(tokens.input + tokens.output) },
+          ],
+        },
+        {
+          heading: t('KV cache', 'KV 缓存'),
+          layout: 'stats',
+          fields: [
+            { label: t('Cache read', '读取'), value: formatDiagnosticNumber(tokens.cacheRead) },
+            { label: t('Cache write', '写入'), value: formatDiagnosticNumber(tokens.cacheWrite) },
+            { label: t('Hit rate', '命中率'), value: rate === undefined ? t('n/a', '无') : `${String(rate)}%` },
+          ],
+        },
+      ],
+      systemPrompt: {
+        heading: t('System prompt', '系统提示词'),
+        text: systemPrompt,
+        empty: t('(empty)', '（空）'),
       },
-      {
-        label: t('Agent', '代理'),
-        value: zh
-          ? `${agent.status === 'running' ? '运行中' : '空闲'} · ${String(events.length)} 事件 · ${String(turns)} 轮次 · ${String(steps)} 步骤 · ${String(toolCalls)} 次工具调用`
-          : [
-            agent.status,
-            formatDiagnosticCount(events.length, 'event'),
-            formatDiagnosticCount(turns, 'turn'),
-            formatDiagnosticCount(steps, 'step'),
-            formatDiagnosticCount(toolCalls, 'tool call'),
-          ].join(' · '),
+      tools: {
+        heading: t('Registered tools', '已注册工具'),
+        names: toolNames,
+        empty: t('(none)', '（无）'),
       },
-      {
-        label: t('Tokens', '用量'),
-        value: zh
-          ? `输入 ${formatDiagnosticNumber(tokens.input)} + 输出 ${formatDiagnosticNumber(tokens.output)}`
-          : `${formatDiagnosticNumber(tokens.input)} input + ${formatDiagnosticNumber(tokens.output)} output`,
-      },
-      {
-        label: t('KV cache', 'KV 缓存'),
-        value: rate === undefined
-          ? zh
-            ? `暂无（读取 ${formatDiagnosticNumber(tokens.cacheRead)} + 写入 ${formatDiagnosticNumber(tokens.cacheWrite)}）`
-            : `n/a (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`
-          : zh
-            ? `命中率 ${String(rate)}%（读取 ${formatDiagnosticNumber(tokens.cacheRead)} + 写入 ${formatDiagnosticNumber(tokens.cacheWrite)}）`
-            : `${String(rate)}% hit (${formatDiagnosticNumber(tokens.cacheRead)} read + ${formatDiagnosticNumber(tokens.cacheWrite)} write)`,
-      },
-      { label: t('Context', '上下文'), value: contextText },
-      { label: t('Created', '创建于'), value: formatDiagnosticTime(agent.session.header.createdAt) },
-      { label: t('Active', '最近活跃'), value: formatDiagnosticTime(latestActivity) },
-    ]
-    const { statusPanelRows } = await statusRowsModule()
-    const rows = statusPanelRows(fields, systemPrompt, registeredTools)
+    }
+    const { statusReportLines } = await statusRowsModule()
     if (mode === 'print') {
       chat.addChild(new Spacer(1))
       chat.addChild(new Text(palette.bold(palette.accent('Session status')), 0, 0))
-      chat.addChild(new Text(rows.map(row => row.text).join('\n'), 0, 0))
+      chat.addChild(new Text(statusReportLines(report).join('\n'), 0, 0))
       requestRender()
       return
     }
-    openRowsPanel(piPanelDeps, `⬢ ${panelName('sessionStatus')}`, rows, FULL_PAGE_OVERLAY )
+    const { StatusInfoDialog } = await statusDialogModule()
+    overlayManager.open({
+      create: host => new StatusInfoDialog({
+        palette,
+        report,
+        strings: {
+          title: `⬢ ${panelName('sessionStatus')}`,
+          footer: t('↑/↓ PgUp/PgDn scroll · Esc close', '↑/↓ PgUp/PgDn 滚动 · Esc 关闭'),
+        },
+        cancel: () => { host.close() },
+        availableRows: () => Math.max(8, host.viewport.rows - 2),
+      }),
+      options: { width: '80%', minWidth: 64, maxHeight: '100%', anchor: 'center', margin: 1 },
+    })
+    requestRender()
   }
 
   // Skill listing is async while `createTuiChat` is synchronous, so the TUI

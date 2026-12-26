@@ -1,42 +1,41 @@
 /**
- * Row layout for the `/status` overlay. The terminal gathers the live values;
- * this module only aligns labels and appends the system prompt and tool list so
- * the panel stays a scrollable read-only snapshot instead of transcript output.
+ * Plain `/status print` formatting for the structured status report. The
+ * interactive `/status` sheet renders the same report in the OMP session-info
+ * layout; this module keeps the transcript snapshot readable and copyable.
+ *
  * @module dsh-pi/terminal/chat/status
  */
 
-import { visibleWidth } from '#omp-tui'
-import { currentLocale } from '../../core/i18n.ts'
-import { sectionRow, type PanelRow } from '../../components/panels.ts'
+import type { StatusField, StatusReport } from '../../core/status-report.ts'
 
-/** One labelled status value. */
-export interface StatusField {
-  readonly label: string
-  readonly value: string
+/** Render one field as an OMP-style `Label: value` report line. */
+function fieldLines(fields: readonly StatusField[]): string[] {
+  return fields.map(field => `${field.label}: ${field.value}`)
 }
 
 /**
- * Build the rows rendered by the `/status` panel.
- * @param fields - labelled summary values, in display order.
- * @param systemPrompt - the assembled system prompt, one row per line.
- * @param tools - comma-separated registered tool names.
- * @returns rows for the scrollable status panel, excluding its title.
+ * Format the `/status print` report.
+ * @param report - structured session report.
+ * @returns report lines in display order.
  */
-export function statusPanelRows(
-  fields: readonly StatusField[],
-  systemPrompt: string,
-  tools: string,
-): PanelRow[] {
-  const zh = currentLocale() === 'zh'
-  const labelWidth = Math.max(1, ...fields.map(field => visibleWidth(field.label)))
-  const rows: PanelRow[] = fields.map(field => {
-    const pad = ' '.repeat(Math.max(0, labelWidth - visibleWidth(field.label)) + 2)
-    return { text: `${field.label}${pad}${field.value}` }
-  })
-  rows.push({ text: '' }, sectionRow(zh ? '系统提示词' : 'System prompt'))
-  const promptLines = systemPrompt.trim() === '' ? [zh ? '（空）' : '(empty)'] : systemPrompt.split('\n')
-  for (const line of promptLines) rows.push({ text: line })
-  rows.push({ text: '' }, sectionRow(zh ? '已注册工具' : 'Registered tools'))
-  rows.push({ text: tools.trim() === '' ? (zh ? '（无）' : '(none)') : tools, tone: 'dim' })
-  return rows
+export function statusReportLines(report: StatusReport): string[] {
+  const blocks: string[][] = []
+  if (report.identity.length > 0) blocks.push(fieldLines(report.identity))
+  const context = `${report.context.label}: ${report.context.summary}`
+    + (report.context.percentText === undefined || report.context.percentText === ''
+      ? ''
+      : ` (${report.context.percentText})`)
+  blocks.push([context])
+  for (const group of report.groups) {
+    blocks.push([group.heading, ...fieldLines(group.fields)])
+  }
+  const promptLines = report.systemPrompt.text.trim() === ''
+    ? [report.systemPrompt.empty]
+    : report.systemPrompt.text.split('\n')
+  blocks.push([report.systemPrompt.heading, ...promptLines])
+  const toolLines = report.tools.names.length === 0
+    ? [report.tools.empty]
+    : [...report.tools.names]
+  blocks.push([report.tools.heading, ...toolLines])
+  return blocks.flatMap((block, index) => index === 0 ? block : ['', ...block])
 }
