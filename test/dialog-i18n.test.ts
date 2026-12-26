@@ -77,6 +77,21 @@ test('the model picker, find prompt and question dialog render in Chinese', () =
     assert.match(text, /Tab 自定义回答/u)
     assert.match(text, /Enter 提交/u)
     assert.match(text, /Esc 中断/u)
+    const dismissible = new QuestionDialog(
+      { id: 'q', question: 'Proceed?', options: [{ label: 'Yes' }, { label: 'No' }] },
+      1,
+      1,
+      1,
+      5,
+      () => 20,
+      palette,
+      () => {},
+      () => {},
+      undefined,
+      undefined,
+      true,
+    )
+    assert.match(dismissible.render(80).join('\n'), /Esc 收起/u)
 
     const candidate = summarizeResumeCandidate(
       { header: { id: 's1', cwd: '/repo', createdAt: 1 }, live: false, persisted: true } as never,

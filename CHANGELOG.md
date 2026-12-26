@@ -4,6 +4,10 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Added
+
+- Enable DSH's timed `ask_user_question` row by default (`mode: timed`, 120-second wait; a profile patch can restore `mode: legacy`). Timed questions let the turn continue independent work after the foreground wait while staying answerable: `Esc` hides a timed or continued dialog without cancelling, `Shift+←` reopens the newest unanswered question through its open waterfall or `ctx.userQuestions.answer` for a `continued` call, and hiding or timing out shows a localized notice.
+
 ### Fixed
 
 - Save packaged provider presets that the installed pi-ai catalog does not describe (for example `commandcode`) as explicit endpoint, protocol and model routes instead of key-only profiles.

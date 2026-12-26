@@ -1438,6 +1438,7 @@ export class QuestionDialog implements Component, Focusable {
     private readonly cancel: () => void,
     private readonly timeout?: QuestionTimeoutView,
     private readonly sessionId?: string,
+    private readonly dismissible = false,
   ) {
     this.options = question.options ?? []
     this.mode = this.options.length > 0 ? 'options' : 'custom'
@@ -1619,7 +1620,9 @@ export class QuestionDialog implements Component, Focusable {
     const customControls = [
       ...(this.options.length > 0 && this.question.multiSelect ? [messages().pickers.question.selected(this.selected.size)] : []),
       messages().pickers.question.submit,
-      this.options.length > 0 ? messages().pickers.question.escOptions : messages().pickers.question.escCancel,
+      this.options.length > 0
+        ? messages().pickers.question.escOptions
+        : this.dismissible ? messages().pickers.question.dismiss : messages().pickers.question.escCancel,
     ]
     const customHint = this.palette.dim(customControls.join(' · '))
     const footerLines: string[] = []
@@ -1632,7 +1635,7 @@ export class QuestionDialog implements Component, Focusable {
         ...(this.options.length > 1 ? [messages().pickers.question.navigate] : []),
         ...(this.question.multiSelect ? [messages().pickers.question.toggle] : []),
         messages().pickers.question.submit,
-        messages().pickers.question.interrupt,
+        this.dismissible ? messages().pickers.question.dismiss : messages().pickers.question.interrupt,
       ]
       const hint = this.palette.dim(controls.join(' · '))
       for (const line of wrapTextWithAnsi(hint, innerWidth)) footerLines.push(line)
@@ -1801,7 +1804,7 @@ export class QuestionDialog implements Component, Focusable {
     const q = messages().pickers.question
     const controls = this.options.length > 0
       ? `${q.submit} · ${q.escOptions}`
-      : `${q.submit} · ${q.escCancel}`
+      : `${q.submit} · ${this.dismissible ? q.dismiss : q.escCancel}`
     const fallback = '↵ Esc'
     const line = visibleWidth(controls) <= innerWidth ? controls : fallback
     return this.palette.dim(truncateToWidth(line, innerWidth))
@@ -1815,7 +1818,7 @@ export class QuestionDialog implements Component, Focusable {
       q.tabCustom,
       ...(this.question.multiSelect ? [q.toggle] : []),
       q.submit,
-      q.interrupt,
+      this.dismissible ? q.dismiss : q.interrupt,
       ...(showPager ? ['PgUp/PgDn'] : []),
     ].join(' · ')
     const optionNavigation = this.options.length > 1 ? '↑↓ ' : ''

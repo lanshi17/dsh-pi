@@ -239,6 +239,12 @@ export interface Messages {
     readonly skillsVerbUnavailable: (verb: string) => string
     readonly noModel: string
     readonly permissionUnavailable: string
+    readonly questionHidden: string
+    readonly questionTimedOut: string
+    readonly questionGone: string
+    readonly questionUnavailable: string
+    readonly questionAnswerFailed: (message: string) => string
+    readonly questionDialogFailed: (message: string) => string
     readonly sessionRefUnavailable: string
     readonly sessionRefNeedsModel: string
     readonly noFindQuery: string
@@ -427,6 +433,7 @@ export interface Messages {
       readonly submit: string
       readonly escOptions: string
       readonly escCancel: string
+      readonly dismiss: string
       readonly tabCustom: string
       readonly navigate: string
       readonly toggle: string
@@ -666,6 +673,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsVerbUnavailable: verb => `/skills ${verb} needs a remote skill registry; DSH resolves skills from local roots. Use /skills, /skills search <query> or /skills <name>.`,
       noModel: 'No model is selected for this session. Run /model to choose one.',
       permissionUnavailable: 'Permission presets are not available in this session.',
+      questionHidden: 'Question hidden — press Shift+← to answer later.',
+      questionTimedOut: 'Work continues — press Shift+← to answer the pending question.',
+      questionGone: 'That question is no longer answerable.',
+      questionUnavailable: 'Question answering is unavailable in this session.',
+      questionAnswerFailed: message => `Could not send the question answer: ${message}`,
+      questionDialogFailed: message => `Question dialog failed: ${message}`,
       sessionRefUnavailable: 'Session reference capability unavailable.',
       sessionRefNeedsModel: 'Session references need a selected model route; send /model first.',
       noFindQuery: 'No previous /find query; run /find first.',
@@ -794,6 +807,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Esc', action: 'Close an overlay, clear the draft, or cancel a turn while restoring its queued messages to the editor' },
           { keys: '↑ / ↓', action: 'Prompt history; move in menus' },
           { keys: 'Alt+Up', action: 'Restore the last queued message to the input for editing' },
+          { keys: 'Shift+←', action: 'Reopen the newest unanswered question' },
           { keys: 'Shift+Tab', action: 'Cycle the permission preset' },
           { keys: 'F5', action: 'Retry the last failed turn' },
         ] },
@@ -905,10 +919,11 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         header: (position, total, unanswered, label) => `Question ${String(position)}/${String(total)} (${String(unanswered)} unanswered)${label === undefined ? '' : ` · ${label}`}`,
         rejectCountdown: seconds => `Rejecting in ${String(seconds)}s`,
         selected: count => `${String(count)} selected`,
-        submit: 'Enter submit',
-        escOptions: 'Esc options',
-        escCancel: 'Esc cancel',
-        tabCustom: 'Tab custom answer',
+      submit: 'Enter submit',
+      escOptions: 'Esc options',
+      escCancel: 'Esc cancel',
+      dismiss: 'Esc close',
+      tabCustom: 'Tab custom answer',
         navigate: '↑/↓ navigate',
         toggle: 'Space toggle',
         interrupt: 'Esc interrupt',
@@ -1156,6 +1171,12 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
       skillsVerbUnavailable: verb => `/skills ${verb} 需要远程技能仓库；DSH 只从本地根目录解析技能。请使用 /skills、/skills search <查询> 或 /skills <名称>。`,
       noModel: '本会话未选择模型。运行 /model 选择。',
       permissionUnavailable: '当前会话没有可用的权限预设。',
+      questionHidden: '问题已收起 — 按 Shift+← 可稍后回答。',
+      questionTimedOut: '已继续工作 — 按 Shift+← 回答尚未完成的问题。',
+      questionGone: '该问题已无法回答。',
+      questionUnavailable: '当前会话无法提交问题回答。',
+      questionAnswerFailed: message => `无法提交问题回答：${message}`,
+      questionDialogFailed: message => `问题对话框失败：${message}`,
       sessionRefUnavailable: '会话引用能力不可用。',
       sessionRefNeedsModel: '会话引用需要已选模型路由；先发送 /model。',
       noFindQuery: '没有上一次 /find 查询；先运行 /find。',
@@ -1284,6 +1305,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
           { keys: 'Esc', action: '关闭面板、清空草稿，或取消当前轮并将排队消息撤回输入框' },
           { keys: '↑ / ↓', action: '输入历史；菜单中移动' },
           { keys: 'Alt+Up', action: '将最后一条排队消息放回输入框重新编辑' },
+          { keys: 'Shift+←', action: '重新打开最近一条未回答的问题' },
           { keys: 'Shift+Tab', action: '切换权限预设' },
           { keys: 'F5', action: '重试最近一次失败的请求' },
         ] },
@@ -1398,6 +1420,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         submit: 'Enter 提交',
         escOptions: 'Esc 返回选项',
         escCancel: 'Esc 取消',
+        dismiss: 'Esc 收起',
         tabCustom: 'Tab 自定义回答',
         navigate: '↑/↓ 选择',
         toggle: '空格 切换',

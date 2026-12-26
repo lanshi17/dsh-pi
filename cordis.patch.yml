@@ -96,6 +96,14 @@
 
     - id: tool-ask-user
       name: '@deepseek-ai/dsh-tool-ask-user'
+      config:
+        # Timed questions let the turn continue independent work after the
+        # foreground wait; the unanswered question stays answerable from the
+        # terminal with Shift+←. A model call can request `timeout: -1` to wait
+        # indefinitely; override `mode: legacy` in the profile patch to restore
+        # the original blocking tool.
+        mode: timed
+        timeout: 120
 
     - id: dsh-pi
       name: '@deepseek-harness-pi/dsh-pi'

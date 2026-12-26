@@ -294,6 +294,17 @@ the deadline on the first key press through `holdTimeout`; expiry and
 cancellation still belong to DSH. Bash cards also accept the optional runtime
 description DSH 0.4 permits.
 
+Timed questions arrive through `user-questions/request` with
+`wait: { callId, timed: true }`. The terminal leaves the Host deadline running,
+hides a dismissed dialog by parking its open request, and reads continued
+calls from the `userQuestions` Session projection. `Shift+←` reopens the newest
+answerable question: an open request resolves through its waterfall, while a
+`continued` call submits its answer batch through `ctx.userQuestions.answer`
+(skipping calls with a queued late reply). `src/terminal/chat/session/questions.ts`
+owns the queue and recall state. The shipped `tool-ask-user` row opts into
+DSH's `mode: timed` with a 120-second default wait; a profile patch can restore
+`mode: legacy`.
+
 On DSH 0.4, `/fork` and `/rewind` create child data through
 `Session.readonlyView().fork()` and start it with `ctx.agents.createFromData()`
 instead of seeding `ctx.agents.create()`. The SQLite session backend implements

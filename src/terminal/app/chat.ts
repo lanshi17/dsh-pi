@@ -1753,6 +1753,7 @@ export function createTuiChat(
     resolved,
     palette,
     overlayManager,
+    appendNotice,
     requestRender,
     isDisposed,
     questionMaxHeight: () => {
@@ -5339,6 +5340,11 @@ export function createTuiChat(
       }
       recallQueuedMessage(entry)
     })
+  registerBuiltinHotkey('question.reopen', 'Shift+←', 'Reopen the newest unanswered question',
+    data => questionContainer.children.length === 0 && !editor.isShowingAutocomplete()
+      && matchesKey(data, Key.shift('left'))
+      && questions.hasPending(),
+    () => { questions.reopen() })
   registerBuiltinHotkey('permission.cycle', 'Shift+Tab', 'Cycle the permission preset',
     data => questionContainer.children.length === 0 && matchesKey(data, Key.shift('tab')),
     () => {

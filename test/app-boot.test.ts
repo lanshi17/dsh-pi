@@ -2679,6 +2679,57 @@ test('the real app answers an ask_user_question dialog', { skip: !canBoot() }, a
   }
 })
 
+test('a timed ask_user_question continues and Shift+Left reopens it for a late answer', { skip: !canBoot(), timeout: 30_000 }, async t => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    script: async body => {
+      seen.push(body)
+      const messages = (JSON.parse(body) as { messages?: { role?: string; content?: unknown }[] }).messages ?? []
+      if (messages.some(message => message.role === 'user' && JSON.stringify(message.content).includes('answer_to_pending_question'))) {
+        return 'LATE ANSWER RECEIVED'
+      }
+      if (messages.some(message => message.role === 'tool')) return 'CONTINUED WORK'
+      return [{
+        id: 'call_ask_later',
+        name: 'ask_user_question',
+        args: {
+          questions: [{
+            id: 'q1',
+            header: 'Later',
+            question: 'Pick later',
+            options: [{ label: 'Yes' }, { label: 'No' }],
+          }],
+          timeout: 1,
+        },
+      }]
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('ask later\r')
+  await app.waitFor(text => text.includes('Pick later'), 6000)
+  await app.waitFor(text => text.includes('CONTINUED WORK'), 8000)
+  await app.waitFor(text => stripAnsi(text).includes('Work continues — press Shift+←'), 4000)
+  const offset = app.output().length
+  app.write('\x1b[1;2D')
+  await app.waitFor(text => stripAnsi(text.slice(offset)).includes('Pick later'), 5000)
+  app.write('\r')
+  await app.waitFor(text => text.includes('LATE ANSWER RECEIVED'), 8000)
+  assert.ok(seen.some(body => body.includes('answer_to_pending_question') && body.includes('Yes')), 'the late reply reaches the model')
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the real app shows the host goal in the DSH Hub', { skip: !canBoot() }, async () => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
