@@ -44,6 +44,7 @@ export interface ProviderKeyPromptStrings {
   readonly keysConfigured: (count: number) => string
   readonly needKey: (variable: string) => string
   readonly saving: string
+  readonly checkingConnectivity: string
   readonly saveFailed: string
 }
 
@@ -81,9 +82,15 @@ export interface ProviderKeyPromptDeps {
    * the next free slot.
    * @returns an error message, or `undefined` on success.
    */
-  submit(apiKey: string | undefined, replaceIndex?: number): void | Promise<string | undefined>
+  submit(
+    apiKey: string | undefined,
+    replaceIndex?: number,
+    reportCheck?: (checking: boolean) => void,
+  ): void | Promise<string | undefined>
   /** Delete one configured slot; resolves to an error message, or `undefined` on success. */
   remove(index: number): void | Promise<string | undefined>
+  /** Escape hatch invoked by Enter while a host connectivity check is pending. */
+  skipConnectivity?(): void
   /** Close after the route is saved or keys were added. */
   close(): void
   /** Close without saving anything this session. */
@@ -113,6 +120,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
   private selected: number | 'new' | undefined
   private pendingDelete: number | undefined
   private saving = false
+  private checking = false
   private status = ''
   private statusTone: 'dim' | 'success' | 'warning' | 'error' = 'dim'
   private disposed = false
@@ -193,6 +201,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
   private confirmRemove(index: number): void {
     this.pendingDelete = undefined
     this.saving = true
+    this.checking = false
     this.status = this.deps.strings.removing(index)
     this.statusTone = 'dim'
     this.settle(this.deps.remove(index))
@@ -208,6 +217,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
     this.status = text
     this.statusTone = 'error'
     this.saving = false
+    this.checking = false
     this.deps.render()
   }
 
@@ -236,6 +246,14 @@ export class ProviderKeyPrompt implements Component, Focusable {
   private save(): void {
     const target = this.currentTarget()
     this.pendingDelete = undefined
+    this.checking = false
+    const reportCheck = (checking: boolean): void => {
+      if (this.disposed) return
+      this.checking = checking
+      this.status = checking ? this.deps.strings.checkingConnectivity : this.deps.strings.saving
+      this.statusTone = 'dim'
+      this.deps.render()
+    }
     const key = this.input.getValue().trim()
     if (key === '') {
       const variable = this.deps.preset.apiKeyEnv
@@ -246,17 +264,29 @@ export class ProviderKeyPrompt implements Component, Focusable {
       this.saving = true
       this.status = this.deps.strings.saving
       this.statusTone = 'dim'
-      this.settle(this.deps.submit(undefined))
+      this.settle(this.deps.submit(undefined, undefined, reportCheck))
       return
     }
     this.saving = true
     this.status = this.deps.strings.saving
     this.statusTone = 'dim'
-    this.settle(target === 'new' ? this.deps.submit(key) : this.deps.submit(key, target))
+    this.settle(target === 'new'
+      ? this.deps.submit(key, undefined, reportCheck)
+      : this.deps.submit(key, target, reportCheck))
   }
 
   handleInput(data: string): void {
-    if (this.saving) return
+    if (this.saving) {
+      if (this.checking && matchesKey(data, Key.enter)) {
+        this.checking = false
+        this.status = this.deps.strings.saving
+        this.statusTone = 'dim'
+        this.deps.skipConnectivity?.()
+        this.deps.render()
+        this.invalidate()
+      }
+      return
+    }
     if (matchesKey(data, Key.escape)) {
       if (this.pendingDelete !== undefined) {
         this.pendingDelete = undefined

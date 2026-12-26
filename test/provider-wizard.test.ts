@@ -27,6 +27,7 @@ const keyStrings: ProviderKeyPromptStrings = {
   keysConfigured: count => `API keys configured: ${String(count)}`,
   needKey: variable => `Enter the API key for ${variable}`,
   saving: 'Saving the API key…',
+  checkingConnectivity: 'Checking connectivity… Press Enter to skip',
   saveFailed: 'Could not save the provider.',
 }
 

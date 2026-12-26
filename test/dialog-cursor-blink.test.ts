@@ -31,6 +31,7 @@ const keyPromptStrings: ProviderKeyPromptStrings = {
   keysConfigured: count => `API keys configured: ${String(count)}`,
   needKey: variable => `Enter the API key for ${variable}`,
   saving: 'saving',
+  checkingConnectivity: 'checking',
   saveFailed: 'save failed',
 }
 

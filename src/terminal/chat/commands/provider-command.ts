@@ -269,6 +269,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
 
   /** Built-in providers only manage keys; custom routes are injected from models.yml. */
   const openProviderKeyPrompt = (preset: ProviderKeyPreset, editing = false): void => {
+    let cancelConnectivityCheck: (() => void) | undefined
     const overlay = overlayManager.open({
       create: host => new ProviderKeyPrompt({
         palette,
@@ -288,21 +289,27 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
           })),
         render: requestRender,
         availableRows: () => Math.min(22, host.viewport.rows - 2),
+        skipConnectivity: () => { cancelConnectivityCheck?.() },
         close: () => { void overlay.close() },
         cancel: () => {
           void overlay.close()
           appendNotice(messages().notices.providerAddCancelled)
         },
-        submit: async (apiKey, replaceIndex) => {
+        submit: async (apiKey, replaceIndex, reportCheck) => {
           const ref = preset.apiKeyEnv
-          const catalog = isCatalogRoute(preset.id) || PROVIDER_PRESETS.some(entry => entry.id === preset.id)
+          const catalogRoute = isCatalogRoute(preset.id)
+          const packagedPreset = PROVIDER_PRESETS.some(entry => entry.id === preset.id)
+          // Installed catalog routes can persist a credential reference alone;
+          // packaged presets absent from the installed pi-ai catalog must spell
+          // out their endpoint, protocol and models in configuration.
+          const settingsRoute = catalogRoute || packagedPreset
           const configured = providerBridge?.readProfiles().get(preset.id)
-          const canonical = configured !== undefined
+          const canonical = catalogRoute && configured !== undefined
             && Object.keys(configured).every(key => key === 'apiKeyEnv' || key === 'displayName')
           // A models.yml override of a catalog route carries custom endpoint,
           // protocol or model fields; preserve them instead of replacing the
           // whole route with a canonical API-key-only catalog entry.
-          const customizedCatalog = catalog && configured !== undefined && !canonical
+          const customizedCatalog = settingsRoute && configured !== undefined && !canonical
           let keyForRoute = apiKey
           let addedSlot: number | undefined
           let replacedSlot: number | undefined
@@ -319,7 +326,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
               }
             } else {
               const slots = (await providerBridge?.describeKeySlots(ref)) ?? []
-              if (slots.length > 0 || !catalog || canonical) {
+              if (slots.length > 0 || !settingsRoute || canonical) {
                 try {
                   if (providerBridge === undefined) throw new Error('Provider settings are unavailable in this profile.')
                   const added = await providerBridge.addKey(ref, apiKey)
@@ -332,7 +339,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
               }
             }
           }
-          if (!catalog) {
+          if (!settingsRoute) {
             // models.yml custom routes keep their file-defined route config; the prompt only manages keys.
             if (ref === '' && apiKey !== undefined) return messages().notices.providerCredentialUnavailable
             if (apiKey !== undefined) appendNotice(messages().notices.providerAddSaved(preset.id))
@@ -374,16 +381,26 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             }
           }
           if (options.length === 0) {
-            try {
-              const discovered = defaults?.models ?? await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
-                provider: preset.id,
-                ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
-                ...preset.api === '' ? {} : { api: preset.api },
-                ...discoveryKey === undefined ? {} : { apiKey: discoveryKey },
-              }, AbortSignal.timeout(15_000))
-              for (const entry of discovered) addOption(entry)
-            } catch (error: unknown) {
-              discoveryError = error
+            if (defaults !== undefined) {
+              for (const entry of defaults.models) addOption(entry)
+            } else {
+              const controller = new AbortController()
+              cancelConnectivityCheck = () => { controller.abort() }
+              reportCheck?.(true)
+              try {
+                const discovered = await ctx.llm.discoverModels(PI_AI_NAMESPACE, {
+                  provider: preset.id,
+                  ...preset.baseUrl === '' ? {} : { baseURL: preset.baseUrl },
+                  ...preset.api === '' ? {} : { api: preset.api },
+                  ...discoveryKey === undefined ? {} : { apiKey: discoveryKey },
+                }, AbortSignal.any([AbortSignal.timeout(15_000), controller.signal]))
+                for (const entry of discovered) addOption(entry)
+              } catch (error: unknown) {
+                if (!controller.signal.aborted) discoveryError = error
+              } finally {
+                cancelConnectivityCheck = undefined
+                reportCheck?.(false)
+              }
             }
           }
           if (options.length === 0 && preset.defaultModel !== undefined) addOption({ id: preset.defaultModel })
@@ -411,7 +428,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             baseURL: preset.baseUrl,
             ...ref === '' ? {} : { apiKeyEnv: ref },
             model: initial,
-            ...catalog && !defaults && !customizedCatalog ? { catalog: true } : {},
+            ...catalogRoute && !defaults && !customizedCatalog ? { catalog: true } : {},
             ...defaults ? { presetModels: true } : {},
             asDefault: false,
           }, keyForRoute)

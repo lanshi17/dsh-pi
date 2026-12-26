@@ -76,7 +76,7 @@ dsh-pi
 ```
 
 1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
-2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥并打开默认模型选择器，选择高亮模型并按 `Enter` 设为新会话默认值，按 `Esc` 可跳过并保留当前默认。已有密钥时用 `↑`/`↓` 选择已有密钥槽进行替换，或选择新增密钥槽追加下一把，选中已有密钥槽后按 `Delete` 再按 `Enter` 确认删除该密钥；留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥并打开默认模型选择器，选择高亮模型并按 `Enter` 设为新会话默认值，按 `Esc` 可跳过并保留当前默认。连通性检查期间可按 `Enter` 跳过模型发现并保留预设默认模型。已有密钥时用 `↑`/`↓` 选择已有密钥槽进行替换，或选择新增密钥槽追加下一把，选中已有密钥槽后按 `Delete` 再按 `Enter` 确认删除该密钥；留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 新会话默认使用 `danger-full-access` 权限预设：文件沙箱不限制修改，工具调用也不会弹出审批。可在当前对话中执行 `/permission read-only` 或 `/permission workspace-write`（或按 `Shift+Tab` 循环切换），或在启动前设置 `DSH_PERMISSION_MODE=workspace-write` 修改所有入口的默认值；详见[默认权限模式](CONFIGURATION.md#default-permission-mode)。
@@ -156,7 +156,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 ### 凭据
 
-通过 `/provider add` 接入内置供应商时，保存密钥后会列出目录或接口返回的模型，默认高亮目录推荐模型，由你确认或改选新会话默认模型；按 `Esc` 跳过则只保留已保存的路由，之后可用 `/model` 选择。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
+通过 `/provider add` 接入内置供应商时，保存密钥后会列出目录或接口返回的模型，默认高亮目录推荐模型，由你确认或改选新会话默认模型；连通性检查期间按 `Enter` 可跳过模型发现并保留预设默认模型；按 `Esc` 跳过默认模型选择则只保留已保存的路由，之后可用 `/model` 选择。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录；宿主目录未描述的打包预设会显式写入接口地址、协议与模型列表。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplace` 停用）；`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 

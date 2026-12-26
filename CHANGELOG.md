@@ -4,6 +4,11 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- Save packaged provider presets that the installed pi-ai catalog does not describe (for example `commandcode`) as explicit endpoint, protocol and model routes instead of key-only profiles.
+- Allow pressing `Enter` during provider model discovery to skip the connectivity check and keep the preset's default model.
+
 ## [0.18.0-alpha.1] — 2026-12-26
 
 ### Added

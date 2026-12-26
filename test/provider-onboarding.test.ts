@@ -22,7 +22,16 @@ interface FakeOverlay {
   closed: boolean
 }
 
-function createHarness() {
+type DiscoverModels = (
+  namespace: string,
+  request: Record<string, unknown>,
+  signal?: AbortSignal,
+) => Promise<{ id: string; name?: string; contextWindow?: number }[]>
+
+function createHarness(options: {
+  readonly directory?: readonly { readonly provider: string; readonly displayName: string; readonly declared?: boolean; readonly settingsNs: string; readonly settingsPath: readonly string[] }[]
+  readonly discoverModels?: DiscoverModels
+} = {}) {
   setLocale('en')
   const overlays: FakeOverlay[] = []
   const notices: string[] = []
@@ -83,12 +92,18 @@ function createHarness() {
     setAuxiliary: async () => {},
   }
   const llm = {
-    listConfigurableProviders: () => [],
+    listConfigurableProviders: () => options.directory ?? [{
+      provider: 'openai',
+      displayName: 'OpenAI',
+      declared: false,
+      settingsNs: 'llm-pi-ai',
+      settingsPath: ['providers', 'openai'],
+    }],
     listProviders: () => [],
-    discoverModels: async () => [
+    discoverModels: options.discoverModels ?? (async () => [
       { id: 'gpt-6', name: 'GPT 6' },
       { id: 'gpt-5.5', name: 'GPT 5.5', contextWindow: 200_000 },
-    ],
+    ]),
   }
   const fake = createFakeContext({ settings, credentials })
   Object.assign(fake.ctx, { llm })
@@ -178,6 +193,67 @@ test('skipping the default-model picker keeps the saved route and leaves the def
   assert.deepEqual(h.store['openai'], { apiKeyEnv: 'OPENAI_API_KEY' })
   assert.ok(h.notices.includes('Provider "openai" saved; the next request can use it.'))
   assert.equal(picker.closed, true)
+})
+
+test('a packaged preset missing from the installed catalog saves an explicit route and its model list', async () => {
+  const h = createHarness({
+    discoverModels: async () => [
+      { id: 'claude-sonnet-5', name: 'Claude Sonnet 5' },
+      { id: 'claude-opus-5', name: 'Claude Opus 5' },
+    ],
+  })
+  h.commands.openProviderKeyPrompt(h.commands.presetForRoute('commandcode', {}))
+  await h.tick()
+  const prompt = h.active('Add provider · Command Code')
+  h.type(prompt, 'sk-commandcode-test')
+  prompt.component.handleInput?.('\r')
+  await h.tick()
+  await h.tick()
+  assert.deepEqual(h.store['commandcode'], {
+    apiKeyEnv: 'COMMAND_CODE_API_KEY',
+    api: 'openai-responses',
+    baseURL: 'https://api.commandcode.ai/provider/v1',
+    models: [{ id: 'claude-sonnet-5' }],
+  })
+  const picker = h.active('Choose default model · Command Code')
+  assert.match(picker.component.render(80).join('\n'), /claude-sonnet-5/u)
+  picker.component.handleInput?.('\r')
+  await h.tick()
+  assert.deepEqual(h.selectedRoutes, ['commandcode/claude-sonnet-5'])
+  assert.ok(h.notices.includes('Provider "commandcode" saved and set as the default (commandcode/claude-sonnet-5).'))
+})
+
+test('pressing Enter during the connectivity check skips discovery and saves the preset default', async () => {
+  let aborted = false
+  const h = createHarness({
+    discoverModels: (_namespace, _request, signal) => new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => {
+        aborted = true
+        reject(new Error('aborted'))
+      }, { once: true })
+    }),
+  })
+  h.commands.openProviderKeyPrompt(h.commands.presetForRoute('commandcode', {}))
+  await h.tick()
+  const prompt = h.active('Add provider · Command Code')
+  h.type(prompt, 'sk-commandcode-test')
+  prompt.component.handleInput?.('\r')
+  await h.tick()
+  assert.match(prompt.component.render(80).join('\n'), /Checking connectivity… Press Enter to skip/u)
+  prompt.component.handleInput?.('\r')
+  await h.tick()
+  await h.tick()
+  await h.tick()
+  assert.equal(aborted, true)
+  assert.deepEqual(h.store['commandcode'], {
+    apiKeyEnv: 'COMMAND_CODE_API_KEY',
+    api: 'openai-responses',
+    baseURL: 'https://api.commandcode.ai/provider/v1',
+    models: [{ id: 'claude-sonnet-5' }],
+  })
+  assert.deepEqual(h.selectedRoutes, ['commandcode/claude-sonnet-5'])
+  assert.ok(h.notices.includes('Provider "commandcode" saved and set as the default (commandcode/claude-sonnet-5).'))
+  assert.equal(prompt.closed, true)
 })
 
 test('editing a configured provider replaces the selected key slot instead of adding a new one', async () => {

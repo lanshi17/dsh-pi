@@ -2121,6 +2121,51 @@ test('built-in provider onboarding asks for the API key and lets the user choose
   }
 })
 
+test('provider onboarding saves a packaged preset missing from the installed catalog and Enter skips the connectivity check', { skip: !canBoot() }, async (t) => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  const app = startApp(home, undefined, { COMMAND_CODE_API_KEY: undefined })
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+    const start = app.output().length
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Choose a model provider'))
+    app.write('commandcode')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Command Code'))
+    app.write('\r')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Add provider · Command Code'))
+    const keyStart = app.output().length
+    app.write('commandcode-fixture-key\r')
+    await app.waitFor(text => {
+      const tail = stripAnsi(text.slice(keyStart))
+      return tail.includes('Checking connectivity') || tail.includes('Provider "commandcode" saved')
+    })
+    if (!stripAnsi(app.output().slice(keyStart)).includes('Provider "commandcode" saved')) {
+      app.write('\r')
+    }
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Provider "commandcode" saved and set as the default'))
+    const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const route = patch.slice(patch.indexOf('commandcode:'))
+    assert.match(route, /apiKeyEnv: COMMAND_CODE_API_KEY/u)
+    assert.match(route, /api: openai-responses/u)
+    assert.match(route, /baseURL: https:\/\/api\.commandcode\.ai\/provider\/v1\s/u)
+    assert.match(route, /id: claude-sonnet-5/u)
+    assert.doesNotMatch(stripAnsi(app.output()), /resolves no models/u)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
 test('models.yml custom providers load into the catalog and accept keys without endpoint editing', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider({ listModels: true })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))

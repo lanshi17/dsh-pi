@@ -62,7 +62,7 @@ After a short explanation of `shipping.mjs`, toggle the persistent right-hand se
 
 ### 4. Guided Provider Setup & Masked Key Entry
 
-Search the built-in catalog via `/provider add`, enter one or more API keys in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically. The key prompt only manages credentials: `↑`/`↓` selects an existing key slot to replace or the new-key row, and `Delete` then `Enter` removes the selected slot; after saving, a searchable picker lists the advertised models so you choose the new-session default (`Esc` skips the change). Custom providers are injected through `~/.dsh-pi/agent/models.yml`.
+Search the built-in catalog via `/provider add`, enter one or more API keys in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically (packaged presets absent from the installed pi-ai catalog store their endpoint, protocol, and models explicitly). The key prompt only manages credentials: `↑`/`↓` selects an existing key slot to replace or the new-key row, and `Delete` then `Enter` removes the selected slot; after saving, a searchable picker lists the advertised models so you choose the new-session default (`Esc` skips the change). During the connectivity check, press `Enter` to skip model discovery and keep the preset's default model. Custom providers are injected through `~/.dsh-pi/agent/models.yml`.
 
 <details>
 <summary>Watch provider onboarding · catalog search, masked API key entry, and model selection</summary>

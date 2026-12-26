@@ -310,6 +310,7 @@ export interface Messages {
       readonly keysConfigured: (count: number) => string
       readonly needKey: (variable: string) => string
       readonly saving: string
+      readonly checkingConnectivity: string
       readonly saveFailed: string
     }
     /** Default-model step after provider key onboarding. */
@@ -736,6 +737,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         keysConfigured: count => `API keys configured: ${String(count)}`,
         needKey: variable => `Enter the API key for ${variable}`,
         saving: 'Saving the API key…',
+        checkingConnectivity: 'Checking connectivity… Press Enter to skip',
         saveFailed: 'Could not save the provider.',
       },
       providerModelPicker: {
@@ -1225,6 +1227,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         keysConfigured: count => `已配置 API 密钥：${String(count)}`,
         needKey: variable => `请输入 ${variable} 的 API 密钥`,
         saving: '正在保存 API 密钥…',
+        checkingConnectivity: '正在检查连通性… 按 Enter 跳过',
         saveFailed: '无法保存供应商。',
       },
       providerModelPicker: {
