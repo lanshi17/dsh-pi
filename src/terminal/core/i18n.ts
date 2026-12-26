@@ -303,7 +303,7 @@ export interface Messages {
       readonly keyLabel: string
       readonly addKeyLabel: (index: number) => string
       readonly replaceKeyLabel: (index: number) => string
-      readonly deleteConfirm: (index: number) => string
+      readonly deleteConfirm: (index: number, ref: string, preview?: string) => string
       readonly removing: (index: number) => string
       readonly hint: string
       readonly existingKey: (variable: string) => string
@@ -729,7 +729,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         keyLabel: 'API key',
         addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
         replaceKeyLabel: index => `Replace API key #${String(index)}`,
-        deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+        deleteConfirm: (index, ref, preview) => `Press Enter to confirm deleting API key #${String(index)} (${ref}${preview === undefined ? '' : ` · ${preview}`}) · Esc cancels`,
         removing: index => `Removing API key #${String(index)}…`,
         hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
         existingKey: variable => `Key for ${variable} is already set; leave blank to reuse it`,
@@ -1218,7 +1218,7 @@ export const MESSAGES: Readonly<Record<Locale, Messages>> = Object.freeze({
         keyLabel: 'API 密钥',
         addKeyLabel: index => index <= 1 ? '新增 API 密钥' : `新增 API 密钥 #${String(index)}`,
         replaceKeyLabel: index => `替换 API 密钥 #${String(index)}`,
-        deleteConfirm: index => `再按一次 Delete 删除 API 密钥 #${String(index)}`,
+        deleteConfirm: (index, ref, preview) => `按 Enter 确认删除第 ${String(index)} 把 API 密钥（${ref}${preview === undefined ? '' : ` · ${preview}`}）· Esc 取消`,
         removing: index => `正在删除 API 密钥 #${String(index)}…`,
         hint: '↑/↓ 选择密钥 · Enter 保存或替换 · Del 删除所选 · 留空按 Enter 继续 · Esc 取消',
         existingKey: variable => `已设置 ${variable} 的密钥，可留空复用`,

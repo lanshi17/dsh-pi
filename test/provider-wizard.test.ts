@@ -20,7 +20,7 @@ const keyStrings: ProviderKeyPromptStrings = {
   keyLabel: 'API key',
   addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
   replaceKeyLabel: index => `Replace API key #${String(index)}`,
-  deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+  deleteConfirm: (index, ref, preview) => `Press Enter to confirm deleting API key #${String(index)} (${ref}${preview === undefined ? '' : ` · ${preview}`}) · Esc cancels`,
   removing: index => `Removing API key #${String(index)}…`,
   hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
   existingKey: variable => `Key for ${variable} is already set; leave blank to reuse it`,
@@ -409,33 +409,55 @@ test('moving the slot selection clears the masked draft to avoid writing to the 
   assert.deepEqual(h.submitted, [undefined])
 })
 
-test('Delete asks for confirmation before removing the selected existing key slot', async () => {
+test('Delete asks for Enter confirmation before removing the selected existing key slot', async () => {
   const h = promptHarness({
     editing: true,
     slots: [
-      { index: 1, ref: 'OPENAI_API_KEY', source: 'file' },
-      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file' },
+      { index: 1, ref: 'OPENAI_API_KEY', source: 'file', preview: 'sk-t••••••••' },
+      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file', preview: 'sk-s••••••••' },
     ],
   })
   await flush()
   h.key(Key.delete)
-  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  assert.match(h.frame(120), /Press Enter to confirm deleting API key #1 \(OPENAI_API_KEY · sk-t••••••••\)/u)
   assert.deepEqual(h.removed, [])
   assert.equal(h.closed.length, 0)
-  h.key(Key.delete)
+  h.key(Key.enter)
   await flush()
   assert.deepEqual(h.removed, [1])
   assert.deepEqual(h.submitted, [])
   assert.equal(h.closed.length, 1)
 })
 
+test('Esc cancels a pending Delete confirmation before closing the prompt', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }],
+  })
+  await flush()
+  h.key(Key.delete)
+  assert.match(h.frame(), /Press Enter to confirm deleting API key #1 \(OPENAI_API_KEY\)/u)
+  h.key(Key.escape)
+  assert.doesNotMatch(h.frame(), /Press Enter to confirm deleting/u)
+  assert.deepEqual(h.removed, [])
+  assert.equal(h.cancelled.length, 0)
+  assert.equal(h.closed.length, 0)
+  h.key(Key.escape)
+  assert.equal(h.cancelled.length, 1)
+})
+
 test('Delete on the add-key row never removes a key', async () => {
   const h = promptHarness({ slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }] })
   await flush()
   h.key(Key.delete)
-  assert.doesNotMatch(h.frame(), /Press Delete again/u)
+  assert.doesNotMatch(h.frame(), /Press Enter to confirm deleting/u)
   assert.deepEqual(h.removed, [])
   assert.equal(h.closed.length, 0)
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.removed, [])
+  assert.deepEqual(h.submitted, [undefined])
+  assert.equal(h.closed.length, 1)
 })
 
 test('typing after the first Delete cancels the pending removal', async () => {
@@ -445,13 +467,49 @@ test('typing after the first Delete cancels the pending removal', async () => {
   })
   await flush()
   h.key(Key.delete)
-  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  assert.match(h.frame(), /Press Enter to confirm deleting API key #1 \(OPENAI_API_KEY\)/u)
   h.type('x')
-  assert.doesNotMatch(h.frame(), /Press Delete again/u)
+  assert.doesNotMatch(h.frame(), /Press Enter to confirm deleting/u)
   h.key(Key.down, Key.up)
   h.key(Key.delete)
-  assert.match(h.frame(), /Press Delete again to remove API key #1/u)
+  assert.match(h.frame(), /Press Enter to confirm deleting API key #1 \(OPENAI_API_KEY\)/u)
   assert.deepEqual(h.removed, [])
+})
+
+test('switching slots after Delete retargets the confirmation to the newly selected key', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [
+      { index: 1, ref: 'OPENAI_API_KEY', source: 'file', preview: 'sk-t••••••••' },
+      { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file', preview: 'sk-s••••••••' },
+    ],
+  })
+  await flush()
+  h.key(Key.delete)
+  assert.match(h.frame(120), /deleting API key #1 \(OPENAI_API_KEY · sk-t••••••••\)/u)
+  h.key(Key.down)
+  assert.doesNotMatch(h.frame(), /Press Enter to confirm deleting/u)
+  h.key(Key.delete)
+  assert.match(h.frame(120), /deleting API key #2 \(OPENAI_API_KEY_2 · sk-s••••••••\)/u)
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.removed, [2])
+  assert.equal(h.closed.length, 1)
+})
+
+test('Delete followed by Esc clears confirmation so Enter keeps the key', async () => {
+  const h = promptHarness({
+    editing: true,
+    slots: [{ index: 1, ref: 'OPENAI_API_KEY', source: 'file' }],
+  })
+  await flush()
+  h.key(Key.delete)
+  h.key(Key.escape)
+  h.key(Key.enter)
+  await flush()
+  assert.deepEqual(h.removed, [])
+  assert.deepEqual(h.submitted, [undefined])
+  assert.equal(h.closed.length, 1)
 })
 
 test('a failed slot removal keeps the dialog open with the error', async () => {
@@ -461,7 +519,7 @@ test('a failed slot removal keeps the dialog open with the error', async () => {
     removeFail: 'Could not remove the key.',
   })
   await flush()
-  h.key(Key.delete, Key.delete)
+  h.key(Key.delete, Key.enter)
   await flush()
   assert.match(h.frame(), /Could not remove the key\./u)
   assert.equal(h.closed.length, 0)

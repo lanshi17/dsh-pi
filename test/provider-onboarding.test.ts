@@ -29,7 +29,7 @@ function createHarness() {
   const selectedRoutes: string[] = []
   const storedValues = new Map<string, string>()
   const profiles = new Map<string, Record<string, unknown>>()
-  const slots = new Map<string, { index: number; ref: string; source: string }[]>()
+  const slots = new Map<string, { index: number; ref: string; source: string; preview?: string }[]>()
   const addedKeys: { baseRef: string; rawKey: string }[] = []
   const setKeys: { baseRef: string; index: number; rawKey: string }[] = []
   const removedKeys: { baseRef: string; index: number }[] = []
@@ -220,20 +220,20 @@ test('editing a configured provider can still add another key slot with the arro
   assert.equal(prompt.closed, true)
 })
 
-test('editing a configured provider removes the selected key slot after two Delete presses', async () => {
+test('editing a configured provider removes the selected key slot after Delete then Enter', async () => {
   const h = createHarness()
   const profile = { apiKeyEnv: 'OPENAI_API_KEY' }
   h.profiles.set('openai', profile)
   h.slots.set('OPENAI_API_KEY', [
-    { index: 1, ref: 'OPENAI_API_KEY', source: 'file' },
-    { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file' },
+    { index: 1, ref: 'OPENAI_API_KEY', source: 'file', preview: 'sk-t••••••••' },
+    { index: 2, ref: 'OPENAI_API_KEY_2', source: 'file', preview: 'sk-s••••••••' },
   ])
   h.commands.editProvider('openai', profile)
   await h.tick()
   const prompt = h.active('Edit provider "openai"')
   prompt.component.handleInput?.('\x1b[3~')
-  assert.match(prompt.component.render(80).join('\n'), /Press Delete again to remove API key #1/u)
-  prompt.component.handleInput?.('\x1b[3~')
+  assert.match(prompt.component.render(80).join('\n'), /Press Enter to confirm deleting API key #1 \(OPENAI_API_KEY ·\s+sk-t••••••••\)/u)
+  prompt.component.handleInput?.('\r')
   await h.tick()
   await h.tick()
   assert.deepEqual(h.removedKeys, [{ baseRef: 'OPENAI_API_KEY', index: 1 }])

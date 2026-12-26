@@ -76,7 +76,7 @@ dsh-pi
 ```
 
 1. **浏览项目。** 键入 `/` 浏览命令，用 `/git diff` 查看未暂存的修改，按 `Ctrl+B` 切换右侧实时会话栏，按 `Esc` 回到输入框。
-2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥并打开默认模型选择器，选择高亮模型并按 `Enter` 设为新会话默认值，按 `Esc` 可跳过并保留当前默认。已有密钥时用 `↑`/`↓` 选择已有密钥槽进行替换，或选择新增密钥槽追加下一把，选中已有密钥槽后连按两次 `Delete` 可删除该密钥；留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
+2. **接入模型。** 输入 `/provider add`，搜索并选择供应商，在掩码框中填入 API 密钥；按 `Enter` 保存该密钥并打开默认模型选择器，选择高亮模型并按 `Enter` 设为新会话默认值，按 `Esc` 可跳过并保留当前默认。已有密钥时用 `↑`/`↓` 选择已有密钥槽进行替换，或选择新增密钥槽追加下一把，选中已有密钥槽后按 `Delete` 再按 `Enter` 确认删除该密钥；留空按 `Enter` 可复用已有密钥。同一厂商的不同套餐会归入可展开的树形分组（`Enter`/`→` 展开，`←` 折叠；输入搜索时直接平铺匹配项）。内置供应商不再提供自定义表单；自定义地址、协议或模型请写入 `~/.dsh-pi/agent/models.yml`。
 3. **试着提问。** 输入 `解释 @README.md 里的第一个示例`。运行期间按 `Ctrl+O` 切换工具详情级别；回合完成后按 `Tab` 或行尾 `→` 直接采用预测的下一句提问。
 
 新会话默认使用 `danger-full-access` 权限预设：文件沙箱不限制修改，工具调用也不会弹出审批。可在当前对话中执行 `/permission read-only` 或 `/permission workspace-write`（或按 `Shift+Tab` 循环切换），或在启动前设置 `DSH_PERMISSION_MODE=workspace-write` 修改所有入口的默认值；详见[默认权限模式](CONFIGURATION.md#default-permission-mode)。
@@ -162,7 +162,7 @@ TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplac
 
 ### DeepSeek 文档问答与联网
 
-已有路由可用 `/provider edit deepseek` 管理密钥；密钥框只显示可编辑的密钥槽与输入框，编辑模式下默认选中第一把密钥，可用 `↑`/`↓` 切换槽位替换或新增，连按两次 `Delete` 删除所选已有密钥，不展示也不能修改地址、协议或模型列表。DeepSeek 的固定地址为 `https://api.deepseek.com`，协议为 `openai-responses`；已有配置不会自动迁移。
+已有路由可用 `/provider edit deepseek` 管理密钥；密钥框只显示可编辑的密钥槽与输入框，编辑模式下默认选中第一把密钥，可用 `↑`/`↓` 切换槽位替换或新增，按 `Delete` 再按 `Enter` 确认删除所选已有密钥，不展示也不能修改地址、协议或模型列表。DeepSeek 的固定地址为 `https://api.deepseek.com`，协议为 `openai-responses`；已有配置不会自动迁移。
 
 - `/model deepseek/deepseek-flash` 支持原生图片、文档问答和按需加载工具。执行 `dsh-pi attach 报告.pdf` 后将附件粘贴到对话，输入问题。Files API 保存文件 24 小时，同进程、相同凭据和解析用途下复用上传结果。重启后可能重新上传并计费。
 - `/model deepseek/deepseek-v4-pro` 使用服务端网页搜索，附件通过 OCR 提取文字。Flash 使用延迟工具或自定义补丁时沿用 DSH 搜索。可在[配置](CONFIGURATION.md#deepseek-with-openai-responses)中切换。

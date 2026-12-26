@@ -284,6 +284,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             index: slot.index,
             ref: slot.ref,
             ...slot.source === undefined ? {} : { source: slot.source },
+            ...slot.preview === undefined ? {} : { preview: slot.preview },
           })),
         render: requestRender,
         availableRows: () => Math.min(22, host.viewport.rows - 2),

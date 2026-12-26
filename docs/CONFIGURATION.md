@@ -363,7 +363,7 @@ is mounted.
 
 ### DeepSeek with openai-responses
 
-Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; manage one or more API keys from `/provider` or `/provider add` (`↑`/`↓` selects an existing slot to replace or the next free slot to append; `Delete` twice removes the selected slot; blank `Enter` reuses an existing key). After saving a key, pick `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` in the default-model picker (or later with `/model`; `Esc` in the picker skips changing the default). If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
+Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; manage one or more API keys from `/provider` or `/provider add` (`↑`/`↓` selects an existing slot to replace or the next free slot to append; `Delete` then `Enter` removes the selected slot; blank `Enter` reuses an existing key). After saving a key, pick `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` in the default-model picker (or later with `/model`; `Esc` in the picker skips changing the default). If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
 
 ### Custom providers (`models.yml`)
 

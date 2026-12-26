@@ -68,6 +68,7 @@ export interface ProviderKeySlotInfo {
   readonly index: number
   readonly ref: string
   readonly source?: string
+  readonly preview?: string
   readonly value?: string
 }
 

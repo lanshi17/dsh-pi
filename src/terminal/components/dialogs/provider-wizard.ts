@@ -37,7 +37,7 @@ export interface ProviderKeyPromptStrings {
   readonly keyLabel: string
   readonly addKeyLabel: (index: number) => string
   readonly replaceKeyLabel: (index: number) => string
-  readonly deleteConfirm: (index: number) => string
+  readonly deleteConfirm: (index: number, ref: string, preview?: string) => string
   readonly removing: (index: number) => string
   readonly hint: string
   readonly existingKey: (variable: string) => string
@@ -52,6 +52,7 @@ export interface ProviderKeySlotInfo {
   readonly index: number
   readonly ref: string
   readonly source?: string
+  readonly preview?: string
 }
 
 /** Route metadata that accompanies a key-only prompt; not rendered as fields. */
@@ -98,10 +99,10 @@ export interface ProviderKeyPromptDeps {
  * Built-in provider onboarding: one masked API-key field with a selectable
  * slot list. Enter stores the typed key into the selected existing slot or the
  * next free slot and closes; blank Enter reuses an existing key and completes
- * the route; Delete twice removes the selected existing slot. Editing mode
- * starts on the first configured key, while onboarding starts on the add-key
- * row. Endpoint, protocol and credential reference come from the registry, so
- * the prompt renders only credential state the user can act on.
+ * the route; Delete followed by Enter removes the selected existing slot.
+ * Editing mode starts on the first configured key, while onboarding starts on
+ * the add-key row. Endpoint, protocol and credential reference come from the
+ * registry, so the prompt renders only credential state the user can act on.
  */
 export class ProviderKeyPrompt implements Component, Focusable {
   focused = true
@@ -168,24 +169,33 @@ export class ProviderKeyPrompt implements Component, Focusable {
     this.input.setValue('')
     this.pendingDelete = undefined
     this.status = ''
+    this.statusTone = 'dim'
     this.deps.render()
   }
 
-  private removeSelected(): void {
+  private requestRemove(): void {
     const target = this.currentTarget()
-    if (target === 'new') return
-    if (this.pendingDelete !== target) {
-      this.pendingDelete = target
-      this.status = this.deps.strings.deleteConfirm(target)
-      this.statusTone = 'warning'
+    if (target === 'new') {
+      this.pendingDelete = undefined
+      this.status = ''
+      this.statusTone = 'dim'
       this.deps.render()
       return
     }
+    const slot = this.slots.find(candidate => candidate.index === target)
+    if (slot === undefined) return
+    this.pendingDelete = target
+    this.status = this.deps.strings.deleteConfirm(target, slot.ref, slot.preview)
+    this.statusTone = 'warning'
+    this.deps.render()
+  }
+
+  private confirmRemove(index: number): void {
     this.pendingDelete = undefined
     this.saving = true
-    this.status = this.deps.strings.removing(target)
+    this.status = this.deps.strings.removing(index)
     this.statusTone = 'dim'
-    this.settle(this.deps.remove(target))
+    this.settle(this.deps.remove(index))
   }
 
   /** Whether a form completion has any credential to reuse. */
@@ -248,6 +258,14 @@ export class ProviderKeyPrompt implements Component, Focusable {
   handleInput(data: string): void {
     if (this.saving) return
     if (matchesKey(data, Key.escape)) {
+      if (this.pendingDelete !== undefined) {
+        this.pendingDelete = undefined
+        this.status = ''
+        this.statusTone = 'dim'
+        this.deps.render()
+        this.invalidate()
+        return
+      }
       this.deps.cancel()
       return
     }
@@ -257,11 +275,24 @@ export class ProviderKeyPrompt implements Component, Focusable {
       return
     }
     if (matchesKey(data, Key.delete) && this.input.getValue() === '') {
-      this.removeSelected()
+      this.requestRemove()
       this.invalidate()
       return
     }
     if (matchesKey(data, Key.enter)) {
+      if (this.pendingDelete !== undefined) {
+        const pending = this.pendingDelete
+        if (pending === this.currentTarget() && this.input.getValue() === '') {
+          this.confirmRemove(pending)
+          this.invalidate()
+          return
+        }
+        this.pendingDelete = undefined
+        this.status = ''
+        this.statusTone = 'dim'
+        this.invalidate()
+        return
+      }
       this.save()
       this.invalidate()
       return
@@ -269,6 +300,7 @@ export class ProviderKeyPrompt implements Component, Focusable {
     this.input.handleInput(data)
     this.pendingDelete = undefined
     this.status = ''
+    this.statusTone = 'dim'
     this.invalidate()
   }
 

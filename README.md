@@ -62,7 +62,7 @@ After a short explanation of `shipping.mjs`, toggle the persistent right-hand se
 
 ### 4. Guided Provider Setup & Masked Key Entry
 
-Search the built-in catalog via `/provider add`, enter one or more API keys in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically. The key prompt only manages credentials: `↑`/`↓` selects an existing key slot to replace or the new-key row, and `Delete` twice removes the selected slot; after saving, a searchable picker lists the advertised models so you choose the new-session default (`Esc` skips the change). Custom providers are injected through `~/.dsh-pi/agent/models.yml`.
+Search the built-in catalog via `/provider add`, enter one or more API keys in the masked input field (stored in AES-256-GCM encrypted SQLite), and inherit the route's endpoint, protocol, and model list automatically. The key prompt only manages credentials: `↑`/`↓` selects an existing key slot to replace or the new-key row, and `Delete` then `Enter` removes the selected slot; after saving, a searchable picker lists the advertised models so you choose the new-session default (`Esc` skips the change). Custom providers are injected through `~/.dsh-pi/agent/models.yml`.
 
 <details>
 <summary>Watch provider onboarding · catalog search, masked API key entry, and model selection</summary>
@@ -85,7 +85,7 @@ dsh-pi
 ```
 
 1. **Explore the workspace** — Launch `dsh-pi` in any Git repository. Type `/` to browse commands, `/git diff` to inspect unstaged edits, or `Ctrl+B` to toggle the live session panel.
-2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, and enter its API key in the masked field. `Enter` saves the key and opens the default-model picker; choose a model to make it the new-session default, or press `Esc` to skip and keep the current default. Use `↑`/`↓` in the prompt to replace an existing key slot or add another, and `Delete` twice to remove one. Built-in endpoints are fixed; custom routes live in `~/.dsh-pi/agent/models.yml`.
+2. **Connect a provider** — Run `/provider add`, search for DeepSeek or any built-in provider, and enter its API key in the masked field. `Enter` saves the key and opens the default-model picker; choose a model to make it the new-session default, or press `Esc` to skip and keep the current default. Use `↑`/`↓` in the prompt to replace an existing key slot or add another, and `Delete` then `Enter` to remove one. Built-in endpoints are fixed; custom routes live in `~/.dsh-pi/agent/models.yml`.
 3. **Start working** — Try `Explain the first example in @README.md`. Press `Ctrl+O` to cycle tool detail levels, and press `Tab` or `→` to accept predicted follow-ups.
 
 Fresh sessions start with the `danger-full-access` permission preset: the file

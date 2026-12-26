@@ -35,6 +35,8 @@ export interface ProviderKeySlot {
   readonly ref: string
   /** Source layer, when the credential service reports one. */
   readonly source?: string
+  /** Masked prefix preview, never the full secret. */
+  readonly preview?: string
   /** The resolved secret, present only on value-bearing lookups. */
   readonly value?: string
 }
@@ -69,6 +71,17 @@ function envValue(ref: string): string | undefined {
   return value !== undefined && value.trim() !== '' ? value.trim() : undefined
 }
 
+const KEY_MASK = '••••••••'
+
+/** Masked prefix preview of one API key: keep three characters at most, hide the rest. */
+export function maskProviderKeyPrefix(value: string): string {
+  const key = value.trim()
+  if (key === '') return ''
+  const characters = [...key]
+  if (characters.length < 12) return KEY_MASK
+  return `${characters.slice(0, 3).join('')}${KEY_MASK}`
+}
+
 function safeRef(ref: string): CredentialRef | undefined {
   try {
     return credentialRef(ref)
@@ -90,10 +103,18 @@ export async function describeProviderKeySlots(ctx: Context, baseRef: string): P
       try {
         const info = await store.describe(branded)
         if (info.configured) {
+          let preview: string | undefined
+          try {
+            const resolved = await store.resolve(branded)
+            if (resolved?.value !== undefined) preview = maskProviderKeyPrefix(resolved.value)
+          } catch {
+            // A preview is best effort; an unreadable value leaves the slot unlabelled.
+          }
           slots.push({
             index,
             ref,
             ...info.source === undefined ? {} : { source: info.source },
+            ...preview === undefined ? {} : { preview },
           })
         }
       } catch {
@@ -101,7 +122,8 @@ export async function describeProviderKeySlots(ctx: Context, baseRef: string): P
       }
       continue
     }
-    if (envValue(ref) !== undefined) slots.push({ index, ref, source: 'env' })
+    const value = envValue(ref)
+    if (value !== undefined) slots.push({ index, ref, source: 'env', preview: maskProviderKeyPrefix(value) })
   }
   return slots
 }
@@ -124,6 +146,7 @@ export async function resolveProviderKeySlots(ctx: Context, baseRef: string): Pr
             index,
             ref,
             value,
+            preview: maskProviderKeyPrefix(value),
             ...resolved?.source === undefined ? {} : { source: resolved.source },
           })
         }
@@ -133,7 +156,7 @@ export async function resolveProviderKeySlots(ctx: Context, baseRef: string): Pr
       continue
     }
     const value = envValue(ref)
-    if (value !== undefined) slots.push({ index, ref, value, source: 'env' })
+    if (value !== undefined) slots.push({ index, ref, value, source: 'env', preview: maskProviderKeyPrefix(value) })
   }
   return slots
 }
@@ -156,7 +179,7 @@ export async function addProviderKey(ctx: Context, baseRef: string, rawKey: stri
   if (index > MAX_PROVIDER_KEYS) throw new Error(`At most ${String(MAX_PROVIDER_KEYS)} API keys are supported per provider.`)
   const ref = providerKeyRef(baseRef, index)
   await store.set(credentialRef(ref), checked.value)
-  return { index, ref, source: 'file' }
+  return { index, ref, source: 'file', preview: maskProviderKeyPrefix(checked.value) }
 }
 
 /** Store one key at one explicit slot, replacing its previous value. */

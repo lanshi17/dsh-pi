@@ -24,7 +24,7 @@ const keyPromptStrings: ProviderKeyPromptStrings = {
   keyLabel: 'API key',
   addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
   replaceKeyLabel: index => `Replace API key #${String(index)}`,
-  deleteConfirm: index => `Press Delete again to remove API key #${String(index)}`,
+  deleteConfirm: (index, ref, preview) => `Press Enter to confirm deleting API key #${String(index)} (${ref}${preview === undefined ? '' : ` · ${preview}`}) · Esc cancels`,
   removing: index => `Removing API key #${String(index)}…`,
   hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
   existingKey: variable => `Key for ${variable} is already set`,

@@ -5,6 +5,7 @@ import {
   addProviderKey,
   currentProviderKeyAttempt,
   describeProviderKeySlots,
+  maskProviderKeyPrefix,
   parseProviderKeyRef,
   providerKeyRef,
   removeProviderKey,
@@ -42,6 +43,28 @@ test('key references derive numbered sibling credential variables', () => {
   assert.deepEqual(parseProviderKeyRef('OPENAI_API_KEY_2'), { baseRef: 'OPENAI_API_KEY', index: 2 })
   assert.equal(parseProviderKeyRef('OPENAI_API_KEY'), undefined)
   assert.equal(parseProviderKeyRef('OPENAI_API_KEY_1'), undefined)
+})
+
+test('maskProviderKeyPrefix keeps only a short masked prefix', () => {
+  assert.equal(maskProviderKeyPrefix(''), '')
+  assert.equal(maskProviderKeyPrefix('short-key'), '••••••••')
+  const preview = maskProviderKeyPrefix('sk-demo-key-1')
+  assert.equal(preview, 'sk-••••••••')
+  assert.equal(preview.includes('demo-key'), false)
+})
+
+test('describeProviderKeySlots includes masked previews without exposing values', async () => {
+  const credentials = fakeCredentials({
+    ROUTE_KEY: 'sk-demo-key-1',
+    ROUTE_KEY_2: 'sk-demo-key-2',
+  })
+  const fake = createFakeContext({ credentials })
+  const slots = await describeProviderKeySlots(fake.ctx, 'ROUTE_KEY')
+  assert.deepEqual(slots.map(slot => ({ index: slot.index, ref: slot.ref, preview: slot.preview })), [
+    { index: 1, ref: 'ROUTE_KEY', preview: 'sk-••••••••' },
+    { index: 2, ref: 'ROUTE_KEY_2', preview: 'sk-••••••••' },
+  ])
+  assert.ok(slots.every(slot => slot.value === undefined))
 })
 
 test('addProviderKey stores keys in contiguous slots and describe reports them without values', async () => {
