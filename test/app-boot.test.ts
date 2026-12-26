@@ -2608,9 +2608,11 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
   try {
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
-    await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
+    await setup.waitFor(text => stripAnsi(text).includes('Host settings'), 4000)
     // TypeSafe sits three rows above the bottom (followed by OCR providers, Web Search providers and Hooks).
-    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\r')
+    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A')
+    await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
+    setup.write('\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')
     await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)
@@ -3536,7 +3538,8 @@ test('fullscreen scrolls and copies through the transcript while the prompt stay
 })
 
 test('fullscreen keeps native mouse selection through redraw and keyboard scrolling', { skip: !canBoot() }, async t => {
-  const provider = await startFakeProvider()
+  const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')}`)
+  const provider = await startFakeProvider({ sequence: ['```text\n' + lines.join('\n') + '\n```'] })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
@@ -3544,8 +3547,8 @@ test('fullscreen keeps native mouse selection through redraw and keyboard scroll
   const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test')
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-  app.write('/status print\r')
-  await app.waitFor(text => text.includes('Registered tools'))
+  app.write('print rows\r')
+  await app.waitFor(text => text.includes('ROW-059'))
   const offset = app.output().length
   app.write('\x0c')
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(offset))))
