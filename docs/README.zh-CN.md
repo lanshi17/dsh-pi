@@ -67,7 +67,7 @@
 
 ## 快速上手
 
-安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0-alpha.1` 使用 DSH `0.4.0-rc.1` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0-rc.1` 使用 DSH `0.4.0-rc.1` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。只有在 macOS 上从源码构建 Command 键探测模块时才需要 [rustup](https://rustup.rs/) 和系统链接器。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
@@ -298,7 +298,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | 项目 | 内容 |
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **当前版本** | `0.18.0-alpha.1`（预览通道） |
+| **当前版本** | `0.18.0-rc.1`（预览通道） |
 | **宿主** | 本预览分支使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-rc.1 <0.5.0`；正式版分支 `master` 保持 DSH `0.3.0-rc.4`（`>=0.3.0-rc.2 <0.4.0`） |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`，Node 版本按所装 DSH CLI 的要求选择 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
