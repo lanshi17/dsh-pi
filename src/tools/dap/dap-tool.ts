@@ -14,6 +14,7 @@ import { isAbsolute, resolve } from 'node:path'
 import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../../shared/contracts/contracts.js'
 import { cwdFromExec } from '../../shared/config/data-paths.js'
 import {
+  type DapClient,
   DapError,
   DapTimeoutError,
   formatBreakpoints,
@@ -43,6 +44,18 @@ const STOP_WAIT_MS = 30_000
 
 /** How long launch waits for an entry stop before reporting "running". */
 const LAUNCH_STOP_WAIT_MS = 2_000
+
+/** Arm the stop listener before sending the request that may emit it immediately. */
+async function stopAfter(client: DapClient, timeoutMs: number, action: () => Promise<void>): Promise<unknown> {
+  const stopped = client.waitForEvent('stopped', timeoutMs)
+  try {
+    await action()
+  } catch (error: unknown) {
+    void stopped.catch(() => {})
+    throw error
+  }
+  return stopped
+}
 
 /** Top-frame summary after a stop. */
 async function stopWithFrame(manager: DapManager, cwd: string, adapter: string | undefined, body: unknown): Promise<string> {
@@ -78,14 +91,15 @@ async function handleLaunch(ctx: DapContext): Promise<string> {
   const launchArgs = Array.isArray(ctx.record['args'])
     ? ctx.record['args'].filter((arg): arg is string => typeof arg === 'string')
     : undefined
-  await session.client.launch(session.adapter.request ?? 'launch', type, {
-    ...program === undefined ? {} : { program },
-    ...launchArgs === undefined ? {} : { args: launchArgs },
-    cwd: launchCwd,
-  })
-  await session.client.configurationDone()
   try {
-    const stopped = await session.client.waitForEvent('stopped', LAUNCH_STOP_WAIT_MS)
+    const stopped = await stopAfter(session.client, LAUNCH_STOP_WAIT_MS, async () => {
+      await session.client.launch(session.adapter.request ?? 'launch', type, {
+        ...program === undefined ? {} : { program },
+        ...launchArgs === undefined ? {} : { args: launchArgs },
+        cwd: launchCwd,
+      })
+      await session.client.configurationDone()
+    })
     return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
   } catch (error: unknown) {
     if (error instanceof DapTimeoutError) {
@@ -113,9 +127,10 @@ async function handleBreakpoints(ctx: DapContext): Promise<string> {
 
 async function handleResume(ctx: DapContext, action: 'continue' | 'next' | 'stepIn' | 'stepOut'): Promise<string> {
   const session = ctx.manager.session(ctx.workspace, ctx.adapter)
-  await session.client.request(action, { threadId: ctx.threadId })
   try {
-    const stopped = await session.client.waitForEvent('stopped', STOP_WAIT_MS)
+    const stopped = await stopAfter(session.client, STOP_WAIT_MS, async () => {
+      await session.client.request(action, { threadId: ctx.threadId })
+    })
     return await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
   } catch (error: unknown) {
     if (error instanceof DapTimeoutError) {
@@ -127,8 +142,12 @@ async function handleResume(ctx: DapContext, action: 'continue' | 'next' | 'step
 
 async function handlePause(ctx: DapContext): Promise<string> {
   const client = ctx.manager.session(ctx.workspace, ctx.adapter).client
-  await client.request('pause', { threadId: ctx.threadId })
-  const stopped = await client.waitForEvent('stopped', 10_000).catch(() => undefined)
+  const stopped = await stopAfter(client, 10_000, async () => {
+    await client.request('pause', { threadId: ctx.threadId })
+  }).catch((error: unknown) => {
+    if (error instanceof DapTimeoutError) return undefined
+    throw error
+  })
   return stopped === undefined ? 'pause: no stop event.' : await stopWithFrame(ctx.manager, ctx.workspace, ctx.adapter, stopped)
 }
 
