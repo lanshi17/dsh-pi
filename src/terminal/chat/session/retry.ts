@@ -56,8 +56,7 @@ function claimedPrompt(events: readonly SessionEvent[], claim: number): UserMess
 
 /** DSH keeps the rendered mention in the prompt and the snapshot or skill body in a separate message. */
 function belongsToPrompt(prompt: UserMessage, context: UserMessage): boolean {
-  // Plugin-defined source kinds are absent from the core MessageSource union.
-  const source = context.source as { kind: string; name?: string; references?: { label: string }[] }
+  const source = context.source
   if (source.kind === 'session-reference') {
     const references = source.references
     return references !== undefined && references.length > 0 && references.every(({ label }) =>

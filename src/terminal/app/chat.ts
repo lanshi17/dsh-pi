@@ -5030,12 +5030,9 @@ export function createTuiChat(
             // `skill-invocation` context message next to the turn. The model
             // still receives both; `Ctrl+O` never expands this injection.
             const prompt = instructions === '' ? `/skill:${skill.name}` : `/skill:${skill.name} ${instructions}`
-            // dsh-skill augments `MessageSourceMap` through the dsh-llm root,
-            // while the map is declared in its `./message` module, so the merged
-            // key is not visible to this project's typechecker.
-            const source = {
+            const source: MessageSource = {
               kind: 'skill-invocation', name: skill.name, form: 'instructions',
-            } as unknown as MessageSource
+            }
             const skillContent = renderSkillContent(skill)
             const contextText = options.contextSuffix === undefined || options.contextSuffix.trim() === ''
               ? skillContent

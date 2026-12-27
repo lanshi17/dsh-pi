@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { MessageId } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-llm/message'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike } from '../shared/contracts/contracts.js'
 import type { PreStepDecisionLike, PreStepPayloadLike } from '../shared/contracts/events.js'
@@ -25,7 +25,7 @@ import { loadRules, type Rule, type RuleSet } from './rules.js'
 /** Producer source stamped on conditional-rule notices. */
 export const CONDITIONAL_NOTICE_SOURCE = 'dsh-pi-conditional-rule'
 
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-pi-conditional-rule': {
       readonly kind: 'dsh-pi-conditional-rule'
@@ -150,4 +150,3 @@ export function registerConditionalRules(
     return undefined
   }
 }
-

@@ -38,7 +38,7 @@ export const ADVISOR_TIMEOUT_MS = 60_000
 /** Instructions for the reviewer. */
 export const ADVISOR_SYSTEM = loadPrompt('advisor-system')
 
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-pi-advisor': {
       readonly kind: 'dsh-pi-advisor'
@@ -329,4 +329,3 @@ async function askReview(
   }
   return text.join('')
 }
-

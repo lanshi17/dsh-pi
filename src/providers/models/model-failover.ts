@@ -25,14 +25,14 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent, ModelSelection, RequestFinishAction } from '@deepseek-ai/dsh-agent'
 import { createUserMessage, errorChain, isQuotaExceededError, type LlmFailure } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-llm/message'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import type { UserMessage } from '@deepseek-ai/dsh-session'
 import type { LoggerLike } from '../../shared/contracts/contracts.js'
 import type { ModelFailoverNotice } from '../../shared/contracts/events.js'
 import { getService } from '../../shared/contracts/services.js'
 import { sameRoute } from '../../shared/providers/provider-profiles.js'
 
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     /** Empty continuation message written by dsh-pi after a quota failover. */
     'dsh-pi-model-failover': {

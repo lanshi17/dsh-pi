@@ -6,7 +6,14 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Added
 
+- Adapt DSH `0.4.0-rc.1`: preview pins, `engines.dsh` and peer ranges move to `>=0.4.0-rc.1 <0.5.0`, Cordis to `4.3.0`, and Schemastery to `3.21.0`.
+- Retarget `MessageSourceMap` augmentations and type-only LLM imports to `@deepseek-ai/dsh-llm/types`, matching the rc.1 type surface split; merged `skill-invocation` and `session-reference` sources need no local casts.
 - Enable DSH's timed `ask_user_question` row by default (`mode: timed`, 120-second wait; a profile patch can restore `mode: legacy`). Timed questions let the turn continue independent work after the foreground wait while staying answerable: `Esc` hides a timed or continued dialog without cancelling, `Shift+←` reopens the newest unanswered question through its open waterfall or `ctx.userQuestions.answer` for a `continued` call, and hiding or timing out shows a localized notice.
+
+### Changed
+
+- Launcher compatibility now requires DSH `0.4.0-rc.1` or newer on the 0.4 preview line and rejects early alpha previews; `dsh-pi update-dsh` and doctor messages report the new floor.
+- Refresh preview version references in README, Chinese docs, architecture, orchestration and configuration guides for rc.1.
 
 ### Fixed
 

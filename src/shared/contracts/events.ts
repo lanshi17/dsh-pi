@@ -28,8 +28,7 @@ import type {
   WebSearchSettingsBridge,
 } from './bridges.js'
 
-// rc.2 augments the LLM barrel, while MessageSource is derived in /message.
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'agent-message': AgentMessageSource
     'subagent-settled': SubagentSettledMessageSource

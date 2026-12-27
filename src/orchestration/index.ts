@@ -19,7 +19,7 @@ import { SwarmRuntime } from './swarm/runtime.js'
 import { completionDenial, nativeBatch, patchTimeline, timeline } from './timeline.js'
 import { DecisionView } from './view.js'
 
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-pi-orchestration': { kind: 'dsh-pi-orchestration', form: 'notice', summary: string }
   }

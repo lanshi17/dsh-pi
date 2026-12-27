@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { MessageId } from '@deepseek-ai/dsh-llm'
-import type {} from '@deepseek-ai/dsh-llm/message'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import type { ResolvedConfig } from '../shared/config/config.js'
 import type { LoggerLike, ToolCatalogLike } from '../shared/contracts/contracts.js'
 import type { AgentMessageLike, PreStepDecisionLike, PreStepPayloadLike } from '../shared/contracts/events.js'
@@ -42,7 +42,7 @@ const BATCH_TOOLS: ReadonlySet<string> = new Set(['run_code', 'subagent', 'subag
 /** Producer source stamped on every injected notice. */
 const NOTICE_SOURCE = 'dsh-pi-magic-keyword'
 
-declare module '@deepseek-ai/dsh-llm/message' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-pi-magic-keyword': {
       readonly kind: 'dsh-pi-magic-keyword'
@@ -553,4 +553,3 @@ function visibleToolNames(ctx: Context, agent: unknown): string[] {
     return []
   }
 }
-
