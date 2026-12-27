@@ -1,0 +1,19 @@
+{"fn":"diffLineRuns","args":["",""]}
+{"fn":"diffLineRuns","args":["","a\n"]}
+{"fn":"diffLineRuns","args":["a\n",""]}
+{"fn":"diffLineRuns","args":["a\nb\n","a\nb\n"]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nc\n"]}
+{"fn":"diffLineRuns","args":["a\nb","a\nb\n"]}
+{"fn":"diffLineRuns","args":["a\r\nb\r\n","a\r\nc\r\n"]}
+{"fn":"diffLineRuns","args":["one\ntwo\nthree\n","zero\none\nthree\nfour\n"]}
+{"fn":"diffLineRuns","args":["你好\n世界\n","你好\nrust\n世界\n"]}
+{"fn":"diffLineRuns","args":["😀\n","😀\n😀\n"]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","c\nb\na\n"]}
+{"fn":"diffLineRuns","args":["x\nx\nx\n","x\nx\nx\nx\n"]}
+{"fn":"diffLineRuns","args":["line 1\nline 2\nline 3\nline 4\nline 5\n","line 1\nline 2 changed\nline 3\nline 4\nline 5\n"]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nc\n",1]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nc\n",2]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nC\n",0]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nC\n",1.5]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nC\n",-1]}
+{"fn":"diffLineRuns","args":["a\nb\nc\n","a\nB\nC\n",1000]}

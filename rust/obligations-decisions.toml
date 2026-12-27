@@ -1,0 +1,6 @@
+[[size]]
+adr = "ADR-001"
+date = "2026-12-27"
+reason = "The 17-line TypeScript adapter wraps the npm diff package; exact jsdiff diffLines Myers tie-breaking and maxEditLength cut-off semantics require the full line-diff algorithm in port.rs, as approved by the user."
+unit = "src/shared/diff/lines.ts"
+max = 20.0

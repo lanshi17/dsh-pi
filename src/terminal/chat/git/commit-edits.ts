@@ -1,5 +1,5 @@
 /** Canonical DSH mutation results and conservative, line-level ownership. */
-import { diffLines } from 'diff'
+import { diffLineRuns } from '../../../shared/diff/lines.ts'
 import { isAbsolute } from 'node:path'
 import { isRecord } from '../../../shared/contracts/guards.js'
 
@@ -57,21 +57,21 @@ interface Hunk {
 
 /** Offsets into the common base, including newline bytes in each line. */
 function hunks(base: string, to: string): Hunk[] {
-  const changes = diffLines(base, to, { maxEditLength: 4096 })
+  const changes = diffLineRuns(base, to, 4096)
   if (changes === undefined) throw new CommitError('Changes too large to attribute safely. Review and commit manually.')
   const result: Hunk[] = []
   let offset = 0
   let pending: Hunk | undefined
   for (const part of changes) {
-    if (part.added || part.removed) {
+    if (part.op !== 'equal') {
       if (pending === undefined) {
         pending = { start: offset, end: offset, text: '' }
         result.push(pending)
       }
-      if (part.added) pending.text += part.value
+      if (part.op === 'added') pending.text += part.value
       else pending.end += part.value.length
     } else pending = undefined
-    if (!part.added) offset += part.value.length
+    if (part.op !== 'added') offset += part.value.length
   }
   return result
 }

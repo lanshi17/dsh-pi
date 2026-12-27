@@ -1,0 +1,43 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/shared/diff/lines.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "lines-rs",
+  "exports": [
+    {
+      "name": "diffLineRuns",
+      "file": "src/shared/diff/lines.ts",
+      "line": 24,
+      "params": [
+        {
+          "name": "oldText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "newText",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "maxEditLength",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "DiffLineRun[] | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "bindings"
+}

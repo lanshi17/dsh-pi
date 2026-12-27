@@ -18,7 +18,7 @@ import {
   type Component,
   type MarkdownTheme,
 } from '#omp-tui'
-import { diffLines as compareLines } from 'diff'
+import { diffLineRuns } from '../../../shared/diff/lines.ts'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
@@ -92,7 +92,7 @@ export function renderDiff(diff: Pick<FileDiff, 'oldText' | 'newText'>, maxDiffE
     for (const line of newLines) lines.push(palette.success(`+ ${line}`))
     return { lines, added, removed, approximate: false }
   }
-  const changes = compareLines(diff.oldText, diff.newText, { maxEditLength: maxDiffEditLength })
+  const changes = diffLineRuns(diff.oldText, diff.newText, maxDiffEditLength)
   if (changes === undefined) {
     const oldLines = diffContentLines(displayText(diff.oldText))
     const newLines = diffContentLines(displayText(diff.newText))
@@ -105,10 +105,10 @@ export function renderDiff(diff: Pick<FileDiff, 'oldText' | 'newText'>, maxDiffE
   }
   for (const change of changes) {
     const changedLines = diffContentLines(displayText(change.value))
-    if (change.added) {
+    if (change.op === 'added') {
       added += changedLines.length
       for (const line of changedLines) lines.push(palette.success(`+ ${line}`))
-    } else if (change.removed) {
+    } else if (change.op === 'removed') {
       removed += changedLines.length
       for (const line of changedLines) lines.push(palette.error(`- ${line}`))
     } else {

@@ -2,6 +2,7 @@ import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 if (process.platform === 'darwin') await import('./build-native.mjs')
+await import('./build-rust.mjs')
 
 // Preserve the upstream loader's resolution base for nested platform packages.
 // Only Bun defines import.meta.dir. Both runtimes can resolve the public entry.
