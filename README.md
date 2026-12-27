@@ -76,7 +76,7 @@ Search the built-in catalog via `/provider add`, enter one or more API keys in t
 
 ## Quick Start
 
-Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0-rc.1` targets DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. Only macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe.
+Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0-rc.2` targets DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe; when a Rust toolchain is available, builds also compile the optional line-diff accelerator, and installs without it keep the TypeScript fallback.
 
 **Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 
@@ -190,7 +190,7 @@ The SQLite database carries an explicit application id and schema version: a new
 | | |
 | --- | --- |
 | **Package** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
-| **Current version** | `0.18.0-rc.1` (preview line) |
+| **Current version** | `0.18.0-rc.2` (preview line) |
 | **Host** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-rc.1 <0.5.0` on this preview branch; stable `master` remains `>=0.3.0-rc.2 <0.4.0` with DSH `0.3.0-rc.4` |
 | **Runtime** | [Bun](https://bun.sh/) `>=1.4.4` and Node as required by the installed DSH CLI |
 | **Entry points** | Interactive TUI, print/JSON (`-p`, `--mode json`, piped stdin), RPC, `dsh-pi sdk`, and `dsh-pi acp` — all over one shared DSH agent loop |

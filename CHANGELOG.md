@@ -2,6 +2,15 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.18.0-rc.2] — 2026-12-27
+
+Release candidate on the DSH 0.4 preview line, publishing the native diff refactor on the `next` channel.
+
+### Changed
+
+- Move transcript card diff rendering (`renderDiff`) and commit attribution hunks onto a shared `diffLineRuns` utility backed by the optional Rust napi port (`rust/lines-rs`), keeping the TypeScript jsdiff implementation as fallback; package builds compile the crate into `lib/rust` when cargo is available.
+- Add `test/diff-lines.test.ts` regression coverage comparing the shared line-diff utility with jsdiff semantics, including CRLF, trailing newlines, Unicode and edit budgets.
+
 ## [0.18.0-rc.1] — 2026-12-27
 
 Release candidate on the DSH 0.4 preview line, pinned to DSH `0.4.0-rc.1` and published to the `next` channel.
