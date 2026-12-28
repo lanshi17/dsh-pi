@@ -1,0 +1,117 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:54:53Z",
+  "unit": {
+    "name": "workspace-default",
+    "module": "src.shared.config.workspace-default",
+    "file": "../../src/shared/config/workspace-default.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 50
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/config/workspace-default.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "userHomeDirectory",
+      "line": 20,
+      "params": [],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Host home directory; the launcher records it before isolating HOME."
+      ],
+      "risks": []
+    },
+    {
+      "name": "usesTmpWorkspace",
+      "line": 31,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether `cwd` is the user's home directory, `/root`, or the filesystem root."
+      ],
+      "risks": []
+    },
+    {
+      "name": "defaultSessionWorkspace",
+      "line": 39,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the workspace a fresh session should use; cwd is directory the launcher or session started in; home is host user home directory used to recognize the user directory; returns `<cwd>/tmp` at the user or root directories, otherwise `cwd` itself."
+      ],
+      "risks": []
+    },
+    {
+      "name": "prepareSessionWorkspace",
+      "line": 45,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Create the default workspace when it differs from the launch directory."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

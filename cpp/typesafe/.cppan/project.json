@@ -1,0 +1,113 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:15:51Z",
+  "unit": {
+    "name": "typesafe",
+    "module": "src.security.typesafe",
+    "file": "../../src/security/typesafe.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 415
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/security/typesafe.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "typesafeSettings",
+      "line": 159,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the provider endpoint, judge model and credential variable; the row config wins over the environment, which wins over the public defaults, so one profile can point the judge at a gateway without carrying the model id in the profile; config is resolved plugin config; env is environment to read; returns the connection settings, apiKey is resolved separately."
+      ],
+      "risks": []
+    },
+    {
+      "name": "typesafeApiKey",
+      "line": 168,
+      "params": [
+        {
+          "name": "settings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Read the configured credential; settings is resolved settings; env is environment to read; returns the trimmed key, or an empty string when it is not set."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readJudgment",
+      "line": 236,
+      "params": [
+        {
+          "name": "payload",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "fallbackModel",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "questions",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate one System One response against the questions that were asked; payload is parsed response body; fallbackModel is model to report when the body omits one; questions are questions the request asked; returns the typed judgment; throws TypesafeError when an answer is missing or has the wrong shape."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

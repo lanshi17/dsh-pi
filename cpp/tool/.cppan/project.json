@@ -1,0 +1,92 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:16:28Z",
+  "unit": {
+    "name": "tool",
+    "module": "src.evolution.tool",
+    "file": "../../src/evolution/tool.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 182
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/evolution/tool.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "routeFromAgent",
+      "line": 30,
+      "params": [
+        {
+          "name": "agent",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the active route from a command invocation or tool execution context."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createEvolutionTool",
+      "line": 69,
+      "params": [
+        {
+          "name": "context",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `dsh_evolve` tool definition; context is service factory and route recorder; returns a registry-ready tool definition."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerEvolutionTool",
+      "line": 177,
+      "params": [
+        {
+          "name": "tools",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "context",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Register `dsh_evolve` with the host tool registry; tools is `ctx.tools` surface; context is service factory and route recorder; returns the registration disposer, or undefined when refused."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

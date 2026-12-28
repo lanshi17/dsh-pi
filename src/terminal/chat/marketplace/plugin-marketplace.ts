@@ -26,14 +26,7 @@ export interface PluginMarketplaceActions {
   readonly searchOnline?: () => void
 }
 
-/**
- * Build the plugin marketplace rows.
- * @param states - built-in plugin states from the host bridge.
- * @param packages - profile package facts.
- * @param zh - whether to render Chinese labels.
- * @param bridgeAvailable - whether the host bridge is mounted.
- * @returns rows and the plugin id mapped to every row index.
- */
+/** Build the plugin marketplace rows; states are built-in plugin states from the host bridge; packages are profile package facts; zh renders Chinese labels; bridgeAvailable says whether the host bridge is mounted; returns rows and the plugin id mapped to every row index. */
 export function pluginMarketplaceView(
   states: readonly BuiltinPluginState[],
   packages: ProfilePackages,

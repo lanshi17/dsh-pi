@@ -1,0 +1,12 @@
+{"fn": "createHostCommands", "args": [null]}
+{"fn": "createHostCommands", "args": [{}]}
+{"fn": "createHostCommands", "args": [5]}
+{"fn": "createHostCommands", "args": [0]}
+{"fn": "createHostCommands", "args": ["x"]}
+{"fn": "createHostCommands", "args": [""]}
+{"fn": "createHostCommands", "args": [true]}
+{"fn": "createHostCommands", "args": [false]}
+{"fn": "createHostCommands", "args": [[]]}
+{"fn": "createHostCommands", "args": [[1]]}
+{"fn": "createHostCommands", "args": [{"a": 1}]}
+{"fn": "createHostCommands", "args": [{"ctx": null, "agent": null, "deps": 5}]}

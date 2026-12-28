@@ -14,13 +14,7 @@ export const BRACKETED_PASTE_END = '\u001B[201~'
 
 const ANSI_AT_START = /^(?:(?:\u001B\[|\u009B)[0-?]*[ -/]*[@-~]|(?:\u001B\]|\u009D)(?:(?!\u0007|\u001B\\)[\s\S])*(?:\u0007|\u001B\\))/u
 
-/**
- * Advance past one OSC/CSI sequence starting at `index`, or past a stray
- * escape byte so a scanner always makes progress.
- * @param line - One rendered row.
- * @param index - Offset of an escape byte.
- * @returns The offset after the sequence.
- */
+/** Advance past one OSC/CSI sequence starting at `index`, or past a stray escape byte so a scanner always makes progress; line is One rendered row; index is Offset of an escape byte; returns The offset after the sequence. */
 export function skipAnsiSequence(line: string, index: number): number {
   const token = ANSI_AT_START.exec(line.slice(index))
   return token === null ? index + 1 : index + token[0].length

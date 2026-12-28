@@ -1,0 +1,120 @@
+{"fn": "dshHome", "args": ["/home/u", {}]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": "/data/dsh"}]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": "  "}]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": " /x/ "}]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": ""}]}
+{"fn": "dshHome", "args": ["", {}]}
+{"fn": "dshHome", "args": ["/home/u/", {}]}
+{"fn": "dshHome", "args": ["a/../b", {}]}
+{"fn": "dshHome", "args": ["/home/u", null]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": null}]}
+{"fn": "dshHome", "args": ["/home/u", {"DSH_HOME": 5}]}
+{"fn": "profileDir", "args": ["/home/u", {}, "dsh-pi"]}
+{"fn": "profilePackagePath", "args": ["/home/u", {}, "dsh-pi"]}
+{"fn": "profileDir", "args": ["/home/u", {"DSH_HOME": "/data/dsh"}, "custom"]}
+{"fn": "profilePackagePath", "args": ["/home/u", {"DSH_HOME": "/data/dsh"}, "custom"]}
+{"fn": "profileDir", "args": ["", {}, "dsh-pi"]}
+{"fn": "profilePackagePath", "args": ["", {}, "dsh-pi"]}
+{"fn": "profileDir", "args": ["/home/u/", {"DSH_HOME": "/data/dsh/"}, "p"]}
+{"fn": "profilePackagePath", "args": ["/home/u/", {"DSH_HOME": "/data/dsh/"}, "p"]}
+{"fn": "profileDir", "args": ["/home/u", {}, null]}
+{"fn": "profilePackagePath", "args": ["/home/u", {}, null]}
+{"fn": "profileDir", "args": ["/home/u", null, "dsh-pi"]}
+{"fn": "profilePackagePath", "args": ["/home/u", null, "dsh-pi"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/valid.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/empty.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/no-fields.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/invalid.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/null.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/array.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/array-deps.json"]}
+{"fn": "readProfilePackages", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/marketplace/fixtures/missing.json"]}
+{"fn": "isValidPackageSpec", "args": ["pkg"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@1.2.3"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@^1.0.0"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@>=1.0.0 <2.0.0"]}
+{"fn": "isValidPackageSpec", "args": ["@scope/pkg"]}
+{"fn": "isValidPackageSpec", "args": ["@scope/pkg@1.0.0-beta.1"]}
+{"fn": "isValidPackageSpec", "args": ["a-b_c.d~e"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@~1.2.3"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@1.0.0 - 2.0.0"]}
+{"fn": "isValidPackageSpec", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "isValidPackageSpec", "args": [""]}
+{"fn": "isValidPackageSpec", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "isValidPackageSpec", "args": ["pkg\n"]}
+{"fn": "isValidPackageSpec", "args": ["pkg name"]}
+{"fn": "isValidPackageSpec", "args": ["pkg;rm"]}
+{"fn": "isValidPackageSpec", "args": ["pkg|cat"]}
+{"fn": "isValidPackageSpec", "args": ["pkg$"]}
+{"fn": "isValidPackageSpec", "args": ["pkg/sub"]}
+{"fn": "isValidPackageSpec", "args": ["@scope/pkg/extra"]}
+{"fn": "isValidPackageSpec", "args": ["-pkg"]}
+{"fn": "isValidPackageSpec", "args": [".pkg"]}
+{"fn": "isValidPackageSpec", "args": ["pkg..name"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@"]}
+{"fn": "isValidPackageSpec", "args": ["@"]}
+{"fn": "isValidPackageSpec", "args": ["@scope/"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@1/evil"]}
+{"fn": "isValidPackageSpec", "args": ["pkgé"]}
+{"fn": "isValidPackageSpec", "args": ["pkg@"]}
+{"fn": "isValidPackageSpec", "args": ["@s/pkg"]}
+{"fn": "parseMarketplaceRequest", "args": [""]}
+{"fn": "parseMarketplaceRequest", "args": ["   "]}
+{"fn": "parseMarketplaceRequest", "args": ["list"]}
+{"fn": "parseMarketplaceRequest", "args": ["LIST"]}
+{"fn": "parseMarketplaceRequest", "args": ["installed"]}
+{"fn": "parseMarketplaceRequest", "args": ["list extra"]}
+{"fn": "parseMarketplaceRequest", "args": ["installed x"]}
+{"fn": "parseMarketplaceRequest", "args": ["install pkg"]}
+{"fn": "parseMarketplaceRequest", "args": ["add pkg@1.2.3"]}
+{"fn": "parseMarketplaceRequest", "args": ["install pkg@>=1.0.0 <2.0.0"]}
+{"fn": "parseMarketplaceRequest", "args": ["install"]}
+{"fn": "parseMarketplaceRequest", "args": ["install --bad"]}
+{"fn": "parseMarketplaceRequest", "args": ["install pkg;rm"]}
+{"fn": "parseMarketplaceRequest", "args": ["install pkg@1.2.3 extra"]}
+{"fn": "parseMarketplaceRequest", "args": ["add https://example.com/index.json"]}
+{"fn": "parseMarketplaceRequest", "args": ["add http://example.com/index.json"]}
+{"fn": "parseMarketplaceRequest", "args": ["add http://localhost:8080/index.json"]}
+{"fn": "parseMarketplaceRequest", "args": ["add http://127.0.0.1/x"]}
+{"fn": "parseMarketplaceRequest", "args": ["add http://[::1]:3000/x"]}
+{"fn": "parseMarketplaceRequest", "args": ["add ftp://example.com/x"]}
+{"fn": "parseMarketplaceRequest", "args": ["add https://user:pass@example.com/x"]}
+{"fn": "parseMarketplaceRequest", "args": ["add https://example.com/x#frag"]}
+{"fn": "parseMarketplaceRequest", "args": ["add https://"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove pkg"]}
+{"fn": "parseMarketplaceRequest", "args": ["uninstall pkg@1.0.0"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove --bad"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove https://example.com/index.json"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove http://example.com/index.json"]}
+{"fn": "parseMarketplaceRequest", "args": ["remove ftp://x"]}
+{"fn": "parseMarketplaceRequest", "args": ["search foo bar"]}
+{"fn": "parseMarketplaceRequest", "args": ["discover foo"]}
+{"fn": "parseMarketplaceRequest", "args": ["search"]}
+{"fn": "parseMarketplaceRequest", "args": ["search   a   b  "]}
+{"fn": "parseMarketplaceRequest", "args": ["indexes"]}
+{"fn": "parseMarketplaceRequest", "args": ["sources"]}
+{"fn": "parseMarketplaceRequest", "args": ["indexes x"]}
+{"fn": "parseMarketplaceRequest", "args": ["upgrade"]}
+{"fn": "parseMarketplaceRequest", "args": ["unknown"]}
+{"fn": "parseMarketplaceRequest", "args": ["FOO bar"]}
+{"fn": "parseMarketplaceRequest", "args": ["INSTALL pkg"]}
+{"fn": "profileCommand", "args": ["dsh-pi", "add", "pkg"]}
+{"fn": "profileCommand", "args": ["dsh-pi", "remove", "pkg@1.0.0"]}
+{"fn": "profileCommand", "args": ["custom", "add", "@s/pkg@^1"]}
+{"fn": "profileCommand", "args": ["dsh-pi", null, "pkg"]}
+{"fn": "profileCommand", "args": ["", "add", "x"]}
+{"fn": "marketplaceRows", "args": [{"path": "/p/package.json", "dependencies": [], "bundles": []}]}
+{"fn": "marketplaceRows", "args": [{"path": "/p/package.json", "dependencies": [{"name": "a", "version": "1.0.0"}, {"name": "b", "version": "^2.0.0"}], "bundles": ["x", "y"]}]}
+{"fn": "marketplaceRows", "args": [{"path": "/p/package.json", "dependencies": [{"name": "a", "version": "unknown"}], "bundles": ["only"]}]}
+{"fn": "marketplaceRows", "args": [null]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 0, "stdout": "ok", "stderr": ""}]}
+{"fn": "profileCommandReport", "args": ["remove", "pkg", {"code": 0, "stdout": "", "stderr": ""}]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 1, "stdout": "", "stderr": "  failed detail  "}]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 2, "stdout": "  out detail  ", "stderr": "   "}]}
+{"fn": "profileCommandReport", "args": ["remove", "pkg", {"code": null, "stdout": "", "stderr": ""}]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 1, "stdout": "", "stderr": ""}]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 0, "stdout": "", "stderr": "", "error": "boom"}]}
+{"fn": "profileCommandReport", "args": ["remove", "pkg", {"code": 1, "stdout": "", "stderr": "", "error": null}]}
+{"fn": "profileCommandReport", "args": ["other", "pkg", {"code": 0, "stdout": "", "stderr": ""}]}
+{"fn": "profileCommandReport", "args": ["install", "pkg", {"code": 3, "stdout": "", "stderr": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]}

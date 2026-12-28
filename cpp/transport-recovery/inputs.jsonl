@@ -1,0 +1,21 @@
+{"fn":"recoveryDelayMs","args":[1000,1,null]}
+{"fn":"recoveryDelayMs","args":[1000,2,{}]}
+{"fn":"recoveryDelayMs","args":[0,0,"x"]}
+{"fn":"queueWaitDelayMs","args":[1000,1,5000,null,null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,5000,null,3000]}
+{"fn":"queueWaitDelayMs","args":[1000,1,5000,null,6000]}
+{"fn":"queueWaitDelayMs","args":[1000,1,1234.6,null,6000]}
+{"fn":"queueWaitDelayMs","args":[1000,1,0.4,null,6000]}
+{"fn":"queueWaitDelayMs","args":[1000,1,0,null,null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,null,null,null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,-5,null,null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,"10",null,null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,0,{},null]}
+{"fn":"queueWaitDelayMs","args":[1000,1,null,{},3000]}
+{"fn":"queueWaitDelayMs","args":[1000,3,10,{},null]}
+{"fn":"registerTransportRecovery","args":[null,null,null,null]}
+{"fn":"registerTransportRecovery","args":[null,null,null,{}]}
+{"fn":"registerTransportRecovery","args":[{}, {}, null, {}]}
+{"fn":"registerTransportRecovery","args":[{}, {}, null, {"random":1}]}
+{"fn":"registerTransportRecovery","args":[null,null,null,{"random":1}]}
+{"fn":"registerTransportRecovery","args":["ctx",{},null,{}]}

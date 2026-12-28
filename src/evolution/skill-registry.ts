@@ -280,16 +280,7 @@ function detailOf(result: ProcessResult): string {
   return (result.stderr || result.stdout).trim().slice(0, 600)
 }
 
-/**
- * Build the SkillRegistry client from config and environment.
- *
- * Resolution order: `evolutionCommand`, then
- * `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME`
- * with a project virtualenv or `uv run --directory`.
- * @param config - resolved plugin config.
- * @param workspace - session workspace for defaults and prompt registry state.
- * @returns a client; unavailable clients report a diagnostic instead of throwing.
- */
+/** Build the SkillRegistry client from config and environment; resolution order is `evolutionCommand`, then `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME` with a project virtualenv or `uv run --directory`; config is resolved plugin config; workspace is session workspace for defaults and prompt registry state; returns a client where unavailable clients report a diagnostic instead of throwing. */
 export function createSkillRegistryClient(config: ResolvedConfig, workspace: string): SkillRegistryClient {
   const configuredPath = config.evolutionServicePath.trim()
     || process.env['DSH_PI_SKILL_REGISTRY_HOME']?.trim()

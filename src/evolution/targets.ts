@@ -276,13 +276,7 @@ export function isSafeRelativeFile(path: string): boolean {
   return !/^[A-Za-z]:/u.test(path)
 }
 
-/**
- * Validate and normalize a proposed file map for one target kind.
- * @param kind - target kind.
- * @param raw - proposal files value.
- * @param limits - caps from config.
- * @returns normalized file map.
- */
+/** Validate and normalize a proposed file map for one target kind; kind is target kind; raw is proposal files value; limits are caps from config; returns normalized file map. */
 export function validateCandidateFiles(
   kind: EvolutionTargetKind,
   raw: unknown,

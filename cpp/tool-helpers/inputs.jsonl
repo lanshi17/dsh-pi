@@ -1,0 +1,245 @@
+{"fn": "createScopedCrudTool", "args": [null, null]}
+{"fn": "createScopedCrudTool", "args": [5, null]}
+{"fn": "createScopedCrudTool", "args": [0, null]}
+{"fn": "createScopedCrudTool", "args": ["x", null]}
+{"fn": "createScopedCrudTool", "args": [true, null]}
+{"fn": "createScopedCrudTool", "args": [false, null]}
+{"fn": "createScopedCrudTool", "args": [[], null]}
+{"fn": "createScopedCrudTool", "args": [[1], null]}
+{"fn": "createScopedCrudTool", "args": [{}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": "query desc"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": null}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": ""}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": false}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": 0}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": 5}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": []}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": {}}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": 1, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": "false", "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": "0", "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": [], "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": {}, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": null, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": 0, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": "", "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": 5, "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": null, "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": ["a"], "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": {"x": 1}, "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": 0, "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": false, "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": [], "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": null, "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "a", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "b", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": true, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c", "queryDescription": "q"}, null]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, {}]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, "cwd"]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, 5]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, []]}
+{"fn": "createScopedCrudTool", "args": [{"name": "dsh_x", "singular": "item", "plural": "items", "description": "desc", "supportsSearch": false, "textDescription": "text desc", "scopeDescription": "scope desc", "indexDescription": "index desc", "add": "a", "list": "l", "remove": "r", "edit": "e", "clear": "c"}, null]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"register": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"register": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"register": []}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, null]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": null}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": false}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 0}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": ""}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [null, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null}, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{"getAll": {}}, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{"getAll": null, "register": null}, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": ["x", {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [5, {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": 1}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": "yes"}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": []}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, {"deferIfPresent": {}}]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [[], {"name": "def"}, {"warn": null}, []]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, null, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, null, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, null, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": null}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": 0}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": 0}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": 0}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": false}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": false}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": false}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": "x"}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": "x"}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": "x"}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": {}}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": {}}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": {}}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": []}, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, {"warn": []}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, {"warn": []}, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, 5, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, 5, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, 5, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, "x", {}]}
+{"fn": "registerOptionalTool", "args": [null, null, "x", {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, "x", {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, true, {}]}
+{"fn": "registerOptionalTool", "args": [null, null, true, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, true, {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, [], {}]}
+{"fn": "registerOptionalTool", "args": [null, null, [], {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{"getAll": 5}, 5, [], {"deferIfPresent": true}]}
+{"fn": "registerOptionalTool", "args": [{}, null, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, 5, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, "d", {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, true, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, false, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, [], {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, {}, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": 5}, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": null}, {}, {}]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, null, 5]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, 5]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, null, "x"]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, "x"]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, null, true]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, true]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, null, []]}
+{"fn": "registerOptionalTool", "args": [{}, {"name": "def"}, {"warn": null}, []]}

@@ -1,0 +1,21 @@
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/main\n"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/feature/x\r\nsecond"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/main"]}
+{"fn":"gitBranchFromHead","args":["  ref: refs/heads/dev  \n"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/\n"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/tags/v1\n"]}
+{"fn":"gitBranchFromHead","args":["0123456789abcdef\n"]}
+{"fn":"gitBranchFromHead","args":[""]}
+{"fn":"gitBranchFromHead","args":["\nref: refs/heads/main"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/a b\n"]}
+{"fn":"gitBranchFromHead","args":["ref: refs/heads/ä\n"]}
+{"fn":"resolveGitDirectory","args":[""]}
+{"fn":"resolveGitDirectory","args":["."]}
+{"fn":"resolveGitDirectory","args":["src"]}
+{"fn":"resolveGitDirectory","args":["src/terminal"]}
+{"fn":"resolveGitDirectory","args":["../dsh-pi/src"]}
+{"fn":"resolveGitDirectory","args":["deepseek-harness"]}
+{"fn":"resolveGitDirectory","args":["deepseek-harness/packages"]}
+{"fn":"resolveGitDirectory","args":["/tmp"]}
+{"fn":"resolveGitDirectory","args":["/"]}
+{"fn":"resolveGitDirectory","args":["/tmp/nonexistent/deep"]}

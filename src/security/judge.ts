@@ -479,11 +479,7 @@ export interface ApprovalStateInput {
   readonly userRequest?: string
 }
 
-/**
- * Build the JSON state for one approval question.
- * @param input - the pending tool call and the session context that explains it.
- * @returns a JSON-safe state object.
- */
+/** Build the JSON state for one approval question; input is the pending tool call and the session context that explains it; returns a JSON-safe state object. */
 export function approvalState(input: ApprovalStateInput): Record<string, unknown> {
   return {
     tool: input.toolName,
@@ -494,10 +490,7 @@ export function approvalState(input: ApprovalStateInput): Record<string, unknown
   }
 }
 
-/**
- * The one question every approval asks.
- * @returns typed choice question keyed `decision`.
- */
+/** The one question every approval asks; returns typed choice question keyed `decision`. */
 export function approvalQuestions(): Record<string, TypesafeQuestion> {
   const blocks = loadPrompt('judge-approval').split(/\n{2,}/u)
   const instructions = blocks[0]?.trim() ?? ''
@@ -512,12 +505,7 @@ export function approvalQuestions(): Record<string, TypesafeQuestion> {
   }
 }
 
-/**
- * Read the approval verdict, gated on the judge's own confidence.
- * @param judgment - answered judgment.
- * @param threshold - minimum confidence that may decide without the human.
- * @returns the outcome, or undefined when the human must answer.
- */
+/** Read the approval verdict, gated on the judge's own confidence; judgment is answered judgment; threshold is minimum confidence that may decide without the human; returns the outcome, or undefined when the human must answer. */
 export function approvalDecision(judgment: TypesafeJudgment, threshold: number): ApprovalOutcome | undefined {
   const answer = judgment.answers['decision']
   if (answer === undefined || answer.type !== 'choice') return undefined
@@ -601,14 +589,7 @@ export function buildQuestionPlan(items: readonly AskUserQuestionItem[]): Questi
   return { questions, entries }
 }
 
-/**
- * Map answered questions back to a DSH answer batch.
- * @param judgment - answered judgment.
- * @param plan - the plan the judgment answers.
- * @param threshold - minimum confidence per question.
- * @param items - the questions the plan was built from, for their ids.
- * @returns the answer batch, or undefined when any question is too close to call.
- */
+/** Map answered questions back to a DSH answer batch; judgment is answered judgment; plan is the plan the judgment answers; threshold is minimum confidence per question; items are the questions the plan was built from, for their ids; returns the answer batch, or undefined when any question is too close to call. */
 export function readQuestionPlan(
   judgment: TypesafeJudgment,
   plan: QuestionPlan,
@@ -690,4 +671,3 @@ function clampThreshold(value: number): number {
   if (!Number.isFinite(value) || value <= 0) return 0.8
   return Math.min(1, value)
 }
-

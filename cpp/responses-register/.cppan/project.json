@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:18:18Z",
+  "unit": {
+    "name": "client",
+    "module": "src.providers.responses.client",
+    "file": "../../src/providers/responses/client.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 161
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/responses/client.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "registerResponses",
+      "line": 115,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "This waterfall receives typed attachments before generic file-to-text projection."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -75,11 +75,7 @@ export interface MemoryAdmission {
   reason?: 'unknown-estimate' | 'insufficient-memory'
 }
 
-/**
- * The documented memory formula:
- * `available = max(0, budget - observed - reservedNotObserved - headroom)`.
- * An unknown estimate never becomes zero cost; it admits nothing.
- */
+/** The documented memory formula `available = max(0, budget - observed - reservedNotObserved - headroom)`; an unknown estimate never becomes zero cost and admits nothing. */
 export function memoryAdmission(input: MemoryAdmissionInput): MemoryAdmission {
   const availableMiB = Math.max(
     0,
@@ -94,10 +90,7 @@ export function memoryAdmission(input: MemoryAdmissionInput): MemoryAdmission {
     : { availableMiB, admitted: 0, reason: 'insufficient-memory' }
 }
 
-/**
- * Conservative default startup increment: an equal share of the usable
- * budget. Callers may supply measured per-class estimates instead.
- */
+/** Conservative default startup increment: an equal share of the usable budget; callers may supply measured per-class estimates instead. */
 export function defaultIncrementMiB(config: Pick<SwarmConfig, 'memoryBudgetMiB' | 'headroomMiB' | 'maxActiveAgents'>): number {
   return Math.max(1, Math.floor((config.memoryBudgetMiB - config.headroomMiB) / config.maxActiveAgents))
 }

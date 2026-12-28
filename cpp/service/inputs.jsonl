@@ -1,0 +1,31 @@
+{"fn":"registryAssetName","args":[{"kind":"skill","name":"my-skill","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"skill","name":"Persona Prompt","scope":"user"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"Persona Prompt","scope":"user"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"!!!","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"-Hello---World-","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"command","name":"review","scope":"project"}]}
+{"fn":"registryAssetName","args":[{"kind":"command","name":"my command","scope":"user"}]}
+{"fn":"registryAssetName","args":[{"kind":"command","name":"foo/bar_baz","scope":null}]}
+{"fn":"registryAssetName","args":[{"kind":"command","name":"foo","scope":"other"}]}
+{"fn":"registryAssetName","args":[{"kind":"unknown","name":"X","scope":"user"}]}
+{"fn":"registryAssetName","args":[{"kind":"prompt","name":"Über Café"}]}
+{"fn":"registryAssetName","args":[{}]}
+{"fn":"registryAssetName","args":[null]}
+{"fn":"registryAssetName","args":["x"]}
+{"fn":"nextPatchVersion","args":[[]]}
+{"fn":"nextPatchVersion","args":[["1.2.3"]]}
+{"fn":"nextPatchVersion","args":[["1.2.3","1.2.5","1.2.4"]]}
+{"fn":"nextPatchVersion","args":[["1.2.3","1.2.4","1.2.5"]]}
+{"fn":"nextPatchVersion","args":[["0.9.9","1.0.0"]]}
+{"fn":"nextPatchVersion","args":[["1.2","bad","v1.2.3"]]}
+{"fn":"nextPatchVersion","args":[["  2.3.4  "]]}
+{"fn":"nextPatchVersion","args":[["1.2.3-beta","01.02.3"]]}
+{"fn":"nextPatchVersion","args":[["10.0.0","9.9.9"]]}
+{"fn":"nextPatchVersion","args":[["1.10.0","1.9.9"]]}
+{"fn":"nextPatchVersion","args":["1.2.3"]}
+{"fn":"nextPatchVersion","args":[null]}
+{"fn":"nextPatchVersion","args":[[null]]}
+{"fn":"nextPatchVersion","args":[[42]]}
+{"fn":"nextPatchVersion","args":[[{}]]}

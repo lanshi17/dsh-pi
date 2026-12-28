@@ -1,0 +1,146 @@
+{"id":"isLocale:0","fn":"isLocale","args":[null],"expect":{"ok":false}}
+{"id":"resolveLocale:0","fn":"resolveLocale","args":[null],"expect":{"ok":"en"}}
+{"id":"currentLocale:0","fn":"currentLocale","args":[],"expect":{"ok":"en"}}
+{"id":"setLocale:0","fn":"setLocale","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"panelName:0","fn":"panelName","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"sectionTitle:0","fn":"sectionTitle","args":[""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:0","fn":"isLocale","args":["en"],"expect":{"ok":true}}
+{"id":"input:1","fn":"resolveLocale","args":["en"],"expect":{"ok":"en"}}
+{"id":"input:2","fn":"isLocale","args":["zh"],"expect":{"ok":true}}
+{"id":"input:3","fn":"resolveLocale","args":["zh"],"expect":{"ok":"zh"}}
+{"id":"input:4","fn":"isLocale","args":["fr"],"expect":{"ok":false}}
+{"id":"input:5","fn":"resolveLocale","args":["fr"],"expect":{"ok":"en"}}
+{"id":"input:6","fn":"isLocale","args":[""],"expect":{"ok":false}}
+{"id":"input:7","fn":"resolveLocale","args":[""],"expect":{"ok":"en"}}
+{"id":"input:8","fn":"isLocale","args":["EN"],"expect":{"ok":false}}
+{"id":"input:9","fn":"resolveLocale","args":["EN"],"expect":{"ok":"en"}}
+{"id":"input:10","fn":"isLocale","args":["ZH"],"expect":{"ok":false}}
+{"id":"input:11","fn":"resolveLocale","args":["ZH"],"expect":{"ok":"en"}}
+{"id":"input:12","fn":"isLocale","args":[" en"],"expect":{"ok":false}}
+{"id":"input:13","fn":"resolveLocale","args":[" en"],"expect":{"ok":"en"}}
+{"id":"input:14","fn":"isLocale","args":["zh "],"expect":{"ok":false}}
+{"id":"input:15","fn":"resolveLocale","args":["zh "],"expect":{"ok":"en"}}
+{"id":"input:16","fn":"isLocale","args":[null],"expect":{"ok":false}}
+{"id":"input:17","fn":"resolveLocale","args":[null],"expect":{"ok":"en"}}
+{"id":"input:18","fn":"isLocale","args":[5],"expect":{"ok":false}}
+{"id":"input:19","fn":"resolveLocale","args":[5],"expect":{"ok":"en"}}
+{"id":"input:20","fn":"isLocale","args":[true],"expect":{"ok":false}}
+{"id":"input:21","fn":"resolveLocale","args":[true],"expect":{"ok":"en"}}
+{"id":"input:22","fn":"isLocale","args":[false],"expect":{"ok":false}}
+{"id":"input:23","fn":"resolveLocale","args":[false],"expect":{"ok":"en"}}
+{"id":"input:24","fn":"isLocale","args":[1.5],"expect":{"ok":false}}
+{"id":"input:25","fn":"resolveLocale","args":[1.5],"expect":{"ok":"en"}}
+{"id":"input:26","fn":"isLocale","args":[[]],"expect":{"ok":false}}
+{"id":"input:27","fn":"resolveLocale","args":[[]],"expect":{"ok":"en"}}
+{"id":"input:28","fn":"isLocale","args":[{}],"expect":{"ok":false}}
+{"id":"input:29","fn":"resolveLocale","args":[{}],"expect":{"ok":"en"}}
+{"id":"input:30","fn":"isLocale","args":[["en"]],"expect":{"ok":false}}
+{"id":"input:31","fn":"resolveLocale","args":[["en"]],"expect":{"ok":"en"}}
+{"id":"input:32","fn":"isLocale","args":[{"0":"en"}],"expect":{"ok":false}}
+{"id":"input:33","fn":"resolveLocale","args":[{"0":"en"}],"expect":{"ok":"en"}}
+{"id":"input:34","fn":"isLocale","args":["中文"],"expect":{"ok":false}}
+{"id":"input:35","fn":"resolveLocale","args":["中文"],"expect":{"ok":"en"}}
+{"id":"input:36","fn":"isLocale","args":["e"],"expect":{"ok":false}}
+{"id":"input:37","fn":"resolveLocale","args":["e"],"expect":{"ok":"en"}}
+{"id":"input:38","fn":"isLocale","args":["zh\n"],"expect":{"ok":false}}
+{"id":"input:39","fn":"resolveLocale","args":["zh\n"],"expect":{"ok":"en"}}
+{"id":"input:40","fn":"currentLocale","args":[],"expect":{"ok":null}}
+{"id":"input:41","fn":"setLocale","args":["zh"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:42","fn":"currentLocale","args":[],"expect":{"ok":"zh"}}
+{"id":"input:43","fn":"panelName","args":["context"],"expect":{"ok":"上下文"}}
+{"id":"input:44","fn":"panelName","args":["git"],"expect":{"ok":"Git"}}
+{"id":"input:45","fn":"panelName","args":["worktrees"],"expect":{"ok":"工作树"}}
+{"id":"input:46","fn":"panelName","args":["security"],"expect":{"ok":"安全检查"}}
+{"id":"input:47","fn":"panelName","args":["securityScans"],"expect":{"ok":"扫描记录"}}
+{"id":"input:48","fn":"panelName","args":["timeline"],"expect":{"ok":"时间线"}}
+{"id":"input:49","fn":"panelName","args":["sessionTree"],"expect":{"ok":"会话树"}}
+{"id":"input:50","fn":"panelName","args":["localFiles"],"expect":{"ok":"本地文件"}}
+{"id":"input:51","fn":"panelName","args":["theme"],"expect":{"ok":"主题"}}
+{"id":"input:52","fn":"panelName","args":["marketplace"],"expect":{"ok":"插件市场"}}
+{"id":"input:53","fn":"panelName","args":["piHub"],"expect":{"ok":"DSH Hub"}}
+{"id":"input:54","fn":"panelName","args":["piStats"],"expect":{"ok":"DSH 统计"}}
+{"id":"input:55","fn":"panelName","args":["rewind"],"expect":{"ok":"回退"}}
+{"id":"input:56","fn":"panelName","args":["btw"],"expect":{"ok":"旁问"}}
+{"id":"input:57","fn":"panelName","args":["providers"],"expect":{"ok":"供应商"}}
+{"id":"input:58","fn":"panelName","args":["mcp"],"expect":{"ok":"MCP"}}
+{"id":"input:59","fn":"panelName","args":["plugins"],"expect":{"ok":"插件"}}
+{"id":"input:60","fn":"panelName","args":["presets"],"expect":{"ok":"预设"}}
+{"id":"input:61","fn":"panelName","args":["workspaces"],"expect":{"ok":"工作区"}}
+{"id":"input:62","fn":"panelName","args":["credentials"],"expect":{"ok":"凭据"}}
+{"id":"input:63","fn":"panelName","args":["queue"],"expect":{"ok":"消息队列"}}
+{"id":"input:64","fn":"panelName","args":["jobs"],"expect":{"ok":"后台任务"}}
+{"id":"input:65","fn":"panelName","args":["sessionStatus"],"expect":{"ok":"会话状态"}}
+{"id":"input:66","fn":"panelName","args":["todo"],"expect":{"ok":"待办"}}
+{"id":"input:67","fn":"panelName","args":["changelog"],"expect":{"ok":"更新日志"}}
+{"id":"input:68","fn":"panelName","args":["stats"],"expect":{"ok":"会话统计"}}
+{"id":"input:69","fn":"panelName","args":["tools"],"expect":{"ok":"工具"}}
+{"id":"input:70","fn":"panelName","args":["unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:71","fn":"panelName","args":["Context"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:72","fn":"panelName","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:73","fn":"panelName","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:74","fn":"panelName","args":[5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:75","fn":"panelName","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"panelName","args":[["context"]],"expect":{"ok":"上下文"}}
+{"id":"input:77","fn":"panelName","args":[{"x":1}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:78","fn":"sectionTitle","args":["Terminal"],"expect":{"ok":"终端"}}
+{"id":"input:79","fn":"sectionTitle","args":["dsh-pi"],"expect":{"ok":"dsh-pi"}}
+{"id":"input:80","fn":"sectionTitle","args":["Skills"],"expect":{"ok":"技能"}}
+{"id":"input:81","fn":"sectionTitle","args":["Host"],"expect":{"ok":"宿主"}}
+{"id":"input:82","fn":"sectionTitle","args":["terminal"],"expect":{"ok":"terminal"}}
+{"id":"input:83","fn":"sectionTitle","args":["Other"],"expect":{"ok":"Other"}}
+{"id":"input:84","fn":"sectionTitle","args":[""],"expect":{"ok":""}}
+{"id":"input:85","fn":"sectionTitle","args":["x"],"expect":{"ok":"x"}}
+{"id":"input:86","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:87","fn":"currentLocale","args":[],"expect":{"ok":"en"}}
+{"id":"input:88","fn":"panelName","args":["context"],"expect":{"ok":"Context"}}
+{"id":"input:89","fn":"panelName","args":["git"],"expect":{"ok":"Git"}}
+{"id":"input:90","fn":"panelName","args":["security"],"expect":{"ok":"Security"}}
+{"id":"input:91","fn":"panelName","args":["marketplace"],"expect":{"ok":"Marketplace"}}
+{"id":"input:92","fn":"panelName","args":["queue"],"expect":{"ok":"Message queue"}}
+{"id":"input:93","fn":"panelName","args":["tools"],"expect":{"ok":"Tools"}}
+{"id":"input:94","fn":"panelName","args":["unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:95","fn":"sectionTitle","args":["Terminal"],"expect":{"ok":"Terminal"}}
+{"id":"input:96","fn":"sectionTitle","args":["dsh-pi"],"expect":{"ok":"dsh-pi"}}
+{"id":"input:97","fn":"sectionTitle","args":["Skills"],"expect":{"ok":"Skills"}}
+{"id":"input:98","fn":"sectionTitle","args":["Host"],"expect":{"ok":"Host"}}
+{"id":"input:99","fn":"sectionTitle","args":["unknown"],"expect":{"ok":"unknown"}}
+{"id":"input:100","fn":"sectionTitle","args":[""],"expect":{"ok":""}}
+{"id":"input:101","fn":"setLocale","args":["zh"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:102","fn":"currentLocale","args":[],"expect":{"ok":"zh"}}
+{"id":"input:103","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:104","fn":"currentLocale","args":[],"expect":{"ok":"en"}}
+{"id":"input:105","fn":"setLocale","args":["fr"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:106","fn":"currentLocale","args":[],"expect":{"ok":"fr"}}
+{"id":"input:107","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:108","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:109","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:110","fn":"setLocale","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:111","fn":"currentLocale","args":[],"expect":{"ok":""}}
+{"id":"input:112","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:113","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:114","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:115","fn":"setLocale","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:116","fn":"currentLocale","args":[],"expect":{"ok":null}}
+{"id":"input:117","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:118","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:119","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:120","fn":"setLocale","args":[5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:121","fn":"currentLocale","args":[],"expect":{"ok":5.0}}
+{"id":"input:122","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:123","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:124","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:125","fn":"setLocale","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:126","fn":"currentLocale","args":[],"expect":{"ok":true}}
+{"id":"input:127","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:128","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:129","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:130","fn":"setLocale","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:131","fn":"currentLocale","args":[],"expect":{"ok":{}}}
+{"id":"input:132","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:133","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:134","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:135","fn":"setLocale","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:136","fn":"currentLocale","args":[],"expect":{"ok":[]}}
+{"id":"input:137","fn":"panelName","args":["context"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'panels')"}}}
+{"id":"input:138","fn":"sectionTitle","args":["Terminal"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'sections')"}}}
+{"id":"input:139","fn":"setLocale","args":["en"],"expect":{"ok":{"$opaque":"undefined"}}}

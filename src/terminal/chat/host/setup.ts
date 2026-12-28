@@ -65,11 +65,7 @@ function hint(text: string): PanelRow {
   return { text: `  ${text}`, tone: 'dim', selectable: false }
 }
 
-/**
- * Build the `/setup` panel rows.
- * @param facts - values gathered at open time.
- * @returns grouped rows with a tone per readiness state.
- */
+/** Build the `/setup` panel rows; facts is values gathered at open time; returns grouped rows with a tone per readiness state. */
 export function setupRows(facts: SetupFacts, includeTitle = true): PanelRow[] {
   const strings = messages().setup
   const fields: { readonly label: string, readonly value: string, readonly tone: PanelRow['tone'] }[] = []

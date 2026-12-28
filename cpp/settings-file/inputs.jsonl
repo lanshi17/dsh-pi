@@ -1,0 +1,71 @@
+{"fn":"settingsFilePath","args":["/home/x"]}
+{"fn":"settingsFilePath","args":["/home/x/"]}
+{"fn":"settingsFilePath","args":[""]}
+{"fn":"settingsFilePath","args":["/"]}
+{"fn":"settingsFilePath","args":["a/b"]}
+{"fn":"settingsFilePath","args":["a/../b"]}
+{"fn":"settingsFilePath","args":["./home/./x"]}
+{"fn":"settingsFilePath","args":["/home//x//"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/valid.json"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/invalid-values.json"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/invalid.json"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/array.json"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/primitive.json"]}
+{"fn":"readTuiSettings","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/fixtures/missing.json"]}
+{"fn":"readTuiSettings","args":[""]}
+{"fn":"mergeTuiSettings","args":[{"fullscreen":false,"mouseTracking":true,"theme":{"palette":"violet","other":1},"keep":"x"},{}]}
+{"fn":"mergeTuiSettings","args":[{"fullscreen":false},{"fullscreen":true,"mouseTracking":true,"fullscreenExitTranscript":false,"showReasoning":false,"showHardwareCursor":true,"vim":true,"promptPrediction":false,"autoPreview":false,"notify":"bell","activity":"dots","palette":"nord"}]}
+{"fn":"mergeTuiSettings","args":[{"theme":{"palette":"ansi","x":1}},{"palette":"gruvbox"}]}
+{"fn":"mergeTuiSettings","args":[{}, {"fullscreen":null,"notify":null,"palette":"solarized"}]}
+{"fn":"mergeTuiSettings","args":[null,{}]}
+{"fn":"mergeTuiSettings","args":[null,{"palette":"nord"}]}
+{"fn":"mergeTuiSettings","args":[{}, null]}
+{"fn":"mergeTuiSettings","args":[{"a":1,"theme":null},{"palette":"ansi"}]}
+{"fn":"mergeTuiSettings","args":["cfg",{"fullscreen":true}]}
+{"fn":"settingsSnapshot","args":[{}]}
+{"fn":"settingsSnapshot","args":[{"fullscreen":true,"mouseTracking":true,"fullscreenExitTranscript":false,"showReasoning":false,"showHardwareCursor":true,"vim":true,"promptPrediction":false,"autoPreview":false,"notify":"osc9","activity":"braille","theme":{"palette":"gruvbox"}}]}
+{"fn":"settingsSnapshot","args":[{"fullscreen":null,"notify":null,"theme":null}]}
+{"fn":"settingsSnapshot","args":[{"theme":{"palette":null}}]}
+{"fn":"settingsSnapshot","args":[null]}
+{"fn":"settingsSnapshot","args":["cfg"]}
+{"fn":"toggleSetting","args":[{"fullscreen":true},"fullscreen"]}
+{"fn":"toggleSetting","args":[{"fullscreen":false},"fullscreen"]}
+{"fn":"toggleSetting","args":[{"mouseTracking":true},"mouseTracking"]}
+{"fn":"toggleSetting","args":[{"fullscreenExitTranscript":false},"fullscreenExitTranscript"]}
+{"fn":"toggleSetting","args":[{"showReasoning":false},"showReasoning"]}
+{"fn":"toggleSetting","args":[{"showHardwareCursor":true},"showHardwareCursor"]}
+{"fn":"toggleSetting","args":[{"vim":false},"vim"]}
+{"fn":"toggleSetting","args":[{"promptPrediction":true},"promptPrediction"]}
+{"fn":"toggleSetting","args":[{"autoPreview":false},"autoPreview"]}
+{"fn":"toggleSetting","args":[{"lang":"en"},"lang"]}
+{"fn":"toggleSetting","args":[{"lang":"zh"},"lang"]}
+{"fn":"toggleSetting","args":[{"lang":"bad"},"lang"]}
+{"fn":"toggleSetting","args":[{},"lang"]}
+{"fn":"toggleSetting","args":[{"notify":"off"},"notify"]}
+{"fn":"toggleSetting","args":[{"notify":"osc9"},"notify"]}
+{"fn":"toggleSetting","args":[{"notify":"bell"},"notify"]}
+{"fn":"toggleSetting","args":[{}, "notify"]}
+{"fn":"toggleSetting","args":[{"activity":"ohm"},"activity"]}
+{"fn":"toggleSetting","args":[{"activity":"dots"},"activity"]}
+{"fn":"toggleSetting","args":[{"activity":"braille"},"activity"]}
+{"fn":"toggleSetting","args":[{},"activity"]}
+{"fn":"toggleSetting","args":[{"palette":"violet"},"palette"]}
+{"fn":"toggleSetting","args":[{"palette":"ansi"},"palette"]}
+{"fn":"toggleSetting","args":[{"palette":"gruvbox"},"palette"]}
+{"fn":"toggleSetting","args":[{"palette":"bad"},"palette"]}
+{"fn":"toggleSetting","args":[{},"palette"]}
+{"fn":"toggleSetting","args":[{}, "unknown"]}
+{"fn":"toggleSetting","args":[null,"unknown"]}
+{"fn":"toggleSetting","args":[null,"fullscreen"]}
+{"fn":"toggleSetting","args":[{"fullscreen":0},"fullscreen"]}
+{"fn":"toggleSetting","args":[{"fullscreen":"yes"},"fullscreen"]}
+{"fn":"settingsRows","args":[{"lang":"en","fullscreen":false,"mouseTracking":false,"fullscreenExitTranscript":true,"showReasoning":true,"showHardwareCursor":false,"vim":false,"promptPrediction":true,"autoPreview":true,"notify":"off","activity":"ohm","palette":"violet"}]}
+{"fn":"settingsRows","args":[{"lang":"zh","fullscreen":true,"mouseTracking":true,"fullscreenExitTranscript":false,"showReasoning":false,"showHardwareCursor":true,"vim":true,"promptPrediction":false,"autoPreview":false,"notify":"bell","activity":"braille","palette":"nord"}]}
+{"fn":"settingsRows","args":[{}]}
+{"fn":"settingsRows","args":[null]}
+{"fn":"formatSettingsPanelRows","args":[[],[]]}
+{"fn":"formatSettingsPanelRows","args":[[{"key":"fullscreen","label":"Full screen","value":"off","live":false},{"key":"vim","label":"Vim","value":"on","live":true}],[{"label":"OCR","value":"auto"}]]}
+{"fn":"formatSettingsPanelRows","args":[[{"key":"a","label":"A","value":"x","live":true}],[{"label":"Extra Long","value":"y","tone":"accent"},{"label":"Tone Null","value":"z","tone":null}]]}
+{"fn":"formatSettingsPanelRows","args":[[{"label":"Long Label","value":"v","live":0}],[{"label":"É","value":"u"}]]}
+{"fn":"formatSettingsPanelRows","args":[null,[]]}
+{"fn":"formatSettingsPanelRows","args":[[],null]}

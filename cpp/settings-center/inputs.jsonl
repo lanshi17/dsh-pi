@@ -1,0 +1,64 @@
+{"fn": "openSettingsCenter", "args": [null, null]}
+{"fn": "openSettingsCenter", "args": [null, {}]}
+{"fn": "openSettingsCenter", "args": [null, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{}, null]}
+{"fn": "openSettingsCenter", "args": [{}, {}]}
+{"fn": "openSettingsCenter", "args": [{}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [5, null]}
+{"fn": "openSettingsCenter", "args": [5, {}]}
+{"fn": "openSettingsCenter", "args": [5, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": ["x", null]}
+{"fn": "openSettingsCenter", "args": ["x", {}]}
+{"fn": "openSettingsCenter", "args": ["x", {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [true, null]}
+{"fn": "openSettingsCenter", "args": [true, {}]}
+{"fn": "openSettingsCenter", "args": [true, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [false, null]}
+{"fn": "openSettingsCenter", "args": [false, {}]}
+{"fn": "openSettingsCenter", "args": [false, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [[], null]}
+{"fn": "openSettingsCenter", "args": [[], {}]}
+{"fn": "openSettingsCenter", "args": [[], {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [[1], null]}
+{"fn": "openSettingsCenter", "args": [[1], {}]}
+{"fn": "openSettingsCenter", "args": [[1], {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": null}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": null}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": null}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": 5}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": 5}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": 5}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": "x"}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": "x"}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": "x"}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": []}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": []}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": []}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": null}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": null}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": null}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": 5}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": 5}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": 5}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": {}}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": {}}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": {}}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": []}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": []}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": []}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": false}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": false}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": false}}, {"tab": "models"}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, null]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, {}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, 5]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, "x"]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, true]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, false]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, []]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, [1]]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, {"tab": null}]}
+{"fn": "openSettingsCenter", "args": [{"panel": {"isDisposed": true}}, {"tab": "settings"}]}

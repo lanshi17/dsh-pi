@@ -14,12 +14,7 @@ export function lastSeq(events: readonly SessionEvent[]): SessionEvent['seq'] | 
   return events.at(-1)?.seq
 }
 
-/**
- * Events the transcript view should render.
- * @param events - full session snapshot in append order.
- * @param clearedThrough - newest sequence hidden by `/clear`, if any.
- * @returns every event when nothing was cleared, otherwise only later events.
- */
+/** Events the transcript view should render; events is full session snapshot in append order; clearedThrough is newest sequence hidden by `/clear`, if any; returns every event when nothing was cleared, otherwise only later events. */
 export function eventsAfterSeq(
   events: readonly SessionEvent[],
   clearedThrough: SessionEvent['seq'] | undefined,

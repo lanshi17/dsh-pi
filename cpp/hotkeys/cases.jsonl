@@ -1,0 +1,9 @@
+{"id":"hotkeyRows:0","fn":"hotkeyRows","args":[[]],"expect":{"ok":[]}}
+{"id":"input:0","fn":"hotkeyRows","args":[[]],"expect":{"ok":[]}}
+{"id":"input:1","fn":"hotkeyRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'flatMap')"}}}
+{"id":"input:2","fn":"hotkeyRows","args":[[{"title":"Navigation","items":[]}]],"expect":{"ok":[{"text":"Navigation","bold":true,"selectable":false}]}}
+{"id":"input:3","fn":"hotkeyRows","args":[[{"title":"Navigation","items":[{"keys":"Ctrl+C","action":"Cancel"},{"keys":"Esc","action":"Close"}]}]],"expect":{"ok":[{"text":"Navigation","bold":true,"selectable":false},{"text":"  Ctrl+C  Cancel","selectable":false},{"text":"  Esc     Close","selectable":false}]}}
+{"id":"input:4","fn":"hotkeyRows","args":[[{"title":"First","items":[{"keys":"a","action":"A"}]},{"title":"Second","items":[{"keys":"long-key","action":"B"}]}]],"expect":{"ok":[{"text":"First","bold":true,"selectable":false},{"text":"  a         A","selectable":false},{"text":"","selectable":false},{"text":"Second","bold":true,"selectable":false},{"text":"  long-key  B","selectable":false}]}}
+{"id":"input:5","fn":"hotkeyRows","args":[[{"title":"Unicode","items":[{"keys":"客户","action":"中文"},{"keys":"x","action":"ascii"}]}]],"expect":{"ok":[{"text":"Unicode","bold":true,"selectable":false},{"text":"  客户  中文","selectable":false},{"text":"  x     ascii","selectable":false}]}}
+{"id":"input:6","fn":"hotkeyRows","args":[[{"title":"Ansi","items":[{"keys":"\u001b[31mRed\u001b[0m","action":"Color"}]}]],"expect":{"ok":[{"text":"Ansi","bold":true,"selectable":false},{"text":"  \u001b[31mRed\u001b[0m  Color","selectable":false}]}}
+{"id":"input:7","fn":"hotkeyRows","args":[[{"title":"Mix","items":[{"keys":"k","action":"a"},{"keys":"键","action":"b"}]}]],"expect":{"ok":[{"text":"Mix","bold":true,"selectable":false},{"text":"  k   a","selectable":false},{"text":"  键  b","selectable":false}]}}

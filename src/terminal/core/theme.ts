@@ -306,11 +306,7 @@ const BRAND_GRADIENT = [
 /** Official DeepSeek icon ink from the shipped 24x24 SVG. */
 const DEEPSEEK_BRAND_RGB = BRAND_GRADIENT[0]
 
-/**
- * Paint trusted static DeepSeek brand art with the official `#4D6BFE` ink.
- * @param text - Static brand text or raster cells.
- * @returns text wrapped in the official truecolor foreground and a foreground reset.
- */
+/** Paint trusted static DeepSeek brand art with the official `#4D6BFE` ink; text is static brand text or raster cells; returns text wrapped in the official truecolor foreground and a foreground reset. */
 export function brandText(text: string): string {
   const [r, g, b] = DEEPSEEK_BRAND_RGB
   return `\x1b[38;2;${r};${g};${b}m${text}\x1b[39m`
@@ -337,15 +333,7 @@ function brandColorAt(t: number): readonly [number, number, number] {
   ]
 }
 
-/**
- * Paint `text` left-to-right in the DeepSeek brand gradient with per-character
- * 24-bit foreground codes, resetting to the default foreground at the end.
- * Foreground-only, so it stays legible on any terminal background; the caller
- * gates it on truecolor support and wraps it in bold.
- *
- * @param text - Text to colorize; sampled once per character.
- * @returns `text` wrapped in truecolor SGR foreground codes.
- */
+/** Paint `text` left-to-right in the DeepSeek brand gradient with per-character 24-bit foreground codes, resetting to the default foreground at the end; foreground-only, so it stays legible on any terminal background; text is text to colorize, sampled once per character; returns `text` wrapped in truecolor SGR foreground codes. */
 export function gradientText(text: string): string {
   const glyphs = Array.from(text)
   const last = Math.max(1, glyphs.length - 1)

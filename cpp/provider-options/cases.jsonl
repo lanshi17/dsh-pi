@@ -1,0 +1,97 @@
+{"id":"mineruEffectiveEndpoint:0","fn":"mineruEffectiveEndpoint","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrMineruEndpoint')"}}}
+{"id":"mineruKeyRef:0","fn":"mineruKeyRef","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrMineruPreset')"}}}
+{"id":"mineruConfigured:0","fn":"mineruConfigured","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrMineruEndpoint')"}}}
+{"id":"paddleEffectiveEndpoint:0","fn":"paddleEffectiveEndpoint","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrPaddleEndpoint')"}}}
+{"id":"paddleKeyRef:0","fn":"paddleKeyRef","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrPaddlePreset')"}}}
+{"id":"paddleConfigured:0","fn":"paddleConfigured","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ocrPaddleEndpoint')"}}}
+{"id":"isValidOcrEndpoint:0","fn":"isValidOcrEndpoint","args":[""],"expect":{"ok":false}}
+{"id":"routeOf:0","fn":"routeOf","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"parseAuxiliarySelection:0","fn":"parseAuxiliarySelection","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"describeAuxiliarySelection:0","fn":"describeAuxiliarySelection","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'provider')"}}}
+{"id":"input:0","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"precise"}],"expect":{"ok":"https://mineru.net/api/v4/file-urls/batch"}}
+{"id":"input:1","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"precise","ocrMineruEndpoint":""}],"expect":{"ok":"https://mineru.net/api/v4/file-urls/batch"}}
+{"id":"input:2","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"precise","ocrMineruEndpoint":"https://mineru.example/file_parse"}],"expect":{"ok":"https://mineru.example/file_parse"}}
+{"id":"input:3","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"agent"}],"expect":{"ok":"https://mineru.net/api/v1/agent/parse/file"}}
+{"id":"input:4","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"agent","ocrMineruEndpoint":""}],"expect":{"ok":"https://mineru.net/api/v1/agent/parse/file"}}
+{"id":"input:5","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"custom"}],"expect":{"ok":""}}
+{"id":"input:6","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruPreset":"custom","ocrMineruEndpoint":"https://mineru.example/ocr"}],"expect":{"ok":"https://mineru.example/ocr"}}
+{"id":"input:7","fn":"mineruEffectiveEndpoint","args":[{"ocrMineruEndpoint":"https://explicit.example/parse"}],"expect":{"ok":"https://explicit.example/parse"}}
+{"id":"input:8","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"agent"}],"expect":{"ok":""}}
+{"id":"input:9","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"agent","ocrMineruApiKeyEnv":"CUSTOM_KEY"}],"expect":{"ok":""}}
+{"id":"input:10","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"precise"}],"expect":{"ok":"MINERU_API_KEY"}}
+{"id":"input:11","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"precise","ocrMineruApiKeyEnv":""}],"expect":{"ok":"MINERU_API_KEY"}}
+{"id":"input:12","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"precise","ocrMineruApiKeyEnv":"CUSTOM_KEY"}],"expect":{"ok":"CUSTOM_KEY"}}
+{"id":"input:13","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"custom","ocrMineruApiKeyEnv":"CUSTOM_KEY"}],"expect":{"ok":"CUSTOM_KEY"}}
+{"id":"input:14","fn":"mineruKeyRef","args":[{"ocrMineruPreset":"custom","ocrMineruApiKeyEnv":""}],"expect":{"ok":""}}
+{"id":"input:15","fn":"mineruConfigured","args":[{"ocrMineruPreset":"precise"}],"expect":{"ok":true}}
+{"id":"input:16","fn":"mineruConfigured","args":[{"ocrMineruPreset":"agent"}],"expect":{"ok":true}}
+{"id":"input:17","fn":"mineruConfigured","args":[{"ocrMineruPreset":"custom"}],"expect":{"ok":false}}
+{"id":"input:18","fn":"mineruConfigured","args":[{"ocrMineruPreset":"custom","ocrMineruEndpoint":"https://mineru.example/ocr"}],"expect":{"ok":true}}
+{"id":"input:19","fn":"mineruConfigured","args":[{}],"expect":{"ok":true}}
+{"id":"input:20","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddlePreset":"cloud"}],"expect":{"ok":"https://paddleocr.aistudio-app.com/api/v2/ocr/jobs"}}
+{"id":"input:21","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddlePreset":"cloud","ocrPaddleEndpoint":""}],"expect":{"ok":"https://paddleocr.aistudio-app.com/api/v2/ocr/jobs"}}
+{"id":"input:22","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddlePreset":"cloud","ocrPaddleEndpoint":"https://paddle.example/layout-parsing"}],"expect":{"ok":"https://paddle.example/layout-parsing"}}
+{"id":"input:23","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddlePreset":"custom"}],"expect":{"ok":""}}
+{"id":"input:24","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddlePreset":"custom","ocrPaddleEndpoint":"https://paddle.example/ocr"}],"expect":{"ok":"https://paddle.example/ocr"}}
+{"id":"input:25","fn":"paddleEffectiveEndpoint","args":[{"ocrPaddleEndpoint":"https://explicit.example/layout-parsing"}],"expect":{"ok":"https://explicit.example/layout-parsing"}}
+{"id":"input:26","fn":"paddleKeyRef","args":[{"ocrPaddlePreset":"cloud"}],"expect":{"ok":"PADDLEOCR_API_KEY"}}
+{"id":"input:27","fn":"paddleKeyRef","args":[{"ocrPaddlePreset":"cloud","ocrPaddleApiKeyEnv":""}],"expect":{"ok":"PADDLEOCR_API_KEY"}}
+{"id":"input:28","fn":"paddleKeyRef","args":[{"ocrPaddlePreset":"cloud","ocrPaddleApiKeyEnv":"CUSTOM_KEY"}],"expect":{"ok":"CUSTOM_KEY"}}
+{"id":"input:29","fn":"paddleKeyRef","args":[{"ocrPaddlePreset":"custom","ocrPaddleApiKeyEnv":"CUSTOM_KEY"}],"expect":{"ok":"CUSTOM_KEY"}}
+{"id":"input:30","fn":"paddleKeyRef","args":[{"ocrPaddlePreset":"custom","ocrPaddleApiKeyEnv":""}],"expect":{"ok":""}}
+{"id":"input:31","fn":"paddleConfigured","args":[{"ocrPaddlePreset":"cloud"}],"expect":{"ok":true}}
+{"id":"input:32","fn":"paddleConfigured","args":[{"ocrPaddlePreset":"custom"}],"expect":{"ok":false}}
+{"id":"input:33","fn":"paddleConfigured","args":[{"ocrPaddlePreset":"custom","ocrPaddleEndpoint":"https://paddle.example/ocr"}],"expect":{"ok":true}}
+{"id":"input:34","fn":"paddleConfigured","args":[{}],"expect":{"ok":true}}
+{"id":"input:35","fn":"isValidOcrEndpoint","args":["https://mineru.net/api/v4/file-urls/batch"],"expect":{"ok":true}}
+{"id":"input:36","fn":"isValidOcrEndpoint","args":["https://example.com"],"expect":{"ok":true}}
+{"id":"input:37","fn":"isValidOcrEndpoint","args":["https://example.com/"],"expect":{"ok":true}}
+{"id":"input:38","fn":"isValidOcrEndpoint","args":["https://example.com/path"],"expect":{"ok":true}}
+{"id":"input:39","fn":"isValidOcrEndpoint","args":["https://example.com:443/path"],"expect":{"ok":true}}
+{"id":"input:40","fn":"isValidOcrEndpoint","args":["https://例子.测试/path"],"expect":{"ok":true}}
+{"id":"input:41","fn":"isValidOcrEndpoint","args":["https://[2001:db8::1]/path"],"expect":{"ok":true}}
+{"id":"input:42","fn":"isValidOcrEndpoint","args":["http://localhost"],"expect":{"ok":true}}
+{"id":"input:43","fn":"isValidOcrEndpoint","args":["http://localhost:8000/ocr"],"expect":{"ok":true}}
+{"id":"input:44","fn":"isValidOcrEndpoint","args":["http://127.0.0.1:8000"],"expect":{"ok":true}}
+{"id":"input:45","fn":"isValidOcrEndpoint","args":["http://[::1]:8000"],"expect":{"ok":true}}
+{"id":"input:46","fn":"isValidOcrEndpoint","args":["http://LOCALHOST/ocr"],"expect":{"ok":true}}
+{"id":"input:47","fn":"isValidOcrEndpoint","args":["http://127.0.0.2:8000"],"expect":{"ok":false}}
+{"id":"input:48","fn":"isValidOcrEndpoint","args":["http://example.com/ocr"],"expect":{"ok":false}}
+{"id":"input:49","fn":"isValidOcrEndpoint","args":["ftp://localhost/ocr"],"expect":{"ok":false}}
+{"id":"input:50","fn":"isValidOcrEndpoint","args":["https://user:pass@example.com/ocr"],"expect":{"ok":false}}
+{"id":"input:51","fn":"isValidOcrEndpoint","args":["https://user@example.com/ocr"],"expect":{"ok":false}}
+{"id":"input:52","fn":"isValidOcrEndpoint","args":["https://example.com/ocr?x=1"],"expect":{"ok":false}}
+{"id":"input:53","fn":"isValidOcrEndpoint","args":["https://example.com/ocr#frag"],"expect":{"ok":false}}
+{"id":"input:54","fn":"isValidOcrEndpoint","args":["https://example.com?"],"expect":{"ok":true}}
+{"id":"input:55","fn":"isValidOcrEndpoint","args":["https://example.com#"],"expect":{"ok":true}}
+{"id":"input:56","fn":"isValidOcrEndpoint","args":["https://"],"expect":{"ok":false}}
+{"id":"input:57","fn":"isValidOcrEndpoint","args":["https://example.com:bad/path"],"expect":{"ok":false}}
+{"id":"input:58","fn":"isValidOcrEndpoint","args":["https://example.com:99999/path"],"expect":{"ok":false}}
+{"id":"input:59","fn":"isValidOcrEndpoint","args":["//example.com/path"],"expect":{"ok":false}}
+{"id":"input:60","fn":"isValidOcrEndpoint","args":["mineru.net/api"],"expect":{"ok":false}}
+{"id":"input:61","fn":"routeOf","args":[{"provider":"deepseek","model":"v4"}],"expect":{"ok":{"provider":"deepseek","model":"v4"}}}
+{"id":"input:62","fn":"routeOf","args":[{"provider":"deepseek","model":"v4","extra":1}],"expect":{"ok":{"provider":"deepseek","model":"v4"}}}
+{"id":"input:63","fn":"routeOf","args":[{"provider":" deepseek ","model":" v4 "}],"expect":{"ok":{"provider":" deepseek ","model":" v4 "}}}
+{"id":"input:64","fn":"routeOf","args":[{"provider":"","model":"v4"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:65","fn":"routeOf","args":[{"provider":"   ","model":"v4"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"routeOf","args":[{"provider":"deepseek","model":""}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:67","fn":"routeOf","args":[{"provider":1,"model":"v4"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:68","fn":"routeOf","args":[{"provider":"deepseek","model":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:69","fn":"routeOf","args":[[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:70","fn":"parseAuxiliarySelection","args":["automatic"],"expect":{"ok":"automatic"}}
+{"id":"input:71","fn":"parseAuxiliarySelection","args":["primary"],"expect":{"ok":"primary"}}
+{"id":"input:72","fn":"parseAuxiliarySelection","args":["auxiliary"],"expect":{"ok":"auxiliary"}}
+{"id":"input:73","fn":"parseAuxiliarySelection","args":["other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:74","fn":"parseAuxiliarySelection","args":[{"provider":"deepseek","model":"v4"}],"expect":{"ok":{"provider":"deepseek","model":"v4"}}}
+{"id":"input:75","fn":"parseAuxiliarySelection","args":[{"provider":"deepseek","model":""}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"parseAuxiliarySelection","args":[{"provider":"deepseek","model":"v4","extra":1}],"expect":{"ok":{"provider":"deepseek","model":"v4"}}}
+{"id":"input:77","fn":"parseAuxiliarySelection","args":[0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:78","fn":"parseAuxiliarySelection","args":[[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:79","fn":"describeAuxiliarySelection","args":["automatic"],"expect":{"ok":"automatic"}}
+{"id":"input:80","fn":"describeAuxiliarySelection","args":["primary"],"expect":{"ok":"primary"}}
+{"id":"input:81","fn":"describeAuxiliarySelection","args":["auxiliary"],"expect":{"ok":"auxiliary"}}
+{"id":"input:82","fn":"describeAuxiliarySelection","args":[{"provider":"deepseek","model":"v4"}],"expect":{"ok":"deepseek/v4"}}
+{"id":"input:83","fn":"describeAuxiliarySelection","args":[{"a":1}],"expect":{"ok":"undefined/undefined"}}
+{"id":"input:84","fn":"describeAuxiliarySelection","args":[0],"expect":{"ok":"undefined/undefined"}}
+{"id":"input:85","fn":"describeAuxiliarySelection","args":[[1]],"expect":{"ok":"undefined/undefined"}}
+{"id":"input:86","fn":"describeAuxiliarySelection","args":[true],"expect":{"ok":"undefined/undefined"}}

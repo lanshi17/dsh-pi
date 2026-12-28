@@ -1,0 +1,61 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:13:46Z",
+  "unit": {
+    "name": "index",
+    "module": "src.capability",
+    "file": "../../src/capability/index.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 177
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/capability/index.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "loadCapability",
+      "line": 114,
+      "params": [
+        {
+          "name": "capability",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "providers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge one capability across its providers; providers run in descending priority; an item whose key was already claimed is shadowed, not dropped, staying visible in `all` so `/dsh doctor` can report shadowing instead of the item vanishing silently; items dropped by validation are not listed; capability is what is being discovered; providers are lanes to read with ordering normalized internally; ctx is load context currently just the session cwd; returns merged, provenance-attached items plus diagnostics."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

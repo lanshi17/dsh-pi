@@ -1,0 +1,109 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:48:14Z",
+  "unit": {
+    "name": "theme",
+    "module": "src.terminal.core.theme",
+    "file": "../../src/terminal/core/theme.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 472
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/theme.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "normalizePaletteFlavor",
+      "line": 131,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Normalize a user-typed or settings-persisted flavor."
+      ],
+      "risks": []
+    },
+    {
+      "name": "paletteSpec",
+      "line": 215,
+      "params": [
+        {
+          "name": "scheme",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "flavor",
+          "annotation": "Any",
+          "default": "ansi",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "brandText",
+      "line": 310,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Paint trusted static DeepSeek brand art with the official `#4D6BFE` ink; text is static brand text or raster cells; returns text wrapped in the official truecolor foreground and a foreground reset."
+      ],
+      "risks": []
+    },
+    {
+      "name": "gradientText",
+      "line": 337,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Paint `text` left-to-right in the DeepSeek brand gradient with per-character 24-bit foreground codes, resetting to the default foreground at the end; foreground-only, so it stays legible on any terminal background; text is text to colorize, sampled once per character; returns `text` wrapped in truecolor SGR foreground codes."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

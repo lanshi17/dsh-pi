@@ -313,12 +313,7 @@ export interface ResolvedTuiConfig {
   title: string
 }
 
-/**
- * Apply direct-call defaults after Loader schema validation has normally run.
- *
- * @param config - Deployment-provided terminal presentation settings.
- * @returns Complete settings consumed by the TUI renderer.
- */
+/** Apply direct-call defaults after Loader schema validation has normally run; config is deployment-provided terminal presentation settings; returns complete settings consumed by the TUI renderer. */
 export function resolveTuiConfig(config: TuiConfig | undefined): ResolvedTuiConfig {
   return {
     showReasoning: config?.showReasoning ?? true,

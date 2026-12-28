@@ -1,0 +1,53 @@
+{"id":"parseSaveRequest:0","fn":"parseSaveRequest","args":[""],"expect":{"ok":{"path":""}}}
+{"id":"input:0","fn":"parseSaveRequest","args":[""],"expect":{"ok":{"path":""}}}
+{"id":"input:1","fn":"parseSaveRequest","args":["hello.md"],"expect":{"ok":{"path":"hello.md"}}}
+{"id":"input:2","fn":"parseSaveRequest","args":["  path with spaces  "],"expect":{"ok":{"path":"path with spaces"}}}
+{"id":"input:3","fn":"parseSaveRequest","args":["--view"],"expect":{"ok":{"view":true,"path":""}}}
+{"id":"input:4","fn":"parseSaveRequest","args":["--view out.md"],"expect":{"ok":{"view":true,"path":"out.md"}}}
+{"id":"input:5","fn":"parseSaveRequest","args":["--view --json"],"expect":{"ok":{"view":true,"format":"jsonl","path":""}}}
+{"id":"input:6","fn":"parseSaveRequest","args":["--json-doc out.json"],"expect":{"ok":{"format":"json","path":"out.json"}}}
+{"id":"input:7","fn":"parseSaveRequest","args":["--json-object out.json"],"expect":{"ok":{"format":"json","path":"out.json"}}}
+{"id":"input:8","fn":"parseSaveRequest","args":["--json out"],"expect":{"ok":{"format":"jsonl","path":"out"}}}
+{"id":"input:9","fn":"parseSaveRequest","args":["--jsonl out"],"expect":{"ok":{"format":"jsonl","path":"out"}}}
+{"id":"input:10","fn":"parseSaveRequest","args":["--json-doc --json out"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:11","fn":"parseSaveRequest","args":["--json --json-doc"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:12","fn":"parseSaveRequest","args":["--code"],"expect":{"ok":{"code":true,"codeSelector":"","path":""}}}
+{"id":"input:13","fn":"parseSaveRequest","args":["--code:3 out"],"expect":{"ok":{"code":true,"codeSelector":"3","path":"out"}}}
+{"id":"input:14","fn":"parseSaveRequest","args":["--code=lang out"],"expect":{"ok":{"code":true,"codeSelector":"lang","path":"out"}}}
+{"id":"input:15","fn":"parseSaveRequest","args":["--code:0"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:16","fn":"parseSaveRequest","args":["--code:00"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:17","fn":"parseSaveRequest","args":["--code:01"],"expect":{"ok":{"code":true,"codeSelector":"01","path":""}}}
+{"id":"input:18","fn":"parseSaveRequest","args":["--code:9007199254740991"],"expect":{"ok":{"code":true,"codeSelector":"9007199254740991","path":""}}}
+{"id":"input:19","fn":"parseSaveRequest","args":["--code:9007199254740992"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:20","fn":"parseSaveRequest","args":["--code:1.5"],"expect":{"ok":{"code":true,"codeSelector":"1.5","path":""}}}
+{"id":"input:21","fn":"parseSaveRequest","args":["--code lang"],"expect":{"ok":{"code":true,"codeSelector":"","path":"lang"}}}
+{"id":"input:22","fn":"parseSaveRequest","args":["--code: x"],"expect":{"ok":{"code":true,"codeSelector":"","path":"x"}}}
+{"id":"input:23","fn":"parseSaveRequest","args":["--code:x y z"],"expect":{"ok":{"code":true,"codeSelector":"x","path":"y z"}}}
+{"id":"input:24","fn":"parseSaveRequest","args":["--code --code:x"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:25","fn":"parseSaveRequest","args":["--code --json"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:26","fn":"parseSaveRequest","args":["--turn 2"],"expect":{"ok":{"turn":2.0,"path":""}}}
+{"id":"input:27","fn":"parseSaveRequest","args":["--turn 2 out.md"],"expect":{"ok":{"turn":2.0,"path":"out.md"}}}
+{"id":"input:28","fn":"parseSaveRequest","args":["--turn 2 --json out"],"expect":{"ok":{"turn":2.0,"format":"jsonl","path":"out"}}}
+{"id":"input:29","fn":"parseSaveRequest","args":["--turn"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:30","fn":"parseSaveRequest","args":["--turn   "],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:31","fn":"parseSaveRequest","args":["--turn 0"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:32","fn":"parseSaveRequest","args":["--turn 2 --turn 3"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:33","fn":"parseSaveRequest","args":["--turn 2 --view"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:34","fn":"parseSaveRequest","args":["--view --turn 2"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:35","fn":"parseSaveRequest","args":["--turn abc"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:36","fn":"parseSaveRequest","args":["--turn 2abc"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:37","fn":"parseSaveRequest","args":["--turn5"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:38","fn":"parseSaveRequest","args":["--turn 2 --code"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:39","fn":"parseSaveRequest","args":["--force out"],"expect":{"ok":{"force":true,"path":"out"}}}
+{"id":"input:40","fn":"parseSaveRequest","args":["-f out"],"expect":{"ok":{"force":true,"path":"out"}}}
+{"id":"input:41","fn":"parseSaveRequest","args":["-f"],"expect":{"ok":{"force":true,"path":""}}}
+{"id":"input:42","fn":"parseSaveRequest","args":["--force -f out"],"expect":{"ok":{"error":"Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]"}}}
+{"id":"input:43","fn":"parseSaveRequest","args":["-foo"],"expect":{"ok":{"path":"-foo"}}}
+{"id":"input:44","fn":"parseSaveRequest","args":["--nope"],"expect":{"ok":{"path":"--nope"}}}
+{"id":"input:45","fn":"parseSaveRequest","args":["--force=true out"],"expect":{"ok":{"path":"--force=true out"}}}
+{"id":"input:46","fn":"parseSaveRequest","args":["--view\tout"],"expect":{"ok":{"path":"--view\tout"}}}
+{"id":"input:47","fn":"parseSaveRequest","args":["--json-docfoo"],"expect":{"ok":{"path":"--json-docfoo"}}}
+{"id":"input:48","fn":"parseSaveRequest","args":["--jsonx"],"expect":{"ok":{"path":"--jsonx"}}}
+{"id":"input:49","fn":"parseSaveRequest","args":["--force --view --json-doc out.md"],"expect":{"ok":{"view":true,"format":"json","force":true,"path":"out.md"}}}
+{"id":"input:50","fn":"parseSaveRequest","args":["--turn\t2\tout"],"expect":{"ok":{"turn":2.0,"path":"out"}}}
+{"id":"input:51","fn":"parseSaveRequest","args":["--view  a  b  "],"expect":{"ok":{"view":true,"path":"a  b"}}}

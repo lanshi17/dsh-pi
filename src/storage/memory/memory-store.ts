@@ -47,43 +47,23 @@ export const MAX_PROMPT_BYTES = 12_000
 /** Prompt tag wrapping the memory block. */
 const MEMORY_TAG = 'dsh-pi-memory'
 
-/**
- * Normalize raw memory input: redact, then collapse to one line.
- * @param raw - raw text from a command or the model.
- * @returns a single safe line, or `''` when nothing remains.
- */
+/** Normalize raw memory input: redact, then collapse to one line; raw is raw text from a command or the model; returns a single safe line, or `''` when nothing remains. */
 export function sanitizeMemoryText(raw: string): string {
   return sanitizeRuleText(raw)
 }
 
-/**
- * Redact secrets before storing or injecting one memory line.
- * @param raw - raw memory text.
- * @returns a normalized, redacted line.
- */
+/** Redact secrets before storing or injecting one memory line; raw is raw memory text; returns a normalized, redacted line. */
 export function normalizeMemoryText(raw: string): string {
   return sanitizeMemoryText(redactSecrets(raw))
 }
 
-/**
- * Resolve the file backing one scope.
- * @param scope - project or user.
- * @param config - resolved plugin config.
- * @param cwd - session directory used for a relative project path.
- * @returns an absolute path.
- */
+/** Resolve the file backing one scope; scope is project or user; config is resolved plugin config; cwd is session directory used for a relative project path; returns an absolute path. */
 export function memoryFilePath(scope: MemoryScope, config: ResolvedConfig, cwd: string): string {
   const configured = scope === 'project' ? config.projectMemoryPath : config.userMemoryPath
   return storePath(scope, cwd, expandHomePath(configured))
 }
 
-/**
- * Read one memory file. A missing, unreadable or malformed file contributes
- * nothing: a broken store must never take down prompt assembly.
- * @param file - absolute memory path.
- * @param scope - scope label attached to every parsed entry.
- * @returns parsed entries in file order (oldest first).
- */
+/** Read one memory file; a missing, unreadable or malformed file contributes nothing: a broken store must never take down prompt assembly; file is absolute memory path; scope is scope label attached to every parsed entry; returns parsed entries in file order (oldest first). */
 export function readMemoryFile(file: string, scope: MemoryScope): MemoryEntry[] {
   let content: string
   try {
@@ -114,12 +94,7 @@ export function readMemoryFile(file: string, scope: MemoryScope): MemoryEntry[] 
   return entries
 }
 
-/**
- * Load project and user memory for one session directory.
- * @param config - resolved plugin config.
- * @param cwd - session directory; defaults to the process directory.
- * @returns the grouped memory set.
- */
+/** Load project and user memory for one session directory; config is resolved plugin config; cwd is session directory, defaults to the process directory; returns the grouped memory set. */
 export function loadMemory(config: ResolvedConfig, cwd: string = process.cwd()): MemorySet {
   const project = readMemoryFile(memoryFilePath('project', config, cwd), 'project')
   const user = readMemoryFile(memoryFilePath('user', config, cwd), 'user')
@@ -130,13 +105,7 @@ export function loadMemory(config: ResolvedConfig, cwd: string = process.cwd()):
   })
 }
 
-/**
- * Render memory as one system-prompt section. Empty memory produces an empty
- * string so the registry contributes nothing. Newest entries win the budget;
- * omitted entries are named so a large store cannot silently crowd the prompt.
- * @param set - loaded memory.
- * @returns the complete `<dsh-pi-memory>` block or `''`.
- */
+/** Render memory as one system-prompt section; empty memory produces an empty string so the registry contributes nothing; newest entries win the budget; omitted entries are named so a large store cannot silently crowd the prompt; set is loaded memory; returns the complete `<dsh-pi-memory>` block or `''`. */
 export function formatMemorySection(set: MemorySet): string {
   if (set.all.length === 0) return ''
   const lines: string[] = [

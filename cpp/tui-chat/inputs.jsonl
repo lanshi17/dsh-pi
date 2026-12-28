@@ -1,0 +1,67 @@
+{"fn": "createTuiChat", "args": [{}, {}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, "s"]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, ""]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, 5]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, 0]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, true]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, false]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, []]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, [1]]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, {}]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, {"a": 1}]}
+{"fn": "createTuiChat", "args": [{}, null, {}, null]}
+{"fn": "createTuiChat", "args": [{}, 5, {}, null]}
+{"fn": "createTuiChat", "args": [{}, "x", {}, null]}
+{"fn": "createTuiChat", "args": [{}, "", {}, null]}
+{"fn": "createTuiChat", "args": [{}, true, {}, null]}
+{"fn": "createTuiChat", "args": [{}, false, {}, null]}
+{"fn": "createTuiChat", "args": [{}, [], {}, null]}
+{"fn": "createTuiChat", "args": [{}, [1], {}, null]}
+{"fn": "createTuiChat", "args": [{}, {}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": null}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": ""}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": 5}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": 0}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": true}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": []}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": {}}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": {"a": 1}}, {}, null]}
+{"fn": "createTuiChat", "args": [null, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [5, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": ["x", {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": ["", {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [true, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [false, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [[], {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [[1], {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": null}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": 5}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": 0}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": "x"}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": true}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": []}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": null}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": 5}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": {}}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": []}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": "x"}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [{"agents": {"get": true}}, {"sessionId": "main"}, {}, null]}
+{"fn": "createTuiChat", "args": [null, null, null, "tid"]}
+{"fn": "createTuiChat", "args": [null, 5, 5, null]}
+{"fn": "createTuiChat", "args": [5, null, null, "tid"]}
+{"fn": "createTuiChat", "args": [5, 5, 5, null]}
+{"fn": "createTuiChat", "args": ["x", null, null, "tid"]}
+{"fn": "createTuiChat", "args": ["x", 5, 5, null]}
+{"fn": "createTuiChat", "args": ["", null, null, "tid"]}
+{"fn": "createTuiChat", "args": ["", 5, 5, null]}
+{"fn": "createTuiChat", "args": [true, null, null, "tid"]}
+{"fn": "createTuiChat", "args": [true, 5, 5, null]}
+{"fn": "createTuiChat", "args": [false, null, null, "tid"]}
+{"fn": "createTuiChat", "args": [false, 5, 5, null]}
+{"fn": "createTuiChat", "args": [[], null, null, "tid"]}
+{"fn": "createTuiChat", "args": [[], 5, 5, null]}
+{"fn": "createTuiChat", "args": [[1], null, null, "tid"]}
+{"fn": "createTuiChat", "args": [[1], 5, 5, null]}

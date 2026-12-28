@@ -1,0 +1,213 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:13:35Z",
+  "unit": {
+    "name": "dap",
+    "module": "src.tools.dap.dap",
+    "file": "../../src/tools/dap/dap.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 495
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/dap/dap.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "dapConfigPath",
+      "line": 61,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseDapConfig",
+      "line": 66,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one DAP configuration file; text is JSON text; returns validated adapters plus per-entry problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveAdapter",
+      "line": 135,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "requested",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the adapter a call should use."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatThreads",
+      "line": 434,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render DAP threads."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatStack",
+      "line": 444,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a DAP stack trace."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatVariables",
+      "line": 458,
+      "params": [
+        {
+          "name": "scopeName",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one scope's variables."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatEvaluate",
+      "line": 470,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one evaluate result."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatBreakpoints",
+      "line": 478,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render breakpoints from a setBreakpoints response."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatStop",
+      "line": 490,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one stopped event."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

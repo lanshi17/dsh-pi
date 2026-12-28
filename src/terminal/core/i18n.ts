@@ -1468,10 +1468,7 @@ export function currentLocale(): Locale {
   return current
 }
 
-/**
- * Switch the active language.
- * @param locale - supported language.
- */
+/** Switch the active language; locale is supported language. */
 export function setLocale(locale: Locale): void {
   current = locale
 }
@@ -1481,20 +1478,12 @@ export function messages(): Messages {
   return MESSAGES[current]
 }
 
-/**
- * One overlay panel's name.
- * @param key - panel identifier.
- * @returns the localized name.
- */
-export function panelName(key: keyof Messages['panels']): string {
+/** One overlay panel's name; key is panel identifier; returns the localized name. */
+export function panelName(key: keyof Messages['panels']): string | undefined {
   return messages().panels[key]
 }
 
-/**
- * Translate one `/help` section title.
- * @param title - the section title produced by `groupCommands`.
- * @returns the localized name, or the input for an unknown section.
- */
+/** Translate one `/help` section title; title is the section title produced by `groupCommands`; returns the localized name, or the input for an unknown section. */
 export function sectionTitle(title: string): string {
   const sections = messages().sections
   if (title === 'Terminal') return sections.Terminal

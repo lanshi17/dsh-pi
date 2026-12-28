@@ -1,0 +1,12 @@
+{"fn": "createSettingsCommands", "args": [null]}
+{"fn": "createSettingsCommands", "args": [{}]}
+{"fn": "createSettingsCommands", "args": [5]}
+{"fn": "createSettingsCommands", "args": [0]}
+{"fn": "createSettingsCommands", "args": ["x"]}
+{"fn": "createSettingsCommands", "args": [""]}
+{"fn": "createSettingsCommands", "args": [true]}
+{"fn": "createSettingsCommands", "args": [false]}
+{"fn": "createSettingsCommands", "args": [[]]}
+{"fn": "createSettingsCommands", "args": [[1]]}
+{"fn": "createSettingsCommands", "args": [{"a": 1}]}
+{"fn": "createSettingsCommands", "args": [{"ctx": null, "agent": null, "deps": 5}]}

@@ -24,12 +24,7 @@ export interface SessionStats extends Readonly<UsageCounts> {
   readonly cacheHitRate?: number
 }
 
-/**
- * Compute the session summary.
- * @param events - durable session events in log order.
- * @param tokens - running token totals (same source as the footer).
- * @returns counts, duration and token buckets.
- */
+/** Compute the session summary; events is durable session events in log order; tokens is running token totals (same source as the footer); returns counts, duration and token buckets. */
 export function computeStats(events: readonly SessionEvent[], tokens: SessionTokenTotals): SessionStats {
   const steps = new Set<string>()
   let turns = 0
@@ -88,11 +83,7 @@ export function formatDuration(ms: number): string {
   return minutes === 0 ? `${String(seconds)}s` : `${String(minutes)}m ${String(seconds).padStart(2, '0')}s`
 }
 
-/**
- * Build the `/stats` rows.
- * @param stats - computed summary.
- * @returns one row per fact.
- */
+/** Build the `/stats` rows; stats is computed summary; returns one row per fact. */
 export function statsRows(stats: SessionStats): PanelRow[] {
   return [
     { text: `turns       ${String(stats.turns)}`, selectable: false },

@@ -1,0 +1,18 @@
+{"fn":"rememberPrompt","args":[["a","b"],"a",10]}
+{"fn":"rememberPrompt","args":[["b","a"],"a",10]}
+{"fn":"rememberPrompt","args":[["a","b"],"   ",10]}
+{"fn":"rememberPrompt","args":[["a","b"]," c ",10]}
+{"fn":"rememberPrompt","args":[["a","b","a","c"],"a",10]}
+{"fn":"rememberPrompt","args":[["a","b"],"c",0]}
+{"fn":"rememberPrompt","args":[["a","b"],"c",2.5]}
+{"fn":"rememberPrompt","args":[["a","b"],"c",null]}
+{"fn":"rememberPrompt","args":[["a","b","c"],"b",1]}
+{"fn":"promptHistoryPosition","args":[["a","b","c"],"b"]}
+{"fn":"promptHistoryPosition","args":[["a","b","a"],"a"]}
+{"fn":"promptHistoryPosition","args":[["a","b"],"z"]}
+{"fn":"promptHistoryPosition","args":[[],"a"]}
+{"fn":"filterPromptHistory","args":[["Docker build","docker run","other"],""]}
+{"fn":"filterPromptHistory","args":[["Docker build","docker run","other"],"DOCKER"]}
+{"fn":"filterPromptHistory","args":[["Docker build","docker run","other"],"  build  "]}
+{"fn":"filterPromptHistory","args":[["Alpha","Beta"],"zzz"]}
+{"fn":"filterPromptHistory","args":[[],"x"]}

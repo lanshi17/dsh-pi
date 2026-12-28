@@ -85,14 +85,7 @@ function trimmedTranscript(lines: readonly string[]): readonly string[] {
   return lines.slice(0, end)
 }
 
-/**
- * Drop the renderer's scrollback clear from one write.
- *
- * `\x1b[3J` erases the primary buffer's saved lines. After startup a redraw
- * (including a resize) must never discard the current conversation.
- * @param data - one terminal write.
- * @returns the same write with every scrollback clear removed.
- */
+/** Drop the renderer's scrollback clear from one write; `\x1b[3J` erases the primary buffer's saved lines; after startup a redraw (including a resize) must never discard the current conversation; data is one terminal write; returns the same write with every scrollback clear removed. */
 export function stripScrollbackClear(data: string): string {
   return data.includes(CLEAR_SCROLLBACK) ? data.replaceAll(CLEAR_SCROLLBACK, '') : data
 }

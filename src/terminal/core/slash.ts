@@ -63,12 +63,7 @@ const TERMINAL_COMMANDS: ReadonlySet<string> = new Set([
 /** Aliases hidden from listings and completion; they still resolve when invoked directly. */
 const ALIAS_COMMANDS: ReadonlySet<string> = new Set(['cls', 'hist', 'keys', 'quit', 'search'])
 
-/**
- * Whether a command is a hidden alias of a documented command.
- * @param name - command name without a slash.
- * @param owned - terminal-owned command names; when given, only those aliases are hidden.
- * @returns true for aliases that stay invocable but are not advertised.
- */
+/** Whether a command is a hidden alias of a documented command; name is command name without a slash; owned is terminal-owned command names, when given only those aliases are hidden; returns true for aliases that stay invocable but are not advertised. */
 export function isAliasCommand(name: string, owned?: ReadonlySet<string>): boolean {
   if (!ALIAS_COMMANDS.has(name)) return false
   return owned === undefined ? true : owned.has(name)
@@ -84,11 +79,7 @@ export const SKILL_COMMAND: HelpCommand = {
 /** Section order in `/help`; most-used first. */
 const SECTION_ORDER = ['Terminal', 'dsh-pi', 'Skills', 'Host'] as const
 
-/**
- * Which `/help` section a command belongs to.
- * @param name - command name without a slash.
- * @returns the section title.
- */
+/** Which `/help` section a command belongs to; name is command name without a slash; returns the section title. */
 export function commandGroupTitle(name: string, owned?: ReadonlySet<string>): string {
   if (owned?.has(name) === true) return 'Terminal'
   if (name === 'dsh' || name.startsWith('dsh-')) return 'dsh-pi'
@@ -124,13 +115,7 @@ function splitTopLevel(text: string, separator: string): string[] {
   return parts.filter(part => part !== '')
 }
 
-/**
- * Read the first top-level `[…]` enumeration out of an argument hint.
- *
- * @param hint - advertised argument hint, for example `[off|message]`.
- * @returns the top-level alternatives, or an empty array when the hint carries
- *   no enumeration.
- */
+/** Read the first top-level `[…]` enumeration out of an argument hint; hint is advertised argument hint, for example `[off|message]`; returns the top-level alternatives, or an empty array when the hint carries no enumeration. */
 export function hintAlternatives(hint: string | undefined): string[] {
   if (hint === undefined) return []
   const trimmed = hint.trim()
@@ -206,18 +191,7 @@ function argumentTokens(text: string): { tokens: string[]; freshToken: boolean }
   return { tokens: trimmed.split(/\s+/u), freshToken: /\s$/u.test(text) }
 }
 
-/**
- * Build argument completions from a command's advertised hint.
- *
- * `hintAlternatives` with nested enumerations gives every concrete template;
- * the typed tokens then either prefix-match the current token or exactly match
- * completed ones. `<placeholders>` are never suggested, and a suggestion that
- * leaves more tokens adds a trailing space so the next Tab continues.
- *
- * @param hint - the command's `input.hint`.
- * @param argumentText - text after the command name and its separating space.
- * @returns matching suggestions, deduplicated and in hint order.
- */
+/** Build argument completions from a command's advertised hint; `hintAlternatives` with nested enumerations gives every concrete template; the typed tokens then either prefix-match the current token or exactly match completed ones; `<placeholders>` are never suggested, and a suggestion that leaves more tokens adds a trailing space so the next Tab continues; hint is the command's `input.hint`; argumentText is text after the command name and its separating space; returns matching suggestions, deduplicated and in hint order. */
 export function argumentCompletions(
   hint: string | undefined,
   argumentText: string,
@@ -299,11 +273,7 @@ export function argumentCompletions(
   })
 }
 
-/**
- * Convert one host command into the terminal's completion entry.
- * @param command - command descriptor from the host registry.
- * @returns the pi-tui slash command carrying hint-derived argument completion.
- */
+/** Convert one host command into the terminal's completion entry; command is command descriptor from the host registry; returns the pi-tui slash command carrying hint-derived argument completion. */
 export function toSlashCompletion(command: HelpCommand): SlashCompletion {
   return {
     name: command.name,
@@ -342,16 +312,7 @@ export const SKILL_SUBCOMMANDS: readonly SkillSubcommandSuggestion[] = [
   { name: 'installed', description: 'List installed skills with their source' },
 ]
 
-/**
- * Complete the argument of the host `/dsh skills` command. That command looks
- * a skill up by exact name, so it gets names only: the `/skills` verbs belong
- * to the terminal command. Keeping the call here makes the verb list
- * unreachable from the host call site.
- *
- * @param skills - invocable skills from the live catalog.
- * @param argumentPrefix - text after `skills `.
- * @returns suggestions replacing the whole argument; empty when nothing matches.
- */
+/** Complete the argument of the host `/dsh skills` command; that command looks a skill up by exact name, so it gets names only: the `/skills` verbs belong to the terminal command; keeping the call here makes the verb list unreachable from the host call site; skills are invocable skills from the live catalog; argumentPrefix is text after `skills `; returns suggestions replacing the whole argument, empty when nothing matches. */
 export function piSkillsArgumentCompletions(
   skills: readonly SkillCompletionSource[],
   argumentPrefix: string,
@@ -359,18 +320,7 @@ export function piSkillsArgumentCompletions(
   return skillArgumentCompletions(skills, argumentPrefix, 'skills ')
 }
 
-/**
- * Complete a skill name after `/dsh skills `.
- *
- * @param skills - invocable skills from the live catalog.
- * @param argumentPrefix - text after the command.
- * @param valuePrefix - text prepended to the completed name; `/dsh skills `
- *   needs `skills ` so the suggestion replaces its whole argument, while
- *   `/skills ` already owns that token.
- * @param subcommands - verbs offered alongside skill names (see
- *   {@link SKILL_SUBCOMMANDS}); omitted by callers that only complete names.
- * @returns suggestions replacing the argument with the completed name.
- */
+/** Complete a skill name after `/dsh skills `; skills are invocable skills from the live catalog; argumentPrefix is text after the command; valuePrefix is text prepended to the completed name; subcommands are verbs offered alongside skill names (see SKILL_SUBCOMMANDS), omitted by callers that only complete names; returns suggestions replacing the argument with the completed name. */
 export function skillArgumentCompletions(
   skills: readonly SkillCompletionSource[],
   argumentPrefix: string,
@@ -405,16 +355,7 @@ export function skillArgumentCompletions(
   return items.sort((left, right) => left.label < right.label ? -1 : left.label > right.label ? 1 : 0)
 }
 
-/**
- * Complete the command name after `/help `.
- *
- * Only the first token completes: `/help dsh` narrows the list, while
- * `/help dsh memory` is argument text for the detail view.
- *
- * @param commands - effective command descriptors.
- * @param argumentPrefix - text after `/help `.
- * @returns matching command names, aliases omitted.
- */
+/** Complete the command name after `/help `; only the first token completes: `/help dsh` narrows the list, while `/help dsh memory` is argument text for the detail view; commands are effective command descriptors; argumentPrefix is text after `/help `; returns matching command names, aliases omitted. */
 export function helpCommandCompletions(
   commands: readonly HelpCommand[],
   argumentPrefix: string,
@@ -432,11 +373,7 @@ export function helpCommandCompletions(
     }))
 }
 
-/**
- * Turn a command descriptor into a `/help` row.
- * @param command - command descriptor.
- * @returns the row with its leading slash and argument hint attached.
- */
+/** Turn a command descriptor into a `/help` row; command is command descriptor; returns the row with its leading slash and argument hint attached. */
 export function helpEntry(command: HelpCommand): HelpEntry {
   return {
     name: `/${command.name}`,
@@ -445,18 +382,7 @@ export function helpEntry(command: HelpCommand): HelpEntry {
   }
 }
 
-/**
- * Group commands into the sections `/help` renders.
- *
- * `quit` stays invocable but is hidden because `/exit` is the documented name.
- * Concrete `/skill:<name>` rows come from the discovered catalog; the generic
- * `/skill:<name>` placeholder is only added when discovery supplied none, so
- * the section never advertises both a list of skills and an empty pattern.
- *
- * @param commands - effective command descriptors.
- * @param options - whether the skill registry is mounted.
- * @returns sections in display order; empty sections are omitted.
- */
+/** Group commands into the sections `/help` renders; `quit` stays invocable but is hidden because `/exit` is the documented name; concrete `/skill:<name>` rows come from the discovered catalog; the generic `/skill:<name>` placeholder is only added when discovery supplied none, so the section never advertises both a list of skills and an empty pattern; commands are effective command descriptors; options says whether the skill registry is mounted; returns sections in display order, empty sections are omitted. */
 export function groupCommands(
   commands: readonly HelpCommand[],
   options: { readonly skills?: boolean, readonly owned?: ReadonlySet<string> } = {},
@@ -483,16 +409,7 @@ export function groupCommands(
   return sections
 }
 
-/**
- * Search commands by name, description and advertised hint.
- *
- * Exact-name lookup happens first in `/help`; this is the fallback that lets
- * `/help search` find `/find` by what it does, not just by its name.
- *
- * @param commands - effective command descriptors.
- * @param query - typed text; empty returns no matches.
- * @returns commands containing the query, in registry order.
- */
+/** Search commands by name, description and advertised hint; exact-name lookup happens first in `/help`; this is the fallback that lets `/help search` find `/find` by what it does, not just by its name; commands are effective command descriptors; query is typed text, empty returns no matches; returns commands containing the query, in registry order. */
 export function searchHelpCommands(
   commands: readonly HelpCommand[],
   query: string,
@@ -505,12 +422,7 @@ export function searchHelpCommands(
     || (command.hint ?? '').toLowerCase().includes(needle))
 }
 
-/**
- * Find one command for `/help <name>`.
- * @param commands - effective command descriptors.
- * @param query - typed name, with or without a leading slash and spaces.
- * @returns the matching command, or `undefined`.
- */
+/** Find one command for `/help <name>`; commands are effective command descriptors; query is typed name, with or without a leading slash and spaces; returns the matching command, or `undefined`. */
 export function findHelpCommand(
   commands: readonly HelpCommand[],
   query: string,
@@ -519,12 +431,7 @@ export function findHelpCommand(
   return commands.find(command => command.name === name)
 }
 
-/**
- * Phrase the notice for a slash line whose command name is not registered.
- * @param commandLine - the submitted line, starting with `/`.
- * @param commands - effective command descriptors.
- * @returns a one-line notice naming the closest commands when there are any.
- */
+/** Phrase the notice for a slash line whose command name is not registered; commandLine is the submitted line, starting with `/`; commands are effective command descriptors; returns a one-line notice naming the closest commands when there are any. */
 export function unknownCommandNotice(
   commandLine: string,
   commands: readonly HelpCommand[],

@@ -65,12 +65,7 @@ function eventTexts(event: SessionEvent): string[] {
   return texts
 }
 
-/**
- * A bounded tail of the conversation, oldest dropped first.
- * @param events - durable session events in log order.
- * @param maxChars - size cap for the returned text.
- * @returns `You:`/`Assistant:` lines, newest last; empty without messages.
- */
+/** A bounded tail of the conversation, oldest dropped first; events is durable session events in log order; maxChars is size cap for the returned text; returns `You:`/`Assistant:` lines, newest last; empty without messages. */
 export function recentConversation(events: readonly SessionEvent[], maxChars = MAX_CONTEXT_CHARS): string {
   const lines: string[] = []
   for (const event of events) {
@@ -93,12 +88,7 @@ export function recentConversation(events: readonly SessionEvent[], maxChars = M
   return kept
 }
 
-/**
- * Build the one user message for the side call.
- * @param conversation - bounded conversation tail, possibly empty.
- * @param question - the typed question.
- * @returns prompt text.
- */
+/** Build the one user message for the side call; conversation is bounded conversation tail, possibly empty; question is the typed question; returns prompt text. */
 export function buildSideQuestionPrompt(conversation: string, question: string): string {
   if (conversation === '') return `Side question (no conversation context yet):\n\n${question}`
   return `Conversation so far (most recent last):\n\n${conversation}\n\nSide question:\n\n${question}`

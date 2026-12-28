@@ -1,0 +1,83 @@
+{"fn":"parseGitRequest","args":[""]}
+{"fn":"parseGitRequest","args":["   "]}
+{"fn":"parseGitRequest","args":["status"]}
+{"fn":"parseGitRequest","args":["  STATUS  "]}
+{"fn":"parseGitRequest","args":["status extra"]}
+{"fn":"parseGitRequest","args":["diff"]}
+{"fn":"parseGitRequest","args":["diff --staged"]}
+{"fn":"parseGitRequest","args":["diff --cached"]}
+{"fn":"parseGitRequest","args":["diff --staged --cached"]}
+{"fn":"parseGitRequest","args":["diff --staged path.txt"]}
+{"fn":"parseGitRequest","args":["diff path.txt"]}
+{"fn":"parseGitRequest","args":["diff --staged a b"]}
+{"fn":"parseGitRequest","args":["diff --"]}
+{"fn":"parseGitRequest","args":["diff -- --staged"]}
+{"fn":"parseGitRequest","args":["diff --unknown"]}
+{"fn":"parseGitRequest","args":["diff -"]}
+{"fn":"parseGitRequest","args":["diff a --staged"]}
+{"fn":"parseGitRequest","args":["diff a -- b"]}
+{"fn":"parseGitRequest","args":["log"]}
+{"fn":"parseGitRequest","args":["LOG 5"]}
+{"fn":"parseGitRequest","args":["log 1"]}
+{"fn":"parseGitRequest","args":["log 20"]}
+{"fn":"parseGitRequest","args":["log 50"]}
+{"fn":"parseGitRequest","args":["log 0"]}
+{"fn":"parseGitRequest","args":["log 51"]}
+{"fn":"parseGitRequest","args":["log 5 6"]}
+{"fn":"parseGitRequest","args":["log abc"]}
+{"fn":"parseGitRequest","args":["log 1.5"]}
+{"fn":"parseGitRequest","args":["log 1e1"]}
+{"fn":"parseGitRequest","args":["log +5"]}
+{"fn":"parseGitRequest","args":["log 0x10"]}
+{"fn":"parseGitRequest","args":["log -1"]}
+{"fn":"parseGitRequest","args":["log 9999999999999999999"]}
+{"fn":"parseGitRequest","args":["unknown"]}
+{"fn":"parseGitRequest","args":["FOO bar"]}
+{"fn":"parseGitStatus","args":[""]}
+{"fn":"parseGitStatus","args":["## main"]}
+{"fn":"parseGitStatus","args":["## main...origin/main [ahead 2]"]}
+{"fn":"parseGitStatus","args":["## main...origin/main [behind 3]"]}
+{"fn":"parseGitStatus","args":["## main...origin/main [ahead 1, behind 2]"]}
+{"fn":"parseGitStatus","args":["## main...origin/main [gone]"]}
+{"fn":"parseGitStatus","args":["## HEAD (no branch)"]}
+{"fn":"parseGitStatus","args":["## HEAD (no branch) [ahead 4, behind 1]"]}
+{"fn":"parseGitStatus","args":["## ...origin/main"]}
+{"fn":"parseGitStatus","args":["## main..."]}
+{"fn":"parseGitStatus","args":["## "]}
+{"fn":"parseGitStatus","args":["## No commits yet on main"]}
+{"fn":"parseGitStatus","args":["## main\u0000 M a.txt\u0000?? new.txt\u0000A  staged.txt\u0000"]}
+{"fn":"parseGitStatus","args":["R  new.txt\u0000old.txt\u0000"]}
+{"fn":"parseGitStatus","args":["C  copy.txt\u0000src.txt\u0000 M other\u0000"]}
+{"fn":"parseGitStatus","args":[" R wtreename\u0000origin.txt\u0000"]}
+{"fn":"parseGitStatus","args":["R  new.txt\u0000"]}
+{"fn":"parseGitStatus","args":["M\u0000"]}
+{"fn":"parseGitStatus","args":["UU both.conflict\u0000AA add.conflict\u0000DD del.conflict\u0000"]}
+{"fn":"gitStatusGroups","args":[{"branch":"main","ahead":0,"behind":0,"entries":[{"index":"A","worktree":" ","path":"staged.txt"},{"index":" ","worktree":"M","path":"unstaged.txt"},{"index":"M","worktree":"M","path":"both.txt"},{"index":"?","worktree":"?","path":"new.txt"},{"index":"U","worktree":"U","path":"conflict.txt"},{"index":"R","worktree":" ","path":"new-name","origin":"old-name"}]}]}
+{"fn":"gitStatusGroups","args":[{"branch":"main","ahead":0,"behind":0,"entries":[]}]}
+{"fn":"gitStatusGroups","args":[null]}
+{"fn":"gitStatusGroups","args":[{"entries":null}]}
+{"fn":"branchSummary","args":[{"branch":"main","ahead":0,"behind":0,"entries":[]}]}
+{"fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":2,"behind":0}]}
+{"fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":0,"behind":3}]}
+{"fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":1,"behind":2}]}
+{"fn":"branchSummary","args":[{"branch":"main","upstream":null,"ahead":-1,"behind":-2}]}
+{"fn":"branchSummary","args":[null]}
+{"fn":"statusRows","args":[{"branch":"main","upstream":"origin/main","ahead":2,"behind":1,"entries":[]}]}
+{"fn":"statusRows","args":[{"branch":"main","ahead":0,"behind":0,"entries":[{"index":"A","worktree":" ","path":"staged.txt"},{"index":" ","worktree":"M","path":"unstaged.txt"},{"index":"M","worktree":"M","path":"both.txt"},{"index":"?","worktree":"?","path":"new.txt"},{"index":"U","worktree":"U","path":"conflict.txt"},{"index":"R","worktree":" ","path":"new-name","origin":"old-name"}]}]}
+{"fn":"statusRows","args":[{"branch":"dev","entries":[{"index":"?","worktree":"?","path":"only-untracked.txt"}]}]}
+{"fn":"statusRows","args":[null]}
+{"fn":"patchTone","args":["@@ -1,2 +1,2 @@"]}
+{"fn":"patchTone","args":["+++ b/file"]}
+{"fn":"patchTone","args":["--- a/file"]}
+{"fn":"patchTone","args":["+added"]}
+{"fn":"patchTone","args":["-removed"]}
+{"fn":"patchTone","args":["diff --git a/x b/x"]}
+{"fn":"patchTone","args":["index 123..456"]}
+{"fn":"patchTone","args":[" context"]}
+{"fn":"patchTone","args":[""]}
+{"fn":"parseGitLog","args":[""]}
+{"fn":"parseGitLog","args":["abc123\t2024-01-01\tSubject one"]}
+{"fn":"parseGitLog","args":["abc\t2024-01-01\tSubject one\n\ndef\t2024-02-02\tTab\tinside"]}
+{"fn":"parseGitLog","args":["onlyhash\n\t\tdateonly\nthree\t"]}
+{"fn":"parseGitLog","args":["   \n\t\n"]}
+{"fn":"createGitRunner","args":[]}

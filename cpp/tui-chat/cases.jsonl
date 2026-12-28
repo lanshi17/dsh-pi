@@ -1,0 +1,68 @@
+{"id":"createTuiChat:0","fn":"createTuiChat","args":[null,null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'sessionId')"}}}
+{"id":"input:0","fn":"createTuiChat","args":[{},{},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:1","fn":"createTuiChat","args":[{},{},{},"s"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:2","fn":"createTuiChat","args":[{},{},{},""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:3","fn":"createTuiChat","args":[{},{},{},5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:4","fn":"createTuiChat","args":[{},{},{},0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:5","fn":"createTuiChat","args":[{},{},{},true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:6","fn":"createTuiChat","args":[{},{},{},false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:7","fn":"createTuiChat","args":[{},{},{},[]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:8","fn":"createTuiChat","args":[{},{},{},[1]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:9","fn":"createTuiChat","args":[{},{},{},{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:10","fn":"createTuiChat","args":[{},{},{},{"a":1}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:11","fn":"createTuiChat","args":[{},null,{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'sessionId')"}}}
+{"id":"input:12","fn":"createTuiChat","args":[{},5,{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:13","fn":"createTuiChat","args":[{},"x",{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:14","fn":"createTuiChat","args":[{},"",{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:15","fn":"createTuiChat","args":[{},true,{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:16","fn":"createTuiChat","args":[{},false,{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:17","fn":"createTuiChat","args":[{},[],{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:18","fn":"createTuiChat","args":[{},[1],{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:19","fn":"createTuiChat","args":[{},{},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:20","fn":"createTuiChat","args":[{},{"sessionId":null},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:21","fn":"createTuiChat","args":[{},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:22","fn":"createTuiChat","args":[{},{"sessionId":""},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:23","fn":"createTuiChat","args":[{},{"sessionId":5},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:24","fn":"createTuiChat","args":[{},{"sessionId":0},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:25","fn":"createTuiChat","args":[{},{"sessionId":true},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:26","fn":"createTuiChat","args":[{},{"sessionId":[]},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:27","fn":"createTuiChat","args":[{},{"sessionId":{}},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:28","fn":"createTuiChat","args":[{},{"sessionId":{"a":1}},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:29","fn":"createTuiChat","args":[null,{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'agents')"}}}
+{"id":"input:30","fn":"createTuiChat","args":[5,{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:31","fn":"createTuiChat","args":["x",{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:32","fn":"createTuiChat","args":["",{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:33","fn":"createTuiChat","args":[true,{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:34","fn":"createTuiChat","args":[false,{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:35","fn":"createTuiChat","args":[[],{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:36","fn":"createTuiChat","args":[[1],{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:37","fn":"createTuiChat","args":[{},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:38","fn":"createTuiChat","args":[{"agents":null},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:39","fn":"createTuiChat","args":[{"agents":5},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:40","fn":"createTuiChat","args":[{"agents":0},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:41","fn":"createTuiChat","args":[{"agents":"x"},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:42","fn":"createTuiChat","args":[{"agents":true},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:43","fn":"createTuiChat","args":[{"agents":[]},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:44","fn":"createTuiChat","args":[{"agents":{}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:45","fn":"createTuiChat","args":[{"agents":{"get":null}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:46","fn":"createTuiChat","args":[{"agents":{"get":5}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:47","fn":"createTuiChat","args":[{"agents":{"get":{}}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:48","fn":"createTuiChat","args":[{"agents":{"get":[]}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:49","fn":"createTuiChat","args":[{"agents":{"get":"x"}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:50","fn":"createTuiChat","args":[{"agents":{"get":true}},{"sessionId":"main"},{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.agents.get is not a function"}}}
+{"id":"input:51","fn":"createTuiChat","args":[null,null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'agents')"}}}
+{"id":"input:52","fn":"createTuiChat","args":[null,5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'agents')"}}}
+{"id":"input:53","fn":"createTuiChat","args":[5,null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:54","fn":"createTuiChat","args":[5,5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:55","fn":"createTuiChat","args":["x",null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:56","fn":"createTuiChat","args":["x",5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:57","fn":"createTuiChat","args":["",null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:58","fn":"createTuiChat","args":["",5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:59","fn":"createTuiChat","args":[true,null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:60","fn":"createTuiChat","args":[true,5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:61","fn":"createTuiChat","args":[false,null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:62","fn":"createTuiChat","args":[false,5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:63","fn":"createTuiChat","args":[[],null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:64","fn":"createTuiChat","args":[[],5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:65","fn":"createTuiChat","args":[[1],null,null,"tid"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:66","fn":"createTuiChat","args":[[1],5,5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}

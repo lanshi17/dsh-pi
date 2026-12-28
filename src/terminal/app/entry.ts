@@ -25,12 +25,7 @@ import { mountTuiWith } from './mount.ts'
 
 const ROOT_DISPOSE_TIMEOUT_MS = 5_000
 
-/**
- * Open the pi-tui channel once its configured agent exists.
- * @param ctx - Context supplying the agent registry, tools, and event stream.
- * @param config - Target agent and presentation configuration.
- * @param runtime - Terminal and process-exit boundary.
- */
+/** Open the pi-tui channel once its configured agent exists; ctx is Context supplying the agent registry, tools, and event stream; config is target agent and presentation configuration; runtime is terminal and process-exit boundary. */
 export function mountTui(ctx: Context, config: Config, runtime: TuiRuntime): void {
   mountTuiWith(createTuiChat, ctx, config, runtime)
 }

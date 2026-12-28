@@ -30,13 +30,7 @@ function schemaState(db: DatabaseSync): SchemaState {
   return { applicationId, version, tables }
 }
 
-/**
- * Accept an empty, legacy unversioned dsh-pi database, or this build's exact schema.
- * A newer schema, a foreign database or an unknown legacy table is refused before
- * any service can read or mutate it.
- * @param db - open application database.
- * @param label - file or operation label used in diagnostics.
- */
+/** Accept an empty, legacy unversioned dsh-pi database, or this build's exact schema; a newer schema, a foreign database or an unknown legacy table is refused before any service can read or mutate it; db is open application database; label is file or operation label used in diagnostics. */
 export function assertDatabaseSchema(db: DatabaseSync, label = 'database'): void {
   const { applicationId, version, tables } = schemaState(db)
   if (applicationId === 0 && version === 0) {
@@ -53,12 +47,7 @@ export function assertDatabaseSchema(db: DatabaseSync, label = 'database'): void
   }
 }
 
-/**
- * Validate and stamp a new, legacy or current database with this build's identity.
- * Callers that already hold a write transaction may call this inside it.
- * @param db - open application database.
- * @param label - file or operation label used in diagnostics.
- */
+/** Validate and stamp a new, legacy or current database with this build's identity; callers that already hold a write transaction may call this inside it; db is open application database; label is file or operation label used in diagnostics. */
 export function ensureDatabaseSchema(db: DatabaseSync, label = 'database'): void {
   assertDatabaseSchema(db, label)
   const { applicationId, version } = schemaState(db)

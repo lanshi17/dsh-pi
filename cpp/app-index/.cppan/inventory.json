@@ -1,0 +1,41 @@
+{
+  "unit": "index",
+  "module": "src.app",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/app/index.ts",
+  "lines": 552,
+  "functions": [
+    {
+      "name": "apply",
+      "line": 83,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Wire dsh-pi into one Cordis composition; ctx is the plugin activation context; input is row config where every key has a default."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

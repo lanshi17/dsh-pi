@@ -35,10 +35,7 @@ const FLAVOR_DESCRIPTIONS: Record<PaletteFlavor, { readonly en: string; readonly
   gruvbox: { en: 'Gruvbox warm hues', zh: 'Gruvbox 复古暖色调配色' },
 }
 
-/**
- * Build the theme command handlers for one mounted terminal.
- * @param deps - palette state and notice sink.
- */
+/** Build the theme command handlers for one mounted terminal; deps supplies palette state and notice sink. */
 export function createThemeCommands(deps: ThemeCommandsDeps): ThemeCommands {
   const { piPanelDeps, colorEnabled, currentFlavor, applyThemeFlavor, appendNotice } = deps
 

@@ -1,0 +1,59 @@
+{"fn": "isQuotaFailure", "args": [null]}
+{"fn": "isQuotaFailure", "args": [{}]}
+{"fn": "isQuotaFailure", "args": [{"code": "QUOTA"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "ACCOUNT_QUOTA"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "HTTP_402"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "OTHER"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "quota"}]}
+{"fn": "isQuotaFailure", "args": [{"code": null}]}
+{"fn": "isQuotaFailure", "args": [{"code": 123}]}
+{"fn": "isQuotaFailure", "args": [{"status": 402}]}
+{"fn": "isQuotaFailure", "args": [{"status": 402.0}]}
+{"fn": "isQuotaFailure", "args": [{"status": "402"}]}
+{"fn": "isQuotaFailure", "args": [{"status": null}]}
+{"fn": "isQuotaFailure", "args": [{"message": "Insufficient quota"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "insufficient_balance please"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "Insufficient credits."}]}
+{"fn": "isQuotaFailure", "args": [{"message": "quota exceeded"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "usage limit reached"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "usage_limit_exhausted"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "exceeded quota"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "exceeds current quota"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "exceed your quota"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "balance exhausted"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "credits depleted"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "credit depleted"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "out of credits"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "out_of_budget"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "out of luck"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "rate limit exceeded"}]}
+{"fn": "isQuotaFailure", "args": [{"message": "QUOTA EXCEEDED"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "OTHER", "status": 402, "message": "nope"}]}
+{"fn": "isQuotaFailure", "args": [{"code": "OTHER", "message": "please check your quota"}]}
+{"fn": "isQuotaFailure", "args": [{"message": null}]}
+{"fn": "isQuotaFailure", "args": [{"message": 123}]}
+{"fn": "routeKey", "args": [{"provider": "openai", "model": "gpt"}]}
+{"fn": "routeKey", "args": [{"provider": "a\"b", "model": "c\\d"}]}
+{"fn": "routeKey", "args": [{"provider": "", "model": ""}]}
+{"fn": "routeKey", "args": [{"model": "m"}]}
+{"fn": "routeKey", "args": [{"provider": "p"}]}
+{"fn": "routeKey", "args": [null]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], null]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], null]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], []]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], []]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"anthropic\",\"claude\"]"]]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"anthropic\",\"claude\"]"]]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"openai\",\"gpt2\"]", "[\"google\",\"gemini\"]"]]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"openai\",\"gpt2\"]", "[\"google\",\"gemini\"]"]]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"anthropic\",\"gpt\"]", "[\"azure\",\"gpt\"]"]]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "anthropic", "model": "gpt"}, {"provider": "openai", "model": "gpt2"}, {"provider": "anthropic", "model": "claude"}, {"provider": "openai", "model": "gpt"}, {"provider": "openai", "model": ""}, {"provider": "", "model": "x"}, {"provider": null, "model": "x"}, {"provider": "openai", "model": "gpt2"}, {"provider": "azure", "model": "gpt"}, {"provider": "google", "model": "gemini"}], ["[\"anthropic\",\"gpt\"]", "[\"azure\",\"gpt\"]"]]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [], []]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [], []]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "openai", "model": "gpt"}], []]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "openai", "model": "gpt"}], []]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "x", "model": "y"}], []]}
+{"fn": "selectFailoverRoute", "args": [{"provider": "openai", "model": "gpt"}, [{"provider": "x", "model": "y"}], []]}
+{"fn": "rankFailoverRoutes", "args": [null, [], []]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, null, []]}
+{"fn": "rankFailoverRoutes", "args": [{"provider": "openai", "model": "gpt"}, [], null]}

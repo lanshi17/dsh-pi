@@ -44,11 +44,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webp: 'image/webp',
 }
 
-/**
- * Parse one standalone markdown image line.
- * @param line - a single source line.
- * @returns the reference, or undefined for any other line.
- */
+/** Parse one standalone markdown image line; line is a single source line; returns the reference, or undefined for any other line. */
 export function imageLine(line: string): ImageRef | undefined {
   const match = IMAGE_LINE.exec(line)
   if (match === null) return undefined
@@ -57,11 +53,7 @@ export function imageLine(line: string): ImageRef | undefined {
   return { alt: match[1] ?? '', path }
 }
 
-/**
- * Split markdown into ordinary segments and standalone image lines.
- * @param text - markdown source.
- * @returns ordered parts; image parts carry their reference.
- */
+/** Split markdown into ordinary segments and standalone image lines; text is markdown source; returns ordered parts; image parts carry their reference. */
 export function splitImages(text: string): MarkdownPart[] {
   const parts: MarkdownPart[] = []
   let buffer: string[] = []
@@ -84,24 +76,13 @@ export function splitImages(text: string): MarkdownPart[] {
   return parts
 }
 
-/**
- * Resolve one markdown path against the session workspace.
- * @param path - absolute, `~`-relative, or workspace-relative path.
- * @param cwd - session workspace.
- * @returns the absolute path.
- */
+/** Resolve one markdown path against the session workspace; path is absolute, `~`-relative, or workspace-relative path; cwd is session workspace; returns the absolute path. */
 export function resolveImagePath(path: string, cwd: string): string {
   if (path.startsWith('~/')) return resolve(homeDirectory(), path.slice(2))
   return isAbsolute(path) ? path : resolve(cwd, path)
 }
 
-/**
- * Read one local image for the terminal renderer.
- * @param path - markdown path.
- * @param cwd - session workspace.
- * @param maxBytes - size cap.
- * @returns the encoded image, or undefined when unsupported, missing or too large.
- */
+/** Read one local image for the terminal renderer; path is markdown path; cwd is session workspace; maxBytes is size cap; returns the encoded image, or undefined when unsupported, missing or too large. */
 export function readLocalImage(path: string, cwd: string, maxBytes = MAX_IMAGE_BYTES): LocalImage | undefined {
   const absolute = resolveImagePath(path, cwd)
   const extension = /\.([a-z0-9]+)$/iu.exec(absolute)?.[1]?.toLowerCase()

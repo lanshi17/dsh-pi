@@ -1,0 +1,22 @@
+{"fn":"parseTuiPromptTemplate","args":[""]}
+{"fn":"parseTuiPromptTemplate","args":["plain"]}
+{"fn":"parseTuiPromptTemplate","args":["a${name}b"]}
+{"fn":"parseTuiPromptTemplate","args":["${x}"]}
+{"fn":"parseTuiPromptTemplate","args":["${x}${y}"]}
+{"fn":"parseTuiPromptTemplate","args":["${}"]}
+{"fn":"parseTuiPromptTemplate","args":["a${x}${y}b"]}
+{"fn":"parseTuiPromptTemplate","args":["$${x}"]}
+{"fn":"parseTuiPromptTemplate","args":["${unclosed"]}
+{"fn":"parseTuiPromptTemplate","args":["a${x"]}
+{"fn":"parseTuiPromptTemplate","args":["a}b${x}"]}
+{"fn":"parseTuiPromptTemplate","args":["${a\nb} tail"]}
+{"fn":"parseTuiPromptTemplate","args":["pre ${a/b} mid ${c-d_1} post"]}
+{"fn":"renderTuiPromptTemplate","args":[[],null]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"literal","value":"  a "},{"kind":"literal","value":" b"}],null]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"literal","value":"x\ny"}],null]}
+{"fn":"renderTuiPromptTemplate","args":[null,null]}
+{"fn":"renderTuiPromptTemplate","args":[[null],null]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"value","name":"x"}],null]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"value","name":"x"}],{}]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"other","value":"abc"}],null]}
+{"fn":"renderTuiPromptTemplate","args":[[{"kind":"other"}],null]}

@@ -1,0 +1,162 @@
+{
+  "unit": "local-file",
+  "module": "src.terminal.chat.workspace.local-file",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/workspace/local-file.ts",
+  "lines": 156,
+  "functions": [
+    {
+      "name": "localRoot",
+      "line": 40,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The local root for one workspace; cwd is session workspace; returns the absolute data directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveLocalTarget",
+      "line": 45,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawName",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a typed name inside the local root; root is absolute local root; rawName is text after `/local`; returns the absolute target, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listLocalFiles",
+      "line": 63,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "List the Markdown files the picker offers, sorted by root-relative name; root is absolute local root; returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createLocalFile",
+      "line": 89,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Create one local file (and its parent directories) when it does not exist; path is absolute target inside the local root."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseEditorCommand",
+      "line": 96,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Split one editor command line into an executable and its arguments; double quotes, single quotes and backslash escapes are honored; an empty or blank value yields `undefined`; value is `$VISUAL` or `$EDITOR` contents; returns the parsed command, or `undefined`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "editorCommandFromEnv",
+      "line": 139,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The configured editor: `$VISUAL` wins over `$EDITOR`, the usual convention; env is process environment; returns the parsed command, or `undefined` when neither is usable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "runEditor",
+      "line": 144,
+      "params": [
+        {
+          "name": "editor",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Run the editor on one file with the terminal handed over to it; editor is parsed editor command; path is absolute file path; returns the exit status, or the spawn failure."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

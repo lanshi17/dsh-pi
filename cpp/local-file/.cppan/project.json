@@ -1,0 +1,175 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:43:48Z",
+  "unit": {
+    "name": "local-file",
+    "module": "src.terminal.chat.workspace.local-file",
+    "file": "../../src/terminal/chat/workspace/local-file.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 156
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/workspace/local-file.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "localRoot",
+      "line": 40,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The local root for one workspace; cwd is session workspace; returns the absolute data directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveLocalTarget",
+      "line": 45,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawName",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a typed name inside the local root; root is absolute local root; rawName is text after `/local`; returns the absolute target, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listLocalFiles",
+      "line": 63,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "List the Markdown files the picker offers, sorted by root-relative name; root is absolute local root; returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createLocalFile",
+      "line": 89,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Create one local file (and its parent directories) when it does not exist; path is absolute target inside the local root."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseEditorCommand",
+      "line": 96,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Split one editor command line into an executable and its arguments; double quotes, single quotes and backslash escapes are honored; an empty or blank value yields `undefined`; value is `$VISUAL` or `$EDITOR` contents; returns the parsed command, or `undefined`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "editorCommandFromEnv",
+      "line": 139,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The configured editor: `$VISUAL` wins over `$EDITOR`, the usual convention; env is process environment; returns the parsed command, or `undefined` when neither is usable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "runEditor",
+      "line": 144,
+      "params": [
+        {
+          "name": "editor",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Run the editor on one file with the terminal handed over to it; editor is parsed editor command; path is absolute file path; returns the exit status, or the spawn failure."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

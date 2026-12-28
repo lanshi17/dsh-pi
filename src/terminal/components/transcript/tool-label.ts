@@ -26,12 +26,7 @@ function fallbackTone(name: string): ToolLabelTone {
   return tones[hash % tones.length] as ToolLabelTone
 }
 
-/**
- * Resolve the palette color role for one tool tag.
- * @param name - Registered model-facing tool name.
- * @returns A distinct role for the refined file/command/search/browser tags,
- * or a stable fallback role for other tools.
- */
+/** Resolve the palette color role for one tool tag; name is Registered model-facing tool name; returns a distinct role for the refined file/command/search/browser tags, or a stable fallback role for other tools. */
 export function toolCallTone(name: string): ToolLabelTone {
   if (EDIT_TOOLS.has(name)) return 'warning'
   if (READ_TOOLS.has(name)) return 'code'
@@ -42,12 +37,7 @@ export function toolCallTone(name: string): ToolLabelTone {
   return fallbackTone(name)
 }
 
-/**
- * Resolve the display label for one tool call.
- * @param name - Registered model-facing tool name.
- * @returns Refined title-cased tag (`Edit`, `Read`, `OCR`, `Websearch`,
- * `Bash`, `Browser`), or the title-cased name for other tools.
- */
+/** Resolve the display label for one tool call; name is Registered model-facing tool name; returns refined title-cased tag (`Edit`, `Read`, `OCR`, `Websearch`, `Bash`, `Browser`), or the title-cased name for other tools. */
 export function toolCallLabel(name: string): string {
   if (EDIT_TOOLS.has(name)) return 'Edit'
   if (READ_TOOLS.has(name)) return 'Read'

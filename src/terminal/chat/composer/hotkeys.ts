@@ -16,11 +16,7 @@ export interface HotkeyGroup {
   readonly items: readonly { readonly keys: string, readonly action: string }[]
 }
 
-/**
- * Build the panel rows.
- * @param groups - localized groups.
- * @returns a heading per group and one aligned row per shortcut.
- */
+/** Build the panel rows; groups is localized groups; returns a heading per group and one aligned row per shortcut. */
 export function hotkeyRows(groups: readonly HotkeyGroup[]): PanelRow[] {
   const width = Math.max(...groups.flatMap(group => group.items.map(item => visibleWidth(item.keys))), 0)
   const rows: PanelRow[] = []

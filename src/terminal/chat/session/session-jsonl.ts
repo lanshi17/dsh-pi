@@ -6,11 +6,7 @@
 
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 
-/**
- * Render events as newline-delimited JSON.
- * @param events - durable session events in append order.
- * @returns one JSON object per line, with a trailing newline; empty for no events.
- */
+/** Render events as newline-delimited JSON; events is durable session events in append order; returns one JSON object per line, with a trailing newline; empty for no events. */
 export function renderSessionJsonl(events: readonly SessionEvent[]): string {
   if (events.length === 0) return ''
   return `${events.map(event => JSON.stringify(event)).join('\n')}\n`

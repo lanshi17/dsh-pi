@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:08:21Z",
+  "unit": {
+    "name": "maintenance",
+    "module": "src.storage.data.maintenance",
+    "file": "../../src/storage/data/maintenance.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 167
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/storage/data/maintenance.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "formatMaintenance",
+      "line": 159,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Human-readable one-block summary for terminal surfaces."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

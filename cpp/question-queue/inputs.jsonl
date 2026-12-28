@@ -1,0 +1,18 @@
+{"fn": "createQuestionQueue", "args": [null]}
+{"fn": "createQuestionQueue", "args": [{}]}
+{"fn": "createQuestionQueue", "args": [5]}
+{"fn": "createQuestionQueue", "args": [0]}
+{"fn": "createQuestionQueue", "args": ["x"]}
+{"fn": "createQuestionQueue", "args": [""]}
+{"fn": "createQuestionQueue", "args": [true]}
+{"fn": "createQuestionQueue", "args": [false]}
+{"fn": "createQuestionQueue", "args": [[]]}
+{"fn": "createQuestionQueue", "args": [[1]]}
+{"fn": "createQuestionQueue", "args": [{"a": 1}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": null}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": 5}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": {}}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": {"on": 5}}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": {"on": null}}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": {"on": false}, "agent": {}}]}
+{"fn": "createQuestionQueue", "args": [{"ctx": [], "agent": {}}]}

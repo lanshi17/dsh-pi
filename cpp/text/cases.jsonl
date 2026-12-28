@@ -1,0 +1,17 @@
+{"id":"skipAnsiSequence:0","fn":"skipAnsiSequence","args":["",0.0],"expect":{"ok":1.0}}
+{"id":"input:0","fn":"skipAnsiSequence","args":["",0],"expect":{"ok":1.0}}
+{"id":"input:1","fn":"skipAnsiSequence","args":["abc",0],"expect":{"ok":1.0}}
+{"id":"input:2","fn":"skipAnsiSequence","args":["\u001b[31mred",0],"expect":{"ok":5.0}}
+{"id":"input:3","fn":"skipAnsiSequence","args":["a\u001b[31mred",1],"expect":{"ok":6.0}}
+{"id":"input:4","fn":"skipAnsiSequence","args":["\u001b[31mred",5],"expect":{"ok":6.0}}
+{"id":"input:5","fn":"skipAnsiSequence","args":["\u001b]0;title\u0007text",0],"expect":{"ok":10.0}}
+{"id":"input:6","fn":"skipAnsiSequence","args":["\u001b]0;title\u001b\\rest",0],"expect":{"ok":11.0}}
+{"id":"input:7","fn":"skipAnsiSequence","args":["\u001b]0;title",0],"expect":{"ok":1.0}}
+{"id":"input:8","fn":"skipAnsiSequence","args":["31mred",0],"expect":{"ok":4.0}}
+{"id":"input:9","fn":"skipAnsiSequence","args":["0;title\u0007x",0],"expect":{"ok":9.0}}
+{"id":"input:10","fn":"skipAnsiSequence","args":["\u001b[1;2 qX",0],"expect":{"ok":7.0}}
+{"id":"input:11","fn":"skipAnsiSequence","args":["\u001b[?25l",0],"expect":{"ok":6.0}}
+{"id":"input:12","fn":"skipAnsiSequence","args":["\u001b[31",0],"expect":{"ok":1.0}}
+{"id":"input:13","fn":"skipAnsiSequence","args":["\u001b@abc",0],"expect":{"ok":1.0}}
+{"id":"input:14","fn":"skipAnsiSequence","args":["abc",5],"expect":{"ok":6.0}}
+{"id":"input:15","fn":"skipAnsiSequence","args":["abc",1],"expect":{"ok":2.0}}

@@ -1,0 +1,36 @@
+{"id":"parseProposalJson:0","fn":"parseProposalJson","args":[""],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: "}}}
+{"id":"optimizerRequestPayload:0","fn":"optimizerRequestPayload","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'target')"}}}
+{"id":"renderCandidateDiff:0","fn":"renderCandidateDiff","args":[null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot convert undefined or null to object"}}}
+{"id":"input:0","fn":"parseProposalJson","args":["{\"files\":{\"a.txt\":\"hello\"},\"rationale\":\"why\",\"optimizer_id\":\"opt\"}"],"expect":{"ok":{"files":{"a.txt":"hello"},"rationale":"why","optimizer_id":"opt"}}}
+{"id":"input:1","fn":"parseProposalJson","args":["```json\n{\"files\":{},\"rationale\":\"r\",\"n\":1}\n```"],"expect":{"ok":{"files":{},"rationale":"r","n":1.0}}}
+{"id":"input:2","fn":"parseProposalJson","args":["```\n{\"a\":true,\"b\":[1,2.5,null,\"x\"]}\n```"],"expect":{"ok":{"a":true,"b":[1.0,2.5,null,"x"]}}}
+{"id":"input:3","fn":"parseProposalJson","args":["Here is the proposal:\n{\"a\":1,\"b\":{\"c\":2}}\nThanks"],"expect":{"ok":{"a":1.0,"b":{"c":2.0}}}}
+{"id":"input:4","fn":"parseProposalJson","args":["  {\"a\":\"x\"}  "],"expect":{"ok":{"a":"x"}}}
+{"id":"input:5","fn":"parseProposalJson","args":["```json\n{\"a\":1}"],"expect":{"ok":{"a":1.0}}}
+{"id":"input:6","fn":"parseProposalJson","args":["{\"a\":1} ```"],"expect":{"ok":{"a":1.0}}}
+{"id":"input:7","fn":"parseProposalJson","args":["not json"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: not json"}}}
+{"id":"input:8","fn":"parseProposalJson","args":["[1,2]"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: [1,2]"}}}
+{"id":"input:9","fn":"parseProposalJson","args":["\"x\""],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: \"x\""}}}
+{"id":"input:10","fn":"parseProposalJson","args":["42"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: 42"}}}
+{"id":"input:11","fn":"parseProposalJson","args":["null"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: null"}}}
+{"id":"input:12","fn":"parseProposalJson","args":["true"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: true"}}}
+{"id":"input:13","fn":"parseProposalJson","args":[""],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: "}}}
+{"id":"input:14","fn":"parseProposalJson","args":["{bad}"],"expect":{"err":{"type":"Error","msg":"optimizer answer is not a JSON object: {bad}"}}}
+{"id":"input:15","fn":"parseProposalJson","args":["{\"a\":1,\"b\":\"line\\nquote\\\"\"}"],"expect":{"ok":{"a":1.0,"b":"line\nquote\""}}}
+{"id":"input:16","fn":"optimizerRequestPayload","args":[{"config":{},"cwd":"/w","target":{"kind":"skill","id":"skill:x","name":"X","path":"/p"},"scope":"project","baseFiles":{"a":"1"},"feedback":"fb","signals":{"totalCalls":2}}],"expect":{"ok":{"asset_kind":"skill","target_kind":"skill","target_id":"skill:x","target_name":"X","scope":"project","base_files":{"a":"1"},"feedback":"fb","signals":{"totalCalls":2.0},"metadata":{"service":"dsh-pi","path":"/p"}}}}
+{"id":"input:17","fn":"optimizerRequestPayload","args":[{"target":{"kind":"prompt","id":"prompt:persona","name":"Persona"},"scope":"user","baseFiles":{},"feedback":"","signals":{}}],"expect":{"ok":{"asset_kind":"prompt","target_kind":"prompt","target_id":"prompt:persona","target_name":"Persona","scope":"user","base_files":{},"feedback":"","signals":{},"metadata":{"service":"dsh-pi"}}}}
+{"id":"input:18","fn":"optimizerRequestPayload","args":[{"target":{"kind":"command","id":"command:r","name":"R","path":null},"scope":"project","baseFiles":{"a":"b"},"feedback":"f","signals":{"x":1},"extra":true}],"expect":{"ok":{"asset_kind":"prompt","target_kind":"command","target_id":"command:r","target_name":"R","scope":"project","base_files":{"a":"b"},"feedback":"f","signals":{"x":1.0},"metadata":{"service":"dsh-pi","path":null}}}}
+{"id":"input:19","fn":"optimizerRequestPayload","args":[{"target":{"kind":"other","id":"id","name":"n"},"scope":null,"baseFiles":null,"feedback":null,"signals":null}],"expect":{"ok":{"asset_kind":"prompt","target_kind":"other","target_id":"id","target_name":"n","scope":null,"base_files":null,"feedback":null,"signals":null,"metadata":{"service":"dsh-pi"}}}}
+{"id":"input:20","fn":"optimizerRequestPayload","args":[{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'kind')"}}}
+{"id":"input:21","fn":"optimizerRequestPayload","args":[{"target":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:22","fn":"optimizerRequestPayload","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'target')"}}}
+{"id":"input:23","fn":"optimizerRequestPayload","args":[{"target":{}}],"expect":{"ok":{"asset_kind":"prompt","target_kind":{"$opaque":"undefined"},"target_id":{"$opaque":"undefined"},"target_name":{"$opaque":"undefined"},"scope":{"$opaque":"undefined"},"base_files":{"$opaque":"undefined"},"feedback":{"$opaque":"undefined"},"signals":{"$opaque":"undefined"},"metadata":{"service":"dsh-pi"}}}}
+{"id":"input:24","fn":"renderCandidateDiff","args":[{"a.txt":"hello\n"},{"a.txt":"hello world\n"},20000],"expect":{"ok":"Index: a.txt\n===================================================================\n--- a.txt\tbase\n+++ a.txt\tcandidate\n@@ -1,1 +1,1 @@\n-hello\n+hello world\n"}}
+{"id":"input:25","fn":"renderCandidateDiff","args":[{"a.txt":"one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n"},{"a.txt":"one\ntwo\nthree\nfour\nFIVE\nsix\nseven\neight\nnine\nten\n"},20000],"expect":{"ok":"Index: a.txt\n===================================================================\n--- a.txt\tbase\n+++ a.txt\tcandidate\n@@ -1,9 +1,9 @@\n one\n two\n three\n four\n-five\n+FIVE\n six\n seven\n eight\n nine\n"}}
+{"id":"input:26","fn":"renderCandidateDiff","args":[{"b":"old\n"},{"a":"new\n"},20000],"expect":{"ok":"===================================================================\n--- /dev/null\tbase\n+++ a\tcandidate\n@@ -0,0 +1,1 @@\n+new\n\n===================================================================\n--- b\tbase\n+++ /dev/null\tcandidate\n@@ -1,1 +0,0 @@\n-old\n"}}
+{"id":"input:27","fn":"renderCandidateDiff","args":[{"a":"hello\n"},{"a":"hello world\n"},30],"expect":{"ok":"Index: a\n=====================\n… (110 more characters)"}}
+{"id":"input:28","fn":"renderCandidateDiff","args":[{"a":"hello\n"},{"a":"hello world\n"},0],"expect":{"ok":"\n… (140 more characters)"}}
+{"id":"input:29","fn":"renderCandidateDiff","args":[null,{},20000],"expect":{"err":{"type":"TypeError","msg":"Cannot convert undefined or null to object"}}}
+{"id":"input:30","fn":"renderCandidateDiff","args":[{},null,20000],"expect":{"err":{"type":"TypeError","msg":"Cannot convert undefined or null to object"}}}
+{"id":"input:31","fn":"renderCandidateDiff","args":[{"a":"x"},{"a":"y"},null],"expect":{"ok":"\n… (182 more characters)"}}
+{"id":"input:32","fn":"renderCandidateDiff","args":[{"a":"same"},{"a":"same"},10],"expect":{"ok":"(no content changes)"}}

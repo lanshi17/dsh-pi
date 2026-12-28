@@ -8,12 +8,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 
-/**
- * Read an optional service.
- * @param ctx - active context.
- * @param name - service name.
- * @returns the service or undefined.
- */
+/** Read an optional service; ctx is active context; name is service name; returns the service or undefined. */
 export function getService<T>(ctx: Context, name: string): T | undefined {
   try {
     return ctx.get(name, false) as T | undefined
@@ -22,21 +17,7 @@ export function getService<T>(ctx: Context, name: string): T | undefined {
   }
 }
 
-/**
- * Run a callback once an optional service is available.
- *
- * The direct path runs in the plugin's own activation, which is what the terminal's
- * caller-bound services require. When the service is not mounted yet, the
- * `ctx.inject` callback is used only as a readiness gate: the actual service
- * read and registration are deferred to a microtask, after the child
- * activation's context token has been restored. Calling a terminal service
- * synchronously from inside an inject callback makes it see that anonymous
- * child activation, and the host rejects the registration as non-plugin.
- *
- * @param ctx - the plugin activation context.
- * @param name - service name.
- * @param callback - registration body.
- */
+/** Run a callback once an optional service is available; direct path runs in the plugin's own activation, otherwise ctx.inject gates readiness and defers lookup to a microtask; ctx is the plugin activation context; name is service name; callback is registration body. */
 export function whenService<T>(ctx: Context, name: string, callback: (service: T) => void): void {
   const service = getService<T>(ctx, name)
   if (service !== undefined) {

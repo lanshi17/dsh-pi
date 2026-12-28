@@ -21,26 +21,14 @@ export interface MoveFs {
 /** Resolution result. */
 export type MoveTarget = { readonly target: string } | { readonly error: string }
 
-/**
- * Expand a leading `~` against the home directory.
- * @param value - typed path.
- * @param home - home directory.
- * @returns the expanded path.
- */
+/** Expand a leading `~` against the home directory; value is typed path; home is home directory; returns the expanded path. */
 export function expandMoveHome(value: string, home: string): string {
   if (value === '~') return home
   if (value.startsWith('~/')) return join(home, value.slice(2))
   return value
 }
 
-/**
- * Resolve and validate one `/move` argument.
- * @param cwd - current workspace.
- * @param rawInput - text after `/move`.
- * @param fs - filesystem probes.
- * @param home - home directory for `~` expansion.
- * @returns the absolute target, or a usage/validation error.
- */
+/** Resolve and validate one `/move` argument; cwd is current workspace; rawInput is text after `/move`; fs is filesystem probes; home is home directory for `~` expansion; returns the absolute target, or a usage/validation error. */
 export function resolveMoveTarget(
   cwd: string,
   rawInput: string,

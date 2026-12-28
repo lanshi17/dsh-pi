@@ -1,0 +1,16 @@
+{"fn": "createBackgroundCommands", "args": [null]}
+{"fn": "createBackgroundCommands", "args": [{}]}
+{"fn": "createBackgroundCommands", "args": [5]}
+{"fn": "createBackgroundCommands", "args": [0]}
+{"fn": "createBackgroundCommands", "args": ["x"]}
+{"fn": "createBackgroundCommands", "args": [""]}
+{"fn": "createBackgroundCommands", "args": [true]}
+{"fn": "createBackgroundCommands", "args": [false]}
+{"fn": "createBackgroundCommands", "args": [[]]}
+{"fn": "createBackgroundCommands", "args": [[1]]}
+{"fn": "createBackgroundCommands", "args": [{"a": 1}]}
+{"fn": "createBackgroundCommands", "args": [{"registerCleanup": null}]}
+{"fn": "createBackgroundCommands", "args": [{"registerCleanup": 5}]}
+{"fn": "createBackgroundCommands", "args": [{"registerCleanup": {}}]}
+{"fn": "createBackgroundCommands", "args": [{"registerCleanup": []}]}
+{"fn": "createBackgroundCommands", "args": [{"enabled": false, "registerCleanup": true}]}

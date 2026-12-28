@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:15:08Z",
+  "unit": {
+    "name": "blobs",
+    "module": "src.storage.blobs",
+    "file": "../../src/storage/blobs.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 287
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/storage/blobs.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isBlobRef",
+      "line": 81,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether a decoded JSON value is one stored blob reference."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

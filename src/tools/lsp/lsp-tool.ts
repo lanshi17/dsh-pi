@@ -23,12 +23,7 @@ export const LSP_ACTIONS = ['hover', 'definition', 'references', 'diagnostics'] 
 /** One supported action. */
 export type LspAction = (typeof LSP_ACTIONS)[number]
 
-/**
- * Build the `lsp` definition.
- * @param manager - lazily started language servers.
- * @param cwd - session workspace provider.
- * @returns a registry-ready tool definition.
- */
+/** Build the `lsp` definition; manager is lazily started language servers; cwd is session workspace provider; returns a registry-ready tool definition. */
 export function createLspTool(manager: LspManager, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
   return {
     name: LSP_TOOL_NAME,
@@ -104,14 +99,7 @@ export function createLspTool(manager: LspManager, cwd: () => string = () => pro
   }
 }
 
-/**
- * Register the tool when the tools service is mounted.
- * @param tools - host tools service.
- * @param manager - language-server manager.
- * @param logger - host logger for registration failures.
- * @param cwd - session workspace provider.
- * @returns the registration disposer, or undefined when refused.
- */
+/** Register the tool when the tools service is mounted; tools is host tools service; manager is language-server manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused. */
 export function registerLspTool(
   tools: ToolsLike,
   manager: LspManager,

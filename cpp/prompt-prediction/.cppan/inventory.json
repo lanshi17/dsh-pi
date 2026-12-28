@@ -1,0 +1,93 @@
+{
+  "unit": "prompt-prediction",
+  "module": "src.terminal.chat.composer.prompt-prediction",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/prompt-prediction.ts",
+  "lines": 362,
+  "functions": [
+    {
+      "name": "sanitizePrediction",
+      "line": 54,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "Any",
+          "default": "",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize raw model output into one clean single-line prompt prediction; raw is raw text collected from the model stream; draft is current user draft (empty when predicting after a completed turn); returns normalized full predicted prompt, or an empty string when unusable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ghostSuffix",
+      "line": 98,
+      "params": [
+        {
+          "name": "prediction",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the remaining ghost suffix to display at the cursor for `draft`; prediction is full predicted prompt text; draft is current editor text; returns the non-empty suffix to append at the cursor, or `undefined` when incompatible."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildPromptPredictionInput",
+      "line": 113,
+      "params": [
+        {
+          "name": "conversation",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "Any",
+          "default": "",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build the user message sent to the prediction model; conversation is bounded recent transcript (`You:`/`Assistant:` lines); draft is optional partial user input; returns prompt text."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,185 @@
+{"fn": "parseSchedule", "args": ["in 10m buy milk", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["after 10m buy milk", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["at 10m buy milk", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["10m buy milk", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["IN 10M buy milk", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.5s foo", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.001s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.0001s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0ms x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.5ms x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 2h30m task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1d2h3m4s5ms task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.5m task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.5h task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10s task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10ms task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10MS task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10mS task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10 ms task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1d task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 7d task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in10m x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["x10m prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in x10m prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10mx prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m5h p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in -5m p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in +5m p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in .5m p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 5m. p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.2.3h p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1e3s p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1e3h p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 999999999999999999999999999999999999999d p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.0000001d p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["foo 10m prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["foo prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["at 12:00", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m  two spaces", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m \nmultiline\n", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m  ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m   ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["10m\tprompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in\t10m\nprompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in\n10m prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["  in 10m p", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m p  ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m p\n", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m\np", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["RESET task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["Reset task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset  ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in reset task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["at reset task", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset   spaced  ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 10m prompt with spaces   ", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["at 24:00 x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.2s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.1s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 0.9s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["in 1.0001s x", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["at 04:00 task", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 03:04 task", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 03:04:05 task", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 03:04:06 task", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 3:05 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 23:59:59 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 24:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 99:99 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 12:5 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 12:05:5 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 12:60 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 12:05:60 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 012:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 12:00:00:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["12:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["00:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 7:05:09 z", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00:01 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 07:59:59 x", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 0, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", 0, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 0, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", 0, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 1767225600000, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", 1767225600000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 1767225600000, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", 1767225600000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", -1000, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", -1000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", -1000, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", -1000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 9000000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", 9000000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 9000000000000000, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", 9000000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 08:00 x", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 09:00 x", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 00:00 x", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["08:00 x", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05Z prompt", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02 03:04:05Z prompt", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+08:00 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05-05:30 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05.12Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05.123Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05.1234Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02 03:04 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["2030-01-02T03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["2030-01-02 03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-02-30T03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2028-02-29T00:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2029-02-29T00:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-13-01T03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-00-10T00:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-32T00:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T24:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T23:60Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:60Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02t03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["AT 2030-01-02T03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+24:00 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+23:59 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+00:60 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05-00:00 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+0800 p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05 Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2020-01-02T03:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05.0Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05.000Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 9999-12-31T23:59:59Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 0000-01-01T00:00:00Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05+08:00x p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:05 Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T3:04:05Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2030-01-02T03:04:5Z p", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-02T09:00 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-02T08:00 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-02T07:00 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-02 09:00 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-01T12:00 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["at 2026-01-02T09:00:00.5 p", 1767312000000, null]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, null]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, null]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 1767294246000]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 1767294245000]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 1767294245000]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 1767294244999]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 1767294244999]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 1767380645000]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 1767380645000]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 0]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 0]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, -1]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, -1]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, true]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, true]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, false]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, false]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, "x"]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, "x"]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 8700000000000000.0]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 8700000000000000.0]}
+{"fn": "parseSchedule", "args": ["reset prompt", 1767294245000, 1.5]}
+{"fn": "parseSchedule", "args": ["reset prompt", -1000000, 1.5]}
+{"fn": "parseSchedule", "args": ["in 1000d p", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["in 1d p", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["10m p", 8640000000000000, null]}
+{"fn": "parseSchedule", "args": ["in 100min p", 8639999999999000, null]}

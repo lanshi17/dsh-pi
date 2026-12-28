@@ -40,13 +40,7 @@ function countLines(text: string): number {
   return lines
 }
 
-/**
- * Append one chunk, keeping only a bounded tail.
- * @param current - Buffer so far.
- * @param chunk - Newly read stdout/stderr text.
- * @param limit - Maximum retained characters.
- * @returns The bounded buffer, with the dropped head counted.
- */
+/** Append one chunk, keeping only a bounded tail; current is Buffer so far; chunk is Newly read stdout/stderr text; limit is Maximum retained characters; returns The bounded buffer, with the dropped head counted. */
 export function appendShellOutput(
   current: ShellLineOutput,
   chunk: string,
@@ -71,12 +65,7 @@ export function appendShellOutput(
   }
 }
 
-/**
- * Rows for the shell card, tail-skewed and head-elided.
- * @param output - Bounded buffer for the line.
- * @param cap - Maximum rendered rows, including the elision marker.
- * @returns Rows, oldest first; an elision row leads when anything was dropped.
- */
+/** Rows for the shell card, tail-skewed and head-elided; output is Bounded buffer for the line; cap is Maximum rendered rows, including the elision marker; returns Rows, oldest first; an elision row leads when anything was dropped. */
 export function shellOutputRows(output: ShellLineOutput, cap: number): string[] {
   const rows = output.text === '' ? [] : output.text.replace(/\n+$/u, '').split('\n')
   const budget = Math.max(1, cap)

@@ -19,12 +19,7 @@ interface SettingsLike {
   describe(options?: { readonly redactSecrets?: boolean }): readonly { readonly ns: string; readonly value: unknown }[]
 }
 
-/**
- * Walk one namespace's live value along a provider's settings path.
- * @param root - settings namespace value.
- * @param path - path segments to follow.
- * @returns the value at the path, or undefined when absent.
- */
+/** Walk one namespace's live value along a provider's settings path; root is settings namespace value; path is path segments to follow; returns the value at the path, or undefined when absent. */
 export function settingsValueAt(root: unknown, path: readonly string[]): unknown {
   let current = root
   for (const key of path) {
@@ -46,11 +41,7 @@ export function sameRoute(left: ProviderRouteLike | undefined, right: ProviderRo
     && left.provider === right.provider && left.model === right.model
 }
 
-/**
- * Read the effective pi-ai provider profiles from the live settings service.
- * @param ctx - host context carrying the optional settings service.
- * @returns profiles keyed by provider route.
- */
+/** Read the effective pi-ai provider profiles from the live settings service; ctx is host context carrying the optional settings service; returns profiles keyed by provider route. */
 export function readProviderProfiles(ctx: Context): Map<string, Record<string, unknown>> {
   const root = getService<SettingsLike>(ctx, 'settings')?.describe({ redactSecrets: true })
     .find(entry => entry.ns === PI_AI_NAMESPACE)?.value

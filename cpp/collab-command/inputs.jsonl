@@ -1,0 +1,16 @@
+{"fn": "createCollabCommands", "args": [null]}
+{"fn": "createCollabCommands", "args": [{}]}
+{"fn": "createCollabCommands", "args": [5]}
+{"fn": "createCollabCommands", "args": [0]}
+{"fn": "createCollabCommands", "args": ["x"]}
+{"fn": "createCollabCommands", "args": [""]}
+{"fn": "createCollabCommands", "args": [true]}
+{"fn": "createCollabCommands", "args": [false]}
+{"fn": "createCollabCommands", "args": [[]]}
+{"fn": "createCollabCommands", "args": [[1]]}
+{"fn": "createCollabCommands", "args": [{"a": 1}]}
+{"fn": "createCollabCommands", "args": [{"registerCleanup": null}]}
+{"fn": "createCollabCommands", "args": [{"registerCleanup": 5}]}
+{"fn": "createCollabCommands", "args": [{"registerCleanup": {}}]}
+{"fn": "createCollabCommands", "args": [{"registerCleanup": []}]}
+{"fn": "createCollabCommands", "args": [{"ctx": {}, "registerCleanup": true}]}

@@ -23,11 +23,10 @@ export interface QueueCommandsDeps {
   readonly recallQueuedMessage: (entry: QueuedUserMessage) => boolean
 }
 
-/**
- * Build the queue command for one mounted terminal.
- * @param deps - agent inbox, panel deps and recall hook.
- */
-export function createQueueCommands(deps: QueueCommandsDeps): (rawInput: string) => CommandResult {
+export type QueueCommandHandler = (rawInput: string) => CommandResult
+
+/** Build the queue command for one mounted terminal; deps supplies agent inbox, panel deps and recall hook. */
+export function createQueueCommands(deps: QueueCommandsDeps): QueueCommandHandler {
   const { agent, piPanelDeps, isDisposed, appendNotice, recallQueuedMessage } = deps
 
   return (rawInput: string): CommandResult => {

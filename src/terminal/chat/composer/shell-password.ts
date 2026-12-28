@@ -7,13 +7,7 @@ export function normalizeShellChunk(chunk: string): string {
   return chunk.replace(/\r\n?/gu, '\n')
 }
 
-/**
- * Detect a trailing password prompt in script output. Only the last non-empty
- * line is considered and it must end in a colon, so ordinary prose and logs
- * mentioning passwords do not trigger the prompt.
- * @param text - Buffered output, including an incomplete trailing prompt.
- * @returns The sanitized prompt line, or `undefined` when no prompt is waiting.
- */
+/** Detect a trailing password prompt in script output; only the last non-empty line is considered and it must end in a colon, so ordinary prose and logs mentioning passwords do not trigger the prompt; text is Buffered output, including an incomplete trailing prompt; returns The sanitized prompt line, or `undefined` when no prompt is waiting. */
 export function detectShellPasswordPrompt(text: string): string | undefined {
   const clean = stripAnsi(text).replace(/\r\n?/gu, '\n')
   const lines = clean.split('\n')

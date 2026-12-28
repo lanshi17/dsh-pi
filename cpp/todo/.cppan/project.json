@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:46:32Z",
+  "unit": {
+    "name": "todo",
+    "module": "src.terminal.core.todo",
+    "file": "../../src/terminal/core/todo.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 70
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/todo.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "latestTodos",
+      "line": 21,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Fold the latest `todo/write` snapshot; events is durable session events in log order; returns the newest list, or an empty list before the first write."
+      ],
+      "risks": []
+    },
+    {
+      "name": "todoRows",
+      "line": 51,
+      "params": [
+        {
+          "name": "todos",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/todo` panel rows; todos is current list; returns counts then one row per entry."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -13,15 +13,7 @@ import type { ArgumentSuggestion } from '../../core/slash.ts'
 /** Maximum entries offered for one directory. */
 const MAX_PATH_COMPLETIONS = 20
 
-/**
- * Complete a relative or absolute path argument.
- *
- * @param prefix - path text after any command flags.
- * @param cwd - directory relative paths resolve against.
- * @param home - expansion target for a `~/` prefix (tests override it).
- * @returns matching entries, directories first; an empty array when the
- *   directory cannot be read.
- */
+/** Complete a relative or absolute path argument; prefix is path text after any command flags; cwd is directory relative paths resolve against; home is expansion target for a `~/` prefix (tests override it); returns matching entries, directories first; an empty array when the directory cannot be read. */
 export function pathArgumentCompletions(prefix: string, cwd: string, home = homeDirectory()): ArgumentSuggestion[] {
   if (/\n/u.test(prefix)) return []
   const display = prefix.replaceAll('\\', '/')

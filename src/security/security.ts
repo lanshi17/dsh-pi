@@ -66,11 +66,7 @@ export function securityConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'security.json')
 }
 
-/**
- * Parse one security configuration file.
- * @param text - JSON text.
- * @returns validated scanners plus problems.
- */
+/** Parse one security configuration file; text is JSON text; returns validated scanners plus problems. */
 export function parseSecurityConfig(text: string): { readonly config: SecurityConfig; readonly errors: readonly string[] } {
   let parsed: unknown
   try {
@@ -417,4 +413,3 @@ export function setSecurityEnabled(enabled: boolean): void {
 export function isSecurityEnabled(): boolean {
   return securityEnabled
 }
-

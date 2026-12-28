@@ -1,0 +1,34 @@
+{"id":"usageCount:0","fn":"usageCount","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"usageSection:0","fn":"usageSection","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"parseServerToolUse:0","fn":"parseServerToolUse","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'includeWebAliases')"}}}
+{"id":"input:0","fn":"usageCount","args":[0],"expect":{"ok":0.0}}
+{"id":"input:1","fn":"usageCount","args":[-0.0],"expect":{"ok":0.0}}
+{"id":"input:2","fn":"usageCount","args":[7],"expect":{"ok":7.0}}
+{"id":"input:3","fn":"usageCount","args":[42],"expect":{"ok":42.0}}
+{"id":"input:4","fn":"usageCount","args":[9007199254740991],"expect":{"ok":9007199254740991.0}}
+{"id":"input:5","fn":"usageCount","args":[9007199254740992],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"usageCount","args":[-1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"usageCount","args":[1.5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"usageCount","args":["3"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"usageCount","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:10","fn":"usageCount","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"usageCount","args":[[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:12","fn":"usageCount","args":[{"a":1}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:13","fn":"usageSection","args":[{}],"expect":{"ok":{}}}
+{"id":"input:14","fn":"usageSection","args":[{"a":1,"b":"x"}],"expect":{"ok":{"a":1.0,"b":"x"}}}
+{"id":"input:15","fn":"usageSection","args":[[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:16","fn":"usageSection","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:17","fn":"usageSection","args":["str"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:18","fn":"usageSection","args":[0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:19","fn":"usageSection","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:20","fn":"parseServerToolUse","args":[{},{}],"expect":{"ok":{"tool_search":0.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:21","fn":"parseServerToolUse","args":[{"tool_search":5,"tool_fetch":3,"tool_image_search":2},{}],"expect":{"ok":{"tool_search":5.0,"tool_fetch":3.0,"tool_image_search":2.0}}}
+{"id":"input:22","fn":"parseServerToolUse","args":[{"web_search_requests":4,"web_fetch_requests":6},{"includeWebAliases":false}],"expect":{"ok":{"tool_search":0.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:23","fn":"parseServerToolUse","args":[{"web_search_requests":4,"web_fetch_requests":6},{"includeWebAliases":true}],"expect":{"ok":{"tool_search":4.0,"tool_fetch":6.0,"tool_image_search":0.0}}}
+{"id":"input:24","fn":"parseServerToolUse","args":[{"tool_search":7,"web_search_requests":9},{"includeWebAliases":true}],"expect":{"ok":{"tool_search":7.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:25","fn":"parseServerToolUse","args":[{"tool_search":-1,"web_search_requests":4},{"includeWebAliases":true}],"expect":{"ok":{"tool_search":4.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:26","fn":"parseServerToolUse","args":[{"tool_search":0,"web_search_requests":4},{"includeWebAliases":true}],"expect":{"ok":{"tool_search":0.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:27","fn":"parseServerToolUse","args":[{"web_search_requests":4},{"includeWebAliases":"yes"}],"expect":{"ok":{"tool_search":4.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:28","fn":"parseServerToolUse","args":[{"tool_search":1.5,"tool_fetch":9007199254740992,"tool_image_search":-0.0},{}],"expect":{"ok":{"tool_search":0.0,"tool_fetch":0.0,"tool_image_search":0.0}}}
+{"id":"input:29","fn":"parseServerToolUse","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'includeWebAliases')"}}}
+{"id":"input:30","fn":"parseServerToolUse","args":[null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'tool_search')"}}}

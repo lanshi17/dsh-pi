@@ -54,12 +54,7 @@ export interface LoadedSkill {
   readonly path: string
 }
 
-/**
- * Load one packaged skill, stripping its YAML frontmatter from the model-facing
- * body. A missing file is skipped by the caller, never fatal.
- * @param skill - packaged skill descriptor.
- * @returns the loaded skill, or undefined when the file is unreadable.
- */
+/** Load one packaged skill, stripping its YAML frontmatter from the model-facing body; a missing file is skipped by the caller, never fatal; skill is packaged skill descriptor; returns the loaded skill, or undefined when the file is unreadable. */
 export function loadBundledSkill(skill: BundledSkill): LoadedSkill | undefined {
   const path = findPackageFile(`skills/${skill.file}`)
   if (path === undefined) return undefined
@@ -79,13 +74,7 @@ export function loadBundledSkill(skill: BundledSkill): LoadedSkill | undefined {
   })
 }
 
-/**
- * Register every packaged skill. Duplicate or invalid registrations are
- * logged and skipped: one bad skill must not block the others or the host.
- * @param skills - `ctx.skills` surface.
- * @param logger - host logger for soft warnings.
- * @returns one disposer per accepted skill.
- */
+/** Register every packaged skill. Duplicate or invalid registrations are logged and skipped: one bad skill must not block the others or the host; skills is `ctx.skills` surface; logger is host logger for soft warnings; returns one disposer per accepted skill. */
 export function registerBundledSkills(skills: SkillsLike, logger: LoggerLike): (() => void)[] {
   const disposers: (() => void)[] = []
   for (const descriptor of BUNDLED_SKILLS) {
@@ -110,12 +99,7 @@ export function registerBundledSkills(skills: SkillsLike, logger: LoggerLike): (
   return disposers
 }
 
-/**
- * Remove a leading `---` frontmatter block. The DSH skill registry accepts
- * the body as instructions; frontmatter is packaging metadata.
- * @param raw - complete SKILL.md source.
- * @returns the body.
- */
+/** Remove a leading `---` frontmatter block. The DSH skill registry accepts the body as instructions; frontmatter is packaging metadata; raw is complete SKILL.md source; returns the body. */
 export function stripFrontmatter(raw: string): string {
   if (!/^---\r?\n/u.test(raw)) return raw
   const end = raw.indexOf('\n---', 3)

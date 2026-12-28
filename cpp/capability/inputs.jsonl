@@ -1,0 +1,118 @@
+{"fn": "loadCapability", "args": [null, null, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, 5, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, 0, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, true, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, false, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, {}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, {"0": "a"}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, "ab", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, "", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [1], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "load": null}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "load": 5}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "load": "x"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "load": {}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "load": []}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": 5}, {"id": null}, {"id": true}, {"id": false}, {"id": [1, null, "x"]}, {"id": {"x": 1}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, {"id": "c", "priority": 3}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": 3}, {"id": "b", "priority": 2}, {"id": "c", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": "10"}, {"id": "b", "priority": "2"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": true}, {"id": "b", "priority": false}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": null}, {"id": "b", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a"}, {"id": "b"}, {"id": "c"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [null, {"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": 2}, {"id": "b", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [null, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, null, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, 5, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, 0, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, true, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, false, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, {}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, {"0": "a"}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, "ab", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, "", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [1], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "load": null}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "load": 5}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "load": "x"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "load": {}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "load": []}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": 5}, {"id": null}, {"id": true}, {"id": false}, {"id": [1, null, "x"]}, {"id": {"x": 1}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, {"id": "c", "priority": 3}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": 3}, {"id": "b", "priority": 2}, {"id": "c", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": "10"}, {"id": "b", "priority": "2"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": true}, {"id": "b", "priority": false}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": null}, {"id": "b", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a"}, {"id": "b"}, {"id": "c"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [null, {"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": 2}, {"id": "b", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{}, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, null, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, 5, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, 0, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, true, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, false, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, {}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, {"0": "a"}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, "ab", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, "", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [1], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "load": null}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "load": 5}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "load": "x"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "load": {}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "load": []}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": 5}, {"id": null}, {"id": true}, {"id": false}, {"id": [1, null, "x"]}, {"id": {"x": 1}}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, {"id": "c", "priority": 3}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": 3}, {"id": "b", "priority": 2}, {"id": "c", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": "10"}, {"id": "b", "priority": "2"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": true}, {"id": "b", "priority": false}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": null}, {"id": "b", "priority": 1}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a"}, {"id": "b"}, {"id": "c"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [null, {"id": "a"}], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": 2}, {"id": "b", "priority": 1}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [5, [{"id": "a", "priority": 1}, {"id": "b", "priority": 2}, null], {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", null, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", 5, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", 0, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", true, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", false, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", {}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", {"0": "a"}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": ["x", "ab", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, null, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, 5, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, 0, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, true, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, false, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, {}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, {"0": "a"}, {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, "ab", {"cwd": "/w"}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], null]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], null]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], {}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], {}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], 5]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], 5]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], "x"]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], "x"]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], []]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], []]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [], {"cwd": 5}]}
+{"fn": "loadCapability", "args": [{"id": "c"}, [{"id": "a"}], {"cwd": 5}]}

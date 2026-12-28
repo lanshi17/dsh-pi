@@ -26,13 +26,7 @@ export interface RunProcessOptions {
 /** Longest stdout/stderr retained per child; default 4 MiB each. */
 export const DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 
-/**
- * Split a configured command string into argv without invoking a shell.
- * Supports whitespace separation, single and double quotes, and backslash escapes.
- * @param command - configured command line.
- * @returns argv tokens.
- * @throws when quotes are unterminated or the command is empty.
- */
+/** Split a configured command string into argv without invoking a shell; supports whitespace separation, single and double quotes, and backslash escapes; command is configured command line; returns argv tokens; throws when quotes are unterminated or the command is empty. */
 export function parseCommandLine(command: string): string[] {
   const tokens: string[] = []
   let current = ''
@@ -86,7 +80,7 @@ export function parseCommandLine(command: string): string[] {
  * @param options - working directory, stdin, timeout, signal and output bounds.
  * @returns exit code plus stdout/stderr.
  */
-export function runProcess(argv: readonly string[], options: RunProcessOptions = {}): Promise<ProcessResult> {
+export async function runProcess(argv: readonly string[], options: RunProcessOptions = {}): Promise<ProcessResult> {
   const [command, ...args] = argv
   if (command === undefined || command.trim() === '') {
     return Promise.reject(new Error('command must not be empty'))

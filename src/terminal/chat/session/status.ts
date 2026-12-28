@@ -13,11 +13,7 @@ function fieldLines(fields: readonly StatusField[]): string[] {
   return fields.map(field => `${field.label}: ${field.value}`)
 }
 
-/**
- * Format the `/status print` report.
- * @param report - structured session report.
- * @returns report lines in display order.
- */
+/** Format the `/status print` report; report is structured session report; returns report lines in display order. */
 export function statusReportLines(report: StatusReport): string[] {
   const blocks: string[][] = []
   if (report.identity.length > 0) blocks.push(fieldLines(report.identity))

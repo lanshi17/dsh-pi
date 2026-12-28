@@ -42,35 +42,25 @@ export type TuiPromptTemplateToken =
   | { readonly kind: 'literal'; readonly value: string }
   | { readonly kind: 'value'; readonly name: string }
 
-/**
- * Parse a prompt template into immutable literal and value tokens.
- * @param template - Text containing `${name}` references.
- * @returns Tokens consumed by {@link renderTuiPromptTemplate}.
- */
-export function parseTuiPromptTemplate(template: string): readonly TuiPromptTemplateToken[] {
+/** Parse a prompt template into immutable literal and value tokens; source is Text containing `${name}` references; returns Tokens consumed by {@link renderTuiPromptTemplate}. */
+export function parseTuiPromptTemplate(source: string): readonly TuiPromptTemplateToken[] {
   const tokens: TuiPromptTemplateToken[] = []
   const pattern = /\$\{([^}]*)\}/gu
   let offset = 0
-  for (const match of template.matchAll(pattern)) {
+  for (const match of source.matchAll(pattern)) {
     const index = match.index
     const name = match[1]
     /* v8 ignore next -- the sole capture always exists when this pattern matches. */
     if (name === undefined) continue
-    if (index > offset) tokens.push(Object.freeze({ kind: 'literal', value: template.slice(offset, index) }))
+    if (index > offset) tokens.push(Object.freeze({ kind: 'literal', value: source.slice(offset, index) }))
     tokens.push(Object.freeze({ kind: 'value', name }))
     offset = index + match[0].length
   }
-  if (offset < template.length) tokens.push(Object.freeze({ kind: 'literal', value: template.slice(offset) }))
+  if (offset < source.length) tokens.push(Object.freeze({ kind: 'literal', value: source.slice(offset) }))
   return Object.freeze(tokens)
 }
 
-/**
- * Interpolate one parsed prompt while removing horizontal separators adjacent
- * only to unavailable values.
- * @param tokens - Parsed template tokens.
- * @param resolve - Current value lookup.
- * @returns ANSI-capable rendered prompt text.
- */
+/** Interpolate one parsed prompt while removing horizontal separators adjacent only to unavailable values; tokens is Parsed template tokens; resolve is Current value lookup; returns ANSI-capable rendered prompt text. */
 export function renderTuiPromptTemplate(
   tokens: readonly TuiPromptTemplateToken[],
   resolve: (name: string) => string | undefined,

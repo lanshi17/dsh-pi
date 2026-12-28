@@ -51,18 +51,7 @@ function diffLineRunsInTypeScript(
   return changes === undefined ? undefined : toRuns(changes)
 }
 
-/**
- * Compare two texts line by line.
- *
- * When `maxEditLength` is given, comparisons beyond that edit budget return
- * `undefined` instead of spending unbounded work, matching the previous
- * direct use of the `diff` package.
- *
- * @param oldText - base side of the comparison.
- * @param newText - edited side of the comparison.
- * @param maxEditLength - optional edit-distance budget.
- * @returns ordered runs, or `undefined` when the budget is exceeded.
- */
+/** Compare two texts line by line; when `maxEditLength` is given, comparisons beyond that edit budget return `undefined` instead of spending unbounded work, matching the previous direct use of the `diff` package; oldText is base side of the comparison; newText is edited side of the comparison; maxEditLength is optional edit-distance budget; returns ordered runs, or `undefined` when the budget is exceeded. */
 export function diffLineRuns(
   oldText: string,
   newText: string,

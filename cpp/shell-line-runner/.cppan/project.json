@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:21:25Z",
+  "unit": {
+    "name": "shell-line-runner",
+    "module": "src.terminal.chat.composer.shell-line-runner",
+    "file": "../../src/terminal/chat/composer/shell-line-runner.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 302
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/shell-line-runner.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createShellLineRunner",
+      "line": 57,
+      "params": [
+        {
+          "name": "deps",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the shell line runner for one mounted terminal; deps supplies terminal surface, session secrets and transcript collaborators; returns a function that starts one `!cmd` shell line."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:40:02Z",
+  "unit": {
+    "name": "config",
+    "module": "src.shared.config.config",
+    "file": "../../src/shared/config/config.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 731
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/config/config.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "swarmConfigIssues",
+      "line": 649,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Validate cross-field invariants that per-key parsing cannot express; config is resolved swarm policy; returns human-readable issues naming the offending fields, empty when valid."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assertSwarmConfig",
+      "line": 670,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Throw before the first dispatch when a resolved policy cannot be enforced."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

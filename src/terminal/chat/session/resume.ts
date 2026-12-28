@@ -63,11 +63,7 @@ export interface ResumeController {
   resumeById(id: string): Promise<void>
 }
 
-/**
- * Build the session-resume controller for one chat channel.
- * @param deps - channel collaborators, terminal handles, and optional services.
- * @returns the controller wired to the `/resume` command.
- */
+/** Build the session-resume controller for one chat channel; deps supplies channel collaborators, terminal handles, and optional services; returns the controller wired to the `/resume` command. */
 export function createResumeController(deps: ResumeControllerDeps): ResumeController {
   const {
     ctx, agent, runtime, resolved, palette, overlayManager,

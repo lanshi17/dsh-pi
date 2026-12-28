@@ -1,0 +1,38 @@
+{"id":"traceEntries:0","fn":"traceEntries","args":[[],null],"expect":{"ok":[]}}
+{"id":"clockLabel:0","fn":"clockLabel","args":[0.0],"expect":{"ok":"08:00:00"}}
+{"id":"traceRows:0","fn":"traceRows","args":[[]],"expect":{"ok":[]}}
+{"id":"timelineRows:0","fn":"timelineRows","args":[[],null],"expect":{"ok":[]}}
+{"id":"jobRows:0","fn":"jobRows","args":[[],null],"expect":{"ok":[]}}
+{"id":"tokenSummary:0","fn":"tokenSummary","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'used')"}}}
+{"id":"tipLines:0","fn":"tipLines","args":[[]],"expect":{"ok":[]}}
+{"id":"input:0","fn":"traceEntries","args":[[],200],"expect":{"ok":[]}}
+{"id":"input:1","fn":"traceEntries","args":[[{"seq":0,"type":"a","time":10},{"seq":1,"type":"b","time":20},{"seq":2,"type":"c","time":30}],2],"expect":{"ok":[{"seq":1.0,"type":"b","at":20.0},{"seq":2.0,"type":"c","at":30.0}]}}
+{"id":"input:2","fn":"traceEntries","args":[[{"seq":0,"type":"a","time":10},{"seq":1,"type":"b","time":20}],0],"expect":{"ok":[]}}
+{"id":"input:3","fn":"traceEntries","args":[[{"seq":0,"type":"a","time":10},{"seq":1,"type":"b","time":20}],-1],"expect":{"ok":[]}}
+{"id":"input:4","fn":"traceEntries","args":[[{"seq":0,"type":"a","time":10},{"seq":1,"type":"b","time":20}],null],"expect":{"ok":[]}}
+{"id":"input:5","fn":"traceEntries","args":[null,200],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:6","fn":"clockLabel","args":[0],"expect":{"ok":"08:00:00"}}
+{"id":"input:7","fn":"clockLabel","args":[1700000000000],"expect":{"ok":"06:13:20"}}
+{"id":"input:8","fn":"clockLabel","args":[1700000123456],"expect":{"ok":"06:15:23"}}
+{"id":"input:9","fn":"clockLabel","args":[86399999],"expect":{"ok":"07:59:59"}}
+{"id":"input:10","fn":"traceRows","args":[[]],"expect":{"ok":[]}}
+{"id":"input:11","fn":"traceRows","args":[[{"seq":1,"type":"a","at":1700000000000},{"seq":123456,"type":"tool/result","at":0},{"seq":-2,"type":"x","at":86399999}]],"expect":{"ok":[{"text":"    1  06:13:20  a","selectable":false},{"text":"123456  08:00:00  tool/result","selectable":false},{"text":"   -2  07:59:59  x","selectable":false}]}}
+{"id":"input:12","fn":"traceRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"input:13","fn":"timelineRows","args":[[],null],"expect":{"ok":[]}}
+{"id":"input:14","fn":"timelineRows","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"input:15","fn":"timelineRows","args":[[{"turn":1,"at":100,"snippet":"hi"}],null],"expect":{"err":{"type":"TypeError","msg":"clock is not a function"}}}
+{"id":"input:16","fn":"timelineRows","args":[[{"turn":1,"at":100,"snippet":"hi"}],{}],"expect":{"err":{"type":"TypeError","msg":"clock is not a function"}}}
+{"id":"input:17","fn":"jobRows","args":[[],null],"expect":{"ok":[]}}
+{"id":"input:18","fn":"jobRows","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"input:19","fn":"jobRows","args":[[{"status":"running","label":"job","kind":"bash","startedAt":100}],null],"expect":{"err":{"type":"TypeError","msg":"clock is not a function"}}}
+{"id":"input:20","fn":"tokenSummary","args":[{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0},{}],"expect":{"ok":"Tokens   input 0 · output 0 (reasoning 0)\nCache    read 0 · write 0\nServer   web search 0 · fetch 0 · image search 0\nContext  unknown (window unknown)"}}
+{"id":"input:21","fn":"tokenSummary","args":[{"input":1000,"output":500,"reasoning":10,"cacheRead":250,"cacheWrite":50,"webSearch":1,"webFetch":2,"imageSearch":3},{"used":1500,"window":10000}],"expect":{"ok":"Tokens   input 1.0k · output 500 (reasoning 10)\nCache    read 250 · write 50 · hit 19%\nServer   web search 1 · fetch 2 · image search 3\nContext  1.5k / 10k (15%)"}}
+{"id":"input:22","fn":"tokenSummary","args":[{"input":10,"output":20,"reasoning":30,"cacheRead":40,"cacheWrite":50,"webSearch":60,"webFetch":70,"imageSearch":80},{"used":500}],"expect":{"ok":"Tokens   input 10 · output 20 (reasoning 30)\nCache    read 40 · write 50 · hit 40%\nServer   web search 60 · fetch 70 · image search 80\nContext  500 (window unknown)"}}
+{"id":"input:23","fn":"tokenSummary","args":[{"input":10,"output":20,"reasoning":30,"cacheRead":40,"cacheWrite":50,"webSearch":60,"webFetch":70,"imageSearch":80},{"window":1000}],"expect":{"ok":"Tokens   input 10 · output 20 (reasoning 30)\nCache    read 40 · write 50 · hit 40%\nServer   web search 60 · fetch 70 · image search 80\nContext  unknown (window unknown)"}}
+{"id":"input:24","fn":"tokenSummary","args":[{"input":10,"output":20,"reasoning":30,"cacheRead":40,"cacheWrite":50,"webSearch":60,"webFetch":70,"imageSearch":80},{"used":1000,"window":0}],"expect":{"ok":"Tokens   input 10 · output 20 (reasoning 30)\nCache    read 40 · write 50 · hit 40%\nServer   web search 60 · fetch 70 · image search 80\nContext  1.0k / 0 (Infinity%)"}}
+{"id":"input:25","fn":"tokenSummary","args":[null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:26","fn":"tokenSummary","args":[{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'used')"}}}
+{"id":"input:27","fn":"tipLines","args":[[]],"expect":{"ok":[]}}
+{"id":"input:28","fn":"tipLines","args":[["first","second",""]],"expect":{"ok":["- first","- second","- "]}}
+{"id":"input:29","fn":"tipLines","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"input:30","fn":"tipLines","args":[[1,true,null]],"expect":{"ok":["- 1","- true","- null"]}}

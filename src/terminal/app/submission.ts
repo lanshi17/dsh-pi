@@ -82,12 +82,10 @@ const VIEW_PRESERVING_COMMANDS = new Set([
   'copy', 'details', 'find', 'help', 'hist', 'history', 'keys', 'model', 'save', 'scroll', 'search', 'secrets', 'status', 'theme', 'title', 'tool', 'view',
 ])
 
-/**
- * Create the editor submission callback for one mounted chat.
- * @param deps - chat state accessors and dispatch collaborators.
- * @returns callback invoked by the editor when the user submits a draft.
- */
-export function createSubmissionHandler(deps: SubmissionDeps): (value: string) => void {
+export type SubmissionCallback = (value: string) => void
+
+/** Create the editor submission callback for one mounted chat; deps supplies chat state accessors and dispatch collaborators; returns callback invoked by the editor when the user submits a draft. */
+export function createSubmissionHandler(deps: SubmissionDeps): SubmissionCallback {
   const {
     ctx,
     agent,

@@ -1,0 +1,244 @@
+{"fn": "isValidVersion", "args": ["0.0.0"]}
+{"fn": "defaultUpdateTag", "args": ["0.0.0"]}
+{"fn": "isValidVersion", "args": ["1.2.3"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3"]}
+{"fn": "isValidVersion", "args": ["10.20.30"]}
+{"fn": "defaultUpdateTag", "args": ["10.20.30"]}
+{"fn": "isValidVersion", "args": ["1.0.0-alpha"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-alpha"]}
+{"fn": "isValidVersion", "args": ["1.0.0-alpha.1"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-alpha.1"]}
+{"fn": "isValidVersion", "args": ["1.0.0-0.3.7"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-0.3.7"]}
+{"fn": "isValidVersion", "args": ["1.0.0-x.7.z.92"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-x.7.z.92"]}
+{"fn": "isValidVersion", "args": ["1.0.0-x-y-z.--"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-x-y-z.--"]}
+{"fn": "isValidVersion", "args": ["1.0.0+20130313144700"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0+20130313144700"]}
+{"fn": "isValidVersion", "args": ["1.0.0-beta+exp.sha.5114f85"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-beta+exp.sha.5114f85"]}
+{"fn": "isValidVersion", "args": ["1.0.0-rc.1+build.1"]}
+{"fn": "defaultUpdateTag", "args": ["1.0.0-rc.1+build.1"]}
+{"fn": "isValidVersion", "args": ["1.2.3-alpha.0"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-alpha.0"]}
+{"fn": "isValidVersion", "args": ["1.2.3-alpha.0.1"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-alpha.0.1"]}
+{"fn": "isValidVersion", "args": ["1.2.3-0"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-0"]}
+{"fn": "isValidVersion", "args": ["1.2.3-00"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-00"]}
+{"fn": "isValidVersion", "args": ["1.2.3-01"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-01"]}
+{"fn": "isValidVersion", "args": ["1.2.3-a1"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-a1"]}
+{"fn": "isValidVersion", "args": ["1.2.3-1a"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-1a"]}
+{"fn": "isValidVersion", "args": ["0.0.0-0"]}
+{"fn": "defaultUpdateTag", "args": ["0.0.0-0"]}
+{"fn": "isValidVersion", "args": ["999999999999999999999999999999999999999999999999999999999999999999.0.0"]}
+{"fn": "defaultUpdateTag", "args": ["999999999999999999999999999999999999999999999999999999999999999999.0.0"]}
+{"fn": "isValidVersion", "args": ["1.2.3-999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "isValidVersion", "args": ["v1.2.3"]}
+{"fn": "defaultUpdateTag", "args": ["v1.2.3"]}
+{"fn": "isValidVersion", "args": ["1.2"]}
+{"fn": "defaultUpdateTag", "args": ["1.2"]}
+{"fn": "isValidVersion", "args": ["1.2.3.4"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3.4"]}
+{"fn": "isValidVersion", "args": ["01.2.3"]}
+{"fn": "defaultUpdateTag", "args": ["01.2.3"]}
+{"fn": "isValidVersion", "args": ["1.02.3"]}
+{"fn": "defaultUpdateTag", "args": ["1.02.3"]}
+{"fn": "isValidVersion", "args": ["1.2.03"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.03"]}
+{"fn": "isValidVersion", "args": ["1.2.3-"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-"]}
+{"fn": "isValidVersion", "args": ["1.2.3-+build"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-+build"]}
+{"fn": "isValidVersion", "args": ["1.2.3-alpha..1"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-alpha..1"]}
+{"fn": "isValidVersion", "args": ["1.2.3-α"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-α"]}
+{"fn": "isValidVersion", "args": ["1.2.3+build..1"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3+build..1"]}
+{"fn": "isValidVersion", "args": ["1.2.3+meta_"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3+meta_"]}
+{"fn": "isValidVersion", "args": [""]}
+{"fn": "defaultUpdateTag", "args": [""]}
+{"fn": "isValidVersion", "args": [" "]}
+{"fn": "defaultUpdateTag", "args": [" "]}
+{"fn": "isValidVersion", "args": [" 1.2.3"]}
+{"fn": "defaultUpdateTag", "args": [" 1.2.3"]}
+{"fn": "isValidVersion", "args": ["1.2.3 "]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3 "]}
+{"fn": "isValidVersion", "args": ["1.2.3-alpha_"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-alpha_"]}
+{"fn": "isValidVersion", "args": ["1.2.3-+"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-+"]}
+{"fn": "isValidVersion", "args": ["1.2.3+-"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3+-"]}
+{"fn": "isValidVersion", "args": ["1.2.3+build+more"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3+build+more"]}
+{"fn": "isValidVersion", "args": ["1.2.3--"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3--"]}
+{"fn": "isValidVersion", "args": ["1.2.3-a.b.c.d.5"]}
+{"fn": "defaultUpdateTag", "args": ["1.2.3-a.b.c.d.5"]}
+{"fn": "compareVersions", "args": ["0.0.0", "0.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "0.0.1"]}
+{"fn": "compareVersions", "args": ["0.1.0", "0.1.0"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha", "1.0.0-alpha"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha.1", "1.0.0-alpha.1"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha.beta", "1.0.0-alpha.beta"]}
+{"fn": "compareVersions", "args": ["1.0.0-beta", "1.0.0-beta"]}
+{"fn": "compareVersions", "args": ["1.0.0-beta.2", "1.0.0-beta.2"]}
+{"fn": "compareVersions", "args": ["1.0.0-beta.11", "1.0.0-beta.11"]}
+{"fn": "compareVersions", "args": ["1.0.0-rc.1", "1.0.0-rc.1"]}
+{"fn": "compareVersions", "args": ["1.0.0+build", "1.0.0+build"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha+build", "1.0.0-alpha+build"]}
+{"fn": "compareVersions", "args": ["1.0.0-01", "1.0.0-01"]}
+{"fn": "compareVersions", "args": ["1.0.0-1", "1.0.0-1"]}
+{"fn": "compareVersions", "args": ["1.0.0-a", "1.0.0-a"]}
+{"fn": "compareVersions", "args": ["1.0.0-A", "1.0.0-A"]}
+{"fn": "compareVersions", "args": ["1.0.0-z", "1.0.0-z"]}
+{"fn": "compareVersions", "args": ["1.0.0--", "1.0.0--"]}
+{"fn": "compareVersions", "args": ["10.0.0", "10.0.0"]}
+{"fn": "compareVersions", "args": ["1.10.0", "1.10.0"]}
+{"fn": "compareVersions", "args": ["1.2.10", "1.2.10"]}
+{"fn": "compareVersions", "args": ["0.0.0", "0.0.1"]}
+{"fn": "compareVersions", "args": ["0.0.0", "0.1.0"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-alpha"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-beta.2"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-beta.11"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-rc.1"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0+build"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-1"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-a"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-A"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0-z"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.0.0--"]}
+{"fn": "compareVersions", "args": ["0.0.0", "10.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.10.0"]}
+{"fn": "compareVersions", "args": ["0.0.0", "1.2.10"]}
+{"fn": "compareVersions", "args": ["0.0.1", "0.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "0.1.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-alpha"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-beta.2"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-beta.11"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-rc.1"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0+build"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-1"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-a"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-A"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0-z"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.0.0--"]}
+{"fn": "compareVersions", "args": ["0.0.1", "10.0.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.10.0"]}
+{"fn": "compareVersions", "args": ["0.0.1", "1.2.10"]}
+{"fn": "compareVersions", "args": ["0.1.0", "0.0.0"]}
+{"fn": "compareVersions", "args": ["0.1.0", "0.0.1"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-alpha"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-beta.2"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-beta.11"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-rc.1"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0+build"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-1"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-a"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-A"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0-z"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.0.0--"]}
+{"fn": "compareVersions", "args": ["0.1.0", "10.0.0"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.10.0"]}
+{"fn": "compareVersions", "args": ["0.1.0", "1.2.10"]}
+{"fn": "compareVersions", "args": ["1.0.0", "0.0.0"]}
+{"fn": "compareVersions", "args": ["1.0.0", "0.0.1"]}
+{"fn": "compareVersions", "args": ["1.0.0", "0.1.0"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-alpha"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-beta.2"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-beta.11"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-rc.1"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0+build"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-1"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-a"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-A"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0-z"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.0.0--"]}
+{"fn": "compareVersions", "args": ["1.0.0", "10.0.0"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.10.0"]}
+{"fn": "compareVersions", "args": ["1.0.0", "1.2.10"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha", "0.0.0"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha", "0.0.1"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha", "0.1.0"]}
+{"fn": "compareVersions", "args": ["1.0.0-alpha", "1.0.0"]}
+{"fn": "compareVersions", "args": ["999999999999999999999999999999999999999999999999999999999999999999.0.0", "999999999999999999999999999999999999999999999999999999999999999999.0.1"]}
+{"fn": "compareVersions", "args": ["1.2.3-999999999999999999999999999999999999999999999999999999999999999999", "1.2.3-999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "compareVersions", "args": ["1.2.3-01", "1.2.3-1"]}
+{"fn": "compareVersions", "args": ["1.2.3-001", "1.2.3-01"]}
+{"fn": "compareVersions", "args": ["1.2.3-1", "1.2.3-a"]}
+{"fn": "compareVersions", "args": ["1.2.3-a", "1.2.3-1"]}
+{"fn": "compareVersions", "args": ["1.2.3+foo", "1.2.3+bar"]}
+{"fn": "compareVersions", "args": ["1.2.3+foo", "1.2.3"]}
+{"fn": "compareVersions", "args": ["1.2.3-a+b", "1.2.3-a+c"]}
+{"fn": "compareVersions", "args": ["bad", "1.2.3"]}
+{"fn": "compareVersions", "args": ["1.2.3", "bad"]}
+{"fn": "compareVersions", "args": ["a\"b", "x\\y"]}
+{"fn": "compareVersions", "args": ["a\nb", "\t"]}
+{"fn": "compareVersions", "args": ["café", "1.0.0"]}
+{"fn": "compareVersions", "args": ["", ""]}
+{"fn": "compareVersions", "args": [" 1.0.0", "1.0.0"]}
+{"fn": "isValidUpdateTag", "args": ["latest"]}
+{"fn": "isValidUpdateTag", "args": ["next"]}
+{"fn": "isValidUpdateTag", "args": ["beta"]}
+{"fn": "isValidUpdateTag", "args": ["v1.2.3"]}
+{"fn": "isValidUpdateTag", "args": ["1.2.3"]}
+{"fn": "isValidUpdateTag", "args": ["a"]}
+{"fn": "isValidUpdateTag", "args": ["A"]}
+{"fn": "isValidUpdateTag", "args": ["0"]}
+{"fn": "isValidUpdateTag", "args": ["_x"]}
+{"fn": "isValidUpdateTag", "args": [".x"]}
+{"fn": "isValidUpdateTag", "args": ["-x"]}
+{"fn": "isValidUpdateTag", "args": ["a.b_c-d"]}
+{"fn": "isValidUpdateTag", "args": ["a..b"]}
+{"fn": "isValidUpdateTag", "args": ["a b"]}
+{"fn": "isValidUpdateTag", "args": ["a/b"]}
+{"fn": "isValidUpdateTag", "args": [""]}
+{"fn": "isValidUpdateTag", "args": [" "]}
+{"fn": "isValidUpdateTag", "args": ["é"]}
+{"fn": "isValidUpdateTag", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+{"fn": "isValidUpdateTag", "args": ["a\n"]}
+{"fn": "selfUpdateInstallArgs", "args": ["bun", "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": ["bun", "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": ["bun", "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": ["bun", ""]}
+{"fn": "selfUpdateInstallArgs", "args": ["npm", "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": ["npm", "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": ["npm", "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": ["npm", ""]}
+{"fn": "selfUpdateInstallArgs", "args": ["yarn", "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": ["yarn", "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": ["yarn", "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": ["yarn", ""]}
+{"fn": "selfUpdateInstallArgs", "args": [null, "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": [null, "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": [null, "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": [null, ""]}
+{"fn": "selfUpdateInstallArgs", "args": [5, "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": [5, "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": [5, "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": [5, ""]}
+{"fn": "selfUpdateInstallArgs", "args": [{}, "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": [{}, "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": [{}, "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": [{}, ""]}
+{"fn": "selfUpdateInstallArgs", "args": [true, "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": [true, "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": [true, "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": [true, ""]}
+{"fn": "selfUpdateInstallArgs", "args": [[], "1.2.3"]}
+{"fn": "selfUpdateInstallArgs", "args": [[], "1.2.3-beta.1+build"]}
+{"fn": "selfUpdateInstallArgs", "args": [[], "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}
+{"fn": "selfUpdateInstallArgs", "args": [[], ""]}

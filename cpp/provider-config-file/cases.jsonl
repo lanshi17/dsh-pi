@@ -1,0 +1,14 @@
+{"id":"providerConfigDir:0","fn":"providerConfigDir","args":[""],"expect":{"ok":".dsh-pi/agent"}}
+{"id":"input:0","fn":"providerConfigDir","args":["/home/u"],"expect":{"ok":"/home/u/.dsh-pi/agent"}}
+{"id":"input:1","fn":"providerConfigDir","args":["/home/u/"],"expect":{"ok":"/home/u/.dsh-pi/agent"}}
+{"id":"input:2","fn":"providerConfigDir","args":[""],"expect":{"ok":".dsh-pi/agent"}}
+{"id":"input:3","fn":"providerConfigDir","args":["/"],"expect":{"ok":"/.dsh-pi/agent"}}
+{"id":"input:4","fn":"providerConfigDir","args":["a/b"],"expect":{"ok":"a/b/.dsh-pi/agent"}}
+{"id":"input:5","fn":"providerConfigDir","args":["a/../b"],"expect":{"ok":"b/.dsh-pi/agent"}}
+{"id":"input:6","fn":"providerConfigDir","args":["./x/./y"],"expect":{"ok":"x/y/.dsh-pi/agent"}}
+{"id":"input:7","fn":"providerConfigDir","args":["a//b//"],"expect":{"ok":"a/b/.dsh-pi/agent"}}
+{"id":"input:8","fn":"providerConfigDir","args":["a/../.."],"expect":{"ok":"../.dsh-pi/agent"}}
+{"id":"input:9","fn":"providerConfigDir","args":["."],"expect":{"ok":".dsh-pi/agent"}}
+{"id":"input:10","fn":"providerConfigDir","args":["/a/../../b"],"expect":{"ok":"/b/.dsh-pi/agent"}}
+{"id":"input:11","fn":"providerConfigDir","args":["relative"],"expect":{"ok":"relative/.dsh-pi/agent"}}
+{"id":"input:12","fn":"providerConfigDir","args":["/home/u/.dsh-pi"],"expect":{"ok":"/home/u/.dsh-pi/.dsh-pi/agent"}}

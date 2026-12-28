@@ -8,11 +8,7 @@
  * @module dsh-pi/jsonrpc
  */
 
-/**
- * Encode one JSON-RPC message as a framed buffer.
- * @param message - message object.
- * @returns the frame text, ready for stdin.
- */
+/** Encode one JSON-RPC message as a framed buffer; message is message object; returns the frame text, ready for stdin. */
 export function encodeJsonRpcFrame(message: unknown): string {
   const body = JSON.stringify(message)
   return `Content-Length: ${String(Buffer.byteLength(body))}\r\n\r\n${body}`
@@ -23,16 +19,7 @@ export const MAX_JSONRPC_FRAME_BYTES = 32 * 1024 * 1024
 /** Largest header block tolerated before discarding corrupt framing noise. */
 const MAX_JSONRPC_HEADER_BYTES = 16 * 1024
 
-/**
- * Create a stateful reader that turns stdout chunks into messages.
- *
- * `Content-Length` is a UTF-8 byte count, so frames are accumulated and
- * sliced as bytes rather than UTF-16 code units; non-ASCII JSON (file paths,
- * hover text, diagnostics) would otherwise mis-frame. String chunks are
- * accepted for callers and tests that already decoded the stream.
- * @param onMessage - called once per complete frame with the parsed JSON value.
- * @returns a chunk consumer; malformed or oversized frames are dropped.
- */
+/** Create a stateful reader that turns stdout chunks into messages; Content-Length is a UTF-8 byte count, so frames are accumulated and sliced as bytes rather than UTF-16 code units; non-ASCII JSON (file paths, hover text, diagnostics) would otherwise mis-frame; string chunks are accepted for callers and tests that already decoded the stream; onMessage is called once per complete frame with the parsed JSON value; returns a chunk consumer; malformed or oversized frames are dropped. */
 export function createJsonRpcFrameReader(onMessage: (message: unknown) => void): (chunk: string | Buffer) => void {
   let buffer: Buffer = Buffer.alloc(0)
   return (chunk: string | Buffer): void => {

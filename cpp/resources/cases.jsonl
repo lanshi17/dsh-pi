@@ -1,0 +1,21 @@
+{"id":"memoryAdmission:0","fn":"memoryAdmission","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'budgetMiB')"}}}
+{"id":"defaultIncrementMiB:0","fn":"defaultIncrementMiB","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'memoryBudgetMiB')"}}}
+{"id":"input:0","fn":"memoryAdmission","args":[{"budgetMiB":10000,"observedMiB":1000,"reservedNotObservedMiB":500,"headroomMiB":500,"estimatedIncrementMiB":1000}],"expect":{"ok":{"availableMiB":8000.0,"admitted":8.0}}}
+{"id":"input:1","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":300,"reservedNotObservedMiB":100,"headroomMiB":100,"estimatedIncrementMiB":1000}],"expect":{"ok":{"availableMiB":500.0,"admitted":0.0,"reason":"insufficient-memory"}}}
+{"id":"input:2","fn":"memoryAdmission","args":[{"budgetMiB":100,"observedMiB":300,"reservedNotObservedMiB":100,"headroomMiB":100,"estimatedIncrementMiB":1000}],"expect":{"ok":{"availableMiB":0.0,"admitted":0.0,"reason":"insufficient-memory"}}}
+{"id":"input:3","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":0}],"expect":{"ok":{"availableMiB":1000.0,"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:4","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":-5}],"expect":{"ok":{"availableMiB":1000.0,"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:5","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":null}],"expect":{"ok":{"availableMiB":1000.0,"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:6","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":"x"}],"expect":{"ok":{"availableMiB":1000.0,"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:7","fn":"memoryAdmission","args":[{"budgetMiB":7,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":2}],"expect":{"ok":{"availableMiB":7.0,"admitted":3.0}}}
+{"id":"input:8","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":1}],"expect":{"ok":{"availableMiB":1000.0,"admitted":1000.0}}}
+{"id":"input:9","fn":"memoryAdmission","args":[{"budgetMiB":1000.5,"observedMiB":0.25,"reservedNotObservedMiB":0,"headroomMiB":0,"estimatedIncrementMiB":10}],"expect":{"ok":{"availableMiB":1000.25,"admitted":100.0}}}
+{"id":"input:10","fn":"memoryAdmission","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'budgetMiB')"}}}
+{"id":"input:11","fn":"memoryAdmission","args":[{}],"expect":{"ok":{"availableMiB":{"$opaque":"NaN"},"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:12","fn":"memoryAdmission","args":[{"budgetMiB":1000,"observedMiB":0,"reservedNotObservedMiB":0,"headroomMiB":0}],"expect":{"ok":{"availableMiB":1000.0,"admitted":0.0,"reason":"unknown-estimate"}}}
+{"id":"input:13","fn":"defaultIncrementMiB","args":[{"memoryBudgetMiB":10000,"headroomMiB":1000,"maxActiveAgents":4}],"expect":{"ok":2250.0}}
+{"id":"input:14","fn":"defaultIncrementMiB","args":[{"memoryBudgetMiB":100,"headroomMiB":0,"maxActiveAgents":3}],"expect":{"ok":33.0}}
+{"id":"input:15","fn":"defaultIncrementMiB","args":[{"memoryBudgetMiB":-10,"headroomMiB":0,"maxActiveAgents":2}],"expect":{"ok":1.0}}
+{"id":"input:16","fn":"defaultIncrementMiB","args":[{"memoryBudgetMiB":100,"headroomMiB":0,"maxActiveAgents":1}],"expect":{"ok":100.0}}
+{"id":"input:17","fn":"defaultIncrementMiB","args":[{"memoryBudgetMiB":null,"headroomMiB":0,"maxActiveAgents":2}],"expect":{"ok":1.0}}
+{"id":"input:18","fn":"defaultIncrementMiB","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'memoryBudgetMiB')"}}}

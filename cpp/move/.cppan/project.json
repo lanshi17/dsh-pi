@@ -1,0 +1,94 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:30:09Z",
+  "unit": {
+    "name": "move",
+    "module": "src.terminal.chat.workspace.move",
+    "file": "../../src/terminal/chat/workspace/move.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 46
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/workspace/move.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "expandMoveHome",
+      "line": 25,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Expand a leading `~` against the home directory; value is typed path; home is home directory; returns the expanded path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveMoveTarget",
+      "line": 32,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "fs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve and validate one `/move` argument; cwd is current workspace; rawInput is text after `/move`; fs is filesystem probes; home is home directory for `~` expansion; returns the absolute target, or a usage/validation error."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

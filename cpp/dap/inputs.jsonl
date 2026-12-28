@@ -1,0 +1,69 @@
+{"fn": "dapConfigPath", "args": ["/home/u"]}
+{"fn": "dapConfigPath", "args": ["/home/u/"]}
+{"fn": "dapConfigPath", "args": [""]}
+{"fn": "dapConfigPath", "args": ["/"]}
+{"fn": "dapConfigPath", "args": ["a/b"]}
+{"fn": "dapConfigPath", "args": ["a/../b"]}
+{"fn": "dapConfigPath", "args": ["./x/./y"]}
+{"fn": "dapConfigPath", "args": ["a//b//"]}
+{"fn": "dapConfigPath", "args": ["a/../.."]}
+{"fn": "dapConfigPath", "args": ["."]}
+{"fn": "parseDapConfig", "args": [""]}
+{"fn": "parseDapConfig", "args": ["   "]}
+{"fn": "parseDapConfig", "args": ["null"]}
+{"fn": "parseDapConfig", "args": ["[]"]}
+{"fn": "parseDapConfig", "args": ["{}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\":null}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\":{}}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\":[]}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\": {\"python\": {\"command\": \" debugpy \", \"args\": [\"--adapter\", \"stdio\"], \"type\": \" python \", \"request\": \"launch\"}, \"node\": {\"command\": \"node\", \"args\": [], \"type\": \"node\", \"request\": \"attach\"}, \"min\": {\"command\": \"x\"}, \"bad\": null, \"num\": 5, \"nocmd\": {\"command\": \"  \"}, \"badargs\": {\"command\": \"x\", \"args\": \"no\"}, \"badargitem\": {\"command\": \"x\", \"args\": [\"ok\", 1]}, \"nullargs\": {\"command\": \"x\", \"args\": null}, \"badtype\": {\"command\": \"x\", \"type\": \"  \"}, \"numtype\": {\"command\": \"x\", \"type\": 5}, \"nulltype\": {\"command\": \"x\", \"type\": null}, \"badreq\": {\"command\": \"x\", \"request\": \"start\"}, \"nullreq\": {\"command\": \"x\", \"request\": null}, \"arr\": []}, \"default\": \"  node  \"}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\": {\"a\": {\"command\": \"x\"}}, \"default\": \"   \"}"]}
+{"fn": "parseDapConfig", "args": ["{\"adapters\": {\"a\": {\"command\": \"x\"}}, \"default\": 5}"]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, null]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, ""]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, "   "]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, "  alpha  "]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, "missing"]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}}}, null]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}}, "default": "missing"}, null]}
+{"fn": "resolveAdapter", "args": [{"adapters": {}}, null]}
+{"fn": "resolveAdapter", "args": [{"adapters": {}}, "x"]}
+{"fn": "resolveAdapter", "args": [{"adapters": {}, "default": ""}, null]}
+{"fn": "resolveAdapter", "args": [null, null]}
+{"fn": "resolveAdapter", "args": [{"adapters": {"alpha": {"command": "a"}, "beta": {"command": "b", "args": ["x"]}}, "default": "beta"}, null]}
+{"fn": "formatThreads", "args": [{}]}
+{"fn": "formatThreads", "args": [{"threads": []}]}
+{"fn": "formatThreads", "args": [{"threads": null}]}
+{"fn": "formatThreads", "args": [{"threads": "x"}]}
+{"fn": "formatThreads", "args": [{"threads": [{"id": 1, "name": "main"}, {"id": 0, "name": ""}, {"id": null, "name": null}, {"id": 2}, {}, null, 5, "x"]}]}
+{"fn": "formatThreads", "args": [null]}
+{"fn": "formatStack", "args": [{}]}
+{"fn": "formatStack", "args": [{"stackFrames": []}]}
+{"fn": "formatStack", "args": [{"stackFrames": null}]}
+{"fn": "formatStack", "args": [{"stackFrames": [{"id": 1, "name": "main", "source": {"path": "/a.py"}, "line": 10, "column": 3}, {"id": 2, "name": "f", "source": null, "line": 0, "column": 0}, {"id": null, "name": null, "source": {"path": 5}}, {"source": {"path": ""}, "line": "10"}, {}, null, 5, "x"]}]}
+{"fn": "formatStack", "args": [null]}
+{"fn": "formatVariables", "args": ["Locals", {}]}
+{"fn": "formatVariables", "args": ["Locals", {"variables": []}]}
+{"fn": "formatVariables", "args": ["Locals", {"variables": null}]}
+{"fn": "formatVariables", "args": ["Locals", {"variables": [{"name": "x", "value": "1", "type": "int"}, {"name": "s", "value": null, "type": ""}, {"name": "b", "value": true, "type": null}, {}, null, 5]}]}
+{"fn": "formatVariables", "args": ["", {"variables": []}]}
+{"fn": "formatEvaluate", "args": [{}]}
+{"fn": "formatEvaluate", "args": [{"result": "42", "type": "int"}]}
+{"fn": "formatEvaluate", "args": [{"result": null}]}
+{"fn": "formatEvaluate", "args": [{"result": false, "type": ""}]}
+{"fn": "formatEvaluate", "args": [{"result": {"a": 1}}]}
+{"fn": "formatEvaluate", "args": [{"result": [1, 2], "type": null}]}
+{"fn": "formatEvaluate", "args": [null]}
+{"fn": "formatBreakpoints", "args": [{}]}
+{"fn": "formatBreakpoints", "args": [{"breakpoints": []}]}
+{"fn": "formatBreakpoints", "args": [{"breakpoints": null}]}
+{"fn": "formatBreakpoints", "args": [{"breakpoints": [{"line": 3, "verified": true, "message": "ok"}, {"line": 4, "verified": false, "message": "bad"}, {"line": 5, "verified": "true", "message": 5}, {"line": null}, null, 5]}]}
+{"fn": "formatStop", "args": [{}]}
+{"fn": "formatStop", "args": [{"reason": "breakpoint", "threadId": 1}]}
+{"fn": "formatStop", "args": [{"reason": "step", "threadId": 2.5}]}
+{"fn": "formatStop", "args": [{"reason": "pause", "threadId": "1"}]}
+{"fn": "formatStop", "args": [{"reason": null, "threadId": null}]}
+{"fn": "formatStop", "args": [{"reason": "", "threadId": 0}]}
+{"fn": "formatStop", "args": [null]}
+{"fn": "formatStop", "args": ["x"]}
+{"fn": "formatStop", "args": [5]}

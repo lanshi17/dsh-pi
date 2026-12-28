@@ -1,0 +1,181 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:04:50Z",
+  "unit": {
+    "name": "worktree",
+    "module": "src.terminal.chat.git.worktree",
+    "file": "../../src/terminal/chat/git/worktree.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 158
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/git/worktree.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "defaultWorktreeBranch",
+      "line": 37,
+      "params": [
+        {
+          "name": "now",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Default branch name for `/wt` without an argument, matching oh-my-pi's shape."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isValidWorktreeBranch",
+      "line": 43,
+      "params": [
+        {
+          "name": "branch",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a branch name is usable for a new worktree; branch is candidate branch name; returns true for a plain ref name git will accept."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseWorktreeList",
+      "line": 55,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `git worktree list --porcelain` output; stdout is porcelain records separated by blank lines; returns one entry per worktree, in git's order (main checkout first)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "worktreePathFor",
+      "line": 92,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "repoRoot",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "branch",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The managed worktree path for one branch; home is home directory (tests override it); repoRoot is the repository's top-level directory; branch is validated branch name; returns the absolute worktree directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "worktreeRows",
+      "line": 99,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "currentPath",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Panel rows for the worktree list; entries is parsed worktrees; currentPath is the session's current directory; returns one row per worktree, marking the current one."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveWorktreeTarget",
+      "line": 112,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "target",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a `/wt switch`/`remove` target by absolute path, directory name or branch; entries is parsed worktrees; target is typed target; returns the matching entry, or `undefined`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "worktreesHome",
+      "line": 156,
+      "params": [],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The default home used by {@link worktreePathFor}."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

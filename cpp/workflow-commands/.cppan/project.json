@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:57:36Z",
+  "unit": {
+    "name": "workflow-commands",
+    "module": "src.commands.workflow-commands",
+    "file": "../../src/commands/workflow-commands.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 186
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/commands/workflow-commands.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isWorkflowCommand",
+      "line": 30,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether a string names a workflow command; value is candidate; returns true for review, commit, or handoff."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workflowPreflight",
+      "line": 91,
+      "params": [
+        {
+          "name": "command",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "state",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Refuse a workflow that cannot do useful work; `/dsh review` with no target reviews the working tree, `/dsh commit` always works from it; a clean tree makes both a wasted model turn; `unknown` never blocks; command is workflow name; rawInput is arguments after the command; state is working-tree state; returns a user-facing refusal, or undefined to proceed."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

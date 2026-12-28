@@ -1,0 +1,64 @@
+{
+  "unit": "custom-tools",
+  "module": "src.tools.custom-tools",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-tools.ts",
+  "lines": 389,
+  "functions": [
+    {
+      "name": "parseToolModule",
+      "line": 110,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate one module's default export; value is exported value, one tool definition or an array; returns accepted definitions and per-entry errors."
+      ],
+      "risks": []
+    },
+    {
+      "name": "customToolsEnabled",
+      "line": 220,
+      "params": [],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether custom tools are enabled in this process."
+      ],
+      "risks": []
+    },
+    {
+      "name": "customToolsStatusText",
+      "line": 250,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the `/tools` status text."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

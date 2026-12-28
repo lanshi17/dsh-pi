@@ -1,0 +1,87 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:54:53Z",
+  "unit": {
+    "name": "services",
+    "module": "src.shared.contracts.services",
+    "file": "../../src/shared/contracts/services.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 40
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/contracts/services.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "getService",
+      "line": 12,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read an optional service; ctx is active context; name is service name; returns the service or undefined."
+      ],
+      "risks": []
+    },
+    {
+      "name": "whenService",
+      "line": 21,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "callback",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Run a callback once an optional service is available; direct path runs in the plugin's own activation, otherwise ctx.inject gates readiness and defers lookup to a microtask; ctx is the plugin activation context; name is service name; callback is registration body."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -35,11 +35,7 @@ function listLine(label: string, values: readonly string[]): string | undefined 
   return values.length === 0 ? undefined : `   ${label}: ${values.join(', ')}`
 }
 
-/**
- * Render a DevLex `resolve_term` payload as compact model-readable text.
- * @param payload - structured MCP result.
- * @returns formatted concepts and suggested search keywords.
- */
+/** Render a DevLex `resolve_term` payload as compact model-readable text; payload is structured MCP result; returns formatted concepts and suggested search keywords. */
 export function formatDevlexPayload(payload: Readonly<Record<string, unknown>>): string {
   const query = typeof payload['query'] === 'string' ? payload['query'] : ''
   const mode = typeof payload['mode'] === 'string' ? payload['mode'] : 'resolve'

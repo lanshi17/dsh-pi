@@ -27,14 +27,7 @@ export interface SessionTokenTotals extends UsageCounts {
   readonly byStep: Map<string, ResponsesUsage>
 }
 
-/**
- * Fold one step's usage into the running totals, replacing any prior usage
- * logged for the same turn/step.
- * @param totals - Running totals mutated in place.
- * @param turn - Turn index of the usage.
- * @param step - Step index of the usage.
- * @param usage - The step's token usage.
- */
+/** Fold one step's usage into the running totals, replacing any prior usage logged for the same turn/step; totals is Running totals mutated in place; turn is Turn index of the usage; step is Step index of the usage; usage is The step's token usage. */
 export function recordTokenUsage(totals: SessionTokenTotals, turn: number, step: number, usage: ResponsesUsage): void {
   const key = `${turn}:${step}`
   const previous = totals.byStep.get(key)
@@ -51,11 +44,7 @@ export function recordTokenUsage(totals: SessionTokenTotals, turn: number, step:
   totals.imageSearch += (tools?.tool_image_search ?? 0) - (prior?.tool_image_search ?? 0)
 }
 
-/**
- * Fold a usage-bearing session event into the running totals.
- * @param totals - Running totals mutated in place.
- * @param event - Session event; ignored when it carries no usage.
- */
+/** Fold a usage-bearing session event into the running totals; totals is Running totals mutated in place; event is Session event; ignored when it carries no usage. */
 export function recordEventUsage(totals: SessionTokenTotals, event: SessionEvent): void {
   // DSH bills a retry separately, even when both attempts share a turn and step.
   if (event.type === 'llm/retry-started') {
@@ -68,24 +57,14 @@ export function recordEventUsage(totals: SessionTokenTotals, event: SessionEvent
   if (usage !== undefined) recordTokenUsage(totals, event.data.turn, event.data.step, usage)
 }
 
-/**
- * Share of billed input (prompt) tokens served from the provider cache, as an
- * integer percent, or `undefined` before any input is billed (avoids 0/0 and a
- * meaningless rate on an empty session).
- * @param totals - Running totals to measure.
- * @returns The cache hit rate percent, or `undefined` when no input is billed.
- */
+/** Share of billed input (prompt) tokens served from the provider cache, as an integer percent, or `undefined` before any input is billed (avoids 0/0 and a meaningless rate on an empty session); totals is Running totals to measure; returns The cache hit rate percent, or `undefined` when no input is billed. */
 export function cacheHitRate(totals: UsageCounts): number | undefined {
   const billedInput = totals.input + totals.cacheRead + totals.cacheWrite
   if (billedInput === 0) return undefined
   return Math.round((totals.cacheRead / billedInput) * 100)
 }
 
-/**
- * Fold every usage-bearing event in a session into fresh totals.
- * @param session - Session whose events supply usage.
- * @returns The accumulated token totals.
- */
+/** Fold every usage-bearing event in a session into fresh totals; session is Session whose events supply usage; returns The accumulated token totals. */
 export function sessionTokens(session: Session): SessionTokenTotals {
   const totals: SessionTokenTotals = {
     input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0,
@@ -97,11 +76,7 @@ export function sessionTokens(session: Session): SessionTokenTotals {
   return totals
 }
 
-/**
- * Format a token count with a compact k/m suffix for the footer.
- * @param value - Token count.
- * @returns The compact display string.
- */
+/** Format a token count with a compact k/m suffix for the footer; value is Token count; returns The compact display string. */
 export function formatTokens(value: number): string {
   if (value < 1_000) return String(value)
   if (value < 10_000) return `${(value / 1_000).toFixed(1)}k`
@@ -109,12 +84,7 @@ export function formatTokens(value: number): string {
   return `${(value / 1_000_000).toFixed(1)}m`
 }
 
-/**
- * Format a token count with the compact uppercase suffix used in one-line
- * compaction notices (`284K`, `9.5K`, `1.2M`).
- * @param value - Token count.
- * @returns The compact display string with no trailing `.0`.
- */
+/** Format a token count with the compact uppercase suffix used in one-line compaction notices (`284K`, `9.5K`, `1.2M`); value is Token count; returns The compact display string with no trailing `.0`. */
 export function formatCompactTokens(value: number): string {
   const n = Math.max(0, Math.round(value))
   if (n < 1_000) return String(n)
@@ -131,12 +101,7 @@ function trimOneDecimal(value: number): string {
   return text.endsWith('.0') ? text.slice(0, -2) : text
 }
 
-/**
- * Format before → after compaction sizes as a direct arrow phrase.
- * @param before - Token count before compaction.
- * @param after - Token count after compaction.
- * @returns For example `284K → 224K tokens`.
- */
+/** Format before → after compaction sizes as a direct arrow phrase; before is Token count before compaction; after is Token count after compaction; returns For example `284K → 224K tokens`. */
 export function formatTokenArrow(before: number, after: number): string {
   return `${formatCompactTokens(before)} → ${formatCompactTokens(after)} tokens`
 }

@@ -1,0 +1,16 @@
+{"fn":"encodeJsonRpcFrame","args":[{}]}
+{"fn":"encodeJsonRpcFrame","args":[{"a":1}]}
+{"fn":"encodeJsonRpcFrame","args":[{"a":"x"}]}
+{"fn":"encodeJsonRpcFrame","args":[[1,"é"]]}
+{"fn":"encodeJsonRpcFrame","args":["hello"]}
+{"fn":"encodeJsonRpcFrame","args":[null]}
+{"fn":"encodeJsonRpcFrame","args":[true]}
+{"fn":"encodeJsonRpcFrame","args":[false]}
+{"fn":"encodeJsonRpcFrame","args":[1]}
+{"fn":"encodeJsonRpcFrame","args":[1.5]}
+{"fn":"encodeJsonRpcFrame","args":[{"a":null,"b":true,"c":false}]}
+{"fn":"encodeJsonRpcFrame","args":[{"nested":{"arr":[1,2,{"s":"ok"}]},"n":7}]}
+{"fn":"encodeJsonRpcFrame","args":[{"s":"line\n\"quote\"\\"}]}
+{"fn":"encodeJsonRpcFrame","args":[{"ctrl":"\u0001\t"}]}
+{"fn":"encodeJsonRpcFrame","args":[{"emoji":"😀"}]}
+{"fn":"encodeJsonRpcFrame","args":[{"b":1,"a":2}]}

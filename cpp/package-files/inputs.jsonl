@@ -1,0 +1,10 @@
+{"fn":"findPackageFile","args":[""]}
+{"fn":"findPackageFile","args":["package.json"]}
+{"fn":"findPackageFile","args":["skills/dsh-workflow/SKILL.md"]}
+{"fn":"findPackageFile","args":["src/terminal/core/images.ts"]}
+{"fn":"findPackageFile","args":["terminal/core/images.js"]}
+{"fn":"findPackageFile","args":["terminal/../shared/config/package-files.ts"]}
+{"fn":"findPackageFile","args":["../../package.json"]}
+{"fn":"findPackageFile","args":["definitely/missing.file"]}
+{"fn":"findPackageFile","args":["/package.json"]}
+{"fn":"findPackageFile","args":["."]}

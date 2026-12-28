@@ -36,21 +36,12 @@ export interface LocalTarget {
 /** Resolution result for one typed name. */
 export type LocalResolve = { readonly target: LocalTarget } | { readonly error: string }
 
-/**
- * The local root for one workspace.
- * @param cwd - session workspace.
- * @returns the absolute data directory.
- */
+/** The local root for one workspace; cwd is session workspace; returns the absolute data directory. */
 export function localRoot(cwd: string): string {
   return workspaceDataDir(cwd)
 }
 
-/**
- * Resolve a typed name inside the local root.
- * @param root - absolute local root.
- * @param rawName - text after `/local`.
- * @returns the absolute target, or a usage error.
- */
+/** Resolve a typed name inside the local root; root is absolute local root; rawName is text after `/local`; returns the absolute target, or a usage error. */
 export function resolveLocalTarget(root: string, rawName: string): LocalResolve {
   const name = rawName.trim()
   if (name === '') return { error: 'Name a file, for example /local notes.' }
@@ -68,11 +59,7 @@ export function resolveLocalTarget(root: string, rawName: string): LocalResolve 
   }
 }
 
-/**
- * List the Markdown files the picker offers, sorted by root-relative name.
- * @param root - absolute local root.
- * @returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing.
- */
+/** List the Markdown files the picker offers, sorted by root-relative name; root is absolute local root; returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing. */
 export function listLocalFiles(root: string): string[] {
   const files: string[] = []
   const walk = (directory: string): void => {
@@ -98,23 +85,14 @@ export function listLocalFiles(root: string): string[] {
   return files.sort()
 }
 
-/**
- * Create one local file (and its parent directories) when it does not exist.
- * @param path - absolute target inside the local root.
- */
+/** Create one local file (and its parent directories) when it does not exist; path is absolute target inside the local root. */
 export function createLocalFile(path: string): void {
   checkedDataPath(dirname(path), path)
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   if (!existsSync(path)) writeFileSync(path, '', { flag: 'wx', mode: 0o600 })
 }
 
-/**
- * Split one editor command line into an executable and its arguments.
- * Double quotes, single quotes and backslash escapes are honored; an empty or
- * blank value yields `undefined`.
- * @param value - `$VISUAL` or `$EDITOR` contents.
- * @returns the parsed command, or `undefined`.
- */
+/** Split one editor command line into an executable and its arguments; double quotes, single quotes and backslash escapes are honored; an empty or blank value yields `undefined`; value is `$VISUAL` or `$EDITOR` contents; returns the parsed command, or `undefined`. */
 export function parseEditorCommand(value: string | undefined): EditorCommand | undefined {
   if (value === undefined) return undefined
   const args: string[] = []
@@ -157,21 +135,12 @@ export function parseEditorCommand(value: string | undefined): EditorCommand | u
   return { command, args: rest }
 }
 
-/**
- * The configured editor: `$VISUAL` wins over `$EDITOR`, the usual convention.
- * @param env - process environment.
- * @returns the parsed command, or `undefined` when neither is usable.
- */
+/** The configured editor: `$VISUAL` wins over `$EDITOR`, the usual convention; env is process environment; returns the parsed command, or `undefined` when neither is usable. */
 export function editorCommandFromEnv(env: NodeJS.ProcessEnv): EditorCommand | undefined {
   return parseEditorCommand(env['VISUAL']) ?? parseEditorCommand(env['EDITOR'])
 }
 
-/**
- * Run the editor on one file with the terminal handed over to it.
- * @param editor - parsed editor command.
- * @param path - absolute file path.
- * @returns the exit status, or the spawn failure.
- */
+/** Run the editor on one file with the terminal handed over to it; editor is parsed editor command; path is absolute file path; returns the exit status, or the spawn failure. */
 export function runEditor(editor: EditorCommand, path: string): { readonly status: number | null, readonly error?: string } {
   // POSIX `sh -c` uses the first extra argument as `$0` and the next one as
   // `$1`. A shell wrapper spells `$0` in the command line itself, so append

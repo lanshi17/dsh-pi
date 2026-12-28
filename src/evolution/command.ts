@@ -141,8 +141,8 @@ export function formatCandidateDetails(candidate: EvolutionCandidate, includeDif
 }
 
 /** Auto-loop status. */
-export function formatAutoStatus(auto: EvolutionAutoControl): string {
-  return auto.statusText()
+export function formatAutoStatus(control: EvolutionAutoControl): string {
+  return control.statusText()
 }
 
 /** Cycle report. */

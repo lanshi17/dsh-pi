@@ -46,11 +46,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   '.gif': 'image/gif',
 }
 
-/**
- * Read one pasted image file as an attachment payload.
- * @param path - path as pasted; `~` and workspace-relative input tolerated.
- * @param cwd - session workspace relative paths resolve against.
- */
+/** Read one pasted image file as an attachment payload; path is path as pasted with `~` and workspace-relative input tolerated; cwd is session workspace relative paths resolve against. */
 export function readPastedImageFile(path: string, cwd: string): PastedImageResult {
   const expanded = path.startsWith('~/') ? join(homeDirectory(), path.slice(2)) : path
   const resolvedPath = isAbsolute(expanded) ? expanded : resolve(cwd, expanded)

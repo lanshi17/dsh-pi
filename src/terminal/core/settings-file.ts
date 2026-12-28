@@ -60,20 +60,12 @@ export interface SettingsRow {
   readonly live: boolean
 }
 
-/**
- * Default settings path, beside the user's rules and memory.
- * @param home - home directory override (tests).
- * @returns the absolute settings file path.
- */
+/** Default settings path, beside the user's rules and memory; home is home directory override (tests); returns the absolute settings file path. */
 export function settingsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'settings.json')
 }
 
-/**
- * Read the settings file, tolerating absence and corruption.
- * @param file - settings path.
- * @returns the recognized keys only.
- */
+/** Read the settings file, tolerating absence and corruption; file is settings path; returns the recognized keys only. */
 export function readTuiSettings(file: string): TuiSettings {
   let parsed: unknown
   try {
@@ -96,12 +88,7 @@ export function readTuiSettings(file: string): TuiSettings {
   return settings
 }
 
-/**
- * Layer the user's settings over the profile row.
- * @param config - profile configuration.
- * @param settings - user settings.
- * @returns a new config; the input is not mutated.
- */
+/** Layer the user's settings over the profile row; config is profile configuration; settings is user settings; returns a new config, the input is not mutated. */
 export function mergeTuiSettings(config: Config, settings: TuiSettings): Config {
   const merged: Config = { ...config }
   if (settings.fullscreen !== undefined) merged.fullscreen = settings.fullscreen
@@ -118,12 +105,7 @@ export function mergeTuiSettings(config: Config, settings: TuiSettings): Config 
   return merged
 }
 
-/**
- * Persist one patch, merged with whatever is already on disk.
- * @param file - settings path.
- * @param patch - keys to replace.
- * @throws when the directory or file cannot be written.
- */
+/** Persist one patch, merged with whatever is already on disk; file is settings path; patch is keys to replace; throws when the directory or file cannot be written. */
 export function writeTuiSettings(file: string, patch: TuiSettings): void {
   const next: Record<string, unknown> = { ...readFileRaw(file), ...patch }
   writeAtomic(file, `${JSON.stringify(next, null, 2)}\n`)
@@ -138,11 +120,7 @@ function readFileRaw(file: string): Record<string, unknown> {
   }
 }
 
-/**
- * Read the values the picker shows.
- * @param config - effective configuration.
- * @returns the current values.
- */
+/** Read the values the picker shows; config is effective configuration; returns the current values. */
 export function settingsSnapshot(config: Config): SettingsSnapshot {
   return {
     lang: currentLocale(),
@@ -160,12 +138,7 @@ export function settingsSnapshot(config: Config): SettingsSnapshot {
   }
 }
 
-/**
- * Toggle or cycle one setting.
- * @param snapshot - current values.
- * @param key - row that was activated.
- * @returns the patch to persist.
- */
+/** Toggle or cycle one setting; snapshot is current values; key is row that was activated; returns the patch to persist. */
 export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSnapshot): TuiSettings {
   switch (key) {
     case 'lang': return { lang: LOCALES[(LOCALES.indexOf(snapshot.lang) + 1) % LOCALES.length]! }
@@ -192,11 +165,7 @@ export function toggleSetting(snapshot: SettingsSnapshot, key: keyof SettingsSna
   }
 }
 
-/**
- * Render the settings panel rows.
- * @param snapshot - current values.
- * @returns one selectable row per setting, in display order.
- */
+/** Render the settings panel rows; snapshot is current values; returns one selectable row per setting, in display order. */
 export function settingsRows(snapshot: SettingsSnapshot): SettingsRow[] {
   const labels = messages().settings.labels
   const values = messages().values

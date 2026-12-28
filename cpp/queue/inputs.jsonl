@@ -1,0 +1,49 @@
+{"fn":"editableQueueText","args":[[]]}
+{"fn":"editableQueueText","args":[[{"type":"text","text":"  hello  "}]]}
+{"fn":"editableQueueText","args":[[{"type":"text","text":"prompt"},{"type":"text","text":"<attachment id=\"1\" type=\"file\">payload</attachment>"}]]}
+{"fn":"editableQueueText","args":[[{"type":"text","text":"  [paste #12 — attachment 34]  "}]]}
+{"fn":"editableQueueText","args":[[{"type":"text","text":"a"},{"type":"text","text":"b"}]]}
+{"fn":"editableQueueText","args":[[{"type":"reasoning","text":"x"}]]}
+{"fn":"editableQueueText","args":[[{"type":"text","text":"\u00a0hi\u3000"}]]}
+{"fn":"recalledQueueDraft","args":[[],""]}
+{"fn":"recalledQueueDraft","args":[[],"draft"]}
+{"fn":"recalledQueueDraft","args":[["a","b"],"draft"]}
+{"fn":"recalledQueueDraft","args":[[" a ","","  ","b "]," draft "]}
+{"fn":"recalledQueueDraft","args":[["a"],""]}
+{"fn":"recalledQueueDraft","args":[["a"],"   "]}
+{"fn":"recalledQueueDraft","args":[[""],""]}
+{"fn":"recalledQueueDraft","args":[["\u00a0"],"draft"]}
+{"fn":"queuedPreviewText","args":["",0]}
+{"fn":"queuedPreviewText","args":["abc",10]}
+{"fn":"queuedPreviewText","args":["abcdef",3]}
+{"fn":"queuedPreviewText","args":["abcdef",1]}
+{"fn":"queuedPreviewText","args":["abcdef",0]}
+{"fn":"queuedPreviewText","args":["abcdef",-1]}
+{"fn":"queuedPreviewText","args":["abcdef",2.5]}
+{"fn":"queuedPreviewText","args":["abcdef",6]}
+{"fn":"queuedPreviewText","args":["abcdef",5.5]}
+{"fn":"queuedPreviewText","args":["a\tb\tc",20]}
+{"fn":"queuedPreviewText","args":["a  b",20]}
+{"fn":"queuedPreviewText","args":["  a  b  ",20]}
+{"fn":"queuedPreviewText","args":["line1\nline2",50]}
+{"fn":"queuedPreviewText","args":["a\r\nb",50]}
+{"fn":"queuedPreviewText","args":["a \n \n b",50]}
+{"fn":"queuedPreviewText","args":["\n  hello  \n",50]}
+{"fn":"queuedPreviewText","args":["café",3]}
+{"fn":"queuedPreviewText","args":["😀x",1]}
+{"fn":"queuedUserMessages","args":[{"nextStep":[],"nextTurn":[]}]}
+{"fn":"queuedUserMessages","args":[{"nextStep":[{"id":"s1","source":{"kind":"user"},"content":[{"type":"text","text":" first "},{"type":"text","text":"<attachment id=\"1\" type=\"file\">x</attachment>"}],"extra":7},{"id":"s2","source":{"kind":"system"},"content":[{"type":"text","text":"hidden"}]}],"nextTurn":[{"id":"t1","source":{"kind":"user"},"content":[{"type":"text","text":"[paste #2 — attachment missing]"}]}]}]}
+{"fn":"lastQueuedUserMessage","args":[{"nextStep":[],"nextTurn":[]}]}
+{"fn":"lastQueuedUserMessage","args":[{"nextStep":[{"id":"s1","source":{"kind":"system"},"content":[{"type":"text","text":"hidden"}]}],"nextTurn":[]}]}
+{"fn":"lastQueuedUserMessage","args":[{"nextStep":[{"id":"s1","source":{"kind":"user"},"content":[{"type":"text","text":"one"}]},{"id":"s2","source":{"kind":"user"},"content":[{"type":"text","text":"two"}]}],"nextTurn":[{"id":"t1","source":{"kind":"user"},"content":[{"type":"text","text":"turn"}]}]}]}
+{"fn":"lastQueuedUserMessage","args":[{"nextStep":[],"nextTurn":[{"id":"t1","source":{"kind":"user"},"content":[{"type":"text","text":"one"}]},{"id":"t2","source":{"kind":"user"},"content":[{"type":"text","text":"two"}]}]}]}
+{"fn":"lastQueuedUserMessage","args":[{"nextStep":[{"id":"s1","source":{"kind":"system"},"content":[{"type":"text","text":"hidden"}]}],"nextTurn":[{"id":"t1","source":{"kind":"user"},"content":[{"type":"text","text":"visible"}]}]}]}
+{"fn":"recalledExtraBlocks","args":[[]]}
+{"fn":"recalledExtraBlocks","args":[[{"type":"reasoning"},{"type":"text","text":"normal"},{"type":"text","text":"\n <attachment id=\"3\" type=\"image\" />"},{"type":"image","data":"x"},{"type":"tool-call","name":"x","arguments":"{}"},{"type":"text","text":"not <attachment id=\"1\" type=\"file\">"}]]}
+{"fn":"queuedAttachmentIds","args":[[]]}
+{"fn":"queuedAttachmentIds","args":[[{"type":"text","text":"[paste #12] [image #3]"},{"type":"text","text":"[file #4"},{"type":"text","text":"[paste #x] [code #7 — attachment missing]"},{"type":"text","text":"[paste #1] [paste #1]"},{"type":"image"}]]}
+{"fn":"mergeRecalledBlocks","args":[[],[]]}
+{"fn":"mergeRecalledBlocks","args":[[{"type":"text","text":"hi [image #1]"}],[]]}
+{"fn":"mergeRecalledBlocks","args":[[{"type":"text","text":"hi"}],[{"type":"text","text":"<attachment id=\"1\" type=\"image\">x</attachment>"}]]}
+{"fn":"mergeRecalledBlocks","args":[[{"type":"text","text":"keep [image #1] [file #2]"}],[{"type":"text","text":"<attachment id=\"1\" type=\"image\">img</attachment>\n\n<attachment id=\"3\" type=\"image\">drop</attachment>"},{"type":"image","data":"AAA"},{"type":"image","data":"BBB"},{"type":"file","name":"f"},{"type":"reasoning"}]]}
+{"fn":"mergeRecalledBlocks","args":[[{"type":"text","text":"keep [image #1]"}],[{"type":"text","text":"<attachment id=\"3\" type=\"image\">drop</attachment>"},{"type":"image","data":"AAA"}]]}

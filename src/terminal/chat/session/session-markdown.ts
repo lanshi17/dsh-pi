@@ -32,17 +32,7 @@ function timestamp(value: number): string {
   return Number.isFinite(value) && value > 0 ? new Date(value).toISOString() : 'unknown'
 }
 
-/**
- * Render a complete session log as Markdown.
- *
- * Only conversation prose, tool calls and tool results are emitted; titles are
- * metadata, injected context is omitted, and the document is independent of
- * `/clear` or a single-turn view.
- *
- * @param events - durable session events in append order.
- * @param meta - session header values captured by the caller.
- * @returns the Markdown document, ending with a newline.
- */
+/** Render a complete session log as Markdown; only conversation prose, tool calls and tool results are emitted; titles are metadata, injected context is omitted, and the document is independent of `/clear` or a single-turn view; events is durable session events in append order; meta is session header values captured by the caller; returns the Markdown document, ending with a newline. */
 export function renderSessionMarkdown(
   events: readonly SessionEvent[],
   meta: SessionMarkdownMeta,

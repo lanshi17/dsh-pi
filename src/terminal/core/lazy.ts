@@ -16,11 +16,7 @@
 /** Importer of one deferred module, memoized across invocations. */
 export type LazyModule<Module> = () => Promise<Module>
 
-/**
- * Wrap one dynamic import so its promise is created at most once.
- * @param load - the `import()` to run on first use.
- * @returns an importer that resolves to the module namespace.
- */
+/** Wrap one dynamic import so its promise is created at most once; load is the import() to run on first use; returns an importer that resolves to the module namespace. */
 export function lazyModule<Module>(load: () => Promise<Module>): LazyModule<Module> {
   let pending: Promise<Module> | undefined
   return () => {

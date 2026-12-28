@@ -48,11 +48,7 @@ const ROLE_BY_TYPE: Record<string, string> = {
   'tool/result': 'tool',
 }
 
-/**
- * Panel title: the occupancy percent, or an explicit unknown.
- * @param report - values gathered at open time.
- * @returns the title rendered above the rows.
- */
+/** Panel title: the occupancy percent, or an explicit unknown; report is values gathered at open time; returns the title rendered above the rows. */
 export function contextTitle(report: ContextReport): string {
   const zh = currentLocale() === 'zh'
   const percent = occupancyPercent(report)
@@ -60,11 +56,7 @@ export function contextTitle(report: ContextReport): string {
   return percent === undefined ? '⬢ Context · window unknown' : `⬢ Context · ${String(percent)}% used`
 }
 
-/**
- * Build the rows rendered by the `/context` panel.
- * @param report - values gathered at open time.
- * @returns labelled summary fields followed by the heaviest surface messages.
- */
+/** Build the rows rendered by the `/context` panel; report is values gathered at open time; returns labelled summary fields followed by the heaviest surface messages. */
 export function contextRows(report: ContextReport): PanelRow[] {
   const zh = currentLocale() === 'zh'
   const t = (en: string, cn: string) => zh ? cn : en

@@ -1,0 +1,41 @@
+{
+  "unit": "identity",
+  "module": "src.terminal.app.identity",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/app/identity.ts",
+  "lines": 16,
+  "functions": [
+    {
+      "name": "matchesConfiguredIdentity",
+      "line": 13,
+      "params": [
+        {
+          "name": "configured",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "agentId",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Test whether one live agent id is the identity the terminal was configured for; configured is `sessionId` from the terminal row (`main` by default); agentId is the live agent's derived session id; returns whether this agent is the terminal's target."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

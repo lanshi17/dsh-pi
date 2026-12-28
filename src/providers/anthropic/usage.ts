@@ -9,11 +9,7 @@ export interface AnthropicUsage extends TokenUsage {
   serverToolUse?: AnthropicServerToolUse
 }
 
-/**
- * Messages reports uncached input separately from cache reads/writes; DSH keeps
- * the same disjoint buckets. `message_start` may carry initial step counters,
- * while the final `message_delta` carries the complete authoritative usage.
- */
+/** Messages reports uncached input separately from cache reads/writes; DSH keeps the same disjoint buckets; `message_start` may carry initial step counters, while the final `message_delta` carries the complete authoritative usage. */
 export function parseAnthropicUsage(raw: Record<string, unknown>): AnthropicUsage {
   const input = usageCount(raw.input_tokens)
   const output = usageCount(raw.output_tokens)

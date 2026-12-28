@@ -1,0 +1,147 @@
+{
+  "unit": "file-preview",
+  "module": "src.terminal.chat.workspace.file-preview",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/workspace/file-preview.ts",
+  "lines": 182,
+  "functions": [
+    {
+      "name": "parseFileLocation",
+      "line": 30,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "link",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Accept paths, local file URIs and the common path:line:column and #Lline forms."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pathAtPosition",
+      "line": 69,
+      "params": [
+        {
+          "name": "rowAt",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "row",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "column",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "width",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rejoin only full, unbroken words in the visible frame, leaving other rows independent."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pathAtColumn",
+      "line": 94,
+      "params": [
+        {
+          "name": "rendered",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "column",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Map cells before tokenization so ANSI, emoji and both halves of a wide glyph agree."
+      ],
+      "risks": []
+    },
+    {
+      "name": "previewText",
+      "line": 140,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "truncated",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Bound line counts independently of byte size, and never replay file controls."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

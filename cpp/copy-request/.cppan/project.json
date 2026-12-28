@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:18:17Z",
+  "unit": {
+    "name": "copy-request",
+    "module": "src.terminal.chat.composer.copy-request",
+    "file": "../../src/terminal/chat/composer/copy-request.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 34
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/copy-request.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseCopyRequest",
+      "line": 16,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/copy` input; raw is text after the command name; returns the answer/code request or an error message."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

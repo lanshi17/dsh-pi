@@ -1,0 +1,34 @@
+{
+  "unit": "command",
+  "module": "src.commands.command",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/commands/command.ts",
+  "lines": 1163,
+  "functions": [
+    {
+      "name": "helpText",
+      "line": 368,
+      "params": [
+        {
+          "name": "promptCommandPrefix",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Usage text; promptCommandPrefix is configured prefix for Markdown commands; returns the help block."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

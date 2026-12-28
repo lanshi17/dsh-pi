@@ -1,0 +1,99 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:24:39Z",
+  "unit": {
+    "name": "proposal",
+    "module": "src.evolution.proposal",
+    "file": "../../src/evolution/proposal.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 217
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/evolution/proposal.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseProposalJson",
+      "line": 62,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract one JSON object from a model answer, tolerating fences and prose; text is model output; returns parsed object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "optimizerRequestPayload",
+      "line": 93,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the optimizer request payload shared by external and in-process paths; input is proposal input; returns JSON-serializable request object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "renderCandidateDiff",
+      "line": 194,
+      "params": [
+        {
+          "name": "baseFiles",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "files",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxChars",
+          "annotation": "Any",
+          "default": 20000,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a bounded unified diff for candidate review; baseFiles is base bundle; files is candidate bundle; maxChars is output cap, default 20k; returns unified diff or a note when content is unchanged."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

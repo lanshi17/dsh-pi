@@ -1,0 +1,103 @@
+{"fn": "capability", "args": [{"name": "subagent", "description": "Outer Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}, "agent_preset": {"enum": ["a", "b", 5, "", null]}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}, "agent_preset": {"enum": []}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}, "agent_preset": {"enum": "notarr"}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}, "agent_preset": ["notrecord"]}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": false, "provider": true}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": 0, "provider": "yes"}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": "yes", "provider": null}}}]}
+{"fn": "capability", "args": [{"name": 5, "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": null, "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": null, "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"description": "NoName", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Desc", "origin": {"guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}, "agent_preset": {"enum": ["x"]}}}, "description": "Origin Desc"}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Outer", "origin": null, "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "Outer", "origin": 5, "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}, "model": {}, "provider": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": null, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": 5, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "other"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": null}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": null}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": 5}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": []}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": null}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": null}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": []}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": 5}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": false, "description": {}, "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": "", "name": {}}}}]}
+{"fn": "capability", "args": [{"name": "subagent", "description": "D", "guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": 0}}}]}
+{"fn": "capability", "args": [null]}
+{"fn": "capability", "args": [5]}
+{"fn": "capability", "args": ["x"]}
+{"fn": "capability", "args": [true]}
+{"fn": "capability", "args": [[]]}
+{"fn": "capability", "args": [{}]}
+{"fn": "capability", "args": [{"guidance": {"section": "tool:subagent"}, "parameters": null}]}
+{"fn": "capability", "args": [{"name": "n", "description": "D", "origin": {"guidance": {"section": "tool:subagent"}, "parameters": {"properties": {"prompt": {}, "description": {}, "name": {}}}}}]}
+{"fn": "economicalRoute", "args": [null, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [5, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": ["str", {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [[], {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "", "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": 0, "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": false, "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": true, "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "a", "model": "b"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": 5, "model": 6}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": null, "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": null}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": ""}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": true, "model": false}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": ["p"], "model": {"x": 1}}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": []}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "c", "model": "d"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "e", "model": "f"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}, {"provider": "c", "model": "d"}, {"provider": "e", "model": "f"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "x", "model": "y"}, {"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b", "extra": 1, "num": 2}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [null]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [5]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": ["str"]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": {}}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": "ab"}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": 5}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": true}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": null, "model": null}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 5, "output": 10}, "c/d": {"input": 10, "output": 20}, "e/f": {"input": 15, "output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, null]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": null}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": false}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": 0}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"output": 5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": null, "output": 0}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": "5", "output": "10"}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": true, "output": 1.5}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 10, "output": 20}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 9, "output": 20}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 10, "output": 19}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 9, "output": 19}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 11, "output": 19}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 9, "output": 21}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": -1, "output": 0}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, {"p/m": {"input": 10, "output": 20}, "a/b": {"input": 0, "output": -1}}]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, 5]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, "x"]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, []]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}]}, [{"p/m": 1}]]}
+{"fn": "economicalRoute", "args": [{"provider": "p", "model": "m", "alternatives": [{"provider": "a", "model": "b"}, {"provider": "x", "model": "y"}, {"provider": "z", "model": "w"}]}, {"p/m": {"input": 10, "output": 10}, "a/b": {"input": 8, "output": 8}, "x/y": {"input": 9, "output": 9}, "z/w": {"input": 7, "output": 7}}]}
+{"fn": "economicalRoute", "args": [{"provider": "P", "model": "M", "alternatives": [{"provider": "A", "model": "B", "tag": "T"}]}, {"P/M": {"input": 10, "output": 10}, "A/B": {"input": 1, "output": 1}}]}

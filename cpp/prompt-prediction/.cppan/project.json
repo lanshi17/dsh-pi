@@ -1,0 +1,106 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:18:12Z",
+  "unit": {
+    "name": "prompt-prediction",
+    "module": "src.terminal.chat.composer.prompt-prediction",
+    "file": "../../src/terminal/chat/composer/prompt-prediction.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 362
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/prompt-prediction.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "sanitizePrediction",
+      "line": 54,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "Any",
+          "default": "",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize raw model output into one clean single-line prompt prediction; raw is raw text collected from the model stream; draft is current user draft (empty when predicting after a completed turn); returns normalized full predicted prompt, or an empty string when unusable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ghostSuffix",
+      "line": 98,
+      "params": [
+        {
+          "name": "prediction",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the remaining ghost suffix to display at the cursor for `draft`; prediction is full predicted prompt text; draft is current editor text; returns the non-empty suffix to append at the cursor, or `undefined` when incompatible."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildPromptPredictionInput",
+      "line": 113,
+      "params": [
+        {
+          "name": "conversation",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "Any",
+          "default": "",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build the user message sent to the prediction model; conversation is bounded recent transcript (`You:`/`Assistant:` lines); draft is optional partial user input; returns prompt text."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:29:14Z",
+  "unit": {
+    "name": "stats",
+    "module": "src.terminal.chat.automation.stats",
+    "file": "../../src/terminal/chat/automation/stats.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 96
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/automation/stats.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "computeStats",
+      "line": 28,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tokens",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the session summary; events is durable session events in log order; tokens is running token totals (same source as the footer); returns counts, duration and token buckets."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDuration",
+      "line": 79,
+      "params": [
+        {
+          "name": "ms",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a wall time as `1m 02s` or `12s`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "statsRows",
+      "line": 87,
+      "params": [
+        {
+          "name": "stats",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/stats` rows; stats is computed summary; returns one row per fact."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

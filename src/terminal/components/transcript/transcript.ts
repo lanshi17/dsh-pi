@@ -547,11 +547,7 @@ export interface ToolCardStatus {
   readonly turn?: number
 }
 
-/**
- * Validate the structured part of a `/tool` query before opening the panel.
- * @param query - user query, possibly with a field prefix.
- * @returns a usage message, or `undefined` when the query is valid.
- */
+/** Validate the structured part of a `/tool` query before opening the panel; query is user query, possibly with a field prefix; returns a usage message, or `undefined` when the query is valid. */
 export function validateToolCardQuery(query: string): string | undefined {
   const field = /^turn:(.*)$/iu.exec(query.trim())
   if (field === null) return undefined
@@ -563,13 +559,7 @@ export function validateToolCardQuery(query: string): string | undefined {
   return undefined
 }
 
-/**
- * Whether a tool card belongs to one status filter and (optionally) a query.
- * @param card - card status getters.
- * @param filter - requested status bucket.
- * @param query - case-insensitive title/name/failure/turn query; empty matches all.
- * @returns true when the card should be listed.
- */
+/** Whether a tool card belongs to one status filter and optionally a query; card is card status getters; filter is requested status bucket; query is case-insensitive title/name/failure/turn query, empty matches all; returns true when the card should be listed. */
 export function matchesToolCardFilter(
   card: ToolCardStatus,
   filter: ToolCardFilter,

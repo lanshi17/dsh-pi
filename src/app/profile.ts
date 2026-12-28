@@ -22,11 +22,7 @@ interface ProfileContextLike {
 
 const PACKAGE_NAME = '@deepseek-harness-pi/dsh-pi'
 
-/**
- * Probe the running profile.
- * @param ctx - host row activation.
- * @returns profile facts, or undefined when the process is not profile-launched.
- */
+/** Probe the running profile; ctx is host row activation; returns profile facts, or undefined when the process is not profile-launched. */
 export function probeProfile(ctx: Context): ProfileProbe | undefined {
   const profile = getService<ProfileContextLike>(ctx, 'profileContext')
   const dir = typeof profile?.dir === 'string' ? profile.dir : ''

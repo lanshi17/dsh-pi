@@ -52,12 +52,7 @@ export function declaredModelCount(profile: Record<string, unknown>): number {
   return count
 }
 
-/**
- * Format one model provider route row.
- * @param spec - route facts and available actions.
- * @param t - localized text lookup.
- * @returns the panel row with selection enabled only when actionable.
- */
+/** Format one model provider route row; spec is route facts and available actions; t is localized text lookup; returns the panel row with selection enabled only when actionable. */
 export function modelProviderRow(spec: ModelProviderRowSpec, t: ProviderText): PanelRow {
   const hasProfile = spec.profile !== undefined
   const display = displayNameOf(spec.profile) ?? spec.label

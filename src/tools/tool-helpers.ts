@@ -141,10 +141,7 @@ export function createScopedCrudTool(
   }
 }
 
-/**
- * Register a bundled tool, optionally deferring when the host already provides
- * a tool with the same name.
- */
+/** Register a bundled tool, optionally deferring when the host already provides a tool with the same name. */
 export function registerOptionalTool(
   tools: ToolsLike,
   definition: ToolDefinitionLike,

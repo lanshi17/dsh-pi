@@ -1,0 +1,38 @@
+{"fn":"parseCommandLine","args":[""]}
+{"fn":"parseCommandLine","args":["   \t\n\r"]}
+{"fn":"parseCommandLine","args":["git status -s"]}
+{"fn":"parseCommandLine","args":["  git   status  "]}
+{"fn":"parseCommandLine","args":["echo 'hello world'"]}
+{"fn":"parseCommandLine","args":["echo \"hello world\""]}
+{"fn":"parseCommandLine","args":["a\\ b c"]}
+{"fn":"parseCommandLine","args":["\\"]}
+{"fn":"parseCommandLine","args":["foo\\"]}
+{"fn":"parseCommandLine","args":["'a\\b'"]}
+{"fn":"parseCommandLine","args":["\"a\\\"b\""]}
+{"fn":"parseCommandLine","args":["\"a\\\\b\""]}
+{"fn":"parseCommandLine","args":["'a\"b'"]}
+{"fn":"parseCommandLine","args":["foo\"bar baz\"qux"]}
+{"fn":"parseCommandLine","args":["a \"\" b"]}
+{"fn":"parseCommandLine","args":["\"\""]}
+{"fn":"parseCommandLine","args":["\"\" x"]}
+{"fn":"parseCommandLine","args":["a\"\""]}
+{"fn":"parseCommandLine","args":["a\"\"b"]}
+{"fn":"parseCommandLine","args":["'unterminated"]}
+{"fn":"parseCommandLine","args":["\"unterminated"]}
+{"fn":"parseCommandLine","args":["\"abc\\"]}
+{"fn":"parseCommandLine","args":["'abc\\'"]}
+{"fn":"parseCommandLine","args":["echo\u00a0hi\u3000there"]}
+{"fn":"parseCommandLine","args":["café '😀 x'"]}
+{"fn":"parseCommandLine","args":["a\tb\nc\rd"]}
+{"fn":"parseCommandLine","args":["\\'x"]}
+{"fn":"parseCommandLine","args":["\"\\n\""]}
+{"fn":"parseCommandLine","args":["a\\\\ b"]}
+{"fn":"parseCommandLine","args":[" 'x' "]}
+{"fn":"parseCommandLine","args":["''"]}
+{"fn":"parseCommandLine","args":["a ''"]}
+{"fn":"parseCommandLine","args":["\\ "]}
+{"fn":"parseCommandLine","args":["echo \"line1\nline2\""]}
+{"fn":"parseCommandLine","args":["echo 'line1\nline2'"]}
+{"fn":"parseCommandLine","args":["foo\\'bar"]}
+{"fn":"parseCommandLine","args":["\"\\t\\\"x\\\"\""]}
+{"fn":"parseCommandLine","args":["'\\\"x\\\"'"]}

@@ -120,11 +120,7 @@ export function trustFilePath(home: string = homeDirectory()): string {
 /** SHA-256 of one text, used to bind trust to file contents. */
 export const sha256 = sha256Text
 
-/**
- * Parse one hooks file.
- * @param text - JSON text.
- * @returns validated hooks and any per-entry problems.
- */
+/** Parse one hooks file; text is JSON text; returns validated hooks and any per-entry problems. */
 export function parseHooksJson(text: string): ParsedHooks {
   let parsed: unknown
   try {
@@ -216,8 +212,9 @@ export function readTrust(home: string = homeDirectory()): Record<string, string
 }
 
 /** Whether one loaded file is trusted as-is. */
-export function isFileTrusted(state: HooksFileState, trust: Record<string, string>): boolean {
-  return state.exists && state.sha256 !== undefined && trust[state.path] === state.sha256
+export function isFileTrusted(state: HooksFileState, trust: unknown): boolean {
+  return state.exists && state.sha256 !== undefined
+    && (trust as Record<string, string>)[state.path] === state.sha256
 }
 
 /** Record the current hashes of both hook files. */

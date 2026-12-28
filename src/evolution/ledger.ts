@@ -21,11 +21,7 @@ export function validationRoot(cwd: string): string {
   return workspaceDataPath(cwd, 'evolution/tmp')
 }
 
-/**
- * Read one workspace ledger; a missing file is an empty ledger.
- * @param cwd - workspace directory.
- * @returns validated ledger state.
- */
+/** Read one workspace ledger; a missing file is an empty ledger; cwd is workspace directory; returns validated ledger state. */
 export function loadLedger(cwd: string): EvolutionLedger {
   const path = ledgerPath(cwd)
   let raw: string
@@ -55,11 +51,7 @@ export function loadLedger(cwd: string): EvolutionLedger {
   })
 }
 
-/**
- * Persist one ledger atomically.
- * @param cwd - workspace directory.
- * @param ledger - complete next state.
- */
+/** Persist one ledger atomically; cwd is workspace directory; ledger is complete next state. */
 export function saveLedger(cwd: string, ledger: EvolutionLedger): void {
   const path = ledgerPath(cwd)
   writeAtomic(path, `${JSON.stringify(ledger, null, 2)}\n`)

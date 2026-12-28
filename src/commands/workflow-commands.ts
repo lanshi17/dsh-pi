@@ -26,11 +26,7 @@ export type WorkflowCommand = (typeof WORKFLOW_COMMANDS)[number]
 /** Longest accepted user-supplied target/note. */
 export const MAX_WORKFLOW_INPUT = 240
 
-/**
- * Whether a string names a workflow command.
- * @param value - candidate.
- * @returns true for review, commit, or handoff.
- */
+/** Whether a string names a workflow command; value is candidate; returns true for review, commit, or handoff. */
 export function isWorkflowCommand(value: string): value is WorkflowCommand {
   return (WORKFLOW_COMMANDS as readonly string[]).includes(value)
 }
@@ -91,17 +87,7 @@ export function readWorkingTree(cwd: string): WorkingTreeState {
   }
 }
 
-/**
- * Refuse a workflow that cannot do useful work.
- *
- * `/dsh review` with no target reviews the working tree; `/dsh commit` always
- * works from it. A clean tree makes both a wasted model turn. `unknown` never
- * blocks: a non-git directory may still be reviewable by other means.
- * @param command - workflow name.
- * @param rawInput - arguments after the command.
- * @param state - working-tree state.
- * @returns a user-facing refusal, or undefined to proceed.
- */
+/** Refuse a workflow that cannot do useful work; `/dsh review` with no target reviews the working tree, `/dsh commit` always works from it; a clean tree makes both a wasted model turn; `unknown` never blocks; command is workflow name; rawInput is arguments after the command; state is working-tree state; returns a user-facing refusal, or undefined to proceed. */
 export function workflowPreflight(
   command: WorkflowCommand,
   rawInput: string,
@@ -198,4 +184,3 @@ function oneLine(text: string): string {
   const collapsed = text.replace(/[\x00-\x1f\x7f-\x9f]+/gu, ' ').replace(/\s+/gu, ' ').trim()
   return collapsed.length <= MAX_WORKFLOW_INPUT ? collapsed : `${collapsed.slice(0, MAX_WORKFLOW_INPUT - 1)}…`
 }
-

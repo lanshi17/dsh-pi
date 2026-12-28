@@ -1,0 +1,10 @@
+{"fn":"matchesConfiguredIdentity","args":["main","main"]}
+{"fn":"matchesConfiguredIdentity","args":["main","main-session-abc"]}
+{"fn":"matchesConfiguredIdentity","args":["main","main-session-"]}
+{"fn":"matchesConfiguredIdentity","args":["main","main-session"]}
+{"fn":"matchesConfiguredIdentity","args":["main","other-session-abc"]}
+{"fn":"matchesConfiguredIdentity","args":["main",""]}
+{"fn":"matchesConfiguredIdentity","args":["main-session","main-session-abc"]}
+{"fn":"matchesConfiguredIdentity","args":["",""]}
+{"fn":"matchesConfiguredIdentity","args":["","-session-x"]}
+{"fn":"matchesConfiguredIdentity","args":["主","主-session-x"]}

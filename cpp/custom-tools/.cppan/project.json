@@ -1,0 +1,77 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:22:04Z",
+  "unit": {
+    "name": "custom-tools",
+    "module": "src.tools.custom-tools",
+    "file": "../../src/tools/custom-tools.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 389
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/custom-tools.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseToolModule",
+      "line": 110,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate one module's default export; value is exported value, one tool definition or an array; returns accepted definitions and per-entry errors."
+      ],
+      "risks": []
+    },
+    {
+      "name": "customToolsEnabled",
+      "line": 220,
+      "params": [],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether custom tools are enabled in this process."
+      ],
+      "risks": []
+    },
+    {
+      "name": "customToolsStatusText",
+      "line": 250,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the `/tools` status text."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

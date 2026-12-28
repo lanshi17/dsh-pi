@@ -1,0 +1,27 @@
+{"id":"normalizeShellChunk:0","fn":"normalizeShellChunk","args":[""],"expect":{"ok":""}}
+{"id":"detectShellPasswordPrompt:0","fn":"detectShellPasswordPrompt","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"normalizeShellChunk","args":[""],"expect":{"ok":""}}
+{"id":"input:1","fn":"normalizeShellChunk","args":["a\r\nb\rc\nd"],"expect":{"ok":"a\nb\nc\nd"}}
+{"id":"input:2","fn":"normalizeShellChunk","args":["\r\r\n\n"],"expect":{"ok":"\n\n\n"}}
+{"id":"input:3","fn":"normalizeShellChunk","args":["plain"],"expect":{"ok":"plain"}}
+{"id":"input:4","fn":"detectShellPasswordPrompt","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"detectShellPasswordPrompt","args":[" \n\t "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"detectShellPasswordPrompt","args":["Password: "],"expect":{"ok":"Password:"}}
+{"id":"input:7","fn":"detectShellPasswordPrompt","args":["Enter passwd:"],"expect":{"ok":"Enter passwd:"}}
+{"id":"input:8","fn":"detectShellPasswordPrompt","args":["Enter passphrase:"],"expect":{"ok":"Enter passphrase:"}}
+{"id":"input:9","fn":"detectShellPasswordPrompt","args":["Enter pin:"],"expect":{"ok":"Enter pin:"}}
+{"id":"input:10","fn":"detectShellPasswordPrompt","args":["Enter pinyin:"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"detectShellPasswordPrompt","args":["Enter PIN:"],"expect":{"ok":"Enter PIN:"}}
+{"id":"input:12","fn":"detectShellPasswordPrompt","args":["Enter PIN :"],"expect":{"ok":"Enter PIN :"}}
+{"id":"input:13","fn":"detectShellPasswordPrompt","args":["Enter 密码："],"expect":{"ok":"Enter 密码："}}
+{"id":"input:14","fn":"detectShellPasswordPrompt","args":["Enter 口令:"],"expect":{"ok":"Enter 口令:"}}
+{"id":"input:15","fn":"detectShellPasswordPrompt","args":["some password prose without colon"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:16","fn":"detectShellPasswordPrompt","args":["Password: \u001b[31m"],"expect":{"ok":"Password:"}}
+{"id":"input:17","fn":"detectShellPasswordPrompt","args":["\u001b[31mPassword:\u001b[0m"],"expect":{"ok":"Password:"}}
+{"id":"input:18","fn":"detectShellPasswordPrompt","args":["\u001b]0;title\u0007Password:"],"expect":{"ok":"Password:"}}
+{"id":"input:19","fn":"detectShellPasswordPrompt","args":["log line\nPassword: \n\n"],"expect":{"ok":"Password:"}}
+{"id":"input:20","fn":"detectShellPasswordPrompt","args":["Password:\n   \n"],"expect":{"ok":"Password:"}}
+{"id":"input:21","fn":"detectShellPasswordPrompt","args":["Password:\r\n"],"expect":{"ok":"Password:"}}
+{"id":"input:22","fn":"detectShellPasswordPrompt","args":["spin:"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"detectShellPasswordPrompt","args":["PASSWORD:"],"expect":{"ok":"PASSWORD:"}}
+{"id":"input:24","fn":"detectShellPasswordPrompt","args":[" Password:　"],"expect":{"ok":"Password:"}}

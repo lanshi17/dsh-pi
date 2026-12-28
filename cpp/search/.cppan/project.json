@@ -1,0 +1,68 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:02:55Z",
+  "unit": {
+    "name": "search",
+    "module": "src.terminal.chat.workspace.search",
+    "file": "../../src/terminal/chat/workspace/search.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 126
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/workspace/search.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "searchTranscript",
+      "line": 89,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "role",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find every conversation event containing a query; matching is a case-insensitive substring test over human prompts, assistant replies, tool calls and tool results; each event contributes at most one row, carrying a one-line snippet around its first match; events is durable session events in log order; query is user-typed search text; empty returns no matches; limit is maximum rows returned (default {@link MAX_SEARCH_MATCHES}); role is optional speaker bucket to search; returns capped rows plus the total number of matching events."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

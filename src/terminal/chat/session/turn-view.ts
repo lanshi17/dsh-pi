@@ -14,16 +14,7 @@ export interface TurnViewRange {
   readonly to: SessionEvent['seq']
 }
 
-/**
- * Find the sequence window for one turn.
- *
- * A turn that has not ended yet (no `turn/end`) is capped at the current last
- * event, so the view is a snapshot rather than silently absorbing later turns.
- *
- * @param events - full session snapshot in append order.
- * @param turn - turn number to isolate.
- * @returns the inclusive range, or `undefined` when the turn never started.
- */
+/** Find the sequence window for one turn; a turn that has not ended yet (no `turn/end`) is capped at the current last event, so the view is a snapshot rather than silently absorbing later turns; events is full session snapshot in append order; turn is turn number to isolate; returns the inclusive range, or `undefined` when the turn never started. */
 export function turnViewRange(
   events: readonly SessionEvent[],
   turn: number,
@@ -43,12 +34,7 @@ export function turnViewRange(
   return last === undefined ? undefined : { turn, from, to: last.seq }
 }
 
-/**
- * Whether one event belongs to a turn view window.
- * @param event - session event.
- * @param range - inclusive turn window.
- * @returns true when the event sits inside the window.
- */
+/** Whether one event belongs to a turn view window; event is session event; range is inclusive turn window; returns true when the event sits inside the window. */
 export function withinTurnView(event: SessionEvent, range: TurnViewRange): boolean {
   return event.seq >= range.from && event.seq <= range.to
 }

@@ -5,15 +5,7 @@ import { installModelSelection, type AgentHandle, type AgentOptions } from '@dee
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { SessionId } from '@deepseek-ai/dsh-session'
 
-/**
- * Boot the front end's agent from the shared default model and the launcher's
- * resume request. A fresh session keeps the `main-session-<uuid>` identity
- * shape; a resume adopts the exact persisted session id.
- * @param ctx - plugin context providing the agents and default-model services.
- * @param label - stable identity prefix for fresh sessions.
- * @param resume - persisted session id requested by the launcher, if any.
- * @returns the owned agent handle; the caller binds its disposal to its scope.
- */
+/** Boot the front end's agent from the shared default model and the launcher's resume request; a fresh session keeps the `main-session-<uuid>` identity shape and a resume adopts the exact persisted session id; ctx is plugin context providing the agents and default-model services; label is stable identity prefix for fresh sessions; resume is persisted session id requested by the launcher if any; returns the owned agent handle and the caller binds its disposal to its scope. */
 export function bootAgent(ctx: Context, label: string, resume: string | undefined): Promise<AgentHandle> {
   const defaults = ctx.get('agentDefaultModel')
   const agentOptions: AgentOptions | undefined = defaults === undefined ? undefined : { ...defaults.currentSelection() }

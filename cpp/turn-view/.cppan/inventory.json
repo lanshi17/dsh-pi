@@ -1,0 +1,67 @@
+{
+  "unit": "turn-view",
+  "module": "src.terminal.chat.session.turn-view",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/turn-view.ts",
+  "lines": 40,
+  "functions": [
+    {
+      "name": "turnViewRange",
+      "line": 18,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "turn",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find the sequence window for one turn; a turn that has not ended yet (no `turn/end`) is capped at the current last event, so the view is a snapshot rather than silently absorbing later turns; events is full session snapshot in append order; turn is turn number to isolate; returns the inclusive range, or `undefined` when the turn never started."
+      ],
+      "risks": []
+    },
+    {
+      "name": "withinTurnView",
+      "line": 38,
+      "params": [
+        {
+          "name": "event",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "range",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one event belongs to a turn view window; event is session event; range is inclusive turn window; returns true when the event sits inside the window."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

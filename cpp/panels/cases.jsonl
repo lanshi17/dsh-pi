@@ -1,0 +1,56 @@
+{"id":"shortSession:0","fn":"shortSession","args":[""],"expect":{"ok":""}}
+{"id":"eventCounts:0","fn":"eventCounts","args":[[]],"expect":{"ok":{"turns":0.0,"steps":0.0,"toolCalls":0.0,"assistant":0.0}}}
+{"id":"sectionRow:0","fn":"sectionRow","args":[""],"expect":{"ok":{"text":"","bold":true,"selectable":false}}}
+{"id":"hintRow:0","fn":"hintRow","args":[""],"expect":{"ok":{"text":"","tone":"dim","selectable":false}}}
+{"id":"primaryRow:0","fn":"primaryRow","args":[""],"expect":{"ok":{"text":"","tone":"accent"}}}
+{"id":"panelViewportRows:0","fn":"panelViewportRows","args":[0.0,null],"expect":{"ok":1.0}}
+{"id":"openRowsPanel:0","fn":"openRowsPanel","args":[null,"",[],null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isDisposed')"}}}
+{"id":"input:0","fn":"shortSession","args":[""],"expect":{"ok":""}}
+{"id":"input:1","fn":"shortSession","args":["abc"],"expect":{"ok":"abc"}}
+{"id":"input:2","fn":"shortSession","args":["1234567890123456789012"],"expect":{"ok":"1234567890123456789012"}}
+{"id":"input:3","fn":"shortSession","args":["12345678901234567890123"],"expect":{"ok":"12345678901234…890123"}}
+{"id":"input:4","fn":"shortSession","args":["123456789012345678901234"],"expect":{"ok":"12345678901234…901234"}}
+{"id":"input:5","fn":"shortSession","args":["abcdefghijklmnopqrstuvwxyz0123456789"],"expect":{"ok":"abcdefghijklmn…456789"}}
+{"id":"input:6","fn":"shortSession","args":["abcdefghijklmnopqrstu"],"expect":{"ok":"abcdefghijklmnopqrstu"}}
+{"id":"input:7","fn":"shortSession","args":["éééééééééééé"],"expect":{"ok":"éééééééééééé"}}
+{"id":"input:8","fn":"shortSession","args":["😀😀😀😀😀😀😀😀😀😀😀😀"],"expect":{"ok":"😀😀😀😀😀😀😀…😀😀😀"}}
+{"id":"input:9","fn":"eventCounts","args":[[]],"expect":{"ok":{"turns":0.0,"steps":0.0,"toolCalls":0.0,"assistant":0.0}}}
+{"id":"input:10","fn":"eventCounts","args":[null],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:11","fn":"eventCounts","args":["ab"],"expect":{"ok":{"turns":0.0,"steps":0.0,"toolCalls":0.0,"assistant":0.0}}}
+{"id":"input:12","fn":"eventCounts","args":[{}],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:13","fn":"eventCounts","args":[null],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:14","fn":"eventCounts","args":[[{"type":"turn/start"},{"type":"step/start"},{"type":"step/start"},{"type":"tool/call"},{"type":"assistant/message"},{"type":"assistant/message"},{"type":"other"}]],"expect":{"ok":{"turns":1.0,"steps":2.0,"toolCalls":1.0,"assistant":2.0}}}
+{"id":"input:15","fn":"eventCounts","args":[[{"type":"tool/call"},{"type":"other"}]],"expect":{"ok":{"turns":0.0,"steps":0.0,"toolCalls":1.0,"assistant":0.0}}}
+{"id":"input:16","fn":"eventCounts","args":[[{}]],"expect":{"ok":{"turns":0.0,"steps":0.0,"toolCalls":0.0,"assistant":0.0}}}
+{"id":"input:17","fn":"sectionRow","args":["Title"],"expect":{"ok":{"text":"Title","bold":true,"selectable":false}}}
+{"id":"input:18","fn":"sectionRow","args":[""],"expect":{"ok":{"text":"","bold":true,"selectable":false}}}
+{"id":"input:19","fn":"sectionRow","args":["Hello · 1"],"expect":{"ok":{"text":"Hello · 1","bold":true,"selectable":false}}}
+{"id":"input:20","fn":"hintRow","args":["hint text"],"expect":{"ok":{"text":"hint text","tone":"dim","selectable":false}}}
+{"id":"input:21","fn":"hintRow","args":[""],"expect":{"ok":{"text":"","tone":"dim","selectable":false}}}
+{"id":"input:22","fn":"primaryRow","args":["primary"],"expect":{"ok":{"text":"primary","tone":"accent"}}}
+{"id":"input:23","fn":"primaryRow","args":[""],"expect":{"ok":{"text":"","tone":"accent"}}}
+{"id":"input:24","fn":"panelViewportRows","args":[24,null],"expect":{"ok":20.0}}
+{"id":"input:25","fn":"panelViewportRows","args":[24,{}],"expect":{"ok":20.0}}
+{"id":"input:26","fn":"panelViewportRows","args":[10,{}],"expect":{"ok":6.0}}
+{"id":"input:27","fn":"panelViewportRows","args":[6,{}],"expect":{"ok":2.0}}
+{"id":"input:28","fn":"panelViewportRows","args":[5,{}],"expect":{"ok":1.0}}
+{"id":"input:29","fn":"panelViewportRows","args":[0,{}],"expect":{"ok":1.0}}
+{"id":"input:30","fn":"panelViewportRows","args":[3,null],"expect":{"ok":1.0}}
+{"id":"input:31","fn":"panelViewportRows","args":[24,{"margin":2}],"expect":{"ok":16.0}}
+{"id":"input:32","fn":"panelViewportRows","args":[24,{"margin":0}],"expect":{"ok":20.0}}
+{"id":"input:33","fn":"panelViewportRows","args":[24,{"margin":-5}],"expect":{"ok":20.0}}
+{"id":"input:34","fn":"panelViewportRows","args":[24,{"margin":{"top":2,"bottom":3}}],"expect":{"ok":15.0}}
+{"id":"input:35","fn":"panelViewportRows","args":[24,{"margin":{"top":2}}],"expect":{"ok":18.0}}
+{"id":"input:36","fn":"panelViewportRows","args":[24,{"maxHeight":10}],"expect":{"ok":6.0}}
+{"id":"input:37","fn":"panelViewportRows","args":[24,{"maxHeight":2}],"expect":{"ok":1.0}}
+{"id":"input:38","fn":"panelViewportRows","args":[24,{"maxHeight":-5}],"expect":{"ok":1.0}}
+{"id":"input:39","fn":"panelViewportRows","args":[20,{"maxHeight":"50%"}],"expect":{"ok":6.0}}
+{"id":"input:40","fn":"panelViewportRows","args":[20,{"maxHeight":"12.5%"}],"expect":{"ok":1.0}}
+{"id":"input:41","fn":"panelViewportRows","args":[20,{"maxHeight":"abc"}],"expect":{"ok":16.0}}
+{"id":"input:42","fn":"panelViewportRows","args":[20,{"maxHeight":null}],"expect":{"ok":16.0}}
+{"id":"input:43","fn":"panelViewportRows","args":[20,{"maxHeight":"50%","margin":{"top":1,"bottom":1}}],"expect":{"ok":6.0}}
+{"id":"input:44","fn":"panelViewportRows","args":[30,{"maxHeight":"100%","margin":{"top":5,"bottom":5}}],"expect":{"ok":16.0}}
+{"id":"input:45","fn":"openRowsPanel","args":[null,"Title",[],null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isDisposed')"}}}
+{"id":"input:46","fn":"openRowsPanel","args":[{},"Title",[],{},null],"expect":{"err":{"type":"TypeError","msg":"deps.isDisposed is not a function"}}}
+{"id":"input:47","fn":"openRowsPanel","args":[{"isDisposed":1},"Title",[],{},null],"expect":{"err":{"type":"TypeError","msg":"deps.isDisposed is not a function"}}}
+{"id":"input:48","fn":"openRowsPanel","args":["deps","Title",null,null,null],"expect":{"err":{"type":"TypeError","msg":"deps.isDisposed is not a function"}}}

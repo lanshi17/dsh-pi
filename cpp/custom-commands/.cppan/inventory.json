@@ -1,0 +1,74 @@
+{
+  "unit": "custom-commands",
+  "module": "src.tools.custom-commands",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-commands.ts",
+  "lines": 300,
+  "functions": [
+    {
+      "name": "commandRoots",
+      "line": 44,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the project and user command directories, project first; config is resolved plugin config; cwd is boot directory for the relative project path; returns absolute directories in precedence order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "expandCommandBody",
+      "line": 204,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Expand one template for the arguments after the command name; `$ARGUMENTS`, `{{args}}` and `{{arguments}}` receive the whole string; `$1`…`$9` receive whitespace-separated positions; without any placeholder the arguments are appended as a trailing line so a plain prompt file still receives them; body is template text; rawInput is text after the command name; returns the prompt to queue."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

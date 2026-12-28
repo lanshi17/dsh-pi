@@ -41,10 +41,7 @@ export interface CollabCommands {
   currentCollabUrl(): string | undefined
 }
 
-/**
- * Build the collab command for one mounted terminal.
- * @param deps - session state, renderer and cleanup registry.
- */
+/** Build the collab command for one mounted terminal; deps supplies session state, renderer and cleanup registry. */
 export function createCollabCommands(deps: CollabCommandsDeps): CollabCommands {
   const { ctx, agent, cwd, isDisposed, registerCleanup } = deps
   let collab: CollabServer | undefined

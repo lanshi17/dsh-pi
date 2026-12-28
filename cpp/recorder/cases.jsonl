@@ -1,0 +1,15 @@
+{"id":"castHeader:0","fn":"castHeader","args":[0.0,0.0,null,null,0.0],"expect":{"ok":"{\"version\":2,\"width\":0,\"height\":0,\"timestamp\":0,\"env\":{\"SHELL\":\"\",\"TERM\":\"\"}}\n"}}
+{"id":"castEvent:0","fn":"castEvent","args":[0.0,""],"expect":{"ok":"[0,\"o\",\"\"]\n"}}
+{"id":"input:0","fn":"castHeader","args":[80,24,"bash","xterm-256color",1700000000123],"expect":{"ok":"{\"version\":2,\"width\":80,\"height\":24,\"timestamp\":1700000000,\"env\":{\"SHELL\":\"bash\",\"TERM\":\"xterm-256color\"}}\n"}}
+{"id":"input:1","fn":"castHeader","args":[80,24,null,null,0],"expect":{"ok":"{\"version\":2,\"width\":80,\"height\":24,\"timestamp\":0,\"env\":{\"SHELL\":\"\",\"TERM\":\"\"}}\n"}}
+{"id":"input:2","fn":"castHeader","args":[80,24,1,true,999],"expect":{"ok":"{\"version\":2,\"width\":80,\"height\":24,\"timestamp\":0,\"env\":{\"SHELL\":1,\"TERM\":true}}\n"}}
+{"id":"input:3","fn":"castHeader","args":[80.5,23.25,"zsh","screen",-1500],"expect":{"ok":"{\"version\":2,\"width\":80.5,\"height\":23.25,\"timestamp\":-2,\"env\":{\"SHELL\":\"zsh\",\"TERM\":\"screen\"}}\n"}}
+{"id":"input:4","fn":"castHeader","args":[0,0,"","",-1],"expect":{"ok":"{\"version\":2,\"width\":0,\"height\":0,\"timestamp\":-1,\"env\":{\"SHELL\":\"\",\"TERM\":\"\"}}\n"}}
+{"id":"input:5","fn":"castHeader","args":[80,24,"a\"b\\c\n\t\u0001","t",1234567890],"expect":{"ok":"{\"version\":2,\"width\":80,\"height\":24,\"timestamp\":1234567,\"env\":{\"SHELL\":\"a\\\"b\\\\c\\n\\t\\u0001\",\"TERM\":\"t\"}}\n"}}
+{"id":"input:6","fn":"castEvent","args":[0,""],"expect":{"ok":"[0,\"o\",\"\"]\n"}}
+{"id":"input:7","fn":"castEvent","args":[1.5,"hello"],"expect":{"ok":"[1.5,\"o\",\"hello\"]\n"}}
+{"id":"input:8","fn":"castEvent","args":[0.001,"line1\nline2"],"expect":{"ok":"[0.001,\"o\",\"line1\\nline2\"]\n"}}
+{"id":"input:9","fn":"castEvent","args":[12.345,"quote \" and \\ and \u0000\u001f"],"expect":{"ok":"[12.345,\"o\",\"quote \\\" and \\\\ and \\u0000\\u001f\"]\n"}}
+{"id":"input:10","fn":"castEvent","args":[-0.5,"x"],"expect":{"ok":"[-0.5,\"o\",\"x\"]\n"}}
+{"id":"input:11","fn":"castEvent","args":[10,"emoji 😀 中文"],"expect":{"ok":"[10,\"o\",\"emoji 😀 中文\"]\n"}}
+{"id":"input:12","fn":"castEvent","args":[10,"tab\tcr\r"],"expect":{"ok":"[10,\"o\",\"tab\\tcr\\r\"]\n"}}

@@ -53,11 +53,7 @@ function trimTrailingPunctuation(value: string): string {
   return value.slice(0, end)
 }
 
-/**
- * Every openable URL in one text, in reading order.
- * @param text - untrusted transcript text.
- * @returns absolute http(s) URLs within the length cap.
- */
+/** Every openable URL in one text, in reading order; text is untrusted transcript text; returns absolute http(s) URLs within the length cap. */
 export function extractLinks(text: string): string[] {
   const links: string[] = []
   for (const match of text.matchAll(URL_PATTERN)) {
@@ -69,11 +65,7 @@ export function extractLinks(text: string): string[] {
   return links
 }
 
-/**
- * Whether one string is a bounded absolute http(s) URL.
- * @param value - candidate URL.
- * @returns true when the OS opener may receive it.
- */
+/** Whether one string is a bounded absolute http(s) URL; value is candidate URL; returns true when the OS opener may receive it. */
 export function isOpenableUrl(value: string): boolean {
   if (value.length === 0 || value.length > MAX_OPEN_URL_CHARS) return false
   if (/[\u0000-\u001f\u007f]/u.test(value)) return false
@@ -110,12 +102,7 @@ function eventTexts(event: SessionEvent): string[] {
   return texts
 }
 
-/**
- * The newest link in the session: the last match of the newest event that
- * carries one.
- * @param events - durable session events in log order.
- * @returns the URL, or `undefined` when the session has none.
- */
+/** The newest link in the session: the last match of the newest event that carries one; events is durable session events in log order; returns the URL, or `undefined` when the session has none. */
 export function lastSessionLink(events: readonly SessionEvent[]): string | undefined {
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
@@ -129,12 +116,7 @@ export function lastSessionLink(events: readonly SessionEvent[]): string | undef
   return undefined
 }
 
-/**
- * The platform command that opens one URL.
- * @param platform - `process.platform` value.
- * @param url - validated URL.
- * @returns the executable and its arguments.
- */
+/** The platform command that opens one URL; platform is `process.platform` value; url is validated URL; returns the executable and its arguments. */
 export function openerCommandFor(platform: NodeJS.Platform, url: string): { readonly command: string, readonly args: readonly string[] } {
   if (platform === 'darwin') return { command: 'open', args: [url] }
   // Avoid `cmd /c start` so shell metacharacters (&, |, ^, %VAR%) in untrusted
@@ -143,11 +125,7 @@ export function openerCommandFor(platform: NodeJS.Platform, url: string): { read
   return { command: 'xdg-open', args: [url] }
 }
 
-/**
- * The production opener: the platform command, bounded by a timeout, with the
- * browser's own output discarded.
- * @returns the opener used by `/open`.
- */
+/** The production opener: the platform command, bounded by a timeout, with the browser's own output discarded; returns the opener used by `/open`. */
 export function createUrlOpener(): UrlOpener {
   return url => new Promise<void>((resolve, reject) => {
     if (!isOpenableUrl(url)) {

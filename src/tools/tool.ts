@@ -18,12 +18,7 @@ import { createScopedCrudTool, registerOptionalTool } from './tool-helpers.js'
 /** Tool name shown to the model. */
 export const RULE_TOOL_NAME = 'dsh_rule'
 
-/**
- * Build the `dsh_rule` definition.
- * @param config - resolved plugin config.
- * @param cwd - session directory provider; defaults to the process directory.
- * @returns a registry-ready tool definition.
- */
+/** Build the `dsh_rule` definition; config is resolved plugin config; cwd is session directory provider defaulting to the process directory; returns a registry-ready tool definition. */
 export function createRuleTool(config: ResolvedConfig, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
   return createScopedCrudTool({
     name: RULE_TOOL_NAME,
@@ -59,14 +54,7 @@ export function createRuleTool(config: ResolvedConfig, cwd: () => string = () =>
   }, cwd)
 }
 
-/**
- * Register `dsh_rule` with the host tool registry.
- * @param tools - `ctx.tools` surface.
- * @param config - resolved plugin config.
- * @param logger - host logger.
- * @param cwd - session directory provider; defaults to the process directory.
- * @returns the registration disposer, or undefined when the registry refuses it.
- */
+/** Register `dsh_rule` with the host tool registry; tools is ctx.tools surface; config is resolved plugin config; logger is host logger; cwd is session directory provider defaulting to the process directory; returns the registration disposer, or undefined when the registry refuses it. */
 export function registerRuleTool(
   tools: ToolsLike,
   config: ResolvedConfig,

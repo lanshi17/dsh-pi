@@ -1,0 +1,189 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:37:30Z",
+  "unit": {
+    "name": "session-views",
+    "module": "src.terminal.chat.session.session-views",
+    "file": "../../src/terminal/chat/session/session-views.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 101
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/session-views.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "traceEntries",
+      "line": 30,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": 200,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Take the newest `limit` events as trace entries, oldest first; events is session log, ascending by seq; limit is maximum rows to keep from the tail; returns the tail of the log in display order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clockLabel",
+      "line": 36,
+      "params": [
+        {
+          "name": "at",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Local wall-clock label for one epoch millisecond value."
+      ],
+      "risks": []
+    },
+    {
+      "name": "traceRows",
+      "line": 43,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render trace entries as panel rows: seq, clock time and event type; entries is entries in display order; returns selectable-free panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "timelineRows",
+      "line": 51,
+      "params": [
+        {
+          "name": "choices",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "clock",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render rewindable turns as an interactive timeline panel; choices is user turns from {@link import('./session-family.ts').turnChoices}; clock is time formatter; returns one selectable row per turn."
+      ],
+      "risks": []
+    },
+    {
+      "name": "jobRows",
+      "line": 71,
+      "params": [
+        {
+          "name": "jobs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "clock",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render background jobs as panel rows for `/jobs`; jobs is registry projections for this session; clock is start-time formatter; returns one row per job, in registration order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "tokenSummary",
+      "line": 82,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "context",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Compact token and context summary for `/tokens`; totals is session token totals; context is context occupancy, when the route resolves a window; returns the summary lines joined with newlines."
+      ],
+      "risks": []
+    },
+    {
+      "name": "tipLines",
+      "line": 99,
+      "params": [
+        {
+          "name": "tips",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Render welcome tips as transcript lines for `/tips`; tips is the rotating welcome tips; returns one bullet line per tip."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

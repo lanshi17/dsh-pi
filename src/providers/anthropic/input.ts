@@ -58,10 +58,7 @@ export function anthropicWebMode(
   return 'none'
 }
 
-/**
- * Deferred loading is available only on Flash and cannot coexist with the
- * DeepSeek server web tools. Disabling it sends immediate declarations.
- */
+/** Deferred loading is available only on Flash and cannot coexist with the DeepSeek server web tools; disabling it sends immediate declarations. */
 export function anthropicToolUpdate(
   capability: ProtocolModel,
   config: ResolvedConfig,

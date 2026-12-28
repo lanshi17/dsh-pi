@@ -16,11 +16,7 @@ export type JoinTarget = { readonly url: string } | { readonly error: string }
 /** Upper bound on bytes read while probing a candidate collaboration viewer. */
 const MAX_PROBE_BYTES = 64 * 1024
 
-/**
- * Validate one `/join` argument.
- * @param raw - typed URL.
- * @returns the URL, or a usage error.
- */
+/** Validate one `/join` argument; raw is typed URL; returns the URL, or a usage error. */
 export function parseJoinUrl(raw: string): JoinTarget {
   const value = raw.trim()
   if (value === '') return { error: 'Usage: /join <http(s) viewer URL>' }
@@ -39,11 +35,7 @@ export function parseJoinUrl(raw: string): JoinTarget {
   return { url: parsed.toString() }
 }
 
-/**
- * Whether a page is a dsh-pi collaboration viewer.
- * @param html - fetched page text.
- * @returns true when the page carries the viewer's EventSource markup.
- */
+/** Whether a page is a dsh-pi collaboration viewer; html is fetched page text; returns true when the page carries the viewer's EventSource markup. */
 export function looksLikeCollabViewer(html: string): boolean {
   return html.includes('EventSource') && html.includes('/events')
 }

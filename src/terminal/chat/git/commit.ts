@@ -43,11 +43,7 @@ export interface CommitRoute {
   readonly reasoningEffort?: GenerateOptions['reasoningEffort']
 }
 
-/**
- * Parse `/commit` arguments.
- * @param raw - text after the command.
- * @returns the request, or a usage error.
- */
+/** Parse `/commit` arguments; raw is text after the command; returns the request, or a usage error. */
 export function parseCommitRequest(raw: string): CommitParse {
   const message = raw.trim()
   if (message.startsWith('-')) return { error: `Unknown flag. Usage: ${COMMIT_USAGE}` }

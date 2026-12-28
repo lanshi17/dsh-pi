@@ -31,10 +31,7 @@ export interface StatsCommands {
   stopStatsDashboard(): Promise<void>
 }
 
-/**
- * Build the stats command for one mounted terminal.
- * @param deps - session events, token totals, panel deps and cleanup registry.
- */
+/** Build the stats command for one mounted terminal; deps supplies session events, token totals, panel deps and cleanup registry. */
 export function createStatsCommands(deps: StatsCommandsDeps): StatsCommands {
   const { agent, tokens, piPanelDeps, isDisposed, registerCleanup } = deps
   let statsDashboard: StatsDashboard | undefined

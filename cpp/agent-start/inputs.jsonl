@@ -1,0 +1,15 @@
+{"fn": "bootAgent", "args": [null, "main", null]}
+{"fn": "bootAgent", "args": [5, "", ""]}
+{"fn": "bootAgent", "args": [0, "x", "s1"]}
+{"fn": "bootAgent", "args": ["x", "main", 5]}
+{"fn": "bootAgent", "args": ["", "", {}]}
+{"fn": "bootAgent", "args": [true, "x", null]}
+{"fn": "bootAgent", "args": [false, "main", ""]}
+{"fn": "bootAgent", "args": [[], "", "s1"]}
+{"fn": "bootAgent", "args": [[1], "x", 5]}
+{"fn": "bootAgent", "args": [{}, "main", {}]}
+{"fn": "bootAgent", "args": [{"get": null}, "", null]}
+{"fn": "bootAgent", "args": [{"get": 5}, "x", ""]}
+{"fn": "bootAgent", "args": [{"get": {}}, "main", "s1"]}
+{"fn": "bootAgent", "args": [{"get": []}, "", 5]}
+{"fn": "bootAgent", "args": [{"get": "x"}, "x", {}]}

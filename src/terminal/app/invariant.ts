@@ -20,11 +20,7 @@ export const inject = ['invariants']
  */
 const install: InvariantInstaller = () => {}
 
-/**
- * Register this package's invariant companion.
- * @param ctx - Cordis context carrying the invariant service.
- * @returns the installed registration's disposer after setup succeeds.
- */
+/** Register this package's invariant companion; ctx is Cordis context carrying the invariant service; returns the installed registration's disposer after setup succeeds. */
 export const apply = (ctx: Context): Promise<() => void> =>
   Promise.resolve(ctx.invariants.register(PACKAGE_NAME, install))
 /* jscpd:ignore-end */

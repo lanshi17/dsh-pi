@@ -45,29 +45,12 @@ export const EXIT_CONFIRM_SETTLE_MS = 200
 /** One or more interrupt bytes delivered as a single input chunk. */
 const CTRL_C_BURST = /^\x03+$/u
 
-/**
- * Whether one chunk carries nothing but interrupt bytes.
- *
- * A terminal may repeat a held key, or hand both halves of one double-tap over
- * together, so a chunk can hold several `\x03` bytes. `matchesKey` compares the
- * whole chunk, so without this check such a chunk reads as "some other key".
- *
- * @param chunk - one decoded input chunk.
- * @returns `true` for `\x03`, `\x03\x03`, … and nothing else.
- */
+/** Whether one chunk carries nothing but interrupt bytes; a terminal may repeat a held key, or hand both halves of one double-tap over together, so a chunk can hold several `\x03` bytes; `matchesKey` compares the whole chunk, so without this check such a chunk reads as "some other key"; chunk is one decoded input chunk; returns `true` for `\x03`, `\x03\x03`, … and nothing else. */
 export function isInterruptBurst(chunk: string): boolean {
   return CTRL_C_BURST.test(chunk)
 }
 
-/**
- * Whether one chunk is a reply the terminal wrote on its own: cursor-position
- * and cell-size reports, attribute and mode queries, keyboard-flag answers and
- * pointer reports. They travel the input path like typing, but no key the user
- * pressed produced them, so they must not drop a pending exit.
- *
- * @param chunk - one decoded input chunk.
- * @returns `true` when the chunk is a terminal reply rather than input.
- */
+/** Whether one chunk is a reply the terminal wrote on its own: cursor-position and cell-size reports, attribute and mode queries, keyboard-flag answers and pointer reports; they travel the input path like typing, but no key the user pressed produced them, so they must not drop a pending exit; chunk is one decoded input chunk; returns `true` when the chunk is a terminal reply rather than input. */
 export function isTerminalReport(chunk: string): boolean {
   return pointerReport(chunk) !== undefined
     || /^\x1b\[[0-9;]*t$/u.test(chunk)
@@ -84,18 +67,7 @@ export type CtrlCEvent =
   /** The key went up. Only terminals reporting event types send this. */
   | 'release'
 
-/**
- * Classify one chunk that is a `Ctrl+C`.
- *
- * Terminals speaking the Kitty keyboard protocol report the event type on the
- * sequence itself (`\x1b[99;5:2u` for a repeat, `:3u` for the release). Legacy
- * terminals send bare `\x03`, where all that distinguishes a hold is how many
- * bytes arrive together: several interrupt bytes in one chunk are one held
- * keystroke, never several taps.
- *
- * @param chunk - one decoded input chunk carrying `Ctrl+C`.
- * @returns the event it reports, `'press'` when it reports nothing.
- */
+/** Classify one chunk that is a `Ctrl+C`; terminals speaking the Kitty keyboard protocol report the event type on the sequence itself (`\x1b[99;5:2u` for a repeat, `:3u` for the release); legacy terminals send bare `\x03`, where all that distinguishes a hold is how many bytes arrive together: several interrupt bytes in one chunk are one held keystroke, never several taps; chunk is one decoded input chunk carrying `Ctrl+C`; returns the event it reports, `'press'` when it reports nothing. */
 export function interruptEvent(chunk: string): CtrlCEvent {
   // SSH and multiplexers can forward CSI-u without forwarding the keyboard
   // negotiation. Read the explicit event even when Kitty detection is off.

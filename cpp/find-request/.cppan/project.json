@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:30:54Z",
+  "unit": {
+    "name": "find-request",
+    "module": "src.terminal.chat.workspace.find-request",
+    "file": "../../src/terminal/chat/workspace/find-request.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 31
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/workspace/find-request.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseFindRequest",
+      "line": 23,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/find` input; raw is text after the command name; returns the role/query or an error message."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

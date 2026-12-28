@@ -1,0 +1,19 @@
+{"fn":"handoffFileFromEnv","args":[null]}
+{"fn":"handoffFileFromEnv","args":[{}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":""}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"   "}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"/tmp/a.json"}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"  /tmp/a.json  "}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"\n /x \t"}]}
+{"fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":null,"OTHER":"1"}]}
+{"fn":"handoffFileFromEnv","args":["abc"]}
+{"fn":"writeRestoreHandoff","args":["","backup"]}
+{"fn":"writeRestoreHandoff","args":["../escape","backup"]}
+{"fn":"writeNewSessionHandoff","args":["","/work"]}
+{"fn":"writeNewSessionHandoff","args":["../escape","/work"]}
+{"fn":"writeResumeHandoff","args":["",null]}
+{"fn":"writeResumeHandoff","args":["",{"id":123,"cwd":"/w"}]}
+{"fn":"writeResumeHandoff","args":["",{"id":"s1","cwd":"/w"}]}
+{"fn":"writeResumeHandoff","args":["",{}]}
+{"fn":"writeUpdateHandoff","args":["",null]}
+{"fn":"writeUpdateHandoff","args":["",{"id":"s1","cwd":"/w","target":"0.2.0"}]}

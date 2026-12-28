@@ -1,0 +1,94 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:07:47Z",
+  "unit": {
+    "name": "prompt",
+    "module": "src.terminal.core.prompt",
+    "file": "../../src/terminal/core/prompt.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 207
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseTuiPromptTemplate",
+      "line": 46,
+      "params": [
+        {
+          "name": "source",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse a prompt template into immutable literal and value tokens; source is Text containing `${name}` references; returns Tokens consumed by {@link renderTuiPromptTemplate}."
+      ],
+      "risks": []
+    },
+    {
+      "name": "renderTuiPromptTemplate",
+      "line": 64,
+      "params": [
+        {
+          "name": "tokens",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "resolve",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Interpolate one parsed prompt while removing horizontal separators adjacent only to unavailable values; tokens is Parsed template tokens; resolve is Current value lookup; returns ANSI-capable rendered prompt text."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "module",
+      "reason": "an ambient declaration has no runtime body"
+    },
+    {
+      "name": "TuiPromptService",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "TuiPromptService",
+      "reason": "a default export has no stable name the harness can call"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/cordis",
+    "@deepseek-ai/dsh-llm"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

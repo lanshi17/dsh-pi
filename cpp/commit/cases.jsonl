@@ -1,0 +1,20 @@
+{"id":"parseCommitRequest:0","fn":"parseCommitRequest","args":[""],"expect":{"ok":{"request":{}}}}
+{"id":"registerCommitRecorder:0","fn":"registerCommitRecorder","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:0","fn":"parseCommitRequest","args":[""],"expect":{"ok":{"request":{}}}}
+{"id":"input:1","fn":"parseCommitRequest","args":["   "],"expect":{"ok":{"request":{}}}}
+{"id":"input:2","fn":"parseCommitRequest","args":["\t\n"],"expect":{"ok":{"request":{}}}}
+{"id":"input:3","fn":"parseCommitRequest","args":["hello world"],"expect":{"ok":{"request":{"message":"hello world"}}}}
+{"id":"input:4","fn":"parseCommitRequest","args":["  fix bug  "],"expect":{"ok":{"request":{"message":"fix bug"}}}}
+{"id":"input:5","fn":"parseCommitRequest","args":["-m foo"],"expect":{"ok":{"error":"Unknown flag. Usage: /commit [message]"}}}
+{"id":"input:6","fn":"parseCommitRequest","args":[" -x"],"expect":{"ok":{"error":"Unknown flag. Usage: /commit [message]"}}}
+{"id":"input:7","fn":"parseCommitRequest","args":["-"],"expect":{"ok":{"error":"Unknown flag. Usage: /commit [message]"}}}
+{"id":"input:8","fn":"parseCommitRequest","args":["message with - dash"],"expect":{"ok":{"request":{"message":"message with - dash"}}}}
+{"id":"input:9","fn":"parseCommitRequest","args":["--amend"],"expect":{"ok":{"error":"Unknown flag. Usage: /commit [message]"}}}
+{"id":"input:10","fn":"parseCommitRequest","args":[" msg "],"expect":{"ok":{"request":{"message":"msg"}}}}
+{"id":"input:11","fn":"parseCommitRequest","args":["a\nb"],"expect":{"ok":{"request":{"message":"a\nb"}}}}
+{"id":"input:12","fn":"registerCommitRecorder","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:13","fn":"registerCommitRecorder","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:14","fn":"registerCommitRecorder","args":[{"on":{}},{"x":1}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:15","fn":"registerCommitRecorder","args":["ctx",null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:16","fn":"registerCommitRecorder","args":[42,null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:17","fn":"registerCommitRecorder","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}

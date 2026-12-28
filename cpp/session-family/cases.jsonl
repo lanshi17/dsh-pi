@@ -1,0 +1,39 @@
+{"id":"snippet:0","fn":"snippet","args":["",null],"expect":{"ok":""}}
+{"id":"turnChoices:0","fn":"turnChoices","args":[[]],"expect":{"ok":[]}}
+{"id":"forkBoundary:0","fn":"forkBoundary","args":[[],null],"expect":{"err":{"type":"Error","msg":"nothing to fork: this session has no events yet"}}}
+{"id":"rewindBoundary:0","fn":"rewindBoundary","args":[[],0.0],"expect":{"err":{"type":"Error","msg":"turn must be a positive integer, got 0"}}}
+{"id":"familyEntries:0","fn":"familyEntries","args":[[],""],"expect":{"ok":[]}}
+{"id":"familyRows:0","fn":"familyRows","args":[[],null,null],"expect":{"ok":[]}}
+{"id":"input:0","fn":"snippet","args":["",60],"expect":{"ok":""}}
+{"id":"input:1","fn":"snippet","args":["hello world",60],"expect":{"ok":"hello world"}}
+{"id":"input:2","fn":"snippet","args":["  hello   world  ",60],"expect":{"ok":"hello world"}}
+{"id":"input:3","fn":"snippet","args":["a\n\tb\u0000cd",60],"expect":{"ok":"a b c d"}}
+{"id":"input:4","fn":"snippet","args":["abcdefghij",5],"expect":{"ok":"abcd…"}}
+{"id":"input:5","fn":"snippet","args":["abcdefghij",1],"expect":{"ok":"…"}}
+{"id":"input:6","fn":"snippet","args":["abcdefghij",0],"expect":{"ok":"abcdefghi…"}}
+{"id":"input:7","fn":"snippet","args":["😀😀😀",3],"expect":{"ok":"😀…"}}
+{"id":"input:8","fn":"snippet","args":["<tag>",60],"expect":{"ok":"<tag>"}}
+{"id":"input:9","fn":"turnChoices","args":[[]],"expect":{"ok":[]}}
+{"id":"input:10","fn":"turnChoices","args":[[{"type":"turn/start","time":100,"data":{"turn":1}},{"type":"user/message","time":101,"data":{"source":{"kind":"user"},"content":[{"type":"text","text":"Hello\nworld"}]}},{"type":"user/message","time":102,"data":{"source":{"kind":"user"},"content":[{"type":"text","text":"second"}]}},{"type":"turn/end","time":103}]],"expect":{"ok":[{"turn":1.0,"at":100.0,"snippet":"Hello world"}]}}
+{"id":"input:11","fn":"turnChoices","args":[[{"type":"turn/start","time":100},{"type":"user/message","time":101,"data":{"source":{"kind":"system"},"content":[{"type":"text","text":"skip"}]}},{"type":"turn/end","time":103},{"type":"turn/start","time":200,"data":{"turn":2}},{"type":"user/message","time":201,"data":{"source":{"kind":"user"},"content":[{"type":"image"},{"type":"text","text":"<injected>"}]}},{"type":"turn/end","time":203},{"type":"turn/start","time":300,"data":{"turn":3}},{"type":"user/message","time":301,"data":{"source":{"kind":"user"},"content":[{"type":"image"},{"type":"text","text":"  picked up  "}]}}]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'turn')"}}}
+{"id":"input:12","fn":"turnChoices","args":[null],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:13","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"turn/end"}],null],"expect":{"ok":1.0}}
+{"id":"input:14","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"turn/end"},{"seq":2,"type":"other"}],2],"expect":{"ok":2.0}}
+{"id":"input:15","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"turn/end"},{"seq":2,"type":"turn/start","data":{"turn":2}}],2],"expect":{"err":{"type":"Error","msg":"cannot fork at 2: it ends inside open turn 2"}}}
+{"id":"input:16","fn":"forkBoundary","args":[[],null],"expect":{"err":{"type":"Error","msg":"nothing to fork: this session has no events yet"}}}
+{"id":"input:17","fn":"forkBoundary","args":[[{"seq":0,"type":"user/message"}],null],"expect":{"err":{"type":"Error","msg":"nothing to fork: this session has no completed turn"}}}
+{"id":"input:18","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start"},{"seq":2,"type":"turn/end"}],1],"expect":{"err":{"type":"Error","msg":"session log is not contiguous at seq 2 (expected 1)"}}}
+{"id":"input:19","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start"},{"seq":1,"type":"turn/end"},{"seq":2,"type":"turn/end"}],5],"expect":{"err":{"type":"Error","msg":"fork boundary 5 is past the last event (2)"}}}
+{"id":"input:20","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start"},{"seq":1,"type":"turn/end"}],-1],"expect":{"err":{"type":"Error","msg":"fork boundary must be a non-negative integer, got -1"}}}
+{"id":"input:21","fn":"forkBoundary","args":[[{"seq":0,"type":"turn/start"},{"seq":1,"type":"turn/end"}],1.5],"expect":{"err":{"type":"Error","msg":"fork boundary must be a non-negative integer, got 1.5"}}}
+{"id":"input:22","fn":"rewindBoundary","args":[[{"seq":0,"type":"other"},{"seq":1,"type":"turn/start","data":{"turn":1}},{"seq":2,"type":"turn/end"},{"seq":3,"type":"turn/start","data":{"turn":2}}],2],"expect":{"ok":2.0}}
+{"id":"input:23","fn":"rewindBoundary","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}}],1],"expect":{"err":{"type":"Error","msg":"cannot rewind before the first turn"}}}
+{"id":"input:24","fn":"rewindBoundary","args":[[{"seq":0,"type":"other"}],1],"expect":{"err":{"type":"Error","msg":"no turn 1 in this session"}}}
+{"id":"input:25","fn":"rewindBoundary","args":[[],0],"expect":{"err":{"type":"Error","msg":"turn must be a positive integer, got 0"}}}
+{"id":"input:26","fn":"rewindBoundary","args":[[],1.5],"expect":{"err":{"type":"Error","msg":"turn must be a positive integer, got 1.5"}}}
+{"id":"input:27","fn":"familyEntries","args":[[],"a"],"expect":{"ok":[]}}
+{"id":"input:28","fn":"familyEntries","args":[[{"header":{"id":"a","createdAt":100}},{"header":{"id":"p","createdAt":50}},{"header":{"id":"c","createdAt":200,"parentSession":"a"}},{"header":{"id":"g","createdAt":300,"parentSession":"c"}},{"header":{"id":"s","createdAt":150,"parentSession":"p"}},{"header":{"id":"other","createdAt":120}},{"header":{"id":"gc","createdAt":400,"parentSession":"g"}}],"a"],"expect":{"ok":[{"id":"a","relation":"current","createdAt":100.0},{"id":"c","relation":"child","parent":"a","createdAt":200.0},{"id":"g","relation":"child","parent":"c","createdAt":300.0},{"id":"gc","relation":"child","parent":"g","createdAt":400.0}]}}
+{"id":"input:29","fn":"familyEntries","args":[[{"header":{"id":"a","createdAt":100,"parentSession":1}},{"header":{"id":1,"createdAt":50}}],"a"],"expect":{"ok":[{"id":"1","relation":"parent","createdAt":50.0},{"id":"a","relation":"current","parent":"1","createdAt":100.0}]}}
+{"id":"input:30","fn":"familyRows","args":[[],{},null],"expect":{"ok":[]}}
+{"id":"input:31","fn":"familyRows","args":[null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"input:32","fn":"familyRows","args":[[{"id":"a","relation":"current","createdAt":1}],{},null],"expect":{"err":{"type":"TypeError","msg":"titles.get is not a function"}}}

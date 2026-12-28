@@ -1,0 +1,73 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:05:04Z",
+  "unit": {
+    "name": "provider-keys",
+    "module": "src.providers.keys.provider-keys",
+    "file": "../../src/providers/keys/provider-keys.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 229
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/keys/provider-keys.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "providerKeyRef",
+      "line": 52,
+      "params": [
+        {
+          "name": "baseRef",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Key slot index → credential reference."
+      ],
+      "risks": []
+    },
+    {
+      "name": "maskProviderKeyPrefix",
+      "line": 77,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Masked prefix preview of one API key: keep three characters at most, hide the rest."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -1,0 +1,137 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:33:57Z",
+  "unit": {
+    "name": "self-update",
+    "module": "src.app.self-update",
+    "file": "../../src/app/self-update.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 346
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/app/self-update.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isValidVersion",
+      "line": 99,
+      "params": [
+        {
+          "name": "version",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether `version` is a complete SemVer version."
+      ],
+      "risks": []
+    },
+    {
+      "name": "compareVersions",
+      "line": 104,
+      "params": [
+        {
+          "name": "left",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "right",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Compare two SemVer versions, including prerelease precedence; build metadata is ignored."
+      ],
+      "risks": []
+    },
+    {
+      "name": "defaultUpdateTag",
+      "line": 138,
+      "params": [
+        {
+          "name": "version",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Dist-tag followed by an installation: prereleases track `next`, stables track `latest`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isValidUpdateTag",
+      "line": 143,
+      "params": [
+        {
+          "name": "tag",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a typed dist-tag or exact version is safe to pass to the registry lookup."
+      ],
+      "risks": []
+    },
+    {
+      "name": "selfUpdateInstallArgs",
+      "line": 270,
+      "params": [
+        {
+          "name": "manager",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "version",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Global install arguments for the owning package manager; the target version is exact so a moving dist-tag cannot change mid-install."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

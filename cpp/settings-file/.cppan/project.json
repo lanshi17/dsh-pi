@@ -1,0 +1,182 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:48:31Z",
+  "unit": {
+    "name": "settings-file",
+    "module": "src.terminal.core.settings-file",
+    "file": "../../src/terminal/core/settings-file.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 216
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/settings-file.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "settingsFilePath",
+      "line": 64,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Default settings path, beside the user's rules and memory; home is home directory override (tests); returns the absolute settings file path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTuiSettings",
+      "line": 69,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the settings file, tolerating absence and corruption; file is settings path; returns the recognized keys only."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mergeTuiSettings",
+      "line": 92,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "settings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Layer the user's settings over the profile row; config is profile configuration; settings is user settings; returns a new config, the input is not mutated."
+      ],
+      "risks": []
+    },
+    {
+      "name": "settingsSnapshot",
+      "line": 124,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the values the picker shows; config is effective configuration; returns the current values."
+      ],
+      "risks": []
+    },
+    {
+      "name": "toggleSetting",
+      "line": 142,
+      "params": [
+        {
+          "name": "snapshot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "key",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Toggle or cycle one setting; snapshot is current values; key is row that was activated; returns the patch to persist."
+      ],
+      "risks": []
+    },
+    {
+      "name": "settingsRows",
+      "line": 169,
+      "params": [
+        {
+          "name": "snapshot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render the settings panel rows; snapshot is current values; returns one selectable row per setting, in display order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSettingsPanelRows",
+      "line": 196,
+      "params": [
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "extras",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format `/settings` base rows and extra sub-panel entries into one visible-width-aligned column."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

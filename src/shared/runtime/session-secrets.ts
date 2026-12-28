@@ -159,10 +159,7 @@ export function resolveSessionSecret(ref: string, sessionId: string = DEFAULT_SE
   return vaults.get(sessionId)?.entries.get(ref)?.value
 }
 
-/**
- * Named session secrets exported as environment variables for child processes.
- * Unnamed secrets stay private to the masked password prompt.
- */
+/** Named session secrets exported as environment variables for child processes; unnamed secrets stay private to the masked password prompt. */
 export function sessionSecretEnvironment(sessionId: string = DEFAULT_SESSION): Record<string, string> {
   const vault = vaults.get(sessionId)
   if (vault === undefined) return {}
@@ -180,11 +177,7 @@ export function sessionSecretVariableNames(sessionId: string = DEFAULT_SESSION):
   return [...vault.entries.values()].flatMap(stored => stored.name === undefined ? [] : [stored.name])
 }
 
-/**
- * Model-facing guidance for the current session's named secret variables.
- * Lists variable names only so the model can reference shell environment
- * variables without receiving their values.
- */
+/** Model-facing guidance for the current session's named secret variables; lists variable names only so the model can reference shell environment variables without receiving their values. */
 export function formatSessionSecretVariables(sessionId: string | undefined): string {
   if (sessionId === undefined) return ''
   const names = sessionSecretVariableNames(sessionId)

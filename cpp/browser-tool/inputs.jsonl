@@ -1,0 +1,70 @@
+{"fn": "createBrowserTool", "args": [null, null]}
+{"fn": "createBrowserTool", "args": [null, null]}
+{"fn": "createBrowserTool", "args": [{}, null]}
+{"fn": "createBrowserTool", "args": [null, {}]}
+{"fn": "createBrowserTool", "args": [{"a": 1}, null]}
+{"fn": "createBrowserTool", "args": [null, {"a": 1}]}
+{"fn": "createBrowserTool", "args": [5, null]}
+{"fn": "createBrowserTool", "args": [null, 5]}
+{"fn": "createBrowserTool", "args": ["x", null]}
+{"fn": "createBrowserTool", "args": [null, "x"]}
+{"fn": "createBrowserTool", "args": [true, null]}
+{"fn": "createBrowserTool", "args": [null, true]}
+{"fn": "createBrowserTool", "args": [null, null]}
+{"fn": "createBrowserTool", "args": [{}, {}]}
+{"fn": "createBrowserTool", "args": [{"a": 1}, {"a": 1}]}
+{"fn": "createBrowserTool", "args": [5, 5]}
+{"fn": "createBrowserTool", "args": ["x", "x"]}
+{"fn": "createBrowserTool", "args": [true, true]}
+{"fn": "createBrowserTool", "args": [false, false]}
+{"fn": "createBrowserTool", "args": [[], []]}
+{"fn": "createBrowserTool", "args": [[1], [1]]}
+{"fn": "createBrowserTool", "args": [{"config": true}, {"config": true}]}
+{"fn": "registerBrowserTool", "args": [null, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"register": null}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"register": 5}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"register": {}}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"getAll": null}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{"getAll": null, "register": null}, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": ["x", {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [5, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [true, {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [[], {}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, null, null]}
+{"fn": "registerBrowserTool", "args": [null, null, null, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, null, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": null}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": null}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": null}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": 0}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": 0}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": 0}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": false}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": false}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": false}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": "x"}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": "x"}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": "x"}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": {}}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": {}}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": {}}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, {"warn": []}, null]}
+{"fn": "registerBrowserTool", "args": [null, null, {"warn": []}, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, {"warn": []}, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, 5, null]}
+{"fn": "registerBrowserTool", "args": [null, null, 5, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, 5, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, "x", null]}
+{"fn": "registerBrowserTool", "args": [null, null, "x", "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, "x", [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, true, null]}
+{"fn": "registerBrowserTool", "args": [null, null, true, "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, true, [1]]}
+{"fn": "registerBrowserTool", "args": [{}, {"a": 1}, [], null]}
+{"fn": "registerBrowserTool", "args": [null, null, [], "cwd"]}
+{"fn": "registerBrowserTool", "args": [{"getAll": 5}, 5, [], [1]]}

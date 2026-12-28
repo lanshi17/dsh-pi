@@ -48,19 +48,7 @@ function typoBudget(length: number): number {
   return Math.max(1, Math.min(3, Math.floor(length / 2)))
 }
 
-/**
- * Rank candidate names by how close they are to a typed word.
- *
- * Candidates equal to the input are ignored: callers only ask after an exact
- * lookup failed, and echoing the typed word is never a correction. Results are
- * ordered by distance and then alphabetically so repeated typos produce a
- * stable message.
- *
- * @param input - the word the user typed.
- * @param candidates - names that would have been accepted.
- * @param limit - maximum suggestions to return (default 2).
- * @returns the closest names, or an empty array when nothing is close enough.
- */
+/** Rank candidate names by how close they are to a typed word; candidates equal to the input are ignored: callers only ask after an exact lookup failed, and echoing the typed word is never a correction; results are ordered by distance and then alphabetically so repeated typos produce a stable message; input is the word the user typed; candidates is names that would have been accepted; limit is maximum suggestions to return (default 2); returns the closest names, or an empty array when nothing is close enough. */
 export function closestMatches(
   input: string,
   candidates: Iterable<string>,
@@ -81,12 +69,7 @@ export function closestMatches(
   return scored.slice(0, Math.max(1, limit)).map(entry => entry.name)
 }
 
-/**
- * Join names into a readable choice list: `a`, `a or b`, `a, b or c`.
- *
- * @param names - names to join.
- * @returns the joined phrase, or an empty string for no names.
- */
+/** Join names into a readable choice list: `a`, `a or b`, `a, b or c`; names are names to join; returns the joined phrase, or an empty string for no names. */
 export function joinChoices(names: readonly string[]): string {
   if (names.length === 0) return ''
   if (names.length === 1) return names[0]!

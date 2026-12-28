@@ -17,11 +17,7 @@ export interface TodoItem {
   readonly status: 'pending' | 'in_progress' | 'completed'
 }
 
-/**
- * Fold the latest `todo/write` snapshot.
- * @param events - durable session events in log order.
- * @returns the newest list, or an empty list before the first write.
- */
+/** Fold the latest `todo/write` snapshot; events is durable session events in log order; returns the newest list, or an empty list before the first write. */
 export function latestTodos(events: readonly SessionEvent[]): TodoItem[] {
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
@@ -51,11 +47,7 @@ const GLYPH: Readonly<Record<TodoItem['status'], string>> = {
   completed: '●',
 }
 
-/**
- * Build the `/todo` panel rows.
- * @param todos - current list.
- * @returns counts then one row per entry.
- */
+/** Build the `/todo` panel rows; todos is current list; returns counts then one row per entry. */
 export function todoRows(todos: readonly TodoItem[]): PanelRow[] {
   const counts = { pending: 0, in_progress: 0, completed: 0 }
   for (const todo of todos) counts[todo.status] += 1

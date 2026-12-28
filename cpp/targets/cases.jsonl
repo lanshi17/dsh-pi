@@ -1,0 +1,317 @@
+{"id":"fileLimits:0","fn":"fileLimits","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'evolutionMaxFiles')"}}}
+{"id":"isSafeRelativeFile:0","fn":"isSafeRelativeFile","args":[""],"expect":{"ok":false}}
+{"id":"validateCandidateFiles:0","fn":"validateCandidateFiles","args":[null,null,null],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"skillFilePath:0","fn":"skillFilePath","args":["",""],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"\""}}}
+{"id":"input:0","fn":"fileLimits","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'evolutionMaxFiles')"}}}
+{"id":"input:1","fn":"fileLimits","args":[5],"expect":{"ok":{"maxFiles":{"$opaque":"undefined"},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:2","fn":"fileLimits","args":["x"],"expect":{"ok":{"maxFiles":{"$opaque":"undefined"},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:3","fn":"fileLimits","args":[true],"expect":{"ok":{"maxFiles":{"$opaque":"undefined"},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:4","fn":"fileLimits","args":[[]],"expect":{"ok":{"maxFiles":{"$opaque":"undefined"},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:5","fn":"fileLimits","args":[{}],"expect":{"ok":{"maxFiles":{"$opaque":"undefined"},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:6","fn":"fileLimits","args":[{"evolutionMaxFiles":10,"evolutionMaxBytes":2000,"evolutionMaxFileBytes":500}],"expect":{"ok":{"maxFiles":10.0,"maxBytes":2000.0,"maxFileBytes":500.0}}}
+{"id":"input:7","fn":"fileLimits","args":[{"evolutionMaxFiles":0,"evolutionMaxBytes":0,"evolutionMaxFileBytes":0}],"expect":{"ok":{"maxFiles":0.0,"maxBytes":0.0,"maxFileBytes":0.0}}}
+{"id":"input:8","fn":"fileLimits","args":[{"evolutionMaxFiles":-1,"evolutionMaxBytes":1.5,"evolutionMaxFileBytes":"10"}],"expect":{"ok":{"maxFiles":-1.0,"maxBytes":1.5,"maxFileBytes":"10"}}}
+{"id":"input:9","fn":"fileLimits","args":[{"evolutionMaxFiles":null,"evolutionMaxBytes":true,"evolutionMaxFileBytes":[1,2]}],"expect":{"ok":{"maxFiles":null,"maxBytes":true,"maxFileBytes":[1.0,2.0]}}}
+{"id":"input:10","fn":"fileLimits","args":[{"evolutionMaxFiles":{"x":1},"extra":1}],"expect":{"ok":{"maxFiles":{"x":1.0},"maxBytes":{"$opaque":"undefined"},"maxFileBytes":{"$opaque":"undefined"}}}}
+{"id":"input:11","fn":"isSafeRelativeFile","args":[""],"expect":{"ok":false}}
+{"id":"input:12","fn":"isSafeRelativeFile","args":["a"],"expect":{"ok":true}}
+{"id":"input:13","fn":"isSafeRelativeFile","args":["a/b"],"expect":{"ok":true}}
+{"id":"input:14","fn":"isSafeRelativeFile","args":["a/b/c.txt"],"expect":{"ok":true}}
+{"id":"input:15","fn":"isSafeRelativeFile","args":["PROMPT.md"],"expect":{"ok":true}}
+{"id":"input:16","fn":"isSafeRelativeFile","args":["SKILL.md"],"expect":{"ok":true}}
+{"id":"input:17","fn":"isSafeRelativeFile","args":[".hidden"],"expect":{"ok":true}}
+{"id":"input:18","fn":"isSafeRelativeFile","args":["a/.hidden"],"expect":{"ok":true}}
+{"id":"input:19","fn":"isSafeRelativeFile","args":[".."],"expect":{"ok":false}}
+{"id":"input:20","fn":"isSafeRelativeFile","args":["."],"expect":{"ok":false}}
+{"id":"input:21","fn":"isSafeRelativeFile","args":["a/./b"],"expect":{"ok":false}}
+{"id":"input:22","fn":"isSafeRelativeFile","args":["a/../b"],"expect":{"ok":false}}
+{"id":"input:23","fn":"isSafeRelativeFile","args":["a/.."],"expect":{"ok":false}}
+{"id":"input:24","fn":"isSafeRelativeFile","args":["a/."],"expect":{"ok":false}}
+{"id":"input:25","fn":"isSafeRelativeFile","args":["a//b"],"expect":{"ok":false}}
+{"id":"input:26","fn":"isSafeRelativeFile","args":["/a"],"expect":{"ok":false}}
+{"id":"input:27","fn":"isSafeRelativeFile","args":["a/"],"expect":{"ok":false}}
+{"id":"input:28","fn":"isSafeRelativeFile","args":["a\\b"],"expect":{"ok":false}}
+{"id":"input:29","fn":"isSafeRelativeFile","args":["\\a"],"expect":{"ok":false}}
+{"id":"input:30","fn":"isSafeRelativeFile","args":["a:b"],"expect":{"ok":false}}
+{"id":"input:31","fn":"isSafeRelativeFile","args":["C:foo"],"expect":{"ok":false}}
+{"id":"input:32","fn":"isSafeRelativeFile","args":["c:foo"],"expect":{"ok":false}}
+{"id":"input:33","fn":"isSafeRelativeFile","args":["C:/foo"],"expect":{"ok":false}}
+{"id":"input:34","fn":"isSafeRelativeFile","args":["1:foo"],"expect":{"ok":true}}
+{"id":"input:35","fn":"isSafeRelativeFile","args":["a b"],"expect":{"ok":true}}
+{"id":"input:36","fn":"isSafeRelativeFile","args":["a\u0000b"],"expect":{"ok":false}}
+{"id":"input:37","fn":"isSafeRelativeFile","args":["a\nb"],"expect":{"ok":false}}
+{"id":"input:38","fn":"isSafeRelativeFile","args":["a\tb"],"expect":{"ok":false}}
+{"id":"input:39","fn":"isSafeRelativeFile","args":["ab"],"expect":{"ok":false}}
+{"id":"input:40","fn":"isSafeRelativeFile","args":["ab"],"expect":{"ok":true}}
+{"id":"input:41","fn":"isSafeRelativeFile","args":["a b"],"expect":{"ok":true}}
+{"id":"input:42","fn":"isSafeRelativeFile","args":["a b"],"expect":{"ok":true}}
+{"id":"input:43","fn":"isSafeRelativeFile","args":["😀/文件.txt"],"expect":{"ok":true}}
+{"id":"input:44","fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"ok":true}}
+{"id":"input:45","fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"ok":false}}
+{"id":"input:46","fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"expect":{"ok":true}}
+{"id":"input:47","fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"expect":{"ok":false}}
+{"id":"input:48","fn":"isSafeRelativeFile","args":["a..."],"expect":{"ok":true}}
+{"id":"input:49","fn":"isSafeRelativeFile","args":["..."],"expect":{"ok":true}}
+{"id":"input:50","fn":"isSafeRelativeFile","args":["-a"],"expect":{"ok":true}}
+{"id":"input:51","fn":"isSafeRelativeFile","args":["a-"],"expect":{"ok":true}}
+{"id":"input:52","fn":"validateCandidateFiles","args":["prompt",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:53","fn":"validateCandidateFiles","args":["command",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:54","fn":"validateCandidateFiles","args":["skill",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:55","fn":"validateCandidateFiles","args":["other",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:56","fn":"validateCandidateFiles","args":["",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:57","fn":"validateCandidateFiles","args":[null,null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:58","fn":"validateCandidateFiles","args":[5,null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:59","fn":"validateCandidateFiles","args":["prompt",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:60","fn":"validateCandidateFiles","args":["command",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:61","fn":"validateCandidateFiles","args":["skill",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:62","fn":"validateCandidateFiles","args":["other",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:63","fn":"validateCandidateFiles","args":["",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:64","fn":"validateCandidateFiles","args":[null,5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:65","fn":"validateCandidateFiles","args":[5,5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:66","fn":"validateCandidateFiles","args":["prompt","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:67","fn":"validateCandidateFiles","args":["command","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:68","fn":"validateCandidateFiles","args":["skill","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:69","fn":"validateCandidateFiles","args":["other","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:70","fn":"validateCandidateFiles","args":["","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:71","fn":"validateCandidateFiles","args":[null,"x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:72","fn":"validateCandidateFiles","args":[5,"x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:73","fn":"validateCandidateFiles","args":["prompt",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:74","fn":"validateCandidateFiles","args":["command",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:75","fn":"validateCandidateFiles","args":["skill",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:76","fn":"validateCandidateFiles","args":["other",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:77","fn":"validateCandidateFiles","args":["",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:78","fn":"validateCandidateFiles","args":[null,true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:79","fn":"validateCandidateFiles","args":[5,true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:80","fn":"validateCandidateFiles","args":["prompt",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:81","fn":"validateCandidateFiles","args":["command",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:82","fn":"validateCandidateFiles","args":["skill",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:83","fn":"validateCandidateFiles","args":["other",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:84","fn":"validateCandidateFiles","args":["",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:85","fn":"validateCandidateFiles","args":[null,[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:86","fn":"validateCandidateFiles","args":[5,[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must be a JSON object mapping paths to UTF-8 strings"}}}
+{"id":"input:87","fn":"validateCandidateFiles","args":["prompt",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:88","fn":"validateCandidateFiles","args":["command",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:89","fn":"validateCandidateFiles","args":["skill",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:90","fn":"validateCandidateFiles","args":["other",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:91","fn":"validateCandidateFiles","args":["",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:92","fn":"validateCandidateFiles","args":[null,{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:93","fn":"validateCandidateFiles","args":[5,{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate files must not be empty"}}}
+{"id":"input:94","fn":"validateCandidateFiles","args":["prompt",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:95","fn":"validateCandidateFiles","args":["command",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:96","fn":"validateCandidateFiles","args":["skill",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:97","fn":"validateCandidateFiles","args":["other",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"x"}}}
+{"id":"input:98","fn":"validateCandidateFiles","args":["",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"x"}}}
+{"id":"input:99","fn":"validateCandidateFiles","args":[null,{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"x"}}}
+{"id":"input:100","fn":"validateCandidateFiles","args":[5,{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"x"}}}
+{"id":"input:101","fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:102","fn":"validateCandidateFiles","args":["command",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:103","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"body"}}}
+{"id":"input:104","fn":"validateCandidateFiles","args":["other",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"body"}}}
+{"id":"input:105","fn":"validateCandidateFiles","args":["",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"body"}}}
+{"id":"input:106","fn":"validateCandidateFiles","args":[null,{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"body"}}}
+{"id":"input:107","fn":"validateCandidateFiles","args":[5,{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"body"}}}
+{"id":"input:108","fn":"validateCandidateFiles","args":["prompt",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:109","fn":"validateCandidateFiles","args":["command",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:110","fn":"validateCandidateFiles","args":["skill",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:111","fn":"validateCandidateFiles","args":["other",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:112","fn":"validateCandidateFiles","args":["",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:113","fn":"validateCandidateFiles","args":[null,{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:114","fn":"validateCandidateFiles","args":[5,{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:115","fn":"validateCandidateFiles","args":["prompt",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:116","fn":"validateCandidateFiles","args":["command",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:117","fn":"validateCandidateFiles","args":["skill",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:118","fn":"validateCandidateFiles","args":["other",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:119","fn":"validateCandidateFiles","args":["",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:120","fn":"validateCandidateFiles","args":[null,{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:121","fn":"validateCandidateFiles","args":[5,{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:122","fn":"validateCandidateFiles","args":["prompt",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:123","fn":"validateCandidateFiles","args":["command",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:124","fn":"validateCandidateFiles","args":["skill",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:125","fn":"validateCandidateFiles","args":["other",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:126","fn":"validateCandidateFiles","args":["",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:127","fn":"validateCandidateFiles","args":[null,{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:128","fn":"validateCandidateFiles","args":[5,{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:129","fn":"validateCandidateFiles","args":["prompt",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:130","fn":"validateCandidateFiles","args":["command",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:131","fn":"validateCandidateFiles","args":["skill",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:132","fn":"validateCandidateFiles","args":["other",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:133","fn":"validateCandidateFiles","args":["",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:134","fn":"validateCandidateFiles","args":[null,{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:135","fn":"validateCandidateFiles","args":[5,{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:136","fn":"validateCandidateFiles","args":["prompt",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:137","fn":"validateCandidateFiles","args":["command",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:138","fn":"validateCandidateFiles","args":["skill",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:139","fn":"validateCandidateFiles","args":["other",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:140","fn":"validateCandidateFiles","args":["",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:141","fn":"validateCandidateFiles","args":[null,{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:142","fn":"validateCandidateFiles","args":[5,{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a must be a string"}}}
+{"id":"input:143","fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi"}}}
+{"id":"input:144","fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:145","fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:146","fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:147","fn":"validateCandidateFiles","args":["prompt",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:148","fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:149","fn":"validateCandidateFiles","args":["prompt",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:150","fn":"validateCandidateFiles","args":["prompt",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:151","fn":"validateCandidateFiles","args":["prompt",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:152","fn":"validateCandidateFiles","args":["prompt",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:153","fn":"validateCandidateFiles","args":["prompt",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:154","fn":"validateCandidateFiles","args":["prompt",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:155","fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:156","fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:157","fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate has 3 files, above the 2-file limit"}}}
+{"id":"input:158","fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:159","fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:160","fn":"validateCandidateFiles","args":["prompt",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:161","fn":"validateCandidateFiles","args":["prompt",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:162","fn":"validateCandidateFiles","args":["prompt",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:163","fn":"validateCandidateFiles","args":["prompt",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:164","fn":"validateCandidateFiles","args":["prompt",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:165","fn":"validateCandidateFiles","args":["prompt",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"prompt candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:166","fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi"}}}
+{"id":"input:167","fn":"validateCandidateFiles","args":["command",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:168","fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:169","fn":"validateCandidateFiles","args":["command",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate prompt text must not be empty"}}}
+{"id":"input:170","fn":"validateCandidateFiles","args":["command",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:171","fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:172","fn":"validateCandidateFiles","args":["command",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:173","fn":"validateCandidateFiles","args":["command",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:174","fn":"validateCandidateFiles","args":["command",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:175","fn":"validateCandidateFiles","args":["command",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:176","fn":"validateCandidateFiles","args":["command",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:177","fn":"validateCandidateFiles","args":["command",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:178","fn":"validateCandidateFiles","args":["command",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:179","fn":"validateCandidateFiles","args":["command",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:180","fn":"validateCandidateFiles","args":["command",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate has 3 files, above the 2-file limit"}}}
+{"id":"input:181","fn":"validateCandidateFiles","args":["command",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:182","fn":"validateCandidateFiles","args":["command",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:183","fn":"validateCandidateFiles","args":["command",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:184","fn":"validateCandidateFiles","args":["command",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:185","fn":"validateCandidateFiles","args":["command",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:186","fn":"validateCandidateFiles","args":["command",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:187","fn":"validateCandidateFiles","args":["command",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:188","fn":"validateCandidateFiles","args":["command",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"command candidates must use the single file key \"PROMPT.md\""}}}
+{"id":"input:189","fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:190","fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:191","fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:192","fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:193","fn":"validateCandidateFiles","args":["skill",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:194","fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:195","fn":"validateCandidateFiles","args":["skill",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:196","fn":"validateCandidateFiles","args":["skill",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:197","fn":"validateCandidateFiles","args":["skill",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:198","fn":"validateCandidateFiles","args":["skill",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:199","fn":"validateCandidateFiles","args":["skill",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:200","fn":"validateCandidateFiles","args":["skill",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:201","fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:202","fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file b is 8 bytes, above the 5-byte limit"}}}
+{"id":"input:203","fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate has 3 files, above the 2-file limit"}}}
+{"id":"input:204","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x"}}}
+{"id":"input:205","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x","ref.md":"y"}}}
+{"id":"input:206","fn":"validateCandidateFiles","args":["skill",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:207","fn":"validateCandidateFiles","args":["skill",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:208","fn":"validateCandidateFiles","args":["skill",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"../a\" is not a safe relative POSIX path"}}}
+{"id":"input:209","fn":"validateCandidateFiles","args":["skill",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\\\b\" is not a safe relative POSIX path"}}}
+{"id":"input:210","fn":"validateCandidateFiles","args":["skill",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"C:a\" is not a safe relative POSIX path"}}}
+{"id":"input:211","fn":"validateCandidateFiles","args":["skill",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"\" is not a safe relative POSIX path"}}}
+{"id":"input:212","fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi"}}}
+{"id":"input:213","fn":"validateCandidateFiles","args":["other",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":""}}}
+{"id":"input:214","fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"   "}}}
+{"id":"input:215","fn":"validateCandidateFiles","args":["other",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":" \t"}}}
+{"id":"input:216","fn":"validateCandidateFiles","args":["other",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"other.md":"hi"}}}
+{"id":"input:217","fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi","b":"x"}}}
+{"id":"input:218","fn":"validateCandidateFiles","args":["other",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"12345"}}}
+{"id":"input:219","fn":"validateCandidateFiles","args":["other",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:220","fn":"validateCandidateFiles","args":["other",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"é"}}}
+{"id":"input:221","fn":"validateCandidateFiles","args":["other",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"😀"}}}
+{"id":"input:222","fn":"validateCandidateFiles","args":["other",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"éé"}}}
+{"id":"input:223","fn":"validateCandidateFiles","args":["other",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:224","fn":"validateCandidateFiles","args":["other",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"1","b":"12345"}}}
+{"id":"input:225","fn":"validateCandidateFiles","args":["other",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file b is 8 bytes, above the 5-byte limit"}}}
+{"id":"input:226","fn":"validateCandidateFiles","args":["other",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate has 3 files, above the 2-file limit"}}}
+{"id":"input:227","fn":"validateCandidateFiles","args":["other",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x"}}}
+{"id":"input:228","fn":"validateCandidateFiles","args":["other",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x","ref.md":"y"}}}
+{"id":"input:229","fn":"validateCandidateFiles","args":["other",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"ref.md":"y"}}}
+{"id":"input:230","fn":"validateCandidateFiles","args":["other",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a/b.txt":"x"}}}
+{"id":"input:231","fn":"validateCandidateFiles","args":["other",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"../a\" is not a safe relative POSIX path"}}}
+{"id":"input:232","fn":"validateCandidateFiles","args":["other",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\\\b\" is not a safe relative POSIX path"}}}
+{"id":"input:233","fn":"validateCandidateFiles","args":["other",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"C:a\" is not a safe relative POSIX path"}}}
+{"id":"input:234","fn":"validateCandidateFiles","args":["other",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"\" is not a safe relative POSIX path"}}}
+{"id":"input:235","fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi"}}}
+{"id":"input:236","fn":"validateCandidateFiles","args":[null,{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":""}}}
+{"id":"input:237","fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"   "}}}
+{"id":"input:238","fn":"validateCandidateFiles","args":[null,{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":" \t"}}}
+{"id":"input:239","fn":"validateCandidateFiles","args":[null,{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"other.md":"hi"}}}
+{"id":"input:240","fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"PROMPT.md":"hi","b":"x"}}}
+{"id":"input:241","fn":"validateCandidateFiles","args":[null,{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"12345"}}}
+{"id":"input:242","fn":"validateCandidateFiles","args":[null,{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:243","fn":"validateCandidateFiles","args":[null,{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"é"}}}
+{"id":"input:244","fn":"validateCandidateFiles","args":[null,{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"😀"}}}
+{"id":"input:245","fn":"validateCandidateFiles","args":[null,{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"éé"}}}
+{"id":"input:246","fn":"validateCandidateFiles","args":[null,{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file a is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:247","fn":"validateCandidateFiles","args":[null,{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a":"1","b":"12345"}}}
+{"id":"input:248","fn":"validateCandidateFiles","args":[null,{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate file b is 8 bytes, above the 5-byte limit"}}}
+{"id":"input:249","fn":"validateCandidateFiles","args":[null,{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate has 3 files, above the 2-file limit"}}}
+{"id":"input:250","fn":"validateCandidateFiles","args":[null,{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x"}}}
+{"id":"input:251","fn":"validateCandidateFiles","args":[null,{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"SKILL.md":"x","ref.md":"y"}}}
+{"id":"input:252","fn":"validateCandidateFiles","args":[null,{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"ref.md":"y"}}}
+{"id":"input:253","fn":"validateCandidateFiles","args":[null,{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"ok":{"a/b.txt":"x"}}}
+{"id":"input:254","fn":"validateCandidateFiles","args":[null,{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"../a\" is not a safe relative POSIX path"}}}
+{"id":"input:255","fn":"validateCandidateFiles","args":[null,{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\\\b\" is not a safe relative POSIX path"}}}
+{"id":"input:256","fn":"validateCandidateFiles","args":[null,{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"C:a\" is not a safe relative POSIX path"}}}
+{"id":"input:257","fn":"validateCandidateFiles","args":[null,{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate path \"\" is not a safe relative POSIX path"}}}
+{"id":"input:258","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'maxFiles')"}}}
+{"id":"input:259","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'maxFiles')"}}}
+{"id":"input:260","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},5],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:261","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},5],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:262","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},"x"],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:263","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},"x"],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:264","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},true],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:265","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},true],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:266","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{}],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:267","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:268","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":1}],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:269","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":1}],"expect":{"err":{"type":"Error","msg":"candidate has 2 files, above the 1-file limit"}}}
+{"id":"input:270","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":null}],"expect":{"err":{"type":"Error","msg":"candidate has 1 files, above the null-file limit"}}}
+{"id":"input:271","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":null}],"expect":{"err":{"type":"Error","msg":"candidate has 2 files, above the null-file limit"}}}
+{"id":"input:272","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":"2"}],"expect":{"ok":{"SKILL.md":"abcdef"}}}
+{"id":"input:273","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":"2"}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:274","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":5}],"expect":{"err":{"type":"Error","msg":"candidate bundle exceeds the 5-byte limit"}}}
+{"id":"input:275","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:276","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":null}],"expect":{"err":{"type":"Error","msg":"candidate bundle exceeds the null-byte limit"}}}
+{"id":"input:277","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":null}],"expect":{"err":{"type":"Error","msg":"candidate bundle exceeds the null-byte limit"}}}
+{"id":"input:278","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":"5"}],"expect":{"err":{"type":"Error","msg":"candidate bundle exceeds the 5-byte limit"}}}
+{"id":"input:279","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":"5"}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:280","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxFileBytes":null}],"expect":{"err":{"type":"Error","msg":"candidate file SKILL.md is 6 bytes, above the null-byte limit"}}}
+{"id":"input:281","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxFileBytes":null}],"expect":{"err":{"type":"Error","msg":"candidate file a is 1 bytes, above the null-byte limit"}}}
+{"id":"input:282","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxFileBytes":"5"}],"expect":{"err":{"type":"Error","msg":"candidate file SKILL.md is 6 bytes, above the 5-byte limit"}}}
+{"id":"input:283","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxFileBytes":"5"}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:284","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3}],"expect":{"err":{"type":"Error","msg":"candidate file SKILL.md is 6 bytes, above the 3-byte limit"}}}
+{"id":"input:285","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:286","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3.5}],"expect":{"err":{"type":"Error","msg":"candidate file SKILL.md is 6 bytes, above the 3.5-byte limit"}}}
+{"id":"input:287","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3.5}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:288","fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":"3"}],"expect":{"err":{"type":"Error","msg":"candidate file SKILL.md is 6 bytes, above the 3-byte limit"}}}
+{"id":"input:289","fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":"3"}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:290","fn":"validateCandidateFiles","args":["skill",{"a\"b":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:291","fn":"validateCandidateFiles","args":["skill",{"a\\b":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\\\b\" is not a safe relative POSIX path"}}}
+{"id":"input:292","fn":"validateCandidateFiles","args":["skill",{"a\nb":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\nb\" is not a safe relative POSIX path"}}}
+{"id":"input:293","fn":"validateCandidateFiles","args":["skill",{"a\tb":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}],"expect":{"err":{"type":"Error","msg":"candidate path \"a\\tb\" is not a safe relative POSIX path"}}}
+{"id":"input:294","fn":"validateCandidateFiles","args":["skill",{"😀":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}],"expect":{"err":{"type":"Error","msg":"skill candidates must include SKILL.md"}}}
+{"id":"input:295","fn":"skillFilePath","args":["/tmp/root","a.txt"],"expect":{"ok":"/tmp/root/a.txt"}}
+{"id":"input:296","fn":"skillFilePath","args":["/tmp/root/","a/b.txt"],"expect":{"ok":"/tmp/root/a/b.txt"}}
+{"id":"input:297","fn":"skillFilePath","args":["/tmp/root","SKILL.md"],"expect":{"ok":"/tmp/root/SKILL.md"}}
+{"id":"input:298","fn":"skillFilePath","args":["/tmp/root/sub","../a"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"../a\""}}}
+{"id":"input:299","fn":"skillFilePath","args":["/tmp/root","../a"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"../a\""}}}
+{"id":"input:300","fn":"skillFilePath","args":["/tmp/root","/abs"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"/abs\""}}}
+{"id":"input:301","fn":"skillFilePath","args":["/tmp/root","a\\b"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"a\\\\b\""}}}
+{"id":"input:302","fn":"skillFilePath","args":["/tmp/root",".hidden"],"expect":{"ok":"/tmp/root/.hidden"}}
+{"id":"input:303","fn":"skillFilePath","args":["/tmp/root","a/./b"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"a/./b\""}}}
+{"id":"input:304","fn":"skillFilePath","args":["/tmp/root","a//b"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"a//b\""}}}
+{"id":"input:305","fn":"skillFilePath","args":["/tmp/root",""],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"\""}}}
+{"id":"input:306","fn":"skillFilePath","args":["/tmp/root","C:foo"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"C:foo\""}}}
+{"id":"input:307","fn":"skillFilePath","args":["/tmp/root","a:b"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"a:b\""}}}
+{"id":"input:308","fn":"skillFilePath","args":["/tmp/root","a\"b"],"expect":{"ok":"/tmp/root/a\"b"}}
+{"id":"input:309","fn":"skillFilePath","args":["/tmp/root","😀/文件.md"],"expect":{"ok":"/tmp/root/😀/文件.md"}}
+{"id":"input:310","fn":"skillFilePath","args":["/a/../b/./c","file.md"],"expect":{"ok":"/b/c/file.md"}}
+{"id":"input:311","fn":"skillFilePath","args":["/","file.md"],"expect":{"ok":"/file.md"}}
+{"id":"input:312","fn":"skillFilePath","args":["/tmp/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"err":{"type":"Error","msg":"unsafe skill file path \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}

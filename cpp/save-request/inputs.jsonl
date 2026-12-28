@@ -1,0 +1,52 @@
+{"fn":"parseSaveRequest","args":[""]}
+{"fn":"parseSaveRequest","args":["hello.md"]}
+{"fn":"parseSaveRequest","args":["  path with spaces  "]}
+{"fn":"parseSaveRequest","args":["--view"]}
+{"fn":"parseSaveRequest","args":["--view out.md"]}
+{"fn":"parseSaveRequest","args":["--view --json"]}
+{"fn":"parseSaveRequest","args":["--json-doc out.json"]}
+{"fn":"parseSaveRequest","args":["--json-object out.json"]}
+{"fn":"parseSaveRequest","args":["--json out"]}
+{"fn":"parseSaveRequest","args":["--jsonl out"]}
+{"fn":"parseSaveRequest","args":["--json-doc --json out"]}
+{"fn":"parseSaveRequest","args":["--json --json-doc"]}
+{"fn":"parseSaveRequest","args":["--code"]}
+{"fn":"parseSaveRequest","args":["--code:3 out"]}
+{"fn":"parseSaveRequest","args":["--code=lang out"]}
+{"fn":"parseSaveRequest","args":["--code:0"]}
+{"fn":"parseSaveRequest","args":["--code:00"]}
+{"fn":"parseSaveRequest","args":["--code:01"]}
+{"fn":"parseSaveRequest","args":["--code:9007199254740991"]}
+{"fn":"parseSaveRequest","args":["--code:9007199254740992"]}
+{"fn":"parseSaveRequest","args":["--code:1.5"]}
+{"fn":"parseSaveRequest","args":["--code lang"]}
+{"fn":"parseSaveRequest","args":["--code: x"]}
+{"fn":"parseSaveRequest","args":["--code:x y z"]}
+{"fn":"parseSaveRequest","args":["--code --code:x"]}
+{"fn":"parseSaveRequest","args":["--code --json"]}
+{"fn":"parseSaveRequest","args":["--turn 2"]}
+{"fn":"parseSaveRequest","args":["--turn 2 out.md"]}
+{"fn":"parseSaveRequest","args":["--turn 2 --json out"]}
+{"fn":"parseSaveRequest","args":["--turn"]}
+{"fn":"parseSaveRequest","args":["--turn   "]}
+{"fn":"parseSaveRequest","args":["--turn 0"]}
+{"fn":"parseSaveRequest","args":["--turn 2 --turn 3"]}
+{"fn":"parseSaveRequest","args":["--turn 2 --view"]}
+{"fn":"parseSaveRequest","args":["--view --turn 2"]}
+{"fn":"parseSaveRequest","args":["--turn abc"]}
+{"fn":"parseSaveRequest","args":["--turn 2abc"]}
+{"fn":"parseSaveRequest","args":["--turn5"]}
+{"fn":"parseSaveRequest","args":["--turn 2 --code"]}
+{"fn":"parseSaveRequest","args":["--force out"]}
+{"fn":"parseSaveRequest","args":["-f out"]}
+{"fn":"parseSaveRequest","args":["-f"]}
+{"fn":"parseSaveRequest","args":["--force -f out"]}
+{"fn":"parseSaveRequest","args":["-foo"]}
+{"fn":"parseSaveRequest","args":["--nope"]}
+{"fn":"parseSaveRequest","args":["--force=true out"]}
+{"fn":"parseSaveRequest","args":["--view\tout"]}
+{"fn":"parseSaveRequest","args":["--json-docfoo"]}
+{"fn":"parseSaveRequest","args":["--jsonx"]}
+{"fn":"parseSaveRequest","args":["--force --view --json-doc out.md"]}
+{"fn":"parseSaveRequest","args":["--turn\t2\tout"]}
+{"fn":"parseSaveRequest","args":["--view  a  b  "]}

@@ -218,11 +218,7 @@ export function routeOf(value: unknown): AuxiliaryRoute | undefined {
   return { provider, model }
 }
 
-/**
- * Normalize one stored `model` value.
- * @param value - raw model field; absent when the row follows its default.
- * @returns the typed selection, or undefined when absent or malformed.
- */
+/** Normalize one stored `model` value; raw model field absent when the row follows its default; returns the typed selection, or undefined when absent or malformed. */
 export function parseAuxiliarySelection(value: unknown): AuxiliarySelection | undefined {
   if (typeof value === 'string') {
     return value === 'automatic' || value === 'primary' || value === 'auxiliary' ? value : undefined
@@ -230,11 +226,7 @@ export function parseAuxiliarySelection(value: unknown): AuxiliarySelection | un
   return routeOf(value)
 }
 
-/**
- * Human-readable label for one selection.
- * @param selection - normalized selection.
- * @returns a short status label.
- */
+/** Human-readable label for one selection; normalized selection becomes a short status label. */
 export function describeAuxiliarySelection(selection: AuxiliarySelection | undefined): string {
   if (selection === undefined) return 'declared default'
   if (typeof selection === 'string') return selection

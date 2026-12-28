@@ -1,0 +1,14 @@
+{"fn":"setupRows","args":[{"version":"1.2.3","providers":["openai","anthropic"],"model":{"provider":"openai","model":"gpt-5","effort":"high"},"workspace":"/work","branch":"main","sandbox":{"mode":"workspace-write","root":"/work","extras":["/tmp","/var"]},"editor":{"command":"code","args":["--wait"]},"terminal":{"images":"kitty","trueColor":true,"hyperlinks":true},"commands":42,"skills":3,"sessionStore":true,"planMode":false},true]}
+{"fn":"setupRows","args":[{"version":"0.0.1","providers":[],"workspace":"/w","terminal":{"images":"none","trueColor":false,"hyperlinks":false},"sessionStore":false,"planMode":true},true]}
+{"fn":"setupRows","args":[{"version":"0.0.1","providers":[],"workspace":"/w","terminal":{"images":"none","trueColor":false,"hyperlinks":false},"sessionStore":false,"planMode":true},false]}
+{"fn":"setupRows","args":[{"version":"0.0.1","providers":[],"workspace":"/w","terminal":{"images":"none","trueColor":false,"hyperlinks":false},"sessionStore":false,"planMode":true},null]}
+{"fn":"setupRows","args":[{"version":"v","providers":["p"],"model":{"provider":"other","model":"m","effort":"low"},"workspace":"/w","branch":null,"sandbox":{},"editor":{"command":"vim","args":[]},"terminal":{"images":"sixel","trueColor":true,"hyperlinks":false},"commands":0,"skills":0,"sessionStore":true,"planMode":true},true]}
+{"fn":"setupRows","args":[{"version":"v","providers":["p"],"model":{"provider":"p","model":"m","effort":null},"workspace":"/w","branch":"dev","sandbox":{"mode":"read-only","root":"/r","extras":[]},"editor":{"command":"nano"},"terminal":{"images":"none","trueColor":false,"hyperlinks":true},"commands":1,"skills":1,"sessionStore":true,"planMode":false},true]}
+{"fn":"setupRows","args":[{"version":"v","providers":["a","b","c"],"model":{"provider":"a","model":"m"},"workspace":"","branch":"feature/x","sandbox":{"mode":"strict","extras":["e1"]},"editor":{"command":"code","args":["--new","--wait"]},"terminal":{"images":"iterm","trueColor":false,"hyperlinks":false},"sessionStore":true,"planMode":false},true]}
+{"fn":"setupRows","args":[{"version":"v","providers":["a","b","c"],"model":{"provider":"a","model":"m"},"workspace":"","branch":"feature/x","sandbox":{"mode":"strict","extras":["e1"]},"editor":{"command":"code","args":["--new","--wait"]},"terminal":{"images":"iterm","trueColor":false,"hyperlinks":false},"sessionStore":true,"planMode":false},0]}
+{"fn":"setupRows","args":[null,true]}
+{"fn":"setupRows","args":[{},true]}
+{"fn":"setupRows","args":[{"providers":["p"]},true]}
+{"fn":"setupRows","args":[{"providers":["p"],"workspace":"/w"},true]}
+{"fn":"setupRows","args":[{"providers":["p"],"workspace":"/w","terminal":{"images":"none","trueColor":false,"hyperlinks":false}},true]}
+{"fn":"setupRows","args":[{"providers":["p"],"workspace":"/w","terminal":null},true]}

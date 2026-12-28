@@ -1,0 +1,92 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:33:46Z",
+  "unit": {
+    "name": "provider-view",
+    "module": "src.terminal.chat.settings.provider-view",
+    "file": "../../src/terminal/chat/settings/provider-view.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 98
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/settings/provider-view.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "declaredModelCount",
+      "line": 45,
+      "params": [
+        {
+          "name": "profile",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Count valid model ids declared by one stored provider profile."
+      ],
+      "risks": []
+    },
+    {
+      "name": "modelProviderRow",
+      "line": 56,
+      "params": [
+        {
+          "name": "spec",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "t",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format one model provider route row; spec is route facts and available actions; t is localized text lookup; returns the panel row with selection enabled only when actionable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "providerSectionRow",
+      "line": 96,
+      "params": [
+        {
+          "name": "title",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "A non-selectable, bold section heading inside a provider panel."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

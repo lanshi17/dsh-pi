@@ -26,11 +26,7 @@ export interface SaveRequest {
 /** The single usage line shared by errors and `/help`. */
 export const SAVE_USAGE = 'Usage: /save [--turn <n> | --view] [--json | --json-doc] [--code[:<n>|<lang>]] [--force] [path]'
 
-/**
- * Parse `/save` input.
- * @param raw - text after the command name.
- * @returns the scope/path or an error message.
- */
+/** Parse `/save` input; raw is text after the command name; returns the scope/path or an error message. */
 export function parseSaveRequest(raw: string): SaveRequest | { readonly error: string } {
   let rest = raw.trim()
   let turn: number | undefined

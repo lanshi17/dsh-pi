@@ -1,0 +1,48 @@
+{
+  "unit": "index",
+  "module": "src.capability",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/capability/index.ts",
+  "lines": 177,
+  "functions": [
+    {
+      "name": "loadCapability",
+      "line": 114,
+      "params": [
+        {
+          "name": "capability",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "providers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge one capability across its providers; providers run in descending priority; an item whose key was already claimed is shadowed, not dropped, staying visible in `all` so `/dsh doctor` can report shadowing instead of the item vanishing silently; items dropped by validation are not listed; capability is what is being discovered; providers are lanes to read with ordering normalized internally; ctx is load context currently just the session cwd; returns merged, provenance-attached items plus diagnostics."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

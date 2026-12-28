@@ -34,11 +34,7 @@ function amount(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 }
 
-/**
- * Read the price table, ignoring malformed entries.
- * @param file - `~/.dsh-pi/pricing.json`.
- * @returns `provider/model` to entry; empty when the file is missing or invalid.
- */
+/** Read the price table, ignoring malformed entries; file is `~/.dsh-pi/pricing.json`; returns `provider/model` to entry; empty when the file is missing or invalid. */
 export function readPricing(file: string): Record<string, PriceEntry> {
   let parsed: unknown
   try {
@@ -62,12 +58,7 @@ export function readPricing(file: string): Record<string, PriceEntry> {
   return table
 }
 
-/**
- * Estimated USD for one session under one route's prices.
- * @param totals - summed buckets.
- * @param price - USD per million tokens.
- * @returns the estimate in USD.
- */
+/** Estimated USD for one session under one route's prices; totals is summed buckets; price is USD per million tokens; returns the estimate in USD. */
 export function estimateCost(totals: TokenTotals, price: PriceEntry): number {
   return (
     totals.input * price.input
@@ -77,32 +68,17 @@ export function estimateCost(totals: TokenTotals, price: PriceEntry): number {
   ) / 1_000_000
 }
 
-/**
- * Render a USD amount at a readable precision.
- * @param value - USD amount.
- * @returns `$1.23` or `$0.0123`.
- */
+/** Render a USD amount at a readable precision; value is USD amount; returns `$1.23` or `$0.0123`. */
 export function formatUsd(value: number): string {
   return value >= 1 ? `$${value.toFixed(2)}` : `$${value.toFixed(4)}`
 }
 
-/**
- * Format one token count with thousands separators.
- * @param value - token count.
- * @returns the grouped digits.
- */
+/** Format one token count with thousands separators; value is token count; returns the grouped digits. */
 export function formatTokens(value: number): string {
   return Math.round(value).toLocaleString('en-US')
 }
 
-/**
- * Build the `/cost` report.
- * @param totals - summed buckets.
- * @param price - route prices, or undefined when the table has no entry.
- * @param route - `provider/model`.
- * @param pricingFile - the table path, named in the estimate line.
- * @returns report lines; the first line is the headline.
- */
+/** Build the `/cost` report; totals is summed buckets; price is route prices, or undefined when the table has no entry; route is `provider/model`; pricingFile is the table path, named in the estimate line; returns report lines; the first line is the headline. */
 export function costReport(
   totals: TokenTotals,
   price: PriceEntry | undefined,
@@ -127,12 +103,7 @@ export function costReport(
   return lines
 }
 
-/**
- * Per-turn cost lines from the terminal's step-keyed totals.
- * @param byStep - `turn:step` to usage map.
- * @param price - route prices.
- * @returns one line per turn, oldest first.
- */
+/** Per-turn cost lines from the terminal's step-keyed totals; byStep is `turn:step` to usage map; price is route prices; returns one line per turn, oldest first. */
 export function costBreakdown(
   byStep: ReadonlyMap<string, { readonly inputTokens: number, readonly outputTokens: number, readonly cacheReadTokens?: number, readonly cacheWriteTokens?: number }>,
   price: PriceEntry,

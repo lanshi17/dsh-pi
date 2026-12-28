@@ -1,0 +1,101 @@
+{"id":"openTurn:0","fn":"openTurn","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"activityFrame:0","fn":"activityFrame","args":[null,null,0.0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"openStepPhase:0","fn":"openStepPhase","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"runningPhaseGlyph:0","fn":"runningPhaseGlyph","args":[[],true,true,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ttft')"}}}
+{"id":"pulseLevel:0","fn":"pulseLevel","args":[0.0],"expect":{"ok":0.0}}
+{"id":"fadeGlyph:0","fn":"fadeGlyph","args":["",null,true,true,0.0,true],"expect":{"ok":"\u001b[38;2;43;43;43m\u001b[39m"}}
+{"id":"formatStatusDuration:0","fn":"formatStatusDuration","args":[0.0],"expect":{"ok":"0s"}}
+{"id":"formatTimingTotals:0","fn":"formatTimingTotals","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ttft')"}}}
+{"id":"formatQueuedStatus:0","fn":"formatQueuedStatus","args":[0.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"formatCompletionTime:0","fn":"formatCompletionTime","args":[0.0],"expect":{"ok":"1970-01-01 08:00:00"}}
+{"id":"input:0","fn":"openTurn","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"openTurn","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:2","fn":"openTurn","args":[[{"type":"turn/start","data":{"turn":0}}]],"expect":{"ok":0.0}}
+{"id":"input:3","fn":"openTurn","args":[[{"type":"turn/start","data":{"turn":5}}]],"expect":{"ok":5.0}}
+{"id":"input:4","fn":"openTurn","args":[[{"type":"turn/start","data":{"turn":2}},{"type":"turn/start","data":{"turn":7}},{"type":"other"}]],"expect":{"ok":7.0}}
+{"id":"input:5","fn":"openTurn","args":[[{"type":"turn/start","data":{"turn":2}},{"type":"turn/end","data":{"turn":2}}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"openTurn","args":[[{"type":"turn/end"}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"openTurn","args":[[{"type":"other"},{"type":"turn/start","data":{"turn":3}}]],"expect":{"ok":3.0}}
+{"id":"input:8","fn":"openTurn","args":[[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:9","fn":"openTurn","args":[[{"type":"turn/start","data":{}}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:10","fn":"activityFrame","args":["ohm","ttft",0],"expect":{"ok":{"frame":"   ·   ","color":"accent"}}}
+{"id":"input:11","fn":"activityFrame","args":["ohm","thinking",159],"expect":{"ok":{"frame":"   ·   ","color":"brand"}}}
+{"id":"input:12","fn":"activityFrame","args":["ohm","responding",160],"expect":{"ok":{"frame":"   •   ","color":"success"}}}
+{"id":"input:13","fn":"activityFrame","args":["ohm","tools",320],"expect":{"ok":{"frame":"  ·•·  ","color":"warning"}}}
+{"id":"input:14","fn":"activityFrame","args":["dots","ttft",1600],"expect":{"ok":{"frame":"   .   ","color":"accent"}}}
+{"id":"input:15","fn":"activityFrame","args":["braille","thinking",0],"expect":{"ok":{"frame":"   ⠂   ","color":"brand"}}}
+{"id":"input:16","fn":"activityFrame","args":["braille","tools",1120],"expect":{"ok":{"frame":"   ⠂   ","color":"warning"}}}
+{"id":"input:17","fn":"activityFrame","args":["ohm","ttft",-100],"expect":{"ok":{"frame":"   ·   ","color":"accent"}}}
+{"id":"input:18","fn":"activityFrame","args":["ohm","bogus",0],"expect":{"ok":{"frame":"   ·   ","color":{"$opaque":"undefined"}}}}
+{"id":"input:19","fn":"activityFrame","args":["bogus","ttft",0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:20","fn":"openStepPhase","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:21","fn":"openStepPhase","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:22","fn":"openStepPhase","args":[[{"type":"turn/start","data":{"turn":1}}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100}]],"expect":{"ok":"ttft"}}
+{"id":"input:24","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"step/end","data":{"turn":1,"step":0},"time":200}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"turn/end","data":{"turn":1},"time":200}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"tool/call","data":{"turn":1,"step":0},"time":200}]],"expect":{"ok":"tools"}}
+{"id":"input:27","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"tool/call","data":{"turn":1,"step":1},"time":200}]],"expect":{"ok":"ttft"}}
+{"id":"input:28","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"assistant/message","data":{"turn":1,"step":0,"stream":[{"type":"reasoning-chunks","time0":1100,"index":0,"dt":[],"texts":["r"]}]},"time":1200}]],"expect":{"ok":"thinking"}}
+{"id":"input:29","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"assistant/message","data":{"turn":1,"step":0,"stream":[{"type":"chunk","time":1100,"chunk":{"type":"finish","reason":{"kind":"stop"}}}]},"time":1200}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:30","fn":"openStepPhase","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"assistant/message","data":{"turn":1,"step":0,"stream":[{"type":"reasoning-chunks","time0":1100,"index":0,"dt":[],"texts":["r"]}]}},{"type":"tool/call","data":{"turn":1,"step":0},"time":1300}]],"expect":{"ok":"tools"}}
+{"id":"input:31","fn":"openStepPhase","args":[[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:32","fn":"runningPhaseGlyph","args":[[],false,false,null,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:33","fn":"runningPhaseGlyph","args":[[],false,true,null,null],"expect":{"ok":"⊙"}}
+{"id":"input:34","fn":"runningPhaseGlyph","args":[[],true,false,null,{"ttft":"T","thinking":"K","responding":"R","tools":"G"}],"expect":{"ok":"T"}}
+{"id":"input:35","fn":"runningPhaseGlyph","args":[[],true,false,"tools",{"ttft":"T","thinking":"K","responding":"R","tools":"G"}],"expect":{"ok":"G"}}
+{"id":"input:36","fn":"runningPhaseGlyph","args":[[],true,false,"bogus",{"ttft":"T","thinking":"K","responding":"R","tools":"G"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:37","fn":"runningPhaseGlyph","args":[[{"type":"step/start","data":{"turn":1,"step":0},"time":100},{"type":"tool/call","data":{"turn":1,"step":0},"time":200}],true,false,null,{"ttft":"T","thinking":"K","responding":"R","tools":"G"}],"expect":{"ok":"G"}}
+{"id":"input:38","fn":"runningPhaseGlyph","args":[[],true,false,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ttft')"}}}
+{"id":"input:39","fn":"runningPhaseGlyph","args":[[],true,false,"tools",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'tools')"}}}
+{"id":"input:40","fn":"pulseLevel","args":[0],"expect":{"ok":0.0}}
+{"id":"input:41","fn":"pulseLevel","args":[700],"expect":{"ok":1.0}}
+{"id":"input:42","fn":"pulseLevel","args":[1400],"expect":{"ok":0.0}}
+{"id":"input:43","fn":"pulseLevel","args":[2800],"expect":{"ok":0.0}}
+{"id":"input:44","fn":"pulseLevel","args":[-700],"expect":{"ok":1.0}}
+{"id":"input:45","fn":"pulseLevel","args":[350],"expect":{"ok":0.49999999999999994}}
+{"id":"input:46","fn":"fadeGlyph","args":["◍",null,true,true,0,false],"expect":{"ok":"\u001b[38;2;43;43;43m◍\u001b[39m"}}
+{"id":"input:47","fn":"fadeGlyph","args":["◍",null,true,true,1,true],"expect":{"ok":"\u001b[38;2;136;136;136m◍\u001b[39m"}}
+{"id":"input:48","fn":"fadeGlyph","args":["◍",null,true,true,0.5,true],"expect":{"ok":"\u001b[38;2;90;90;90m◍\u001b[39m"}}
+{"id":"input:49","fn":"fadeGlyph","args":["◍",null,true,true,2,true],"expect":{"ok":"\u001b[38;2;136;136;136m◍\u001b[39m"}}
+{"id":"input:50","fn":"fadeGlyph","args":["◍",null,true,true,-1,true],"expect":{"ok":"\u001b[38;2;43;43;43m◍\u001b[39m"}}
+{"id":"input:51","fn":"fadeGlyph","args":["◍",null,false,false,0.5,true],"expect":{"ok":"◍"}}
+{"id":"input:52","fn":"fadeGlyph","args":["◍",null,false,false,0.5,false],"expect":{"ok":" "}}
+{"id":"input:53","fn":"fadeGlyph","args":["◍",null,false,true,0.5,false],"expect":{"ok":" "}}
+{"id":"input:54","fn":"fadeGlyph","args":["◍",null,false,true,0.5,true],"expect":{"ok":"◍"}}
+{"id":"input:55","fn":"fadeGlyph","args":["◍",null,true,false,0.5,false],"expect":{"ok":" "}}
+{"id":"input:56","fn":"fadeGlyph","args":["◍",null,true,false,0.5,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'dim')"}}}
+{"id":"input:57","fn":"fadeGlyph","args":["◍",{},true,false,0.5,true],"expect":{"err":{"type":"TypeError","msg":"palette.dim is not a function"}}}
+{"id":"input:58","fn":"fadeGlyph","args":["◍",{"dim":1},true,false,0.5,true],"expect":{"err":{"type":"TypeError","msg":"palette.dim is not a function"}}}
+{"id":"input:59","fn":"formatStatusDuration","args":[0],"expect":{"ok":"0s"}}
+{"id":"input:60","fn":"formatStatusDuration","args":[999],"expect":{"ok":"0s"}}
+{"id":"input:61","fn":"formatStatusDuration","args":[1000],"expect":{"ok":"1s"}}
+{"id":"input:62","fn":"formatStatusDuration","args":[59000],"expect":{"ok":"59s"}}
+{"id":"input:63","fn":"formatStatusDuration","args":[60000],"expect":{"ok":"1m00s"}}
+{"id":"input:64","fn":"formatStatusDuration","args":[61000],"expect":{"ok":"1m01s"}}
+{"id":"input:65","fn":"formatStatusDuration","args":[125000],"expect":{"ok":"2m05s"}}
+{"id":"input:66","fn":"formatStatusDuration","args":[3661000],"expect":{"ok":"61m01s"}}
+{"id":"input:67","fn":"formatStatusDuration","args":[-500],"expect":{"ok":"0s"}}
+{"id":"input:68","fn":"formatStatusDuration","args":[1500],"expect":{"ok":"1s"}}
+{"id":"input:69","fn":"formatTimingTotals","args":[{"ttft":0,"thinking":0,"responding":0,"tools":0},false],"expect":{"ok":""}}
+{"id":"input:70","fn":"formatTimingTotals","args":[{"ttft":0,"thinking":0,"responding":0,"tools":0},true],"expect":{"ok":"Model wait 0s"}}
+{"id":"input:71","fn":"formatTimingTotals","args":[{"ttft":1000,"thinking":2000,"responding":3000,"tools":4000},false],"expect":{"ok":"Model wait 1s · Thinking 2s · Response 3s · Tools 4s"}}
+{"id":"input:72","fn":"formatTimingTotals","args":[{"ttft":0,"thinking":2000,"responding":0,"tools":4000},false],"expect":{"ok":"Thinking 2s · Tools 4s"}}
+{"id":"input:73","fn":"formatTimingTotals","args":[{"ttft":0,"thinking":2000,"responding":0,"tools":4000},true],"expect":{"ok":"Model wait 0s · Thinking 2s · Tools 4s"}}
+{"id":"input:74","fn":"formatTimingTotals","args":[{"ttft":-1,"thinking":-5,"responding":1500,"tools":60999},true],"expect":{"ok":"Model wait 0s · Response 1s · Tools 1m00s"}}
+{"id":"input:75","fn":"formatTimingTotals","args":[{"ttft":-1,"thinking":-5,"responding":1500,"tools":60999},false],"expect":{"ok":"Response 1s · Tools 1m00s"}}
+{"id":"input:76","fn":"formatTimingTotals","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ttft')"}}}
+{"id":"input:77","fn":"formatTimingTotals","args":[{"ttft":1000},null],"expect":{"ok":"Model wait 1s"}}
+{"id":"input:78","fn":"formatQueuedStatus","args":[0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:79","fn":"formatQueuedStatus","args":[1],"expect":{"ok":"1 queued"}}
+{"id":"input:80","fn":"formatQueuedStatus","args":[2],"expect":{"ok":"2 queued"}}
+{"id":"input:81","fn":"formatQueuedStatus","args":[-1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:82","fn":"formatQueuedStatus","args":[0.5],"expect":{"ok":"0.5 queued"}}
+{"id":"input:83","fn":"formatQueuedStatus","args":[2.5],"expect":{"ok":"2.5 queued"}}
+{"id":"input:84","fn":"formatQueuedStatus","args":[1000000],"expect":{"ok":"1000000 queued"}}
+{"id":"input:85","fn":"formatCompletionTime","args":[0],"expect":{"ok":"1970-01-01 08:00:00"}}
+{"id":"input:86","fn":"formatCompletionTime","args":[-1],"expect":{"ok":"1970-01-01 07:59:59"}}
+{"id":"input:87","fn":"formatCompletionTime","args":[1709611506000],"expect":{"ok":"2024-03-05 12:05:06"}}
+{"id":"input:88","fn":"formatCompletionTime","args":[1709661906000],"expect":{"ok":"2024-03-06 02:05:06"}}
+{"id":"input:89","fn":"formatCompletionTime","args":[1893553445000],"expect":{"ok":"2030-01-02 11:04:05"}}
+{"id":"input:90","fn":"formatCompletionTime","args":[1798438627000],"expect":{"ok":"14:17:07"}}

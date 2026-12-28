@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:16:18Z",
+  "unit": {
+    "name": "git-branch",
+    "module": "src.terminal.chat.git.git-branch",
+    "file": "../../src/terminal/chat/git/git-branch.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 130
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/git/git-branch.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "gitBranchFromHead",
+      "line": 20,
+      "params": [
+        {
+          "name": "head",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the current branch name from the contents of a `HEAD` file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveGitDirectory",
+      "line": 29,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the Git directory governing `cwd`; walks up to the nearest `.git` directory or worktree/submodule `.git` file; a directory nested inside a repository resolves to the repository's Git directory, so a session running in `<root>/tmp/` still tracks `<root>`; cwd is session working directory; returns absolute Git directory, or `undefined` outside a Git worktree."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

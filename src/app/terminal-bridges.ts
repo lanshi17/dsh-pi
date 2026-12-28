@@ -57,10 +57,7 @@ import type {
 import { MAX_PROVIDER_KEYS } from '../shared/contracts/provider-options.js'
 import { listStoredCredentials, removeStoredCredential, setStoredKey } from '../storage/sqlite/sqlite-credentials.js'
 
-/**
- * Register host bridges consumed by the interactive terminal row.
- * @param ctx - host row activation context.
- */
+/** Register host bridges consumed by the interactive terminal row; ctx is host row activation context. */
 export function registerTerminalBridges(ctx: Context): void {
   const data: DataCenterBridge = {
     summary: () => dataSummary(),

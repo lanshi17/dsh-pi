@@ -1,0 +1,130 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:29:37Z",
+  "unit": {
+    "name": "supervisor-command",
+    "module": "src.commands.supervisor-command",
+    "file": "../../src/commands/supervisor-command.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 496
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/commands/supervisor-command.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseSupervisorArgs",
+      "line": 107,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/supervisor` arguments; raw is text after the command name; returns the parsed invocation, or a user-facing error string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSupervisorPlan",
+      "line": 161,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workers",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Turn the planner's answer into worker briefs; only a `tasks` array with at least one usable entry is accepted and anything else throws; names are sanitized to the subagent grammar and made unique; text is raw planner output, possibly fenced or padded with prose; workers is maximum number of briefs to keep; returns usable worker briefs in the planner's order; throws when the answer holds no usable task."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sanitizeWorkerName",
+      "line": 209,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Coerce one label into the subagent name grammar; value is planner-provided name or title; returns a valid, non-reserved sibling name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resultText",
+      "line": 237,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Block text of one subagent result, joined."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSupervisorReport",
+      "line": 252,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the final report; input is task, route, outcomes and the planning note; returns the command's text, bounded by MAX_REPORT_CHARS."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

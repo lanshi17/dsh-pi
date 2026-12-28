@@ -1,0 +1,14 @@
+{"id":"sha256Text:0","fn":"sha256Text","args":[""],"expect":{"ok":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}
+{"id":"readTrustFile:0","fn":"readTrustFile","args":[""],"expect":{"ok":{}}}
+{"id":"writeTrustFile:0","fn":"writeTrustFile","args":["",null],"expect":{"err":{"type":"Error","msg":"ENOENT: no such file or directory, rename '863f988a-6867-4e73-8fd3-122051688413.tmp' -> ''"}}}
+{"id":"input:0","fn":"sha256Text","args":[""],"expect":{"ok":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}
+{"id":"input:1","fn":"sha256Text","args":["abc"],"expect":{"ok":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}
+{"id":"input:2","fn":"sha256Text","args":["hello world"],"expect":{"ok":"b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"}}
+{"id":"input:3","fn":"sha256Text","args":["你好"],"expect":{"ok":"670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e"}}
+{"id":"input:4","fn":"sha256Text","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"ok":"2816597888e4a0d3a36b82b83316ab32680eb8f00f8cd3b904d681246d285a0e"}}
+{"id":"input:5","fn":"readTrustFile","args":["/nonexistent/trust.json"],"expect":{"ok":{}}}
+{"id":"input:6","fn":"readTrustFile","args":[""],"expect":{"ok":{}}}
+{"id":"input:7","fn":"readTrustFile","args":["package.json"],"expect":{"ok":{}}}
+{"id":"input:8","fn":"readTrustFile","args":["CHANGELOG.md"],"expect":{"ok":{}}}
+{"id":"input:9","fn":"writeTrustFile","args":["",null],"expect":{"err":{"type":"Error","msg":"ENOENT: no such file or directory, rename '8261b77e-f398-40a3-894a-6ed252e6e8a1.tmp' -> ''"}}}
+{"id":"input:10","fn":"writeTrustFile","args":["",{"a":"b"}],"expect":{"err":{"type":"Error","msg":"ENOENT: no such file or directory, rename '8ed561a5-14a5-44e3-b4a1-eb2893ad1bc0.tmp' -> ''"}}}

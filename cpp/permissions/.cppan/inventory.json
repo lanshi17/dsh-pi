@@ -1,0 +1,119 @@
+{
+  "unit": "permissions",
+  "module": "src.terminal.chat.settings.permissions",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/settings/permissions.ts",
+  "lines": 142,
+  "functions": [
+    {
+      "name": "permissionPresetChoices",
+      "line": 90,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List selectable presets in host order; service is optional permission-preset service; returns preset keys with their display labels and descriptions."
+      ],
+      "risks": []
+    },
+    {
+      "name": "nextPermissionPreset",
+      "line": 100,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the next preset for Shift+Tab cycling; service is optional permission-preset service; current is the session's current preset key, or `undefined`/`custom`; returns the next preset name, or `undefined` when none are available."
+      ],
+      "risks": []
+    },
+    {
+      "name": "currentPermissionPreset",
+      "line": 111,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "session",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read a session's current preset key without letting an unavailable service break rendering or completion; service is optional permission-preset service; session is live session whose preset is read; returns the current key, or `undefined` when unavailable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "permissionPresetCompletions",
+      "line": 124,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "argumentPrefix",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Shape `/permission` argument completions for the editor; service is optional permission-preset service; current is the session's current preset key; argumentPrefix is text after `/permission `; returns matching preset suggestions; empty when the prefix names none."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

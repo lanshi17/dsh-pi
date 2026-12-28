@@ -1,0 +1,53 @@
+{
+  "unit": "browser",
+  "module": "src.tools.browser.browser",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/browser/browser.ts",
+  "lines": 526,
+  "functions": [
+    {
+      "name": "browserConfigPath",
+      "line": 50,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseBrowserConfig",
+      "line": 55,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one browser configuration file; text is JSON text; returns the endpoint plus problems."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

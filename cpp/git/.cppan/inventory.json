@@ -1,0 +1,155 @@
+{
+  "unit": "git",
+  "module": "src.terminal.chat.git.git",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/git/git.ts",
+  "lines": 394,
+  "functions": [
+    {
+      "name": "parseGitRequest",
+      "line": 92,
+      "params": [
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/git` arguments into one request; rawInput is text after `/git`; returns the request, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseGitStatus",
+      "line": 156,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `git status --branch --porcelain=v1 -z` output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "gitStatusGroups",
+      "line": 219,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "branchSummary",
+      "line": 227,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "statusRows",
+      "line": 240,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the status rows: branch/divergence, then staged, unstaged and untracked groups."
+      ],
+      "risks": []
+    },
+    {
+      "name": "patchTone",
+      "line": 328,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Tone for one unified-diff line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseGitLog",
+      "line": 350,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `git log --pretty=format:%h%x09%ad%x09%s` output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createGitRunner",
+      "line": 371,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The production runner: `git` with a scrubbed environment, a 5 s bound and a bounded buffer; spawn failures reject, non-zero exits resolve; returns the runner used by `/git`."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

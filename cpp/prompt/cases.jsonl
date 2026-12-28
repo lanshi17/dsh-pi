@@ -1,0 +1,24 @@
+{"id":"parseTuiPromptTemplate:0","fn":"parseTuiPromptTemplate","args":[""],"expect":{"ok":[]}}
+{"id":"renderTuiPromptTemplate:0","fn":"renderTuiPromptTemplate","args":[[],null],"expect":{"ok":""}}
+{"id":"input:0","fn":"parseTuiPromptTemplate","args":[""],"expect":{"ok":[]}}
+{"id":"input:1","fn":"parseTuiPromptTemplate","args":["plain"],"expect":{"ok":[{"kind":"literal","value":"plain"}]}}
+{"id":"input:2","fn":"parseTuiPromptTemplate","args":["a${name}b"],"expect":{"ok":[{"kind":"literal","value":"a"},{"kind":"value","name":"name"},{"kind":"literal","value":"b"}]}}
+{"id":"input:3","fn":"parseTuiPromptTemplate","args":["${x}"],"expect":{"ok":[{"kind":"value","name":"x"}]}}
+{"id":"input:4","fn":"parseTuiPromptTemplate","args":["${x}${y}"],"expect":{"ok":[{"kind":"value","name":"x"},{"kind":"value","name":"y"}]}}
+{"id":"input:5","fn":"parseTuiPromptTemplate","args":["${}"],"expect":{"ok":[{"kind":"value","name":""}]}}
+{"id":"input:6","fn":"parseTuiPromptTemplate","args":["a${x}${y}b"],"expect":{"ok":[{"kind":"literal","value":"a"},{"kind":"value","name":"x"},{"kind":"value","name":"y"},{"kind":"literal","value":"b"}]}}
+{"id":"input:7","fn":"parseTuiPromptTemplate","args":["$${x}"],"expect":{"ok":[{"kind":"literal","value":"$"},{"kind":"value","name":"x"}]}}
+{"id":"input:8","fn":"parseTuiPromptTemplate","args":["${unclosed"],"expect":{"ok":[{"kind":"literal","value":"${unclosed"}]}}
+{"id":"input:9","fn":"parseTuiPromptTemplate","args":["a${x"],"expect":{"ok":[{"kind":"literal","value":"a${x"}]}}
+{"id":"input:10","fn":"parseTuiPromptTemplate","args":["a}b${x}"],"expect":{"ok":[{"kind":"literal","value":"a}b"},{"kind":"value","name":"x"}]}}
+{"id":"input:11","fn":"parseTuiPromptTemplate","args":["${a\nb} tail"],"expect":{"ok":[{"kind":"value","name":"a\nb"},{"kind":"literal","value":" tail"}]}}
+{"id":"input:12","fn":"parseTuiPromptTemplate","args":["pre ${a/b} mid ${c-d_1} post"],"expect":{"ok":[{"kind":"literal","value":"pre "},{"kind":"value","name":"a/b"},{"kind":"literal","value":" mid "},{"kind":"value","name":"c-d_1"},{"kind":"literal","value":" post"}]}}
+{"id":"input:13","fn":"renderTuiPromptTemplate","args":[[],null],"expect":{"ok":""}}
+{"id":"input:14","fn":"renderTuiPromptTemplate","args":[[{"kind":"literal","value":"  a "},{"kind":"literal","value":" b"}],null],"expect":{"ok":"  a  b"}}
+{"id":"input:15","fn":"renderTuiPromptTemplate","args":[[{"kind":"literal","value":"x\ny"}],null],"expect":{"ok":"x\ny"}}
+{"id":"input:16","fn":"renderTuiPromptTemplate","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"tokens is not iterable"}}}
+{"id":"input:17","fn":"renderTuiPromptTemplate","args":[[null],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:18","fn":"renderTuiPromptTemplate","args":[[{"kind":"value","name":"x"}],null],"expect":{"err":{"type":"TypeError","msg":"resolve is not a function"}}}
+{"id":"input:19","fn":"renderTuiPromptTemplate","args":[[{"kind":"value","name":"x"}],{}],"expect":{"err":{"type":"TypeError","msg":"resolve is not a function"}}}
+{"id":"input:20","fn":"renderTuiPromptTemplate","args":[[{"kind":"other","value":"abc"}],null],"expect":{"ok":"abc"}}
+{"id":"input:21","fn":"renderTuiPromptTemplate","args":[[{"kind":"other"}],null],"expect":{"ok":""}}

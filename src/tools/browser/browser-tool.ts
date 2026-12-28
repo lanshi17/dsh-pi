@@ -24,12 +24,7 @@ export const BROWSER_ACTIONS = ['open', 'snapshot', 'click', 'type', 'eval', 'sc
 /** One supported action. */
 export type BrowserAction = (typeof BROWSER_ACTIONS)[number]
 
-/**
- * Build the `browser` definition.
- * @param manager - lazily opened browser session.
- * @param cwd - session workspace provider.
- * @returns a registry-ready tool definition.
- */
+/** Build the `browser` definition; manager is lazily opened browser session; cwd is session workspace provider; returns a registry-ready tool definition. */
 export function createBrowserTool(manager: BrowserManager, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
   return {
     name: BROWSER_TOOL_NAME,
@@ -106,14 +101,7 @@ export function createBrowserTool(manager: BrowserManager, cwd: () => string = (
   }
 }
 
-/**
- * Register the tool when the tools service is mounted.
- * @param tools - host tools service.
- * @param manager - browser manager.
- * @param logger - host logger for registration failures.
- * @param cwd - session workspace provider.
- * @returns the registration disposer, or undefined when refused.
- */
+/** Register the tool when the tools service is mounted; tools is host tools service; manager is browser manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused. */
 export function registerBrowserTool(
   tools: ToolsLike,
   manager: BrowserManager,

@@ -1,0 +1,85 @@
+{"fn": "registerOrchestration", "args": [null, null]}
+{"fn": "registerOrchestration", "args": [null, {}]}
+{"fn": "registerOrchestration", "args": [null, 5]}
+{"fn": "registerOrchestration", "args": [null, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [null, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [5, null]}
+{"fn": "registerOrchestration", "args": [5, {}]}
+{"fn": "registerOrchestration", "args": [5, 5]}
+{"fn": "registerOrchestration", "args": [5, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [5, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [0, null]}
+{"fn": "registerOrchestration", "args": [0, {}]}
+{"fn": "registerOrchestration", "args": [0, 5]}
+{"fn": "registerOrchestration", "args": [0, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [0, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": ["x", null]}
+{"fn": "registerOrchestration", "args": ["x", {}]}
+{"fn": "registerOrchestration", "args": ["x", 5]}
+{"fn": "registerOrchestration", "args": ["x", {"evolution": true}]}
+{"fn": "registerOrchestration", "args": ["x", {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": ["", null]}
+{"fn": "registerOrchestration", "args": ["", {}]}
+{"fn": "registerOrchestration", "args": ["", 5]}
+{"fn": "registerOrchestration", "args": ["", {"evolution": true}]}
+{"fn": "registerOrchestration", "args": ["", {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [true, null]}
+{"fn": "registerOrchestration", "args": [true, {}]}
+{"fn": "registerOrchestration", "args": [true, 5]}
+{"fn": "registerOrchestration", "args": [true, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [true, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [false, null]}
+{"fn": "registerOrchestration", "args": [false, {}]}
+{"fn": "registerOrchestration", "args": [false, 5]}
+{"fn": "registerOrchestration", "args": [false, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [false, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [[], null]}
+{"fn": "registerOrchestration", "args": [[], {}]}
+{"fn": "registerOrchestration", "args": [[], 5]}
+{"fn": "registerOrchestration", "args": [[], {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [[], {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [[1], null]}
+{"fn": "registerOrchestration", "args": [[1], {}]}
+{"fn": "registerOrchestration", "args": [[1], 5]}
+{"fn": "registerOrchestration", "args": [[1], {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [[1], {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{}, null]}
+{"fn": "registerOrchestration", "args": [{}, {}]}
+{"fn": "registerOrchestration", "args": [{}, 5]}
+{"fn": "registerOrchestration", "args": [{}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"inject": null}, null]}
+{"fn": "registerOrchestration", "args": [{"inject": null}, {}]}
+{"fn": "registerOrchestration", "args": [{"inject": null}, 5]}
+{"fn": "registerOrchestration", "args": [{"inject": null}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"inject": null}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"inject": 5}, null]}
+{"fn": "registerOrchestration", "args": [{"inject": 5}, {}]}
+{"fn": "registerOrchestration", "args": [{"inject": 5}, 5]}
+{"fn": "registerOrchestration", "args": [{"inject": 5}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"inject": 5}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"inject": {}}, null]}
+{"fn": "registerOrchestration", "args": [{"inject": {}}, {}]}
+{"fn": "registerOrchestration", "args": [{"inject": {}}, 5]}
+{"fn": "registerOrchestration", "args": [{"inject": {}}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"inject": {}}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"inject": []}, null]}
+{"fn": "registerOrchestration", "args": [{"inject": []}, {}]}
+{"fn": "registerOrchestration", "args": [{"inject": []}, 5]}
+{"fn": "registerOrchestration", "args": [{"inject": []}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"inject": []}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"inject": "x"}, null]}
+{"fn": "registerOrchestration", "args": [{"inject": "x"}, {}]}
+{"fn": "registerOrchestration", "args": [{"inject": "x"}, 5]}
+{"fn": "registerOrchestration", "args": [{"inject": "x"}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"inject": "x"}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"get": null}, null]}
+{"fn": "registerOrchestration", "args": [{"get": null}, {}]}
+{"fn": "registerOrchestration", "args": [{"get": null}, 5]}
+{"fn": "registerOrchestration", "args": [{"get": null}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"get": null}, {"swarm": {}}]}
+{"fn": "registerOrchestration", "args": [{"get": 5}, null]}
+{"fn": "registerOrchestration", "args": [{"get": 5}, {}]}
+{"fn": "registerOrchestration", "args": [{"get": 5}, 5]}
+{"fn": "registerOrchestration", "args": [{"get": 5}, {"evolution": true}]}
+{"fn": "registerOrchestration", "args": [{"get": 5}, {"swarm": {}}]}

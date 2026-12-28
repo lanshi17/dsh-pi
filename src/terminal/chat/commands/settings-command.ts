@@ -74,10 +74,7 @@ export interface SettingsCommands {
   runActivity(rawInput: string): CommandResult
 }
 
-/**
- * Build the settings command family for one mounted terminal.
- * @param deps - terminal state accessors, panel deps and language switch.
- */
+/** Build the settings command family for one mounted terminal; deps supplies terminal state accessors, panel deps and language switch. */
 export function createSettingsCommands(deps: SettingsCommandsDeps): SettingsCommands {
   const {
     ctx,

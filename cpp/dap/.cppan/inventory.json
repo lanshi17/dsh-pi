@@ -1,0 +1,200 @@
+{
+  "unit": "dap",
+  "module": "src.tools.dap.dap",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/dap/dap.ts",
+  "lines": 495,
+  "functions": [
+    {
+      "name": "dapConfigPath",
+      "line": 61,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseDapConfig",
+      "line": 66,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one DAP configuration file; text is JSON text; returns validated adapters plus per-entry problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveAdapter",
+      "line": 135,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "requested",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the adapter a call should use."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatThreads",
+      "line": 434,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render DAP threads."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatStack",
+      "line": 444,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a DAP stack trace."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatVariables",
+      "line": 458,
+      "params": [
+        {
+          "name": "scopeName",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one scope's variables."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatEvaluate",
+      "line": 470,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one evaluate result."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatBreakpoints",
+      "line": 478,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render breakpoints from a setBreakpoints response."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatStop",
+      "line": 490,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one stopped event."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

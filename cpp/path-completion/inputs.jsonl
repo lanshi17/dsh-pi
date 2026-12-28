@@ -1,0 +1,17 @@
+{"fn":"pathArgumentCompletions","args":["","",null]}
+{"fn":"pathArgumentCompletions","args":["src/","",null]}
+{"fn":"pathArgumentCompletions","args":["src/te","",null]}
+{"fn":"pathArgumentCompletions","args":["src/terminal/co","",null]}
+{"fn":"pathArgumentCompletions","args":["src/terminal/chat/se","",null]}
+{"fn":"pathArgumentCompletions","args":["src\\terminal\\co","",null]}
+{"fn":"pathArgumentCompletions","args":["nope/x","",null]}
+{"fn":"pathArgumentCompletions","args":["a\nb","",null]}
+{"fn":"pathArgumentCompletions","args":[".d","",null]}
+{"fn":"pathArgumentCompletions","args":["pack","",null]}
+{"fn":"pathArgumentCompletions","args":["~","",null]}
+{"fn":"pathArgumentCompletions","args":["~/tm","/work","/"]}
+{"fn":"pathArgumentCompletions","args":["~/et","/work","/"]}
+{"fn":"pathArgumentCompletions","args":["~/x","/work","/definitely/missing"]}
+{"fn":"pathArgumentCompletions","args":["src/te","/nonexistent/cwd",null]}
+{"fn":"pathArgumentCompletions","args":["tm","/",null]}
+{"fn":"pathArgumentCompletions","args":["src/terminal/","",null]}

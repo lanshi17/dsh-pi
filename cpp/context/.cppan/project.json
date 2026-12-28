@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:12:05Z",
+  "unit": {
+    "name": "context",
+    "module": "src.terminal.chat.session.context",
+    "file": "../../src/terminal/chat/session/context.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 191
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/context.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "contextTitle",
+      "line": 52,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Panel title: the occupancy percent, or an explicit unknown; report is values gathered at open time; returns the title rendered above the rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "contextRows",
+      "line": 60,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the rows rendered by the `/context` panel; report is values gathered at open time; returns labelled summary fields followed by the heaviest surface messages."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

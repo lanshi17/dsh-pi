@@ -1,0 +1,29 @@
+{"fn":"parseCopyRequest","args":[""]}
+{"fn":"parseCopyRequest","args":["  "]}
+{"fn":"parseCopyRequest","args":["test"]}
+{"fn":"parseCopyRequest","args":["TEST"]}
+{"fn":"parseCopyRequest","args":[" test "]}
+{"fn":"parseCopyRequest","args":["code"]}
+{"fn":"parseCopyRequest","args":["CODE"]}
+{"fn":"parseCopyRequest","args":["code 3"]}
+{"fn":"parseCopyRequest","args":["code\tlang"]}
+{"fn":"parseCopyRequest","args":["code 0"]}
+{"fn":"parseCopyRequest","args":["code 00"]}
+{"fn":"parseCopyRequest","args":["code 01"]}
+{"fn":"parseCopyRequest","args":["code x"]}
+{"fn":"parseCopyRequest","args":["code   x"]}
+{"fn":"parseCopyRequest","args":["codex"]}
+{"fn":"parseCopyRequest","args":["1"]}
+{"fn":"parseCopyRequest","args":["2"]}
+{"fn":"parseCopyRequest","args":["01"]}
+{"fn":"parseCopyRequest","args":[" 42 "]}
+{"fn":"parseCopyRequest","args":["0"]}
+{"fn":"parseCopyRequest","args":["00"]}
+{"fn":"parseCopyRequest","args":["-1"]}
+{"fn":"parseCopyRequest","args":["9007199254740991"]}
+{"fn":"parseCopyRequest","args":["9007199254740992"]}
+{"fn":"parseCopyRequest","args":["999999999999999999999999999999"]}
+{"fn":"parseCopyRequest","args":["000000000000000000000001"]}
+{"fn":"parseCopyRequest","args":["abc"]}
+{"fn":"parseCopyRequest","args":["code x y"]}
+{"fn":"parseCopyRequest","args":["code 1.5"]}

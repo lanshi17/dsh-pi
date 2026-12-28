@@ -645,11 +645,7 @@ function parseSwarmConfig(value: unknown, fallback: SwarmConfig): SwarmConfig {
   })
 }
 
-/**
- * Validate cross-field invariants that per-key parsing cannot express.
- * @param config - resolved swarm policy.
- * @returns human-readable issues naming the offending fields, empty when valid.
- */
+/** Validate cross-field invariants that per-key parsing cannot express; config is resolved swarm policy; returns human-readable issues naming the offending fields, empty when valid. */
 export function swarmConfigIssues(config: SwarmConfig): string[] {
   const issues: string[] = []
   if (config.initialConcurrency > config.maxActiveAgents) {

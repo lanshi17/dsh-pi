@@ -1,0 +1,86 @@
+{
+  "unit": "proposal",
+  "module": "src.evolution.proposal",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/proposal.ts",
+  "lines": 217,
+  "functions": [
+    {
+      "name": "parseProposalJson",
+      "line": 62,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract one JSON object from a model answer, tolerating fences and prose; text is model output; returns parsed object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "optimizerRequestPayload",
+      "line": 93,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the optimizer request payload shared by external and in-process paths; input is proposal input; returns JSON-serializable request object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "renderCandidateDiff",
+      "line": 194,
+      "params": [
+        {
+          "name": "baseFiles",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "files",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxChars",
+          "annotation": "Any",
+          "default": 20000,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a bounded unified diff for candidate review; baseFiles is base bundle; files is candidate bundle; maxChars is output cap, default 20k; returns unified diff or a note when content is unchanged."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

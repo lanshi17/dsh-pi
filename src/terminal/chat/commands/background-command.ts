@@ -31,10 +31,7 @@ export interface BackgroundCommands {
   dispose(): void
 }
 
-/**
- * Build the background command for one mounted terminal.
- * @param deps - profile flag, cwd, notice sinks and cleanup registry.
- */
+/** Build the background command for one mounted terminal; deps supplies profile flag, cwd, notice sinks and cleanup registry. */
 export function createBackgroundCommands(deps: BackgroundCommandsDeps): BackgroundCommands {
   const { enabled, cwd, piPanelDeps, isDisposed, appendTranscript, requestRender, registerCleanup } = deps
   let background: BackgroundJobs | undefined

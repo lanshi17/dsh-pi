@@ -1,0 +1,13 @@
+{"id":"createHostCommands:0","fn":"createHostCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createHostCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createHostCommands","args":[{}],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:2","fn":"createHostCommands","args":[5],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:3","fn":"createHostCommands","args":[0],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:4","fn":"createHostCommands","args":["x"],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:5","fn":"createHostCommands","args":[""],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:6","fn":"createHostCommands","args":[true],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:7","fn":"createHostCommands","args":[false],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:8","fn":"createHostCommands","args":[[]],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:9","fn":"createHostCommands","args":[[1]],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:10","fn":"createHostCommands","args":[{"a":1}],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}
+{"id":"input:11","fn":"createHostCommands","args":[{"ctx":null,"agent":null,"deps":5}],"expect":{"ok":{"runHooks":{"$opaque":"function"},"runCustomTools":{"$opaque":"function"},"runSecurity":{"$opaque":"function"}}}}

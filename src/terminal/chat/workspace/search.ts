@@ -85,19 +85,7 @@ function buildSnippet(text: string, query: string): string {
   return displayInlineText(`${start === 0 ? '' : '…'}${flat.slice(start, end)}${end === flat.length ? '' : '…'}`)
 }
 
-/**
- * Find every conversation event containing a query.
- *
- * Matching is a case-insensitive substring test over human prompts, assistant
- * replies, tool calls and tool results. Each event contributes at most one row,
- * carrying a one-line snippet around its first match.
- *
- * @param events - durable session events in log order.
- * @param query - user-typed search text; empty returns no matches.
- * @param limit - maximum rows returned (default {@link MAX_SEARCH_MATCHES}).
- * @param role - optional speaker bucket to search.
- * @returns capped rows plus the total number of matching events.
- */
+/** Find every conversation event containing a query; matching is a case-insensitive substring test over human prompts, assistant replies, tool calls and tool results; each event contributes at most one row, carrying a one-line snippet around its first match; events is durable session events in log order; query is user-typed search text; empty returns no matches; limit is maximum rows returned (default {@link MAX_SEARCH_MATCHES}); role is optional speaker bucket to search; returns capped rows plus the total number of matching events. */
 export function searchTranscript(
   events: readonly SessionEvent[],
   query: string,

@@ -35,12 +35,7 @@ export function usesTmpWorkspace(cwd: string, home: string = userHomeDirectory()
   return root === '/' || root === '/root'
 }
 
-/**
- * Resolve the workspace a fresh session should use.
- * @param cwd - directory the launcher or session started in.
- * @param home - host user home directory used to recognize the user directory.
- * @returns `<cwd>/tmp` at the user or root directories, otherwise `cwd` itself.
- */
+/** Resolve the workspace a fresh session should use; cwd is directory the launcher or session started in; home is host user home directory used to recognize the user directory; returns `<cwd>/tmp` at the user or root directories, otherwise `cwd` itself. */
 export function defaultSessionWorkspace(cwd: string, home: string = userHomeDirectory()): string {
   const root = resolve(cwd)
   return usesTmpWorkspace(root, home) ? join(root, TMP_WORKSPACE_DIR) : root

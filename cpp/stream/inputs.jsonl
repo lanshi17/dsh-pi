@@ -1,0 +1,78 @@
+{"fn":"parseRetryAfterMs","args":[null]}
+{"fn":"parseRetryAfterMs","args":[{}]}
+{"fn":"parseRetryAfterMs","args":["x"]}
+{"fn":"parseRetryAfterMs","args":[{"get":1}]}
+{"fn":"classifyHttpFailure","args":[401,"unauthorized","unauthorized",null]}
+{"fn":"classifyHttpFailure","args":[403,"forbidden","forbidden",null]}
+{"fn":"classifyHttpFailure","args":[402,"payment","payment",null]}
+{"fn":"classifyHttpFailure","args":[400,"bad","insufficient quota",null]}
+{"fn":"classifyHttpFailure","args":[429,"limit","too many requests",null]}
+{"fn":"classifyHttpFailure","args":[429,"limit","insufficient quota",null]}
+{"fn":"classifyHttpFailure","args":[429,"limit","context length exceeded",null]}
+{"fn":"classifyHttpFailure","args":[400,"bad","maximum context length exceeded",null]}
+{"fn":"classifyHttpFailure","args":[500,"err","context window overflowed",null]}
+{"fn":"classifyHttpFailure","args":[400,"bad","bad input",null]}
+{"fn":"classifyHttpFailure","args":[413,"large","large",null]}
+{"fn":"classifyHttpFailure","args":[422,"invalid","invalid",null]}
+{"fn":"classifyHttpFailure","args":[408,"slow","slow",null]}
+{"fn":"classifyHttpFailure","args":[504,"slow","slow",null]}
+{"fn":"classifyHttpFailure","args":[500,"err","err",null]}
+{"fn":"classifyHttpFailure","args":[503,"err","err",null]}
+{"fn":"classifyHttpFailure","args":[418,"teapot","teapot",null]}
+{"fn":"classifyHttpFailure","args":[200,"ok","ok",null]}
+{"fn":"classifyHttpFailure","args":[0,"zero","zero",null]}
+{"fn":"classifyHttpFailure","args":[401,"unauth","unauth",{}]}
+{"fn":"classifyFailureDetail","args":[""]}
+{"fn":"classifyFailureDetail","args":["everything fine"]}
+{"fn":"classifyFailureDetail","args":["insufficient quota"]}
+{"fn":"classifyFailureDetail","args":["Insufficient Balance"]}
+{"fn":"classifyFailureDetail","args":["usage limit exceeded"]}
+{"fn":"classifyFailureDetail","args":["quota exceeded"]}
+{"fn":"classifyFailureDetail","args":["exceeded your current quota"]}
+{"fn":"classifyFailureDetail","args":["credits exhausted"]}
+{"fn":"classifyFailureDetail","args":["out of budget"]}
+{"fn":"classifyFailureDetail","args":["rate limit exceeded"]}
+{"fn":"classifyFailureDetail","args":["rate_limit"]}
+{"fn":"classifyFailureDetail","args":["too many requests"]}
+{"fn":"classifyFailureDetail","args":["error 429 here"]}
+{"fn":"classifyFailureDetail","args":["请求限流"]}
+{"fn":"classifyFailureDetail","args":["context length exceeded"]}
+{"fn":"classifyFailureDetail","args":["Max Context Window"]}
+{"fn":"classifyFailureDetail","args":["request is too large for the model's context window"]}
+{"fn":"classifyFailureDetail","args":["prompt is too long for this model"]}
+{"fn":"classifyFailureDetail","args":["input exceeds the model context length"]}
+{"fn":"classifyFailureDetail","args":["server is busy"]}
+{"fn":"classifyFailureDetail","args":["service_unavailable"]}
+{"fn":"classifyFailureDetail","args":["temporarily-unavailable"]}
+{"fn":"classifyFailureDetail","args":["overloaded"]}
+{"fn":"classifyFailureDetail","args":["queueing"]}
+{"fn":"classifyFailureDetail","args":["capacity"]}
+{"fn":"classifyFailureDetail","args":["系统繁忙"]}
+{"fn":"classifyFailureDetail","args":["排队中"]}
+{"fn":"classifyFailureDetail","args":["quota exceeded rate limit"]}
+{"fn":"classifyFailureDetail","args":["context length exceeded rate limit"]}
+{"fn":"classifyFailureDetail","args":["context length exceeded overloaded"]}
+{"fn":"classifyProviderFailure","args":["boom",true]}
+{"fn":"classifyProviderFailure","args":[null,true]}
+{"fn":"classifyProviderFailure","args":["Timeout",false]}
+{"fn":"classifyProviderFailure","args":["fetch failed",false]}
+{"fn":"classifyProviderFailure","args":[{"message":"socket disconnected"},false]}
+{"fn":"classifyProviderFailure","args":[{"message":"plain failure"},false]}
+{"fn":"classifyProviderFailure","args":[{},false]}
+{"fn":"classifyProviderFailure","args":[{"name":"TimeoutError","message":"slow"},false]}
+{"fn":"classifyProviderFailure","args":[{"code":"ETIMEDOUT","message":"timed"},false]}
+{"fn":"classifyProviderFailure","args":[{"code":"ETIMEDOUT","message":"ETIMEDOUT happened"},false]}
+{"fn":"classifyProviderFailure","args":[{"code":"ECONNRESET","message":"reset"},false]}
+{"fn":"classifyProviderFailure","args":[{"code":"ERR_TLS_CERT_ALTNAME_INVALID","message":"tls"},false]}
+{"fn":"classifyProviderFailure","args":[{"code":"UND_ERR_SOCKET","message":"sock"},false]}
+{"fn":"classifyProviderFailure","args":[{"message":"outer","cause":{"message":"inner","code":"ECONNREFUSED"}},false]}
+{"fn":"classifyProviderFailure","args":[{"message":"outer","cause":{"code":"ENOTFOUND"}},false]}
+{"fn":"classifyProviderFailure","args":["econnaborted",false]}
+{"fn":"classifyProviderFailure","args":["connection errorx",false]}
+{"fn":"classifyProviderFailure","args":[5,false]}
+{"fn":"classifyProviderFailure","args":[false,false]}
+{"fn":"classifyProviderFailure","args":[{"message":""},false]}
+{"fn":"classifyProviderFailure","args":[{"name":"TimeoutError"},false]}
+{"fn":"classifyProviderFailure","args":["timeoutx",false]}
+{"fn":"classifyProviderFailure","args":["time out!",false]}
+{"fn":"classifyProviderFailure","args":["overtime out",false]}

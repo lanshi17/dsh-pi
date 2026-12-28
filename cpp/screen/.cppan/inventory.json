@@ -1,0 +1,53 @@
+{
+  "unit": "screen",
+  "module": "src.terminal.core.screen",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/screen.ts",
+  "lines": 271,
+  "functions": [
+    {
+      "name": "isDetachedTtyError",
+      "line": 39,
+      "params": [
+        {
+          "name": "error",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether an error indicates the controlling TTY is already detached or closed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "stripScrollbackClear",
+      "line": 89,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Drop the renderer's scrollback clear from one write; `\\x1b[3J` erases the primary buffer's saved lines; after startup a redraw (including a resize) must never discard the current conversation; data is one terminal write; returns the same write with every scrollback clear removed."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

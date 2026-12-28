@@ -1,0 +1,37 @@
+{"fn": "commandRoots", "args": [{"userCommandsDir": "/u/cmd", "projectCommandsDir": "/p/cmd"}, "/w"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "ucmds", "projectCommandsDir": "cmds"}, "/w/proj"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "../x", "projectCommandsDir": "./a/../b//"}, "/w/proj"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "~/uc", "projectCommandsDir": "~/cmds"}, "/w/proj"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "", "projectCommandsDir": ""}, "/w/proj/"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "~", "projectCommandsDir": "~"}, "/w"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "", "projectCommandsDir": "."}, "/w"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "u", "projectCommandsDir": "a//b/../c"}, "/w/./p//"]}
+{"fn": "commandRoots", "args": [null, "/w"]}
+{"fn": "commandRoots", "args": [{"projectCommandsDir": "x"}, "/w"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": 5, "projectCommandsDir": "x"}, "/w"]}
+{"fn": "commandRoots", "args": [{"userCommandsDir": "/u", "projectCommandsDir": null}, "/w"]}
+{"fn": "expandCommandBody", "args": ["Hello $1 and $2", " world  friend ", {}]}
+{"fn": "expandCommandBody", "args": ["{{args}} / {{ arguments }} / $ARGUMENTS", "a b c", {}]}
+{"fn": "expandCommandBody", "args": ["{{ args }} {{arguments}} {{other}}", "x", {}]}
+{"fn": "expandCommandBody", "args": ["no placeholders", "arg1 arg2", {}]}
+{"fn": "expandCommandBody", "args": ["no placeholders", "   ", {}]}
+{"fn": "expandCommandBody", "args": ["  padded body  ", "", {}]}
+{"fn": "expandCommandBody", "args": ["$9", "only-a", {}]}
+{"fn": "expandCommandBody", "args": ["$12", "first second", {}]}
+{"fn": "expandCommandBody", "args": ["$$1", "x", {}]}
+{"fn": "expandCommandBody", "args": ["$ARGUMENTS extra", "hello", {}]}
+{"fn": "expandCommandBody", "args": ["a\n$1\nb", "X", {}]}
+{"fn": "expandCommandBody", "args": ["$1", "", {}]}
+{"fn": "expandCommandBody", "args": ["$1-$ARGUMENTS", "abcdef", {"maxArgChars": 3}]}
+{"fn": "expandCommandBody", "args": ["no ph", "x", {"maxArgChars": 0}]}
+{"fn": "expandCommandBody", "args": ["abcdefgh", "", {"maxBodyChars": 5}]}
+{"fn": "expandCommandBody", "args": ["abcdefgh", "", {"maxBodyChars": 0}]}
+{"fn": "expandCommandBody", "args": ["$ARGUMENTS {{args}}", " hello ", {"maxArgChars": null, "maxBodyChars": null}]}
+{"fn": "expandCommandBody", "args": ["{{  arguments  }} and {{args}}", "y", {}]}
+{"fn": "expandCommandBody", "args": ["$1|$2|$3", "a \t b\nc", {}]}
+{"fn": "expandCommandBody", "args": ["$1/$ARGUMENTS", "x y　z", {}]}
+{"fn": "expandCommandBody", "args": ["$0 hi", "x", {}]}
+{"fn": "expandCommandBody", "args": ["$ARGUMENTS", "", {}]}
+{"fn": "expandCommandBody", "args": ["x $1 y $2 z $3", "one two", {}]}
+{"fn": "expandCommandBody", "args": ["{{args}}", "a $& b", {}]}
+{"fn": "expandCommandBody", "args": ["body", "raw", null]}

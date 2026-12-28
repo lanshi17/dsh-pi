@@ -43,11 +43,7 @@ function valueOf(descriptors: readonly SettingsDescriptorLike[], ns: string): un
   return descriptors.find(row => row.ns === ns)?.value
 }
 
-/**
- * Read the live auxiliary model rows.
- * @param ctx - context carrying the optional settings service.
- * @returns the overview, or undefined when the DSH auxiliary-model rows are not mounted.
- */
+/** Read the live auxiliary model rows; ctx is context carrying the optional settings service; returns the overview, or undefined when the DSH auxiliary-model rows are not mounted. */
 export function readAuxiliaryModels(ctx: Context): AuxiliaryModelOverview | undefined {
   const settings = getService<SettingsLike>(ctx, 'settings')
   if (settings === undefined) return undefined
@@ -77,12 +73,7 @@ export function readAuxiliaryModels(ctx: Context): AuxiliaryModelOverview | unde
   return { shared, tasks }
 }
 
-/**
- * Persist one shared or per-task selection to the active DSH profile.
- * @param ctx - context carrying the settings service.
- * @param task - task id, or undefined for the shared default.
- * @param selection - desired model selection; undefined resets a task to its declared default.
- */
+/** Persist one shared or per-task selection to the active DSH profile; ctx is context carrying the settings service; task is task id, or undefined for the shared default; selection is desired model selection, undefined resets a task to its declared default. */
 export async function setAuxiliaryModel(
   ctx: Context,
   task: AuxiliaryTaskId | undefined,

@@ -26,12 +26,7 @@ export interface TokenContext {
   readonly window?: number
 }
 
-/**
- * Take the newest `limit` events as trace entries, oldest first.
- * @param events - session log, ascending by seq.
- * @param limit - maximum rows to keep from the tail.
- * @returns the tail of the log in display order.
- */
+/** Take the newest `limit` events as trace entries, oldest first; events is session log, ascending by seq; limit is maximum rows to keep from the tail; returns the tail of the log in display order. */
 export function traceEntries(events: readonly SessionEvent[], limit = 200): TraceEntry[] {
   const start = Math.max(0, events.length - limit)
   return events.slice(start).map(event => ({ seq: event.seq, type: event.type, at: event.time }))
@@ -44,11 +39,7 @@ export function clockLabel(at: number): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
-/**
- * Render trace entries as panel rows: seq, clock time and event type.
- * @param entries - entries in display order.
- * @returns selectable-free panel rows.
- */
+/** Render trace entries as panel rows: seq, clock time and event type; entries is entries in display order; returns selectable-free panel rows. */
 export function traceRows(entries: readonly TraceEntry[]): PanelRow[] {
   return entries.map(entry => ({
     text: `${String(entry.seq).padStart(5)}  ${clockLabel(entry.at)}  ${entry.type}`,
@@ -56,12 +47,7 @@ export function traceRows(entries: readonly TraceEntry[]): PanelRow[] {
   }))
 }
 
-/**
- * Render rewindable turns as an interactive timeline panel.
- * @param choices - user turns from {@link import('./session-family.ts').turnChoices}.
- * @param clock - time formatter.
- * @returns one selectable row per turn.
- */
+/** Render rewindable turns as an interactive timeline panel; choices is user turns from {@link import('./session-family.ts').turnChoices}; clock is time formatter; returns one selectable row per turn. */
 export function timelineRows(
   choices: readonly { readonly turn: number; readonly at: number; readonly snippet: string }[],
   clock: (at: number) => string,
@@ -81,12 +67,7 @@ const JOB_TONES: Record<string, PanelRow['tone']> = {
   failed: 'error',
 }
 
-/**
- * Render background jobs as panel rows for `/jobs`.
- * @param jobs - registry projections for this session.
- * @param clock - start-time formatter.
- * @returns one row per job, in registration order.
- */
+/** Render background jobs as panel rows for `/jobs`; jobs is registry projections for this session; clock is start-time formatter; returns one row per job, in registration order. */
 export function jobRows(jobs: readonly JobView[], clock: (at: number) => string): PanelRow[] {
   return jobs.map(job => ({
     text: `${job.status.padEnd(9)} ${job.label} · ${job.kind} · ${clock(job.startedAt)}`
@@ -97,12 +78,7 @@ export function jobRows(jobs: readonly JobView[], clock: (at: number) => string)
   }))
 }
 
-/**
- * Compact token and context summary for `/tokens`.
- * @param totals - session token totals.
- * @param context - context occupancy, when the route resolves a window.
- * @returns the summary lines joined with newlines.
- */
+/** Compact token and context summary for `/tokens`; totals is session token totals; context is context occupancy, when the route resolves a window; returns the summary lines joined with newlines. */
 export function tokenSummary(totals: SessionTokenTotals, context: TokenContext = {}): string {
   const t = messages().usage
   const used = context.used === undefined ? t.unknown : formatTokens(context.used)
@@ -119,11 +95,7 @@ export const RECAP_PROMPT = loadPrompt('session-recap')
 /** Prompt for `/init`: bootstrap the workspace's BTAE authority documents. */
 export const INIT_PROMPT = loadPrompt('session-init')
 
-/**
- * Render welcome tips as transcript lines for `/tips`.
- * @param tips - the rotating welcome tips.
- * @returns one bullet line per tip.
- */
+/** Render welcome tips as transcript lines for `/tips`; tips is the rotating welcome tips; returns one bullet line per tip. */
 export function tipLines(tips: readonly string[]): string[] {
   return tips.map(tip => `- ${tip}`)
 }

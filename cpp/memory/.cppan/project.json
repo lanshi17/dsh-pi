@@ -1,0 +1,163 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:08:28Z",
+  "unit": {
+    "name": "memory",
+    "module": "src.tools.memory.memory",
+    "file": "../../src/tools/memory/memory.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 629
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/memory/memory.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "listMemory",
+      "line": 274,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Newest-first rows for one set, optionally filtered by scope and query; set is loaded memory; options are scope filter and case-insensitive text query; returns per-scope newest-first indices with their entries."
+      ],
+      "risks": []
+    },
+    {
+      "name": "memoryBudget",
+      "line": 297,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Measure a memory set against the prompt budget; set is loaded memory; returns entry count, injected bytes, and whether the section truncates."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatMemoryList",
+      "line": 308,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the list used by `/dsh memory` and the `dsh_memory` tool; set is loaded memory; options are scope filter and case-insensitive text query; returns one labeled line per entry, or an empty-state sentence."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatMemoryExport",
+      "line": 392,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render memory as a portable Markdown document; entries are written oldest-first per scope (file order), and the timestamp is included so a round trip preserves capture time; set is loaded memory; scope is optional single scope, omitted exports both; returns the document."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseMemoryExport",
+      "line": 414,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse an exported Markdown document; unknown sections default to project; malformed lines are ignored; the caller still redacts and deduplicates; content is document text; returns parsed entries in document order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseMemoryTransfer",
+      "line": 441,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse either the exported Markdown shape or a native JSONL file (one `{at,text}` record per line, or one JSON array); JSON records accept an optional `scope`; everything else defaults to project; content is document text; returns parsed entries in document order."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -58,30 +58,17 @@ export interface ModelDialogSelection {
   reasoningEffort: ReasoningEffortId | undefined
 }
 
-/**
- * Format a provider/model selection as its `provider/model` label.
- * @param target - The model selection.
- * @returns The `provider/model` label.
- */
+/** Format a provider/model selection as its `provider/model` label; target is the model selection; returns the `provider/model` label. */
 export function targetLabel(target: ModelSelection): string {
   return `${target.provider}/${target.model}`
 }
 
-/**
- * Format a selection compactly as its model name with any selected reasoning effort appended.
- * @param target - The model selection.
- * @returns The compact `model [effort]` label.
- */
+/** Format a selection compactly as its model name with any selected reasoning effort appended; target is the model selection; returns the compact `model [effort]` label. */
 export function compactTargetLabel(target: ModelSelection): string {
   return `${target.model}${target.reasoningEffort === undefined ? '' : ` ${target.reasoningEffort}`}`
 }
 
-/**
- * Resolve the display label for a choice's reasoning effort.
- * @param choice - The model choice carrying advertised reasoning metadata.
- * @param effort - The selected effort, or `undefined` for provider default.
- * @returns The effort's display name, `Default`, or `undefined` when the model has no reasoning metadata.
- */
+/** Resolve the display label for a choice's reasoning effort; choice is the model choice carrying advertised reasoning metadata; effort is the selected effort, or `undefined` for provider default; returns the effort's display name, `Default`, or `undefined` when the model has no reasoning metadata. */
 export function targetReasoningLabel(choice: ModelChoice, effort: ReasoningEffortId | undefined): string | undefined {
   if (effort === undefined) return choice.reasoning === undefined ? undefined : 'Default'
   return choice.reasoning?.efforts.find(candidate => candidate.id === effort)?.name ?? effort
@@ -143,11 +130,7 @@ export async function readModelChoices(
   return groups.flat()
 }
 
-/**
- * Format a diagnostic integer with grouping separators.
- * @param value - Integer to format.
- * @returns The grouped decimal string.
- */
+/** Format a diagnostic integer with grouping separators; value is integer to format; returns the grouped decimal string. */
 export function formatDiagnosticNumber(value: number): string {
   return value.toLocaleString('en-US')
 }
@@ -160,21 +143,12 @@ export function formatResumeTimestamp(value: number): string {
   return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-/**
- * Format a diagnostic timestamp as an ISO date-time in UTC.
- * @param value - Epoch milliseconds.
- * @returns The formatted UTC timestamp.
- */
+/** Format a diagnostic timestamp as an ISO date-time in UTC; value is epoch milliseconds; returns the formatted UTC timestamp. */
 export function formatDiagnosticTime(value: number): string {
   return new Date(value).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/u, ' UTC')
 }
 
-/**
- * Format a pluralized count for a diagnostic row.
- * @param value - Count.
- * @param singular - Singular noun; an `s` is appended for other counts.
- * @returns The formatted count.
- */
+/** Format a pluralized count for a diagnostic row; value is count; singular is singular noun, an `s` is appended for other counts; returns the formatted count. */
 export function formatDiagnosticCount(value: number, singular: string): string {
   return formatCount(value, singular)
 }
@@ -743,23 +717,7 @@ export interface ResumeCandidate {
   disabledReason?: string
 }
 
-/**
- * Build one resume selector row from a record, its batch-folded title, and a
- * metadata-derived activity time, deriving the workspace scope and any reason
- * the session cannot be resumed here. A workspace other than the current one
- * is a scope, not a disabled reason: resuming it hands the process off into
- * that directory. Rows carry no per-log detail beyond the title — route and
- * replay validity are checked by the Enter-time preflight against the one
- * chosen log.
- * @param record - The session record.
- * @param title - The session's batch-folded title, absent for an untitled log.
- * @param lastActivityAt - Metadata activity time; absent falls back to the header's creation time.
- * @param currentId - The current session id.
- * @param cwd - The CURRENT session's workspace, which decides the picker scope this row falls in.
- * @param formatWorkspace - Renders THIS record's own cwd as its prompt-style label.
- * @param canAdoptLive - Whether the host can move the channel onto a live session in place.
- * @returns The summarized resume candidate.
- */
+/** Build one resume selector row from a record, its batch-folded title, and a metadata-derived activity time, deriving the workspace scope and any reason the session cannot be resumed here. A workspace other than the current one is a scope, not a disabled reason: resuming it hands the process off into that directory. Rows carry no per-log detail beyond the title — route and replay validity are checked by the Enter-time preflight against the one chosen log; record is the session record; title is the session's batch-folded title, absent for an untitled log; lastActivityAt is metadata activity time, absent falls back to the header's creation time; currentId is the current session id; cwd is the CURRENT session's workspace, which decides the picker scope this row falls in; formatWorkspace renders THIS record's own cwd as its prompt-style label; canAdoptLive is whether the host can move the channel onto a live session in place; returns the summarized resume candidate. */
 export function summarizeResumeCandidate(
   record: SessionRecord,
   title: string | undefined,

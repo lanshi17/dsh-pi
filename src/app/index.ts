@@ -79,11 +79,7 @@ export { Config } from '../shared/config/config.js'
 /** Cordis plugin name. */
 export const name = 'dsh-pi'
 
-/**
- * Wire dsh-pi into one Cordis composition.
- * @param ctx - the plugin activation context.
- * @param input - row config; every key has a default.
- */
+/** Wire dsh-pi into one Cordis composition; ctx is the plugin activation context; input is row config where every key has a default. */
 export function apply(ctx: Context, input: ConfigInput = {}): void {
   const config = resolveConfig(input)
   const logger: LoggerLike = ctx.logger
@@ -554,4 +550,3 @@ function registerCore(
     }, 'dsh-pi skills')
   })
 }
-

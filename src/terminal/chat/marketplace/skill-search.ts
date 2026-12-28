@@ -36,14 +36,7 @@ export type SkillRequest =
  */
 export const SKILL_UNSUPPORTED_VERBS: readonly string[] = ['install', 'update', 'learned', 'forget']
 
-/**
- * Split `/skills` arguments into a verb or a skill name.
- *
- * `search` and `installed` are verbs, so a skill that happens to be named
- * either one is unreachable by name; omp's registry-only verbs are reported as
- * unsupported instead of being looked up as skills; every other first token
- * stays a name, which keeps `/skills <name> [instructions]` working unchanged.
- */
+/** Split `/skills` arguments into a verb or a skill name; `search` and `installed` are verbs, so a skill that happens to be named either one is unreachable by name; omp's registry-only verbs are reported as unsupported instead of being looked up as skills; every other first token stays a name, which keeps `/skills <name> [instructions]` working unchanged. */
 export function parseSkillRequest(raw: string): SkillRequest {
   const trimmed = raw.trim()
   const separator = /[\s\[]/u.exec(trimmed)
@@ -69,12 +62,7 @@ export function skillSearchTerms(query: string | undefined): string[] {
   return query.toLowerCase().split(/\s+/u).filter(term => term !== '')
 }
 
-/**
- * Keep rows whose name, description or source contains every term.
- *
- * Terms are ANDed so `search docker build` narrows instead of widening; an
- * empty term list keeps every row.
- */
+/** Keep rows whose name, description or source contains every term; terms are ANDed so `search docker build` narrows instead of widening; an empty term list keeps every row. */
 export function searchSkills(
   rows: readonly SkillListEntry[],
   query: string | undefined,
@@ -87,10 +75,7 @@ export function searchSkills(
   })
 }
 
-/**
- * Render the matched rows as one notice; the caller has already decided the
- * list is non-empty and owns the notice tone.
- */
+/** Render the matched rows as one notice; the caller has already decided the list is non-empty and owns the notice tone. */
 export function formatSkillRows(
   rows: readonly SkillListEntry[],
   options: SkillListingOptions,

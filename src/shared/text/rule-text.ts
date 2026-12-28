@@ -7,11 +7,7 @@
  * @module dsh-pi/shared/text/rule-text
  */
 
-/**
- * Flatten one rule or memory line and strip terminal controls.
- * @param raw - raw text from a command, file, or model.
- * @returns a single normalized line.
- */
+/** Flatten one rule or memory line and strip terminal controls; raw is raw text from a command, file, or model; returns a single normalized line. */
 export function sanitizeRuleText(raw: string): string {
   return raw
     .replace(/^\s*(?:[-*+]|\d+[.)])\s+/u, '')

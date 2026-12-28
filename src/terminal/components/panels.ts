@@ -334,10 +334,7 @@ export interface PiPanelLayout extends TuiOverlayOptions {
   readonly page?: boolean
 }
 
-/**
- * Compute how many body rows fit inside a framed `PiPanel` without exceeding
- * pi-tui's overlay height clamp (`maxHeight` and vertical `margin`).
- */
+/** Compute how many body rows fit inside a framed `PiPanel` without exceeding pi-tui's overlay height clamp (`maxHeight` and vertical `margin`). */
 export function panelViewportRows(
   termRows: number,
   options?: Pick<TuiOverlayOptions, 'maxHeight' | 'margin'>,
@@ -761,10 +758,7 @@ export async function openPiHub(deps: PiPanelDeps): Promise<void> {
   openPanel(deps, `⬢ ${panelName('piHub')}`, rows, FULL_PAGE_OVERLAY)
 }
 
-/**
- * Open the DSH stats panel: model, workspace, tokens, context and counters.
- * @param deps - live session collaborators.
- */
+/** Open the DSH stats panel: model, workspace, tokens, context and counters; deps is live session collaborators. */
 export function openPiStats(deps: PiPanelDeps): void {
   openPanel(deps, `⬢ ${panelName('piStats')}`, statsRows(deps), FULL_PAGE_OVERLAY)
 }

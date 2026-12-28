@@ -1,0 +1,103 @@
+{"fn": "normalizeEditorTheme", "args": [null]}
+{"fn": "defaultSelectTheme", "args": [null]}
+{"fn": "normalizeEditorTheme", "args": [5]}
+{"fn": "defaultSelectTheme", "args": [5]}
+{"fn": "normalizeEditorTheme", "args": [0]}
+{"fn": "defaultSelectTheme", "args": [0]}
+{"fn": "normalizeEditorTheme", "args": ["abc"]}
+{"fn": "defaultSelectTheme", "args": ["abc"]}
+{"fn": "normalizeEditorTheme", "args": [true]}
+{"fn": "defaultSelectTheme", "args": [true]}
+{"fn": "normalizeEditorTheme", "args": [false]}
+{"fn": "defaultSelectTheme", "args": [false]}
+{"fn": "normalizeEditorTheme", "args": [[]]}
+{"fn": "defaultSelectTheme", "args": [[]]}
+{"fn": "normalizeEditorTheme", "args": [[1, 2]]}
+{"fn": "defaultSelectTheme", "args": [[1, 2]]}
+{"fn": "normalizeEditorTheme", "args": [{}]}
+{"fn": "defaultSelectTheme", "args": [{}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": null}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": null}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"cursor": "X"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"cursor": "X"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"cursor": "X", "inputCursor": "Y", "extra": "Z"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"cursor": "X", "inputCursor": "Y", "extra": "Z"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxRound": null, "boxSharp": null, "table": null, "spinnerFrames": null}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxRound": null, "boxSharp": null, "table": null, "spinnerFrames": null}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxRound": {"topLeft": "A"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxRound": {"topLeft": "A"}}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxSharp": {"cross": "X"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxSharp": {"cross": "X"}}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"table": {"topLeft": "T"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"table": {"topLeft": "T"}}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxSharp": null, "table": {"topLeft": "T"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxSharp": null, "table": {"topLeft": "T"}}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxRound": {"topLeft": "A"}, "boxSharp": {"topLeft": "B"}, "table": {"topLeft": "C"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxRound": {"topLeft": "A"}, "boxSharp": {"topLeft": "B"}, "table": {"topLeft": "C"}}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxRound": "abc"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxRound": "abc"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"boxSharp": "abc"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxSharp": "abc"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"table": "abc"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"table": "abc"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"spinnerFrames": ["a", "b"]}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"spinnerFrames": ["a", "b"]}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": {"spinnerFrames": "ab"}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"spinnerFrames": "ab"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": "abc"}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": "abc"}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": [1, 2]}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": [1, 2]}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": 5}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": 5}]}
+{"fn": "normalizeEditorTheme", "args": [{"symbols": true}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": true}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": "red"}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": "red"}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": 0}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": 0}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": false}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": false}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": true}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": true}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": ""}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": ""}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": null}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": null}]}
+{"fn": "normalizeEditorTheme", "args": [{"borderColor": {}, "symbols": {"cursor": "X"}}]}
+{"fn": "defaultSelectTheme", "args": [{"borderColor": {}, "symbols": {"cursor": "X"}}]}
+{"fn": "normalizeEditorTheme", "args": [{"extra": 1, "name": "foo", "nested": {"a": 2}}]}
+{"fn": "defaultSelectTheme", "args": [{"extra": 1, "name": "foo", "nested": {"a": 2}}]}
+{"fn": "normalizeEditorTheme", "args": [{"name": null, "dark": false, "symbols": {"cursor": "X"}, "borderColor": "c"}]}
+{"fn": "defaultSelectTheme", "args": [{"name": null, "dark": false, "symbols": {"cursor": "X"}, "borderColor": "c"}]}
+{"fn": "normalizeEditorTheme", "args": [{"textColor": "red", "hintStyle": "blue", "accentColor": "green"}]}
+{"fn": "defaultSelectTheme", "args": [{"textColor": "red", "hintStyle": "blue", "accentColor": "green"}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": {"boxRound": {"topLeft": "A"}}}]}
+{"fn": "defaultSelectTheme", "args": [{"symbols": null}]}
+{"fn": "defaultSelectTheme", "args": [null]}
+{"fn": "defaultSelectTheme", "args": [{}]}
+{"fn": "editorThemeAdapter", "args": [null]}
+{"fn": "editorThemeAdapter", "args": [5]}
+{"fn": "editorThemeAdapter", "args": ["abc"]}
+{"fn": "editorThemeAdapter", "args": [true]}
+{"fn": "editorThemeAdapter", "args": [false]}
+{"fn": "editorThemeAdapter", "args": [[]]}
+{"fn": "editorThemeAdapter", "args": [{}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": "red"}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": 0}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": false}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": {}}]}
+{"fn": "editorThemeAdapter", "args": [{"symbols": null}]}
+{"fn": "editorThemeAdapter", "args": [{"symbols": {}}]}
+{"fn": "editorThemeAdapter", "args": [{"symbols": {"cursor": "X"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"cursor": "X"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"boxRound": {"topLeft": "A"}}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"boxRound": "abc"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"boxSharp": "abc"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"table": "abc"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"boxRound": {"topLeft": 5}}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "symbols": {"spinnerFrames": "ab"}}]}
+{"fn": "editorThemeAdapter", "args": [{"borderColor": null, "textColor": "red", "hintStyle": "blue", "accentColor": "green"}]}

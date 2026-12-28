@@ -40,21 +40,13 @@ function isHumanPrompt(event: SessionEvent): boolean {
   return text !== undefined && !text.startsWith('<')
 }
 
-/**
- * Collapse one prompt to a single bounded display line.
- * @param text - full prompt text.
- * @returns the snippet.
- */
+/** Collapse one prompt to a single bounded display line; text is full prompt text; returns the snippet. */
 export function snippet(text: string, limit = 60): string {
   const collapsed = text.replace(/[\x00-\x1f\x7f-\x9f]+/gu, ' ').replace(/\s+/gu, ' ').trim()
   return collapsed.length <= limit ? collapsed : `${collapsed.slice(0, limit - 1)}…`
 }
 
-/**
- * List the conversation's user turns, oldest first.
- * @param events - session log, ascending by seq.
- * @returns one choice per turn that has a human prompt.
- */
+/** List the conversation's user turns, oldest first; events is session log, ascending by seq; returns one choice per turn that has a human prompt. */
 export function turnChoices(events: readonly SessionEvent[]): TurnChoice[] {
   const choices: TurnChoice[] = []
   let pending: { turn: number; at: number } | undefined
@@ -92,13 +84,7 @@ function assertTurnClosed(sliced: readonly SessionEvent[], label: string): void 
   }
 }
 
-/**
- * Resolve the inclusive fork cut for `/fork` or `/rewind`: the whole log, or
- * a contiguous prefix through `boundary`.
- * @param events - session log, ascending by seq.
- * @param boundary - inclusive last seq to copy; omitted copies the whole log.
- * @returns a non-negative inclusive boundary that ends outside an open turn.
- */
+/** Resolve the inclusive fork cut for `/fork` or `/rewind`: the whole log, or a contiguous prefix through `boundary`; events is session log, ascending by seq; boundary is inclusive last seq to copy; omitted copies the whole log; returns a non-negative inclusive boundary that ends outside an open turn. */
 export function forkBoundary(events: readonly SessionEvent[], boundary?: number): number {
   assertContiguous(events)
   if (events.length === 0) throw new Error('nothing to fork: this session has no events yet')
@@ -113,13 +99,7 @@ export function forkBoundary(events: readonly SessionEvent[], boundary?: number)
   return end
 }
 
-/**
- * Resolve the inclusive slice end for `/rewind <turn>`: the event just before
- * that turn's first `turn/start`.
- * @param events - current session log.
- * @param turn - 1-based turn number as listed by {@link turnChoices}.
- * @returns the inclusive boundary seq.
- */
+/** Resolve the inclusive slice end for `/rewind <turn>`: the event just before that turn's first `turn/start`; events is current session log; turn is 1-based turn number as listed by {@link turnChoices}; returns the inclusive boundary seq. */
 export function rewindBoundary(events: readonly SessionEvent[], turn: number): number {
   if (!Number.isSafeInteger(turn) || turn < 1) throw new Error(`turn must be a positive integer, got ${String(turn)}`)
   const start = events.find(event => event.type === 'turn/start' && (event.data as { turn?: number }).turn === turn)
@@ -139,13 +119,7 @@ export interface FamilyEntry {
   readonly createdAt: number
 }
 
-/**
- * Lay out the current session's lineage: ancestors, the session itself, and
- * every descendant. Siblings are not included (the tree is this lineage).
- * @param records - listed sessions.
- * @param currentId - the session the terminal drives.
- * @returns rows sorted by creation time.
- */
+/** Lay out the current session's lineage: ancestors, the session itself, and every descendant; siblings are not included (the tree is this lineage); records is listed sessions; currentId is the session the terminal drives; returns rows sorted by creation time. */
 export function familyEntries(records: readonly SessionRecord[], currentId: string): FamilyEntry[] {
   const byId = new Map(records.map(record => [String(record.header.id), record]))
   const parentOf = (id: string): string | undefined => {
@@ -193,13 +167,7 @@ export function familyEntries(records: readonly SessionRecord[], currentId: stri
   return entries.sort((left, right) => left.createdAt - right.createdAt)
 }
 
-/**
- * Render family entries with resolved titles.
- * @param entries - laid-out lineage.
- * @param titles - id → title.
- * @param clock - created-at formatter.
- * @returns panel rows.
- */
+/** Render family entries with resolved titles; entries is laid-out lineage; titles is id → title; clock is created-at formatter; returns panel rows. */
 export function familyRows(
   entries: readonly FamilyEntry[],
   titles: ReadonlyMap<string, string>,

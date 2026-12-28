@@ -1,0 +1,41 @@
+{
+  "unit": "text",
+  "module": "src.terminal.core.text",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/text.ts",
+  "lines": 21,
+  "functions": [
+    {
+      "name": "skipAnsiSequence",
+      "line": 18,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Advance past one OSC/CSI sequence starting at `index`, or past a stray escape byte so a scanner always makes progress; line is One rendered row; index is Offset of an escape byte; returns The offset after the sequence."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

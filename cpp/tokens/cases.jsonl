@@ -1,0 +1,68 @@
+{"id":"recordTokenUsage:0","fn":"recordTokenUsage","args":[null,0.0,0.0,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'byStep')"}}}
+{"id":"recordEventUsage:0","fn":"recordEventUsage","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"cacheHitRate:0","fn":"cacheHitRate","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"sessionTokens:0","fn":"sessionTokens","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'snapshotEvents')"}}}
+{"id":"formatTokens:0","fn":"formatTokens","args":[0.0],"expect":{"ok":"0"}}
+{"id":"formatCompactTokens:0","fn":"formatCompactTokens","args":[0.0],"expect":{"ok":"0"}}
+{"id":"formatTokenArrow:0","fn":"formatTokenArrow","args":[0.0,0.0],"expect":{"ok":"0 → 0 tokens"}}
+{"id":"usageLines:0","fn":"usageLines","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:0","fn":"formatTokens","args":[0],"expect":{"ok":"0"}}
+{"id":"input:1","fn":"formatTokens","args":[999],"expect":{"ok":"999"}}
+{"id":"input:2","fn":"formatTokens","args":[1000],"expect":{"ok":"1.0k"}}
+{"id":"input:3","fn":"formatTokens","args":[1500],"expect":{"ok":"1.5k"}}
+{"id":"input:4","fn":"formatTokens","args":[9999],"expect":{"ok":"10.0k"}}
+{"id":"input:5","fn":"formatTokens","args":[10000],"expect":{"ok":"10k"}}
+{"id":"input:6","fn":"formatTokens","args":[999500],"expect":{"ok":"1000k"}}
+{"id":"input:7","fn":"formatTokens","args":[999999],"expect":{"ok":"1000k"}}
+{"id":"input:8","fn":"formatTokens","args":[1000000],"expect":{"ok":"1.0m"}}
+{"id":"input:9","fn":"formatTokens","args":[1500000],"expect":{"ok":"1.5m"}}
+{"id":"input:10","fn":"formatTokens","args":[-5],"expect":{"ok":"-5"}}
+{"id":"input:11","fn":"formatCompactTokens","args":[0],"expect":{"ok":"0"}}
+{"id":"input:12","fn":"formatCompactTokens","args":[500],"expect":{"ok":"500"}}
+{"id":"input:13","fn":"formatCompactTokens","args":[999],"expect":{"ok":"999"}}
+{"id":"input:14","fn":"formatCompactTokens","args":[999.6],"expect":{"ok":"1K"}}
+{"id":"input:15","fn":"formatCompactTokens","args":[1000],"expect":{"ok":"1K"}}
+{"id":"input:16","fn":"formatCompactTokens","args":[1050],"expect":{"ok":"1.1K"}}
+{"id":"input:17","fn":"formatCompactTokens","args":[1500],"expect":{"ok":"1.5K"}}
+{"id":"input:18","fn":"formatCompactTokens","args":[9500],"expect":{"ok":"9.5K"}}
+{"id":"input:19","fn":"formatCompactTokens","args":[9999],"expect":{"ok":"10K"}}
+{"id":"input:20","fn":"formatCompactTokens","args":[10000],"expect":{"ok":"10K"}}
+{"id":"input:21","fn":"formatCompactTokens","args":[999999],"expect":{"ok":"1000K"}}
+{"id":"input:22","fn":"formatCompactTokens","args":[1000000],"expect":{"ok":"1M"}}
+{"id":"input:23","fn":"formatCompactTokens","args":[1500000],"expect":{"ok":"1.5M"}}
+{"id":"input:24","fn":"formatCompactTokens","args":[9999999],"expect":{"ok":"10M"}}
+{"id":"input:25","fn":"formatCompactTokens","args":[10000000],"expect":{"ok":"10M"}}
+{"id":"input:26","fn":"formatCompactTokens","args":[999999999],"expect":{"ok":"1000M"}}
+{"id":"input:27","fn":"formatCompactTokens","args":[1000000000],"expect":{"ok":"1B"}}
+{"id":"input:28","fn":"formatCompactTokens","args":[1500000000],"expect":{"ok":"1.5B"}}
+{"id":"input:29","fn":"formatCompactTokens","args":[9999999999],"expect":{"ok":"10B"}}
+{"id":"input:30","fn":"formatCompactTokens","args":[10000000000],"expect":{"ok":"10B"}}
+{"id":"input:31","fn":"formatCompactTokens","args":[-100],"expect":{"ok":"0"}}
+{"id":"input:32","fn":"formatTokenArrow","args":[284000,224000],"expect":{"ok":"284K → 224K tokens"}}
+{"id":"input:33","fn":"formatTokenArrow","args":[1000,999],"expect":{"ok":"1K → 999 tokens"}}
+{"id":"input:34","fn":"formatTokenArrow","args":[1000000,500000],"expect":{"ok":"1M → 500K tokens"}}
+{"id":"input:35","fn":"cacheHitRate","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:36","fn":"cacheHitRate","args":[{}],"expect":{"ok":{"$opaque":"NaN"}}}
+{"id":"input:37","fn":"cacheHitRate","args":[{"input":0,"cacheRead":0,"cacheWrite":0}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"cacheHitRate","args":[{"input":100,"cacheRead":25,"cacheWrite":5}],"expect":{"ok":19.0}}
+{"id":"input:39","fn":"cacheHitRate","args":[{"input":0,"cacheRead":100,"cacheWrite":0}],"expect":{"ok":100.0}}
+{"id":"input:40","fn":"cacheHitRate","args":[{"input":100,"cacheRead":0,"cacheWrite":0}],"expect":{"ok":0.0}}
+{"id":"input:41","fn":"cacheHitRate","args":[{"input":3,"cacheRead":1,"cacheWrite":0}],"expect":{"ok":25.0}}
+{"id":"input:42","fn":"usageLines","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:43","fn":"usageLines","args":[{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0}],"expect":{"ok":["Tokens   input 0 · output 0 (reasoning 0)","Cache    read 0 · write 0","Server   web search 0 · fetch 0 · image search 0"]}}
+{"id":"input:44","fn":"usageLines","args":[{"input":1000,"output":500,"reasoning":10,"cacheRead":250,"cacheWrite":50,"webSearch":1,"webFetch":2,"imageSearch":3}],"expect":{"ok":["Tokens   input 1.0k · output 500 (reasoning 10)","Cache    read 250 · write 50 · hit 19%","Server   web search 1 · fetch 2 · image search 3"]}}
+{"id":"input:45","fn":"recordTokenUsage","args":[null,1,2,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'byStep')"}}}
+{"id":"input:46","fn":"recordTokenUsage","args":[{},1,2,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:47","fn":"recordTokenUsage","args":[{"byStep":null},1,2,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:48","fn":"recordTokenUsage","args":[{"byStep":{}},1,2,null],"expect":{"err":{"type":"TypeError","msg":"totals.byStep.get is not a function"}}}
+{"id":"input:49","fn":"recordEventUsage","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:50","fn":"recordEventUsage","args":[null,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:51","fn":"recordEventUsage","args":[null,{"type":"other"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"recordEventUsage","args":[null,{"type":"assistant/message"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'usage')"}}}
+{"id":"input:53","fn":"recordEventUsage","args":[null,{"type":"assistant/message","data":{"turn":1,"step":1}}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:54","fn":"recordEventUsage","args":[null,{"type":"assistant/message","data":{"turn":1,"step":1,"usage":{"inputTokens":10,"outputTokens":5}}}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'byStep')"}}}
+{"id":"input:55","fn":"recordEventUsage","args":[null,{"type":"llm/retry-started"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'byStep')"}}}
+{"id":"input:56","fn":"recordEventUsage","args":[null,{"type":"llm/retry-started","data":{"turn":1,"step":2}}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'byStep')"}}}
+{"id":"input:57","fn":"sessionTokens","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'snapshotEvents')"}}}
+{"id":"input:58","fn":"sessionTokens","args":[{}],"expect":{"err":{"type":"TypeError","msg":"session.snapshotEvents is not a function or its return value is not iterable"}}}
+{"id":"input:59","fn":"sessionTokens","args":[{"snapshotEvents":1}],"expect":{"err":{"type":"TypeError","msg":"session.snapshotEvents is not a function or its return value is not iterable"}}}

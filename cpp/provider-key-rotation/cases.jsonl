@@ -1,0 +1,27 @@
+{"id":"isProviderKeyAuthFailure:0","fn":"isProviderKeyAuthFailure","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'code')"}}}
+{"id":"registerProviderKeyRotation:0","fn":"registerProviderKeyRotation","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:0","fn":"isProviderKeyAuthFailure","args":[{"code":"AUTH","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:1","fn":"isProviderKeyAuthFailure","args":[{"code":"INVALID_CREDENTIAL","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:2","fn":"isProviderKeyAuthFailure","args":[{"code":"ACCOUNT_SIGN_IN_REQUIRED","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:3","fn":"isProviderKeyAuthFailure","args":[{"code":"ACCOUNT_TOKEN_INVALID","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:4","fn":"isProviderKeyAuthFailure","args":[{"code":"HTTP_401","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:5","fn":"isProviderKeyAuthFailure","args":[{"code":"HTTP_403","message":"bad"}],"expect":{"ok":true}}
+{"id":"input:6","fn":"isProviderKeyAuthFailure","args":[{"code":"HTTP_500","message":"bad"}],"expect":{"ok":false}}
+{"id":"input:7","fn":"isProviderKeyAuthFailure","args":[{"code":"OTHER","status":401}],"expect":{"ok":true}}
+{"id":"input:8","fn":"isProviderKeyAuthFailure","args":[{"code":"OTHER","status":403}],"expect":{"ok":true}}
+{"id":"input:9","fn":"isProviderKeyAuthFailure","args":[{"code":"OTHER","status":500}],"expect":{"ok":false}}
+{"id":"input:10","fn":"isProviderKeyAuthFailure","args":[{"code":"OTHER","status":"401"}],"expect":{"ok":false}}
+{"id":"input:11","fn":"isProviderKeyAuthFailure","args":[{"code":"OTHER","status":401.5}],"expect":{"ok":false}}
+{"id":"input:12","fn":"isProviderKeyAuthFailure","args":[{"code":"auth","status":0}],"expect":{"ok":false}}
+{"id":"input:13","fn":"isProviderKeyAuthFailure","args":[{}],"expect":{"ok":false}}
+{"id":"input:14","fn":"isProviderKeyAuthFailure","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'code')"}}}
+{"id":"input:15","fn":"isProviderKeyAuthFailure","args":["failure"],"expect":{"ok":false}}
+{"id":"input:16","fn":"isProviderKeyAuthFailure","args":[[]],"expect":{"ok":false}}
+{"id":"input:17","fn":"isProviderKeyAuthFailure","args":[42],"expect":{"ok":false}}
+{"id":"input:18","fn":"isProviderKeyAuthFailure","args":[true],"expect":{"ok":false}}
+{"id":"input:19","fn":"registerProviderKeyRotation","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:20","fn":"registerProviderKeyRotation","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:21","fn":"registerProviderKeyRotation","args":["ctx",null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:22","fn":"registerProviderKeyRotation","args":[42,null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:23","fn":"registerProviderKeyRotation","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:24","fn":"registerProviderKeyRotation","args":[{"on":{}},null],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}

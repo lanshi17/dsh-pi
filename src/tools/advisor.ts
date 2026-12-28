@@ -130,11 +130,7 @@ export function buildReviewPrompt(material: string): string {
   return renderPrompt('advisor-user', { material })
 }
 
-/**
- * Normalize one reviewer answer.
- * @param text - raw streamed answer.
- * @returns the review to inject, or `undefined` when there is nothing to say.
- */
+/** Normalize one reviewer answer; text is raw streamed answer; returns the review to inject, or `undefined` when there is nothing to say. */
 export function parseReview(text: string): string | undefined {
   const trimmed = text.trim().replace(/^```[a-z]*\s*/iu, '').replace(/```$/u, '').trim()
   if (trimmed === '') return undefined

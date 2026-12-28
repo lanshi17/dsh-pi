@@ -44,11 +44,7 @@ export interface QuestionTimeoutOptions {
   readonly onChange: () => void
 }
 
-/**
- * Observe a blocking question deadline without taking ownership of it.
- * @param options - service, request identity, agent and redraw callback.
- * @returns a disposable countdown that can hold the Host deadline.
- */
+/** Observe a blocking question deadline without taking ownership of it; options supplies service, request identity, agent and redraw callback; returns a disposable countdown that can hold the Host deadline. */
 export function watchQuestionTimeout(options: QuestionTimeoutOptions): QuestionCountdown {
   const { service, agent, id, onChange } = options
   const controller = new AbortController()

@@ -105,16 +105,7 @@ function treeLines(
   return lines
 }
 
-/**
- * Collapse `lines` to a head/tail preview around one omitted-count marker.
- * The single fold rule for every transcript card, so a card's fold never depends
- * on how its body was rendered: tool cards share it with their tree output and
- * context cards apply it to prose rows.
- * @param lines - Fully rendered body rows.
- * @param limit - Maximum retained rows, excluding the marker.
- * @param omitted - Renders the marker for the omitted row count.
- * @returns `lines` unchanged when within `limit`, else head rows, the marker, and tail rows.
- */
+/** Collapse `lines` to a head/tail preview around one omitted-count marker; the single fold rule for every transcript card, so a card's fold never depends on how its body was rendered: tool cards share it with their tree output and context cards apply it to prose rows; lines are fully rendered body rows; limit is maximum retained rows excluding the marker; omitted renders the marker for the omitted row count; returns `lines` unchanged when within `limit`, else head rows, the marker, and tail rows. */
 export function preview(lines: readonly string[], limit: number, omitted: (count: number) => string): string[] {
   if (lines.length <= limit) return [...lines]
   const head = Math.ceil(limit / 2)

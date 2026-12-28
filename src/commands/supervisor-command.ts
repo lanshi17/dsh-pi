@@ -103,11 +103,7 @@ interface WorkerOutcome {
 }
 
 
-/**
- * Parse `/supervisor` arguments.
- * @param raw - text after the command name.
- * @returns the parsed invocation, or a user-facing error string.
- */
+/** Parse `/supervisor` arguments; raw is text after the command name; returns the parsed invocation, or a user-facing error string. */
 export function parseSupervisorArgs(raw: string): SupervisorInvocation | string {
   const trimmed = raw.trim()
   if (/^agents$/iu.test(trimmed)) return '/supervisor only runs local fan-outs; A2A agents are not supported.'
@@ -161,20 +157,7 @@ export function planPrompt(task: string, workers: number): string {
   })
 }
 
-/**
- * Turn the planner's answer into worker briefs.
- *
- * Only a `tasks` array with at least one usable entry is accepted; anything
- * else throws so the caller can fall back to one worker instead of losing the
- * task. Names are sanitized to the subagent grammar (lower-case letters,
- * digits and hyphens, starting with a letter, at most 32 characters) and made
- * unique, because the provider rejects a duplicate sibling name.
- *
- * @param text - raw planner output, possibly fenced or padded with prose.
- * @param workers - maximum number of briefs to keep.
- * @returns usable worker briefs, in the planner's order.
- * @throws when the answer holds no usable task.
- */
+/** Turn the planner's answer into worker briefs; only a `tasks` array with at least one usable entry is accepted and anything else throws; names are sanitized to the subagent grammar and made unique; text is raw planner output, possibly fenced or padded with prose; workers is maximum number of briefs to keep; returns usable worker briefs in the planner's order; throws when the answer holds no usable task. */
 export function parseSupervisorPlan(text: string, workers: number): SupervisorWorker[] {
   const body = text.trim().replace(/^```(?:json)?\s*/iu, '').replace(/```$/u, '').trim()
   // A bare array parses as-is but its braces would be mistaken for one object,
@@ -222,11 +205,7 @@ export function parseSupervisorPlan(text: string, workers: number): SupervisorWo
   return briefs
 }
 
-/**
- * Coerce one label into the subagent name grammar.
- * @param value - planner-provided name or title.
- * @returns a valid, non-reserved sibling name.
- */
+/** Coerce one label into the subagent name grammar; value is planner-provided name or title; returns a valid, non-reserved sibling name. */
 export function sanitizeWorkerName(value: string): string {
   const base = value
     .toLocaleLowerCase()
@@ -269,11 +248,7 @@ function clip(text: string, limit: number): string {
   return `${text.slice(0, Math.max(0, limit - 24))}… (truncated)`
 }
 
-/**
- * Render the final report.
- * @param input - task, route, outcomes and the planning note.
- * @returns the command's text, bounded by {@link MAX_REPORT_CHARS}.
- */
+/** Render the final report; input is task, route, outcomes and the planning note; returns the command's text, bounded by MAX_REPORT_CHARS. */
 export function formatSupervisorReport(input: {
   readonly task: string
   readonly route: SupervisorRoute

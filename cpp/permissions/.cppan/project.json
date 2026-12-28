@@ -1,0 +1,132 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:10:31Z",
+  "unit": {
+    "name": "permissions",
+    "module": "src.terminal.chat.settings.permissions",
+    "file": "../../src/terminal/chat/settings/permissions.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 142
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/settings/permissions.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "permissionPresetChoices",
+      "line": 90,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List selectable presets in host order; service is optional permission-preset service; returns preset keys with their display labels and descriptions."
+      ],
+      "risks": []
+    },
+    {
+      "name": "nextPermissionPreset",
+      "line": 100,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the next preset for Shift+Tab cycling; service is optional permission-preset service; current is the session's current preset key, or `undefined`/`custom`; returns the next preset name, or `undefined` when none are available."
+      ],
+      "risks": []
+    },
+    {
+      "name": "currentPermissionPreset",
+      "line": 111,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "session",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read a session's current preset key without letting an unavailable service break rendering or completion; service is optional permission-preset service; session is live session whose preset is read; returns the current key, or `undefined` when unavailable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "permissionPresetCompletions",
+      "line": 124,
+      "params": [
+        {
+          "name": "service",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "argumentPrefix",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Shape `/permission` argument completions for the editor; service is optional permission-preset service; current is the session's current preset key; argumentPrefix is text after `/permission `; returns matching preset suggestions; empty when the prefix names none."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -1,0 +1,4 @@
+{"id":"pluginVersion:0","fn":"pluginVersion","args":[],"expect":{"ok":"0.18.0-rc.2"}}
+{"id":"pluginRoot:0","fn":"pluginRoot","args":[],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}
+{"id":"input:0","fn":"pluginVersion","args":[],"expect":{"ok":"0.18.0-rc.2"}}
+{"id":"input:1","fn":"pluginRoot","args":[],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}

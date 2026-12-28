@@ -40,12 +40,7 @@ export interface PromptCommand {
   readonly scope: 'project' | 'user'
 }
 
-/**
- * Resolve the project and user command directories, project first.
- * @param config - resolved plugin config.
- * @param cwd - boot directory for the relative project path.
- * @returns absolute directories in precedence order.
- */
+/** Resolve the project and user command directories, project first; config is resolved plugin config; cwd is boot directory for the relative project path; returns absolute directories in precedence order. */
 export function commandRoots(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
@@ -205,17 +200,7 @@ export function readCommandFile(
   })
 }
 
-/**
- * Expand one template for the arguments after the command name.
- *
- * `$ARGUMENTS`, `{{args}}` and `{{arguments}}` receive the whole string;
- * `$1`…`$9` receive whitespace-separated positions. Without any placeholder
- * the arguments are appended as a trailing line so a plain prompt file still
- * receives them.
- * @param body - template text.
- * @param rawInput - text after the command name.
- * @returns the prompt to queue.
- */
+/** Expand one template for the arguments after the command name; `$ARGUMENTS`, `{{args}}` and `{{arguments}}` receive the whole string; `$1`…`$9` receive whitespace-separated positions; without any placeholder the arguments are appended as a trailing line so a plain prompt file still receives them; body is template text; rawInput is text after the command name; returns the prompt to queue. */
 export function expandCommandBody(
   body: string,
   rawInput: string,
@@ -313,4 +298,3 @@ function splitFrontmatter(content: string): { meta: Record<string, string>; body
   }
   return { meta, body: normalized.slice(match[0].length) }
 }
-

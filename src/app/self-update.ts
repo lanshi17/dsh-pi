@@ -100,10 +100,7 @@ export function isValidVersion(version: string): boolean {
   return parseVersion(version) !== undefined
 }
 
-/**
- * Compare two SemVer versions, including prerelease precedence.
- * Build metadata is ignored.
- */
+/** Compare two SemVer versions, including prerelease precedence; build metadata is ignored. */
 export function compareVersions(left: string, right: string): number {
   const a = parseVersion(left)
   const b = parseVersion(right)
@@ -269,10 +266,7 @@ export function installedVersion(root: string): string | undefined {
   }
 }
 
-/**
- * Global install arguments for the owning package manager.
- * The target version is exact so a moving dist-tag cannot change mid-install.
- */
+/** Global install arguments for the owning package manager; the target version is exact so a moving dist-tag cannot change mid-install. */
 export function selfUpdateInstallArgs(manager: UpdateManager, version: string): string[] {
   const spec = `${SELF_UPDATE_PACKAGE}@${version}`
   return manager === 'bun'

@@ -1,0 +1,86 @@
+{
+  "unit": "provider-profiles",
+  "module": "src.shared.providers.provider-profiles",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/providers/provider-profiles.ts",
+  "lines": 56,
+  "functions": [
+    {
+      "name": "settingsValueAt",
+      "line": 23,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Walk one namespace's live value along a provider's settings path; root is settings namespace value; path is path segments to follow; returns the value at the path, or undefined when absent."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sameRoute",
+      "line": 39,
+      "params": [
+        {
+          "name": "left",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "right",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether two provider/model routes name the same route."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readProviderProfiles",
+      "line": 45,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the effective pi-ai provider profiles from the live settings service; ctx is host context carrying the optional settings service; returns profiles keyed by provider route."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

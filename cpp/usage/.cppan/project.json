@@ -1,0 +1,92 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:08:38Z",
+  "unit": {
+    "name": "usage",
+    "module": "src.shared.providers.usage",
+    "file": "../../src/shared/providers/usage.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 37
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/providers/usage.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "usageCount",
+      "line": 18,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse a non-negative integer usage counter (normalizing -0 to +0 for lossless logs)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "usageSection",
+      "line": 23,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract a plain-object sub-section from a wire usage payload."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseServerToolUse",
+      "line": 28,
+      "params": [
+        {
+          "name": "server",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse server_tool_use counters with optional Anthropic web_* alias fallback."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

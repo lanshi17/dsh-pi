@@ -1,0 +1,12 @@
+{"fn": "createHostInfoCommands", "args": [null]}
+{"fn": "createHostInfoCommands", "args": [{}]}
+{"fn": "createHostInfoCommands", "args": [5]}
+{"fn": "createHostInfoCommands", "args": [0]}
+{"fn": "createHostInfoCommands", "args": ["x"]}
+{"fn": "createHostInfoCommands", "args": [""]}
+{"fn": "createHostInfoCommands", "args": [true]}
+{"fn": "createHostInfoCommands", "args": [false]}
+{"fn": "createHostInfoCommands", "args": [[]]}
+{"fn": "createHostInfoCommands", "args": [[1]]}
+{"fn": "createHostInfoCommands", "args": [{"a": 1}]}
+{"fn": "createHostInfoCommands", "args": [{"ctx": null, "agent": null, "deps": 5}]}

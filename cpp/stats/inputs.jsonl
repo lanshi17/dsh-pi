@@ -1,0 +1,17 @@
+{"fn":"formatDuration","args":[0]}
+{"fn":"formatDuration","args":[999]}
+{"fn":"formatDuration","args":[1000]}
+{"fn":"formatDuration","args":[59999]}
+{"fn":"formatDuration","args":[60000]}
+{"fn":"formatDuration","args":[61000]}
+{"fn":"formatDuration","args":[123456]}
+{"fn":"formatDuration","args":[-500]}
+{"fn":"formatDuration","args":[3600000]}
+{"fn":"computeStats","args":[[],{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0}]}
+{"fn":"computeStats","args":[[{"type":"turn/start","time":1000},{"type":"user/message","time":1500},{"type":"assistant/message","time":2000,"data":{"turn":1,"step":1}},{"type":"assistant/message","time":2500,"data":{"turn":1,"step":1}},{"type":"assistant/message","time":3000,"data":{"turn":1,"step":2}},{"type":"assistant/message","time":3500,"data":{"turn":"1","step":3}},{"type":"tool/result","time":4000},{"type":"other","time":5000}],{"input":100,"output":50,"reasoning":10,"cacheRead":25,"cacheWrite":5,"webSearch":1,"webFetch":2,"imageSearch":3}]}
+{"fn":"computeStats","args":[[{"type":"turn/start","time":5000},{"type":"turn/start","time":1000}],{"input":10,"output":20,"reasoning":30,"cacheRead":40,"cacheWrite":50,"webSearch":60,"webFetch":70,"imageSearch":80}]}
+{"fn":"computeStats","args":[[{"type":"turn/start"}],{"input":1,"output":2,"reasoning":3,"cacheRead":4,"cacheWrite":5,"webSearch":6,"webFetch":7,"imageSearch":8}]}
+{"fn":"computeStats","args":[null,{"input":1,"output":2,"reasoning":3,"cacheRead":4,"cacheWrite":5,"webSearch":6,"webFetch":7,"imageSearch":8}]}
+{"fn":"statsRows","args":[{"turns":3,"steps":7,"userMessages":2,"assistantMessages":4,"toolCalls":5,"durationMs":123000,"input":1000,"output":200,"reasoning":50,"cacheRead":500,"cacheWrite":100,"webSearch":1,"webFetch":2,"imageSearch":3,"cacheHitRate":29}]}
+{"fn":"statsRows","args":[{"turns":0,"steps":0,"userMessages":0,"assistantMessages":0,"toolCalls":0,"durationMs":0,"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0}]}
+{"fn":"statsRows","args":[{"turns":1,"steps":1,"userMessages":1,"assistantMessages":1,"toolCalls":0,"durationMs":59000,"input":15000,"output":1500,"reasoning":0,"cacheRead":1000,"cacheWrite":0,"webSearch":0,"webFetch":1,"imageSearch":0,"cacheHitRate":6}]}

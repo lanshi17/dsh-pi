@@ -19,11 +19,7 @@ export interface FindRequest {
 /** Usage line shared by errors and docs. */
 export const FIND_USAGE = 'Usage: /find [--role you|assistant|tool|result] [text]'
 
-/**
- * Parse `/find` input.
- * @param raw - text after the command name.
- * @returns the role/query or an error message.
- */
+/** Parse `/find` input; raw is text after the command name; returns the role/query or an error message. */
 export function parseFindRequest(raw: string): FindRequest | { readonly error: string } {
   const trimmed = raw.trim()
   if (!trimmed.startsWith('--role')) return { query: trimmed }

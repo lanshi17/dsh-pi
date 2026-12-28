@@ -16,11 +16,7 @@ export interface ParsedSkillCommand {
   instructions: string
 }
 
-/**
- * Split a `/skill:<name> [instructions]` submission into its name and trailing instructions.
- * @param text - trimmed submission that starts with {@link SKILL_COMMAND_PREFIX}.
- * @returns the skill name and any trailing instructions.
- */
+/** Split a `/skill:<name> [instructions]` submission into its name and trailing instructions; text is trimmed submission that starts with {@link SKILL_COMMAND_PREFIX}; returns the skill name and any trailing instructions. */
 export function parseSkillCommand(text: string): ParsedSkillCommand {
   const rest = text.slice(SKILL_COMMAND_PREFIX.length)
   // A pasted attachment marker may land directly after the skill name when

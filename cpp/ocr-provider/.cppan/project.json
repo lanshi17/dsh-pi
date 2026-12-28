@@ -1,0 +1,257 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:50:56Z",
+  "unit": {
+    "name": "ocr",
+    "module": "src.providers.models.ocr",
+    "file": "../../src/providers/models/ocr.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 605
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "responsesOcrTarget",
+      "line": 138,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "baseURL",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "headers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active Responses route already authorized this deployment, not an external OCR service."
+      ],
+      "risks": []
+    },
+    {
+      "name": "anthropicOcrTarget",
+      "line": 143,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "baseURL",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "headers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active Anthropic Messages route authorized the DeepSeek deployment, not an external OCR service."
+      ],
+      "risks": []
+    },
+    {
+      "name": "nativeOcrTarget",
+      "line": 151,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "route",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "signal",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select the OCR target for the active agent route when native OCR is available."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "nativeAuth",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "selectOcrTarget",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "ocrDocument",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "parseDeepSeek",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "parsePaddle",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "ocrRemoteUrl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readMineruJson",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "mineruEndpointUrl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "mineruPreciseResultUrl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "mineruAgentResultUrl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "abortableDelay",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readZipEntry",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "downloadMineruMarkdown",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "downloadMineruZip",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "uploadMineruFile",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "recognizeMineruPrecise",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "recognizeMineruAgent",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "paddleCloudJobUrl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readPaddleCloudJson",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "downloadPaddleJsonl",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "parsePaddleCloudJsonl",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "recognizePaddleCloud",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "recognize",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    }
+  ],
+  "imports": [
+    "node:path",
+    "node:zlib",
+    "@deepseek-ai/cordis",
+    "../../shared/config/config.js",
+    "../../shared/config/provider-namespaces.js",
+    "../../shared/contracts/services.js",
+    "../../shared/contracts/provider-options.js",
+    "../../shared/contracts/guards.js",
+    "../../shared/providers/provider-profiles.js",
+    "./model-catalog.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

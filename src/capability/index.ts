@@ -110,20 +110,7 @@ export interface CapabilityResult<T> {
   readonly providers: readonly string[]
 }
 
-/**
- * Merge one capability across its providers.
- *
- * Providers run in descending priority. An item whose key was already claimed
- * is shadowed, not dropped: it stays visible in `all` so `/dsh doctor` can
- * report "the user-level `foo` command is shadowed by the project one"
- * instead of the item vanishing silently. Items dropped by validation are
- * not listed even there — they never existed as far as consumers care.
- *
- * @param capability - what is being discovered.
- * @param providers - lanes to read; ordering is normalized internally.
- * @param ctx - load context, currently just the session cwd.
- * @returns merged, provenance-attached items plus diagnostics.
- */
+/** Merge one capability across its providers; providers run in descending priority; an item whose key was already claimed is shadowed, not dropped, staying visible in `all` so `/dsh doctor` can report shadowing instead of the item vanishing silently; items dropped by validation are not listed; capability is what is being discovered; providers are lanes to read with ordering normalized internally; ctx is load context currently just the session cwd; returns merged, provenance-attached items plus diagnostics. */
 export function loadCapability<T>(
   capability: Capability<T>,
   providers: readonly Provider<T>[],

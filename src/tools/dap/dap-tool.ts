@@ -202,12 +202,7 @@ async function dispatchDapAction(action: DapAction, ctx: DapContext): Promise<st
   }
 }
 
-/**
- * Build the `dap` definition.
- * @param manager - lazily started debug adapters.
- * @param cwd - session workspace provider.
- * @returns a registry-ready tool definition.
- */
+/** Build the `dap` definition; manager is lazily started debug adapters; cwd is session workspace provider; returns a registry-ready tool definition. */
 export function createDapTool(manager: DapManager, cwd: () => string = () => process.cwd()): ToolDefinitionLike {
   return {
     name: DAP_TOOL_NAME,
@@ -263,14 +258,7 @@ export function createDapTool(manager: DapManager, cwd: () => string = () => pro
   }
 }
 
-/**
- * Register the tool when the tools service is mounted.
- * @param tools - host tools service.
- * @param manager - debug-adapter manager.
- * @param logger - host logger for registration failures.
- * @param cwd - session workspace provider.
- * @returns the registration disposer, or undefined when refused.
- */
+/** Register the tool when the tools service is mounted; tools is host tools service; manager is debug-adapter manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused. */
 export function registerDapTool(
   tools: ToolsLike,
   manager: DapManager,

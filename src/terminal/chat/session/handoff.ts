@@ -14,11 +14,7 @@ import { checkedDataPath, writeAtomic } from '../../../shared/config/data-paths.
 /** Environment variable through which the launcher names this process's request file. */
 export const HANDOFF_FILE_ENV = 'DSH_PI_HANDOFF_FILE'
 
-/**
- * Read the launcher's request-file path from the environment.
- * @param env - Environment to read; defaults to the process environment.
- * @returns The path, or `undefined` when the app was not started by the launcher.
- */
+/** Read the launcher's request-file path from the environment; env is Environment to read; defaults to the process environment; returns The path, or `undefined` when the app was not started by the launcher. */
 export function handoffFileFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env[HANDOFF_FILE_ENV]?.trim()
   return value === undefined || value === '' ? undefined : value
@@ -34,31 +30,17 @@ export function writeRestoreHandoff(file: string, backup: string): void {
   writeHandoff(file, { kind: 'restore', backup })
 }
 
-/**
- * Ask the launcher to reopen one persisted session in its own workspace.
- * @param file - Request-file path from {@link handoffFileFromEnv}.
- * @param target - The validated session and its workspace.
- */
+/** Ask the launcher to reopen one persisted session in its own workspace; file is Request-file path from {@link handoffFileFromEnv}; target is The validated session and its workspace. */
 export function writeResumeHandoff(file: string, target: { id: SessionId; cwd: string }): void {
   writeHandoff(file, { kind: 'resume', id: String(target.id), cwd: target.cwd })
 }
 
-/**
- * Ask the launcher to boot a fresh session in `cwd`. No session id travels:
- * the restarted app creates its own session, exactly like a cold start.
- * @param file - Request-file path from {@link handoffFileFromEnv}.
- * @param cwd - Workspace the new conversation belongs to.
- */
+/** Ask the launcher to boot a fresh session in `cwd`; No session id travels: the restarted app creates its own session, exactly like a cold start; file is Request-file path from {@link handoffFileFromEnv}; cwd is Workspace the new conversation belongs to. */
 export function writeNewSessionHandoff(file: string, cwd: string): void {
   writeHandoff(file, { kind: 'new', cwd })
 }
 
-/**
- * Ask the launcher to install a checked dsh-pi release and reopen this session
- * once the update succeeds or fails.
- * @param file - Request-file path from {@link handoffFileFromEnv}.
- * @param target - Session to reopen and exact package version to install.
- */
+/** Ask the launcher to install a checked dsh-pi release and reopen this session once the update succeeds or fails; file is Request-file path from {@link handoffFileFromEnv}; target is Session to reopen and exact package version to install. */
 export function writeUpdateHandoff(file: string, target: { id: SessionId; cwd: string; target: string }): void {
   writeHandoff(file, { kind: 'update', id: String(target.id), cwd: target.cwd, target: target.target })
 }

@@ -425,15 +425,7 @@ class InlineModalComponent extends Container {
   }
 }
 
-/**
- * Start the interactive pi-tui channel for an already-created target agent.
- * @param ctx - agent, tools, session-event, and user-interaction context.
- * @param config - target agent, banner, and TUI presentation config.
- * @param runtime - terminal and process-exit boundary.
- * @param targetSessionId - exact live session identity to drive; defaults to the
- *   configured label (the launcher-pinned identity when one exists).
- * @returns lifecycle controller used by the Cordis effect disposer.
- */
+/** Start the interactive pi-tui channel for an already-created target agent; ctx is agent, tools, session-event, and user-interaction context; config is target agent, banner, and TUI presentation config; runtime is terminal and process-exit boundary; targetSessionId is exact live session identity to drive, defaulting to the configured label (the launcher-pinned identity when one exists); returns lifecycle controller used by the Cordis effect disposer. */
 export function createTuiChat(
   ctx: Context,
   config: Config,

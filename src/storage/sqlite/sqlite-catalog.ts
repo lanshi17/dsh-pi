@@ -281,10 +281,20 @@ export function prepareCatalog(profile = 'dsh-pi'): Patch[] {
   }
 }
 
+interface CatalogEntry {
+  readonly id: string
+  readonly config: Record<string, unknown>
+}
+
+interface CatalogSelection {
+  readonly provider: string
+  readonly model: string
+}
+
 /** The complete saved default provider/model selection in prepared catalog entries. */
 export function catalogSelection(
-  entries: readonly { readonly id: string, readonly config: Record<string, unknown> }[],
-): { readonly provider: string, readonly model: string } | undefined {
+  entries: readonly CatalogEntry[],
+): CatalogSelection | undefined {
   const config = entries.find(entry => entry.id === DEFAULT_MODEL_NAMESPACE)?.config
   const provider = config?.provider
   const model = config?.model

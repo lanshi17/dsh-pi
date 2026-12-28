@@ -122,13 +122,7 @@ export interface ExpandedPastePart {
   readonly payload: PastePayload
 }
 
-/**
- * Whether submitted text names at least one attachment, either in the stock
- * buffer form (`[paste #1 +20 lines]`, `[paste #1 000 chars]`) or the display
- * form (`[paste #1 · 20 lines]`, `[image #2 · 1 KB]`). Commands use this to
- * refuse attachment-bearing input even when the payload lives only beside a
- * recalled queued message or an old prompt-history entry.
- */
+/** Whether submitted text names at least one attachment, either in the stock buffer form (`[paste #1 +20 lines]`, `[paste #1 000 chars]`) or the display form (`[paste #1 · 20 lines]`, `[image #2 · 1 KB]`); commands use this to refuse attachment-bearing input even when the payload lives only beside a recalled queued message or an old prompt-history entry. */
 export function referencesAttachments(text: string): boolean {
   return /\[(?:paste|image|file|code) #\d+(?: [^\]\r\n]*)?\]/u.test(text)
 }
@@ -172,12 +166,7 @@ export function expandPasteSubmission(
   return { text: expanded, parts: parts.sort((a, b) => a.id - b.id) }
 }
 
-/**
- * Render the model-visible context block carrying every referenced
- * attachment's resolution. Text attachments embed verbatim; image
- * attachments are named so the model knows which image input `#N` refers
- * to — the bytes themselves travel as image content blocks, never here.
- */
+/** Render the model-visible context block carrying every referenced attachment's resolution; text attachments embed verbatim; image attachments are named so the model knows which image input `#N` refers to — the bytes themselves travel as image content blocks, never here. */
 export function pasteAttachmentContext(parts: readonly ExpandedPastePart[]): string {
   const sections: string[] = []
   let imageIndex = 0
@@ -381,11 +370,7 @@ function withDimensions(data: Uint8Array, mimeType: string): ClipboardImage {
 /** Image file extensions a pasted path can attach through. */
 const IMAGE_PATH_PATTERN = /\.(?:png|jpe?g|webp|gif)$/iu
 
-/**
- * Whether pasted text is exactly one explicit local image path: absolute
- * (`/`, `~`, or a Windows drive), no newline, and a raster extension.
- * Dragged or copied image files paste this way in most terminals.
- */
+/** Whether pasted text is exactly one explicit local image path: absolute (`/`, `~`, or a Windows drive), no newline, and a raster extension; dragged or copied image files paste this way in most terminals. */
 export function pastedImagePath(text: string): string | undefined {
   const trimmed = text.trim()
   if (trimmed === '' || /[\r\n]/u.test(trimmed)) return undefined

@@ -55,6 +55,8 @@ export type OcrTarget =
   | (Authorization & { provider: 'paddle'; preset: OcrPaddlePreset })
   | (Authorization & { provider: 'mineru'; preset: OcrMineruPreset })
 
+export type OcrHeaders = Record<string, string>
+
 async function nativeAuth(ctx: Context, route: string | undefined, signal: AbortSignal): Promise<Authorization | undefined> {
   if (!route) return undefined
   const auth = getService<DeepSeekAuth>(ctx, 'deepseekAuth')
@@ -133,12 +135,12 @@ async function selectOcrTarget(ctx: Context, config: ResolvedConfig, authorize: 
 }
 
 /** The active Responses route already authorized this deployment, not an external OCR service. */
-export function responsesOcrTarget(ctx: Context, config: ResolvedConfig, baseURL: string, headers: Record<string, string>): Promise<OcrTarget> {
+export function responsesOcrTarget(ctx: Context, config: ResolvedConfig, baseURL: string, headers: OcrHeaders): Promise<OcrTarget> {
   return selectOcrTarget(ctx, config, async () => ({ endpoint: baseURL.replace(/(?:\/v1)?\/?$/u, '') + OCR_PATH, headers }))
 }
 
 /** The active Anthropic Messages route authorized the DeepSeek deployment, not an external OCR service. */
-export function anthropicOcrTarget(ctx: Context, config: ResolvedConfig, baseURL: string, headers: Record<string, string>): Promise<OcrTarget> {
+export function anthropicOcrTarget(ctx: Context, config: ResolvedConfig, baseURL: string, headers: OcrHeaders): Promise<OcrTarget> {
   return selectOcrTarget(ctx, config, async () => {
     const url = URL.parse(baseURL)
     return { endpoint: (url?.origin ?? baseURL) + OCR_PATH, headers }

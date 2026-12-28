@@ -1,0 +1,81 @@
+{
+  "unit": "team-account",
+  "module": "src.terminal.chat.host.team-account",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/host/team-account.ts",
+  "lines": 74,
+  "functions": [
+    {
+      "name": "teamRows",
+      "line": 34,
+      "params": [
+        {
+          "name": "enabled",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tasks",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/team` panel rows; enabled is whether Team mode is on for the root session; tasks is the root session's task board; returns header, mode, counts and one row per task."
+      ],
+      "risks": []
+    },
+    {
+      "name": "balanceRows",
+      "line": 58,
+      "params": [
+        {
+          "name": "state",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "wallets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "bonus",
+          "annotation": "Any",
+          "default": [],
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "note",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/balance` panel rows; state is local sign-in state; wallets is recharge wallets, or undefined when not queried; bonus is bonus wallets; note is extra status line (timeout/failure), when any; returns panel rows."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:24:54Z",
+  "unit": {
+    "name": "marketplace",
+    "module": "src.terminal.chat.marketplace.marketplace",
+    "file": "../../src/terminal/chat/marketplace/marketplace.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 246
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/marketplace/marketplace.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "dshHome",
+      "line": 55,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "`$DSH_HOME`, matching the launcher and dsh's own default."
+      ],
+      "risks": []
+    },
+    {
+      "name": "profileDir",
+      "line": 61,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "profile",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The profile directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "profilePackagePath",
+      "line": 66,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "profile",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The profile's package.json path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readProfilePackages",
+      "line": 71,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the profile's declared packages, tolerating absence and corruption; path is profile package.json path; returns dependencies and declared bundles, empty when unreadable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isValidPackageSpec",
+      "line": 112,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one string looks like an npm package spec without CLI flag or traversal prefixes."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseMarketplaceRequest",
+      "line": 123,
+      "params": [
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/marketplace` arguments; rawInput is text after the command; returns the request, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "profileCommand",
+      "line": 164,
+      "params": [
+        {
+          "name": "profile",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "verb",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "spec",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The host command that adds one package to the profile."
+      ],
+      "risks": []
+    },
+    {
+      "name": "marketplaceRows",
+      "line": 210,
+      "params": [
+        {
+          "name": "packages",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rows for the installed-package panel; packages are profile facts; returns one row per dependency plus the declared bundles."
+      ],
+      "risks": []
+    },
+    {
+      "name": "profileCommandReport",
+      "line": 237,
+      "params": [
+        {
+          "name": "verb",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "spec",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "result",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "One-line outcome for an install/remove command."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

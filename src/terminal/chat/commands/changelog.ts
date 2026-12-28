@@ -24,11 +24,7 @@ export interface ChangelogSection {
 /** Which releases to show. */
 export type ChangelogView = { readonly full: true } | { readonly last: number }
 
-/**
- * Walk up from `start` looking for a `CHANGELOG.md`.
- * @param start - directory to start from.
- * @returns the file path, or undefined.
- */
+/** Walk up from `start` looking for a `CHANGELOG.md`; start is directory to start from; returns the file path, or undefined. */
 export function findChangelog(start: string): string | undefined {
   let current = start
   const root = parse(current).root
@@ -40,11 +36,7 @@ export function findChangelog(start: string): string | undefined {
   }
 }
 
-/**
- * Split a changelog into release sections.
- * @param text - file contents.
- * @returns sections in file order; text before the first `##` is ignored.
- */
+/** Split a changelog into release sections; text is file contents; returns sections in file order; text before the first `##` is ignored. */
 export function parseChangelog(text: string): ChangelogSection[] {
   const sections: ChangelogSection[] = []
   let title: string | undefined
@@ -68,23 +60,14 @@ export function parseChangelog(text: string): ChangelogSection[] {
   return sections
 }
 
-/**
- * Select the requested releases.
- * @param sections - parsed sections.
- * @param view - full or last N.
- * @returns the selected sections in file order.
- */
+/** Select the requested releases; sections is parsed sections; view is full or last N; returns the selected sections in file order. */
 export function selectChangelog(sections: readonly ChangelogSection[], view: ChangelogView): ChangelogSection[] {
   if ('full' in view) return [...sections]
   const count = Math.max(1, Math.min(view.last, sections.length))
   return sections.slice(0, count)
 }
 
-/**
- * Build panel rows.
- * @param sections - selected releases.
- * @returns one heading per release and its body lines.
- */
+/** Build panel rows; sections is selected releases; returns one heading per release and its body lines. */
 export function changelogRows(sections: readonly ChangelogSection[]): PanelRow[] {
   const rows: PanelRow[] = []
   for (const section of sections) {

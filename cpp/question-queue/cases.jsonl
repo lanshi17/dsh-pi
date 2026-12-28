@@ -1,0 +1,19 @@
+{"id":"createQuestionQueue:0","fn":"createQuestionQueue","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createQuestionQueue","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createQuestionQueue","args":[{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:2","fn":"createQuestionQueue","args":[5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:3","fn":"createQuestionQueue","args":[0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:4","fn":"createQuestionQueue","args":["x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:5","fn":"createQuestionQueue","args":[""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:6","fn":"createQuestionQueue","args":[true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:7","fn":"createQuestionQueue","args":[false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:8","fn":"createQuestionQueue","args":[[]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:9","fn":"createQuestionQueue","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:10","fn":"createQuestionQueue","args":[{"a":1}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'on')"}}}
+{"id":"input:11","fn":"createQuestionQueue","args":[{"ctx":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:12","fn":"createQuestionQueue","args":[{"ctx":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:13","fn":"createQuestionQueue","args":[{"ctx":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:14","fn":"createQuestionQueue","args":[{"ctx":{"on":5}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:15","fn":"createQuestionQueue","args":[{"ctx":{"on":null}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:16","fn":"createQuestionQueue","args":[{"ctx":{"on":false},"agent":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:17","fn":"createQuestionQueue","args":[{"ctx":[],"agent":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}

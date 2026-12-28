@@ -1,0 +1,120 @@
+{"fn": "assertDatabaseSchema", "args": [null, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [null, "database"]}
+{"fn": "assertDatabaseSchema", "args": [null, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [null, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [null, null]}
+{"fn": "ensureDatabaseSchema", "args": [null, null]}
+{"fn": "assertDatabaseSchema", "args": [null, 5]}
+{"fn": "ensureDatabaseSchema", "args": [null, 5]}
+{"fn": "assertDatabaseSchema", "args": [5, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [5, "database"]}
+{"fn": "assertDatabaseSchema", "args": [5, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [5, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [5, null]}
+{"fn": "ensureDatabaseSchema", "args": [5, null]}
+{"fn": "assertDatabaseSchema", "args": [5, 5]}
+{"fn": "ensureDatabaseSchema", "args": [5, 5]}
+{"fn": "assertDatabaseSchema", "args": [0, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [0, "database"]}
+{"fn": "assertDatabaseSchema", "args": [0, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [0, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [0, null]}
+{"fn": "ensureDatabaseSchema", "args": [0, null]}
+{"fn": "assertDatabaseSchema", "args": [0, 5]}
+{"fn": "ensureDatabaseSchema", "args": [0, 5]}
+{"fn": "assertDatabaseSchema", "args": [1.5, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [1.5, "database"]}
+{"fn": "assertDatabaseSchema", "args": [1.5, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [1.5, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [1.5, null]}
+{"fn": "ensureDatabaseSchema", "args": [1.5, null]}
+{"fn": "assertDatabaseSchema", "args": [1.5, 5]}
+{"fn": "ensureDatabaseSchema", "args": [1.5, 5]}
+{"fn": "assertDatabaseSchema", "args": ["x", "database"]}
+{"fn": "ensureDatabaseSchema", "args": ["x", "database"]}
+{"fn": "assertDatabaseSchema", "args": ["x", "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": ["x", "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": ["x", null]}
+{"fn": "ensureDatabaseSchema", "args": ["x", null]}
+{"fn": "assertDatabaseSchema", "args": ["x", 5]}
+{"fn": "ensureDatabaseSchema", "args": ["x", 5]}
+{"fn": "assertDatabaseSchema", "args": ["", "database"]}
+{"fn": "ensureDatabaseSchema", "args": ["", "database"]}
+{"fn": "assertDatabaseSchema", "args": ["", "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": ["", "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": ["", null]}
+{"fn": "ensureDatabaseSchema", "args": ["", null]}
+{"fn": "assertDatabaseSchema", "args": ["", 5]}
+{"fn": "ensureDatabaseSchema", "args": ["", 5]}
+{"fn": "assertDatabaseSchema", "args": [true, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [true, "database"]}
+{"fn": "assertDatabaseSchema", "args": [true, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [true, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [true, null]}
+{"fn": "ensureDatabaseSchema", "args": [true, null]}
+{"fn": "assertDatabaseSchema", "args": [true, 5]}
+{"fn": "ensureDatabaseSchema", "args": [true, 5]}
+{"fn": "assertDatabaseSchema", "args": [false, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [false, "database"]}
+{"fn": "assertDatabaseSchema", "args": [false, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [false, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [false, null]}
+{"fn": "ensureDatabaseSchema", "args": [false, null]}
+{"fn": "assertDatabaseSchema", "args": [false, 5]}
+{"fn": "ensureDatabaseSchema", "args": [false, 5]}
+{"fn": "assertDatabaseSchema", "args": [[], "database"]}
+{"fn": "ensureDatabaseSchema", "args": [[], "database"]}
+{"fn": "assertDatabaseSchema", "args": [[], "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [[], "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [[], null]}
+{"fn": "ensureDatabaseSchema", "args": [[], null]}
+{"fn": "assertDatabaseSchema", "args": [[], 5]}
+{"fn": "ensureDatabaseSchema", "args": [[], 5]}
+{"fn": "assertDatabaseSchema", "args": [[1], "database"]}
+{"fn": "ensureDatabaseSchema", "args": [[1], "database"]}
+{"fn": "assertDatabaseSchema", "args": [[1], "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [[1], "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [[1], null]}
+{"fn": "ensureDatabaseSchema", "args": [[1], null]}
+{"fn": "assertDatabaseSchema", "args": [[1], 5]}
+{"fn": "ensureDatabaseSchema", "args": [[1], 5]}
+{"fn": "assertDatabaseSchema", "args": [{}, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [{}, "database"]}
+{"fn": "assertDatabaseSchema", "args": [{}, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [{}, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [{}, null]}
+{"fn": "ensureDatabaseSchema", "args": [{}, null]}
+{"fn": "assertDatabaseSchema", "args": [{}, 5]}
+{"fn": "ensureDatabaseSchema", "args": [{}, 5]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": null}, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": null}, "database"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": null}, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": null}, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": null}, null]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": null}, null]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": null}, 5]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": null}, 5]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": 5}, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": 5}, "database"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": 5}, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": 5}, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": 5}, null]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": 5}, null]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": 5}, 5]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": 5}, 5]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": {}}, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": {}}, "database"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": {}}, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": {}}, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": {}}, null]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": {}}, null]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": {}}, 5]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": {}}, 5]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": "x"}, "database"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": "x"}, "database"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": "x"}, "/x/db.sqlite"]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": "x"}, "/x/db.sqlite"]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": "x"}, null]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": "x"}, null]}
+{"fn": "assertDatabaseSchema", "args": [{"prepare": "x"}, 5]}
+{"fn": "ensureDatabaseSchema", "args": [{"prepare": "x"}, 5]}

@@ -1,0 +1,8 @@
+{"fn":"hotkeyRows","args":[[]]}
+{"fn":"hotkeyRows","args":[null]}
+{"fn":"hotkeyRows","args":[[{"title":"Navigation","items":[]}]]}
+{"fn":"hotkeyRows","args":[[{"title":"Navigation","items":[{"keys":"Ctrl+C","action":"Cancel"},{"keys":"Esc","action":"Close"}]}]]}
+{"fn":"hotkeyRows","args":[[{"title":"First","items":[{"keys":"a","action":"A"}]},{"title":"Second","items":[{"keys":"long-key","action":"B"}]}]]}
+{"fn":"hotkeyRows","args":[[{"title":"Unicode","items":[{"keys":"客户","action":"中文"},{"keys":"x","action":"ascii"}]}]]}
+{"fn":"hotkeyRows","args":[[{"title":"Ansi","items":[{"keys":"\u001b[31mRed\u001b[0m","action":"Color"}]}]]}
+{"fn":"hotkeyRows","args":[[{"title":"Mix","items":[{"keys":"k","action":"a"},{"keys":"键","action":"b"}]}]]}

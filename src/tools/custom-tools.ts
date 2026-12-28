@@ -106,11 +106,7 @@ export interface ParsedToolModule {
   readonly errors: readonly string[]
 }
 
-/**
- * Validate one module's default export.
- * @param value - exported value: one tool definition or an array.
- * @returns accepted definitions and per-entry errors.
- */
+/** Validate one module's default export; value is exported value, one tool definition or an array; returns accepted definitions and per-entry errors. */
 export function parseToolModule(value: unknown): ParsedToolModule {
   const items = Array.isArray(value) ? value : [value]
   const tools: ToolDefinitionLike[] = []
@@ -391,4 +387,3 @@ export function registerCustomTools(
     toolsService = undefined
   }
 }
-

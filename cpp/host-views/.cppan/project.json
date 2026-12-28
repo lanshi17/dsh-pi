@@ -1,0 +1,155 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:00:52Z",
+  "unit": {
+    "name": "host-views",
+    "module": "src.terminal.chat.settings.host-views",
+    "file": "../../src/terminal/chat/settings/host-views.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 113
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/settings/host-views.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "mcpRows",
+      "line": 34,
+      "params": [
+        {
+          "name": "servers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "MCP server rows: name, lifecycle state and any failure detail; servers is managed servers; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pluginRows",
+      "line": 47,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Loader entry rows, enabled state and fiber phase; entries is inventory entries; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "presetRows",
+      "line": 56,
+      "params": [
+        {
+          "name": "presets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Preset rows, marking the default and broken declarations; presets is declared presets; current is selected/default preset id, when known; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workspaceRows",
+      "line": 71,
+      "params": [
+        {
+          "name": "groups",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "currentCwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Workspace rows, current workspace first, then by session count; groups is workspace groups; currentCwd is the session's own workspace; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "directoryLines",
+      "line": 92,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "`/dirs` lines: the session workspace plus the sandbox's own roots; cwd is the session's workspace; scope is resolved sandbox facts, absent when no policy is mounted; returns one labelled line per directory fact."
+      ],
+      "risks": []
+    },
+    {
+      "name": "terminalSetupLines",
+      "line": 105,
+      "params": [],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Terminal-setup guidance: what this front door needs from the terminal; returns one bullet per requirement."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

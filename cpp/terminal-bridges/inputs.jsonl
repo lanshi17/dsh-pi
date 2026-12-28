@@ -1,0 +1,25 @@
+{"fn": "registerTerminalBridges", "args": [null]}
+{"fn": "registerTerminalBridges", "args": [5]}
+{"fn": "registerTerminalBridges", "args": [0]}
+{"fn": "registerTerminalBridges", "args": [1.5]}
+{"fn": "registerTerminalBridges", "args": ["x"]}
+{"fn": "registerTerminalBridges", "args": [""]}
+{"fn": "registerTerminalBridges", "args": [true]}
+{"fn": "registerTerminalBridges", "args": [false]}
+{"fn": "registerTerminalBridges", "args": [[]]}
+{"fn": "registerTerminalBridges", "args": [[1]]}
+{"fn": "registerTerminalBridges", "args": [{}]}
+{"fn": "registerTerminalBridges", "args": [{"on": null}]}
+{"fn": "registerTerminalBridges", "args": [{"on": 5}]}
+{"fn": "registerTerminalBridges", "args": [{"on": {}}]}
+{"fn": "registerTerminalBridges", "args": [{"get": null}]}
+{"fn": "registerTerminalBridges", "args": [{"get": 5}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": null}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": 5}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": "x"}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": []}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": {}}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": {"register": null}}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": {"register": 5}}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": {"register": {}}}]}
+{"fn": "registerTerminalBridges", "args": [{"invariants": {"register": []}}]}

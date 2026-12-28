@@ -1,0 +1,175 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:03:52Z",
+  "unit": {
+    "name": "dialogs",
+    "module": "src.terminal.components.dialogs.dialogs",
+    "file": "../../src/terminal/components/dialogs/dialogs.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 1863
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/components/dialogs/dialogs.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "targetLabel",
+      "line": 62,
+      "params": [
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a provider/model selection as its `provider/model` label; target is the model selection; returns the `provider/model` label."
+      ],
+      "risks": []
+    },
+    {
+      "name": "compactTargetLabel",
+      "line": 67,
+      "params": [
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a selection compactly as its model name with any selected reasoning effort appended; target is the model selection; returns the compact `model [effort]` label."
+      ],
+      "risks": []
+    },
+    {
+      "name": "targetReasoningLabel",
+      "line": 72,
+      "params": [
+        {
+          "name": "choice",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "effort",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the display label for a choice's reasoning effort; choice is the model choice carrying advertised reasoning metadata; effort is the selected effort, or `undefined` for provider default; returns the effort's display name, `Default`, or `undefined` when the model has no reasoning metadata."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDiagnosticNumber",
+      "line": 134,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a diagnostic integer with grouping separators; value is integer to format; returns the grouped decimal string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatResumeTimestamp",
+      "line": 139,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a resume-list timestamp in local `YYYY-MM-DD HH:MM` form."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDiagnosticTime",
+      "line": 147,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a diagnostic timestamp as an ISO date-time in UTC; value is epoch milliseconds; returns the formatted UTC timestamp."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDiagnosticCount",
+      "line": 152,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "singular",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a pluralized count for a diagnostic row; value is count; singular is singular noun, an `s` is appended for other counts; returns the formatted count."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

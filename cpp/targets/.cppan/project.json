@@ -1,0 +1,125 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:17:21Z",
+  "unit": {
+    "name": "targets",
+    "module": "src.evolution.targets",
+    "file": "../../src/evolution/targets.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 406
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/evolution/targets.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "fileLimits",
+      "line": 34,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build file limits from resolved plugin config."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isSafeRelativeFile",
+      "line": 272,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Validate a relative POSIX file path for a candidate bundle."
+      ],
+      "risks": []
+    },
+    {
+      "name": "validateCandidateFiles",
+      "line": 280,
+      "params": [
+        {
+          "name": "kind",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "raw",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Validate and normalize a proposed file map for one target kind; kind is target kind; raw is proposal files value; limits are caps from config; returns normalized file map."
+      ],
+      "risks": []
+    },
+    {
+      "name": "skillFilePath",
+      "line": 394,
+      "params": [
+        {
+          "name": "directory",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "relativePath",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve a skill file path inside its directory; throws on escapes."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

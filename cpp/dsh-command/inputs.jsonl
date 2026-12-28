@@ -1,0 +1,26 @@
+{"fn": "helpText", "args": ["dsh-"]}
+{"fn": "helpText", "args": [""]}
+{"fn": "helpText", "args": ["x"]}
+{"fn": "helpText", "args": ["/"]}
+{"fn": "helpText", "args": ["/dsh "]}
+{"fn": "helpText", "args": ["a\nb"]}
+{"fn": "helpText", "args": ["中文"]}
+{"fn": "helpText", "args": ["😀"]}
+{"fn": "helpText", "args": ["a\\b"]}
+{"fn": "helpText", "args": ["500"]}
+{"fn": "helpText", "args": ["--flag"]}
+{"fn": "helpText", "args": [null]}
+{"fn": "helpText", "args": [0]}
+{"fn": "helpText", "args": [1]}
+{"fn": "helpText", "args": [-1]}
+{"fn": "helpText", "args": [1.5]}
+{"fn": "helpText", "args": [1000000]}
+{"fn": "helpText", "args": [1e+21]}
+{"fn": "helpText", "args": [true]}
+{"fn": "helpText", "args": [false]}
+{"fn": "helpText", "args": [[]]}
+{"fn": "helpText", "args": [["a", "b"]]}
+{"fn": "helpText", "args": [[null, "x", 1, true, ["y", null], {"a": 1}]]}
+{"fn": "helpText", "args": [{}]}
+{"fn": "helpText", "args": [{"a": 1}]}
+{"fn": "helpText", "args": [{"toString": 5}]}

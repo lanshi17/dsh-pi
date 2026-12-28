@@ -1,0 +1,26 @@
+{"id":"installPause:0","fn":"installPause","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:0","fn":"installPause","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:1","fn":"installPause","args":[5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:2","fn":"installPause","args":[0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:3","fn":"installPause","args":[1.5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:4","fn":"installPause","args":["x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:5","fn":"installPause","args":[""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:6","fn":"installPause","args":[true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:7","fn":"installPause","args":[false],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:8","fn":"installPause","args":[[]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:9","fn":"installPause","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:10","fn":"installPause","args":[{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:11","fn":"installPause","args":[{"on":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:12","fn":"installPause","args":[{"on":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:13","fn":"installPause","args":[{"on":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:14","fn":"installPause","args":[{"get":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:15","fn":"installPause","args":[{"get":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:16","fn":"installPause","args":[{"invariants":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:17","fn":"installPause","args":[{"invariants":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:18","fn":"installPause","args":[{"invariants":"x"}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:19","fn":"installPause","args":[{"invariants":[]}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:20","fn":"installPause","args":[{"invariants":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:21","fn":"installPause","args":[{"invariants":{"register":null}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:22","fn":"installPause","args":[{"invariants":{"register":5}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:23","fn":"installPause","args":[{"invariants":{"register":{}}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:24","fn":"installPause","args":[{"invariants":{"register":[]}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}

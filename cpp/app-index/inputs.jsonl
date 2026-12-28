@@ -1,0 +1,87 @@
+{"fn": "apply", "args": [null, null]}
+{"fn": "apply", "args": [null, 5]}
+{"fn": "apply", "args": [null, 0]}
+{"fn": "apply", "args": [5, 5]}
+{"fn": "apply", "args": [5, 0]}
+{"fn": "apply", "args": [5, "x"]}
+{"fn": "apply", "args": [0, 0]}
+{"fn": "apply", "args": [0, "x"]}
+{"fn": "apply", "args": [0, ""]}
+{"fn": "apply", "args": ["x", "x"]}
+{"fn": "apply", "args": ["x", ""]}
+{"fn": "apply", "args": ["x", true]}
+{"fn": "apply", "args": ["", ""]}
+{"fn": "apply", "args": ["", true]}
+{"fn": "apply", "args": ["", false]}
+{"fn": "apply", "args": [true, true]}
+{"fn": "apply", "args": [true, false]}
+{"fn": "apply", "args": [true, []]}
+{"fn": "apply", "args": [false, false]}
+{"fn": "apply", "args": [false, []]}
+{"fn": "apply", "args": [false, [1]]}
+{"fn": "apply", "args": [[], []]}
+{"fn": "apply", "args": [[], [1]]}
+{"fn": "apply", "args": [[], {}]}
+{"fn": "apply", "args": [[1], [1]]}
+{"fn": "apply", "args": [[1], {}]}
+{"fn": "apply", "args": [[1], {"a": 1}]}
+{"fn": "apply", "args": [{}, {}]}
+{"fn": "apply", "args": [{}, {"a": 1}]}
+{"fn": "apply", "args": [{}, {"orchestration": true}]}
+{"fn": "apply", "args": [{"logger": null}, {"a": 1}]}
+{"fn": "apply", "args": [{"logger": null}, {"orchestration": true}]}
+{"fn": "apply", "args": [{"logger": null}, {"theme": {"color": "x"}}]}
+{"fn": "apply", "args": [{"logger": 5}, {"orchestration": true}]}
+{"fn": "apply", "args": [{"logger": 5}, {"theme": {"color": "x"}}]}
+{"fn": "apply", "args": [{"logger": 5}, {"orchestration": false, "judge": false}]}
+{"fn": "apply", "args": [{"logger": {}}, {"theme": {"color": "x"}}]}
+{"fn": "apply", "args": [{"logger": {}}, {"orchestration": false, "judge": false}]}
+{"fn": "apply", "args": [{"logger": {}}, {"evolution": true}]}
+{"fn": "apply", "args": [{"on": null}, {"orchestration": false, "judge": false}]}
+{"fn": "apply", "args": [{"on": null}, {"evolution": true}]}
+{"fn": "apply", "args": [{"on": null}, null]}
+{"fn": "apply", "args": [{"on": 5}, {"evolution": true}]}
+{"fn": "apply", "args": [{"on": 5}, null]}
+{"fn": "apply", "args": [{"on": 5}, 5]}
+{"fn": "apply", "args": [{"on": {}}, null]}
+{"fn": "apply", "args": [{"on": {}}, 5]}
+{"fn": "apply", "args": [{"on": {}}, 0]}
+{"fn": "apply", "args": [{"on": []}, 5]}
+{"fn": "apply", "args": [{"on": []}, 0]}
+{"fn": "apply", "args": [{"on": []}, "x"]}
+{"fn": "apply", "args": [{"on": "x"}, 0]}
+{"fn": "apply", "args": [{"on": "x"}, "x"]}
+{"fn": "apply", "args": [{"on": "x"}, ""]}
+{"fn": "apply", "args": [{"get": null}, "x"]}
+{"fn": "apply", "args": [{"get": null}, ""]}
+{"fn": "apply", "args": [{"get": null}, true]}
+{"fn": "apply", "args": [5, null]}
+{"fn": "apply", "args": [null, null]}
+{"fn": "apply", "args": [5, 5]}
+{"fn": "apply", "args": [null, 5]}
+{"fn": "apply", "args": [5, 0]}
+{"fn": "apply", "args": [null, 0]}
+{"fn": "apply", "args": [5, "x"]}
+{"fn": "apply", "args": [null, "x"]}
+{"fn": "apply", "args": [5, ""]}
+{"fn": "apply", "args": [null, ""]}
+{"fn": "apply", "args": [5, true]}
+{"fn": "apply", "args": [null, true]}
+{"fn": "apply", "args": [5, false]}
+{"fn": "apply", "args": [null, false]}
+{"fn": "apply", "args": [5, []]}
+{"fn": "apply", "args": [null, []]}
+{"fn": "apply", "args": [5, [1]]}
+{"fn": "apply", "args": [null, [1]]}
+{"fn": "apply", "args": [5, {}]}
+{"fn": "apply", "args": [null, {}]}
+{"fn": "apply", "args": [5, {"a": 1}]}
+{"fn": "apply", "args": [null, {"a": 1}]}
+{"fn": "apply", "args": [5, {"orchestration": true}]}
+{"fn": "apply", "args": [null, {"orchestration": true}]}
+{"fn": "apply", "args": [5, {"theme": {"color": "x"}}]}
+{"fn": "apply", "args": [null, {"theme": {"color": "x"}}]}
+{"fn": "apply", "args": [5, {"orchestration": false, "judge": false}]}
+{"fn": "apply", "args": [null, {"orchestration": false, "judge": false}]}
+{"fn": "apply", "args": [5, {"evolution": true}]}
+{"fn": "apply", "args": [null, {"evolution": true}]}

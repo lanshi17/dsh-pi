@@ -1,0 +1,64 @@
+{
+  "unit": "builtin-plugins",
+  "module": "src.app.builtin-plugins",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/app/builtin-plugins.ts",
+  "lines": 337,
+  "functions": [
+    {
+      "name": "builtinPlugin",
+      "line": 254,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Look up one built-in definition by id."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sharedPluginStatePath",
+      "line": 265,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Shared, launcher-wide built-in plugin choices: `~/.dsh-pi/builtin-plugins.json`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "emptySharedPlugins",
+      "line": 270,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Empty override state, used when the launcher-wide file is absent."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

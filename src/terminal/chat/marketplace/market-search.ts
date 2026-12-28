@@ -25,11 +25,7 @@ export interface MarketResultLike {
   readonly entries: readonly MarketEntryLike[]
 }
 
-/**
- * Build the search panel rows.
- * @param results - one page per queried index.
- * @returns a header line per index and one row per entry.
- */
+/** Build the search panel rows; results is one page per queried index; returns a header line per index and one row per entry. */
 export function marketSearchRows(results: readonly MarketResultLike[]): PanelRow[] {
   const rows: PanelRow[] = []
   for (const result of results) {

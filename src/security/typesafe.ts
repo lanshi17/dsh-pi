@@ -155,16 +155,7 @@ export class TypesafeError extends Error {
   }
 }
 
-/**
- * Resolve the provider endpoint, judge model and credential variable.
- *
- * The row config wins over the environment, which wins over the public
- * defaults, so one profile can point the judge at a gateway without carrying
- * the model id in the profile.
- * @param config - resolved plugin config.
- * @param env - environment to read (defaults to `process.env`).
- * @returns the connection settings; `apiKey` is resolved separately.
- */
+/** Resolve the provider endpoint, judge model and credential variable; the row config wins over the environment, which wins over the public defaults, so one profile can point the judge at a gateway without carrying the model id in the profile; config is resolved plugin config; env is environment to read; returns the connection settings, apiKey is resolved separately. */
 export function typesafeSettings(config: TypesafeConfigLike, env: TypesafeEnvironment = process.env): TypesafeSettings {
   const baseURL = trimSlash(firstNonEmpty(config.typesafeBaseUrl, env['TYPESAFE_BASE_URL'], TYPESAFE_DEFAULT_BASE_URL))
   const model = firstNonEmpty(config.typesafeModel, env['TYPESAFE_DEFAULT_MODEL'], TYPESAFE_DEFAULT_MODEL)
@@ -173,12 +164,7 @@ export function typesafeSettings(config: TypesafeConfigLike, env: TypesafeEnviro
   return { baseURL, model, apiKeyEnv, timeoutMs }
 }
 
-/**
- * Read the configured credential.
- * @param settings - resolved settings.
- * @param env - environment to read.
- * @returns the trimmed key, or an empty string when it is not set.
- */
+/** Read the configured credential; settings is resolved settings; env is environment to read; returns the trimmed key, or an empty string when it is not set. */
 export function typesafeApiKey(settings: TypesafeSettings, env: TypesafeEnvironment = process.env): string {
   return (env[settings.apiKeyEnv] ?? '').trim()
 }
@@ -246,14 +232,7 @@ export async function judgeTypesafe(
   throw transportError(lastError, connection)
 }
 
-/**
- * Validate one System One response against the questions that were asked.
- * @param payload - parsed response body.
- * @param fallbackModel - model to report when the body omits one.
- * @param questions - questions the request asked.
- * @returns the typed judgment.
- * @throws {TypesafeError} when an answer is missing or has the wrong shape.
- */
+/** Validate one System One response against the questions that were asked; payload is parsed response body; fallbackModel is model to report when the body omits one; questions are questions the request asked; returns the typed judgment; throws TypesafeError when an answer is missing or has the wrong shape. */
 export function readJudgment(
   payload: unknown,
   fallbackModel: string,
@@ -434,4 +413,3 @@ function firstNonEmpty(...values: readonly (string | undefined)[]): string {
 function trimSlash(value: string): string {
   return value.replace(/\/+$/u, '')
 }
-

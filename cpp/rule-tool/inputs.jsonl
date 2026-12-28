@@ -1,0 +1,64 @@
+{"fn": "createRuleTool", "args": [null, null]}
+{"fn": "createRuleTool", "args": [null, {}]}
+{"fn": "createRuleTool", "args": [null, "x"]}
+{"fn": "createRuleTool", "args": [null, 5]}
+{"fn": "createRuleTool", "args": [{}, null]}
+{"fn": "createRuleTool", "args": [{}, {}]}
+{"fn": "createRuleTool", "args": [{}, "x"]}
+{"fn": "createRuleTool", "args": [{}, 5]}
+{"fn": "createRuleTool", "args": [{"persona": true}, null]}
+{"fn": "createRuleTool", "args": [{"persona": true}, {}]}
+{"fn": "createRuleTool", "args": [{"persona": true}, "x"]}
+{"fn": "createRuleTool", "args": [{"persona": true}, 5]}
+{"fn": "createRuleTool", "args": [5, null]}
+{"fn": "createRuleTool", "args": [5, {}]}
+{"fn": "createRuleTool", "args": [5, "x"]}
+{"fn": "createRuleTool", "args": [5, 5]}
+{"fn": "createRuleTool", "args": ["x", null]}
+{"fn": "createRuleTool", "args": [true, null]}
+{"fn": "createRuleTool", "args": [[], null]}
+{"fn": "createRuleTool", "args": [{"rules": []}, null]}
+{"fn": "registerRuleTool", "args": [null, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{"register": null}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{"register": 5}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{"register": "x"}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": ["x", {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [5, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [true, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [[], {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{"getAll": null}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{"getAll": 5}, {}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, null, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": null}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": 0}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": false}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": "x"}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": {}}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, {"warn": []}, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, 5, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, "x", null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, true, null]}
+{"fn": "registerRuleTool", "args": [{}, {"a": 1}, [], null]}
+{"fn": "registerRuleTool", "args": [null, null, null, "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, {}, "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, {"warn": null}, "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, {"warn": 5}, "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, 5, "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, "x", "cwd"]}
+{"fn": "registerRuleTool", "args": [null, null, [], "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, null, "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, {}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, {"warn": null}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, {"warn": 5}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, 5, "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, "x", "cwd"]}
+{"fn": "registerRuleTool", "args": [{}, null, [], "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, null, "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, {}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, {"warn": null}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, {"warn": 5}, "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, 5, "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, "x", "cwd"]}
+{"fn": "registerRuleTool", "args": [{"register": null}, null, [], "cwd"]}

@@ -88,11 +88,7 @@ export const GIT_MAX_PATCH_LINES = 400
 /** Status letters that mean an unresolved conflict. */
 const CONFLICT_PAIRS = new Set(['AA', 'DD', 'AU', 'UA', 'DU', 'UD', 'UU'])
 
-/**
- * Parse `/git` arguments into one request.
- * @param rawInput - text after `/git`.
- * @returns the request, or a usage error.
- */
+/** Parse `/git` arguments into one request; rawInput is text after `/git`; returns the request, or a usage error. */
 export function parseGitRequest(rawInput: string): GitRequestParse {
   const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
   const head = (tokens[0] ?? '').toLowerCase()
@@ -371,11 +367,7 @@ export async function runGitCommand(runner: GitRunner, cwd: string, args: readon
   return result.stdout
 }
 
-/**
- * The production runner: `git` with a scrubbed environment, a 5 s bound and a
- * bounded buffer. Spawn failures reject; non-zero exits resolve.
- * @returns the runner used by `/git`.
- */
+/** The production runner: `git` with a scrubbed environment, a 5 s bound and a bounded buffer; spawn failures reject, non-zero exits resolve; returns the runner used by `/git`. */
 export function createGitRunner(): GitRunner {
   return (args, cwd, signal) => new Promise<GitCommandOutput>((resolve, reject) => {
     execFile('git', [...args], {

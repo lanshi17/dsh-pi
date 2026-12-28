@@ -1,0 +1,16 @@
+{"id":"isRecord:0","fn":"isRecord","args":[null],"expect":{"ok":false}}
+{"id":"recordOf:0","fn":"recordOf","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"isRecord","args":[null],"expect":{"ok":false}}
+{"id":"input:1","fn":"isRecord","args":[true],"expect":{"ok":false}}
+{"id":"input:2","fn":"isRecord","args":[0],"expect":{"ok":false}}
+{"id":"input:3","fn":"isRecord","args":[1.5],"expect":{"ok":false}}
+{"id":"input:4","fn":"isRecord","args":["x"],"expect":{"ok":false}}
+{"id":"input:5","fn":"isRecord","args":[[1]],"expect":{"ok":false}}
+{"id":"input:6","fn":"isRecord","args":[{}],"expect":{"ok":true}}
+{"id":"input:7","fn":"isRecord","args":[{"a":1}],"expect":{"ok":true}}
+{"id":"input:8","fn":"recordOf","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"recordOf","args":[0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:10","fn":"recordOf","args":["x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"recordOf","args":[[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:12","fn":"recordOf","args":[{}],"expect":{"ok":{}}}
+{"id":"input:13","fn":"recordOf","args":[{"a":1,"b":"x","c":[1]}],"expect":{"ok":{"a":1.0,"b":"x","c":[1.0]}}}

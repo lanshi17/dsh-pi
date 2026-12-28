@@ -1,0 +1,143 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:19:05Z",
+  "unit": {
+    "name": "dsh-plugin-market",
+    "module": "src.terminal.chat.marketplace.dsh-plugin-market",
+    "file": "../../src/terminal/chat/marketplace/dsh-plugin-market.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 409
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/marketplace/dsh-plugin-market.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseDshPluginCatalog",
+      "line": 136,
+      "params": [
+        {
+          "name": "payload",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse and normalize one dsh-plugin hub catalog payload; payload is parsed JSON array from the hub; returns valid entries, malformed entries are skipped."
+      ],
+      "risks": []
+    },
+    {
+      "name": "searchDshPluginEntries",
+      "line": 147,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Search normalized entries by name, owner, description, features, topics and category; entries is catalog snapshot; query is whitespace-separated terms, all must match, empty returns popular; limit is result cap; returns matching entries sorted by stars descending, then name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "dshPluginCatalogUrl",
+      "line": 172,
+      "params": [
+        {
+          "name": "locale",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the catalog URL for the active locale or test override."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clearDshPluginCatalogCache",
+      "line": 181,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear the in-process catalog cache (tests)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "dshPluginSearchView",
+      "line": 228,
+      "params": [
+        {
+          "name": "results",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "zh",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render interactive dsh-plugin search results; results are ranked entries; query is search terms, or empty for the popular list; zh renders Chinese labels; returns panel rows and per-row entry mapping."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

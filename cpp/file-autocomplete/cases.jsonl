@@ -1,0 +1,52 @@
+{"id":"activeAtToken:0","fn":"activeAtToken","args":["",0.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"formatFileMention:0","fn":"formatFileMention","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:0","fn":"activeAtToken","args":["@foo",4],"expect":{"ok":{"prefix":"@foo","query":"foo","quoted":false}}}
+{"id":"input:1","fn":"activeAtToken","args":["@foo",2],"expect":{"ok":{"prefix":"@f","query":"f","quoted":false}}}
+{"id":"input:2","fn":"activeAtToken","args":["@foo",0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"activeAtToken","args":["hello @foo",10],"expect":{"ok":{"prefix":"@foo","query":"foo","quoted":false}}}
+{"id":"input:4","fn":"activeAtToken","args":["hello @foo",9],"expect":{"ok":{"prefix":"@fo","query":"fo","quoted":false}}}
+{"id":"input:5","fn":"activeAtToken","args":["email foo@bar.com",17],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"activeAtToken","args":["foo @bar baz",12],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"activeAtToken","args":["@\"bar baz",9],"expect":{"ok":{"prefix":"@\"bar baz","query":"bar baz","quoted":true}}}
+{"id":"input:8","fn":"activeAtToken","args":["hello @\"bar baz",15],"expect":{"ok":{"prefix":"@\"bar baz","query":"bar baz","quoted":true}}}
+{"id":"input:9","fn":"activeAtToken","args":["hello  @\"",9],"expect":{"ok":{"prefix":"@\"","query":"","quoted":true}}}
+{"id":"input:10","fn":"activeAtToken","args":["@\"abc\"",6],"expect":{"ok":{"prefix":"@\"abc\"","query":"\"abc\"","quoted":false}}}
+{"id":"input:11","fn":"activeAtToken","args":["@\"a\" @\"b",8],"expect":{"ok":{"prefix":"@\"b","query":"b","quoted":true}}}
+{"id":"input:12","fn":"activeAtToken","args":["@\"a\" @\"b \"",10],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:13","fn":"activeAtToken","args":["@a b",4],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:14","fn":"activeAtToken","args":["@a ",3],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:15","fn":"activeAtToken","args":["  @",3],"expect":{"ok":{"prefix":"@","query":"","quoted":false}}}
+{"id":"input:16","fn":"activeAtToken","args":["foo @bar",4],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:17","fn":"activeAtToken","args":["@foo",2.9],"expect":{"ok":{"prefix":"@f","query":"f","quoted":false}}}
+{"id":"input:18","fn":"activeAtToken","args":["@foo",-1],"expect":{"ok":{"prefix":"@fo","query":"fo","quoted":false}}}
+{"id":"input:19","fn":"activeAtToken","args":["@foo",100],"expect":{"ok":{"prefix":"@foo","query":"foo","quoted":false}}}
+{"id":"input:20","fn":"activeAtToken","args":["@café",5],"expect":{"ok":{"prefix":"@café","query":"café","quoted":false}}}
+{"id":"input:21","fn":"activeAtToken","args":["@\"😀 x",6],"expect":{"ok":{"prefix":"@\"😀 x","query":"😀 x","quoted":true}}}
+{"id":"input:22","fn":"activeAtToken","args":["é@foo",5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"activeAtToken","args":["\t@foo",5],"expect":{"ok":{"prefix":"@foo","query":"foo","quoted":false}}}
+{"id":"input:24","fn":"activeAtToken","args":["@foo",1],"expect":{"ok":{"prefix":"@","query":"","quoted":false}}}
+{"id":"input:25","fn":"activeAtToken","args":["@",1],"expect":{"ok":{"prefix":"@","query":"","quoted":false}}}
+{"id":"input:26","fn":"activeAtToken","args":["foo@bar baz",11],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:27","fn":"activeAtToken","args":["* @cmd",7],"expect":{"ok":{"prefix":"@cmd","query":"cmd","quoted":false}}}
+{"id":"input:28","fn":"formatFileMention","args":[{"path":"src/a.ts","kind":"file"},false],"expect":{"ok":"@src/a.ts"}}
+{"id":"input:29","fn":"formatFileMention","args":[{"path":"src/dir","kind":"directory"},false],"expect":{"ok":"@src/dir/"}}
+{"id":"input:30","fn":"formatFileMention","args":[{"path":"my file.txt","kind":"file"},false],"expect":{"ok":"@\"my file.txt\""}}
+{"id":"input:31","fn":"formatFileMention","args":[{"path":"my file.txt","kind":"file"},true],"expect":{"ok":"@\"my file.txt\""}}
+{"id":"input:32","fn":"formatFileMention","args":[{"path":"a.txt","kind":"file"},true],"expect":{"ok":"@\"a.txt\""}}
+{"id":"input:33","fn":"formatFileMention","args":[{"path":"bad\tname","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:34","fn":"formatFileMention","args":[{"path":"bad\nname","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"formatFileMention","args":[{"path":"bad\"name","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:36","fn":"formatFileMention","args":[{"path":"badname","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:37","fn":"formatFileMention","args":[{"path":"badname","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"formatFileMention","args":[{"path":"bad\u001fname","kind":"file"},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:39","fn":"formatFileMention","args":[{"path":"café/😀.ts","kind":"file"},false],"expect":{"ok":"@café/😀.ts"}}
+{"id":"input:40","fn":"formatFileMention","args":[{"path":"my dir","kind":"directory"},false],"expect":{"ok":"@\"my dir/\""}}
+{"id":"input:41","fn":"formatFileMention","args":[{"path":"foo bar","kind":"file"},false],"expect":{"ok":"@\"foo bar\""}}
+{"id":"input:42","fn":"formatFileMention","args":[{"path":"","kind":"file"},false],"expect":{"ok":"@"}}
+{"id":"input:43","fn":"formatFileMention","args":[{"path":"","kind":"directory"},false],"expect":{"ok":"@/"}}
+{"id":"input:44","fn":"formatFileMention","args":[null,false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:45","fn":"formatFileMention","args":[{},false],"expect":{"ok":"@undefined"}}
+{"id":"input:46","fn":"formatFileMention","args":[{"kind":"file"},false],"expect":{"ok":"@undefined"}}
+{"id":"input:47","fn":"formatFileMention","args":[{"path":"a","kind":"directory"},true],"expect":{"ok":"@\"a/\""}}
+{"id":"input:48","fn":"formatFileMention","args":[{"path":"a/","kind":"directory"},false],"expect":{"ok":"@a//"}}
+{"id":"input:49","fn":"formatFileMention","args":[{"path":null,"kind":"file"},true],"expect":{"ok":"@\"null\""}}

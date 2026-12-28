@@ -30,11 +30,7 @@ export interface PresetLike {
   readonly broken?: string
 }
 
-/**
- * MCP server rows: name, lifecycle state and any failure detail.
- * @param servers - managed servers.
- * @returns panel rows.
- */
+/** MCP server rows: name, lifecycle state and any failure detail; servers is managed servers; returns panel rows. */
 export function mcpRows(servers: readonly McpLike[]): PanelRow[] {
   return servers.map(server => {
     const state = server.status.state ?? 'unknown'
@@ -47,11 +43,7 @@ export function mcpRows(servers: readonly McpLike[]): PanelRow[] {
   })
 }
 
-/**
- * Loader entry rows, enabled state and fiber phase.
- * @param entries - inventory entries.
- * @returns panel rows.
- */
+/** Loader entry rows, enabled state and fiber phase; entries is inventory entries; returns panel rows. */
 export function pluginRows(entries: readonly PluginLike[]): PanelRow[] {
   return entries.map(entry => ({
     text: `${entry.enabled ? 'on ' : 'off'} ${entry.moduleName}${entry.fiberPhase === undefined ? '' : ` · ${entry.fiberPhase}`}${entry.diagnostic === undefined ? '' : ` · ${entry.diagnostic}`}`,
@@ -60,12 +52,7 @@ export function pluginRows(entries: readonly PluginLike[]): PanelRow[] {
   }))
 }
 
-/**
- * Preset rows, marking the default and broken declarations.
- * @param presets - declared presets.
- * @param current - selected/default preset id, when known.
- * @returns panel rows.
- */
+/** Preset rows, marking the default and broken declarations; presets is declared presets; current is selected/default preset id, when known; returns panel rows. */
 export function presetRows(presets: readonly PresetLike[], current?: string): PanelRow[] {
   return presets.map(preset => ({
     text: `${preset.id === current ? '●' : ' '} ${preset.name ?? preset.id}${preset.description === undefined ? '' : ` · ${preset.description}`}${preset.broken === undefined ? '' : ` · broken: ${preset.broken}`}`,
@@ -80,12 +67,7 @@ export interface WorkspaceGroup {
   readonly count: number
 }
 
-/**
- * Workspace rows, current workspace first, then by session count.
- * @param groups - workspace groups.
- * @param currentCwd - the session's own workspace.
- * @returns panel rows.
- */
+/** Workspace rows, current workspace first, then by session count; groups is workspace groups; currentCwd is the session's own workspace; returns panel rows. */
 export function workspaceRows(groups: readonly WorkspaceGroup[], currentCwd: string | undefined): PanelRow[] {
   const sorted = [...groups].sort((left, right) =>
     (left.cwd === currentCwd ? -1 : 0) - (right.cwd === currentCwd ? -1 : 0) || right.count - left.count)
@@ -106,12 +88,7 @@ export interface WorkspaceScope {
   readonly extras?: readonly string[]
 }
 
-/**
- * `/dirs` lines: the session workspace plus the sandbox's own roots.
- * @param cwd - the session's workspace.
- * @param scope - resolved sandbox facts, absent when no policy is mounted.
- * @returns one labelled line per directory fact.
- */
+/** `/dirs` lines: the session workspace plus the sandbox's own roots; cwd is the session's workspace; scope is resolved sandbox facts, absent when no policy is mounted; returns one labelled line per directory fact. */
 export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
   const lines = [`Workspace  ${cwd}`]
   if (scope === undefined) {
@@ -124,10 +101,7 @@ export function directoryLines(cwd: string, scope?: WorkspaceScope): string[] {
   return lines
 }
 
-/**
- * Terminal-setup guidance: what this front door needs from the terminal.
- * @returns one bullet per requirement.
- */
+/** Terminal-setup guidance: what this front door needs from the terminal; returns one bullet per requirement. */
 export function terminalSetupLines(): string[] {
   return [
     '- TERM=xterm-256color (or a truecolor terminal); COLORTERM=truecolor for the brand gradient.',

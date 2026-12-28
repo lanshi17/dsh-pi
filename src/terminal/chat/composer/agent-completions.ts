@@ -29,15 +29,7 @@ function targetName(row: SubagentCompletionRow): string {
   return row.path ?? row.name ?? row.label ?? shortId(row.id)
 }
 
-/**
- * Complete a subagent target after `send`, `show` or `interrupt`.
- *
- * @param rows - live descendant rows, diagnostics included.
- * @param verb - the command verb already typed.
- * @param partial - the partial target typed after the verb.
- * @returns suggestions whose value replaces the whole `verb <target>` argument;
- *   no rows once the user has moved on to the message text.
- */
+/** Complete a subagent target after `send`, `show` or `interrupt`; rows is live descendant rows, diagnostics included; verb is the command verb already typed; partial is the partial target typed after the verb; returns suggestions whose value replaces the whole `verb <target>` argument; no rows once the user has moved on to the message text. */
 export function subagentTargetCompletions(
   rows: readonly SubagentCompletionRow[],
   verb: string,

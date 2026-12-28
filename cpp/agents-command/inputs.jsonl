@@ -1,0 +1,90 @@
+{"fn": "agentsHelp", "args": []}
+{"fn": "formatRoster", "args": [[], "Subagents"]}
+{"fn": "formatRoster", "args": [[], "running"]}
+{"fn": "formatRoster", "args": [[], "Running"]}
+{"fn": "formatRoster", "args": [[], ""]}
+{"fn": "formatRoster", "args": [[], null]}
+{"fn": "formatRoster", "args": [[], 5]}
+{"fn": "formatRoster", "args": [[], true]}
+{"fn": "formatRoster", "args": [[], {}]}
+{"fn": "formatRoster", "args": [[], []]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "abc", "mode": "explore"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "parent", "id": "12345678", "mode": "worker"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "other", "id": "123456789", "mode": "worker"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "", "id": "", "mode": ""}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": null, "id": "abcdefghi", "mode": null}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"id": "id-no-kind", "mode": 5}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": 5, "id": "id5", "mode": false}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "CHILD", "id": "child-cap", "mode": "w"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "x"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": 5, "mode": "m"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "longname12345", "mode": 5}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "😀abc", "mode": "m"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1", "path": "reviewer/a", "name": "n", "label": "L", "mode": "worker", "activity": "running", "depth": 2, "hasChildren": true}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "name": "just-name", "label": "label", "mode": "worker", "activity": "idle", "depth": 0, "hasChildren": false}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "label": "only-label", "mode": "m", "depth": "3", "hasChildren": 0}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "mode": "m", "activity": "running", "depth": 1.5, "hasChildren": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": "", "name": "fallback-name", "mode": "m", "activity": "other", "depth": null, "hasChildren": "yes"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": null, "name": "n2", "label": "l2", "mode": "m", "depth": null, "hasChildren": []}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": null, "name": null, "label": null, "mode": "m", "depth": 1, "hasChildren": {}}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": 0, "name": "n", "mode": "m", "depth": 1, "hasChildren": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": false, "name": "n", "mode": "m", "depth": 1, "hasChildren": 0}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": ["a", "b"], "mode": "m", "depth": 1, "hasChildren": "false"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "1234567890", "path": {"x": 1}, "mode": "m", "depth": 1, "hasChildren": 0}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "😀abc", "mode": "m", "activity": "running", "depth": 2, "hasChildren": true}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "你好世界12345", "mode": "m", "activity": "running", "depth": 2, "hasChildren": true}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "", "path": null, "name": null, "label": null, "mode": "", "activity": "", "depth": true, "hasChildren": null}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": "short", "path": null, "name": "", "label": "fallback", "mode": 5, "activity": "running", "depth": 5, "hasChildren": []}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}, {"kind": "child", "id": "child-001", "path": "parent/alpha", "mode": "worker", "activity": "running", "depth": 1, "hasChildren": true}, {"kind": "child", "id": "child-002", "name": "beta", "mode": "explore", "activity": "idle", "depth": 2, "hasChildren": false}, {"kind": "q", "id": "other1", "mode": "x"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}, {"kind": "child", "id": "child-001", "path": "parent/alpha", "mode": "worker", "activity": "running", "depth": 1, "hasChildren": true}, {"kind": "child", "id": "child-002", "name": "beta", "mode": "explore", "activity": "idle", "depth": 2, "hasChildren": false}, {"kind": "q", "id": "other1", "mode": "x"}], "running"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}], ""]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}], null]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}], 5]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}], "RUNNING"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "parent1", "mode": "worker"}], "running "]}
+{"fn": "formatRoster", "args": [null, "Subagents"]}
+{"fn": "formatRoster", "args": [null, "running"]}
+{"fn": "formatRoster", "args": [null, null]}
+{"fn": "formatRoster", "args": [null, 5]}
+{"fn": "formatRoster", "args": [{}, "Subagents"]}
+{"fn": "formatRoster", "args": [{}, "running"]}
+{"fn": "formatRoster", "args": [{}, null]}
+{"fn": "formatRoster", "args": [{}, 5]}
+{"fn": "formatRoster", "args": [5, "Subagents"]}
+{"fn": "formatRoster", "args": [5, "running"]}
+{"fn": "formatRoster", "args": [5, null]}
+{"fn": "formatRoster", "args": [5, 5]}
+{"fn": "formatRoster", "args": [true, "Subagents"]}
+{"fn": "formatRoster", "args": [true, "running"]}
+{"fn": "formatRoster", "args": [true, null]}
+{"fn": "formatRoster", "args": [true, 5]}
+{"fn": "formatRoster", "args": ["", "Subagents"]}
+{"fn": "formatRoster", "args": ["", "running"]}
+{"fn": "formatRoster", "args": ["a", "Subagents"]}
+{"fn": "formatRoster", "args": ["a", "running"]}
+{"fn": "formatRoster", "args": ["ab", "Subagents"]}
+{"fn": "formatRoster", "args": ["ab", "running"]}
+{"fn": "formatRoster", "args": ["😀", "Subagents"]}
+{"fn": "formatRoster", "args": ["😀", "running"]}
+{"fn": "formatRoster", "args": [[null], "Subagents"]}
+{"fn": "formatRoster", "args": [[null], "running"]}
+{"fn": "formatRoster", "args": [[5], "Subagents"]}
+{"fn": "formatRoster", "args": [[5], "running"]}
+{"fn": "formatRoster", "args": [["str"], "Subagents"]}
+{"fn": "formatRoster", "args": [["str"], "running"]}
+{"fn": "formatRoster", "args": [[true], "Subagents"]}
+{"fn": "formatRoster", "args": [[true], "running"]}
+{"fn": "formatRoster", "args": [[[]], "Subagents"]}
+{"fn": "formatRoster", "args": [[[]], "running"]}
+{"fn": "formatRoster", "args": [[{}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{}], "running"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": null, "path": null, "name": null, "label": null, "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": true, "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": [], "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": ["a", "b"], "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": {"x": 1}, "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "child", "id": 1, "mode": "m", "depth": 1}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": null, "mode": "m"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": 5, "mode": "m"}], "Subagents"]}
+{"fn": "formatRoster", "args": [[{"kind": "lead", "id": "ok", "mode": null}], "Subagents"]}

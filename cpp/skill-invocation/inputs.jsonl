@@ -1,0 +1,14 @@
+{"fn":"parseSkillCommand","args":[""]}
+{"fn":"parseSkillCommand","args":["/skill:"]}
+{"fn":"parseSkillCommand","args":["/skill:foo"]}
+{"fn":"parseSkillCommand","args":["/skill:foo bar"]}
+{"fn":"parseSkillCommand","args":["/skill:foo  bar  baz"]}
+{"fn":"parseSkillCommand","args":["/skill:foo\tbar"]}
+{"fn":"parseSkillCommand","args":["/skill:foo\nbar"]}
+{"fn":"parseSkillCommand","args":["/skill:foo [paste #1]"]}
+{"fn":"parseSkillCommand","args":["/skill:foo[paste #1]"]}
+{"fn":"parseSkillCommand","args":["/skill: [paste #1]"]}
+{"fn":"parseSkillCommand","args":["/skill:foo\u00a0bar"]}
+{"fn":"parseSkillCommand","args":["/skill:foo[bar"]}
+{"fn":"parseSkillCommand","args":["/sk"]}
+{"fn":"parseSkillCommand","args":["hello world"]}

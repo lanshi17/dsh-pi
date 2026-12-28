@@ -296,17 +296,7 @@ function maskTagAt(text: string, i: number, n: number, masked: Uint8Array, state
   return close
 }
 
-/**
- * Return a length-preserving copy of `text` where every character inside a
- * non-prose region is replaced by a space (newlines preserved). Non-prose
- * regions are markdown fences, inline code spans, and HTML/XML tags together
- * with the content they enclose.
- *
- * The length is preserved so a matcher run against the mask reports indices
- * that still address the original text.
- * @param text - raw prompt text.
- * @returns the masked copy.
- */
+/** Return a length-preserving copy of `text` where every character inside a non-prose region is replaced by a space (newlines preserved); non-prose regions are markdown fences, inline code spans, and HTML/XML tags together with the content they enclose; the length is preserved so a matcher run against the mask reports indices that still address the original text; text is raw prompt text; returns the masked copy. */
 export function maskNonProse(text: string): string {
   if (!text.includes('`') && !text.includes('<') && !text.includes('~~~')) return text
   const n = text.length
@@ -387,15 +377,7 @@ export function maskNonProse(text: string): string {
   return characters.join('')
 }
 
-/**
- * Recognize the supported keywords in one prompt. Every recognized, enabled
- * keyword is returned; the `chillax`-over-`ultrathink` conflict is resolved
- * by {@link noticesFor}, because it is a reasoning-mode conflict rather than
- * a matching rule.
- * @param text - one user message's text.
- * @param enabled - keywords the caller accepts; defaults to all of them.
- * @returns the recognized keywords, deduplicated, in a fixed order.
- */
+/** Recognize the supported keywords in one prompt; every recognized, enabled keyword is returned; the `chillax`-over-`ultrathink` conflict is resolved by noticesFor, because it is a reasoning-mode conflict rather than a matching rule; text is one user message's text; enabled are keywords the caller accepts, defaults to all of them; returns the recognized keywords, deduplicated, in a fixed order. */
 export function detectMagicKeywords(
   text: string,
   enabled: readonly MagicKeyword[] = MAGIC_KEYWORDS,

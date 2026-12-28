@@ -1,0 +1,67 @@
+{
+  "unit": "workflow-commands",
+  "module": "src.commands.workflow-commands",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/commands/workflow-commands.ts",
+  "lines": 186,
+  "functions": [
+    {
+      "name": "isWorkflowCommand",
+      "line": 30,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether a string names a workflow command; value is candidate; returns true for review, commit, or handoff."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workflowPreflight",
+      "line": 91,
+      "params": [
+        {
+          "name": "command",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "state",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Refuse a workflow that cannot do useful work; `/dsh review` with no target reviews the working tree, `/dsh commit` always works from it; a clean tree makes both a wasted model turn; `unknown` never blocks; command is workflow name; rawInput is arguments after the command; state is working-tree state; returns a user-facing refusal, or undefined to proceed."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

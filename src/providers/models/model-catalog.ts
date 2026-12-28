@@ -72,17 +72,7 @@ function declaredModelsOf(profile: unknown): DeclaredModel[] {
   return models
 }
 
-/**
- * Read every model the stored provider profiles declare, keyed by route.
- *
- * A profile that declares no `models` (an installed pi-ai catalog route that
- * inherits its list) contributes nothing here; its adapter is still the only
- * source. A missing settings service, an unreadable namespace or a malformed
- * profile degrades to an empty map: selectors keep whatever the adapters
- * advertise.
- * @param ctx - host context carrying the LLM and settings services.
- * @returns declared models per provider route.
- */
+/** Read every model the stored provider profiles declare, keyed by route; a profile that declares no `models` (an installed pi-ai catalog route that inherits its list) contributes nothing here; its adapter is still the only source; a missing settings service, an unreadable namespace or a malformed profile degrades to an empty map: selectors keep whatever the adapters advertise; ctx is host context carrying the LLM and settings services; returns declared models per provider route. */
 export function readDeclaredProviderModels(ctx: Context): Map<string, DeclaredModel[]> {
   const llm = getService<LlmLike>(ctx, 'llm')
   const settings = getService<SettingsLike>(ctx, 'settings')
@@ -195,16 +185,7 @@ export async function refreshProviderModels(ctx: Context): Promise<string[]> {
   return refreshed.flatMap(entry => entry.failure === undefined ? [] : [entry.failure])
 }
 
-/**
- * Merge declared models into one provider's live catalog.
- *
- * The live entry wins on an id collision: it carries the adapter's own name
- * and any metadata the profile does not restate.
- * @param provider - route the models belong to.
- * @param advertised - what the adapter currently lists.
- * @param declared - what the stored profile declares, when anything.
- * @returns the live models followed by the declared ones the live list lacks.
- */
+/** Merge declared models into one provider's live catalog; the live entry wins on an id collision: it carries the adapter's own name and any metadata the profile does not restate; provider is route the models belong to; advertised is what the adapter currently lists; declared is what the stored profile declares, when anything; returns the live models followed by the declared ones the live list lacks. */
 export function mergeDeclaredModels(
   provider: string,
   advertised: readonly LlmModelInfo[],

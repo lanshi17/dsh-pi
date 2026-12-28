@@ -1,0 +1,117 @@
+{
+  "unit": "supervisor-command",
+  "module": "src.commands.supervisor-command",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/commands/supervisor-command.ts",
+  "lines": 496,
+  "functions": [
+    {
+      "name": "parseSupervisorArgs",
+      "line": 107,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/supervisor` arguments; raw is text after the command name; returns the parsed invocation, or a user-facing error string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSupervisorPlan",
+      "line": 161,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workers",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Turn the planner's answer into worker briefs; only a `tasks` array with at least one usable entry is accepted and anything else throws; names are sanitized to the subagent grammar and made unique; text is raw planner output, possibly fenced or padded with prose; workers is maximum number of briefs to keep; returns usable worker briefs in the planner's order; throws when the answer holds no usable task."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sanitizeWorkerName",
+      "line": 209,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Coerce one label into the subagent name grammar; value is planner-provided name or title; returns a valid, non-reserved sibling name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resultText",
+      "line": 237,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Block text of one subagent result, joined."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSupervisorReport",
+      "line": 252,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the final report; input is task, route, outcomes and the planning note; returns the command's text, bounded by MAX_REPORT_CHARS."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

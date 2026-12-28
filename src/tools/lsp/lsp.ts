@@ -71,11 +71,7 @@ export function lspConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'lsp.json')
 }
 
-/**
- * Parse one LSP configuration file.
- * @param text - JSON text.
- * @returns validated servers plus per-entry problems.
- */
+/** Parse one LSP configuration file; text is JSON text; returns validated servers plus per-entry problems. */
 export function parseLspConfig(text: string): { readonly config: LspConfig; readonly errors: readonly string[] } {
   let parsed: unknown
   try {

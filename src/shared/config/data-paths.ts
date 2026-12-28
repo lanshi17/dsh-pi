@@ -22,11 +22,7 @@ function escapes(path: string): boolean {
   return isAbsolute(path) || path === '..' || path.startsWith(`..${sep}`)
 }
 
-/**
- * Check the lexical boundary first, then every existing component from the
- * install data root, including dangling links that realpath/exists would miss.
- * Resolve just before I/O: a queued history write can outlive its original path.
- */
+/** Check the lexical boundary first, then every existing component from the install data root, including dangling links that realpath/exists would miss; resolve just before I/O: a queued history write can outlive its original path. */
 export function checkedDataPath(root: string, name: string, anchor = process.env['DSH_HOME'] || root): string {
   const file = resolve(root, name)
   const rel = relative(root, file)

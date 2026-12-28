@@ -96,12 +96,7 @@ interface AgentDefaultModelLike {
   saveSelection(next: ModelSelection): Promise<void>
 }
 
-/**
- * Match one advertised reasoning level by id, then by name (case-insensitive).
- * @param efforts - levels advertised by the current model.
- * @param argument - what the user typed.
- * @returns the matching level, or undefined.
- */
+/** Match one advertised reasoning level by id, then by name (case-insensitive); efforts are levels advertised by the current model; argument is what the user typed; returns the matching level, or undefined. */
 export function matchEffort<T extends { readonly id: string; readonly name: string }>(
   efforts: readonly T[],
   argument: string,
@@ -110,11 +105,7 @@ export function matchEffort<T extends { readonly id: string; readonly name: stri
   return efforts.find(effort => effort.id === needle) ?? efforts.find(effort => effort.name.toLowerCase() === needle)
 }
 
-/**
- * Build the model-selection controller for one chat channel.
- * @param deps - channel collaborators and the driven agent.
- * @returns the controller wired to the channel's overlay and prompt views.
- */
+/** Build the model-selection controller for one chat channel; deps are channel collaborators and the driven agent; returns the controller wired to the channel's overlay and prompt views. */
 export function createModelController(deps: ModelControllerDeps): ModelController {
   const { ctx, agent, resolved, palette, overlayManager } = deps
   const current = (): ModelSelection | undefined => agent.model.current()

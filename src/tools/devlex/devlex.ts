@@ -130,12 +130,7 @@ function parseServerEntry(value: unknown, label: string): {
   }
 }
 
-/**
- * Parse one DevLex configuration file.
- * Accepts either a flat server entry or `{ "mcpServers": { "devlex": {...} } }`.
- * @param text - JSON text.
- * @returns the parsed configuration plus problems.
- */
+/** Parse one DevLex configuration file; accepts either a flat server entry or `{ "mcpServers": { "devlex": {...} } }`; text is JSON text; returns the parsed configuration plus problems. */
 export function parseDevlexConfig(text: string): { readonly config: DevlexConfig; readonly errors: readonly string[] } {
   let parsed: unknown
   try {

@@ -1,0 +1,148 @@
+{"id":"verifyCredentialKey:0","fn":"verifyCredentialKey","args":[null,""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"listStoredCredentials:0","fn":"listStoredCredentials","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"setStoredKey:0","fn":"setStoredKey","args":["",""],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"removeStoredCredential:0","fn":"removeStoredCredential","args":[""],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:0","fn":"verifyCredentialKey","args":[null,""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:1","fn":"verifyCredentialKey","args":[null,"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:2","fn":"verifyCredentialKey","args":[null,"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:3","fn":"verifyCredentialKey","args":[null,"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:4","fn":"verifyCredentialKey","args":[{},""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:5","fn":"verifyCredentialKey","args":[{},"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:6","fn":"verifyCredentialKey","args":[{},"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:7","fn":"verifyCredentialKey","args":[{},"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:8","fn":"verifyCredentialKey","args":[5,""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:9","fn":"verifyCredentialKey","args":[5,"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:10","fn":"verifyCredentialKey","args":[5,"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:11","fn":"verifyCredentialKey","args":[5,"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:12","fn":"verifyCredentialKey","args":["x",""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:13","fn":"verifyCredentialKey","args":["x","/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:14","fn":"verifyCredentialKey","args":["x","/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:15","fn":"verifyCredentialKey","args":["x","rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:16","fn":"verifyCredentialKey","args":[true,""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:17","fn":"verifyCredentialKey","args":[true,"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:18","fn":"verifyCredentialKey","args":[true,"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:19","fn":"verifyCredentialKey","args":[true,"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:20","fn":"verifyCredentialKey","args":[false,""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:21","fn":"verifyCredentialKey","args":[false,"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:22","fn":"verifyCredentialKey","args":[false,"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:23","fn":"verifyCredentialKey","args":[false,"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:24","fn":"verifyCredentialKey","args":[[],""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:25","fn":"verifyCredentialKey","args":[[],"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:26","fn":"verifyCredentialKey","args":[[],"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:27","fn":"verifyCredentialKey","args":[[],"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:28","fn":"verifyCredentialKey","args":[[1],""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:29","fn":"verifyCredentialKey","args":[[1],"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:30","fn":"verifyCredentialKey","args":[[1],"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:31","fn":"verifyCredentialKey","args":[[1],"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:32","fn":"verifyCredentialKey","args":[{"prepare":null},""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:33","fn":"verifyCredentialKey","args":[{"prepare":null},"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:34","fn":"verifyCredentialKey","args":[{"prepare":null},"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:35","fn":"verifyCredentialKey","args":[{"prepare":null},"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:36","fn":"verifyCredentialKey","args":[{"prepare":5},""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:37","fn":"verifyCredentialKey","args":[{"prepare":5},"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:38","fn":"verifyCredentialKey","args":[{"prepare":5},"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:39","fn":"verifyCredentialKey","args":[{"prepare":5},"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:40","fn":"verifyCredentialKey","args":[{"prepare":{}},""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:41","fn":"verifyCredentialKey","args":[{"prepare":{}},"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:42","fn":"verifyCredentialKey","args":[{"prepare":{}},"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:43","fn":"verifyCredentialKey","args":[{"prepare":{}},"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:44","fn":"verifyCredentialKey","args":[{"prepare":[]},""],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:45","fn":"verifyCredentialKey","args":[{"prepare":[]},"/home/u"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:46","fn":"verifyCredentialKey","args":[{"prepare":[]},"/nonexistent-home-xyz"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:47","fn":"verifyCredentialKey","args":[{"prepare":[]},"rel/path"],"expect":{"err":{"type":"Error","msg":"Cannot authenticate stored credentials. Check credentials.key and the database."}}}
+{"id":"input:48","fn":"listStoredCredentials","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:49","fn":"listStoredCredentials","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:50","fn":"listStoredCredentials","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:51","fn":"setStoredKey","args":["A","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:52","fn":"setStoredKey","args":["A","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:53","fn":"setStoredKey","args":["A"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:54","fn":"setStoredKey","args":["_","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:55","fn":"setStoredKey","args":["_","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:56","fn":"setStoredKey","args":["_"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:57","fn":"setStoredKey","args":["abc","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:58","fn":"setStoredKey","args":["abc","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:59","fn":"setStoredKey","args":["abc"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:60","fn":"setStoredKey","args":["ABCDEF_123","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:61","fn":"setStoredKey","args":["ABCDEF_123","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:62","fn":"setStoredKey","args":["ABCDEF_123"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:63","fn":"setStoredKey","args":["A1","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:64","fn":"setStoredKey","args":["A1","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:65","fn":"setStoredKey","args":["A1"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:66","fn":"setStoredKey","args":["","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:67","fn":"setStoredKey","args":["","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:68","fn":"setStoredKey","args":[""," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:69","fn":"setStoredKey","args":["1A","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:70","fn":"setStoredKey","args":["1A","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:71","fn":"setStoredKey","args":["1A"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:72","fn":"setStoredKey","args":["A-B","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:73","fn":"setStoredKey","args":["A-B","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:74","fn":"setStoredKey","args":["A-B"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:75","fn":"setStoredKey","args":["A B","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:76","fn":"setStoredKey","args":["A B","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:77","fn":"setStoredKey","args":["A B"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:78","fn":"setStoredKey","args":["A.B","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:79","fn":"setStoredKey","args":["A.B","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:80","fn":"setStoredKey","args":["A.B"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:81","fn":"setStoredKey","args":["中文","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:82","fn":"setStoredKey","args":["中文","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:83","fn":"setStoredKey","args":["中文"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:84","fn":"setStoredKey","args":["A\n","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:85","fn":"setStoredKey","args":["A\n","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:86","fn":"setStoredKey","args":["A\n"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:87","fn":"setStoredKey","args":[" a","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:88","fn":"setStoredKey","args":[" a","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:89","fn":"setStoredKey","args":[" a"," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:90","fn":"setStoredKey","args":["a ","x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:91","fn":"setStoredKey","args":["a ","abc"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:92","fn":"setStoredKey","args":["a "," a "],"expect":{"err":{"type":"TypeError","msg":"Invalid credential reference. Use an environment variable name."}}}
+{"id":"input:93","fn":"setStoredKey","args":["a_b_9","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:94","fn":"setStoredKey","args":["a_b_9","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:95","fn":"setStoredKey","args":["a_b_9"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:96","fn":"setStoredKey","args":["VALID_REF","x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:97","fn":"setStoredKey","args":["VALID_REF","abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:98","fn":"setStoredKey","args":["VALID_REF"," a "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:99","fn":"setStoredKey","args":["VALID_REF","a b"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:100","fn":"setStoredKey","args":["VALID_REF",""],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:101","fn":"setStoredKey","args":["VALID_REF","   "],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:102","fn":"setStoredKey","args":["VALID_REF","\t\t"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:103","fn":"setStoredKey","args":["VALID_REF","\r\n"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:104","fn":"setStoredKey","args":["VALID_REF","a\rb"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:105","fn":"setStoredKey","args":["VALID_REF","\u0000"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:106","fn":"setStoredKey","args":["VALID_REF",""],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:107","fn":"setStoredKey","args":["VALID_REF",""],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:108","fn":"setStoredKey","args":["VALID_REF",""],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:109","fn":"setStoredKey","args":["VALID_REF","ab"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:110","fn":"setStoredKey","args":["VALID_REF","a b"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:111","fn":"setStoredKey","args":["VALID_REF"," "],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:112","fn":"setStoredKey","args":["VALID_REF","中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:113","fn":"setStoredKey","args":["VALID_REF","😀"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:114","fn":"setStoredKey","args":["VALID_REF","a\tb"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:115","fn":"setStoredKey","args":["VALID_REF","a\nb"],"expect":{"err":{"type":"TypeError","msg":"Expected a non-empty, single-line API key."}}}
+{"id":"input:116","fn":"setStoredKey","args":["A","good"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:117","fn":"setStoredKey","args":["_","good"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:118","fn":"setStoredKey","args":["abc","good"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:119","fn":"setStoredKey","args":["ABCDEF_123","good"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:120","fn":"setStoredKey","args":["A1","good"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:121","fn":"removeStoredCredential","args":["A1"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:122","fn":"removeStoredCredential","args":["abc"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:123","fn":"removeStoredCredential","args":["_x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:124","fn":"removeStoredCredential","args":[""],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:125","fn":"removeStoredCredential","args":["1A"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:126","fn":"removeStoredCredential","args":["a-b"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:127","fn":"removeStoredCredential","args":["a b"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:128","fn":"removeStoredCredential","args":["a/b"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:129","fn":"removeStoredCredential","args":["A/B"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:130","fn":"removeStoredCredential","args":["a/b/c"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:131","fn":"removeStoredCredential","args":["a/"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:132","fn":"removeStoredCredential","args":["/b"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:133","fn":"removeStoredCredential","args":["a-b/c_d"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:134","fn":"removeStoredCredential","args":["1a/b"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:135","fn":"removeStoredCredential","args":["a b/c"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:136","fn":"removeStoredCredential","args":["中文/x"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:137","fn":"removeStoredCredential","args":["a/b\n"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:138","fn":"removeStoredCredential","args":["a/-b"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:139","fn":"removeStoredCredential","args":["a/b-"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:140","fn":"removeStoredCredential","args":["a/b/c/d"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:141","fn":"removeStoredCredential","args":["a/b_c"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:142","fn":"removeStoredCredential","args":["a.b/c"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}
+{"id":"input:143","fn":"removeStoredCredential","args":["a/b.c"],"expect":{"err":{"type":"TypeError","msg":"Invalid credential name."}}}

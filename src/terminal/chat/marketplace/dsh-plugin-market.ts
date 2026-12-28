@@ -132,11 +132,7 @@ function normalizeEntry(value: unknown): DshPluginEntry | undefined {
   }
 }
 
-/**
- * Parse and normalize one dsh-plugin hub catalog payload.
- * @param payload - parsed JSON array from the hub.
- * @returns valid entries; malformed entries are skipped.
- */
+/** Parse and normalize one dsh-plugin hub catalog payload; payload is parsed JSON array from the hub; returns valid entries, malformed entries are skipped. */
 export function parseDshPluginCatalog(payload: unknown): DshPluginEntry[] {
   if (!Array.isArray(payload)) return []
   const entries: DshPluginEntry[] = []
@@ -147,13 +143,7 @@ export function parseDshPluginCatalog(payload: unknown): DshPluginEntry[] {
   return entries
 }
 
-/**
- * Search normalized entries by name, owner, description, features, topics and category.
- * @param entries - catalog snapshot.
- * @param query - whitespace-separated terms; all must match; empty returns popular.
- * @param limit - result cap.
- * @returns matching entries sorted by stars descending, then name.
- */
+/** Search normalized entries by name, owner, description, features, topics and category; entries is catalog snapshot; query is whitespace-separated terms, all must match, empty returns popular; limit is result cap; returns matching entries sorted by stars descending, then name. */
 export function searchDshPluginEntries(
   entries: readonly DshPluginEntry[],
   query: string,
@@ -234,13 +224,7 @@ export interface DshPluginSearchView {
   readonly entries: readonly (DshPluginEntry | undefined)[]
 }
 
-/**
- * Render interactive dsh-plugin search results.
- * @param results - ranked entries.
- * @param query - search terms, or empty for the popular list.
- * @param zh - render Chinese labels.
- * @returns panel rows and per-row entry mapping.
- */
+/** Render interactive dsh-plugin search results; results are ranked entries; query is search terms, or empty for the popular list; zh renders Chinese labels; returns panel rows and per-row entry mapping. */
 export function dshPluginSearchView(
   results: readonly DshPluginEntry[],
   query: string,

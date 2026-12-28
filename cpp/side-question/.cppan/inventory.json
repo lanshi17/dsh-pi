@@ -1,0 +1,67 @@
+{
+  "unit": "side-question",
+  "module": "src.terminal.chat.session.side-question",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/side-question.ts",
+  "lines": 140,
+  "functions": [
+    {
+      "name": "recentConversation",
+      "line": 69,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxChars",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "A bounded tail of the conversation, oldest dropped first; events is durable session events in log order; maxChars is size cap for the returned text; returns `You:`/`Assistant:` lines, newest last; empty without messages."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildSideQuestionPrompt",
+      "line": 92,
+      "params": [
+        {
+          "name": "conversation",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "question",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build the one user message for the side call; conversation is bounded conversation tail, possibly empty; question is the typed question; returns prompt text."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

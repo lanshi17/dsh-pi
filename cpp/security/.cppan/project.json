@@ -1,0 +1,217 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:09:56Z",
+  "unit": {
+    "name": "security",
+    "module": "src.security.security",
+    "file": "../../src/security/security.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 415
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/security/security.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "securityConfigPath",
+      "line": 65,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSecurityConfig",
+      "line": 70,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one security configuration file; text is JSON text; returns validated scanners plus problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSemgrep",
+      "line": 199,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse semgrep's JSON output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseTrivy",
+      "line": 229,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse trivy's JSON output (vulnerabilities and misconfigurations)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseScannerOutput",
+      "line": 277,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one scanner's output by name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "severityCounts",
+      "line": 355,
+      "params": [
+        {
+          "name": "findings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Count findings per severity."
+      ],
+      "risks": []
+    },
+    {
+      "name": "scanRows",
+      "line": 362,
+      "params": [
+        {
+          "name": "scan",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Panel rows for a scan: summary then the findings."
+      ],
+      "risks": []
+    },
+    {
+      "name": "planLines",
+      "line": 396,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Text lines for `/security plan`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "setSecurityEnabled",
+      "line": 408,
+      "params": [
+        {
+          "name": "enabled",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record whether the bundle enabled security scanning."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isSecurityEnabled",
+      "line": 413,
+      "params": [],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether security scanning is enabled in this process."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -270,12 +270,7 @@ export interface MemorySearchOptions {
   readonly runtime?: MemoryVectorRuntime
 }
 
-/**
- * Newest-first rows for one set, optionally filtered by scope and query.
- * @param set - loaded memory.
- * @param options - scope filter and case-insensitive text query.
- * @returns per-scope newest-first indices with their entries.
- */
+/** Newest-first rows for one set, optionally filtered by scope and query; set is loaded memory; options are scope filter and case-insensitive text query; returns per-scope newest-first indices with their entries. */
 export function listMemory(
   set: MemorySet,
   options: { readonly scope?: MemoryScope; readonly query?: string } = {},
@@ -298,11 +293,7 @@ export function listMemory(
   return rows
 }
 
-/**
- * Measure a memory set against the prompt budget.
- * @param set - loaded memory.
- * @returns entry count, injected bytes, and whether the section truncates.
- */
+/** Measure a memory set against the prompt budget; set is loaded memory; returns entry count, injected bytes, and whether the section truncates. */
 export function memoryBudget(set: MemorySet): MemoryBudget {
   let bytes = 0
   for (const entry of set.all) bytes += Buffer.byteLength(`- ${entry.text}\n`, 'utf8')
@@ -313,12 +304,7 @@ export function memoryBudget(set: MemorySet): MemoryBudget {
   })
 }
 
-/**
- * Render the list used by `/dsh memory` and the `dsh_memory` tool.
- * @param set - loaded memory.
- * @param options - scope filter and case-insensitive text query.
- * @returns one labeled line per entry, or an empty-state sentence.
- */
+/** Render the list used by `/dsh memory` and the `dsh_memory` tool; set is loaded memory; options are scope filter and case-insensitive text query; returns one labeled line per entry, or an empty-state sentence. */
 export function formatMemoryList(
   set: MemorySet,
   options: MemoryListOptions = {},
@@ -402,15 +388,7 @@ export function searchMemory(
   return render(vector as MemoryVectorResult | undefined)
 }
 
-/**
- * Render memory as a portable Markdown document.
- *
- * Entries are written oldest-first per scope (file order), and the timestamp
- * is included so a round trip preserves capture time.
- * @param set - loaded memory.
- * @param scope - optional single scope; omitted exports both.
- * @returns the document.
- */
+/** Render memory as a portable Markdown document; entries are written oldest-first per scope (file order), and the timestamp is included so a round trip preserves capture time; set is loaded memory; scope is optional single scope, omitted exports both; returns the document. */
 export function formatMemoryExport(set: MemorySet, scope?: MemoryScope): string {
   const lines = ['# dsh-pi memory export', '']
   const scopes: readonly MemoryScope[] = scope === undefined ? ['project', 'user'] : [scope]
@@ -432,12 +410,7 @@ export function formatMemoryExport(set: MemorySet, scope?: MemoryScope): string 
   return lines.join('\n').trimEnd() + '\n'
 }
 
-/**
- * Parse an exported Markdown document. Unknown sections default to project;
- * malformed lines are ignored. The caller still redacts and deduplicates.
- * @param content - document text.
- * @returns parsed entries in document order.
- */
+/** Parse an exported Markdown document; unknown sections default to project; malformed lines are ignored; the caller still redacts and deduplicates; content is document text; returns parsed entries in document order. */
 export function parseMemoryExport(content: string): TransferredMemory[] {
   const entries: TransferredMemory[] = []
   let scope: MemoryScope = 'project'
@@ -464,13 +437,7 @@ export function parseMemoryExport(content: string): TransferredMemory[] {
   return entries
 }
 
-/**
- * Parse either the exported Markdown shape or a native JSONL file
- * (one `{at,text}` record per line, or one JSON array). JSON records accept an
- * optional `scope`; everything else defaults to project.
- * @param content - document text.
- * @returns parsed entries in document order.
- */
+/** Parse either the exported Markdown shape or a native JSONL file (one `{at,text}` record per line, or one JSON array); JSON records accept an optional `scope`; everything else defaults to project; content is document text; returns parsed entries in document order. */
 export function parseMemoryTransfer(content: string): TransferredMemory[] {
   const trimmed = content.trim()
   if (trimmed === '') return []

@@ -1,0 +1,11 @@
+{"id":"findPackageFile:0","fn":"findPackageFile","args":[""],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/lib/types/shared/config"}}
+{"id":"input:0","fn":"findPackageFile","args":[""],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/lib/types/shared/config"}}
+{"id":"input:1","fn":"findPackageFile","args":["package.json"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/package.json"}}
+{"id":"input:2","fn":"findPackageFile","args":["skills/dsh-workflow/SKILL.md"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/skills/dsh-workflow/SKILL.md"}}
+{"id":"input:3","fn":"findPackageFile","args":["src/terminal/core/images.ts"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/images.ts"}}
+{"id":"input:4","fn":"findPackageFile","args":["terminal/core/images.js"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/lib/types/terminal/core/images.js"}}
+{"id":"input:5","fn":"findPackageFile","args":["terminal/../shared/config/package-files.ts"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"findPackageFile","args":["../../package.json"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/package.json"}}
+{"id":"input:7","fn":"findPackageFile","args":["definitely/missing.file"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"findPackageFile","args":["/package.json"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/package.json"}}
+{"id":"input:9","fn":"findPackageFile","args":["."],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/lib/types/shared/config"}}

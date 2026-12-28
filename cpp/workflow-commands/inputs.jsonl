@@ -1,0 +1,665 @@
+{"fn": "isWorkflowCommand", "args": ["review"]}
+{"fn": "isWorkflowCommand", "args": ["commit"]}
+{"fn": "isWorkflowCommand", "args": ["handoff"]}
+{"fn": "isWorkflowCommand", "args": ["Review"]}
+{"fn": "isWorkflowCommand", "args": ["REVIEW"]}
+{"fn": "isWorkflowCommand", "args": [" review"]}
+{"fn": "isWorkflowCommand", "args": ["review "]}
+{"fn": "isWorkflowCommand", "args": [""]}
+{"fn": "isWorkflowCommand", "args": ["reviews"]}
+{"fn": "isWorkflowCommand", "args": ["handoff "]}
+{"fn": "isWorkflowCommand", "args": ["code-review"]}
+{"fn": "isWorkflowCommand", "args": ["commit\n"]}
+{"fn": "isWorkflowCommand", "args": ["review "]}
+{"fn": "isWorkflowCommand", "args": ["中文"]}
+{"fn": "isWorkflowCommand", "args": ["handoffx"]}
+{"fn": "isWorkflowCommand", "args": ["HANdOFF"]}
+{"fn": "isWorkflowCommand", "args": ["5"]}
+{"fn": "workflowPreflight", "args": ["review", "", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "", ""]}
+{"fn": "workflowPreflight", "args": ["review", "", null]}
+{"fn": "workflowPreflight", "args": ["review", "", 5]}
+{"fn": "workflowPreflight", "args": ["review", "", true]}
+{"fn": "workflowPreflight", "args": ["review", "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "   ", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "   ", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "   ", ""]}
+{"fn": "workflowPreflight", "args": ["review", "   ", null]}
+{"fn": "workflowPreflight", "args": ["review", "   ", 5]}
+{"fn": "workflowPreflight", "args": ["review", "   ", true]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", ""]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", null]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", 5]}
+{"fn": "workflowPreflight", "args": ["review", "\t\n", true]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", ""]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", null]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", 5]}
+{"fn": "workflowPreflight", "args": ["review", "  target  ", true]}
+{"fn": "workflowPreflight", "args": ["review", " ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", " ", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", " ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", " ", "other"]}
+{"fn": "workflowPreflight", "args": ["review", " ", ""]}
+{"fn": "workflowPreflight", "args": ["review", " ", null]}
+{"fn": "workflowPreflight", "args": ["review", " ", 5]}
+{"fn": "workflowPreflight", "args": ["review", " ", true]}
+{"fn": "workflowPreflight", "args": ["review", " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", " main ", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", " main ", "other"]}
+{"fn": "workflowPreflight", "args": ["review", " main ", ""]}
+{"fn": "workflowPreflight", "args": ["review", " main ", null]}
+{"fn": "workflowPreflight", "args": ["review", " main ", 5]}
+{"fn": "workflowPreflight", "args": ["review", " main ", true]}
+{"fn": "workflowPreflight", "args": ["review", "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "a b", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "a b", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "a b", ""]}
+{"fn": "workflowPreflight", "args": ["review", "a b", null]}
+{"fn": "workflowPreflight", "args": ["review", "a b", 5]}
+{"fn": "workflowPreflight", "args": ["review", "a b", true]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": ["review", "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": ["review", "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": ["review", "😀", "clean"]}
+{"fn": "workflowPreflight", "args": ["review", "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": ["review", "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["review", "😀", "other"]}
+{"fn": "workflowPreflight", "args": ["review", "😀", ""]}
+{"fn": "workflowPreflight", "args": ["review", "😀", null]}
+{"fn": "workflowPreflight", "args": ["review", "😀", 5]}
+{"fn": "workflowPreflight", "args": ["review", "😀", true]}
+{"fn": "workflowPreflight", "args": ["commit", "", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "", null]}
+{"fn": "workflowPreflight", "args": ["commit", "", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "", true]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", null]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "   ", true]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", null]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "\t\n", true]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", null]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "  target  ", true]}
+{"fn": "workflowPreflight", "args": ["commit", " ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", " ", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", " ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", " ", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", " ", ""]}
+{"fn": "workflowPreflight", "args": ["commit", " ", null]}
+{"fn": "workflowPreflight", "args": ["commit", " ", 5]}
+{"fn": "workflowPreflight", "args": ["commit", " ", true]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", ""]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", null]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", 5]}
+{"fn": "workflowPreflight", "args": ["commit", " main ", true]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", null]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "a b", true]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", "clean"]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", "other"]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", ""]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", null]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", 5]}
+{"fn": "workflowPreflight", "args": ["commit", "😀", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "   ", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "\t\n", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "  target  ", true]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", null]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", " ", true]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", null]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", " main ", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "a b", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", "clean"]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", "other"]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", ""]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", null]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", 5]}
+{"fn": "workflowPreflight", "args": ["handoff", "😀", true]}
+{"fn": "workflowPreflight", "args": ["other", "", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "", ""]}
+{"fn": "workflowPreflight", "args": ["other", "", null]}
+{"fn": "workflowPreflight", "args": ["other", "", 5]}
+{"fn": "workflowPreflight", "args": ["other", "", true]}
+{"fn": "workflowPreflight", "args": ["other", "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "   ", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "   ", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "   ", ""]}
+{"fn": "workflowPreflight", "args": ["other", "   ", null]}
+{"fn": "workflowPreflight", "args": ["other", "   ", 5]}
+{"fn": "workflowPreflight", "args": ["other", "   ", true]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", ""]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", null]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", 5]}
+{"fn": "workflowPreflight", "args": ["other", "\t\n", true]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", ""]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", null]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", 5]}
+{"fn": "workflowPreflight", "args": ["other", "  target  ", true]}
+{"fn": "workflowPreflight", "args": ["other", " ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", " ", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", " ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", " ", "other"]}
+{"fn": "workflowPreflight", "args": ["other", " ", ""]}
+{"fn": "workflowPreflight", "args": ["other", " ", null]}
+{"fn": "workflowPreflight", "args": ["other", " ", 5]}
+{"fn": "workflowPreflight", "args": ["other", " ", true]}
+{"fn": "workflowPreflight", "args": ["other", " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", " main ", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", " main ", "other"]}
+{"fn": "workflowPreflight", "args": ["other", " main ", ""]}
+{"fn": "workflowPreflight", "args": ["other", " main ", null]}
+{"fn": "workflowPreflight", "args": ["other", " main ", 5]}
+{"fn": "workflowPreflight", "args": ["other", " main ", true]}
+{"fn": "workflowPreflight", "args": ["other", "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "a b", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "a b", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "a b", ""]}
+{"fn": "workflowPreflight", "args": ["other", "a b", null]}
+{"fn": "workflowPreflight", "args": ["other", "a b", 5]}
+{"fn": "workflowPreflight", "args": ["other", "a b", true]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": ["other", "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": ["other", "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": ["other", "😀", "clean"]}
+{"fn": "workflowPreflight", "args": ["other", "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": ["other", "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["other", "😀", "other"]}
+{"fn": "workflowPreflight", "args": ["other", "😀", ""]}
+{"fn": "workflowPreflight", "args": ["other", "😀", null]}
+{"fn": "workflowPreflight", "args": ["other", "😀", 5]}
+{"fn": "workflowPreflight", "args": ["other", "😀", true]}
+{"fn": "workflowPreflight", "args": ["", "", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "", "other"]}
+{"fn": "workflowPreflight", "args": ["", "", ""]}
+{"fn": "workflowPreflight", "args": ["", "", null]}
+{"fn": "workflowPreflight", "args": ["", "", 5]}
+{"fn": "workflowPreflight", "args": ["", "", true]}
+{"fn": "workflowPreflight", "args": ["", "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "   ", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "   ", "other"]}
+{"fn": "workflowPreflight", "args": ["", "   ", ""]}
+{"fn": "workflowPreflight", "args": ["", "   ", null]}
+{"fn": "workflowPreflight", "args": ["", "   ", 5]}
+{"fn": "workflowPreflight", "args": ["", "   ", true]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", ""]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", null]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", 5]}
+{"fn": "workflowPreflight", "args": ["", "\t\n", true]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", ""]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", null]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", 5]}
+{"fn": "workflowPreflight", "args": ["", "  target  ", true]}
+{"fn": "workflowPreflight", "args": ["", " ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", " ", "clean"]}
+{"fn": "workflowPreflight", "args": ["", " ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", " ", "other"]}
+{"fn": "workflowPreflight", "args": ["", " ", ""]}
+{"fn": "workflowPreflight", "args": ["", " ", null]}
+{"fn": "workflowPreflight", "args": ["", " ", 5]}
+{"fn": "workflowPreflight", "args": ["", " ", true]}
+{"fn": "workflowPreflight", "args": ["", " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", " main ", "clean"]}
+{"fn": "workflowPreflight", "args": ["", " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", " main ", "other"]}
+{"fn": "workflowPreflight", "args": ["", " main ", ""]}
+{"fn": "workflowPreflight", "args": ["", " main ", null]}
+{"fn": "workflowPreflight", "args": ["", " main ", 5]}
+{"fn": "workflowPreflight", "args": ["", " main ", true]}
+{"fn": "workflowPreflight", "args": ["", "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "a b", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "a b", "other"]}
+{"fn": "workflowPreflight", "args": ["", "a b", ""]}
+{"fn": "workflowPreflight", "args": ["", "a b", null]}
+{"fn": "workflowPreflight", "args": ["", "a b", 5]}
+{"fn": "workflowPreflight", "args": ["", "a b", true]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": ["", "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": ["", "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": ["", "😀", "clean"]}
+{"fn": "workflowPreflight", "args": ["", "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": ["", "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": ["", "😀", "other"]}
+{"fn": "workflowPreflight", "args": ["", "😀", ""]}
+{"fn": "workflowPreflight", "args": ["", "😀", null]}
+{"fn": "workflowPreflight", "args": ["", "😀", 5]}
+{"fn": "workflowPreflight", "args": ["", "😀", true]}
+{"fn": "workflowPreflight", "args": [null, "", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "", "other"]}
+{"fn": "workflowPreflight", "args": [null, "", ""]}
+{"fn": "workflowPreflight", "args": [null, "", null]}
+{"fn": "workflowPreflight", "args": [null, "", 5]}
+{"fn": "workflowPreflight", "args": [null, "", true]}
+{"fn": "workflowPreflight", "args": [null, "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "   ", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "   ", "other"]}
+{"fn": "workflowPreflight", "args": [null, "   ", ""]}
+{"fn": "workflowPreflight", "args": [null, "   ", null]}
+{"fn": "workflowPreflight", "args": [null, "   ", 5]}
+{"fn": "workflowPreflight", "args": [null, "   ", true]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", ""]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", null]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", 5]}
+{"fn": "workflowPreflight", "args": [null, "\t\n", true]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", ""]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", null]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", 5]}
+{"fn": "workflowPreflight", "args": [null, "  target  ", true]}
+{"fn": "workflowPreflight", "args": [null, " ", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, " ", "clean"]}
+{"fn": "workflowPreflight", "args": [null, " ", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, " ", "other"]}
+{"fn": "workflowPreflight", "args": [null, " ", ""]}
+{"fn": "workflowPreflight", "args": [null, " ", null]}
+{"fn": "workflowPreflight", "args": [null, " ", 5]}
+{"fn": "workflowPreflight", "args": [null, " ", true]}
+{"fn": "workflowPreflight", "args": [null, " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, " main ", "clean"]}
+{"fn": "workflowPreflight", "args": [null, " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, " main ", "other"]}
+{"fn": "workflowPreflight", "args": [null, " main ", ""]}
+{"fn": "workflowPreflight", "args": [null, " main ", null]}
+{"fn": "workflowPreflight", "args": [null, " main ", 5]}
+{"fn": "workflowPreflight", "args": [null, " main ", true]}
+{"fn": "workflowPreflight", "args": [null, "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "a b", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "a b", "other"]}
+{"fn": "workflowPreflight", "args": [null, "a b", ""]}
+{"fn": "workflowPreflight", "args": [null, "a b", null]}
+{"fn": "workflowPreflight", "args": [null, "a b", 5]}
+{"fn": "workflowPreflight", "args": [null, "a b", true]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": [null, "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": [null, "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": [null, "😀", "clean"]}
+{"fn": "workflowPreflight", "args": [null, "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": [null, "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": [null, "😀", "other"]}
+{"fn": "workflowPreflight", "args": [null, "😀", ""]}
+{"fn": "workflowPreflight", "args": [null, "😀", null]}
+{"fn": "workflowPreflight", "args": [null, "😀", 5]}
+{"fn": "workflowPreflight", "args": [null, "😀", true]}
+{"fn": "workflowPreflight", "args": [5, "", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "", "other"]}
+{"fn": "workflowPreflight", "args": [5, "", ""]}
+{"fn": "workflowPreflight", "args": [5, "", null]}
+{"fn": "workflowPreflight", "args": [5, "", 5]}
+{"fn": "workflowPreflight", "args": [5, "", true]}
+{"fn": "workflowPreflight", "args": [5, "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "   ", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "   ", "other"]}
+{"fn": "workflowPreflight", "args": [5, "   ", ""]}
+{"fn": "workflowPreflight", "args": [5, "   ", null]}
+{"fn": "workflowPreflight", "args": [5, "   ", 5]}
+{"fn": "workflowPreflight", "args": [5, "   ", true]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", ""]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", null]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", 5]}
+{"fn": "workflowPreflight", "args": [5, "\t\n", true]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", ""]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", null]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", 5]}
+{"fn": "workflowPreflight", "args": [5, "  target  ", true]}
+{"fn": "workflowPreflight", "args": [5, " ", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, " ", "clean"]}
+{"fn": "workflowPreflight", "args": [5, " ", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, " ", "other"]}
+{"fn": "workflowPreflight", "args": [5, " ", ""]}
+{"fn": "workflowPreflight", "args": [5, " ", null]}
+{"fn": "workflowPreflight", "args": [5, " ", 5]}
+{"fn": "workflowPreflight", "args": [5, " ", true]}
+{"fn": "workflowPreflight", "args": [5, " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, " main ", "clean"]}
+{"fn": "workflowPreflight", "args": [5, " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, " main ", "other"]}
+{"fn": "workflowPreflight", "args": [5, " main ", ""]}
+{"fn": "workflowPreflight", "args": [5, " main ", null]}
+{"fn": "workflowPreflight", "args": [5, " main ", 5]}
+{"fn": "workflowPreflight", "args": [5, " main ", true]}
+{"fn": "workflowPreflight", "args": [5, "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "a b", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "a b", "other"]}
+{"fn": "workflowPreflight", "args": [5, "a b", ""]}
+{"fn": "workflowPreflight", "args": [5, "a b", null]}
+{"fn": "workflowPreflight", "args": [5, "a b", 5]}
+{"fn": "workflowPreflight", "args": [5, "a b", true]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": [5, "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": [5, "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": [5, "😀", "clean"]}
+{"fn": "workflowPreflight", "args": [5, "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": [5, "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": [5, "😀", "other"]}
+{"fn": "workflowPreflight", "args": [5, "😀", ""]}
+{"fn": "workflowPreflight", "args": [5, "😀", null]}
+{"fn": "workflowPreflight", "args": [5, "😀", 5]}
+{"fn": "workflowPreflight", "args": [5, "😀", true]}
+{"fn": "workflowPreflight", "args": [true, "", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "", "other"]}
+{"fn": "workflowPreflight", "args": [true, "", ""]}
+{"fn": "workflowPreflight", "args": [true, "", null]}
+{"fn": "workflowPreflight", "args": [true, "", 5]}
+{"fn": "workflowPreflight", "args": [true, "", true]}
+{"fn": "workflowPreflight", "args": [true, "   ", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "   ", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "   ", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "   ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "   ", "other"]}
+{"fn": "workflowPreflight", "args": [true, "   ", ""]}
+{"fn": "workflowPreflight", "args": [true, "   ", null]}
+{"fn": "workflowPreflight", "args": [true, "   ", 5]}
+{"fn": "workflowPreflight", "args": [true, "   ", true]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", "other"]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", ""]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", null]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", 5]}
+{"fn": "workflowPreflight", "args": [true, "\t\n", true]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", "other"]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", ""]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", null]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", 5]}
+{"fn": "workflowPreflight", "args": [true, "  target  ", true]}
+{"fn": "workflowPreflight", "args": [true, " ", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, " ", "clean"]}
+{"fn": "workflowPreflight", "args": [true, " ", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, " ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, " ", "other"]}
+{"fn": "workflowPreflight", "args": [true, " ", ""]}
+{"fn": "workflowPreflight", "args": [true, " ", null]}
+{"fn": "workflowPreflight", "args": [true, " ", 5]}
+{"fn": "workflowPreflight", "args": [true, " ", true]}
+{"fn": "workflowPreflight", "args": [true, " main ", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, " main ", "clean"]}
+{"fn": "workflowPreflight", "args": [true, " main ", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, " main ", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, " main ", "other"]}
+{"fn": "workflowPreflight", "args": [true, " main ", ""]}
+{"fn": "workflowPreflight", "args": [true, " main ", null]}
+{"fn": "workflowPreflight", "args": [true, " main ", 5]}
+{"fn": "workflowPreflight", "args": [true, " main ", true]}
+{"fn": "workflowPreflight", "args": [true, "a b", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "a b", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "a b", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "a b", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "a b", "other"]}
+{"fn": "workflowPreflight", "args": [true, "a b", ""]}
+{"fn": "workflowPreflight", "args": [true, "a b", null]}
+{"fn": "workflowPreflight", "args": [true, "a b", 5]}
+{"fn": "workflowPreflight", "args": [true, "a b", true]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", "other"]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", ""]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", null]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", 5]}
+{"fn": "workflowPreflight", "args": [true, "\nfoo\n", true]}
+{"fn": "workflowPreflight", "args": [true, "😀", "dirty"]}
+{"fn": "workflowPreflight", "args": [true, "😀", "clean"]}
+{"fn": "workflowPreflight", "args": [true, "😀", "unknown"]}
+{"fn": "workflowPreflight", "args": [true, "😀", "not-repo"]}
+{"fn": "workflowPreflight", "args": [true, "😀", "other"]}
+{"fn": "workflowPreflight", "args": [true, "😀", ""]}
+{"fn": "workflowPreflight", "args": [true, "😀", null]}
+{"fn": "workflowPreflight", "args": [true, "😀", 5]}
+{"fn": "workflowPreflight", "args": [true, "😀", true]}

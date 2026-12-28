@@ -116,7 +116,8 @@ export function latestSessionIn(cwd: string): string | undefined {
 }
 
 /** Browse the installation across workspaces. Filter on redacted prose before paging search results. */
-export function listHistory({ query = '', archived = false, offset = 0, limit = 50 }: HistoryOptions = {}): HistoryItem[] {
+export function listHistory(options: HistoryOptions = {}): HistoryItem[] {
+  let { query = '', archived = false, offset = 0, limit = 50 } = options
   if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 0) {
     throw new RangeError('History offset and limit must be non-negative integers')
   }

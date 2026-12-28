@@ -26,22 +26,13 @@ export const MAX_COPY_HISTORY = 20
 /** Multiplexer layer a clipboard sequence has to travel through to reach the client. */
 export type ClipboardMultiplexer = 'tmux' | 'screen' | 'zellij' | null
 
-/**
- * Build one OSC 52 clipboard sequence.
- * @param text - clipboard payload.
- * @returns the escape sequence, truncated to the size cap.
- */
+/** Build one OSC 52 clipboard sequence; text is clipboard payload; returns the escape sequence, truncated to the size cap. */
 export function osc52Sequence(text: string): string {
   const clipped = text.length > MAX_CLIPBOARD_CHARS ? text.slice(0, MAX_CLIPBOARD_CHARS) : text
   return `\x1b]52;c;${Buffer.from(clipped, 'utf8').toString('base64')}\x07`
 }
 
-/**
- * Clipboard-relevant multiplexer layer, mapped from the upstream detector.
- * Non-passthrough hosts (herdr/cmux/wmux/orca) behave as a direct terminal.
- * @param env - environment to classify.
- * @returns the multiplexer layer that needs a passthrough envelope.
- */
+/** Clipboard-relevant multiplexer layer, mapped from the upstream detector; non-passthrough hosts (herdr/cmux/wmux/orca) behave as a direct terminal; env is environment to classify; returns the multiplexer layer that needs a passthrough envelope. */
 export function classifyMultiplexer(env: Readonly<Record<string, string | undefined>> = process.env): ClipboardMultiplexer {
   const id = upstreamClassifyMultiplexer(env)
   return id === 'tmux' || id === 'screen' || id === 'zellij' ? id : null
@@ -50,21 +41,12 @@ export function classifyMultiplexer(env: Readonly<Record<string, string | undefi
 /** GNU screen caps one DCS string, so a payload rides in chunks of this many characters. */
 export const SCREEN_PASSTHROUGH_CHUNK = 768
 
-/**
- * Everything one clipboard write sends to the terminal.
- *
- * tmux gets the plain sequence *and* the envelope: with `allow-passthrough off`
- * (the 3.3 default) it drops the envelope but may still keep the plain write in
- * its own paste buffer. screen drops an unforwarded OSC, so it gets the envelope
- * alone. A direct terminal and zellij take the plain sequence.
- * @param text - clipboard payload.
- * @param multiplexer - layer hosting the process.
- * @returns the bytes to write in one terminal write.
- */
-export function clipboardSequences(text: string, multiplexer: ClipboardMultiplexer = null): string {
+/** Everything one clipboard write sends to the terminal; tmux gets the plain sequence *and* the envelope: with `allow-passthrough off` (the 3.3 default) it drops the envelope but may still keep the plain write in its own paste buffer; screen drops an unforwarded OSC, so it gets the envelope alone; a direct terminal and zellij take the plain sequence; text is clipboard payload; multiplexer is layer hosting the process; returns the bytes to write in one terminal write. */
+export function clipboardSequences(text: string, multiplexer?: ClipboardMultiplexer): string {
   const plain = osc52Sequence(text)
-  if (multiplexer === 'tmux') return plain + wrapTmuxPassthrough(plain)
-  if (multiplexer === 'screen') return wrapScreenPassthrough(plain)
+  const layer = multiplexer ?? null
+  if (layer === 'tmux') return plain + wrapTmuxPassthrough(plain)
+  if (layer === 'screen') return wrapScreenPassthrough(plain)
   return plain
 }
 
@@ -166,17 +148,7 @@ function commandOnPath(
   return false
 }
 
-/**
- * The host clipboard writers this session can actually run.
- *
- * The list is resolved from `PATH` rather than assumed: a Wayland or X session
- * that has no `wl-copy`/`xclip` installed (a stock GNOME desktop ships neither)
- * would otherwise fire a write into a missing binary and copy nothing.
- * @param platform - `process.platform`.
- * @param env - environment to read (defaults to the process).
- * @param hasCommand - availability probe, injectable for tests.
- * @returns installed writers, best first; empty when the host has no clipboard.
- */
+/** The host clipboard writers this session can actually run; the list is resolved from `PATH` rather than assumed: a Wayland or X session that has no `wl-copy`/`xclip` installed (a stock GNOME desktop ships neither) would otherwise fire a write into a missing binary and copy nothing; platform is `process.platform`; env is environment to read; hasCommand is availability probe, injectable for tests; returns installed writers, best first; empty when the host has no clipboard. */
 export function nativeClipboardCommands(
   platform: NodeJS.Platform = process.platform,
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -196,11 +168,7 @@ export interface ClipboardFacts {
   readonly truncated: boolean
 }
 
-/**
- * Measure one clipboard payload for the command's report.
- * @param text - payload before the OSC 52 size cap.
- * @returns line count, byte size and whether the write truncates.
- */
+/** Measure one clipboard payload for the command's report; text is payload before the OSC 52 size cap; returns line count, byte size and whether the write truncates. */
 export function clipboardFacts(text: string): ClipboardFacts {
   return {
     lines: text === '' ? 0 : text.split('\n').length,
@@ -209,11 +177,7 @@ export function clipboardFacts(text: string): ClipboardFacts {
   }
 }
 
-/**
- * Extract the assistant's visible answer, excluding reasoning and tool blocks.
- * @param content - assistant message content blocks.
- * @returns concatenated text blocks, trimmed at the caller.
- */
+/** Extract the assistant's visible answer, excluding reasoning and tool blocks; content is assistant message content blocks; returns concatenated text blocks, trimmed at the caller. */
 export function assistantAnswerText(content: readonly ContentBlock[]): string {
   const parts: string[] = []
   for (const block of content) {
@@ -222,13 +186,7 @@ export function assistantAnswerText(content: readonly ContentBlock[]): string {
   return parts.join('')
 }
 
-/**
- * Record one settled assistant answer, newest first.
- * @param history - current newest-first answers.
- * @param text - assistant answer text.
- * @param limit - maximum retained answers.
- * @returns a new history array; blank input is unchanged.
- */
+/** Record one settled assistant answer, newest first; history is current newest-first answers; text is assistant answer text; limit is maximum retained answers; returns a new history array, blank input is unchanged. */
 export function recordAssistantAnswer(
   history: readonly string[],
   text: string,
@@ -238,12 +196,7 @@ export function recordAssistantAnswer(
   return [text, ...history.filter(entry => entry !== text)].slice(0, Math.max(1, limit))
 }
 
-/**
- * Select an answer by its 1-based newest-first position.
- * @param history - newest-first answers.
- * @param position - 1 for the latest reply.
- * @returns the answer, or `undefined` for an invalid/out-of-range position.
- */
+/** Select an answer by its 1-based newest-first position; history is newest-first answers; position is 1 for the latest reply; returns the answer, or `undefined` for an invalid/out-of-range position. */
 export function assistantAnswerAt(history: readonly string[], position: number): string | undefined {
   if (!Number.isSafeInteger(position) || position < 1) return undefined
   return history[position - 1]
@@ -257,13 +210,7 @@ export interface CodeBlock {
   readonly body: string
 }
 
-/**
- * Extract every complete fenced code block, in document order.
- * Backtick and tilde fences are supported; an unclosed trailing fence is
- * ignored.
- * @param answer - assistant answer text.
- * @returns the completed blocks with their info-string languages.
- */
+/** Extract every complete fenced code block, in document order; backtick and tilde fences are supported, an unclosed trailing fence is ignored; answer is assistant answer text; returns the completed blocks with their info-string languages. */
 export function parseCodeBlocks(answer: string): CodeBlock[] {
   const blocks: CodeBlock[] = []
   let fence: string | undefined
@@ -292,20 +239,12 @@ export function parseCodeBlocks(answer: string): CodeBlock[] {
   return blocks
 }
 
-/**
- * Extract every complete block body, in document order.
- * @param answer - assistant answer text.
- * @returns block bodies only.
- */
+/** Extract every complete block body, in document order; answer is assistant answer text; returns block bodies only. */
 export function codeBlocks(answer: string): string[] {
   return parseCodeBlocks(answer).map(block => block.body)
 }
 
-/**
- * Extract the last complete fenced code block.
- * @param answer - assistant answer text.
- * @returns the last complete block's body, or `undefined` when none closes.
- */
+/** Extract the last complete fenced code block; answer is assistant answer text; returns the last complete block's body, or `undefined` when none closes. */
 export function lastCodeBlock(answer: string): string | undefined {
   return codeBlocks(answer).at(-1)
 }
@@ -330,12 +269,7 @@ export interface SelectedCodeBlock {
   readonly label: string
 }
 
-/**
- * Select the newest matching code block from newest-first answers.
- * @param answers - retained assistant answers, newest first.
- * @param selector - empty for the newest block, a 1-based index, or a language.
- * @returns the block and label, or `undefined` when nothing matches.
- */
+/** Select the newest matching code block from newest-first answers; answers are retained assistant answers, newest first; selector is empty for the newest block, a 1-based index, or a language; returns the block and label, or `undefined` when nothing matches. */
 export function selectCodeBlock(
   answers: readonly string[],
   selector: string,
@@ -355,11 +289,7 @@ export function selectCodeBlock(
   return block === undefined ? undefined : { block, label: language }
 }
 
-/**
- * Distinct normalized languages across retained answers, in newest-first order.
- * @param answers - retained assistant answers.
- * @returns non-empty language names.
- */
+/** Distinct normalized languages across retained answers, in newest-first order; answers are retained assistant answers; returns non-empty language names. */
 export function codeLanguages(answers: readonly string[]): string[] {
   const seen = new Set<string>()
   for (const answer of answers) {
@@ -403,20 +333,12 @@ const CODE_EXTENSIONS: Readonly<Record<string, string>> = {
   tex: 'tex',
 }
 
-/**
- * Default extension for a code block's language.
- * @param language - info-string language.
- * @returns a bare extension without the dot (fallback `txt`).
- */
+/** Default extension for a code block's language; language is info-string language; returns a bare extension without the dot (fallback `txt`). */
 export function codeExtension(language: string): string {
   return CODE_EXTENSIONS[normalizeLanguage(language)] ?? 'txt'
 }
 
-/**
- * Normalize a fence language for `/copy code <lang>` matching.
- * @param value - info-string language.
- * @returns the canonical lowercase language.
- */
+/** Normalize a fence language for `/copy code <lang>` matching; value is info-string language; returns the canonical lowercase language. */
 export function normalizeLanguage(value: string): string {
   const key = value.trim().toLowerCase()
   return LANGUAGE_ALIASES[key] ?? key

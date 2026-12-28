@@ -1,0 +1,109 @@
+{
+  "unit": "links",
+  "module": "src.terminal.chat.workspace.links",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/workspace/links.ts",
+  "lines": 146,
+  "functions": [
+    {
+      "name": "extractLinks",
+      "line": 57,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Every openable URL in one text, in reading order; text is untrusted transcript text; returns absolute http(s) URLs within the length cap."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isOpenableUrl",
+      "line": 69,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one string is a bounded absolute http(s) URL; value is candidate URL; returns true when the OS opener may receive it."
+      ],
+      "risks": []
+    },
+    {
+      "name": "lastSessionLink",
+      "line": 106,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The newest link in the session: the last match of the newest event that carries one; events is durable session events in log order; returns the URL, or `undefined` when the session has none."
+      ],
+      "risks": []
+    },
+    {
+      "name": "openerCommandFor",
+      "line": 120,
+      "params": [
+        {
+          "name": "platform",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "url",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The platform command that opens one URL; platform is `process.platform` value; url is validated URL; returns the executable and its arguments."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createUrlOpener",
+      "line": 129,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The production opener: the platform command, bounded by a timeout, with the browser's own output discarded; returns the opener used by `/open`."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

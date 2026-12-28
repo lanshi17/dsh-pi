@@ -1,0 +1,86 @@
+{
+  "unit": "attachment-uri",
+  "module": "src.shared.text.attachment-uri",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/text/attachment-uri.ts",
+  "lines": 56,
+  "functions": [
+    {
+      "name": "decodeBase64",
+      "line": 20,
+      "params": [
+        {
+          "name": "encoded",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Strict decoding keeps corrupt transfers out of the attachment store."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rasterPayload",
+      "line": 27,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "mediaType",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate raster metadata before inserting a marker. The host fully decodes on save."
+      ],
+      "risks": []
+    },
+    {
+      "name": "decodeAttachmentUri",
+      "line": 34,
+      "params": [
+        {
+          "name": "uri",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Decode one complete client transfer. A filename is display metadata only."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

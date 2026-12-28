@@ -78,11 +78,7 @@ export interface ProviderCommands {
   configuredProviderPresets(): readonly ProviderPreset[]
 }
 
-/**
- * Build the provider command family for one mounted terminal.
- * @param deps - terminal services, overlays and host provider bridge.
- * @returns command handlers and callbacks reused by other management panels.
- */
+/** Build the provider command family for one mounted terminal; deps supplies terminal services, overlays and host provider bridge; returns command handlers and callbacks reused by other management panels. */
 export function createProviderCommands(deps: ProviderCommandsDeps): ProviderCommands {
   const { ctx, agent, palette, overlayManager, piPanelDeps, providers: providerBridge, openConfirm, appendNotice, requestRender } = deps
 

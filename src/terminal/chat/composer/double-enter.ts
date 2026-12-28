@@ -52,10 +52,7 @@ export type DoubleEnterInput =
   | { readonly kind: 'other' }
   | { readonly kind: 'terminal-report' }
 
-/**
- * Classify one input chunk as a plain Enter event, another keystroke, or a
- * terminal reply that is not a keystroke at all.
- */
+/** Classify one input chunk as a plain Enter event, another keystroke, or a terminal reply that is not a keystroke at all. */
 export function classifyDoubleEnterInput(data: string): DoubleEnterInput {
   const kitty = parseKittySequence(data)
   if (kitty !== null) {

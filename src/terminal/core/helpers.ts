@@ -59,10 +59,7 @@ const EDITOR_FALLBACK_ROWS = 24
 const EDITOR_MIN_CHROME_ROWS = 4
 const EDITOR_MIN_RENDERED_ROWS = 3
 
-/**
- * OMP 19's terminal composer cap (`computeEditorMaxHeight` in its interactive
- * mode). The editor's own render removes its two border rows from this budget.
- */
+/** OMP 19's terminal composer cap (`computeEditorMaxHeight` in its interactive mode); the editor's own render removes its two border rows from this budget. */
 export function computeEditorMaxHeight(terminalRows: number): number {
   const rows = Number.isFinite(terminalRows) && terminalRows > 0 ? terminalRows : EDITOR_FALLBACK_ROWS
   const comfortable = Math.max(EDITOR_MAX_HEIGHT_MIN, Math.min(EDITOR_MAX_HEIGHT_MAX, rows - EDITOR_RESERVED_ROWS))
@@ -334,12 +331,7 @@ export function actionHints(width: number, palette: Palette, actions: readonly [
   return line
 }
 
-/**
- * Format the session working directory as a prompt label: `~` for home,
- * `~/rel` for a home-relative path, the raw path otherwise.
- * @param cwd - operational working directory from the session header.
- * @returns unescaped prompt label.
- */
+/** Format the session working directory as a prompt label: `~` for home, `~/rel` for a home-relative path, the raw path otherwise; cwd is operational working directory from the session header; returns unescaped prompt label. */
 export function formatCwd(cwd: string | undefined): string {
   if (cwd === undefined) return 'cwd unset'
   const home = homeDirectory()
@@ -351,12 +343,7 @@ export function formatCwd(cwd: string | undefined): string {
   return cwd
 }
 
-/**
- * Fit a formatted cwd to a prompt width, preserving trailing path components.
- * @param formatted - Prompt label from {@link formatCwd}.
- * @param budget - Maximum visible columns.
- * @returns The full path or its shortened label.
- */
+/** Fit a formatted cwd to a prompt width, preserving trailing path components; formatted is prompt label from {@link formatCwd}; budget is maximum visible columns; returns the full path or its shortened label. */
 export function shortenCwd(formatted: string, budget: number): string {
   if (visibleWidth(formatted) <= budget) return formatted
   const first = formatted.indexOf(sep, formatted.startsWith(sep) ? 1 : 0)
@@ -378,13 +365,7 @@ export function shortenCwd(formatted: string, budget: number): string {
   return truncateToWidth(basename, budget, Ellipsis.Unicode)
 }
 
-/**
- * Tool-call ids whose owning assistant message is append-origin, so its tool
- * cards stay paired in the transcript after a replacement shadowed the message
- * on the model surface.
- * @param session - session whose events to scan.
- * @returns the set of transcript tool-call ids.
- */
+/** Tool-call ids whose owning assistant message is append-origin, so its tool cards stay paired in the transcript after a replacement shadowed the message on the model surface; session is session whose events to scan; returns the set of transcript tool-call ids. */
 export function transcriptToolCallIdsFrom(events: readonly SessionEvent[]): Set<string> {
   const ids = new Set<string>()
   for (const event of events) {
@@ -396,7 +377,7 @@ export function transcriptToolCallIdsFrom(events: readonly SessionEvent[]): Set<
   return ids
 }
 
-/** @param session - session whose events to scan. */
+/** session is session whose events to scan. */
 export function transcriptToolCallIds(session: Session): Set<string> {
   return transcriptToolCallIdsFrom(session.snapshotEvents())
 }
@@ -404,31 +385,14 @@ export function transcriptToolCallIds(session: Session): Set<string> {
 /** Transcript row standing in for one compacted range. */
 export const COMPACTION_MARKER = '… earlier context was compacted …'
 
-/**
- * Whether an event is a landed compaction checkpoint. Recognition goes through
- * {@link isCompactCheckpointSource} — the compaction seam's backend-independent
- * contract for the source every backend stamps on its replacement user message —
- * rather than the shape of the replacement. Other replacements (a pruned
- * `tool/result`, a regenerated `assistant/message`) rewrite one node for the
- * model and mark no boundary in the conversation.
- *
- * Both current call sites already test the replacement themselves. The check
- * keeps the exported predicate true to its name for a third caller, rather than
- * making that caller repeat it.
- * @param event - event to test.
- * @returns true when the event compacted a surface range.
- */
+/** Whether an event is a landed compaction checkpoint; recognition goes through {@link isCompactCheckpointSource} rather than the shape of the replacement; event is event to test; returns true when the event compacted a surface range. */
 export function isCompactCheckpoint(event: SessionEvent): boolean {
   return event.type === 'user/message'
     && isCompactCheckpointSource(event.data.source)
     && isReplacementSurfaceEvent(event)
 }
 
-/**
- * Read a session-reference context card's display labels from an event source.
- * @param source - event source to inspect.
- * @returns per-reference labels, or `undefined` when the source is not a reference card.
- */
+/** Read a session-reference context card's display labels from an event source; source is event source to inspect; returns per-reference labels, or `undefined` when the source is not a reference card. */
 export function sessionReferenceCard(source: unknown): string[] | undefined {
   if (typeof source !== 'object' || source === null) return undefined
   const record = source as Record<string, unknown>

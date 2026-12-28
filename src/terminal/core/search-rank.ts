@@ -60,19 +60,7 @@ function isSubsequence(needle: string, haystack: string): boolean {
   return false
 }
 
-/**
- * Rank items by fuzzy relevance while preserving catalog order for ties.
- *
- * Exact and prefix matches against a field outrank a fuzzy hit inside another
- * field. Multi-token queries may also span fields (provider + model, id +
- * keyword), which is why the combined projection is scored when a candidate
- * exposes more than one field.
- *
- * @param items - candidates in stable catalog order.
- * @param query - user-typed search text.
- * @param fields - prioritized searchable projections for one candidate.
- * @returns matching items, best first.
- */
+/** Rank items by fuzzy relevance while preserving catalog order for ties; exact and prefix matches against a field outrank a fuzzy hit inside another field; multi-token queries may also span fields (provider + model, id + keyword), which is why the combined projection is scored when a candidate exposes more than one field; items is candidates in stable catalog order; query is user-typed search text; fields is prioritized searchable projections for one candidate; returns matching items, best first. */
 export function rankSearch<T>(
   items: readonly T[],
   query: string,
@@ -114,11 +102,7 @@ export function rankSearch<T>(
   return ranked.map(entry => entry.item)
 }
 
-/**
- * Searchable fields of a model route, from most to least authoritative.
- * @param choice - one advertised provider/model route.
- * @returns fields for {@link rankSearch} or {@link rankModelChoices}.
- */
+/** Searchable fields of a model route, from most to least authoritative; choice is one advertised provider/model route; returns fields for {@link rankSearch} or {@link rankModelChoices}. */
 export function modelSearchFields(choice: SearchableModel): SearchField[] {
   return [
     { text: `${choice.provider}/${choice.model}`, penalty: 0 },
@@ -129,12 +113,7 @@ export function modelSearchFields(choice: SearchableModel): SearchField[] {
   ]
 }
 
-/**
- * Rank model choices by route, model id, display name and description.
- * @param choices - advertised routes in catalog order.
- * @param query - user-typed filter or completion prefix.
- * @returns matching choices, best first.
- */
+/** Rank model choices by route, model id, display name and description; choices is advertised routes in catalog order; query is user-typed filter or completion prefix; returns matching choices, best first. */
 export function rankModelChoices<T extends SearchableModel>(
   choices: readonly T[],
   query: string,
@@ -142,12 +121,7 @@ export function rankModelChoices<T extends SearchableModel>(
   return rankSearch(choices, query, modelSearchFields)
 }
 
-/**
- * Rank bare model ids advertised by one gateway.
- * @param models - model ids in gateway order.
- * @param query - user-typed model filter.
- * @returns matching model ids, best first.
- */
+/** Rank bare model ids advertised by one gateway; models is model ids in gateway order; query is user-typed model filter; returns matching model ids, best first. */
 export function rankModelIds(models: readonly string[], query: string): string[] {
   return rankSearch(models, query, model => [{ text: model }])
 }

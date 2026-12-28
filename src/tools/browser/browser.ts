@@ -51,11 +51,7 @@ export function browserConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'browser.json')
 }
 
-/**
- * Parse one browser configuration file.
- * @param text - JSON text.
- * @returns the endpoint plus problems.
- */
+/** Parse one browser configuration file; text is JSON text; returns the endpoint plus problems. */
 export function parseBrowserConfig(text: string): { readonly config: BrowserConfig; readonly errors: readonly string[] } {
   let parsed: unknown
   try {
@@ -528,4 +524,3 @@ export class BrowserManager {
     }
   }
 }
-

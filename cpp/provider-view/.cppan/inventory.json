@@ -1,0 +1,79 @@
+{
+  "unit": "provider-view",
+  "module": "src.terminal.chat.settings.provider-view",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/settings/provider-view.ts",
+  "lines": 98,
+  "functions": [
+    {
+      "name": "declaredModelCount",
+      "line": 45,
+      "params": [
+        {
+          "name": "profile",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Count valid model ids declared by one stored provider profile."
+      ],
+      "risks": []
+    },
+    {
+      "name": "modelProviderRow",
+      "line": 56,
+      "params": [
+        {
+          "name": "spec",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "t",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format one model provider route row; spec is route facts and available actions; t is localized text lookup; returns the panel row with selection enabled only when actionable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "providerSectionRow",
+      "line": 96,
+      "params": [
+        {
+          "name": "title",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "A non-selectable, bold section heading inside a provider panel."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

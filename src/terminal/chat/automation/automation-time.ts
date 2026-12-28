@@ -41,8 +41,22 @@ function wallTime(token: string, now: number): number | undefined {
 
 export const scheduleUsage = 'Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>'
 
+/** One accepted schedule addition. */
+export interface ScheduleAdded {
+  readonly due: number
+  readonly prompt: string
+}
+
+/** Parse failure with the user-facing error text. */
+export interface ScheduleError {
+  readonly error: string
+}
+
+/** Result of parsing one schedule addition. */
+export type ScheduleResult = ScheduleAdded | ScheduleError
+
 /** Parse an addition only. Listing and cancelling never evaluate the clock. */
-export function parseSchedule(input: string, now: number, resetAt: number | undefined): { due: number; prompt: string } | { error: string } {
+export function parseSchedule(input: string, now: number, resetAt: number | undefined): ScheduleResult {
   const match = /^(?:(in|after|at)\s+)?(\d{4}-\d\d-\d\d \S+|\S+)\s+([\s\S]+)$/iu.exec(input)
   if (!match) return { error: scheduleUsage }
   const mode = match[1]?.toLowerCase()

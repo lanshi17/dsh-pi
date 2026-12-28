@@ -1,0 +1,48 @@
+{
+  "unit": "xml-tool-output",
+  "module": "src.terminal.components.transcript.xml-tool-output",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/components/transcript/xml-tool-output.ts",
+  "lines": 156,
+  "functions": [
+    {
+      "name": "preview",
+      "line": 109,
+      "params": [
+        {
+          "name": "lines",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "omitted",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Collapse `lines` to a head/tail preview around one omitted-count marker; the single fold rule for every transcript card, so a card's fold never depends on how its body was rendered: tool cards share it with their tree output and context cards apply it to prose rows; lines are fully rendered body rows; limit is maximum retained rows excluding the marker; omitted renders the marker for the omitted row count; returns `lines` unchanged when within `limit`, else head rows, the marker, and tail rows."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:13:49Z",
+  "unit": {
+    "name": "version",
+    "module": "src.shared.config.version",
+    "file": "../../src/shared/config/version.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 34
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/config/version.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "pluginVersion",
+      "line": 14,
+      "params": [],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Read the package version; returns the `package.json` version, or `0.0.0` when the file is unavailable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pluginRoot",
+      "line": 31,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Locate the package root that owns the running plugin; returns the directory containing package.json, or undefined when unavailable."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

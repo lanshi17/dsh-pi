@@ -58,12 +58,7 @@ export interface ConditionalNotice {
   }
 }
 
-/**
- * Match conditional rules against one step's admitted prose.
- * @param set - loaded rules.
- * @param text - combined admitted user text.
- * @returns matched rules in file order, deduplicated and capped.
- */
+/** Match conditional rules against one step's admitted prose; set is loaded rules; text is combined admitted user text; returns matched rules in file order, deduplicated and capped. */
 export function matchConditionalRules(set: RuleSet, text: string): ConditionalMatch[] {
   const haystack = text.toLowerCase()
   if (haystack === '') return []

@@ -1,0 +1,105 @@
+{
+  "unit": "skill-search",
+  "module": "src.terminal.chat.marketplace.skill-search",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/marketplace/skill-search.ts",
+  "lines": 94,
+  "functions": [
+    {
+      "name": "parseSkillRequest",
+      "line": 40,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Split `/skills` arguments into a verb or a skill name; `search` and `installed` are verbs, so a skill that happens to be named either one is unreachable by name; omp's registry-only verbs are reported as unsupported instead of being looked up as skills; every other first token stays a name, which keeps `/skills <name> [instructions]` working unchanged."
+      ],
+      "risks": []
+    },
+    {
+      "name": "skillSearchTerms",
+      "line": 60,
+      "params": [
+        {
+          "name": "query",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Split a `/skills search` query into lowercased terms; blank query means no filter."
+      ],
+      "risks": []
+    },
+    {
+      "name": "searchSkills",
+      "line": 66,
+      "params": [
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Keep rows whose name, description or source contains every term; terms are ANDed so `search docker build` narrows instead of widening; an empty term list keeps every row."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSkillRows",
+      "line": 79,
+      "params": [
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the matched rows as one notice; the caller has already decided the list is non-empty and owns the notice tone."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

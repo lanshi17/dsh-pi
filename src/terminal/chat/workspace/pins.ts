@@ -21,31 +21,19 @@ export const MAX_PINNED_SESSIONS = 200
 /** Longest session id accepted, matching the durable id vocabulary. */
 export const MAX_PINNED_ID_CHARS = 200
 
-/**
- * Default pin store, beside the user's settings and history.
- * @param home - home directory override (tests).
- * @returns the absolute pin file path.
- */
+/** Default pin store, beside the user's settings and history; home is home directory override (tests); returns the absolute pin file path. */
 export function pinsFilePath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'pins.json')
 }
 
-/**
- * Whether one string can be stored as a session id.
- * @param value - candidate id.
- * @returns true for a non-empty, bounded id without whitespace or controls.
- */
+/** Whether one string can be stored as a session id; value is candidate id; returns true for a non-empty, bounded id without whitespace or controls. */
 export function isPinnableId(value: string): boolean {
   return value.length > 0
     && value.length <= MAX_PINNED_ID_CHARS
     && !/[\s\u0000-\u001f\u007f-\u009f]/u.test(value)
 }
 
-/**
- * Normalize whatever the store held into a clean pin list.
- * @param value - parsed JSON value.
- * @returns trimmed, deduplicated ids in stored order, capped.
- */
+/** Normalize whatever the store held into a clean pin list; value is parsed JSON value; returns trimmed, deduplicated ids in stored order, capped. */
 export function normalizePinnedIds(value: unknown): string[] {
   const raw = Array.isArray(value)
     ? value
@@ -65,11 +53,7 @@ export function normalizePinnedIds(value: unknown): string[] {
   return ids
 }
 
-/**
- * Read the pin store, tolerating absence and corruption.
- * @param file - pin file path.
- * @returns the stored ids, newest first.
- */
+/** Read the pin store, tolerating absence and corruption; file is pin file path; returns the stored ids, newest first. */
 export function readPins(file: string): readonly string[] {
   let parsed: unknown
   try {
@@ -80,21 +64,12 @@ export function readPins(file: string): readonly string[] {
   return normalizePinnedIds(parsed)
 }
 
-/**
- * Rewrite the pin store atomically.
- * @param file - pin file path.
- * @param ids - ids to persist, newest first.
- */
+/** Rewrite the pin store atomically; file is pin file path; ids is ids to persist, newest first. */
 export function writePins(file: string, ids: readonly string[]): void {
   writeAtomic(file, `${JSON.stringify({ version: 1, pinned: [...ids] }, null, 2)}\n`)
 }
 
-/**
- * Pin one session at the front of the list.
- * @param file - pin file path.
- * @param id - session id to pin.
- * @returns whether the store changed.
- */
+/** Pin one session at the front of the list; file is pin file path; id is session id to pin; returns whether the store changed. */
 export function pinSession(file: string, id: string): boolean {
   if (!isPinnableId(id)) throw new Error(`Invalid session id: "${id}"`)
   const current = readPins(file)
@@ -103,12 +78,7 @@ export function pinSession(file: string, id: string): boolean {
   return true
 }
 
-/**
- * Remove one session from the pin list.
- * @param file - pin file path.
- * @param id - session id to unpin.
- * @returns whether the store changed.
- */
+/** Remove one session from the pin list; file is pin file path; id is session id to unpin; returns whether the store changed. */
 export function unpinSession(file: string, id: string): boolean {
   const current = readPins(file)
   const next = current.filter(entry => entry !== id)
@@ -117,14 +87,7 @@ export function unpinSession(file: string, id: string): boolean {
   return true
 }
 
-/**
- * Stable partition: items the predicate accepts first, original order kept in
- * both groups. Used after the activity sort, so pinned rows stay newest-first
- * among themselves.
- * @param items - ordered items.
- * @param pinned - whether one item is pinned.
- * @returns a new array with pinned items first.
- */
+/** Stable partition: items the predicate accepts first, original order kept in both groups; used after the activity sort, so pinned rows stay newest-first among themselves; items is ordered items; pinned is whether one item is pinned; returns a new array with pinned items first. */
 export function orderPinnedFirst<T>(items: readonly T[], pinned: (item: T) => boolean): T[] {
   const first: T[] = []
   const rest: T[] = []

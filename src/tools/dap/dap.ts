@@ -62,11 +62,7 @@ export function dapConfigPath(home: string = homeDirectory()): string {
   return join(home, '.dsh-pi', 'dap.json')
 }
 
-/**
- * Parse one DAP configuration file.
- * @param text - JSON text.
- * @returns validated adapters plus per-entry problems.
- */
+/** Parse one DAP configuration file; text is JSON text; returns validated adapters plus per-entry problems. */
 export function parseDapConfig(text: string): { readonly config: DapConfig; readonly errors: readonly string[] } {
   let parsed: unknown
   try {
@@ -497,4 +493,3 @@ export function formatStop(body: unknown): string {
   const threadId = typeof record['threadId'] === 'number' ? record['threadId'] : undefined
   return `stopped (${reason})${threadId === undefined ? '' : ` · thread ${String(threadId)}`}`
 }
-

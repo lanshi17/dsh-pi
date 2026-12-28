@@ -1,0 +1,68 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:19:55Z",
+  "unit": {
+    "name": "mount",
+    "module": "src.terminal.app.mount",
+    "file": "../../src/terminal/app/mount.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 252
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/app/mount.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "mountTuiWith",
+      "line": 28,
+      "params": [
+        {
+          "name": "createChat",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "runtime",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Open the pi-tui channel once its configured agent exists; createChat is factory constructing one chat controller for a live agent; ctx is Context supplying the agent registry, tools, and event stream; config is target agent and presentation configuration; runtime is terminal and process-exit boundary."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

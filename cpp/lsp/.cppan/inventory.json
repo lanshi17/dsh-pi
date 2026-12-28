@@ -1,0 +1,129 @@
+{
+  "unit": "lsp",
+  "module": "src.tools.lsp.lsp",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/lsp/lsp.ts",
+  "lines": 588,
+  "functions": [
+    {
+      "name": "lspConfigPath",
+      "line": 70,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseLspConfig",
+      "line": 75,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one LSP configuration file; text is JSON text; returns validated servers plus per-entry problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "languageIdFor",
+      "line": 158,
+      "params": [
+        {
+          "name": "extension",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "LSP languageId for one extension."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatHover",
+      "line": 452,
+      "params": [
+        {
+          "name": "result",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render an LSP hover result as text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatLocations",
+      "line": 472,
+      "params": [
+        {
+          "name": "result",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render locations from definition/references results."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDiagnostics",
+      "line": 498,
+      "params": [
+        {
+          "name": "params",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render diagnostics from one publishDiagnostics notification."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

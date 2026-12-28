@@ -1,0 +1,191 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:55:36Z",
+  "unit": {
+    "name": "data-paths",
+    "module": "src.shared.config.data-paths",
+    "file": "../../src/shared/config/data-paths.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 71
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/config/data-paths.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "workspaceDataDir",
+      "line": 10,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The launcher always sets DSH_HOME. Standalone plugin hosts use their cwd sandbox."
+      ],
+      "risks": []
+    },
+    {
+      "name": "cwdFromExec",
+      "line": 17,
+      "params": [
+        {
+          "name": "exec",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Tools can be invoked by a different session than the one that registered them."
+      ],
+      "risks": []
+    },
+    {
+      "name": "checkedDataPath",
+      "line": 26,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "anchor",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Check the lexical boundary first, then every existing component from the install data root, including dangling links that realpath/exists would miss; resolve just before I/O: a queued history write can outlive its original path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workspaceDataPath",
+      "line": 47,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve both named outputs and generated names inside one workspace's data."
+      ],
+      "risks": []
+    },
+    {
+      "name": "storePath",
+      "line": 52,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Configurable rule and memory stores; user paths are rooted in the launcher's private HOME."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeAtomic",
+      "line": 60,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Replace a data file without following a link at the destination or temporary file."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

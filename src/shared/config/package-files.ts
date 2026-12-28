@@ -11,11 +11,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/**
- * Locate a package-relative file.
- * @param relative - path below the package root, using `/` separators.
- * @returns the first existing absolute path, or undefined.
- */
+/** Locate a package-relative file; relative is path below the package root, using `/` separators; returns the first existing absolute path, or undefined. */
 export function findPackageFile(relative: string): string | undefined {
   let current = dirname(fileURLToPath(import.meta.url))
   for (;;) {

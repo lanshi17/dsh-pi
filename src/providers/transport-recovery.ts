@@ -87,15 +87,7 @@ export function queueWaitDelayMs(
   return Math.max(1, Math.min(Math.round(exponential * jitter), maxDelayMs))
 }
 
-/**
- * Install the downstream `agent/request-finish` recovery listener.
- *
- * @param ctx - plugin context owning the listener and active waits.
- * @param config - live resolved plugin config (`transportRecoveryRetries`,
- *   `transportRecoveryDelayMs`, `queueWaitRetries`, `queueWaitDelayMs`, `queueWaitMaxDelayMs`).
- * @param logger - optional diagnostic logger.
- * @param internals - optional test overrides for randomness and timer waits.
- */
+/** Install the downstream `agent/request-finish` recovery listener; ctx is plugin context owning the listener and active waits; config is live resolved plugin config (`transportRecoveryRetries`, `transportRecoveryDelayMs`, `queueWaitRetries`, `queueWaitDelayMs`, `queueWaitMaxDelayMs`); logger is optional diagnostic logger; internals is optional test overrides for randomness and timer waits. */
 export function registerTransportRecovery(
   ctx: Context,
   config: ResolvedConfig,

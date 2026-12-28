@@ -11,14 +11,7 @@ import { redactSecrets } from '../../../shared/runtime/secrets.js'
 /** Newest-first entries retained for the picker. */
 export const MAX_PROMPT_HISTORY = 100
 
-/**
- * Record one submitted prompt, moving a duplicate to the front.
- *
- * @param history - current newest-first history.
- * @param text - submitted prompt text.
- * @param limit - maximum retained entries.
- * @returns a new history array; empty/duplicate-consecutive input is unchanged.
- */
+/** Record one submitted prompt, moving a duplicate to the front; history is current newest-first history; text is submitted prompt text; limit is maximum retained entries; returns a new history array; empty/duplicate-consecutive input is unchanged. */
 export function rememberPrompt(
   history: readonly string[],
   text: string,
@@ -83,23 +76,13 @@ export class PromptHistory {
   close(): void { this.db.close() }
 }
 
-/**
- * Position of one prompt in the full newest-first history.
- * @param history - newest-first history.
- * @param text - prompt selected in a (possibly filtered) view.
- * @returns the 1-based position, or 0 when it is no longer present.
- */
+/** Position of one prompt in the full newest-first history; history is newest-first history; text is prompt selected in a (possibly filtered) view; returns the 1-based position, or 0 when it is no longer present. */
 export function promptHistoryPosition(history: readonly string[], text: string): number {
   const index = history.indexOf(text)
   return index < 0 ? 0 : index + 1
 }
 
-/**
- * Filter prompt history by a case-insensitive substring.
- * @param history - newest-first history.
- * @param query - typed filter; empty returns every entry.
- * @returns matching prompts in history order.
- */
+/** Filter prompt history by a case-insensitive substring; history is newest-first history; query is typed filter; empty returns every entry; returns matching prompts in history order. */
 export function filterPromptHistory(history: readonly string[], query: string): string[] {
   const needle = query.trim().toLowerCase()
   if (needle === '') return [...history]

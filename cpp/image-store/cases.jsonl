@@ -1,0 +1,13 @@
+{"id":"setCompatImages:0","fn":"setCompatImages","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"compatImages:0","fn":"compatImages","args":[],"expect":{"ok":null}}
+{"id":"input:0","fn":"compatImages","args":[],"expect":{"ok":null}}
+{"id":"input:1","fn":"setCompatImages","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"compatImages","args":[],"expect":{"ok":null}}
+{"id":"input:3","fn":"setCompatImages","args":[{"a":1,"b":["x",true,null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"compatImages","args":[],"expect":{"ok":{"a":1.0,"b":["x",true,null]}}}
+{"id":"input:5","fn":"setCompatImages","args":["text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"compatImages","args":[],"expect":{"ok":"text"}}
+{"id":"input:7","fn":"setCompatImages","args":[false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"compatImages","args":[],"expect":{"ok":false}}
+{"id":"input:9","fn":"setCompatImages","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:10","fn":"compatImages","args":[],"expect":{"ok":[]}}

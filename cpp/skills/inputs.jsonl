@@ -1,0 +1,22 @@
+{"fn":"stripFrontmatter","args":[""]}
+{"fn":"stripFrontmatter","args":["plain body\n"]}
+{"fn":"stripFrontmatter","args":["---\na: b\n---\nbody\n"]}
+{"fn":"stripFrontmatter","args":["---\r\na: b\r\n---\r\nbody\r\n"]}
+{"fn":"stripFrontmatter","args":["---\na: b\n---"]}
+{"fn":"stripFrontmatter","args":["---\na: b\n"]}
+{"fn":"stripFrontmatter","args":["---\n---\n"]}
+{"fn":"stripFrontmatter","args":["---\n---"]}
+{"fn":"stripFrontmatter","args":["---x\n---\nbody"]}
+{"fn":"stripFrontmatter","args":["  ---\n---\nbody"]}
+{"fn":"stripFrontmatter","args":["---\nfoo\n---\n\nbody\n\n"]}
+{"fn":"stripFrontmatter","args":["---\r\n---"]}
+{"fn":"loadBundledSkill","args":[null]}
+{"fn":"loadBundledSkill","args":[{}]}
+{"fn":"loadBundledSkill","args":[{"name":"n","description":"d","file":"missing/SKILL.md"}]}
+{"fn":"loadBundledSkill","args":[{"name":"my-skill","description":"My description","file":"tool-prompt-optimization/SKILL.md"}]}
+{"fn":"registerBundledSkills","args":[null,{}]}
+{"fn":"registerBundledSkills","args":[{},{}]}
+{"fn":"registerBundledSkills","args":[{"register":1},{}]}
+{"fn":"registerBundledSkills","args":[null,null]}
+{"fn":"registerBundledSkills","args":[null,{"warn":null}]}
+{"fn":"registerBundledSkills","args":[null,"logger"]}

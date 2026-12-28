@@ -55,13 +55,7 @@ interface IndexGeneration {
   promise: Promise<IndexedPath[]>
 }
 
-/**
- * Extract an `@path` or `@"path with spaces` token at the cursor. An `@`
- * inside another token, such as an email address, is not a completion trigger.
- * @param line - current editor line.
- * @param cursorCol - cursor column within that line.
- * @returns the active token, or `undefined` outside an `@` token.
- */
+/** Extract an `@path` or `@"path with spaces` token at the cursor; an `@` inside another token, such as an email address, is not a completion trigger; line is current editor line; cursorCol is cursor column within that line; returns the active token, or `undefined` outside an `@` token. */
 export function activeAtToken(line: string, cursorCol: number): ActiveAtToken | undefined {
   const beforeCursor = line.slice(0, cursorCol)
   const quoted = /(?:^|\s)(@"([^"]*))$/u.exec(beforeCursor)
@@ -73,14 +67,7 @@ export function activeAtToken(line: string, cursorCol: number): ActiveAtToken | 
   return { prefix: plain[1], query: plain[2], quoted: false }
 }
 
-/**
- * Format a selected path as prompt text. Whitespace uses Pi's quoted
- * `@"path"` grammar; directories retain a trailing slash so completion can
- * descend another level.
- * @param candidate - selected file or directory.
- * @param preserveQuote - retain an explicitly opened quote even when unnecessary.
- * @returns the insertion value, or `undefined` for a path the editor grammar cannot represent safely.
- */
+/** Format a selected path as prompt text; whitespace uses Pi's quoted `@"path"` grammar; directories retain a trailing slash so completion can descend another level; candidate is selected file or directory; preserveQuote retains an explicitly opened quote even when unnecessary; returns the insertion value, or `undefined` for a path the editor grammar cannot represent safely. */
 export function formatFileMention(
   candidate: FileSearchCandidate,
   preserveQuote: boolean,

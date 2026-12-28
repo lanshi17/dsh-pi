@@ -86,11 +86,7 @@ function catalogOptions(service: PermissionPresetsLike | undefined): readonly Pe
   }
 }
 
-/**
- * List selectable presets in host order.
- * @param service - optional permission-preset service.
- * @returns preset keys with their display labels and descriptions.
- */
+/** List selectable presets in host order; service is optional permission-preset service; returns preset keys with their display labels and descriptions. */
 export function permissionPresetChoices(service: PermissionPresetsLike | undefined): PermissionPresetChoice[] {
   return catalogOptions(service)
     .map(option => ({
@@ -100,12 +96,7 @@ export function permissionPresetChoices(service: PermissionPresetsLike | undefin
     }))
 }
 
-/**
- * Compute the next preset for Shift+Tab cycling.
- * @param service - optional permission-preset service.
- * @param current - the session's current preset key, or `undefined`/`custom`.
- * @returns the next preset name, or `undefined` when none are available.
- */
+/** Compute the next preset for Shift+Tab cycling; service is optional permission-preset service; current is the session's current preset key, or `undefined`/`custom`; returns the next preset name, or `undefined` when none are available. */
 export function nextPermissionPreset(
   service: PermissionPresetsLike | undefined,
   current: string | undefined,
@@ -116,13 +107,7 @@ export function nextPermissionPreset(
   return names[(index + 1) % names.length]
 }
 
-/**
- * Read a session's current preset key without letting an unavailable service
- * break rendering or completion.
- * @param service - optional permission-preset service.
- * @param session - live session whose preset is read.
- * @returns the current key, or `undefined` when unavailable.
- */
+/** Read a session's current preset key without letting an unavailable service break rendering or completion; service is optional permission-preset service; session is live session whose preset is read; returns the current key, or `undefined` when unavailable. */
 export function currentPermissionPreset(
   service: PermissionPresetsLike | undefined,
   session: unknown,
@@ -135,13 +120,7 @@ export function currentPermissionPreset(
   }
 }
 
-/**
- * Shape `/permission` argument completions for the editor.
- * @param service - optional permission-preset service.
- * @param current - the session's current preset key.
- * @param argumentPrefix - text after `/permission `.
- * @returns matching preset suggestions; empty when the prefix names none.
- */
+/** Shape `/permission` argument completions for the editor; service is optional permission-preset service; current is the session's current preset key; argumentPrefix is text after `/permission `; returns matching preset suggestions; empty when the prefix names none. */
 export function permissionPresetCompletions(
   service: PermissionPresetsLike | undefined,
   current: string | undefined,

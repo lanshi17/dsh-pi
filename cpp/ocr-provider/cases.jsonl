@@ -1,0 +1,64 @@
+{"id":"input:0","fn":"responsesOcrTarget","args":[null,{"ocrProvider":"auto"},"",{}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:1","fn":"anthropicOcrTarget","args":[null,{"ocrProvider":"auto"},"https://api.deepseek.com",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:2","fn":"responsesOcrTarget","args":[5,{"ocrProvider":"auto"},"https://api.deepseek.com",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:3","fn":"anthropicOcrTarget","args":[5,{"ocrProvider":"auto"},"https://x.example/v1",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:4","fn":"responsesOcrTarget","args":["x",{"ocrProvider":"auto"},"https://x.example/v1",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:5","fn":"anthropicOcrTarget","args":["x",{"ocrProvider":"auto"},"https://x.example/v1/",{}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:6","fn":"responsesOcrTarget","args":[true,{"ocrProvider":"auto"},"https://x.example/v1/",{}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:7","fn":"anthropicOcrTarget","args":[true,{"ocrProvider":"auto"},"https://x.example/api?x=1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:8","fn":"responsesOcrTarget","args":[null,{"ocrProvider":"native"},"https://api.deepseek.com",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:9","fn":"anthropicOcrTarget","args":[null,{"ocrProvider":"native"},"https://x.example/v1",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:10","fn":"responsesOcrTarget","args":[5,{"ocrProvider":"native"},"https://x.example/v1",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:11","fn":"anthropicOcrTarget","args":[5,{"ocrProvider":"native"},"https://x.example/v1/",{}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:12","fn":"responsesOcrTarget","args":["x",{"ocrProvider":"native"},"https://x.example/v1/",{}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:13","fn":"anthropicOcrTarget","args":["x",{"ocrProvider":"native"},"https://x.example/api?x=1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:14","fn":"responsesOcrTarget","args":[true,{"ocrProvider":"native"},"https://x.example/api?x=1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:15","fn":"anthropicOcrTarget","args":[true,{"ocrProvider":"native"},"http://localhost:8080/v1",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:16","fn":"responsesOcrTarget","args":[null,{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:17","fn":"anthropicOcrTarget","args":[null,{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:18","fn":"responsesOcrTarget","args":[5,{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:19","fn":"anthropicOcrTarget","args":[5,{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:20","fn":"responsesOcrTarget","args":["x",{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:21","fn":"anthropicOcrTarget","args":["x",{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:22","fn":"responsesOcrTarget","args":[true,{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:23","fn":"anthropicOcrTarget","args":[true,{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:24","fn":"responsesOcrTarget","args":[{},{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:25","fn":"anthropicOcrTarget","args":[{},{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:26","fn":"responsesOcrTarget","args":[{"get":null},{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:27","fn":"anthropicOcrTarget","args":[{"get":null},{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:28","fn":"responsesOcrTarget","args":[[],{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:29","fn":"anthropicOcrTarget","args":[[],{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:30","fn":"responsesOcrTarget","args":[[1],{"ocrProvider":"auto","extra":1},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:31","fn":"anthropicOcrTarget","args":[[1],{"ocrProvider":"auto","extra":1},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:32","fn":"responsesOcrTarget","args":[null,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:33","fn":"anthropicOcrTarget","args":[null,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:34","fn":"responsesOcrTarget","args":[5,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:35","fn":"anthropicOcrTarget","args":[5,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:36","fn":"responsesOcrTarget","args":["x",{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:37","fn":"anthropicOcrTarget","args":["x",{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:38","fn":"responsesOcrTarget","args":[true,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:39","fn":"anthropicOcrTarget","args":[true,{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:40","fn":"responsesOcrTarget","args":[{},{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:41","fn":"anthropicOcrTarget","args":[{},{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:42","fn":"responsesOcrTarget","args":[{"get":null},{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:43","fn":"anthropicOcrTarget","args":[{"get":null},{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:44","fn":"responsesOcrTarget","args":[[],{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:45","fn":"anthropicOcrTarget","args":[[],{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:46","fn":"responsesOcrTarget","args":[[1],{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1",{"Authorization":"Bearer x"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:47","fn":"anthropicOcrTarget","args":[[1],{"ocrProvider":"native","ocrMineruEndpoint":"https://api.deepseek.com"},"https://x.example/v1/",{"A":"b","C":"d"}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:48","fn":"nativeOcrTarget","args":[null,{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},null,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:49","fn":"nativeOcrTarget","args":[5,{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},"",{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:50","fn":"nativeOcrTarget","args":["x",{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},false,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:51","fn":"nativeOcrTarget","args":[true,{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},0,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:52","fn":"nativeOcrTarget","args":[5,{"ocrProvider":"mineru","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},null,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:53","fn":"nativeOcrTarget","args":["x",{"ocrProvider":"mineru","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},"",{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:54","fn":"nativeOcrTarget","args":[true,{"ocrProvider":"mineru","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},false,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:55","fn":"nativeOcrTarget","args":[{},{"ocrProvider":"mineru","ocrMineruPreset":"agent","ocrMineruEndpoint":"https://example.com/ocr"},0,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:56","fn":"nativeOcrTarget","args":["x",{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"http://localhost:9000/ocr"},null,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:57","fn":"nativeOcrTarget","args":[true,{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"http://localhost:9000/ocr"},"",{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:58","fn":"nativeOcrTarget","args":[{},{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"http://localhost:9000/ocr"},false,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:59","fn":"nativeOcrTarget","args":[{"get":null},{"ocrProvider":"auto","ocrMineruPreset":"agent","ocrMineruEndpoint":"http://localhost:9000/ocr"},0,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:60","fn":"nativeOcrTarget","args":[true,{"ocrProvider":"mineru","ocrMineruPreset":"custom","ocrMineruEndpoint":"https://example.com/x"},null,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:61","fn":"nativeOcrTarget","args":[{},{"ocrProvider":"mineru","ocrMineruPreset":"custom","ocrMineruEndpoint":"https://example.com/x"},"",{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:62","fn":"nativeOcrTarget","args":[{"get":null},{"ocrProvider":"mineru","ocrMineruPreset":"custom","ocrMineruEndpoint":"https://example.com/x"},false,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}
+{"id":"input:63","fn":"nativeOcrTarget","args":[[],{"ocrProvider":"mineru","ocrMineruPreset":"custom","ocrMineruEndpoint":"https://example.com/x"},0,{"aborted":false}],"expect":{"ok":{"$opaque":"Promise"}}}

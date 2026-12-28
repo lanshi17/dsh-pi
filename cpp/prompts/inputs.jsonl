@@ -1,0 +1,40 @@
+{"fn":"promptOverlayDirs","args":[null,"/work"]}
+{"fn":"promptOverlayDirs","args":[{}, "/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/abs/u","projectPromptsDir":"/abs/p"},"/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"user/p","projectPromptsDir":"proj/p"},"/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~/u","projectPromptsDir":"~"},"/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~","projectPromptsDir":"~\\p"},"/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/a/../u","projectPromptsDir":"/x/../p"},"/work"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"./u","projectPromptsDir":"rel/p"},""]}
+{"fn":"setPromptOverlayDirs","args":[{}]}
+{"fn":"setPromptOverlayDirs","args":[null]}
+{"fn":"setPromptOverlayDirs","args":[{"project":"p","user":"u"}]}
+{"fn":"resolvePromptAsset","args":["",""]}
+{"fn":"resolvePromptAsset","args":["persona",null]}
+{"fn":"resolvePromptAsset","args":["   ",{}]}
+{"fn":"resolvePromptAsset","args":["../x",{}]}
+{"fn":"resolvePromptAsset","args":["a//b",{}]}
+{"fn":"resolvePromptAsset","args":["a/./b",{}]}
+{"fn":"resolvePromptAsset","args":["/abs",{}]}
+{"fn":"resolvePromptAsset","args":["a\\..\\b",{}]}
+{"fn":"resolvePromptAsset","args":["persona",{}]}
+{"fn":"resolvePromptAsset","args":["missing",{}]}
+{"fn":"resolvePromptAsset","args":["persona",{"project":"prompts","user":"missing"}]}
+{"fn":"resolvePromptAsset","args":["persona",{"project":"missing","user":"prompts"}]}
+{"fn":"resolvePromptAsset","args":["persona",{"project":"prompts/","user":"prompts"}]}
+{"fn":"resolvePromptAsset","args":["persona",{"user":"prompts"}]}
+{"fn":"resolvePromptAsset","args":[" persona ",{}]}
+{"fn":"resolvePromptAsset","args":["agent-build\\plan",{}]}
+{"fn":"resolvePromptAsset","args":["agent-build/plan",{"project":"prompts"}]}
+{"fn":"loadPrompt","args":["persona",{}]}
+{"fn":"loadPrompt","args":["persona",{"project":"prompts"}]}
+{"fn":"loadPrompt","args":["missing",{}]}
+{"fn":"loadPrompt","args":["",{}]}
+{"fn":"loadPrompt","args":["persona",null]}
+{"fn":"renderPrompt","args":["assignment",{"assignment":"TASK","upstream":"CTX"},{}]}
+{"fn":"renderPrompt","args":["assignment",{"assignment":"A"},{}]}
+{"fn":"renderPrompt","args":["assignment",{"x":"1","assignment":"A","upstream":"U"},{}]}
+{"fn":"renderPrompt","args":["assignment",null,{}]}
+{"fn":"renderPrompt","args":["assignment",{"assignment":"A"},null]}
+{"fn":"renderPrompt","args":["missing",{"a":"b"},{}]}
+{"fn":"listBuiltinPromptNames","args":[]}

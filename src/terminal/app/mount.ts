@@ -24,13 +24,7 @@ import { displayText } from '../core/text.ts'
 import type { CreateTuiChat, TuiController } from './contracts.ts'
 import { matchesConfiguredIdentity } from './identity.ts'
 
-/**
- * Open the pi-tui channel once its configured agent exists.
- * @param createChat - factory constructing one chat controller for a live agent.
- * @param ctx - Context supplying the agent registry, tools, and event stream.
- * @param config - Target agent and presentation configuration.
- * @param runtime - Terminal and process-exit boundary.
- */
+/** Open the pi-tui channel once its configured agent exists; createChat is factory constructing one chat controller for a live agent; ctx is Context supplying the agent registry, tools, and event stream; config is target agent and presentation configuration; runtime is terminal and process-exit boundary. */
 export function mountTuiWith(
   createChat: CreateTuiChat,
   ctx: Context,

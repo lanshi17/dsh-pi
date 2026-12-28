@@ -1,0 +1,53 @@
+{
+  "unit": "resources",
+  "module": "src.orchestration.swarm.resources",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/orchestration/swarm/resources.ts",
+  "lines": 386,
+  "functions": [
+    {
+      "name": "memoryAdmission",
+      "line": 79,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The documented memory formula `available = max(0, budget - observed - reservedNotObserved - headroom)`; an unknown estimate never becomes zero cost and admits nothing."
+      ],
+      "risks": []
+    },
+    {
+      "name": "defaultIncrementMiB",
+      "line": 94,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Conservative default startup increment: an equal share of the usable budget; callers may supply measured per-class estimates instead."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

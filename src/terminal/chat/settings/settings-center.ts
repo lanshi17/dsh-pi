@@ -432,11 +432,7 @@ function advancedEntries(deps: SettingsCenterDeps): SettingsCenterEntry[] {
   return entries
 }
 
-/**
- * Open the unified configuration center.
- * @param deps - host services and the existing panel openers.
- * @param initial - optional starting tab.
- */
+/** Open the unified configuration center; deps supplies host services and the existing panel openers; initial is optional starting tab. */
 export function openSettingsCenter(
   deps: SettingsCenterDeps,
   initial: { readonly tab?: SettingsCenterTabId } = {},

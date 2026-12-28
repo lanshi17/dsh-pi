@@ -1,0 +1,15 @@
+{"id":"parseSkillCommand:0","fn":"parseSkillCommand","args":[""],"expect":{"ok":{"name":"","instructions":""}}}
+{"id":"input:0","fn":"parseSkillCommand","args":[""],"expect":{"ok":{"name":"","instructions":""}}}
+{"id":"input:1","fn":"parseSkillCommand","args":["/skill:"],"expect":{"ok":{"name":"","instructions":""}}}
+{"id":"input:2","fn":"parseSkillCommand","args":["/skill:foo"],"expect":{"ok":{"name":"foo","instructions":""}}}
+{"id":"input:3","fn":"parseSkillCommand","args":["/skill:foo bar"],"expect":{"ok":{"name":"foo","instructions":"bar"}}}
+{"id":"input:4","fn":"parseSkillCommand","args":["/skill:foo  bar  baz"],"expect":{"ok":{"name":"foo","instructions":"bar  baz"}}}
+{"id":"input:5","fn":"parseSkillCommand","args":["/skill:foo\tbar"],"expect":{"ok":{"name":"foo","instructions":"bar"}}}
+{"id":"input:6","fn":"parseSkillCommand","args":["/skill:foo\nbar"],"expect":{"ok":{"name":"foo","instructions":"bar"}}}
+{"id":"input:7","fn":"parseSkillCommand","args":["/skill:foo [paste #1]"],"expect":{"ok":{"name":"foo","instructions":"[paste #1]"}}}
+{"id":"input:8","fn":"parseSkillCommand","args":["/skill:foo[paste #1]"],"expect":{"ok":{"name":"foo","instructions":"[paste #1]"}}}
+{"id":"input:9","fn":"parseSkillCommand","args":["/skill: [paste #1]"],"expect":{"ok":{"name":"","instructions":"[paste #1]"}}}
+{"id":"input:10","fn":"parseSkillCommand","args":["/skill:foo bar"],"expect":{"ok":{"name":"foo","instructions":"bar"}}}
+{"id":"input:11","fn":"parseSkillCommand","args":["/skill:foo[bar"],"expect":{"ok":{"name":"foo","instructions":"[bar"}}}
+{"id":"input:12","fn":"parseSkillCommand","args":["/sk"],"expect":{"ok":{"name":"","instructions":""}}}
+{"id":"input:13","fn":"parseSkillCommand","args":["hello world"],"expect":{"ok":{"name":"orld","instructions":""}}}

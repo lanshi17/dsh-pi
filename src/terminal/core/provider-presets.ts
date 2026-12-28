@@ -91,16 +91,7 @@ function loadPresets(): readonly ProviderPreset[] {
 /** The routes dsh-pi ships as one-click presets. */
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = loadPresets()
 
-/**
- * Merge the packaged presets with the installed provider directory DSH
- * reports at runtime. Installed catalog routes win on endpoint and credential
- * name so a `pi-ai` upgrade reaches the picker without repacking
- * `providers.json`; the packaged label stays because DSH reports catalog
- * entries by id, while routes the package never listed are appended.
- * @param presets - packaged preset catalog.
- * @param directory - configurable providers reported by the LLM service.
- * @returns presets in packaged order, followed by installed routes the package did not list.
- */
+/** Merge the packaged presets with the installed provider directory DSH reports at runtime; installed catalog routes win on endpoint and credential name so a `pi-ai` upgrade reaches the picker without repacking `providers.json`; the packaged label stays because DSH reports catalog entries by id, while routes the package never listed are appended; presets is packaged preset catalog; directory is configurable providers reported by the LLM service; returns presets in packaged order, followed by installed routes the package did not list. */
 export function mergeProviderDirectory(
   presets: readonly ProviderPreset[],
   directory: readonly ProviderDirectoryEntry[],
@@ -139,14 +130,7 @@ export function mergeProviderDirectory(
   return Object.freeze(merged)
 }
 
-/**
- * Choose the model a preset onboarding should use: its packaged default when
- * the gateway or catalog advertises it, otherwise the first advertised model,
- * otherwise the packaged default when discovery returned nothing.
- * @param preset - chosen provider preset.
- * @param advertised - model ids the catalog or endpoint returned, in order.
- * @returns the selected model id, or `undefined` when nothing names one.
- */
+/** Choose the model a preset onboarding should use: its packaged default when the gateway or catalog advertises it, otherwise the first advertised model, otherwise the packaged default when discovery returned nothing; preset is chosen provider preset; advertised is model ids the catalog or endpoint returned, in order; returns the selected model id, or `undefined` when nothing names one. */
 export function selectPresetModel(
   preset: Pick<ProviderPreset, 'defaultModel'>,
   advertised: readonly string[],
@@ -171,15 +155,7 @@ function presetSearchFields(preset: ProviderPreset) {
   ]
 }
 
-/**
- * Search the catalog with fuzzy token matching across the id, label, aliases,
- * vendor group, default model, endpoint, credential variable and category.
- * Exact and prefix field matches rank ahead of loose fuzzy hits; equal-quality
- * matches keep catalog order.
- * @param query - whatever the user typed.
- * @param presets - catalog to search; defaults to the shipped list.
- * @returns matching presets, best first.
- */
+/** Search the catalog with fuzzy token matching across the id, label, aliases, vendor group, default model, endpoint, credential variable and category; exact and prefix field matches rank ahead of loose fuzzy hits; equal-quality matches keep catalog order; query is whatever the user typed; presets is catalog to search, defaults to the shipped list; returns matching presets, best first. */
 export function searchProviderPresets(
   query: string,
   presets: readonly ProviderPreset[] = PROVIDER_PRESETS,

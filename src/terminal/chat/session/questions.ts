@@ -96,11 +96,7 @@ function isQuestionTimeout(reason: unknown): boolean {
   return reason.code === 'ASK_TIMED_OUT'
 }
 
-/**
- * Build the ask-user-question queue for one chat channel.
- * @param deps - channel collaborators and overlay host.
- * @returns the controller used at shutdown to drain and unregister.
- */
+/** Build the ask-user-question queue for one chat channel; deps supplies channel collaborators and overlay host; returns the controller used at shutdown to drain and unregister. */
 export function createQuestionQueue(deps: QuestionQueueDeps): QuestionQueue {
   const { ctx, agent, resolved, palette, overlayManager } = deps
   const questionQueue: PendingQuestion[] = []

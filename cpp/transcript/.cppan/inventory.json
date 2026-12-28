@@ -1,0 +1,86 @@
+{
+  "unit": "transcript",
+  "module": "src.terminal.components.transcript.transcript",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/components/transcript/transcript.ts",
+  "lines": 1136,
+  "functions": [
+    {
+      "name": "collapseBlankLines",
+      "line": 273,
+      "params": [
+        {
+          "name": "lines",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Collapse runs of two or more visually blank lines produced by Markdown block spacing."
+      ],
+      "risks": []
+    },
+    {
+      "name": "validateToolCardQuery",
+      "line": 551,
+      "params": [
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate the structured part of a `/tool` query before opening the panel; query is user query, possibly with a field prefix; returns a usage message, or `undefined` when the query is valid."
+      ],
+      "risks": []
+    },
+    {
+      "name": "matchesToolCardFilter",
+      "line": 563,
+      "params": [
+        {
+          "name": "card",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "filter",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "Any",
+          "default": "",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a tool card belongs to one status filter and optionally a query; card is card status getters; filter is requested status bucket; query is case-insensitive title/name/failure/turn query, empty matches all; returns true when the card should be listed."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,87 @@
+{"id":"devlexConfigPath:0","fn":"devlexConfigPath","args":[""],"expect":{"ok":".dsh-pi/devlex.json"}}
+{"id":"parseDevlexConfig:0","fn":"parseDevlexConfig","args":[""],"expect":{"ok":{"config":{},"errors":["devlex.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:0","fn":"devlexConfigPath","args":["/home/u"],"expect":{"ok":"/home/u/.dsh-pi/devlex.json"}}
+{"id":"input:1","fn":"devlexConfigPath","args":["/home/u/"],"expect":{"ok":"/home/u/.dsh-pi/devlex.json"}}
+{"id":"input:2","fn":"devlexConfigPath","args":[""],"expect":{"ok":".dsh-pi/devlex.json"}}
+{"id":"input:3","fn":"devlexConfigPath","args":["/"],"expect":{"ok":"/.dsh-pi/devlex.json"}}
+{"id":"input:4","fn":"devlexConfigPath","args":["a/b"],"expect":{"ok":"a/b/.dsh-pi/devlex.json"}}
+{"id":"input:5","fn":"devlexConfigPath","args":["a/../b"],"expect":{"ok":"b/.dsh-pi/devlex.json"}}
+{"id":"input:6","fn":"devlexConfigPath","args":["./x/./y"],"expect":{"ok":"x/y/.dsh-pi/devlex.json"}}
+{"id":"input:7","fn":"devlexConfigPath","args":["a//b//"],"expect":{"ok":"a/b/.dsh-pi/devlex.json"}}
+{"id":"input:8","fn":"devlexConfigPath","args":["a/../.."],"expect":{"ok":"../.dsh-pi/devlex.json"}}
+{"id":"input:9","fn":"devlexConfigPath","args":["."],"expect":{"ok":".dsh-pi/devlex.json"}}
+{"id":"input:10","fn":"devlexConfigPath","args":["/a/../../b"],"expect":{"ok":"/b/.dsh-pi/devlex.json"}}
+{"id":"input:11","fn":"devlexConfigPath","args":["relative"],"expect":{"ok":"relative/.dsh-pi/devlex.json"}}
+{"id":"input:12","fn":"devlexConfigPath","args":["/home/u/.dsh-pi"],"expect":{"ok":"/home/u/.dsh-pi/.dsh-pi/devlex.json"}}
+{"id":"input:13","fn":"parseDevlexConfig","args":[""],"expect":{"ok":{"config":{},"errors":["devlex.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:14","fn":"parseDevlexConfig","args":["   "],"expect":{"ok":{"config":{},"errors":["devlex.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:15","fn":"parseDevlexConfig","args":["\t\n"],"expect":{"ok":{"config":{},"errors":["devlex.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:16","fn":"parseDevlexConfig","args":["null"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:17","fn":"parseDevlexConfig","args":["true"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:18","fn":"parseDevlexConfig","args":["false"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:19","fn":"parseDevlexConfig","args":["5"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:20","fn":"parseDevlexConfig","args":["1.5"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:21","fn":"parseDevlexConfig","args":["\"str\""],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:22","fn":"parseDevlexConfig","args":["[]"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:23","fn":"parseDevlexConfig","args":["[{}]"],"expect":{"ok":{"config":{},"errors":["devlex.json must be a JSON object"]}}}
+{"id":"input:24","fn":"parseDevlexConfig","args":["{}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:25","fn":"parseDevlexConfig","args":["{\"mcpServers\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"mcpServers\" must be an object"]}}}
+{"id":"input:26","fn":"parseDevlexConfig","args":["{\"mcpServers\": []}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"mcpServers\" must be an object"]}}}
+{"id":"input:27","fn":"parseDevlexConfig","args":["{\"mcpServers\": \"x\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"mcpServers\" must be an object"]}}}
+{"id":"input:28","fn":"parseDevlexConfig","args":["{\"mcpServers\": 5}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"mcpServers\" must be an object"]}}}
+{"id":"input:29","fn":"parseDevlexConfig","args":["{\"mcpServers\": true}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"mcpServers\" must be an object"]}}}
+{"id":"input:30","fn":"parseDevlexConfig","args":["{\"mcpServers\": {}}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs \"mcpServers.devlex\""]}}}
+{"id":"input:31","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"other\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs \"mcpServers.devlex\""]}}}
+{"id":"input:32","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": null}}"],"expect":{"ok":{"config":{},"errors":["mcpServers.devlex must be an object"]}}}
+{"id":"input:33","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": []}}"],"expect":{"ok":{"config":{},"errors":["mcpServers.devlex must be an object"]}}}
+{"id":"input:34","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {}}}"],"expect":{"ok":{"config":{},"errors":["mcpServers.devlex needs a non-empty \"command\""]}}}
+{"id":"input:35","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"],"expect":{"ok":{"config":{"server":{"command":"devlex-mcp","args":["-m","devlex_ml.mcp_server","--flag"],"env":{"PYTHONPATH":"/x/python","EMPTY":""},"cwd":" /tmp/work ","timeoutMs":30000.0}},"errors":[]}}}
+{"id":"input:36","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"other\": {\"x\": 1}, \"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"],"expect":{"ok":{"config":{"server":{"command":"devlex-mcp","args":["-m","devlex_ml.mcp_server","--flag"],"env":{"PYTHONPATH":"/x/python","EMPTY":""},"cwd":" /tmp/work ","timeoutMs":30000.0}},"errors":[]}}}
+{"id":"input:37","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}, \"command\": \"flat\", \"timeoutMs\": 5}"],"expect":{"ok":{"config":{"server":{"command":"devlex-mcp","args":["-m","devlex_ml.mcp_server","--flag"],"env":{"PYTHONPATH":"/x/python","EMPTY":""},"cwd":" /tmp/work ","timeoutMs":30000.0}},"errors":[]}}}
+{"id":"input:38","fn":"parseDevlexConfig","args":["{\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}"],"expect":{"ok":{"config":{"server":{"command":"devlex-mcp","args":["-m","devlex_ml.mcp_server","--flag"],"env":{"PYTHONPATH":"/x/python","EMPTY":""},"cwd":" /tmp/work ","timeoutMs":30000.0}},"errors":[]}}}
+{"id":"input:39","fn":"parseDevlexConfig","args":["{\"command\": \"only\"}"],"expect":{"ok":{"config":{"server":{"command":"only"}},"errors":[]}}}
+{"id":"input:40","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": []}"],"expect":{"ok":{"config":{"server":{"command":"x","args":[]}},"errors":[]}}}
+{"id":"input:41","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {}}"],"expect":{"ok":{"config":{"server":{"command":"x","env":{}}},"errors":[]}}}
+{"id":"input:42","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100}"],"expect":{"ok":{"config":{"server":{"command":"x","timeoutMs":100.0}},"errors":[]}}}
+{"id":"input:43","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 600000}"],"expect":{"ok":{"config":{"server":{"command":"x","timeoutMs":600000.0}},"errors":[]}}}
+{"id":"input:44","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 99}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:45","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100.0}"],"expect":{"ok":{"config":{"server":{"command":"x","timeoutMs":100.0}},"errors":[]}}}
+{"id":"input:46","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100.5}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:47","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 600001}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:48","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 0}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:49","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": -5}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:50","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": \"5000\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:51","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:52","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": true}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:53","fn":"parseDevlexConfig","args":["{\"args\": [\"a\"]}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:54","fn":"parseDevlexConfig","args":["{\"command\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:55","fn":"parseDevlexConfig","args":["{\"command\": 5}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:56","fn":"parseDevlexConfig","args":["{\"command\": \"\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:57","fn":"parseDevlexConfig","args":["{\"command\": \"   \"}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:58","fn":"parseDevlexConfig","args":["{\"command\": \"\\u00a0\\t\\n\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:59","fn":"parseDevlexConfig","args":["{\"command\": true}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:60","fn":"parseDevlexConfig","args":["{\"command\": [\"x\"]}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\""]}}}
+{"id":"input:61","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:62","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": \"no\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:63","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": {}}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:64","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", 5]}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:65","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", null]}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:66","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", [\"nested\"]]}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:67","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [true, \"ok\"]}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"args\" must be an array of strings"]}}}
+{"id":"input:68","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:69","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": []}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:70","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": \"no\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:71","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": 5}}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:72","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": null}}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:73","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": true}}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"env\" must be an object of string values"]}}}
+{"id":"input:74","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": \"ok\", \"B\": \"2\"}}"],"expect":{"ok":{"config":{"server":{"command":"x","env":{"A":"ok","B":"2"}}},"errors":[]}}}
+{"id":"input:75","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": null}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"cwd\" must be a non-empty string"]}}}
+{"id":"input:76","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": 5}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"cwd\" must be a non-empty string"]}}}
+{"id":"input:77","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"cwd\" must be a non-empty string"]}}}
+{"id":"input:78","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"  \"}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"cwd\" must be a non-empty string"]}}}
+{"id":"input:79","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"/raw/path\"}"],"expect":{"ok":{"config":{"server":{"command":"x","cwd":"/raw/path"}},"errors":[]}}}
+{"id":"input:80","fn":"parseDevlexConfig","args":["{\"command\": \"\", \"args\": [\"a\", 1], \"env\": {\"A\": 2}, \"cwd\": 5, \"timeoutMs\": \"x\"}"],"expect":{"ok":{"config":{},"errors":["devlex.json needs a non-empty \"command\"","devlex.json \"args\" must be an array of strings","devlex.json \"env\" must be an object of string values","devlex.json \"cwd\" must be a non-empty string","devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:81","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \"\", \"args\": null, \"env\": {\"A\": 1}, \"cwd\": \"\", \"timeoutMs\": 50}}}"],"expect":{"ok":{"config":{},"errors":["mcpServers.devlex needs a non-empty \"command\"","mcpServers.devlex \"args\" must be an array of strings","mcpServers.devlex \"env\" must be an object of string values","mcpServers.devlex \"cwd\" must be a non-empty string","mcpServers.devlex \"timeoutMs\" must be an integer between 100 and 600000"]}}}
+{"id":"input:82","fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \"x\", \"args\": [\"ok\"], \"env\": {\"K\": \"v\"}, \"cwd\": \"dir\", \"timeoutMs\": 1234}}}"],"expect":{"ok":{"config":{"server":{"command":"x","args":["ok"],"env":{"K":"v"},"cwd":"dir","timeoutMs":1234.0}},"errors":[]}}}
+{"id":"input:83","fn":"parseDevlexConfig","args":["{\"command\": \" \\u547d\\u4ee4 \", \"cwd\": \"\\u8def\\u5f84\", \"env\": {\"\\u952e\": \"\\u503c\"}, \"timeoutMs\": 200}"],"expect":{"ok":{"config":{"server":{"command":"命令","env":{"键":"值"},"cwd":"路径","timeoutMs":200.0}},"errors":[]}}}
+{"id":"input:84","fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100000000000000000000000000000000000}"],"expect":{"ok":{"config":{},"errors":["devlex.json \"timeoutMs\" must be an integer between 100 and 600000"]}}}

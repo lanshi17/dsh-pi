@@ -1,0 +1,142 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:15:40Z",
+  "unit": {
+    "name": "lsp",
+    "module": "src.tools.lsp.lsp",
+    "file": "../../src/tools/lsp/lsp.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 588
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/lsp/lsp.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "lspConfigPath",
+      "line": 70,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseLspConfig",
+      "line": 75,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one LSP configuration file; text is JSON text; returns validated servers plus per-entry problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "languageIdFor",
+      "line": 158,
+      "params": [
+        {
+          "name": "extension",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "LSP languageId for one extension."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatHover",
+      "line": 452,
+      "params": [
+        {
+          "name": "result",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render an LSP hover result as text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatLocations",
+      "line": 472,
+      "params": [
+        {
+          "name": "result",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render locations from definition/references results."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDiagnostics",
+      "line": 498,
+      "params": [
+        {
+          "name": "params",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render diagnostics from one publishDiagnostics notification."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

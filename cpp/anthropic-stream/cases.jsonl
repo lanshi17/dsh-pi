@@ -1,0 +1,263 @@
+{"id":"providerError:0","fn":"providerError","args":[null,null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:0","fn":"providerError","args":[null,null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:1","fn":"providerError","args":[null,401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:2","fn":"providerError","args":[null,429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:3","fn":"providerError","args":[null,500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:4","fn":"providerError","args":[null,99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:5","fn":"providerError","args":[null,"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:6","fn":"providerError","args":[5,null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:7","fn":"providerError","args":[5,401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:8","fn":"providerError","args":[5,429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:9","fn":"providerError","args":[5,500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:10","fn":"providerError","args":[5,99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:11","fn":"providerError","args":[5,"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:12","fn":"providerError","args":["x",null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:13","fn":"providerError","args":["x",401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:14","fn":"providerError","args":["x",429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:15","fn":"providerError","args":["x",500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:16","fn":"providerError","args":["x",99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:17","fn":"providerError","args":["x","401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:18","fn":"providerError","args":[true,null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:19","fn":"providerError","args":[true,401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:20","fn":"providerError","args":[true,429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:21","fn":"providerError","args":[true,500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:22","fn":"providerError","args":[true,99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:23","fn":"providerError","args":[true,"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:24","fn":"providerError","args":[[],null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:25","fn":"providerError","args":[[],401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:26","fn":"providerError","args":[[],429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:27","fn":"providerError","args":[[],500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:28","fn":"providerError","args":[[],99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:29","fn":"providerError","args":[[],"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:30","fn":"providerError","args":[{},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:31","fn":"providerError","args":[{},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:32","fn":"providerError","args":[{},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:33","fn":"providerError","args":[{},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:34","fn":"providerError","args":[{},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:35","fn":"providerError","args":[{},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:36","fn":"providerError","args":[{"error":null},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:37","fn":"providerError","args":[{"error":null},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:38","fn":"providerError","args":[{"error":null},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:39","fn":"providerError","args":[{"error":null},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:40","fn":"providerError","args":[{"error":null},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:41","fn":"providerError","args":[{"error":null},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:42","fn":"providerError","args":[{"error":[]},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:43","fn":"providerError","args":[{"error":[]},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:44","fn":"providerError","args":[{"error":[]},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:45","fn":"providerError","args":[{"error":[]},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:46","fn":"providerError","args":[{"error":[]},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:47","fn":"providerError","args":[{"error":[]},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:48","fn":"providerError","args":[{"error":"x"},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:49","fn":"providerError","args":[{"error":"x"},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:50","fn":"providerError","args":[{"error":"x"},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:51","fn":"providerError","args":[{"error":"x"},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:52","fn":"providerError","args":[{"error":"x"},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:53","fn":"providerError","args":[{"error":"x"},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:54","fn":"providerError","args":[{"error":5},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:55","fn":"providerError","args":[{"error":5},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:56","fn":"providerError","args":[{"error":5},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:57","fn":"providerError","args":[{"error":5},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:58","fn":"providerError","args":[{"error":5},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:59","fn":"providerError","args":[{"error":5},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:60","fn":"providerError","args":[{"error":{}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:61","fn":"providerError","args":[{"error":{}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:62","fn":"providerError","args":[{"error":{}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:63","fn":"providerError","args":[{"error":{}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:64","fn":"providerError","args":[{"error":{}},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:65","fn":"providerError","args":[{"error":{}},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:66","fn":"providerError","args":[{"error":{"message":"bad"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:67","fn":"providerError","args":[{"error":{"message":"bad"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:68","fn":"providerError","args":[{"error":{"message":"bad"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:69","fn":"providerError","args":[{"error":{"message":"bad"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:70","fn":"providerError","args":[{"error":{"message":"bad"}},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:71","fn":"providerError","args":[{"error":{"message":"bad"}},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:72","fn":"providerError","args":[{"error":{"message":""}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:73","fn":"providerError","args":[{"error":{"message":""}},400,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:74","fn":"providerError","args":[{"error":{"message":""}},401,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:75","fn":"providerError","args":[{"error":{"message":""}},402,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:76","fn":"providerError","args":[{"error":{"message":""}},408,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:77","fn":"providerError","args":[{"error":{"message":""}},413,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:78","fn":"providerError","args":[{"error":{"message":""}},422,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:79","fn":"providerError","args":[{"error":{"message":""}},429,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:80","fn":"providerError","args":[{"error":{"message":""}},500,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:81","fn":"providerError","args":[{"error":{"message":""}},504,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:82","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:83","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:84","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:85","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:86","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:87","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:88","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:89","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:90","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:91","fn":"providerError","args":[{"error":{"message":5,"type":"x"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:92","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:93","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:94","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:95","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:96","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:97","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:98","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:99","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:100","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:101","fn":"providerError","args":[{"error":{"message":"bad","type":"authentication_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:102","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:103","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:104","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:105","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:106","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:107","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:108","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:109","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:110","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:111","fn":"providerError","args":[{"error":{"message":"quota","type":"billing_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:112","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:113","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:114","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:115","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:116","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:117","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:118","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:119","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:120","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:121","fn":"providerError","args":[{"error":{"message":"quota exceeded","type":"x"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:122","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:123","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:124","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:125","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:126","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:127","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:128","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:129","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:130","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:131","fn":"providerError","args":[{"error":{"message":"context window limit exceeded"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:132","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:133","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:134","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:135","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:136","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:137","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:138","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:139","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:140","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:141","fn":"providerError","args":[{"error":{"message":"x","code":"quota_exceeded"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:142","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:143","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:144","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:145","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:146","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:147","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:148","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:149","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:150","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:151","fn":"providerError","args":[{"error":{"message":"x","type":"permission_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:152","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:153","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:154","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:155","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:156","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:157","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:158","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:159","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:160","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:161","fn":"providerError","args":[{"error":{"message":"x","type":"rate_limit_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:162","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:163","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:164","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:165","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:166","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:167","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:168","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:169","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:170","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:171","fn":"providerError","args":[{"error":{"message":"x","type":"invalid_request_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:172","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:173","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:174","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:175","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:176","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:177","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:178","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:179","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:180","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:181","fn":"providerError","args":[{"error":{"message":"x","type":"request_too_large"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:182","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:183","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:184","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:185","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:186","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:187","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:188","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:189","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:190","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:191","fn":"providerError","args":[{"error":{"message":"x","type":"timeout_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:192","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:193","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:194","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:195","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:196","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:197","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:198","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:199","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:200","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:201","fn":"providerError","args":[{"error":{"message":"x","type":"overloaded_error"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:202","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:203","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:204","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:205","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:206","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:207","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:208","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:209","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:210","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:211","fn":"providerError","args":[{"error":{"message":"x","type":5,"code":5}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:212","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:213","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},400,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:214","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:215","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:216","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:217","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:218","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:219","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:220","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:221","fn":"providerError","args":[{"error":{"message":"x","type":"weird","code":"code"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:222","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:223","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},0,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:224","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},99,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:225","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},100,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:226","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},199,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:227","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},200,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:228","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:229","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},402,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:230","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},403,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:231","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},408,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:232","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},413,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:233","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},422,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:234","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},429,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:235","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},500,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:236","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},504,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:237","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},599,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:238","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},600,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:239","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},401.0,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:240","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},401.5,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:241","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},"401",null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:242","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},true,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:243","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},false,null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:244","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},[],null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:245","fn":"providerError","args":[{"error":{"message":"m","type":"x"}},{},null],"expect":{"err":{"type":"Error","msg":"LlmError status must be an integer from 100 through 599"}}}
+{"id":"input:246","fn":"providerError","args":[{"error":{"message":"m"}},401,null],"expect":{"ok":{"$opaque":"LlmError"}}}
+{"id":"input:247","fn":"providerError","args":[{"error":{"message":""}},null,null],"expect":{"err":{"type":"Error","msg":"LlmError message must be a non-empty string"}}}
+{"id":"input:248","fn":"providerError","args":[{"error":{"message":"m"}},401,{}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:249","fn":"providerError","args":[{"error":{"message":""}},null,{}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:250","fn":"providerError","args":[{"error":{"message":"m"}},401,"x"],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:251","fn":"providerError","args":[{"error":{"message":""}},null,"x"],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:252","fn":"providerError","args":[{"error":{"message":"m"}},401,5],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:253","fn":"providerError","args":[{"error":{"message":""}},null,5],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:254","fn":"providerError","args":[{"error":{"message":"m"}},401,[]],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:255","fn":"providerError","args":[{"error":{"message":""}},null,[]],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:256","fn":"providerError","args":[{"error":{"message":"m"}},401,true],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:257","fn":"providerError","args":[{"error":{"message":""}},null,true],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:258","fn":"providerError","args":[{"error":{"message":"m"}},401,{"get":null}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:259","fn":"providerError","args":[{"error":{"message":""}},null,{"get":null}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:260","fn":"providerError","args":[{"error":{"message":"m"}},401,{"get":"x"}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:261","fn":"providerError","args":[{"error":{"message":""}},null,{"get":"x"}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}

@@ -71,10 +71,7 @@ interface McpManagerLike { list(): readonly McpLike[] }
 interface PluginInventoryLike { list(): Promise<{ readonly entries: readonly PluginLike[] }> }
 interface PresetRegistryLike { list(): Promise<readonly PresetLike[]> }
 
-/**
- * Build the host inspection command handlers for one mounted terminal.
- * @param deps - host services, session state and panel collaborators.
- */
+/** Build the host inspection command handlers for one mounted terminal; deps supplies host services, session state and panel collaborators. */
 export function createHostInfoCommands(deps: HostInfoCommandsDeps): HostInfoCommands {
   const { ctx, agent, cwd, piPanelDeps, isDisposed, appendNotice, sessionQueryService } = deps
 

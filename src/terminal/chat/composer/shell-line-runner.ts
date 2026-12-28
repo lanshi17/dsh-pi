@@ -51,12 +51,10 @@ export interface ShellLineRunnerDeps {
   readonly registerCleanup: (cleanup: { readonly label: string; readonly run: () => Promise<void> | void }) => void
 }
 
-/**
- * Build the shell line runner for one mounted terminal.
- * @param deps - terminal surface, session secrets and transcript collaborators.
- * @returns a function that starts one `!cmd` shell line.
- */
-export function createShellLineRunner(deps: ShellLineRunnerDeps): (command: string) => void {
+export type ShellLineRunner = (command: string) => void
+
+/** Build the shell line runner for one mounted terminal; deps supplies terminal surface, session secrets and transcript collaborators; returns a function that starts one `!cmd` shell line. */
+export function createShellLineRunner(deps: ShellLineRunnerDeps): ShellLineRunner {
   const {
     ctx,
     sessionId,

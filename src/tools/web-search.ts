@@ -650,12 +650,7 @@ function tagText(block: string, tag: string): string | undefined {
   return text === '' ? undefined : text
 }
 
-/**
- * Parse Bing's RSS channel into the seam's source shape.
- * @param xml - response body.
- * @param maxResults - source cap; non-positive returns none.
- * @returns normalized sources, omitting items without a link.
- */
+/** Parse Bing's RSS channel into the seam's source shape; xml is response body; maxResults is source cap, non-positive returns none; returns normalized sources, omitting items without a link. */
 export function parseBingRss(xml: string, maxResults: number): WebSearchSourceLike[] {
   if (!Number.isFinite(maxResults) || maxResults < 1) return []
   const sources: WebSearchSourceLike[] = []

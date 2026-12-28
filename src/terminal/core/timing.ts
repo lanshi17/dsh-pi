@@ -256,11 +256,7 @@ export class StepTimingTracker {
   }
 }
 
-/**
- * The turn index of the currently open turn, or `undefined` when none is open.
- * @param events - Session events to scan from the tail.
- * @returns The open turn index, or `undefined`.
- */
+/** The turn index of the currently open turn, or `undefined` when none is open; events is session events to scan from the tail; returns the open turn index, or `undefined`. */
 export function openTurn(events: readonly SessionEvent[]): number | undefined {
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index] as SessionEvent
@@ -345,16 +341,7 @@ export const ACTIVITY_PHASE_COLORS: Readonly<Record<TimingBucket, ActivityColorR
   tools: 'warning',
 }
 
-/**
- * Pick the boundary-rule firework frame and phase color for one animation tick.
- * The blooming frame cycles within the selected `/activity` preset; the color
- * stays fixed for the phase so the boundary rule does not flash while it
- * animates.
- * @param flavor - Selected working-indicator shape preset.
- * @param phase - Active timing bucket.
- * @param nowMs - Render clock.
- * @returns Firework frame and palette color role for this tick.
- */
+/** Pick the boundary-rule firework frame and phase color for one animation tick; flavor is selected working-indicator shape preset; phase is active timing bucket; nowMs is render clock; returns firework frame and palette color role for this tick. */
 export function activityFrame(
   flavor: ActivityFlavor,
   phase: TimingBucket,
@@ -369,13 +356,7 @@ export function activityFrame(
 /** Status glyph for a live standalone compaction bracket. */
 const COMPACTING_GLYPH = '⊙'
 
-/**
- * Derive the currently open step's active timing bucket, or `undefined` when no
- * step is open. The open step is the last `step/start` with no later matching
- * `step/end`; its bucket is replayed with the same rules as {@link StepTimingTracker}.
- * @param events - Session events to scan.
- * @returns The open step's active bucket, or `undefined`.
- */
+/** Derive the currently open step's active timing bucket, or `undefined` when no step is open; events is session events to scan; returns the open step's active bucket, or `undefined`. */
 export function openStepPhase(events: readonly SessionEvent[]): TimingBucket | undefined {
   let startIndex = -1
   let start: Extract<SessionEvent, { type: 'step/start' }> | undefined
@@ -404,16 +385,7 @@ export function openStepPhase(events: readonly SessionEvent[]): TimingBucket | u
   return state.active?.bucket
 }
 
-/**
- * The active status glyph, or `undefined` when idle. A running turn takes
- * precedence over standalone compaction and falls back to the pre-first-token
- * wait when no step is open. The caller applies the shared fade and throb
- * animation (see {@link fadeGlyph}).
- * @param events - Session events to derive the phase from.
- * @param running - Whether the agent is currently running.
- * @param compacting - Whether a live standalone compaction bracket is open.
- * @returns The active status glyph, or `undefined` when idle.
- */
+/** The active status glyph, or `undefined` when idle; events is session events to derive the phase from; running is whether the agent is currently running; compacting is whether a live standalone compaction bracket is open; livePhase is optional live bucket; glyphs is glyph map; returns the active status glyph, or `undefined` when idle. */
 export function runningPhaseGlyph(
   events: readonly SessionEvent[],
   running: boolean,
@@ -428,45 +400,14 @@ export function runningPhaseGlyph(
   return compacting ? COMPACTING_GLYPH : undefined
 }
 
-/**
- * The status throb's brightness at continuous clock `nowMs`: a cosine between
- * {@link STATUS_PULSE_FLOOR} and 1 over {@link STATUS_PULSE_PERIOD_MS}, so the
- * dim glyph breathes bold→dim→bold without ever blinking off. Multiplied by the
- * fade envelope, which alone drives appear/disappear at work boundaries.
- *
- * @param nowMs - Monotonic render clock in milliseconds.
- * @returns Brightness fraction in [{@link STATUS_PULSE_FLOOR}, 1].
- */
+/** The status throb's brightness at continuous clock `nowMs`: a cosine between {@link STATUS_PULSE_FLOOR} and 1 over {@link STATUS_PULSE_PERIOD_MS}; nowMs is monotonic render clock in milliseconds; returns brightness fraction in [{@link STATUS_PULSE_FLOOR}, 1]. */
 export function pulseLevel(nowMs: number): number {
   const phase = (nowMs % STATUS_PULSE_PERIOD_MS) / STATUS_PULSE_PERIOD_MS
   const wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase)
   return STATUS_PULSE_FLOOR + (1 - STATUS_PULSE_FLOOR) * wave
 }
 
-/**
- * One frame of the status glyph at fade `opacity` (0 = near-background trough
- * gray, 1 = settled dim gray). The character and its width never change — only
- * the gray fades — so the prompt caret column stays fixed and the glyph reads as
- * the caret dimly breathing, never a colored indicator.
- *
- * With truecolor the glyph's 24-bit gray foreground interpolates continuously
- * between {@link STATUS_FADE_GRAY}'s trough and settled stops, so both the fade
- * and the status throb render as a smooth, symmetric brightness swing with no
- * hard cutoff to clip the trough into a blank. Without truecolor there is no
- * per-frame gray, so `visible` (driven by the fade envelope, not the opacity)
- * shows the glyph in the palette's muted role or leaves a blank column — a
- * single dim appear/disappear at fixed width, still dim rather than accent, and
- * no throb-driven blink. With color off entirely a visible glyph is bare,
- * holding the caret column on a monochrome terminal.
- *
- * @param glyph - The status glyph to paint.
- * @param palette - Active palette supplying the muted (dim gray) role.
- * @param colorEnabled - Whether ANSI is emitted at all.
- * @param truecolor - Whether the terminal accepts 24-bit foreground codes.
- * @param opacity - Brightness fraction in [0, 1] for the truecolor gray.
- * @param visible - Whether the non-truecolor fallback shows the glyph at all.
- * @returns The gray glyph at this opacity, or a single space when hidden.
- */
+/** One frame of the status glyph at fade `opacity`; glyph is status glyph to paint; palette is active palette supplying muted role; colorEnabled is whether ANSI is emitted; truecolor is whether terminal accepts 24-bit foreground; opacity is brightness fraction; visible is whether non-truecolor fallback shows glyph; returns the gray glyph at this opacity, or a single space when hidden. */
 export function fadeGlyph(
   glyph: string,
   palette: Palette,
@@ -488,11 +429,7 @@ export function fadeGlyph(
   return colorEnabled ? palette.dim(glyph) : glyph
 }
 
-/**
- * Format a non-negative elapsed span at whole-second resolution.
- * @param elapsedMs - Elapsed milliseconds.
- * @returns The formatted duration (e.g. `1s`, `2m03s`).
- */
+/** Format a non-negative elapsed span at whole-second resolution; elapsedMs is elapsed milliseconds; returns the formatted duration (e.g. `1s`, `2m03s`). */
 export function formatStatusDuration(elapsedMs: number): string {
   const seconds = Math.floor(Math.max(0, elapsedMs) / 1_000)
   if (seconds < 60) return `${seconds}s`
@@ -500,12 +437,7 @@ export function formatStatusDuration(elapsedMs: number): string {
   return `${minutes}m${(seconds - minutes * 60).toString().padStart(2, '0')}s`
 }
 
-/**
- * Format the non-zero timing buckets of one step as a middot-joined summary.
- * @param totals - Per-phase totals to format.
- * @param includeModelWait - Whether to always include the model-wait bucket.
- * @returns The formatted timing summary.
- */
+/** Format the non-zero timing buckets of one step as a middot-joined summary; totals is per-phase totals to format; includeModelWait is whether to always include the model-wait bucket; returns the formatted timing summary. */
 export function formatTimingTotals(totals: TimingTotals, includeModelWait = false): string {
   return TIMING_BUCKETS
     .filter(bucket => totals[bucket] > 0 || (includeModelWait && bucket === 'ttft'))
@@ -513,22 +445,12 @@ export function formatTimingTotals(totals: TimingTotals, includeModelWait = fals
     .join(' · ')
 }
 
-/**
- * Format the queued-steering badge shown on the running status line.
- * @param queued - Number of queued steering messages.
- * @returns The badge text, or `undefined` when nothing is queued.
- */
+/** Format the queued-steering badge shown on the running status line; queued is number of queued steering messages; returns the badge text, or `undefined` when nothing is queued. */
 export function formatQueuedStatus(queued: number): string | undefined {
   return queued > 0 ? `${queued} ${messages().composer.queued}` : undefined
 }
 
-/**
- * Format a completion timestamp for the step footer. Same-day completions read
- * as a bare clock (`14:17:07`) — the date is noise inside a live session; an
- * older step (a resumed transcript) keeps the full `YYYY-MM-DD HH:MM:SS`.
- * @param time - Epoch milliseconds.
- * @returns The formatted local timestamp.
- */
+/** Format a completion timestamp for the step footer; same-day completions read as a bare clock, older steps keep full `YYYY-MM-DD HH:MM:SS`; time is epoch milliseconds; returns the formatted local timestamp. */
 export function formatCompletionTime(time: number): string {
   const date = new Date(time)
   const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]

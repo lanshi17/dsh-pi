@@ -171,11 +171,7 @@ export async function runAgentsCommand(
   }
 }
 
-/**
- * Render one recursive roster.
- * @param rows - descendants from `listDescendants`.
- * @returns a heading plus one line per readable row.
- */
+/** Render one recursive roster; rows are descendants from `listDescendants`; returns a heading plus one line per readable row. */
 export function formatRoster(rows: readonly SubagentDescendantLike[], label = 'Subagents'): string {
   if (rows.length === 0) return label === 'running' ? 'No running subagents.' : 'No subagents in this session.'
   const lines: string[] = [`${label === 'running' ? 'Running subagents' : 'Subagents'} (${String(rows.length)}):`]
@@ -254,4 +250,3 @@ function safeProbe(probe: () => SubagentsLike | undefined): SubagentsLike | unde
     return undefined
   }
 }
-

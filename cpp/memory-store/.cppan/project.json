@@ -1,0 +1,170 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:30:01Z",
+  "unit": {
+    "name": "memory-store",
+    "module": "src.storage.memory.memory-store",
+    "file": "../../src/storage/memory/memory-store.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 142
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/storage/memory/memory-store.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "sanitizeMemoryText",
+      "line": 51,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize raw memory input: redact, then collapse to one line; raw is raw text from a command or the model; returns a single safe line, or `''` when nothing remains."
+      ],
+      "risks": []
+    },
+    {
+      "name": "normalizeMemoryText",
+      "line": 56,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Redact secrets before storing or injecting one memory line; raw is raw memory text; returns a normalized, redacted line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "memoryFilePath",
+      "line": 61,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the file backing one scope; scope is project or user; config is resolved plugin config; cwd is session directory used for a relative project path; returns an absolute path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readMemoryFile",
+      "line": 67,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one memory file; a missing, unreadable or malformed file contributes nothing: a broken store must never take down prompt assembly; file is absolute memory path; scope is scope label attached to every parsed entry; returns parsed entries in file order (oldest first)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadMemory",
+      "line": 98,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Load project and user memory for one session directory; config is resolved plugin config; cwd is session directory, defaults to the process directory; returns the grouped memory set."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatMemorySection",
+      "line": 109,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render memory as one system-prompt section; empty memory produces an empty string so the registry contributes nothing; newest entries win the budget; omitted entries are named so a large store cannot silently crowd the prompt; set is loaded memory; returns the complete `<dsh-pi-memory>` block or `''`."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

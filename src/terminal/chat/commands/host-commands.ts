@@ -44,11 +44,7 @@ export interface HostCommands {
   runSecurity(rawInput: string): Promise<CommandResult>
 }
 
-/**
- * Build the host-backed command handlers for one mounted terminal.
- * @param deps - terminal context, host bridges and panel collaborators.
- * @returns command handlers registered as `/hooks`, `/tools` and `/security`.
- */
+/** Build the host-backed command handlers for one mounted terminal; deps supplies terminal context, host bridges and panel collaborators; returns command handlers registered as `/hooks`, `/tools` and `/security`. */
 export function createHostCommands(deps: HostCommandsDeps): HostCommands {
   const { ctx, cwd, agent, piPanelDeps, hooks: hooksBridge, customTools: customToolsBridge, security: securityBridge, appendNotice } = deps
 

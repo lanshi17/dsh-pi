@@ -154,23 +154,12 @@ export function ruleFileUnreadable(file: string): boolean {
   }
 }
 
-/**
- * Parse Markdown bullet lines into rule texts. Comments, blank lines and
- * prose paragraphs are ignored.
- * @param content - raw rules file.
- * @returns trimmed rule texts in order.
- */
+/** Parse Markdown bullet lines into rule texts; comments, blank lines and prose paragraphs are ignored; content is raw rules file; returns trimmed rule texts in order. */
 export function parseRuleLines(content: string): string[] {
   return parseRuleEntries(content).map(entry => entry.text)
 }
 
-/**
- * Parse rules-file bullets into full text plus the optional conditional gate.
- * A valid `[when: a|b]` prefix is removed from the injection body; an empty
- * pattern or empty body is treated as ordinary prose.
- * @param content - raw rules file.
- * @returns parsed entries in order.
- */
+/** Parse rules-file bullets into full text plus the optional conditional gate; a valid `[when: a|b]` prefix is removed from the injection body; an empty pattern or empty body is treated as ordinary prose; content is raw rules file; returns parsed entries in order. */
 export function parseRuleEntries(content: string): ParsedRuleLine[] {
   const rules: ParsedRuleLine[] = []
   for (const line of content.split(/\r?\n/u)) {
@@ -378,11 +367,7 @@ export function editRule(
   }
 }
 
-/**
- * Measure a rule set against the prompt budget.
- * @param set - loaded rules.
- * @returns rule count, injected bytes, and whether the section truncates.
- */
+/** Measure a rule set against the prompt budget; set is loaded rules; returns rule count, injected bytes, and whether the section truncates. */
 export function ruleBudget(set: RuleSet): RuleBudget {
   let bytes = 0
   let rules = 0
@@ -398,13 +383,7 @@ export function ruleBudget(set: RuleSet): RuleBudget {
   })
 }
 
-/**
- * Compact rule list for the model-callable tool. Applies the same prompt
- * budget as the system-prompt section so a tool call cannot return an
- * unbounded list.
- * @param set - loaded rules.
- * @returns one labeled line per rule, or a no-rules sentence.
- */
+/** Compact rule list for the model-callable tool; applies the same prompt budget as the system-prompt section so a tool call cannot return an unbounded list; set is loaded rules; returns one labeled line per rule, or a no-rules sentence. */
 export function formatRuleList(set: RuleSet): string {
   if (set.all.length === 0) return 'No rules.'
   const lines: string[] = []

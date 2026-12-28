@@ -107,11 +107,7 @@ function openingInput(events: readonly SessionEvent[], start: number, end: numbe
   }
 }
 
-/**
- * Find the prompt that started the last failed turn.
- * @param events - durable session events in log order.
- * @returns the prompt to re-queue, or the reason there is none.
- */
+/** Find the prompt that started the last failed turn; events is durable session events in log order; returns the prompt to re-queue, or the reason there is none. */
 export function retryablePrompt(events: readonly SessionEvent[]): RetryLookup {
   let end = -1
   let turn = 0

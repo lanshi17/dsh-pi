@@ -1,0 +1,22 @@
+{"fn":"parseFindRequest","args":[""]}
+{"fn":"parseFindRequest","args":["   "]}
+{"fn":"parseFindRequest","args":["hello"]}
+{"fn":"parseFindRequest","args":["  hello world  "]}
+{"fn":"parseFindRequest","args":["--role you"]}
+{"fn":"parseFindRequest","args":["--role assistant hello world"]}
+{"fn":"parseFindRequest","args":["--role TOOL  query  "]}
+{"fn":"parseFindRequest","args":["--role result --role you"]}
+{"fn":"parseFindRequest","args":["--role"]}
+{"fn":"parseFindRequest","args":["--role   "]}
+{"fn":"parseFindRequest","args":["--role youx hi"]}
+{"fn":"parseFindRequest","args":["--role  you  hello"]}
+{"fn":"parseFindRequest","args":["--role\tassistant\tq"]}
+{"fn":"parseFindRequest","args":["--role\nassistant\nq"]}
+{"fn":"parseFindRequest","args":["--roleX you"]}
+{"fn":"parseFindRequest","args":["--roles you"]}
+{"fn":"parseFindRequest","args":["--role you "]}
+{"fn":"parseFindRequest","args":["--role\tYOU"]}
+{"fn":"parseFindRequest","args":["--role you [paste]"]}
+{"fn":"parseFindRequest","args":["-role you"]}
+{"fn":"parseFindRequest","args":["--role youx"]}
+{"fn":"parseFindRequest","args":["--role 主"]}

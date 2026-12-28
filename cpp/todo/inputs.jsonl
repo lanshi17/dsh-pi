@@ -1,0 +1,13 @@
+{"fn":"latestTodos","args":[[]]}
+{"fn":"latestTodos","args":[[{"type":"assistant/message"}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"First","status":"pending"},{"content":"Second","status":"in_progress"},{"content":"Third","status":"completed"}]}}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"  spaced  ","status":"pending"},null,{"content":"","status":"pending"},{"content":"   ","status":"pending"},{"content":1,"status":"pending"},{"content":"ok","status":"bad"},{"content":"good","status":"completed"}]}}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"old","status":"pending"}]}},{"type":"todo/write","data":{"todos":[{"content":"new","status":"in_progress"}]}}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"old","status":"pending"}]}},{"type":"turn/start"}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":null}]]}
+{"fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":"nope"}}]]}
+{"fn":"latestTodos","args":[[null]]}
+{"fn":"todoRows","args":[[]]}
+{"fn":"todoRows","args":[[{"content":"First","status":"pending"},{"content":"Second","status":"in_progress"},{"content":"Third","status":"completed"}]]}
+{"fn":"todoRows","args":[[{"content":"Done","status":"completed"}]]}
+{"fn":"todoRows","args":[null]}

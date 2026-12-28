@@ -40,10 +40,7 @@ const EMPTY: ContributionState = Object.freeze({
 
 let current: ContributionState = EMPTY
 
-/**
- * Merge one registration update.
- * @param patch - fields that changed.
- */
+/** Merge one registration update; patch is fields that changed. */
 export function setContributionState(patch: Partial<ContributionState>): void {
   current = Object.freeze({ ...current, ...patch })
 }

@@ -21,17 +21,7 @@ function previewTime(value: number): string {
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-/**
- * The last few conversation messages, oldest first.
- *
- * Tool traffic, injected context, developer messages and empty bodies are
- * skipped so the preview reads like a conversation, not a log dump.
- *
- * @param events - durable session events in append order.
- * @param maxLines - maximum excerpts to return.
- * @param timestamps - prefix each excerpt with its local `MM-DD HH:MM` time.
- * @returns plain one-line excerpts prefixed with `You:` or `Assistant:`.
- */
+/** The last few conversation messages, oldest first; tool traffic, injected context, developer messages and empty bodies are skipped so the preview reads like a conversation, not a log dump; events is durable session events in append order; maxLines is maximum excerpts to return; timestamps prefixes each excerpt with its local `MM-DD HH:MM` time; returns plain one-line excerpts prefixed with `You:` or `Assistant:`. */
 export function summarizeSessionPreview(
   events: readonly SessionEvent[],
   maxLines = MAX_PREVIEW_LINES,

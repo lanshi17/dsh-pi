@@ -67,11 +67,7 @@ export function profilePackagePath(home: string = homeDirectory(), env: NodeJS.P
   return join(profileDir(home, env, profile), 'package.json')
 }
 
-/**
- * Read the profile's declared packages, tolerating absence and corruption.
- * @param path - profile package.json path.
- * @returns dependencies and declared bundles; empty when unreadable.
- */
+/** Read the profile's declared packages, tolerating absence and corruption; path is profile package.json path; returns dependencies and declared bundles, empty when unreadable. */
 export function readProfilePackages(path: string): ProfilePackages {
   let parsed: unknown
   try {
@@ -123,11 +119,7 @@ export function isValidPackageSpec(value: string): boolean {
   return /^(?:@[A-Za-z0-9][A-Za-z0-9._~-]*\/)?[A-Za-z0-9][A-Za-z0-9._~-]*(?:@[A-Za-z0-9.^~<>=* -]+)?$/u.test(value)
 }
 
-/**
- * Parse `/marketplace` arguments.
- * @param rawInput - text after the command.
- * @returns the request, or a usage error.
- */
+/** Parse `/marketplace` arguments; rawInput is text after the command; returns the request, or a usage error. */
 export function parseMarketplaceRequest(rawInput: string): MarketplaceRequest {
   const tokens = rawInput.trim().split(/\s+/u).filter(token => token !== '')
   const verb = (tokens[0] ?? '').toLowerCase()
@@ -214,11 +206,7 @@ export function createProfileCommandRunner(): ProfileCommandRunner {
   })
 }
 
-/**
- * Rows for the installed-package panel.
- * @param packages - profile facts.
- * @returns one row per dependency plus the declared bundles.
- */
+/** Rows for the installed-package panel; packages are profile facts; returns one row per dependency plus the declared bundles. */
 export function marketplaceRows(packages: ProfilePackages): PanelRow[] {
   const rows: PanelRow[] = [
     { text: `Profile  ${packages.path}`, tone: 'dim', selectable: false },

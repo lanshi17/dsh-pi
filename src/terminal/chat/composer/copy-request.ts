@@ -12,11 +12,7 @@ export type CopyRequest =
 /** Usage line shared by errors and docs. */
 export const COPY_USAGE = 'Usage: /copy [n|code [n|lang]|test]'
 
-/**
- * Parse `/copy` input.
- * @param raw - text after the command name.
- * @returns the answer/code request or an error message.
- */
+/** Parse `/copy` input; raw is text after the command name; returns the answer/code request or an error message. */
 export function parseCopyRequest(raw: string): CopyRequest | { readonly error: string } {
   const trimmed = raw.trim()
   if (trimmed === '') return { kind: 'answer', position: 1 }

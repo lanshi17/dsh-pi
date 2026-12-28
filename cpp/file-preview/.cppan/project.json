@@ -1,0 +1,160 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:15:41Z",
+  "unit": {
+    "name": "file-preview",
+    "module": "src.terminal.chat.workspace.file-preview",
+    "file": "../../src/terminal/chat/workspace/file-preview.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 182
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/workspace/file-preview.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseFileLocation",
+      "line": 30,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "link",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Accept paths, local file URIs and the common path:line:column and #Lline forms."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pathAtPosition",
+      "line": 69,
+      "params": [
+        {
+          "name": "rowAt",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "row",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "column",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "width",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rejoin only full, unbroken words in the visible frame, leaving other rows independent."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pathAtColumn",
+      "line": 94,
+      "params": [
+        {
+          "name": "rendered",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "column",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Map cells before tokenization so ANSI, emoji and both halves of a wide glyph agree."
+      ],
+      "risks": []
+    },
+    {
+      "name": "previewText",
+      "line": 140,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "truncated",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Bound line counts independently of byte size, and never replay file controls."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

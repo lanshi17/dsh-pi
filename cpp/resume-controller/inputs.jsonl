@@ -1,0 +1,14 @@
+{"fn": "createResumeController", "args": [null]}
+{"fn": "createResumeController", "args": [{}]}
+{"fn": "createResumeController", "args": [5]}
+{"fn": "createResumeController", "args": [0]}
+{"fn": "createResumeController", "args": ["x"]}
+{"fn": "createResumeController", "args": [""]}
+{"fn": "createResumeController", "args": [true]}
+{"fn": "createResumeController", "args": [false]}
+{"fn": "createResumeController", "args": [[]]}
+{"fn": "createResumeController", "args": [[1]]}
+{"fn": "createResumeController", "args": [{"a": 1}]}
+{"fn": "createResumeController", "args": [{"ctx": null}]}
+{"fn": "createResumeController", "args": [{"ctx": {}, "agent": {}}]}
+{"fn": "createResumeController", "args": [{"deps": 5}]}

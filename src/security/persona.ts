@@ -35,21 +35,12 @@ const MEMORY_ORDER = 62
 const WEB_SEARCH_ORDER = 63
 const SESSION_SECRETS_ORDER = 64
 
-/**
- * Read the packaged persona prompt. The prompt loader caches the file, so
- * prompt assembly never touches the disk repeatedly.
- * @returns the Markdown body.
- */
+/** Read the packaged persona prompt; the prompt loader caches the file, so prompt assembly never touches the disk repeatedly; returns the Markdown body. */
 export function loadBundledPersona(): string {
   return loadPrompt('persona')
 }
 
-/**
- * Effective persona text: config override, else the packaged prompt.
- * @param config - resolved plugin config.
- * @param cwd - session workspace when resolving workspace prompt overlays.
- * @returns prompt text.
- */
+/** Effective persona text: config override, else the packaged prompt; config is resolved plugin config; cwd is session workspace when resolving workspace prompt overlays; returns prompt text. */
 export function resolvePersona(config: ResolvedConfig, cwd?: string): string {
   if (config.personaText !== '') return config.personaText
   return cwd === undefined ? loadPrompt('persona') : loadPrompt('persona', promptOverlayDirs(config, cwd))
@@ -64,20 +55,13 @@ export function describePersonaSource(config: ResolvedConfig, cwd: string = proc
   return 'packaged prompts/persona.md'
 }
 
-/**
- * Register the persona and rules sections.
- *
- * Both providers read the live config on every assembly, so a `/settings`
- * toggle or a rule edit takes effect on the next turn without re-registering.
- * A disabled surface contributes `''`, which the registry drops.
- * @param prompt - `ctx.systemPrompt` surface.
- * @param config - resolved plugin config.
- * @returns one disposer per registered section.
- */
+/** Register the persona and rules sections; both providers read the live config on every assembly, so a `/settings` toggle or a rule edit takes effect on the next turn without re-registering; a disabled surface contributes `''`, which the registry drops; prompt is `ctx.systemPrompt` surface; config is resolved plugin config; returns one disposer per registered section. */
+export type SectionDisposer = () => void
+
 export function registerPromptSections(
   prompt: SystemPromptLike,
   config: ResolvedConfig,
-): (() => void)[] {
+): SectionDisposer[] {
   const persona: PromptSectionLike = {
     name: PERSONA_SECTION,
     order: PERSONA_ORDER,

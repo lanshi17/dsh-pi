@@ -364,11 +364,7 @@ function judgeCommand(rest: string, options: PiCommandOptions): CommandResultLik
   return { kind: 'error', text: `Unknown /dsh judge subcommand "${rest.trim()}".${hint} Usage: /dsh judge [on|off|status]` }
 }
 
-/**
- * Usage text.
- * @param promptCommandPrefix - configured prefix for Markdown commands.
- * @returns the help block.
- */
+/** Usage text; promptCommandPrefix is configured prefix for Markdown commands; returns the help block. */
 export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): string {
   return [
     'dsh-pi commands:',

@@ -1,0 +1,82 @@
+{"fn": "sanitizePrediction", "args": ["hello", ""]}
+{"fn": "sanitizePrediction", "args": ["  hello   world  ", ""]}
+{"fn": "sanitizePrediction", "args": ["USER: hello there", ""]}
+{"fn": "sanitizePrediction", "args": ["User: - item", ""]}
+{"fn": "sanitizePrediction", "args": ["Follow-up: next step", ""]}
+{"fn": "sanitizePrediction", "args": ["follow up: go", ""]}
+{"fn": "sanitizePrediction", "args": ["用户：你好", ""]}
+{"fn": "sanitizePrediction", "args": ["下一句: 继续", ""]}
+{"fn": "sanitizePrediction", "args": ["建议: test", ""]}
+{"fn": "sanitizePrediction", "args": ["- bullet", ""]}
+{"fn": "sanitizePrediction", "args": ["* star", ""]}
+{"fn": "sanitizePrediction", "args": ["• dot", ""]}
+{"fn": "sanitizePrediction", "args": ["> gt", ""]}
+{"fn": "sanitizePrediction", "args": ["1. one", ""]}
+{"fn": "sanitizePrediction", "args": ["2) two", ""]}
+{"fn": "sanitizePrediction", "args": ["\"quoted\"", ""]}
+{"fn": "sanitizePrediction", "args": ["'single'", ""]}
+{"fn": "sanitizePrediction", "args": ["`code`", ""]}
+{"fn": "sanitizePrediction", "args": ["“curly”", ""]}
+{"fn": "sanitizePrediction", "args": ["「bracket」", ""]}
+{"fn": "sanitizePrediction", "args": ["『double』", ""]}
+{"fn": "sanitizePrediction", "args": ["\"\"", ""]}
+{"fn": "sanitizePrediction", "args": ["\"", ""]}
+{"fn": "sanitizePrediction", "args": ["\" hello \"", ""]}
+{"fn": "sanitizePrediction", "args": ["\"\"abc\"\"", ""]}
+{"fn": "sanitizePrediction", "args": ["```js\ncode line\n```", ""]}
+{"fn": "sanitizePrediction", "args": ["\n\n  ```\nreal\n", ""]}
+{"fn": "sanitizePrediction", "args": ["\r\nfirst\r\nsecond", ""]}
+{"fn": "sanitizePrediction", "args": ["a\rb\rc", ""]}
+{"fn": "sanitizePrediction", "args": ["/help", ""]}
+{"fn": "sanitizePrediction", "args": ["/help", "/"]}
+{"fn": "sanitizePrediction", "args": ["/help", " /he"]}
+{"fn": "sanitizePrediction", "args": ["!cmd", ""]}
+{"fn": "sanitizePrediction", "args": ["!cmd", "!"]}
+{"fn": "sanitizePrediction", "args": ["!cmd", "?"]}
+{"fn": "sanitizePrediction", "args": ["/help", " /"]}
+{"fn": "sanitizePrediction", "args": ["hello world", "HELLO"]}
+{"fn": "sanitizePrediction", "args": ["hello world", "hello world"]}
+{"fn": "sanitizePrediction", "args": ["world", "hello"]}
+{"fn": "sanitizePrediction", "args": ["world", "hello "]}
+{"fn": "sanitizePrediction", "args": ["Hello", "hello"]}
+{"fn": "sanitizePrediction", "args": ["hello world", " x "]}
+{"fn": "sanitizePrediction", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ""]}
+{"fn": "sanitizePrediction", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", ""]}
+{"fn": "sanitizePrediction", "args": ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", ""]}
+{"fn": "sanitizePrediction", "args": ["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", ""]}
+{"fn": "sanitizePrediction", "args": ["foo", ""]}
+{"fn": "sanitizePrediction", "args": ["prefix:  `\"inner\"`  ", ""]}
+{"fn": "sanitizePrediction", "args": ["follow-up: - \"  quoted text  \"", ""]}
+{"fn": "sanitizePrediction", "args": ["\t\n   \n", ""]}
+{"fn": "sanitizePrediction", "args": ["    ```json\nline one here\nline two\n", ""]}
+{"fn": "ghostSuffix", "args": ["hello world", ""]}
+{"fn": "ghostSuffix", "args": ["", ""]}
+{"fn": "ghostSuffix", "args": [null, ""]}
+{"fn": "ghostSuffix", "args": ["hello world", "hello"]}
+{"fn": "ghostSuffix", "args": ["hello world", "hello "]}
+{"fn": "ghostSuffix", "args": ["hello world", "HELLO"]}
+{"fn": "ghostSuffix", "args": ["hello world", "world"]}
+{"fn": "ghostSuffix", "args": ["abc", "abcd"]}
+{"fn": "ghostSuffix", "args": ["hello", "hello"]}
+{"fn": "ghostSuffix", "args": ["line1\nline2", "line"]}
+{"fn": "ghostSuffix", "args": ["abcd", "a\nb"]}
+{"fn": "ghostSuffix", "args": ["abc", "/x"]}
+{"fn": "ghostSuffix", "args": ["abc", "!x"]}
+{"fn": "ghostSuffix", "args": ["abc", " /x"]}
+{"fn": "ghostSuffix", "args": [" /cmd", " /"]}
+{"fn": "ghostSuffix", "args": ["hello", ""]}
+{"fn": "ghostSuffix", "args": [null, "a"]}
+{"fn": "ghostSuffix", "args": [null, "/x"]}
+{"fn": "ghostSuffix", "args": ["café au lait", "CAFÉ"]}
+{"fn": "ghostSuffix", "args": ["emoji 😀 hi", "emoji 😀"]}
+{"fn": "buildPromptPredictionInput", "args": ["", ""]}
+{"fn": "buildPromptPredictionInput", "args": ["You: hi", ""]}
+{"fn": "buildPromptPredictionInput", "args": ["", "hel"]}
+{"fn": "buildPromptPredictionInput", "args": ["You: hi\nAssistant: yo", "dr"]}
+{"fn": "buildPromptPredictionInput", "args": ["conv", " "]}
+{"fn": "buildPromptPredictionInput", "args": ["", "  "]}
+{"fn": "buildPromptPredictionInput", "args": [" a\n b ", "x"]}
+{"fn": "buildPromptPredictionInput", "args": ["", "null"]}
+{"fn": "buildPromptPredictionInput", "args": ["", 5]}
+{"fn": "buildPromptPredictionInput", "args": ["", false]}
+{"fn": "buildPromptPredictionInput", "args": ["", null]}

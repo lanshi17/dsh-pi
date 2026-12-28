@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:45:24Z",
+  "unit": {
+    "name": "editor",
+    "module": "src.terminal.omp.editor",
+    "file": "../../src/terminal/omp/editor.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 1359
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/omp/editor.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "decodeKeyStream",
+      "line": 119,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Tokenize raw stdin bytes into OMP 19 key events, preserving escape sequences."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

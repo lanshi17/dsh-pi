@@ -1,0 +1,43 @@
+{"fn":"displayText","args":[""]}
+{"fn":"displayText","args":["hello\nworld"]}
+{"fn":"displayText","args":["a\tb"]}
+{"fn":"displayText","args":["\u0001\u001f\u007f"]}
+{"fn":"displayText","args":["\u0080\u009f"]}
+{"fn":"displayText","args":["éΩ😀"]}
+{"fn":"displayText","args":["\r\n"]}
+{"fn":"displayText","args":["\u000b"]}
+{"fn":"displayText","args":["\u009b31m"]}
+{"fn":"displayText","args":["\u000a"]}
+{"fn":"displayInlineText","args":[""]}
+{"fn":"displayInlineText","args":["a\nb\n"]}
+{"fn":"displayInlineText","args":["\t\n"]}
+{"fn":"displayInlineText","args":["\u0080x"]}
+{"fn":"displayInlineText","args":["plain"]}
+{"fn":"sanitizePastedText","args":[""]}
+{"fn":"sanitizePastedText","args":["plain text"]}
+{"fn":"sanitizePastedText","args":["a\nb"]}
+{"fn":"sanitizePastedText","args":["a\tb"]}
+{"fn":"sanitizePastedText","args":["\u0001hi\u007f"]}
+{"fn":"sanitizePastedText","args":["\u0080x\u009f"]}
+{"fn":"sanitizePastedText","args":["\u001b]0;title\u0007text"]}
+{"fn":"sanitizePastedText","args":["\u001b]8;;https://x\u001b\\link"]}
+{"fn":"sanitizePastedText","args":["\u001b]0;title rest"]}
+{"fn":"sanitizePastedText","args":["\u009d0;title\u0007text"]}
+{"fn":"sanitizePastedText","args":["\u001b[31mred\u001b[0m"]}
+{"fn":"sanitizePastedText","args":["\u009b31mred\u009b0m"]}
+{"fn":"sanitizePastedText","args":["\u001b[?25lhide\u001b[?25h"]}
+{"fn":"sanitizePastedText","args":["\u001b[1;2 qX"]}
+{"fn":"sanitizePastedText","args":["\u001b@abc"]}
+{"fn":"sanitizePastedText","args":["\u001bc"]}
+{"fn":"sanitizePastedText","args":["\u001b[31"]}
+{"fn":"sanitizePastedText","args":["\u001b]0;\u001b[31m\u0007x"]}
+{"fn":"sanitizePastedText","args":["\u001b[31mred\u001b[0m\u001b]0;t\u0007\u0001!"]}
+{"fn":"stripAnsi","args":[""]}
+{"fn":"stripAnsi","args":["plain"]}
+{"fn":"stripAnsi","args":["\u001b[31mred\u001b[0m"]}
+{"fn":"stripAnsi","args":["\u001b]0;t\u0007text\u001b[32m green"]}
+{"fn":"stripAnsi","args":["a\tb"]}
+{"fn":"stripAnsi","args":["\u0001"]}
+{"fn":"stripAnsi","args":["\u001b[31"]}
+{"fn":"stripAnsi","args":["\u001b]0;unterminated"]}
+{"fn":"stripAnsi","args":["\u009b31mred\u009b0m"]}

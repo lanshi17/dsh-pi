@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:12:03Z",
+  "unit": {
+    "name": "responses-usage",
+    "module": "src.shared.providers.responses-usage",
+    "file": "../../src/shared/providers/responses-usage.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 34
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/providers/responses-usage.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseResponsesUsage",
+      "line": 11,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Responses includes cache hits in input and reasoning in output. Only input is split in DSH."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

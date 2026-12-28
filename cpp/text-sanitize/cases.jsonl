@@ -1,0 +1,47 @@
+{"id":"displayText:0","fn":"displayText","args":[""],"expect":{"ok":""}}
+{"id":"displayInlineText:0","fn":"displayInlineText","args":[""],"expect":{"ok":""}}
+{"id":"sanitizePastedText:0","fn":"sanitizePastedText","args":[""],"expect":{"ok":""}}
+{"id":"stripAnsi:0","fn":"stripAnsi","args":[""],"expect":{"ok":""}}
+{"id":"input:0","fn":"displayText","args":[""],"expect":{"ok":""}}
+{"id":"input:1","fn":"displayText","args":["hello\nworld"],"expect":{"ok":"hello\nworld"}}
+{"id":"input:2","fn":"displayText","args":["a\tb"],"expect":{"ok":"a\\x09b"}}
+{"id":"input:3","fn":"displayText","args":["\u0001\u001f"],"expect":{"ok":"\\x01\\x1f\\x7f"}}
+{"id":"input:4","fn":"displayText","args":[""],"expect":{"ok":"\\x80\\x9f"}}
+{"id":"input:5","fn":"displayText","args":["éΩ😀"],"expect":{"ok":"éΩ😀"}}
+{"id":"input:6","fn":"displayText","args":["\r\n"],"expect":{"ok":"\\x0d\n"}}
+{"id":"input:7","fn":"displayText","args":["\u000b"],"expect":{"ok":"\\x0b"}}
+{"id":"input:8","fn":"displayText","args":["31m"],"expect":{"ok":"\\x9b31m"}}
+{"id":"input:9","fn":"displayText","args":["\n"],"expect":{"ok":"\n"}}
+{"id":"input:10","fn":"displayInlineText","args":[""],"expect":{"ok":""}}
+{"id":"input:11","fn":"displayInlineText","args":["a\nb\n"],"expect":{"ok":"a\\x0ab\\x0a"}}
+{"id":"input:12","fn":"displayInlineText","args":["\t\n"],"expect":{"ok":"\\x09\\x0a"}}
+{"id":"input:13","fn":"displayInlineText","args":["x"],"expect":{"ok":"\\x80x"}}
+{"id":"input:14","fn":"displayInlineText","args":["plain"],"expect":{"ok":"plain"}}
+{"id":"input:15","fn":"sanitizePastedText","args":[""],"expect":{"ok":""}}
+{"id":"input:16","fn":"sanitizePastedText","args":["plain text"],"expect":{"ok":"plain text"}}
+{"id":"input:17","fn":"sanitizePastedText","args":["a\nb"],"expect":{"ok":"a\nb"}}
+{"id":"input:18","fn":"sanitizePastedText","args":["a\tb"],"expect":{"ok":"ab"}}
+{"id":"input:19","fn":"sanitizePastedText","args":["\u0001hi"],"expect":{"ok":"hi"}}
+{"id":"input:20","fn":"sanitizePastedText","args":["x"],"expect":{"ok":"x"}}
+{"id":"input:21","fn":"sanitizePastedText","args":["\u001b]0;title\u0007text"],"expect":{"ok":"text"}}
+{"id":"input:22","fn":"sanitizePastedText","args":["\u001b]8;;https://x\u001b\\link"],"expect":{"ok":"link"}}
+{"id":"input:23","fn":"sanitizePastedText","args":["\u001b]0;title rest"],"expect":{"ok":""}}
+{"id":"input:24","fn":"sanitizePastedText","args":["0;title\u0007text"],"expect":{"ok":"text"}}
+{"id":"input:25","fn":"sanitizePastedText","args":["\u001b[31mred\u001b[0m"],"expect":{"ok":"red"}}
+{"id":"input:26","fn":"sanitizePastedText","args":["31mred0m"],"expect":{"ok":"red"}}
+{"id":"input:27","fn":"sanitizePastedText","args":["\u001b[?25lhide\u001b[?25h"],"expect":{"ok":"hide"}}
+{"id":"input:28","fn":"sanitizePastedText","args":["\u001b[1;2 qX"],"expect":{"ok":"X"}}
+{"id":"input:29","fn":"sanitizePastedText","args":["\u001b@abc"],"expect":{"ok":"abc"}}
+{"id":"input:30","fn":"sanitizePastedText","args":["\u001bc"],"expect":{"ok":"c"}}
+{"id":"input:31","fn":"sanitizePastedText","args":["\u001b[31"],"expect":{"ok":"31"}}
+{"id":"input:32","fn":"sanitizePastedText","args":["\u001b]0;\u001b[31m\u0007x"],"expect":{"ok":"x"}}
+{"id":"input:33","fn":"sanitizePastedText","args":["\u001b[31mred\u001b[0m\u001b]0;t\u0007\u0001!"],"expect":{"ok":"red!"}}
+{"id":"input:34","fn":"stripAnsi","args":[""],"expect":{"ok":""}}
+{"id":"input:35","fn":"stripAnsi","args":["plain"],"expect":{"ok":"plain"}}
+{"id":"input:36","fn":"stripAnsi","args":["\u001b[31mred\u001b[0m"],"expect":{"ok":"red"}}
+{"id":"input:37","fn":"stripAnsi","args":["\u001b]0;t\u0007text\u001b[32m green"],"expect":{"ok":"text green"}}
+{"id":"input:38","fn":"stripAnsi","args":["a\tb"],"expect":{"ok":"a\tb"}}
+{"id":"input:39","fn":"stripAnsi","args":["\u0001"],"expect":{"ok":"\u0001"}}
+{"id":"input:40","fn":"stripAnsi","args":["\u001b[31"],"expect":{"ok":"\u001b[31"}}
+{"id":"input:41","fn":"stripAnsi","args":["\u001b]0;unterminated"],"expect":{"ok":""}}
+{"id":"input:42","fn":"stripAnsi","args":["31mred0m"],"expect":{"ok":"red"}}

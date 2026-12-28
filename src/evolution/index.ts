@@ -20,13 +20,7 @@ import { EvolutionService } from './service.js'
 import { registerEvolutionTool, routeFromAgent } from './tool.js'
 import type { EvolutionCycleReport, EvolutionRoute } from './types.js'
 
-/**
- * Activate the self-evolution service when enabled by config.
- * @param ctx - plugin activation context.
- * @param config - resolved plugin config.
- * @param logger - host logger.
- * @returns command/auto control, or undefined when `evolution` is false.
- */
+/** Activate the self-evolution service when enabled by config; ctx is plugin activation context; config is resolved plugin config; logger is host logger; returns command/auto control, or undefined when `evolution` is false. */
 export function registerEvolution(
   ctx: Context,
   config: ResolvedConfig,

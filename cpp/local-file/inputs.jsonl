@@ -1,0 +1,78 @@
+{"fn":"localRoot","args":["/tmp/ws-alpha"]}
+{"fn":"localRoot","args":["/tmp/ws-alpha/"]}
+{"fn":"localRoot","args":["/"]}
+{"fn":"localRoot","args":[""]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures",""]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","   "]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","notes"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","notes.txt"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","sub/nested.md"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","sub/notes"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures",".md"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","file."]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","file.a-b"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","  notes  "]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","/etc/passwd"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","~/notes"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","../escape"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","sub/../escape"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","sub/./notes"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","a\u0001b"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","a\u007fb"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","é😀"]}
+{"fn":"resolveLocalTarget","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures","a/b"]}
+{"fn":"resolveLocalTarget","args":["/tmp/root","notes.md"]}
+{"fn":"listLocalFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures"]}
+{"fn":"listLocalFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-missing"]}
+{"fn":"listLocalFiles","args":["/tmp/outside"]}
+{"fn":"listLocalFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures/sub"]}
+{"fn":"createLocalFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures/notes.md"]}
+{"fn":"createLocalFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-created/a/b/notes.md"]}
+{"fn":"createLocalFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-created/a/b/notes.md"]}
+{"fn":"createLocalFile","args":["/tmp/outside/file.md"]}
+{"fn":"createLocalFile","args":[""]}
+{"fn":"parseEditorCommand","args":[""]}
+{"fn":"parseEditorCommand","args":["   "]}
+{"fn":"parseEditorCommand","args":["\t\n"]}
+{"fn":"parseEditorCommand","args":["vim"]}
+{"fn":"parseEditorCommand","args":["code --wait"]}
+{"fn":"parseEditorCommand","args":["a  b\tc"]}
+{"fn":"parseEditorCommand","args":["code \"my file\" --flag"]}
+{"fn":"parseEditorCommand","args":["'/usr/bin/code' -n 'a b'"]}
+{"fn":"parseEditorCommand","args":["code \"abc"]}
+{"fn":"parseEditorCommand","args":["my\\ editor --arg"]}
+{"fn":"parseEditorCommand","args":["code a\\ b"]}
+{"fn":"parseEditorCommand","args":["code a\\"]}
+{"fn":"parseEditorCommand","args":["'' foo"]}
+{"fn":"parseEditorCommand","args":["\"\" bar"]}
+{"fn":"parseEditorCommand","args":["\"a\" \"b\""]}
+{"fn":"parseEditorCommand","args":["code \"a'b\" 'c\"d'"]}
+{"fn":"parseEditorCommand","args":["code \\\"x"]}
+{"fn":"parseEditorCommand","args":[null]}
+{"fn":"parseEditorCommand","args":[42]}
+{"fn":"parseEditorCommand","args":[true]}
+{"fn":"parseEditorCommand","args":[{}]}
+{"fn":"parseEditorCommand","args":[[]]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"code --wait","EDITOR":"vim"}]}
+{"fn":"editorCommandFromEnv","args":[{"EDITOR":"nano"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"   ","EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"","EDITOR":""}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":null,"EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":42,"EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"code","EDITOR":null}]}
+{"fn":"editorCommandFromEnv","args":[{"EDITOR":null}]}
+{"fn":"editorCommandFromEnv","args":[null]}
+{"fn":"editorCommandFromEnv","args":["x"]}
+{"fn":"runEditor","args":[{"command":"/bin/true","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/false","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/sh","args":["-c","exit 3"]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"no-such-editor-command-local-file","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[null,"/tmp/file.md"]}
+{"fn":"runEditor","args":[{}, "/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/true"},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/true","args":["x"]},"/tmp/file.md"]}
+{"fn": "resolveLocalTarget", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "resolveLocalTarget", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "resolveLocalTarget", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures", ".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "resolveLocalTarget", "args": ["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/local-file-fixtures", "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"]}

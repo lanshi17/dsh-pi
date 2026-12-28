@@ -1,0 +1,38 @@
+{"fn":"parseSkillRequest","args":[""]}
+{"fn":"parseSkillRequest","args":["   "]}
+{"fn":"parseSkillRequest","args":["search"]}
+{"fn":"parseSkillRequest","args":["search docker build"]}
+{"fn":"parseSkillRequest","args":["SEARCH docker"]}
+{"fn":"parseSkillRequest","args":["installed"]}
+{"fn":"parseSkillRequest","args":["INSTALLED"]}
+{"fn":"parseSkillRequest","args":["install foo"]}
+{"fn":"parseSkillRequest","args":["INSTALL"]}
+{"fn":"parseSkillRequest","args":["update"]}
+{"fn":"parseSkillRequest","args":["learned"]}
+{"fn":"parseSkillRequest","args":["forget"]}
+{"fn":"parseSkillRequest","args":["foo bar baz"]}
+{"fn":"parseSkillRequest","args":["foo[paste]"]}
+{"fn":"parseSkillRequest","args":[" foo  bar  "]}
+{"fn":"parseSkillRequest","args":["foo\u00a0bar"]}
+{"fn":"parseSkillRequest","args":["foo\tbar"]}
+{"fn":"parseSkillRequest","args":["foo\nbar"]}
+{"fn":"parseSkillRequest","args":["search  "]}
+{"fn":"parseSkillRequest","args":["search [paste]"]}
+{"fn":"parseSkillRequest","args":["installed foo"]}
+{"fn":"parseSkillRequest","args":["foo"]}
+{"fn":"parseSkillRequest","args":["主"]}
+{"fn":"skillSearchTerms","args":[""]}
+{"fn":"skillSearchTerms","args":["  "]}
+{"fn":"skillSearchTerms","args":[" Docker  Build "]}
+{"fn":"skillSearchTerms","args":["é"]}
+{"fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"},{"name":"Beta","description":"Docker build","source":"plugin"},{"name":"Gamma","description":"","source":"docker"}],"Docker"]}
+{"fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"},{"name":"Beta","description":"Docker build","source":"plugin"}],"docker build"]}
+{"fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"}],""]}
+{"fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"}],"zzz"]}
+{"fn":"formatSkillRows","args":[[],{"complete":true}]}
+{"fn":"formatSkillRows","args":[[],{"complete":false}]}
+{"fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"},{"name":"b","description":"desc","source":"plugin"}],{"complete":true}]}
+{"fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"  doc  ","complete":false}]}
+{"fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"","complete":true}]}
+{"fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":null,"complete":true}]}
+{"fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"doc"}]}

@@ -1,0 +1,227 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:40:00Z",
+  "unit": {
+    "name": "helpers",
+    "module": "src.terminal.core.helpers",
+    "file": "../../src/terminal/core/helpers.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 417
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/helpers.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "nextInCycle",
+      "line": 28,
+      "params": [
+        {
+          "name": "list",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Return the next entry in a cyclic option list."
+      ],
+      "risks": []
+    },
+    {
+      "name": "computeEditorMaxHeight",
+      "line": 63,
+      "params": [
+        {
+          "name": "terminalRows",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "OMP 19's terminal composer cap (`computeEditorMaxHeight` in its interactive mode); the editor's own render removes its two border rows from this budget."
+      ],
+      "risks": []
+    },
+    {
+      "name": "actionHints",
+      "line": 320,
+      "params": [
+        {
+          "name": "width",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "actions",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Fit whole actions only. Never show a key without its meaning."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCwd",
+      "line": 335,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format the session working directory as a prompt label: `~` for home, `~/rel` for a home-relative path, the raw path otherwise; cwd is operational working directory from the session header; returns unescaped prompt label."
+      ],
+      "risks": []
+    },
+    {
+      "name": "shortenCwd",
+      "line": 347,
+      "params": [
+        {
+          "name": "formatted",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "budget",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Fit a formatted cwd to a prompt width, preserving trailing path components; formatted is prompt label from {@link formatCwd}; budget is maximum visible columns; returns the full path or its shortened label."
+      ],
+      "risks": []
+    },
+    {
+      "name": "transcriptToolCallIdsFrom",
+      "line": 369,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Tool-call ids whose owning assistant message is append-origin, so its tool cards stay paired in the transcript after a replacement shadowed the message on the model surface; session is session whose events to scan; returns the set of transcript tool-call ids."
+      ],
+      "risks": []
+    },
+    {
+      "name": "transcriptToolCallIds",
+      "line": 381,
+      "params": [
+        {
+          "name": "session",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "session is session whose events to scan."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isCompactCheckpoint",
+      "line": 389,
+      "params": [
+        {
+          "name": "event",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether an event is a landed compaction checkpoint; recognition goes through {@link isCompactCheckpointSource} rather than the shape of the replacement; event is event to test; returns true when the event compacted a surface range."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sessionReferenceCard",
+      "line": 396,
+      "params": [
+        {
+          "name": "source",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read a session-reference context card's display labels from an event source; source is event source to inspect; returns per-reference labels, or `undefined` when the source is not a reference card."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

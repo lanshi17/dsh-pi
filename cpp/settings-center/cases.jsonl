@@ -1,0 +1,65 @@
+{"id":"openSettingsCenter:0","fn":"openSettingsCenter","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'panel')"}}}
+{"id":"input:0","fn":"openSettingsCenter","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'panel')"}}}
+{"id":"input:1","fn":"openSettingsCenter","args":[null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'panel')"}}}
+{"id":"input:2","fn":"openSettingsCenter","args":[null,{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'panel')"}}}
+{"id":"input:3","fn":"openSettingsCenter","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:4","fn":"openSettingsCenter","args":[{},{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:5","fn":"openSettingsCenter","args":[{},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:6","fn":"openSettingsCenter","args":[5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:7","fn":"openSettingsCenter","args":[5,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:8","fn":"openSettingsCenter","args":[5,{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:9","fn":"openSettingsCenter","args":["x",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:10","fn":"openSettingsCenter","args":["x",{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:11","fn":"openSettingsCenter","args":["x",{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:12","fn":"openSettingsCenter","args":[true,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:13","fn":"openSettingsCenter","args":[true,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:14","fn":"openSettingsCenter","args":[true,{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:15","fn":"openSettingsCenter","args":[false,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:16","fn":"openSettingsCenter","args":[false,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:17","fn":"openSettingsCenter","args":[false,{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:18","fn":"openSettingsCenter","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:19","fn":"openSettingsCenter","args":[[],{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:20","fn":"openSettingsCenter","args":[[],{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:21","fn":"openSettingsCenter","args":[[1],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:22","fn":"openSettingsCenter","args":[[1],{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:23","fn":"openSettingsCenter","args":[[1],{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'isDisposed')"}}}
+{"id":"input:24","fn":"openSettingsCenter","args":[{"panel":null},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isDisposed')"}}}
+{"id":"input:25","fn":"openSettingsCenter","args":[{"panel":null},{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isDisposed')"}}}
+{"id":"input:26","fn":"openSettingsCenter","args":[{"panel":null},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isDisposed')"}}}
+{"id":"input:27","fn":"openSettingsCenter","args":[{"panel":5},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:28","fn":"openSettingsCenter","args":[{"panel":5},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:29","fn":"openSettingsCenter","args":[{"panel":5},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:30","fn":"openSettingsCenter","args":[{"panel":"x"},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:31","fn":"openSettingsCenter","args":[{"panel":"x"},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:32","fn":"openSettingsCenter","args":[{"panel":"x"},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:33","fn":"openSettingsCenter","args":[{"panel":[]},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:34","fn":"openSettingsCenter","args":[{"panel":[]},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:35","fn":"openSettingsCenter","args":[{"panel":[]},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:36","fn":"openSettingsCenter","args":[{"panel":{}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:37","fn":"openSettingsCenter","args":[{"panel":{}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:38","fn":"openSettingsCenter","args":[{"panel":{}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:39","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":null}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:40","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":null}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:41","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":null}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:42","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":5}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:43","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":5}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:44","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":5}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:45","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":{}}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:46","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":{}}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:47","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":{}}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:48","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":[]}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:49","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":[]}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:50","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":[]}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:51","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":false}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:52","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":false}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:53","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":false}},{"tab":"models"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:54","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},null],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:55","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},{}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:56","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},5],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:57","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},"x"],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:58","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},true],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:59","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},false],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:60","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},[]],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:61","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},[1]],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:62","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},{"tab":null}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}
+{"id":"input:63","fn":"openSettingsCenter","args":[{"panel":{"isDisposed":true}},{"tab":"settings"}],"expect":{"err":{"type":"TypeError","msg":"panelDeps.isDisposed is not a function"}}}

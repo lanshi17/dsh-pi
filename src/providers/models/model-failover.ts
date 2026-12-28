@@ -94,20 +94,14 @@ function candidateRank(failed: ModelRoute, candidate: ModelRoute): number {
   return 2
 }
 
-/**
- * Rank failover candidates: same model id on another provider first, then
- * other models on the same provider, then other models on other providers.
- * Input order breaks ties within a rank.
- * @param failed - route whose quota is exhausted.
- * @param available - live catalog routes across registered providers.
- * @param exhausted - route keys already exhausted in this session.
- * @returns candidate routes in selection order, excluding the failed route and exhausted routes.
- */
+/** Rank failover candidates: same model id on another provider first, then other models on the same provider, then other models on other providers; input order breaks ties within a rank; failed is route whose quota is exhausted; available are live catalog routes across registered providers; exhausted are route keys already exhausted in this session; returns candidate routes in selection order, excluding the failed route and exhausted routes. */
 export function rankFailoverRoutes(
   failed: ModelRoute,
   available: readonly ModelRoute[],
-  exhausted: ReadonlySet<string> = new Set(),
+  exhausted: ReadonlySet<string> | readonly string[] = new Set(),
 ): ModelRoute[] {
+  const wasExhausted = (key: string): boolean =>
+    exhausted instanceof Set ? exhausted.has(key) : Array.isArray(exhausted) ? exhausted.includes(key) : false
   const seen = new Set<string>([routeKey(failed)])
   const entries: { readonly route: ModelRoute; readonly index: number; readonly rank: number }[] = []
   for (const [index, candidate] of available.entries()) {
@@ -115,7 +109,7 @@ export function rankFailoverRoutes(
       || typeof candidate.model !== 'string' || candidate.model === '') continue
     const route = { provider: candidate.provider, model: candidate.model }
     const key = routeKey(route)
-    if (seen.has(key) || exhausted.has(key)) continue
+    if (seen.has(key) || wasExhausted(key)) continue
     seen.add(key)
     entries.push({ route, index, rank: candidateRank(failed, route) })
   }
@@ -127,7 +121,7 @@ export function rankFailoverRoutes(
 export function selectFailoverRoute(
   failed: ModelRoute,
   available: readonly ModelRoute[],
-  exhausted: ReadonlySet<string> = new Set(),
+  exhausted: ReadonlySet<string> | readonly string[] = new Set(),
 ): ModelRoute | undefined {
   return rankFailoverRoutes(failed, available, exhausted)[0]
 }

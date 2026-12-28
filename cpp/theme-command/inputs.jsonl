@@ -1,0 +1,12 @@
+{"fn": "createThemeCommands", "args": [null]}
+{"fn": "createThemeCommands", "args": [{}]}
+{"fn": "createThemeCommands", "args": [5]}
+{"fn": "createThemeCommands", "args": [0]}
+{"fn": "createThemeCommands", "args": ["x"]}
+{"fn": "createThemeCommands", "args": [""]}
+{"fn": "createThemeCommands", "args": [true]}
+{"fn": "createThemeCommands", "args": [false]}
+{"fn": "createThemeCommands", "args": [[]]}
+{"fn": "createThemeCommands", "args": [[1]]}
+{"fn": "createThemeCommands", "args": [{"a": 1}]}
+{"fn": "createThemeCommands", "args": [{"ctx": null, "agent": null, "deps": 5}]}

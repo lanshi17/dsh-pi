@@ -1,0 +1,53 @@
+{
+  "unit": "context",
+  "module": "src.terminal.chat.session.context",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/context.ts",
+  "lines": 191,
+  "functions": [
+    {
+      "name": "contextTitle",
+      "line": 52,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Panel title: the occupancy percent, or an explicit unknown; report is values gathered at open time; returns the title rendered above the rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "contextRows",
+      "line": 60,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the rows rendered by the `/context` panel; report is values gathered at open time; returns labelled summary fields followed by the heaviest surface messages."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

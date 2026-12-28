@@ -50,13 +50,7 @@ const SURROUNDING_QUOTES: readonly [string, string][] = [
   ['『', '』'],
 ]
 
-/**
- * Normalize raw model output into one clean single-line prompt prediction.
- *
- * @param raw - raw text collected from the model stream.
- * @param draft - current user draft (empty when predicting after a completed turn).
- * @returns normalized full predicted prompt, or an empty string when unusable.
- */
+/** Normalize raw model output into one clean single-line prompt prediction; raw is raw text collected from the model stream; draft is current user draft (empty when predicting after a completed turn); returns normalized full predicted prompt, or an empty string when unusable. */
 export function sanitizePrediction(raw: string, draft = ''): string {
   // Take only the first non-empty line so stray explanations cannot leak in.
   const firstLine = raw
@@ -100,13 +94,7 @@ export function sanitizePrediction(raw: string, draft = ''): string {
   return full
 }
 
-/**
- * Compute the remaining ghost suffix to display at the cursor for `draft`.
- *
- * @param prediction - full predicted prompt text.
- * @param draft - current editor text.
- * @returns the non-empty suffix to append at the cursor, or `undefined` when incompatible.
- */
+/** Compute the remaining ghost suffix to display at the cursor for `draft`; prediction is full predicted prompt text; draft is current editor text; returns the non-empty suffix to append at the cursor, or `undefined` when incompatible. */
 export function ghostSuffix(prediction: string | undefined, draft: string): string | undefined {
   if (prediction === undefined || prediction === '') return undefined
   if (draft === '') return prediction
@@ -121,13 +109,7 @@ export function ghostSuffix(prediction: string | undefined, draft: string): stri
   return undefined
 }
 
-/**
- * Build the user message sent to the prediction model.
- *
- * @param conversation - bounded recent transcript (`You:`/`Assistant:` lines).
- * @param draft - optional partial user input.
- * @returns prompt text.
- */
+/** Build the user message sent to the prediction model; conversation is bounded recent transcript (`You:`/`Assistant:` lines); draft is optional partial user input; returns prompt text. */
 export function buildPromptPredictionInput(conversation: string, draft = ''): string {
   const sections: string[] = []
   if (conversation !== '') {

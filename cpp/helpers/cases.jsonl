@@ -1,0 +1,117 @@
+{"id":"nextInCycle:0","fn":"nextInCycle","args":[[],null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"computeEditorMaxHeight:0","fn":"computeEditorMaxHeight","args":[0.0],"expect":{"ok":12.0}}
+{"id":"actionHints:0","fn":"actionHints","args":[0.0,null,[]],"expect":{"ok":""}}
+{"id":"formatCwd:0","fn":"formatCwd","args":[null],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
+{"id":"shortenCwd:0","fn":"shortenCwd","args":["",0.0],"expect":{"ok":""}}
+{"id":"transcriptToolCallIdsFrom:0","fn":"transcriptToolCallIdsFrom","args":[[]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"transcriptToolCallIds:0","fn":"transcriptToolCallIds","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'snapshotEvents')"}}}
+{"id":"isCompactCheckpoint:0","fn":"isCompactCheckpoint","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"sessionReferenceCard:0","fn":"sessionReferenceCard","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"nextInCycle","args":[["a","b","c"],"b"],"expect":{"ok":"c"}}
+{"id":"input:1","fn":"nextInCycle","args":[["a","b","c"],"c"],"expect":{"ok":"a"}}
+{"id":"input:2","fn":"nextInCycle","args":[["a","b","c"],"z"],"expect":{"ok":"a"}}
+{"id":"input:3","fn":"nextInCycle","args":[[],"a"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"nextInCycle","args":[[1,2,3],2],"expect":{"ok":3.0}}
+{"id":"input:5","fn":"nextInCycle","args":[[1,2,3],"2"],"expect":{"ok":1.0}}
+{"id":"input:6","fn":"nextInCycle","args":[[null,false],null],"expect":{"ok":false}}
+{"id":"input:7","fn":"nextInCycle","args":[["a"],"a"],"expect":{"ok":"a"}}
+{"id":"input:8","fn":"nextInCycle","args":[["a","a","b"],"a"],"expect":{"ok":"a"}}
+{"id":"input:9","fn":"nextInCycle","args":[[{"x":1}],{"x":1}],"expect":{"ok":{"x":1.0}}}
+{"id":"input:10","fn":"nextInCycle","args":[null,"a"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'indexOf')"}}}
+{"id":"input:11","fn":"nextInCycle","args":["abc","b"],"expect":{"ok":"c"}}
+{"id":"input:12","fn":"computeEditorMaxHeight","args":[-1],"expect":{"ok":12.0}}
+{"id":"input:13","fn":"computeEditorMaxHeight","args":[0],"expect":{"ok":12.0}}
+{"id":"input:14","fn":"computeEditorMaxHeight","args":[5],"expect":{"ok":3.0}}
+{"id":"input:15","fn":"computeEditorMaxHeight","args":[10],"expect":{"ok":6.0}}
+{"id":"input:16","fn":"computeEditorMaxHeight","args":[12],"expect":{"ok":6.0}}
+{"id":"input:17","fn":"computeEditorMaxHeight","args":[14],"expect":{"ok":6.0}}
+{"id":"input:18","fn":"computeEditorMaxHeight","args":[18],"expect":{"ok":6.0}}
+{"id":"input:19","fn":"computeEditorMaxHeight","args":[19],"expect":{"ok":7.0}}
+{"id":"input:20","fn":"computeEditorMaxHeight","args":[22],"expect":{"ok":10.0}}
+{"id":"input:21","fn":"computeEditorMaxHeight","args":[22.5],"expect":{"ok":10.5}}
+{"id":"input:22","fn":"computeEditorMaxHeight","args":[24],"expect":{"ok":12.0}}
+{"id":"input:23","fn":"computeEditorMaxHeight","args":[30],"expect":{"ok":18.0}}
+{"id":"input:24","fn":"computeEditorMaxHeight","args":[100],"expect":{"ok":18.0}}
+{"id":"input:25","fn":"actionHints","args":[0,null,[]],"expect":{"ok":""}}
+{"id":"input:26","fn":"actionHints","args":[0,null,[["a","b"]]],"expect":{"ok":""}}
+{"id":"input:27","fn":"actionHints","args":[3,null,[["a","b"]]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'accent')"}}}
+{"id":"input:28","fn":"actionHints","args":[3,{},[["a","b"]]],"expect":{"err":{"type":"TypeError","msg":"palette.accent is not a function"}}}
+{"id":"input:29","fn":"actionHints","args":[3,null,[["","b"]]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'dim')"}}}
+{"id":"input:30","fn":"actionHints","args":[100,{"accent":1,"dim":2},[["a","b"]]],"expect":{"err":{"type":"TypeError","msg":"palette.accent is not a function"}}}
+{"id":"input:31","fn":"actionHints","args":[100,{"accent":1,"dim":2},[["","b"]]],"expect":{"err":{"type":"TypeError","msg":"palette.dim is not a function"}}}
+{"id":"input:32","fn":"actionHints","args":[100,null,null],"expect":{"err":{"type":"TypeError","msg":"actions is not iterable"}}}
+{"id":"input:33","fn":"formatCwd","args":[null],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
+{"id":"input:34","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data"],"expect":{"ok":"~"}}
+{"id":"input:35","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/foo"],"expect":{"ok":"~/foo"}}
+{"id":"input:36","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/foo/bar/"],"expect":{"ok":"~/foo/bar"}}
+{"id":"input:37","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/../x"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/../x"}}
+{"id":"input:38","fn":"formatCwd","args":["/"],"expect":{"ok":"/"}}
+{"id":"input:39","fn":"formatCwd","args":["relative/path"],"expect":{"ok":"relative/path"}}
+{"id":"input:40","fn":"formatCwd","args":[""],"expect":{"ok":""}}
+{"id":"input:41","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/foo/../bar"],"expect":{"ok":"~/bar"}}
+{"id":"input:42","fn":"formatCwd","args":["/home/lanshi"],"expect":{"ok":"/home/lanshi"}}
+{"id":"input:43","fn":"shortenCwd","args":["short",10],"expect":{"ok":"short"}}
+{"id":"input:44","fn":"shortenCwd","args":["short",5],"expect":{"ok":"short"}}
+{"id":"input:45","fn":"shortenCwd","args":["short",4],"expect":{"ok":"sho…"}}
+{"id":"input:46","fn":"shortenCwd","args":["short",1],"expect":{"ok":"…"}}
+{"id":"input:47","fn":"shortenCwd","args":["short",0],"expect":{"ok":""}}
+{"id":"input:48","fn":"shortenCwd","args":["/a/b/c",20],"expect":{"ok":"/a/b/c"}}
+{"id":"input:49","fn":"shortenCwd","args":["/a/b/c",6],"expect":{"ok":"/a/b/c"}}
+{"id":"input:50","fn":"shortenCwd","args":["/a/b/c",5],"expect":{"ok":"c"}}
+{"id":"input:51","fn":"shortenCwd","args":["/a/b/c",4],"expect":{"ok":"c"}}
+{"id":"input:52","fn":"shortenCwd","args":["/a/b/c",3],"expect":{"ok":"c"}}
+{"id":"input:53","fn":"shortenCwd","args":["/a/b/c",2],"expect":{"ok":"c"}}
+{"id":"input:54","fn":"shortenCwd","args":["/a/b/c",1],"expect":{"ok":"c"}}
+{"id":"input:55","fn":"shortenCwd","args":["~/foo/bar/baz",20],"expect":{"ok":"~/foo/bar/baz"}}
+{"id":"input:56","fn":"shortenCwd","args":["~/foo/bar/baz",10],"expect":{"ok":"~/…/baz"}}
+{"id":"input:57","fn":"shortenCwd","args":["~/foo/bar/baz",7],"expect":{"ok":"~/…/baz"}}
+{"id":"input:58","fn":"shortenCwd","args":["~/foo/bar/baz",5],"expect":{"ok":"baz"}}
+{"id":"input:59","fn":"shortenCwd","args":["~/foo/bar/baz",3],"expect":{"ok":"baz"}}
+{"id":"input:60","fn":"shortenCwd","args":["/single",4],"expect":{"ok":"/si…"}}
+{"id":"input:61","fn":"shortenCwd","args":["/single",3],"expect":{"ok":"/s…"}}
+{"id":"input:62","fn":"shortenCwd","args":["noslash",4],"expect":{"ok":"nos…"}}
+{"id":"input:63","fn":"shortenCwd","args":["a/b",1],"expect":{"ok":"b"}}
+{"id":"input:64","fn":"shortenCwd","args":["a/b",2],"expect":{"ok":"b"}}
+{"id":"input:65","fn":"transcriptToolCallIdsFrom","args":[[]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:66","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":"append","data":{"message":{"content":[{"type":"tool-call","id":"c1"},{"type":"text","text":"x"}]}}}]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:67","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":{"op":"replace"},"data":{"message":{"content":[{"type":"tool-call","id":"c1"}]}}},{"type":"user/message","surfaceOp":"append","data":{"message":{}}}]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:68","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","data":{"message":{"content":[{"type":"tool-call","id":"c1"}]}}}]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:69","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":null,"data":{"message":{"content":[]}}}]],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:70","fn":"transcriptToolCallIdsFrom","args":[null],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:71","fn":"transcriptToolCallIdsFrom","args":[{}],"expect":{"err":{"type":"TypeError","msg":"events is not iterable"}}}
+{"id":"input:72","fn":"transcriptToolCallIdsFrom","args":[[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:73","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":"append"}]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'message')"}}}
+{"id":"input:74","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":"append","data":null}]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'message')"}}}
+{"id":"input:75","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":"append","data":{"message":{"content":null}}}]],"expect":{"err":{"type":"TypeError","msg":"event.data.message.content is not iterable"}}}
+{"id":"input:76","fn":"transcriptToolCallIdsFrom","args":[[{"type":"assistant/message","surfaceOp":"append","data":{"message":{"content":[null]}}}]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:77","fn":"transcriptToolCallIdsFrom","args":["ab"],"expect":{"ok":{"$opaque":"Set"}}}
+{"id":"input:78","fn":"transcriptToolCallIds","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'snapshotEvents')"}}}
+{"id":"input:79","fn":"transcriptToolCallIds","args":[{}],"expect":{"err":{"type":"TypeError","msg":"session.snapshotEvents is not a function"}}}
+{"id":"input:80","fn":"transcriptToolCallIds","args":[{"snapshotEvents":"x"}],"expect":{"err":{"type":"TypeError","msg":"session.snapshotEvents is not a function"}}}
+{"id":"input:81","fn":"transcriptToolCallIds","args":["session"],"expect":{"err":{"type":"TypeError","msg":"session.snapshotEvents is not a function"}}}
+{"id":"input:82","fn":"isCompactCheckpoint","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:83","fn":"isCompactCheckpoint","args":[{}],"expect":{"ok":false}}
+{"id":"input:84","fn":"isCompactCheckpoint","args":[{"type":"assistant/message"}],"expect":{"ok":false}}
+{"id":"input:85","fn":"isCompactCheckpoint","args":[{"type":"user/message"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'source')"}}}
+{"id":"input:86","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'source')"}}}
+{"id":"input:87","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{}}],"expect":{"ok":false}}
+{"id":"input:88","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"compact-checkpoint"}}}],"expect":{"ok":false}}
+{"id":"input:89","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"compact-checkpoint"}},"surfaceOp":"append"}],"expect":{"ok":false}}
+{"id":"input:90","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"compact-checkpoint"}},"surfaceOp":{"op":"replace"}}],"expect":{"ok":true}}
+{"id":"input:91","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"compact-checkpoint"}},"surfaceOp":"replace"}],"expect":{"ok":true}}
+{"id":"input:92","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"compact-checkpoint"}},"surfaceOp":null}],"expect":{"ok":true}}
+{"id":"input:93","fn":"isCompactCheckpoint","args":[{"type":"user/message","data":{"source":{"kind":"other"}},"surfaceOp":"replace"}],"expect":{"ok":false}}
+{"id":"input:94","fn":"isCompactCheckpoint","args":[{"type":"developer/message","data":{"source":{"kind":"compact-checkpoint"}},"surfaceOp":"replace"}],"expect":{"ok":false}}
+{"id":"input:95","fn":"sessionReferenceCard","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:96","fn":"sessionReferenceCard","args":["x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:97","fn":"sessionReferenceCard","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:98","fn":"sessionReferenceCard","args":[{"kind":"other","references":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:99","fn":"sessionReferenceCard","args":[{"kind":"session-reference"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:100","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:101","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[]}],"expect":{"ok":[]}}
+{"id":"input:102","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[{"sessionId":"s1","label":"L1"},{"sessionId":"s2","label":"s2"},{"sessionId":"s3","label":"L3","extra":1}]}],"expect":{"ok":["L1 (s1)","s2","L3 (s3)"]}}
+{"id":"input:103","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[{"sessionId":"s1","label":"L1"},null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:104","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[{"sessionId":"s1"}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:105","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[{"sessionId":1,"label":"L"}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:106","fn":"sessionReferenceCard","args":[{"kind":"session-reference","references":[{"sessionId":"","label":""}]}],"expect":{"ok":[""]}}
+{"id":"input:107","fn":"sessionReferenceCard","args":[[{"kind":"session-reference","references":[]}]],"expect":{"ok":{"$opaque":"undefined"}}}

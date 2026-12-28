@@ -1,0 +1,49 @@
+{"fn":"shortSession","args":[""]}
+{"fn":"shortSession","args":["abc"]}
+{"fn":"shortSession","args":["1234567890123456789012"]}
+{"fn":"shortSession","args":["12345678901234567890123"]}
+{"fn":"shortSession","args":["123456789012345678901234"]}
+{"fn":"shortSession","args":["abcdefghijklmnopqrstuvwxyz0123456789"]}
+{"fn":"shortSession","args":["abcdefghijklmnopqrstu"]}
+{"fn":"shortSession","args":["éééééééééééé"]}
+{"fn":"shortSession","args":["😀😀😀😀😀😀😀😀😀😀😀😀"]}
+{"fn":"eventCounts","args":[[]]}
+{"fn":"eventCounts","args":[null]}
+{"fn":"eventCounts","args":["ab"]}
+{"fn":"eventCounts","args":[{}]}
+{"fn":"eventCounts","args":[null]}
+{"fn":"eventCounts","args":[[{"type":"turn/start"},{"type":"step/start"},{"type":"step/start"},{"type":"tool/call"},{"type":"assistant/message"},{"type":"assistant/message"},{"type":"other"}]]}
+{"fn":"eventCounts","args":[[{"type":"tool/call"},{"type":"other"}]]}
+{"fn":"eventCounts","args":[[{}]]}
+{"fn":"sectionRow","args":["Title"]}
+{"fn":"sectionRow","args":[""]}
+{"fn":"sectionRow","args":["Hello · 1"]}
+{"fn":"hintRow","args":["hint text"]}
+{"fn":"hintRow","args":[""]}
+{"fn":"primaryRow","args":["primary"]}
+{"fn":"primaryRow","args":[""]}
+{"fn":"panelViewportRows","args":[24,null]}
+{"fn":"panelViewportRows","args":[24,{}]}
+{"fn":"panelViewportRows","args":[10,{}]}
+{"fn":"panelViewportRows","args":[6,{}]}
+{"fn":"panelViewportRows","args":[5,{}]}
+{"fn":"panelViewportRows","args":[0,{}]}
+{"fn":"panelViewportRows","args":[3,null]}
+{"fn":"panelViewportRows","args":[24,{"margin":2}]}
+{"fn":"panelViewportRows","args":[24,{"margin":0}]}
+{"fn":"panelViewportRows","args":[24,{"margin":-5}]}
+{"fn":"panelViewportRows","args":[24,{"margin":{"top":2,"bottom":3}}]}
+{"fn":"panelViewportRows","args":[24,{"margin":{"top":2}}]}
+{"fn":"panelViewportRows","args":[24,{"maxHeight":10}]}
+{"fn":"panelViewportRows","args":[24,{"maxHeight":2}]}
+{"fn":"panelViewportRows","args":[24,{"maxHeight":-5}]}
+{"fn":"panelViewportRows","args":[20,{"maxHeight":"50%"}]}
+{"fn":"panelViewportRows","args":[20,{"maxHeight":"12.5%"}]}
+{"fn":"panelViewportRows","args":[20,{"maxHeight":"abc"}]}
+{"fn":"panelViewportRows","args":[20,{"maxHeight":null}]}
+{"fn":"panelViewportRows","args":[20,{"maxHeight":"50%","margin":{"top":1,"bottom":1}}]}
+{"fn":"panelViewportRows","args":[30,{"maxHeight":"100%","margin":{"top":5,"bottom":5}}]}
+{"fn":"openRowsPanel","args":[null,"Title",[],null,null]}
+{"fn":"openRowsPanel","args":[{}, "Title", [], {}, null]}
+{"fn":"openRowsPanel","args":[{"isDisposed":1},"Title",[], {}, null]}
+{"fn":"openRowsPanel","args":["deps","Title",null,null,null]}

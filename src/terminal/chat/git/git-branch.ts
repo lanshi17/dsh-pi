@@ -25,15 +25,7 @@ export function gitBranchFromHead(head: string): string | undefined {
   return name === '' ? undefined : name
 }
 
-/**
- * Resolve the Git directory governing `cwd`.
- *
- * Walks up to the nearest `.git` directory or worktree/submodule `.git` file.
- * A directory nested inside a repository resolves to the repository's Git
- * directory, so a session running in `<root>/tmp/` still tracks `<root>`.
- * @param cwd - session working directory.
- * @returns absolute Git directory, or `undefined` outside a Git worktree.
- */
+/** Resolve the Git directory governing `cwd`; walks up to the nearest `.git` directory or worktree/submodule `.git` file; a directory nested inside a repository resolves to the repository's Git directory, so a session running in `<root>/tmp/` still tracks `<root>`; cwd is session working directory; returns absolute Git directory, or `undefined` outside a Git worktree. */
 export function resolveGitDirectory(cwd: string): string | undefined {
   let current = resolve(cwd)
   for (;;) {

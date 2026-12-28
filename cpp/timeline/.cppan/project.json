@@ -1,0 +1,71 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:01:12Z",
+  "unit": {
+    "name": "timeline",
+    "module": "src.orchestration.timeline",
+    "file": "../../src/orchestration/timeline.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 51
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/orchestration/timeline.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "timeline",
+      "line": 17,
+      "params": [
+        {
+          "name": "agent",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Timeline is optional. Read the registered wire view, including user-edited priorities."
+      ],
+      "risks": []
+    },
+    {
+      "name": "completionDenial",
+      "line": 27,
+      "params": [
+        {
+          "name": "work",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "args",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

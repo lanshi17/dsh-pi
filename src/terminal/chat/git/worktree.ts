@@ -39,11 +39,7 @@ export function defaultWorktreeBranch(now: Date = new Date()): string {
   return `wt/${String(now.getFullYear())}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
 }
 
-/**
- * Whether a branch name is usable for a new worktree.
- * @param branch - candidate branch name.
- * @returns true for a plain ref name git will accept.
- */
+/** Whether a branch name is usable for a new worktree; branch is candidate branch name; returns true for a plain ref name git will accept. */
 export function isValidWorktreeBranch(branch: string): boolean {
   return branch.length > 0
     && branch.length <= 200
@@ -55,11 +51,7 @@ export function isValidWorktreeBranch(branch: string): boolean {
     && !branch.endsWith('.lock')
 }
 
-/**
- * Parse `git worktree list --porcelain` output.
- * @param stdout - porcelain records separated by blank lines.
- * @returns one entry per worktree, in git's order (main checkout first).
- */
+/** Parse `git worktree list --porcelain` output; stdout is porcelain records separated by blank lines; returns one entry per worktree, in git's order (main checkout first). */
 export function parseWorktreeList(stdout: string): WorktreeEntry[] {
   const entries: WorktreeEntry[] = []
   for (const record of stdout.split(/\n\s*\n/u)) {
@@ -96,25 +88,14 @@ export function parseWorktreeList(stdout: string): WorktreeEntry[] {
   return entries
 }
 
-/**
- * The managed worktree path for one branch.
- * @param home - home directory (tests override it).
- * @param repoRoot - the repository's top-level directory.
- * @param branch - validated branch name.
- * @returns the absolute worktree directory.
- */
+/** The managed worktree path for one branch; home is home directory (tests override it); repoRoot is the repository's top-level directory; branch is validated branch name; returns the absolute worktree directory. */
 export function worktreePathFor(home: string, repoRoot: string, branch: string): string {
   const repo = basename(repoRoot).replace(/[^A-Za-z0-9._-]/gu, '-')
   const slug = branch.replace(/[^A-Za-z0-9._-]/gu, '-')
   return join(home, '.dsh-pi', 'worktrees', `${repo}-${slug}`)
 }
 
-/**
- * Panel rows for the worktree list.
- * @param entries - parsed worktrees.
- * @param currentPath - the session's current directory.
- * @returns one row per worktree, marking the current one.
- */
+/** Panel rows for the worktree list; entries is parsed worktrees; currentPath is the session's current directory; returns one row per worktree, marking the current one. */
 export function worktreeRows(entries: readonly WorktreeEntry[], currentPath: string): PanelRow[] {
   return entries.map(entry => {
     const current = entry.path === currentPath
@@ -127,12 +108,7 @@ export function worktreeRows(entries: readonly WorktreeEntry[], currentPath: str
   })
 }
 
-/**
- * Resolve a `/wt switch`/`remove` target by absolute path, directory name or branch.
- * @param entries - parsed worktrees.
- * @param target - typed target.
- * @returns the matching entry, or `undefined`.
- */
+/** Resolve a `/wt switch`/`remove` target by absolute path, directory name or branch; entries is parsed worktrees; target is typed target; returns the matching entry, or `undefined`. */
 export function resolveWorktreeTarget(entries: readonly WorktreeEntry[], target: string): WorktreeEntry | undefined {
   const trimmed = target.trim()
   if (trimmed === '') return undefined

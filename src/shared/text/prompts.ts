@@ -35,12 +35,7 @@ export interface PromptAsset {
 
 let activeOverlays: PromptOverlayDirs = {}
 
-/**
- * Resolve the workspace and user prompt override directories.
- * @param config - resolved plugin config.
- * @param cwd - session workspace for the relative project directory.
- * @returns absolute overlay directories in precedence order.
- */
+/** Resolve the workspace and user prompt override directories; config is resolved plugin config; cwd is session workspace for the relative project directory; returns absolute overlay directories in precedence order. */
 export function promptOverlayDirs(config: ResolvedConfig, cwd: string = process.cwd()): Required<PromptOverlayDirs> {
   const user = expandHomePath(config.userPromptsDir)
   return {
@@ -49,10 +44,7 @@ export function promptOverlayDirs(config: ResolvedConfig, cwd: string = process.
   }
 }
 
-/**
- * Update the overlay directories consulted by {@link loadPrompt}.
- * @param dirs - overlay directories; an undefined lane is skipped.
- */
+/** Update the overlay directories consulted by {@link loadPrompt}; dirs is overlay directories; an undefined lane is skipped. */
 export function setPromptOverlayDirs(dirs: PromptOverlayDirs): void {
   activeOverlays = { ...dirs }
 }
@@ -85,12 +77,7 @@ function packagedPrompt(name: string): PromptAsset | undefined {
   return { name, content, path, source: 'packaged' }
 }
 
-/**
- * Resolve one prompt through project override, user override, then package.
- * @param name - path below `prompts/`, without the `.md` suffix.
- * @param dirs - overlay directories; defaults to the active activation context.
- * @returns the winning asset, or undefined when no lane provides it.
- */
+/** Resolve one prompt through project override, user override, then package; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the winning asset, or undefined when no lane provides it. */
 export function resolvePromptAsset(name: string, dirs: PromptOverlayDirs = activeOverlays): PromptAsset | undefined {
   const safe = safePromptName(name)
   for (const lane of ['project', 'user'] as const) {
@@ -103,26 +90,14 @@ export function resolvePromptAsset(name: string, dirs: PromptOverlayDirs = activ
   return packagedPrompt(safe)
 }
 
-/**
- * Load one packaged prompt file.
- * @param name - path below `prompts/`, without the `.md` suffix.
- * @param dirs - overlay directories; defaults to the active activation context.
- * @returns the trimmed prompt text.
- * @throws when the packaged prompt is missing or empty.
- */
+/** Load one packaged prompt file; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the trimmed prompt text; throws when the packaged prompt is missing or empty. */
 export function loadPrompt(name: string, dirs: PromptOverlayDirs = activeOverlays): string {
   const asset = resolvePromptAsset(name, dirs)
   if (asset === undefined) throw new Error(`dsh-pi: packaged prompt prompts/${name}.md is missing`)
   return asset.content
 }
 
-/**
- * Render one packaged prompt with simple `{{name}}` substitutions.
- * @param name - path below `prompts/`, without the `.md` suffix.
- * @param values - placeholder values; every placeholder in the file is expected.
- * @param dirs - overlay directories; defaults to the active activation context.
- * @returns the rendered prompt.
- */
+/** Render one packaged prompt with simple `{{name}}` substitutions; name is path below `prompts/`, without the `.md` suffix; values is placeholder values; every placeholder in the file is expected; dirs is overlay directories; defaults to the active activation context; returns the rendered prompt. */
 export function renderPrompt(name: string, values: Readonly<Record<string, string>>, dirs?: PromptOverlayDirs): string {
   let text = dirs === undefined ? loadPrompt(name) : loadPrompt(name, dirs)
   for (const [key, value] of Object.entries(values)) text = text.replaceAll(`{{${key}}}`, value)
@@ -145,10 +120,7 @@ function collectPromptNames(dir: string, prefix = '', names: string[] = []): str
   return names
 }
 
-/**
- * List the prompt names packaged under `prompts/`.
- * @returns sorted names without the `.md` suffix, slash-separated for nested files.
- */
+/** List the prompt names packaged under `prompts/`; returns sorted names without the `.md` suffix, slash-separated for nested files. */
 export function listBuiltinPromptNames(): readonly string[] {
   const dir = findPackageFile('prompts')
   return dir === undefined ? [] : collectPromptNames(dir)

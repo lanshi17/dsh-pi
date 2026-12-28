@@ -1,0 +1,53 @@
+{
+  "unit": "update",
+  "module": "src.terminal.chat.commands.update",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/commands/update.ts",
+  "lines": 128,
+  "functions": [
+    {
+      "name": "updateCheckEnv",
+      "line": 40,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Registry commands need the invoking user's HOME, not the private data directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseUpdateRequest",
+      "line": 46,
+      "params": [
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse the argument after `/update`."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,55 @@
+{"id":"defaultWorktreeBranch:0","fn":"defaultWorktreeBranch","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'getFullYear')"}}}
+{"id":"isValidWorktreeBranch:0","fn":"isValidWorktreeBranch","args":[""],"expect":{"ok":false}}
+{"id":"parseWorktreeList:0","fn":"parseWorktreeList","args":[""],"expect":{"ok":[]}}
+{"id":"worktreePathFor:0","fn":"worktreePathFor","args":["","",""],"expect":{"ok":".dsh-pi/worktrees/-"}}
+{"id":"worktreeRows:0","fn":"worktreeRows","args":[[],""],"expect":{"ok":[]}}
+{"id":"resolveWorktreeTarget:0","fn":"resolveWorktreeTarget","args":[[],""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"worktreesHome:0","fn":"worktreesHome","args":[],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data"}}
+{"id":"input:0","fn":"defaultWorktreeBranch","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'getFullYear')"}}}
+{"id":"input:1","fn":"defaultWorktreeBranch","args":[0],"expect":{"err":{"type":"TypeError","msg":"now.getFullYear is not a function"}}}
+{"id":"input:2","fn":"defaultWorktreeBranch","args":[1700000000000],"expect":{"err":{"type":"TypeError","msg":"now.getFullYear is not a function"}}}
+{"id":"input:3","fn":"defaultWorktreeBranch","args":[4102444800000],"expect":{"err":{"type":"TypeError","msg":"now.getFullYear is not a function"}}}
+{"id":"input:4","fn":"isValidWorktreeBranch","args":[""],"expect":{"ok":false}}
+{"id":"input:5","fn":"isValidWorktreeBranch","args":["feature"],"expect":{"ok":true}}
+{"id":"input:6","fn":"isValidWorktreeBranch","args":["feature/foo-bar_1.2"],"expect":{"ok":true}}
+{"id":"input:7","fn":"isValidWorktreeBranch","args":["-bad"],"expect":{"ok":false}}
+{"id":"input:8","fn":"isValidWorktreeBranch","args":["/bad"],"expect":{"ok":false}}
+{"id":"input:9","fn":"isValidWorktreeBranch","args":["bad/"],"expect":{"ok":false}}
+{"id":"input:10","fn":"isValidWorktreeBranch","args":["a..b"],"expect":{"ok":false}}
+{"id":"input:11","fn":"isValidWorktreeBranch","args":["x.lock"],"expect":{"ok":false}}
+{"id":"input:12","fn":"isValidWorktreeBranch","args":["x.lock0"],"expect":{"ok":true}}
+{"id":"input:13","fn":"isValidWorktreeBranch","args":["has space"],"expect":{"ok":false}}
+{"id":"input:14","fn":"isValidWorktreeBranch","args":["tab\t"],"expect":{"ok":false}}
+{"id":"input:15","fn":"isValidWorktreeBranch","args":["tilde~"],"expect":{"ok":false}}
+{"id":"input:16","fn":"isValidWorktreeBranch","args":["caret^"],"expect":{"ok":false}}
+{"id":"input:17","fn":"isValidWorktreeBranch","args":["colon:q"],"expect":{"ok":false}}
+{"id":"input:18","fn":"isValidWorktreeBranch","args":["question?"],"expect":{"ok":false}}
+{"id":"input:19","fn":"isValidWorktreeBranch","args":["star*"],"expect":{"ok":false}}
+{"id":"input:20","fn":"isValidWorktreeBranch","args":["bracket["],"expect":{"ok":false}}
+{"id":"input:21","fn":"isValidWorktreeBranch","args":["back\\slash"],"expect":{"ok":false}}
+{"id":"input:22","fn":"isValidWorktreeBranch","args":["ctrl\u0001"],"expect":{"ok":false}}
+{"id":"input:23","fn":"isValidWorktreeBranch","args":["café"],"expect":{"ok":true}}
+{"id":"input:24","fn":"isValidWorktreeBranch","args":["a b"],"expect":{"ok":false}}
+{"id":"input:25","fn":"isValidWorktreeBranch","args":["a/b"],"expect":{"ok":true}}
+{"id":"input:26","fn":"parseWorktreeList","args":[""],"expect":{"ok":[]}}
+{"id":"input:27","fn":"parseWorktreeList","args":["worktree /repo\nHEAD 123\nbranch refs/heads/main\n\nworktree /wt/a\nHEAD 456\nbranch refs/heads/wt/feature\nlocked\n\nworktree /wt/b\nHEAD 789\ndetached\nlocked reason here\n"],"expect":{"ok":[{"path":"/repo","head":"123","branch":"main","detached":false,"locked":false},{"path":"/wt/a","head":"456","branch":"wt/feature","detached":false,"locked":true},{"path":"/wt/b","head":"789","detached":true,"locked":true}]}}
+{"id":"input:28","fn":"parseWorktreeList","args":["worktree \nHEAD x\n\nworktree /a \nHEAD 1 \nbranch refs/heads/b \n"],"expect":{"ok":[{"path":"/a","head":"1","branch":"b","detached":false,"locked":false}]}}
+{"id":"input:29","fn":"parseWorktreeList","args":["worktree /a\nHEAD 1\n  \nworktree /b\nHEAD 2\n"],"expect":{"ok":[{"path":"/a","head":"1","detached":false,"locked":false},{"path":"/b","head":"2","detached":false,"locked":false}]}}
+{"id":"input:30","fn":"parseWorktreeList","args":["worktree /a\nHEAD 1\n\n\n\nworktree /b\nHEAD 2"],"expect":{"ok":[{"path":"/a","head":"1","detached":false,"locked":false},{"path":"/b","head":"2","detached":false,"locked":false}]}}
+{"id":"input:31","fn":"worktreePathFor","args":["/home/u","/work/repo","feature/x"],"expect":{"ok":"/home/u/.dsh-pi/worktrees/repo-feature-x"}}
+{"id":"input:32","fn":"worktreePathFor","args":["/home/u","/work/my repo!","a:b"],"expect":{"ok":"/home/u/.dsh-pi/worktrees/my-repo--a-b"}}
+{"id":"input:33","fn":"worktreePathFor","args":["/","/a/b/","main"],"expect":{"ok":"/.dsh-pi/worktrees/b-main"}}
+{"id":"input:34","fn":"worktreePathFor","args":["/home/u/","/work/repo","main"],"expect":{"ok":"/home/u/.dsh-pi/worktrees/repo-main"}}
+{"id":"input:35","fn":"worktreePathFor","args":["relative/home","repo","branch"],"expect":{"ok":"relative/home/.dsh-pi/worktrees/repo-branch"}}
+{"id":"input:36","fn":"worktreePathFor","args":["","/work/repo","main"],"expect":{"ok":".dsh-pi/worktrees/repo-main"}}
+{"id":"input:37","fn":"worktreePathFor","args":["/home/u","/","main"],"expect":{"ok":"/home/u/.dsh-pi/worktrees/-main"}}
+{"id":"input:38","fn":"worktreeRows","args":[[],"/x"],"expect":{"ok":[]}}
+{"id":"input:39","fn":"worktreeRows","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false},{"path":"/b","head":"2","detached":true,"locked":true},{"path":"/c","head":"3","detached":false,"locked":false}],"/b"],"expect":{"ok":[{"text":"  /a · main","tone":"dim","selectable":true},{"text":"● /b · detached HEAD · locked","tone":"accent","selectable":false},{"text":"  /c · unknown","tone":"dim","selectable":true}]}}
+{"id":"input:40","fn":"worktreeRows","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":true},{"path":"/b","head":"2","branch":null,"detached":true,"locked":false},{"path":"/c","head":"3","branch":null,"detached":false,"locked":false}],"/x"],"expect":{"ok":[{"text":"  /a · main · locked","tone":"dim","selectable":true},{"text":"  /b · detached HEAD","tone":"dim","selectable":true},{"text":"  /c · unknown","tone":"dim","selectable":true}]}}
+{"id":"input:41","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false},{"path":"/dir/foo","head":"2","detached":true,"locked":true}]," /a "],"expect":{"ok":{"path":"/a","head":"1","branch":"main","detached":false,"locked":false}}}
+{"id":"input:42","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false},{"path":"/dir/foo","head":"2","detached":true,"locked":true}],"main"],"expect":{"ok":{"path":"/a","head":"1","branch":"main","detached":false,"locked":false}}}
+{"id":"input:43","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false},{"path":"/dir/foo","head":"2","detached":true,"locked":true}],"foo"],"expect":{"ok":{"path":"/dir/foo","head":"2","detached":true,"locked":true}}}
+{"id":"input:44","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false}],"nope"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:45","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false}],""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:46","fn":"resolveWorktreeTarget","args":[[{"path":"/a","head":"1","branch":"main","detached":false,"locked":false}],"   "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"resolveWorktreeTarget","args":[[{"path":"x","head":"1","branch":"other","detached":false,"locked":false},{"path":"/y","head":"2","branch":"x","detached":false,"locked":false}],"x"],"expect":{"ok":{"path":"x","head":"1","branch":"other","detached":false,"locked":false}}}

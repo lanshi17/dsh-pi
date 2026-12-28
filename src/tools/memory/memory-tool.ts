@@ -26,13 +26,7 @@ import { createScopedCrudTool, registerOptionalTool } from '../tool-helpers.js'
 /** Tool name shown to the model. */
 export const MEMORY_TOOL_NAME = 'dsh_memory'
 
-/**
- * Build the `dsh_memory` definition.
- * @param config - resolved plugin config.
- * @param cwd - session directory provider; defaults to the process directory.
- * @param runtime - optional credential resolver and fetch transport for memory vectors.
- * @returns a registry-ready tool definition.
- */
+/** Build the `dsh_memory` definition; config is resolved plugin config; cwd is session directory provider defaulting to the process directory; runtime is optional credential resolver and fetch transport for memory vectors; returns a registry-ready tool definition. */
 export function createMemoryTool(
   config: ResolvedConfig,
   cwd: () => string = () => process.cwd(),
@@ -81,15 +75,7 @@ export function createMemoryTool(
   }, cwd)
 }
 
-/**
- * Register `dsh_memory` with the host tool registry.
- * @param tools - `ctx.tools` surface.
- * @param config - resolved plugin config.
- * @param logger - host logger.
- * @param cwd - session directory provider; defaults to the process directory.
- * @param runtime - optional credential resolver and fetch transport for memory vectors.
- * @returns the registration disposer, or undefined when the registry refuses it.
- */
+/** Register `dsh_memory` with the host tool registry; tools is ctx.tools surface; config is resolved plugin config; logger is host logger; cwd is session directory provider defaulting to the process directory; runtime is optional credential resolver and fetch transport for memory vectors; returns the registration disposer, or undefined when the registry refuses it. */
 export function registerMemoryTool(
   tools: ToolsLike,
   config: ResolvedConfig,

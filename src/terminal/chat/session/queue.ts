@@ -1,10 +1,4 @@
-/**
- * Pending inbox messages: what the queue band shows, what Alt+Up / the
- * `/queue` panel pulls back into the editor, and how the original attachment
- * blocks survive an edit.
- *
- * @module dsh-pi/terminal/chat/queue
- */
+/** Pending inbox messages: what the queue band shows, what Alt+Up / the `/queue` panel pulls back into the editor, and how the original attachment blocks survive an edit. @module dsh-pi/terminal/chat/queue */
 
 import type { InboxTarget } from '@deepseek-ai/dsh-agent'
 import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
@@ -31,12 +25,7 @@ export function editableQueueText(content: readonly ContentBlock[]): string {
   return transcriptUserText(content).trim()
 }
 
-/**
- * Compose recalled queued prompt texts ahead of the existing draft, preserving
- * queue order. Empty drafts or texts do not add separator lines.
- * @param texts - queued prompt texts in delivery order.
- * @param draft - current editor draft.
- */
+/** Compose recalled queued prompt texts ahead of the existing draft, preserving queue order; empty drafts or texts do not add separator lines; texts are queued prompt texts in delivery order; draft is current editor draft. */
 export function recalledQueueDraft(texts: readonly string[], draft: string): string {
   const queued = texts.filter(text => text.trim() !== '').join('\n\n')
   if (queued === '') return draft
@@ -44,12 +33,7 @@ export function recalledQueueDraft(texts: readonly string[], draft: string): str
   return `${queued}\n\n${draft}`
 }
 
-/**
- * Collapse one message into a single preview line. Line breaks become a visible
- * return marker so a multi-line queued prompt still fits one row.
- * @param text - message text.
- * @param limit - optional character budget before an ellipsis.
- */
+/** Collapse one message into a single preview line; line breaks become a visible return marker so a multi-line queued prompt still fits one row; text is message text; limit is optional character budget before an ellipsis. */
 export function queuedPreviewText(text: string, limit?: number): string {
   const collapsed = text
     .replaceAll('\t', ' ')
@@ -68,11 +52,7 @@ function isEditable(message: UserMessage): boolean {
   return message.source.kind === 'user'
 }
 
-/**
- * Every user-authored pending message, steering first then queued follow-ups.
- * Injected context and agent-authored items stay out of the editable queue.
- * @param inbox - live inbox queues.
- */
+/** Every user-authored pending message, steering first then queued follow-ups; injected context and agent-authored items stay out of the editable queue; inbox is live inbox queues. */
 export function queuedUserMessages(inbox: InboxQueues): QueuedUserMessage[] {
   const entries: QueuedUserMessage[] = []
   for (const message of inbox.nextStep) {
@@ -114,11 +94,7 @@ export function queuedAttachmentIds(content: readonly ContentBlock[]): number[] 
   return ids
 }
 
-/**
- * Attachment ids and kinds preserved by recalled extra blocks. Passing this map
- * to {@link expandPasteSubmission} keeps old markers from being downgraded to
- * "attachment missing" while the editor has no payload for them.
- */
+/** Attachment ids and kinds preserved by recalled extra blocks; passing this map to {@link expandPasteSubmission} keeps old markers from being downgraded to "attachment missing" while the editor has no payload for them. */
 export function recalledMarkerKinds(extras: readonly ContentBlock[]): ReadonlyMap<number, string> {
   const kinds = new Map<number, string>()
   for (const block of extras) {
@@ -132,12 +108,7 @@ export function recalledMarkerKinds(extras: readonly ContentBlock[]): ReadonlyMa
   return kinds
 }
 
-/**
- * Merge preserved attachment blocks back beside edited prompt blocks, keeping
- * only the attachments whose marker is still written in the edited text.
- * @param blocks - blocks built from the edited editor draft.
- * @param extras - attachment blocks saved from the recalled queued message.
- */
+/** Merge preserved attachment blocks back beside edited prompt blocks, keeping only the attachments whose marker is still written in the edited text; blocks are blocks built from the edited editor draft; extras are attachment blocks saved from the recalled queued message. */
 export function mergeRecalledBlocks(
   blocks: readonly ContentBlock[],
   extras: readonly ContentBlock[],

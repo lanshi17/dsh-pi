@@ -30,12 +30,7 @@ export interface WalletLike {
   readonly amount: string
 }
 
-/**
- * Build the `/team` panel rows.
- * @param enabled - whether Team mode is on for the root session.
- * @param tasks - the root session's task board.
- * @returns header, mode, counts and one row per task.
- */
+/** Build the `/team` panel rows; enabled is whether Team mode is on for the root session; tasks is the root session's task board; returns header, mode, counts and one row per task. */
 export function teamRows(enabled: boolean, tasks: readonly TeamTaskLike[]): PanelRow[] {
   const counts = new Map<string, number>()
   for (const task of tasks) counts.set(task.status, (counts.get(task.status) ?? 0) + 1)
@@ -59,14 +54,7 @@ export function teamRows(enabled: boolean, tasks: readonly TeamTaskLike[]): Pane
   return rows
 }
 
-/**
- * Build the `/balance` panel rows.
- * @param state - local sign-in state.
- * @param wallets - recharge wallets, or undefined when not queried.
- * @param bonus - bonus wallets.
- * @param note - extra status line (timeout/failure), when any.
- * @returns panel rows.
- */
+/** Build the `/balance` panel rows; state is local sign-in state; wallets is recharge wallets, or undefined when not queried; bonus is bonus wallets; note is extra status line (timeout/failure), when any; returns panel rows. */
 export function balanceRows(
   state: AccountStateLike,
   wallets: readonly WalletLike[] | undefined,
