@@ -65,6 +65,7 @@ const first = await session.run('检查失败的测试。', {
 })
 const second = await session.run('/compact')
 const cwd = await session.getWorkingDirectory()
+await session.wait()
 ```
 
 `session.run()` 会把文本交给原生命令处理（`/compact`、`/plan`、`/goal`、`/permission <preset>`），把图片块写入运行时附件库，并收集通知直到本次输入结束。`harness.run()` 是在新建或指定会话上执行同一路径：
@@ -76,6 +77,8 @@ const result = await harness.run([
 ], { sessionId: 'review-1' })
 ```
 
+`session.wait()` 等待已存在的会话及其托管子会话完成，不会发送新输入；底层客户端的对应协议方法是 `client.waitForSession(sessionId)`。
+
 使用 `await harness.resumeSession(sessionId)` 恢复 dsh-pi 已持久化的会话；第二个参数可传 `{ permissionMode: 'workspace-write' }` 在执行前持久化指定的权限预设。新 SDK 会话默认沿用打包的 `danger-full-access` 权限模式，除非运行时环境或 profile 覆盖该默认值。结束时必须关闭或释放 harness，以回收运行时子进程：
 
 ```ts
@@ -86,22 +89,21 @@ await harness.close()
 
 ### 选择题与审批
 
-`ask_user_question` 通过 `onUserQuestion` 回答。启用 `approvalRequests` 时，需要在 `client.start()` 之后、`harness.start()` 之前安装服务端审批请求处理器，并逐次返回 `allowed-once`、`rejected` 或 `cancelled`：
+`ask_user_question` 通过 `onUserQuestion` 回答。启用 `approvalRequests` 时，可在 harness 选项中直接传入 `onRequest`，或在 `client.start()` 之后、`harness.start()` 之前安装服务端审批请求处理器，并逐次返回 `allowed-once`、`rejected` 或 `cancelled`：
 
 ```ts
 const harness = new DshPiHarness({
   approvalRequests: true,
+  onRequest: async (method, params) => {
+    if (method !== 'approval/request') throw new Error(`不支持的请求: ${method}`)
+    return { outcome: 'allowed-once' }
+  },
   onUserQuestion: async (request, { signal }) => ({
     answers: request.questions.map(question => ({
       id: question.id,
       selected: [question.options?.[0]?.label ?? '继续'],
     })),
   }),
-})
-harness.client.start()
-harness.client.onRequest(async (method, params) => {
-  if (method !== 'approval/request') throw new Error(`不支持的请求: ${method}`)
-  return { outcome: 'allowed-once' }
 })
 await harness.start()
 ```
@@ -188,7 +190,7 @@ with DeepSeekHarness(
 
 - 服务端身份为 `deepseek-harness-sdk-runtime`，与 DSH 自带 SDK 服务端一致。
 - 提示输入可传 `timeZone`：`UTC` 或 IANA `Area/Location` 名称；省略时按运行时进程时区采样。
-- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件；设置 `DSH_PI_AUTO_UPDATE=0` 可跳过启动器更新检查。
+- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件。非交互入口（`headless`、`acp`、`sdk`）会在启动前校验 DSH 版本，不可兼容时直接给出可操作的错误而不是拉起不支持的主机。设置 `DSH_PI_AUTO_UPDATE=0` 可跳过启动器更新检查。
 - `dsh-pi sdk` 属于非交互入口，不会启动 TUI，也不会执行交互式自更新。
 
 ## dsh-pi ADK

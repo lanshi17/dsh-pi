@@ -11,13 +11,21 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { Agent, Runner, type AgentEvent } from '../src/app/adk.ts'
-import { DshPiClient, DshPiHarness } from '../src/app/sdk.ts'
+import {
+  DshPiClient,
+  DshPiHarness,
+  RequestTimeoutError,
+  SdkProtocolError,
+  TransportClosedError,
+  validatedSessionEvent,
+} from '../src/app/sdk.ts'
 
 function fakeRuntime(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-fake-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const path = join(dir, 'fake-dsh-pi.cjs')
   writeFileSync(path, `#!/usr/bin/env bun
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0); }
 const readline = require('node:readline');
 const rl = readline.createInterface({ input: process.stdin });
 const send = value => process.stdout.write(JSON.stringify(value) + '\\n');
@@ -43,6 +51,11 @@ rl.on('line', line => {
     setImmediate(() => process.exit(0));
     return;
   }
+  if (message.method === 'session/wait') {
+    send({ jsonrpc: '2.0', id: message.id, result: {} });
+    return;
+  }
+  if (message.method === 'hang') return;
   if (message.method === 'session/working-directory/get') {
     send({ jsonrpc: '2.0', id: message.id, result: { cwd: '/tmp/sdk-fake-workspace' } });
     return;
@@ -50,6 +63,15 @@ rl.on('line', line => {
   if (message.method === 'session/prompt' || message.method === 'session/query') {
     const sessionId = message.params.sessionId;
     const text = message.params.contentBlocks.filter(block => block.type === 'text').map(block => block.text).join('');
+    if (text === 'bad-command') {
+      send({ jsonrpc: '2.0', id: message.id, result: { kind: 'command', execution: { commandId: 'bad-cmd', result: { kind: 'success', sourceEventSeq: -1 } } } });
+      return;
+    }
+    if (text === 'bad-completion') {
+      send({ jsonrpc: '2.0', id: message.id, result: { kind: 'command', execution: { commandId: 'cmd-bad', result: { kind: 'success', text: 'ok' } } } });
+      send({ jsonrpc: '2.0', method: 'session.query.completed', params: { sessionId, commandId: 'cmd-bad', finalResponse: 'ok', finishReason: 'completed' } });
+      return;
+    }
     const messageId = 'msg-' + text;
     send({ jsonrpc: '2.0', id: message.id, result: message.method === 'session/query' ? { kind: 'prompt', messageId } : { messageId } });
     send({ jsonrpc: '2.0', method: 'session.event', params: { sessionId, event: { type: 'agent/inbox/spliced', data: { inserted: [{ id: messageId }] } } } });
@@ -134,10 +156,87 @@ test('DshPiClient drives approvals, low-level prompts and subscriptions', async 
     const status = await subscription.next()
     assert.equal(status.method, 'session.status')
     assert.deepEqual(status.params, { sessionId: 's1', status: 'idle' })
+    await client.waitForSession('s1')
   } finally {
     subscription.close()
     await client.close()
   }
+})
+
+test('DshPiClient validates options, handles constructor request handlers and preserves the transport after timeouts', async t => {
+  assert.throws(() => new DshPiClient({ requestTimeoutMs: -1 }), RangeError)
+  assert.throws(() => new DshPiClient({ initializeTimeoutMs: Number.NaN }), RangeError)
+  assert.throws(() => new DshPiHarness({ maxTokens: 0 }), RangeError)
+  assert.throws(() => new DshPiHarness({ approvalRequests: 'yes' as never }), TypeError)
+
+  const runtime = fakeRuntime(t)
+  const seen: string[] = []
+  const client = new DshPiClient({
+    dshPiBin: runtime,
+    onRequest: async (method) => {
+      seen.push(method)
+      return { outcome: 'allowed-once' }
+    },
+  })
+  try {
+    const initialized = await client.initialize({
+      cwd: process.cwd(), provider: 'fake', model: 'fake-model', approvalRequests: true,
+    })
+    assert.equal(initialized.serverInfo.name, 'deepseek-harness-sdk-runtime')
+    assert.deepEqual(seen, ['approval/request'])
+    await assert.rejects(client.request('hang', {}, 25), RequestTimeoutError)
+    assert.equal(await client.prompt('s1', [{ type: 'text', text: 'after-timeout' }]), 'msg-after-timeout')
+    await client.waitForSession('s1')
+  } finally {
+    await client.close()
+  }
+})
+
+test('DshPiHarness rejects malformed command results and missing command lifecycle events', async t => {
+  const harness = new DshPiHarness({ dshPiBin: fakeRuntime(t), provider: 'fake', model: 'fake-model' })
+  try {
+    await assert.rejects(harness.run('bad-command'), SdkProtocolError)
+    await assert.rejects(harness.run('bad-completion'), /Command completion is missing matching lifecycle events/u)
+    assert.equal((await harness.run('ok')).finalResponse, 'REPLY ok')
+  } finally {
+    await harness.close()
+  }
+})
+
+test('a spawn failure surfaces diagnostics and close settles without grace-timer waits', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-sdk-missing-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const client = new DshPiClient({ dshPiBin: join(dir, 'missing-runtime.exe') })
+  try {
+    await assert.rejects(client.initialize({
+      cwd: process.cwd(), provider: 'fake', model: 'fake-model',
+    }), (error: unknown) => {
+      assert.ok(error instanceof TransportClosedError)
+      assert.match(error.message, /spawn error/u)
+      return true
+    })
+    const started = Date.now()
+    await client.close()
+    assert.ok(Date.now() - started < 1_500, 'closing a failed spawn must not wait out dispose grace timers')
+  } finally {
+    await client.close().catch(() => {})
+  }
+})
+
+test('validatedSessionEvent rejects malformed aborted turn reasons', () => {
+  const valid = validatedSessionEvent({
+    type: 'turn/end',
+    data: { reason: { kind: 'aborted', reason: { kind: 'hook', reason: 'policy' } } },
+  })
+  assert.equal(valid.type, 'turn/end')
+  assert.throws(
+    () => validatedSessionEvent({ type: 'turn/end', data: { reason: { kind: 'aborted', reason: { kind: 'hook' } } } }),
+    SdkProtocolError,
+  )
+  assert.throws(
+    () => validatedSessionEvent({ type: 'turn/end', data: { reason: { kind: 'aborted', reason: { kind: 'unknown' } } } }),
+    SdkProtocolError,
+  )
 })
 
 test('ADK forwards prompts and ordered notifications through the dsh-pi SDK', async t => {

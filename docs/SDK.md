@@ -65,6 +65,7 @@ const first = await session.run('Inspect the failing tests.', {
 })
 const second = await session.run('/compact')
 const cwd = await session.getWorkingDirectory()
+await session.wait()
 ```
 
 `session.run()` routes text through native command handling (`/compact`, `/plan`, `/goal`, `/permission <preset>`), sends image blocks through the runtime attachment store, and collects notifications until the input settles. `harness.run()` is the same path on a fresh or named session:
@@ -76,6 +77,8 @@ const result = await harness.run([
 ], { sessionId: 'review-1' })
 ```
 
+`session.wait()` waits for an existing session and its managed descendants without sending input; the low-level client exposes the same protocol call as `client.waitForSession(sessionId)`.
+
 Restore a persisted dsh-pi session with `await harness.resumeSession(sessionId)`; pass `{ permissionMode: 'workspace-write' }` to persist a configured preset before execution. Fresh SDK sessions follow the shipped `danger-full-access` default unless the runtime environment or profile overrides it. Closing or disposing the harness is required so the runtime subprocess is reaped:
 
 ```ts
@@ -86,22 +89,21 @@ await harness.close()
 
 ### Questions and approvals
 
-Provide `onUserQuestion` for `ask_user_question`. When `approvalRequests` is enabled, enable the server-to-client approval request and install one handler after `client.start()` and before `harness.start()`; grant one operation at a time with `allowed-once`, `rejected` or `cancelled`:
+Provide `onUserQuestion` for `ask_user_question`. When `approvalRequests` is enabled, pass `onRequest` in the harness options or install one handler after `client.start()` and before `harness.start()`; grant one operation at a time with `allowed-once`, `rejected` or `cancelled`:
 
 ```ts
 const harness = new DshPiHarness({
   approvalRequests: true,
+  onRequest: async (method, params) => {
+    if (method !== 'approval/request') throw new Error(`Unsupported request: ${method}`)
+    return { outcome: 'allowed-once' }
+  },
   onUserQuestion: async (request, { signal }) => ({
     answers: request.questions.map(question => ({
       id: question.id,
       selected: [question.options?.[0]?.label ?? 'Continue'],
     })),
   }),
-})
-harness.client.start()
-harness.client.onRequest(async (method, params) => {
-  if (method !== 'approval/request') throw new Error(`Unsupported request: ${method}`)
-  return { outcome: 'allowed-once' }
 })
 await harness.start()
 ```
@@ -188,7 +190,7 @@ The official clients pass their selected provider/model in `initialize`; choose 
 
 - The server identity is `deepseek-harness-sdk-runtime`, matching DSH's SDK server.
 - `timeZone` accepts UTC or an IANA `Area/Location` name for prompt inputs; omitted values sample the runtime process zone.
-- Set `DSH_PI_DSH` to choose another compatible `dsh` executable. Set `DSH_PI_AUTO_UPDATE=0` to skip launcher update checks.
+- Set `DSH_PI_DSH` to choose another compatible `dsh` executable. Non-interactive surfaces (`headless`, `acp`, `sdk`) validate the DSH version before spawning and fail with an actionable error instead of launching an unsupported host. Set `DSH_PI_AUTO_UPDATE=0` to skip launcher update checks.
 - `dsh-pi sdk` is a non-interactive surface and never runs the TUI or interactive self-update.
 
 ## dsh-pi ADK

@@ -2,7 +2,7 @@
  * Full-app PTY boot: a temporary DSH profile with a local fake provider, the
  * real dsh-pi terminal row, real prompts and real slash commands.
  *
- * Skipped unless `script`, `dsh` and a built `lib/types` exist.
+ * Skipped unless `script`, a compatible DSH runtime and a built `lib/types` exist.
  * @module dsh-pi/test/app-boot
  */
 
@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
-import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
+import { installedHome, installedLauncher, isolatedDshEnv, testDshFailureReason } from './installed-launcher.ts'
 import { workspaceDataDir } from '../src/shared/config/data-paths.ts'
 import { Agent as AdkAgent, Runner as AdkRunner } from '../src/app/adk.ts'
 import { DshPiHarness } from '../src/app/sdk.ts'
@@ -40,7 +40,8 @@ function tinyPng(): Buffer {
 function bootFailureReason(): string | undefined {
   if (process.platform !== 'linux' && process.platform !== 'darwin') return `unsupported platform: ${process.platform}`
   if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return 'missing `script` binary'
-  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return 'missing `dsh` binary'
+  const dshProblem = testDshFailureReason()
+  if (dshProblem !== undefined) return dshProblem
   if (!existsSync(join(repo, 'lib', 'types', 'app', 'index.js'))) return 'missing built lib/types/app/index.js'
   return undefined
 }

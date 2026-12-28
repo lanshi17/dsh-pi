@@ -21,7 +21,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { localEnvironment, packaged } from './local-data.mjs'
 import { removeStalePackageLink, removeStaleProfileDependencies } from './profile-store.mjs'
@@ -179,6 +179,7 @@ async function applyDefaultWorkspace() {
 }
 
 async function runHeadless(argv, { latest = false, defaultWorkspace = false } = {}) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   if (defaultWorkspace) await applyDefaultWorkspace()
   if (latest) {
@@ -211,6 +212,7 @@ async function runHeadless(argv, { latest = false, defaultWorkspace = false } = 
  * catalog diagnostics go to stderr.
  */
 async function runAcp(argv) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   const patches = ['--patch', join(ROOT, 'bin', 'acp.patch.yml')]
   let catalog
@@ -243,6 +245,7 @@ async function runAcp(argv) {
  * and catalog diagnostics go to stderr.
  */
 async function runSdk(argv) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   const patches = ['--patch', join(ROOT, 'bin', 'sdk.patch.yml')]
   let catalog
@@ -811,6 +814,17 @@ function dshVersion(env = process.env) {
   return result.status === 0 ? result.stdout.trim().split('\n')[0] : undefined
 }
 
+function assertCompatibleDsh(version) {
+  if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
+  if (!compatibleDshVersion(version)) {
+    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-rc.1). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
+  }
+}
+
+function requireCompatibleDsh() {
+  assertCompatibleDsh(dshVersion())
+}
+
 /** The dsh-pi package the profile links, when the link is intact and usable. */
 function profilePackageRoot(dir) {
   try {
@@ -949,6 +963,21 @@ function pruneStaleOutputs() {
   walk(emitted)
 }
 
+/** Run one build command, throwing instead of exiting so callers can release the build lock. */
+function runBuildStep(commandName, argv, options) {
+  const result = runInherit(commandName, argv, options)
+  if (result.error !== undefined) {
+    const error = new Error(`dsh-pi setup: could not run ${commandName}: ${result.error.message}`)
+    error.exitCode = 1
+    throw error
+  }
+  if (result.status !== 0) {
+    const error = new Error(`${commandName} failed with exit code ${result.status ?? 1}`)
+    error.exitCode = result.status ?? 1
+    throw error
+  }
+}
+
 /**
  * Compile the checkout.
  *
@@ -962,11 +991,11 @@ function runBuild(output, options) {
   const env = { ...process.env, HOME: HOST_HOME, USERPROFILE: HOST_HOME }
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {
-    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT, env })
+    runBuildStep('bun', ['run', 'build'], { ...options, cwd: ROOT, env })
     return
   }
-  runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT, env })
-  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT, env })
+  runBuildStep(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT, env })
+  runBuildStep('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT, env })
   pruneStaleOutputs()
 }
 
@@ -1000,6 +1029,23 @@ function awaitOtherBuild(lock) {
 
 function ensureBuild(output, options) {
   if (!buildIsStale()) return
+  // A read-only checkout (for example a host checkout bind-mounted read-only
+  // into a service container) cannot take the build lock or rebuild in
+  // place. Keep using the last build instead of failing every launch on
+  // EROFS, and report a clear error when there is no build to reuse.
+  let writable = true
+  try {
+    accessSync(ROOT, constants.W_OK)
+  } catch {
+    writable = false
+  }
+  if (!writable) {
+    if (!existsSync(join(ROOT, 'lib', 'types', 'app', 'index.js'))) {
+      throw new Error(`dsh-pi checkout ${ROOT} is read-only and has no built output; run "bun run build" in a writable checkout`)
+    }
+    output.write(`dsh-pi setup: checkout ${ROOT} is read-only and its build is stale; using the existing build\n`)
+    return
+  }
   if (!existsSync(join(ROOT, 'node_modules'))) {
     output.write('dsh-pi setup: installing dependencies\n')
     runChecked('bun', ['install'], { ...options, cwd: ROOT })
@@ -1045,10 +1091,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
       process.stderr.write(`dsh-pi: automatic DSH update skipped: ${error.message}\n`)
     }
   }
-  if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
-  if (!compatibleDshVersion(version)) {
-    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-rc.1). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
-  }
+  assertCompatibleDsh(version)
   const dir = profileDir()
   const name = packageName()
   ensureBuild(output, options)
@@ -1231,5 +1274,5 @@ try {
   }))
 } catch (error) {
   process.stderr.write(`dsh-pi: ${error.message}\n`)
-  process.exit(1)
+  process.exit(typeof error?.exitCode === 'number' ? error.exitCode : 1)
 }

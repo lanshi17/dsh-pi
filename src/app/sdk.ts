@@ -9,7 +9,7 @@
  * @module dsh-pi/sdk
  */
 
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { dirname, extname, isAbsolute, resolve } from 'node:path'
@@ -19,8 +19,16 @@ import { isRecord } from '../shared/contracts/guards.js'
 
 /** Retained stderr lines used to diagnose an unexpected runtime death. */
 const STDERR_TAIL_LIMIT = 400
+/** Largest retained stderr line; long diagnostics are truncated rather than buffered whole. */
+const STDERR_LINE_LIMIT_CHARS = 8_192
+/** Bound on stderr data buffered while waiting for a newline. */
+const STDERR_BUFFER_LIMIT_CHARS = 64 * 1024
+/** Largest single newline-delimited JSON-RPC frame accepted from the runtime (32 MiB). */
+const TRANSPORT_FRAME_LIMIT_CHARS = 32 * 1024 * 1024
 /** Grace for the runtime's stdio streams to settle after its exit edge. */
 const STREAM_SETTLE_MS = 100
+/** Bound on reading the saved route before falling back to built-in defaults. */
+const SAVED_ROUTE_TIMEOUT_MS = 30_000
 /** Default launcher-reported provider when no saved route exists. */
 const DEFAULT_PROVIDER = 'deepseek-official'
 /** Default launcher-reported model when no saved route exists. */
@@ -103,6 +111,35 @@ export interface HarnessNotification {
 /** Predicate deciding whether a subscription receives a notification. */
 export type NotificationFilter = (notification: HarnessNotification) => boolean
 
+/** Handler for server-to-client requests other than native user questions. */
+export type RequestHandler = (method: string, params: Record<string, unknown>) => Promise<unknown>
+
+/** Handler for server notifications. */
+export type NotificationHandler = (method: string, params: Record<string, unknown>) => void
+
+/** Parameters for the process-wide SDK handshake. */
+export interface SdkInitializeParams {
+  /** Workspace cwd recorded on every SDK-created session. */
+  cwd: string
+  /** Provider route every SDK-created agent runs on. */
+  provider: string
+  /** Model every SDK-created agent runs on. */
+  model: string
+  /** Optional adapter-owned reasoning effort for the selected route. */
+  reasoningEffort?: string
+  /** Optional positive output-token cap for each conversation-model request. */
+  maxTokens?: number
+  /** Enable server approval requests. */
+  approvalRequests?: boolean
+  /** Host-provided capabilities; `userQuestions` is enabled automatically when `onUserQuestion` is set. */
+  capabilities?: { userQuestions?: boolean }
+}
+
+/** Wire identity returned by the process-wide SDK handshake. */
+export interface SdkInitializeResult {
+  serverInfo: { name: string; version: string }
+}
+
 /** One session-log event delivered through `session.event`. */
 export interface SdkSessionEvent {
   type: string
@@ -154,6 +191,8 @@ export interface DshPiClientOptions {
   env?: NodeJS.ProcessEnv
   /** Answer or dismiss runtime questions; observe the signal to release host work on cancellation. */
   onUserQuestion?: (request: SdkUserQuestionRequest, context: { signal: AbortSignal }) => Promise<SdkUserQuestionResult>
+  /** Handler for other server-to-client requests, such as `approval/request`; installed before the first spawn. */
+  onRequest?: RequestHandler
   /** Bound (ms) on the initial profile handshake (default 10000). */
   initializeTimeoutMs?: number
   /** Per-request timeout (ms); `undefined` waits indefinitely. */
@@ -278,23 +317,25 @@ interface PendingRequest {
   reject: (error: Error) => void
 }
 
-type RequestHandler = (method: string, params: Record<string, unknown>) => Promise<unknown>
-type NotificationHandler = (method: string, params: Record<string, unknown>) => void
-
 class LineTransport {
   private buffer = ''
   private readonly decoder = new StringDecoder('utf8')
   private readonly pending = new Map<string, PendingRequest>()
   private requestHandler: RequestHandler | undefined
   private notificationHandler: NotificationHandler | undefined
+  private failureHandler: ((error: Error) => void) | undefined
   private failure: Error | undefined
+  private started = false
 
   constructor(private readonly child: ChildProcess) {}
 
   start(): void {
+    if (this.started) return
     const stdout = this.child.stdout
     if (stdout === null) throw new TransportClosedError('dsh-pi SDK runtime has no stdout')
+    this.started = true
     stdout.on('data', this.onData)
+    stdout.on('error', this.onInputError)
     stdout.on('end', this.onEnd)
   }
 
@@ -306,10 +347,21 @@ class LineTransport {
     this.notificationHandler = handler
   }
 
+  onFailure(handler: (error: Error) => void): void {
+    this.failureHandler = handler
+    if (this.failure !== undefined) handler(this.failure)
+  }
+
   request(method: string, params: object, signal?: AbortSignal): Promise<unknown> {
     if (this.failure !== undefined) return Promise.reject(this.failure)
     const id = `req_${randomUUID().replaceAll('-', '')}`
     const message = { jsonrpc: '2.0', id, method, params }
+    let payload: string
+    try {
+      payload = `${JSON.stringify(message)}\n`
+    } catch (error) {
+      return Promise.reject(toError(error))
+    }
     return new Promise((resolvePromise, reject) => {
       let detach = (): void => {}
       if (signal !== undefined) {
@@ -334,45 +386,45 @@ class LineTransport {
           reject(error)
         },
       })
-      try {
-        const stdin = this.child.stdin
-        if (stdin === null) throw new TransportClosedError('dsh-pi SDK runtime has no stdin')
-        stdin.write(`${JSON.stringify(message)}\n`)
-      } catch (error) {
-        this.pending.delete(id)
-        detach()
-        reject(error instanceof Error ? error : new Error(String(error)))
-      }
+      this.writePayload(payload)
     })
   }
 
-  close(): void {
-    const error = new TransportClosedError('JSON-RPC transport closed')
-    this.failure ??= error
-    const pending = [...this.pending.values()]
-    this.pending.clear()
-    for (const waiter of pending) waiter.reject(error)
+  close(error = new TransportClosedError('JSON-RPC transport closed')): void {
+    this.detach()
+    this.fail(error, false)
   }
 
   private readonly onData = (chunk: Buffer | string): void => {
+    if (this.failure !== undefined) return
     this.buffer += typeof chunk === 'string' ? chunk : this.decoder.write(chunk)
     this.drainLines()
   }
 
+  private readonly onInputError = (error: Error): void => {
+    this.fail(toError(error), true)
+  }
+
   private readonly onEnd = (): void => {
+    if (this.failure !== undefined) return
     this.buffer += this.decoder.end()
     this.drainLines()
-    this.close()
+    const running = this.child.exitCode === null && this.child.signalCode === null
+    this.fail(new TransportClosedError('JSON-RPC input closed'), running)
   }
 
   private drainLines(): void {
     for (;;) {
+      if (this.buffer.length > TRANSPORT_FRAME_LIMIT_CHARS) {
+        this.fail(new SdkProtocolError(`JSON-RPC frame exceeded ${TRANSPORT_FRAME_LIMIT_CHARS} characters`), true)
+        return
+      }
       const newline = this.buffer.indexOf('\n')
       if (newline < 0) break
       const line = this.buffer.slice(0, newline).trim()
       this.buffer = this.buffer.slice(newline + 1)
       if (line === '') continue
-      void this.handleLine(line)
+      void this.handleLine(line).catch(error => { this.fail(toError(error), true) })
     }
   }
 
@@ -400,15 +452,25 @@ class LineTransport {
   }
 
   private async handleIncomingRequest(id: string | number, method: string, params: Record<string, unknown>): Promise<void> {
+    const handler = this.requestHandler
+    if (handler === undefined) {
+      this.write({ jsonrpc: '2.0', id, error: { code: -32601, message: `method not found: ${method}` } })
+      return
+    }
     try {
-      if (this.requestHandler === undefined) throw new SdkProtocolError(`method not found: ${method}`)
-      const result = await this.requestHandler(method, params)
+      const result = await handler(method, params)
       this.write({ jsonrpc: '2.0', id, result })
     } catch (error) {
+      const code = error instanceof JsonRpcResponseError && error.code !== undefined ? error.code : -32603
+      const data = error instanceof JsonRpcResponseError ? error.data : undefined
       this.write({
         jsonrpc: '2.0',
         id,
-        error: { code: error instanceof SdkProtocolError ? -32601 : -32603, message: errorMessage(error) },
+        error: {
+          code,
+          message: errorMessage(error),
+          ...data === undefined ? {} : { data },
+        },
       })
     }
   }
@@ -430,13 +492,49 @@ class LineTransport {
   }
 
   private write(message: Record<string, unknown>): void {
-    const stdin = this.child.stdin
-    if (stdin === null || stdin.destroyed) return
+    let payload: string
     try {
-      stdin.write(`${JSON.stringify(message)}\n`)
-    } catch {
-      // The child's exit edge fails pending requests and subscriptions.
+      payload = `${JSON.stringify(message)}\n`
+    } catch (error) {
+      this.fail(toError(error), true)
+      return
     }
+    this.writePayload(payload)
+  }
+
+  private writePayload(payload: string): void {
+    const stdin = this.child.stdin
+    if (stdin === null || stdin.destroyed || !stdin.writable) {
+      this.fail(new TransportClosedError('dsh-pi SDK runtime stdin is closed'), true)
+      return
+    }
+    try {
+      stdin.write(payload, error => {
+        if (error !== null && error !== undefined) this.fail(toError(error), true)
+      })
+    } catch (error) {
+      this.fail(toError(error), true)
+    }
+  }
+
+  private fail(error: Error, notify: boolean): void {
+    this.detach()
+    if (this.failure !== undefined) return
+    this.failure = error
+    const pending = [...this.pending.values()]
+    this.pending.clear()
+    for (const waiter of pending) waiter.reject(error)
+    if (notify) this.failureHandler?.(error)
+  }
+
+  private detach(): void {
+    if (!this.started) return
+    this.started = false
+    const stdout = this.child.stdout
+    if (stdout === null) return
+    stdout.off('data', this.onData)
+    stdout.off('error', this.onInputError)
+    stdout.off('end', this.onEnd)
   }
 }
 
@@ -444,7 +542,7 @@ interface ResolvedLaunch {
   readonly command: string
   readonly args: string[]
   readonly cwd: string | undefined
-  readonly environment: NodeJS.ProcessEnv
+  readonly environment: () => NodeJS.ProcessEnv
   readonly description: string
   readonly initializeTimeoutMs: number
   readonly requestTimeoutMs: number | undefined
@@ -457,7 +555,7 @@ interface LauncherBase {
   readonly command: string
   readonly prefix: string[]
   readonly cwd: string | undefined
-  readonly environment: NodeJS.ProcessEnv
+  readonly environment: () => NodeJS.ProcessEnv
 }
 
 function defaultLauncherPath(): string {
@@ -473,7 +571,7 @@ function defaultLauncherPath(): string {
 }
 
 function resolveLauncherBase(options: DshPiClientOptions, callerCwd: string): LauncherBase {
-  const environment = options.env ?? process.env
+  const environment = (): NodeJS.ProcessEnv => options.env ?? process.env
   const cwd = options.processCwd === undefined ? undefined : resolve(callerCwd, options.processCwd)
   if (options.dshPiBin === undefined) {
     return { command: process.execPath, prefix: [defaultLauncherPath()], cwd, environment }
@@ -508,18 +606,9 @@ function resolveLaunch(options: DshPiClientOptions, callerCwd: string): Resolved
   }
 }
 
-function savedRoute(options: DshPiClientOptions, callerCwd: string): { provider: string; model: string } | undefined {
-  const base = resolveLauncherBase(options, callerCwd)
-  const result = spawnSync(base.command, [...base.prefix, 'data', 'models'], {
-    cwd: base.cwd,
-    env: base.environment,
-    encoding: 'utf8',
-    timeout: 15_000,
-    stdio: ['ignore', 'pipe', 'ignore'],
-  })
-  if (result.status !== 0 || typeof result.stdout !== 'string') return undefined
+function parseSavedRoute(stdout: string): { provider: string; model: string } | undefined {
   try {
-    const rows: unknown = JSON.parse(result.stdout)
+    const rows: unknown = JSON.parse(stdout)
     if (!Array.isArray(rows)) return undefined
     for (const row of rows) {
       if (isRecord(row) && row.default === true && typeof row.provider === 'string'
@@ -533,13 +622,57 @@ function savedRoute(options: DshPiClientOptions, callerCwd: string): { provider:
   return undefined
 }
 
-function resolveRoute(options: DshPiHarnessOptions, callerCwd: string): { provider: string; model: string } {
+function savedRoute(options: DshPiClientOptions, callerCwd: string): Promise<{ provider: string; model: string } | undefined> {
+  const base = resolveLauncherBase(options, callerCwd)
+  return new Promise(resolveRouteValue => {
+    let settled = false
+    let stdout = ''
+    let timer: NodeJS.Timeout | undefined
+    const child = spawn(base.command, [...base.prefix, 'data', 'models'], {
+      cwd: base.cwd,
+      env: base.environment(),
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    const finish = (route: { provider: string; model: string } | undefined): void => {
+      if (settled) return
+      settled = true
+      if (timer !== undefined) clearTimeout(timer)
+      if (route === undefined) {
+        try {
+          child.kill('SIGKILL')
+        } catch {
+          // The route probe may already have exited.
+        }
+      }
+      resolveRouteValue(route)
+    }
+    timer = setTimeout(() => { finish(undefined) }, SAVED_ROUTE_TIMEOUT_MS)
+    timer.unref()
+    child.stdout?.setEncoding('utf8')
+    child.stdout?.on('data', (chunk: string) => {
+      if (stdout.length < 1024 * 1024) stdout += chunk
+    })
+    child.stdout?.on('error', () => { finish(undefined) })
+    child.once('error', () => { finish(undefined) })
+    child.once('close', (code) => {
+      finish(code === 0 ? parseSavedRoute(stdout) : undefined)
+    })
+  })
+}
+
+async function resolveRoute(options: DshPiHarnessOptions, callerCwd: string): Promise<{ provider: string; model: string }> {
   if (options.provider !== undefined && options.model !== undefined) {
-    return { provider: options.provider, model: options.model }
+    return validatedRoute(options.provider, options.model)
   }
-  const saved = savedRoute(options, callerCwd)
+  const saved = await savedRoute(options, callerCwd)
   const provider = options.provider ?? saved?.provider ?? DEFAULT_PROVIDER
   const model = options.model ?? (provider === saved?.provider ? saved?.model : undefined) ?? DEFAULT_MODEL
+  return validatedRoute(provider, model)
+}
+
+function validatedRoute(provider: string, model: string): { provider: string; model: string } {
+  if (provider.trim() === '') throw new RangeError('SDK provider must be a non-empty string')
+  if (model.trim() === '') throw new RangeError('SDK model must be a non-empty string')
   return { provider, model }
 }
 
@@ -550,6 +683,8 @@ function resolveRoute(options: DshPiHarnessOptions, callerCwd: string): { provid
  * until {@link close}. A close is terminal: the instance cannot be reused.
  */
 export class DshPiClient {
+  /** Original public launch and timeout options for this client. */
+  readonly options: DshPiClientOptions
   private readonly launch: ResolvedLaunch
   private child: ChildProcess | undefined
   private transport: LineTransport | undefined
@@ -559,7 +694,9 @@ export class DshPiClient {
   private readonly userQuestions = new Map<string, AbortController>()
   private subscriptionSerial = 0
   private exitCode: number | null | undefined
+  private exitSignal: NodeJS.Signals | null | undefined
   private spawnError: Error | undefined
+  private transportFailure: Error | undefined
   private streamsSettled: Promise<void> = Promise.resolve()
   private closeTask: Promise<void> | undefined
   private requestHandler: RequestHandler | undefined
@@ -567,8 +704,11 @@ export class DshPiClient {
 
   /** @param options - launcher, patch, environment and timeout options. */
   constructor(options: DshPiClientOptions = {}) {
+    validateClientOptions(options)
+    this.options = options
     this.launch = resolveLaunch(options, process.cwd())
     this.userQuestionHandler = options.onUserQuestion
+    this.requestHandler = options.onRequest
   }
 
   /** Spawn the runtime subprocess and start reading frames. Idempotent until {@link close}. */
@@ -577,7 +717,7 @@ export class DshPiClient {
     if (this.child !== undefined) return
     const child = spawn(this.launch.command, this.launch.args, {
       cwd: this.launch.cwd,
-      env: this.launch.environment,
+      env: this.launch.environment(),
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     this.child = child
@@ -587,14 +727,19 @@ export class DshPiClient {
       this.failSubscriptions(this.closedError('dsh-pi SDK runtime failed to start'))
     })
     child.stdin?.on('error', () => {})
+    child.stderr?.on('error', () => {})
     let stderrBuffer = ''
     child.stderr?.setEncoding('utf8')
     child.stderr?.on('data', (chunk: string) => {
       stderrBuffer += chunk
-      const newline = stderrBuffer.lastIndexOf('\n')
-      if (newline >= 0) {
-        this.appendStderr(stderrBuffer.slice(0, newline).split('\n'))
+      for (;;) {
+        const newline = stderrBuffer.indexOf('\n')
+        if (newline < 0) break
+        this.appendStderr([stderrBuffer.slice(0, newline)])
         stderrBuffer = stderrBuffer.slice(newline + 1)
+      }
+      if (stderrBuffer.length > STDERR_BUFFER_LIMIT_CHARS) {
+        stderrBuffer = stderrBuffer.slice(-STDERR_BUFFER_LIMIT_CHARS)
       }
     })
     let signalStreamsSettled!: () => void
@@ -608,18 +753,23 @@ export class DshPiClient {
       settled.stderr = true
       maybeSettle()
     })
-    child.once('exit', (code) => {
+    child.once('exit', (code, signal) => {
       this.exitCode = code
+      this.exitSignal = signal
       settled.exited = true
       maybeSettle()
       this.failSubscriptions(this.closedError('dsh-pi SDK runtime exited'))
     })
     child.once('close', () => { this.transport?.close() })
     const transport = new LineTransport(child)
+    transport.onFailure((error) => {
+      this.transportFailure ??= error
+      this.failSubscriptions(this.closedError(`dsh-pi SDK runtime transport failed: ${errorMessage(error)}`))
+    })
     transport.onRequest(async (method, params) => {
       if (method !== 'user-question/ask') {
         if (this.requestHandler !== undefined) return this.requestHandler(method, params)
-        throw new SdkProtocolError(`unknown runtime request: ${method}`)
+        throw new JsonRpcResponseError(-32601, `unknown runtime request: ${method}`)
       }
       const handler = this.userQuestionHandler
       if (handler === undefined) throw new SdkProtocolError('user-question/ask requires an onUserQuestion callback')
@@ -652,8 +802,17 @@ export class DshPiClient {
       }
       this.dispatchNotification({ method, params })
     })
-    transport.start()
     this.transport = transport
+    try {
+      transport.start()
+    } catch (error) {
+      const failure = toError(error)
+      this.transportFailure ??= failure
+      transport.close(failure)
+      this.transport = undefined
+      this.failSubscriptions(this.closedError(`dsh-pi SDK runtime failed to start: ${failure.message}`))
+      throw failure
+    }
   }
 
   /**
@@ -676,18 +835,19 @@ export class DshPiClient {
    * @param params - workspace cwd plus provider/model route and optional limits.
    * @returns the runtime's wire identity.
    */
-  async initialize(params: {
-    cwd: string
-    provider: string
-    model: string
-    reasoningEffort?: string
-    maxTokens?: number
-    approvalRequests?: boolean
-  }): Promise<{ serverInfo: { name: string; version: string } }> {
+  async initialize(params: SdkInitializeParams): Promise<SdkInitializeResult> {
+    validateInitializeParams(params)
     this.start()
+    const capabilities = { ...params.capabilities }
+    if (this.userQuestionHandler !== undefined) capabilities.userQuestions = true
     const result = await this.request('initialize', {
-      ...params,
-      ...this.userQuestionHandler === undefined ? {} : { capabilities: { userQuestions: true } },
+      cwd: params.cwd,
+      provider: params.provider,
+      model: params.model,
+      ...params.reasoningEffort === undefined ? {} : { reasoningEffort: params.reasoningEffort },
+      ...params.maxTokens === undefined ? {} : { maxTokens: params.maxTokens },
+      ...params.approvalRequests === undefined ? {} : { approvalRequests: params.approvalRequests },
+      ...Object.keys(capabilities).length === 0 ? {} : { capabilities },
     }, this.launch.initializeTimeoutMs)
     if (!isRecord(result) || !isRecord(result.serverInfo)
       || typeof result.serverInfo.name !== 'string' || typeof result.serverInfo.version !== 'string') {
@@ -704,6 +864,11 @@ export class DshPiClient {
    * @returns the queued message id.
    */
   async prompt(sessionId: string, contentBlocks: SdkPromptContentBlock[], options?: { timeZone?: string }): Promise<string> {
+    assertNonEmptyString(sessionId, 'sessionId')
+    if (!Array.isArray(contentBlocks)) throw new TypeError('session/prompt contentBlocks must be an array')
+    if (options?.timeZone !== undefined && typeof options.timeZone !== 'string') {
+      throw new TypeError('session/prompt timeZone must be a string')
+    }
     const result = await this.request('session/prompt', {
       sessionId,
       contentBlocks,
@@ -721,7 +886,20 @@ export class DshPiClient {
    * @param options - optional configured permission preset to persist before execution.
    */
   async resumeSession(sessionId: string, options: { permissionMode?: string } = {}): Promise<void> {
+    assertNonEmptyString(sessionId, 'sessionId')
+    if (!isRecord(options)) throw new TypeError('session/resume options must be an object')
+    if (options.permissionMode !== undefined) assertNonEmptyString(options.permissionMode, 'permissionMode')
     await this.request('session/resume', { ...options, sessionId })
+  }
+
+  /**
+   * Wait for an existing owned session and its managed descendants to finish.
+   * @param sessionId - an SDK-owned session id; waiting never creates a session.
+   */
+  async waitForSession(sessionId: string): Promise<void> {
+    assertNonEmptyString(sessionId, 'sessionId')
+    const result = await this.request('session/wait', { sessionId })
+    if (!isRecord(result)) throw new SdkProtocolError(`session/wait returned an invalid result: ${JSON.stringify(result)}`)
   }
 
   /**
@@ -730,6 +908,7 @@ export class DshPiClient {
    * @returns the absolute effective directory.
    */
   getWorkingDirectory(sessionId: string): Promise<string> {
+    assertNonEmptyString(sessionId, 'sessionId')
     return this.workingDirectoryRequest('session/working-directory/get', { sessionId })
   }
 
@@ -740,6 +919,8 @@ export class DshPiClient {
    * @returns the validated absolute directory.
    */
   setWorkingDirectory(sessionId: string, path: string): Promise<string> {
+    assertNonEmptyString(sessionId, 'sessionId')
+    if (typeof path !== 'string') throw new TypeError('session/working-directory/set path must be a string')
     return this.workingDirectoryRequest('session/working-directory/set', { sessionId, path })
   }
 
@@ -759,8 +940,13 @@ export class DshPiClient {
    * @returns the raw result.
    */
   async request(method: string, params?: object, timeoutMs?: number): Promise<unknown> {
+    assertNonEmptyString(method, 'method')
+    if (params !== undefined && !isRecord(params)) throw new TypeError('request params must be a plain object')
+    if (timeoutMs !== undefined && (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs < 0)) {
+      throw new RangeError('request timeout must be a non-negative finite number')
+    }
     this.start()
-    if (this.exitCode !== undefined || this.spawnError !== undefined) {
+    if (this.exitCode !== undefined || this.spawnError !== undefined || this.transportFailure !== undefined) {
       await this.settleStreams()
       throw this.closedError('dsh-pi SDK runtime is not running')
     }
@@ -796,7 +982,8 @@ export class DshPiClient {
     const id = String(this.subscriptionSerial++)
     const state: SubscriptionState = { queue: [], waiters: [], filter, failure: undefined }
     const subscription = new NotificationSubscriptionImpl(state, () => { this.subscriptions.delete(id) })
-    if (this.closeTask !== undefined || this.exitCode !== undefined || this.spawnError !== undefined) {
+    if (this.closeTask !== undefined || this.exitCode !== undefined || this.spawnError !== undefined
+      || this.transportFailure !== undefined) {
       subscription.fail(this.closedError('dsh-pi SDK runtime closed'))
       return subscription
     }
@@ -832,25 +1019,37 @@ export class DshPiClient {
     this.abortUserQuestions(new TransportClosedError('dsh-pi SDK client is closing'))
     const child = this.child
     if (child === undefined) {
+      this.transport?.close()
       this.failSubscriptions(this.closedError('dsh-pi SDK runtime closed'))
       return
     }
-    try {
-      await this.requestDuringClose('shutdown', this.launch.shutdownTimeoutMs)
-    } catch (error) {
-      this.appendStderr([`shutdown request failed: ${errorMessage(error)}`])
+    if (this.exitCode === undefined && this.spawnError === undefined && this.transportFailure === undefined) {
+      try {
+        await this.requestDuringClose('shutdown', this.launch.shutdownTimeoutMs)
+      } catch (error) {
+        this.appendStderr([`shutdown request failed: ${errorMessage(error)}`])
+      }
     }
-    await disposeRuntimeProcess(child, {
-      disposeEofGraceMs: this.launch.disposeEofGraceMs,
-      disposeGraceMs: this.launch.disposeGraceMs,
-    })
     this.transport?.close()
+    let disposeFailure: unknown
+    try {
+      await disposeRuntimeProcess(child, {
+        disposeEofGraceMs: this.launch.disposeEofGraceMs,
+        disposeGraceMs: this.launch.disposeGraceMs,
+      })
+    } catch (error) {
+      disposeFailure = error
+    }
     this.failSubscriptions(this.closedError('dsh-pi SDK runtime closed'))
+    if (disposeFailure !== undefined) throw disposeFailure
   }
 
   private async requestDuringClose(method: string, timeoutMs: number): Promise<unknown> {
     const transport = this.transport
     if (transport === undefined) throw new TransportClosedError('dsh-pi SDK runtime is not running')
+    if (this.exitCode !== undefined || this.spawnError !== undefined || this.transportFailure !== undefined) {
+      throw this.closedError('dsh-pi SDK runtime is not running')
+    }
     const abandon = new AbortController()
     const timer = setTimeout(() => {
       abandon.abort(new RequestTimeoutError(`${method} timed out after ${timeoutMs}ms`))
@@ -900,7 +1099,11 @@ export class DshPiClient {
   }
 
   private appendStderr(lines: string[]): void {
-    const kept = lines.filter(line => line.length > 0)
+    const kept = lines
+      .filter(line => line.length > 0)
+      .map(line => line.length > STDERR_LINE_LIMIT_CHARS
+        ? `${line.slice(0, STDERR_LINE_LIMIT_CHARS)}…`
+        : line)
     this.stderrTail.push(...kept)
     if (this.stderrTail.length > STDERR_TAIL_LIMIT) {
       this.stderrTail.splice(0, this.stderrTail.length - STDERR_TAIL_LIMIT)
@@ -919,7 +1122,9 @@ export class DshPiClient {
   private closedError(reason: string): TransportClosedError {
     const parts = [`${this.launch.description}: ${reason}`]
     if (this.spawnError !== undefined) parts.push(`spawn error: ${this.spawnError.message}`)
-    if (this.exitCode !== undefined) parts.push(`exit code: ${String(this.exitCode)}`)
+    if (this.transportFailure !== undefined) parts.push(`transport error: ${this.transportFailure.message}`)
+    if (this.exitCode !== undefined && this.exitCode !== null) parts.push(`exit code: ${String(this.exitCode)}`)
+    if (this.exitSignal !== undefined && this.exitSignal !== null) parts.push(`signal: ${this.exitSignal}`)
     if (this.stderrTail.length > 0) parts.push(`stderr tail:\n${this.stderrTail.join('\n')}`)
     return new TransportClosedError(parts.join('\n'))
   }
@@ -936,15 +1141,18 @@ export class DshPiHarness implements AsyncDisposable {
   private readonly createClient: () => DshPiClient
   private readonly options: DshPiHarnessOptions
   private readonly cwd: string
+  private readonly callerCwd: string
   private initialized: Promise<void> | undefined
   private closed = false
 
   /** @param options - dsh-pi launch configuration plus the session route and limits. */
   constructor(options: DshPiHarnessOptions = {}, clientFactory?: () => DshPiClient) {
+    validateHarnessOptions(options)
     this.options = options
     this.createClient = clientFactory ?? (() => new DshPiClient(options))
     this.clientInstance = this.createClient()
-    this.cwd = resolve(options.cwd ?? options.processCwd ?? process.cwd())
+    this.callerCwd = process.cwd()
+    this.cwd = resolve(options.cwd ?? options.processCwd ?? this.callerCwd)
   }
 
   /** The underlying JSON-RPC client; do not cache it across a failed {@link start}. */
@@ -958,9 +1166,11 @@ export class DshPiHarness implements AsyncDisposable {
    * @returns settlement of the memoized handshake.
    */
   start(): Promise<void> {
+    if (this.closed) return Promise.reject(new TransportClosedError('dsh-pi SDK harness is closed'))
     this.initialized ??= (async () => {
       try {
-        const route = resolveRoute(this.options, process.cwd())
+        const route = await resolveRoute(this.options, this.callerCwd)
+        if (this.closed) throw new TransportClosedError('dsh-pi SDK harness is closed')
         this.clientInstance.start()
         await this.clientInstance.initialize({
           cwd: this.cwd,
@@ -1048,6 +1258,12 @@ export class DshPiSession {
   async setWorkingDirectory(path: string): Promise<string> {
     await this.harness.start()
     return this.harness.client.setWorkingDirectory(this.id, path)
+  }
+
+  /** Wait for this session and its managed descendants to finish without sending input. */
+  async wait(): Promise<void> {
+    await this.harness.start()
+    return this.harness.client.waitForSession(this.id)
   }
 
   /**
@@ -1165,15 +1381,53 @@ async function queryInput(
     if (value.kind === 'prompt' && typeof value.messageId === 'string' && value.messageId.length > 0) {
       return { kind: 'prompt', messageId: value.messageId }
     }
-    if (value.kind === 'command' && isRecord(value.execution)
-      && typeof value.execution.commandId === 'string' && value.execution.commandId.length > 0) {
-      return { kind: 'command', commandId: value.execution.commandId }
+    if (value.kind === 'command' && isRecord(value.execution)) {
+      const execution = value.execution
+      if (typeof execution.commandId === 'string' && execution.commandId.length > 0 && isRecord(execution.result)) {
+        const { kind, text, sourceEventSeq } = execution.result
+        if ((kind === 'success'
+            && (text === undefined || typeof text === 'string')
+            && (sourceEventSeq === undefined || (typeof sourceEventSeq === 'number'
+              && Number.isSafeInteger(sourceEventSeq) && sourceEventSeq >= 0)))
+          || (kind === 'error' && typeof text === 'string' && text.trim().length > 0)) {
+          return { kind: 'command', commandId: execution.commandId }
+        }
+      }
     }
   }
   throw new SdkProtocolError(`session/query returned an invalid routing result: ${JSON.stringify(value)}`)
 }
 
-function validatedSessionEvent(value: unknown): SdkSessionEvent {
+function validatedTurnEndReason(value: unknown): void {
+  if (!isRecord(value) || typeof value.kind !== 'string') {
+    throw new SdkProtocolError(`turn/end carried no reason envelope: ${JSON.stringify(value)}`)
+  }
+  if (value.kind !== 'aborted') return
+  if (!isRecord(value.reason) || typeof value.reason.kind !== 'string') {
+    throw new SdkProtocolError(`turn/end carried a malformed aborted reason: ${JSON.stringify(value)}`)
+  }
+  switch (value.reason.kind) {
+    case 'user':
+    case 'parent':
+    case 'disposed':
+    case 'legacy':
+      return
+    case 'hook':
+      if (typeof value.reason.reason !== 'string') {
+        throw new SdkProtocolError(`turn/end carried a malformed hook abort reason: ${JSON.stringify(value)}`)
+      }
+      return
+    default:
+      throw new SdkProtocolError(`turn/end carried an unknown abort reason: ${JSON.stringify(value)}`)
+  }
+}
+
+/**
+ * Validate the event envelope and the fields consumed by SDK readers.
+ * @param value - the raw `session.event` event payload.
+ * @returns the event, or throws a protocol error for malformed consumed fields.
+ */
+export function validatedSessionEvent(value: unknown): SdkSessionEvent {
   if (!isRecord(value) || typeof value.type !== 'string') {
     throw new SdkProtocolError(`session.event carried no event envelope: ${JSON.stringify(value)}`)
   }
@@ -1186,9 +1440,8 @@ function validatedSessionEvent(value: unknown): SdkSessionEvent {
   }
   if (value.type === 'turn/end') {
     const data = isRecord(value.data) ? value.data : undefined
-    if (data === undefined || !isRecord(data.reason) || typeof data.reason.kind !== 'string') {
-      throw new SdkProtocolError(`turn/end event carried malformed data: ${JSON.stringify(value)}`)
-    }
+    if (data === undefined) throw new SdkProtocolError(`turn/end event carried malformed data: ${JSON.stringify(value)}`)
+    validatedTurnEndReason(data.reason)
   }
   return value as SdkSessionEvent
 }
@@ -1235,6 +1488,91 @@ function abortError(reason: unknown): Error {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+function toError(error: unknown): Error {
+  if (error instanceof Error) return error
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return new Error(error.message, { cause: error })
+  }
+  return new Error(String(error))
+}
+
+function assertNonEmptyString(value: unknown, label: string): asserts value is string {
+  if (typeof value !== 'string' || value.length === 0) {
+    throw new TypeError(`${label} must be a non-empty string`)
+  }
+}
+
+function validateDuration(value: unknown, label: string): void {
+  if (value === undefined) return
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${label} must be a non-negative finite number`)
+  }
+}
+
+function validateClientOptions(options: DshPiClientOptions): void {
+  if (!isRecord(options)) throw new TypeError('SDK client options must be an object')
+  if (options.dshPiBin !== undefined) assertNonEmptyString(options.dshPiBin, 'dshPiBin')
+  if (options.processCwd !== undefined) assertNonEmptyString(options.processCwd, 'processCwd')
+  if (options.patches !== undefined
+    && (!Array.isArray(options.patches) || options.patches.some(path => typeof path !== 'string' || path.length === 0))) {
+    throw new TypeError('patches must be an array of non-empty paths')
+  }
+  if (options.onUserQuestion !== undefined && typeof options.onUserQuestion !== 'function') {
+    throw new TypeError('onUserQuestion must be a function')
+  }
+  if (options.onRequest !== undefined && typeof options.onRequest !== 'function') {
+    throw new TypeError('onRequest must be a function')
+  }
+  validateDuration(options.initializeTimeoutMs, 'initializeTimeoutMs')
+  validateDuration(options.requestTimeoutMs, 'requestTimeoutMs')
+  validateDuration(options.shutdownTimeoutMs, 'shutdownTimeoutMs')
+  validateDuration(options.disposeEofGraceMs, 'disposeEofGraceMs')
+  validateDuration(options.disposeGraceMs, 'disposeGraceMs')
+}
+
+function validateHarnessOptions(options: DshPiHarnessOptions): void {
+  if (!isRecord(options)) throw new TypeError('SDK harness options must be an object')
+  if (options.cwd !== undefined) assertNonEmptyString(options.cwd, 'cwd')
+  for (const [label, value] of [['provider', options.provider], ['model', options.model]] as const) {
+    if (value !== undefined && (typeof value !== 'string' || value.trim() === '')) {
+      throw new RangeError(`SDK ${label} must be a non-empty string`)
+    }
+  }
+  if (options.reasoningEffort !== undefined) assertNonEmptyString(options.reasoningEffort, 'reasoningEffort')
+  if (options.maxTokens !== undefined
+    && (typeof options.maxTokens !== 'number' || !Number.isSafeInteger(options.maxTokens) || options.maxTokens <= 0)) {
+    throw new RangeError('maxTokens must be a positive safe integer')
+  }
+  if (options.approvalRequests !== undefined && typeof options.approvalRequests !== 'boolean') {
+    throw new TypeError('approvalRequests must be a boolean')
+  }
+}
+
+function validateInitializeParams(params: SdkInitializeParams): void {
+  if (!isRecord(params)) throw new TypeError('initialize params must be an object')
+  assertNonEmptyString(params.cwd, 'initialize cwd')
+  if (typeof params.provider !== 'string' || params.provider.trim() === '') {
+    throw new TypeError('initialize provider must be a non-empty string')
+  }
+  if (typeof params.model !== 'string' || params.model.trim() === '') {
+    throw new TypeError('initialize model must be a non-empty string')
+  }
+  if (params.reasoningEffort !== undefined) assertNonEmptyString(params.reasoningEffort, 'initialize reasoningEffort')
+  if (params.maxTokens !== undefined
+    && (typeof params.maxTokens !== 'number' || !Number.isSafeInteger(params.maxTokens) || params.maxTokens <= 0)) {
+    throw new TypeError('initialize maxTokens must be a positive safe integer')
+  }
+  if (params.approvalRequests !== undefined && typeof params.approvalRequests !== 'boolean') {
+    throw new TypeError('initialize approvalRequests must be a boolean')
+  }
+  if (params.capabilities !== undefined) {
+    if (!isRecord(params.capabilities)) throw new TypeError('initialize capabilities must be an object')
+    if (params.capabilities.userQuestions !== undefined && typeof params.capabilities.userQuestions !== 'boolean') {
+      throw new TypeError('initialize capabilities.userQuestions must be a boolean')
+    }
+  }
 }
 
 function exitsWithin(child: ChildProcess, ms: number): Promise<boolean> {
@@ -1294,7 +1632,7 @@ async function disposeRuntimeProcess(
   graces: { disposeEofGraceMs: number; disposeGraceMs: number },
   platform: NodeJS.Platform = process.platform,
 ): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) return
+  if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return
   child.stdin?.end()
   if (await exitsWithin(child, graces.disposeEofGraceMs)) return
   if (platform !== 'win32') {

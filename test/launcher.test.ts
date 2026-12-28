@@ -83,9 +83,16 @@ esac
 test('update-dsh switches only this launcher to the latest runnable host', { skip: process.platform === 'win32' }, t => {
   const { old, installs, env } = updateFixture(t)
   const update = (overrides: NodeJS.ProcessEnv = {}) => run(['update-dsh'], { ...env, ...overrides })
-  const version = (overrides: NodeJS.ProcessEnv = {}) => run(['headless', '--version'], { ...env, ...overrides }).stdout.trim()
+  const probe = (overrides: NodeJS.ProcessEnv = {}) => run(['headless', '--version'], { ...env, ...overrides })
+  const version = (overrides: NodeJS.ProcessEnv = {}) => {
+    const result = probe(overrides)
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim()
+  }
 
-  assert.equal(version(), '0.3.0-rc.4')
+  const unsupportedHost = probe()
+  assert.equal(unsupportedHost.status, 1)
+  assert.match(unsupportedHost.stderr, /DSH 0\.3\.0-rc\.4 is unsupported.*dsh-pi update-dsh/u)
   const rejected = run(['setup'], env)
   assert.equal(rejected.status, 1)
   assert.match(rejected.stderr, /DSH 0\.3\.0-rc\.4 is unsupported.*dsh-pi update-dsh/u)
@@ -114,7 +121,9 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const newer = update({ LATEST: '0.4.0-rc.2' })
   assert.equal(newer.status, 0, newer.stderr)
   assert.equal(version(), '0.4.0-rc.2')
-  assert.equal(version({ DSH_PI_DSH: old }), '0.3.0-rc.4')
+  const overridden = probe({ DSH_PI_DSH: old })
+  assert.equal(overridden.status, 1)
+  assert.match(overridden.stderr, /DSH 0\.3\.0-rc\.4 is unsupported/u)
 
   const mixed = update({ TAGS_JSON: '{"latest":"0.3.0-rc.4","alpha":"0.4.0-rc.1"}' })
   assert.equal(mixed.status, 0, mixed.stderr)
@@ -140,7 +149,9 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
   const history = () => readFileSync(lookups, 'utf8').trim().split('\n')
   const expire = () => utimesSync(join(env.DSH_HOME, 'state', 'dsh-pi-runtime', 'last-check'), 0, 0)
 
-  assert.equal(run(['headless', '--version'], env).stdout.trim(), '0.3.0-rc.4')
+  const unsupportedHost = run(['headless', '--version'], env)
+  assert.equal(unsupportedHost.status, 1)
+  assert.match(unsupportedHost.stderr, /DSH 0\.3\.0-rc\.4 is unsupported/u)
   start('0.4.0-rc.1', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.4.0-rc.1' })
   start('0.4.0-rc.1', { DSH_PI_DSH: old, PATH_VERSION: '0.4.0-rc.1' })
   assert.equal(existsSync(lookups), false)
@@ -324,6 +335,80 @@ test('ensureBuild fails fast when the build lock cannot be created for a non-EEX
   }
 })
 
+test('ensureBuild releases the build lock when the build command fails', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-build-fail-'))
+  try {
+    const checkout = join(dir, 'checkout')
+    cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
+    for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
+    mkdirSync(join(checkout, 'src'), { recursive: true })
+    writeFileSync(join(checkout, 'src', 'index.ts'), 'export const changed = true\n')
+    mkdirSync(join(checkout, 'lib', 'types', 'app'), { recursive: true })
+    const staleEntry = join(checkout, 'lib', 'types', 'app', 'index.js')
+    writeFileSync(staleEntry, 'stale build')
+    const past = new Date(Date.now() - 60_000)
+    utimesSync(staleEntry, past, past)
+    const tsc = join(checkout, 'node_modules', '.bin', 'tsc')
+    mkdirSync(join(checkout, 'node_modules', '.bin'), { recursive: true })
+    writeFileSync(tsc, '#!/bin/sh\necho "compiler failed" >&2\nexit 7\n', { mode: 0o755 })
+
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'data', '--help'], {
+      encoding: 'utf8',
+      timeout: 3_000,
+      env: { ...process.env, DSH_HOME: installedHome(checkout), DSH_PI_AUTO_UPDATE: '0' },
+    })
+    assert.equal(result.status, 7)
+    assert.match(result.stderr, /compiler failed|exit code 7/u)
+    assert.equal(
+      existsSync(join(checkout, 'node_modules', '.dsh-pi-build.lock')),
+      false,
+      'a failed build must not leave its lock behind',
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a read-only stale checkout reuses its existing build without touching the lock', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-readonly-'))
+  const checkout = join(dir, 'checkout')
+  const nodeModules = join(checkout, 'node_modules')
+  try {
+    cpSync(join(ROOT, 'bin'), join(checkout, 'bin'), { recursive: true })
+    for (const file of ['package.json', 'tsconfig.json']) cpSync(join(ROOT, file), join(checkout, file))
+    mkdirSync(join(checkout, 'src'), { recursive: true })
+    writeFileSync(join(checkout, 'src', 'index.ts'), 'export const changed = true\n')
+    mkdirSync(join(checkout, 'lib', 'types', 'app'), { recursive: true })
+    mkdirSync(join(checkout, 'lib', 'types', 'storage', 'data'), { recursive: true })
+    writeFileSync(join(checkout, 'lib', 'types', 'storage', 'data', 'data-center.js'), 'export async function dataCommand() { return "ok" }\n')
+    mkdirSync(join(checkout, 'data'), { recursive: true, mode: 0o700 })
+    const staleEntry = join(checkout, 'lib', 'types', 'app', 'index.js')
+    writeFileSync(staleEntry, 'stale build')
+    const past = new Date(Date.now() - 60_000)
+    utimesSync(staleEntry, past, past)
+    mkdirSync(nodeModules, { recursive: true })
+    const lock = join(nodeModules, '.dsh-pi-build.lock')
+    writeFileSync(lock, 'crashed-builder')
+    utimesSync(lock, past, past)
+    chmodSync(nodeModules, 0o555)
+    chmodSync(checkout, 0o555)
+
+    const result = spawnSync(process.execPath, [join(checkout, 'bin', 'dsh-pi'), 'data', '--help'], {
+      encoding: 'utf8',
+      timeout: 3_000,
+      env: { ...process.env, DSH_HOME: installedHome(checkout), DSH_PI_AUTO_UPDATE: '0' },
+    })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.stdout.trim(), 'ok')
+    assert.match(result.stderr, /read-only and its build is stale; using the existing build/u)
+    assert.equal(existsSync(lock), true, 'a read-only checkout must not remove the existing lock')
+  } finally {
+    chmodSync(checkout, 0o755)
+    if (existsSync(nodeModules)) chmodSync(nodeModules, 0o755)
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('the launcher rejects malformed compatibility options', () => {
   for (const [args, message] of [
     [['--resume', '--print'], /--resume requires a value/u],
@@ -344,7 +429,10 @@ test('non-interactive runs inherit native argv, streams and exit status', { skip
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-headless-'))
   try {
     const dsh = join(dir, 'dsh.cjs')
-    writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin: require('node:fs').readFileSync(0, 'utf8') })); process.stderr.write('native diagnostic\\n'); process.exitCode = 7;\n`, { mode: 0o755 })
+    writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0) }
+process.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin: require('node:fs').readFileSync(0, 'utf8') })); process.stderr.write('native diagnostic\\n'); process.exitCode = 7;
+`, { mode: 0o755 })
     const cases: [string[], string[], string?][] = [
       [[], []],
       [['--print'], []],
@@ -392,6 +480,7 @@ test('acp serves the shipped profile with the host overlay and saved route', { s
   ].join('\n'))
   const dsh = join(dir, 'dsh.cjs')
   writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0) }
 const fs = require('node:fs');
 const argv = process.argv.slice(2);
 const patches = [];
@@ -448,6 +537,7 @@ test('sdk serves the shipped profile with the host overlay, saved catalog and SD
   ].join('\n'))
   const dsh = join(dir, 'dsh.cjs')
   writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0) }
 const fs = require('node:fs');
 const argv = process.argv.slice(2);
 const patches = [];
@@ -489,6 +579,35 @@ process.exitCode = 7;
   }
 })
 
+test('non-interactive surfaces reject an incompatible DSH before launching', { skip: process.platform === 'win32' }, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-version-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const log = join(dir, 'launches.log')
+  const dsh = join(dir, 'dsh.cjs')
+  writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.includes('--version')) { process.stdout.write('0.3.0-rc.3\\n'); process.exit(0) }
+require('node:fs').appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + '\\n')
+process.exit(0)
+`, { mode: 0o755 })
+  const launcher = installedLauncher(dir)
+  for (const args of [
+    ['headless', '--version'],
+    ['acp', '--help'],
+    ['sdk', '--help'],
+    ['--profile', 'sdk'],
+    ['--profile=sdk'],
+  ] as const) {
+    const result = spawnSync(process.execPath, [launcher, ...args], {
+      encoding: 'utf8', timeout: 5000,
+      env: { ...process.env, DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0' },
+    })
+    assert.equal(result.status, 1, result.stderr)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, /DSH 0\.3\.0-rc\.3 is unsupported.*dsh-pi update-dsh/u)
+  }
+  assert.equal(existsSync(log), false, 'an incompatible DSH must never be launched for a surface')
+})
+
 test('launcher passes the host general skill library to DSH while isolating data', { skip: process.platform === 'win32' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-skills-env-'))
   try {
@@ -497,7 +616,10 @@ test('launcher passes the host general skill library to DSH while isolating data
     mkdirSync(host)
     mkdirSync(override)
     const dsh = join(dir, 'dsh.cjs')
-    writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ general: process.env.DSH_PI_GENERAL_SKILLS_DIR, home: process.env.HOME, agents: process.env.DSH_AGENTS_HOME }));\n`, { mode: 0o755 })
+    writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0) }
+process.stdout.write(JSON.stringify({ general: process.env.DSH_PI_GENERAL_SKILLS_DIR, home: process.env.HOME, agents: process.env.DSH_AGENTS_HOME }));
+`, { mode: 0o755 })
     const launch = (overrides: NodeJS.ProcessEnv = {}) => JSON.parse(spawnSync(process.execPath, [installedLauncher(dir), 'headless'], {
       encoding: 'utf8', input: '', timeout: 5000,
       cwd: dir,
@@ -678,7 +800,10 @@ test('launches in a repository root keep it while the user directory uses its tm
   const userHome = join(dir, 'user-home')
   mkdirSync(userHome)
   const dsh = join(dir, 'dsh.cjs')
-  writeFileSync(dsh, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ cwd: process.cwd() }));\n`, { mode: 0o755 })
+  writeFileSync(dsh, `#!${process.execPath}
+if (process.argv.length === 3 && process.argv[2] === '--version') { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0) }
+process.stdout.write(JSON.stringify({ cwd: process.cwd() }));
+`, { mode: 0o755 })
   const baseEnv: NodeJS.ProcessEnv = {
     ...process.env, HOME: userHome, DSH_HOME: join(dir, 'home'), DSH_PI_DSH: dsh, DSH_PI_AUTO_UPDATE: '0', TEST_INSTALL: dir,
   }
