@@ -9,6 +9,9 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module setup;
@@ -332,5 +335,27 @@ struct Field {
     for (const std::string& text : hints) rows.push_back(hint_row(text));
   }
   return Json::array(std::move(rows));
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+[[nodiscard]] const cppan::Json* setupRowsFast(const cppan::Json& facts, const cppan::Json& includeTitle) {
+  static thread_local cppan::Json storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(facts, hash); hash_json_value(includeTitle, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = setupRows(facts, includeTitle);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return &storage;
 }
 }  // namespace setup

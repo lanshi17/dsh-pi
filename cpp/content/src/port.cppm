@@ -18,6 +18,8 @@ export namespace content {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // contentText — Flatten content blocks into a single display string, naming unknown (plugin-extended) block types; content is Content blocks to flatten; returns the concatenated display text.
 [[nodiscard]] cppan::Result<std::string> contentText(const cppan::Json& content);
 
@@ -37,5 +39,13 @@ using cppan::PortError;
 // parseArguments — Parse tool-call arguments from their JSON source; raw is Raw JSON arguments text; returns the parsed value, or the raw text with `valid: false` on parse failure.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseArguments(std::string_view raw);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view contentTextFast(const cppan::Json& content);
+[[nodiscard]] bool isAttachmentContextTextFast(std::string_view text);
+[[nodiscard]] const cppan::Json* withoutAttachmentContextFast(const cppan::Json& content);
+[[nodiscard]] std::string_view transcriptUserTextFast(const cppan::Json& content);
+[[nodiscard]] std::string_view assistantTextFast(const cppan::Json& content);
+[[nodiscard]] const cppan::Json* parseArgumentsFast(std::string_view raw);
 
 }  // namespace content

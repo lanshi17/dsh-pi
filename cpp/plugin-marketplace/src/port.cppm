@@ -18,8 +18,13 @@ export namespace plugin_marketplace {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pluginMarketplaceView — Build the plugin marketplace rows; states are built-in plugin states from the host bridge; packages are profile package facts; zh renders Chinese labels; bridgeAvailable says whether the host bridge is mounted; returns rows and the plugin id mapped to every row index.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> pluginMarketplaceView(const cppan::Json& states, const cppan::Json& packages, bool zh, bool bridgeAvailable);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* pluginMarketplaceViewFast(const cppan::Json& states, const cppan::Json& packages, bool zh, bool bridgeAvailable);
 
 }  // namespace plugin_marketplace

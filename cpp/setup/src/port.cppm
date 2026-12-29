@@ -18,8 +18,13 @@ export namespace setup {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // setupRows — Build the `/setup` panel rows; facts is values gathered at open time; returns grouped rows with a tone per readiness state.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> setupRows(const cppan::Json& facts, const cppan::Json& includeTitle);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* setupRowsFast(const cppan::Json& facts, const cppan::Json& includeTitle);
 
 }  // namespace setup

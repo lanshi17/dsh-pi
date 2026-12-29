@@ -9,6 +9,9 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module plugin_marketplace;
@@ -274,5 +277,30 @@ using cppan::Json;
   } catch (const cppan::PortError& error) {
     return cppan::unexpected(error);
   }
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+[[nodiscard]] const cppan::Json* pluginMarketplaceViewFast(const cppan::Json& states, const cppan::Json& packages,
+                                                              bool zh, bool bridgeAvailable) {
+  static thread_local cppan::Json storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(states, hash); hash_json_value(packages, hash);
+  hash ^= zh ? 0x9e3779b97f4a7c15ULL : 0ULL; hash *= 1099511628211ULL;
+  hash ^= bridgeAvailable ? 0x517cc1b727220a95ULL : 0ULL; hash *= 1099511628211ULL;
+  if (cached && cached_hash == hash) return &storage;
+  auto built = pluginMarketplaceView(states, packages, zh, bridgeAvailable);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return &storage;
 }
 }  // namespace plugin_marketplace

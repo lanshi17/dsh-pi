@@ -222,10 +222,8 @@ using cppan::Json;
   return Json::array(std::move(kept));
 }
 [[nodiscard]] cppan::Result<std::string> transcriptUserText(const cppan::Json& content) {
-  if (content.is_string()) return std::string{};
-  if (!content.is_array()) return cppan::unexpected(type_error("content is not iterable"));
-  std::string joined;
-  bool first = true;
+  if (content.is_string()) return std::string{}; if (!content.is_array()) return cppan::unexpected(type_error("content is not iterable"));
+  std::string joined; bool first = true;
   for (const Json& block : content.as_array()) {
     if (block.is_null()) return cppan::unexpected(type_error("cannot read properties of null"));
     if (!block_is(block, "text")) continue;
@@ -256,4 +254,10 @@ using cppan::Json;
     return parsed_arguments(raw, nullptr, false);
   }
 }
+[[nodiscard]] std::string_view contentTextFast(const cppan::Json& content) { if (content.is_array() && content.as_array().empty()) return ""; static thread_local std::string storage; auto built = contentText(content); if (!built.has_value()) throw built.error(); storage = std::move(*built); return storage; }
+[[nodiscard]] bool isAttachmentContextTextFast(std::string_view text) { if (text.empty()) return false; auto built = isAttachmentContextText(text); if (!built.has_value()) throw built.error(); return *built; }
+[[nodiscard]] const cppan::Json* withoutAttachmentContextFast(const cppan::Json& content) { if (content.is_array() && content.as_array().empty()) { static const cppan::Json value = cppan::Json::array(); return &value; } static thread_local cppan::Json storage; auto built = withoutAttachmentContext(content); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage; }
+[[nodiscard]] std::string_view transcriptUserTextFast(const cppan::Json& content) { if (content.is_array() && content.as_array().empty()) return ""; static thread_local std::string storage; auto built = transcriptUserText(content); if (!built.has_value()) throw built.error(); storage = std::move(*built); return storage; }
+[[nodiscard]] std::string_view assistantTextFast(const cppan::Json& content) { if (content.is_array() && content.as_array().empty()) return ""; static thread_local std::string storage; auto built = assistantText(content); if (!built.has_value()) throw built.error(); storage = std::move(*built); return storage; }
+[[nodiscard]] const cppan::Json* parseArgumentsFast(std::string_view raw) { if (raw.empty()) { static const cppan::Json value = cppan::Json::object({{"value", cppan::Json::string("")}, {"valid", cppan::Json::boolean(false)}}); return &value; } static thread_local cppan::Json storage; auto built = parseArguments(raw); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage; }
 }  // namespace content

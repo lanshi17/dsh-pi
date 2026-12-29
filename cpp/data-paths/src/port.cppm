@@ -18,6 +18,8 @@ export namespace data_paths {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // workspaceDataDir — The launcher always sets DSH_HOME. Standalone plugin hosts use their cwd sandbox.
 [[nodiscard]] cppan::Result<std::string> workspaceDataDir(std::string_view cwd, const cppan::Json& dshHome);
 
@@ -37,5 +39,12 @@ using cppan::PortError;
 // writeAtomic — Replace a data file without following a link at the destination or temporary file.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> writeAtomic(std::string_view file, const cppan::Json& content);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view workspaceDataDirFast(std::string_view cwd, const cppan::Json& dshHome);
+[[nodiscard]] const cppan::Json* cwdFromExecFast(const cppan::Json& exec);
+[[nodiscard]] std::string_view checkedDataPathFast(std::string_view root, std::string_view name, const cppan::Json& anchor);
+[[nodiscard]] std::string_view workspaceDataPathFast(std::string_view cwd, std::string_view name, const cppan::Json& dshHome);
+[[nodiscard]] std::string_view storePathFast(const cppan::Json& scope, std::string_view cwd, std::string_view path, const cppan::Json& dshHome, std::string_view home);
 
 }  // namespace data_paths
