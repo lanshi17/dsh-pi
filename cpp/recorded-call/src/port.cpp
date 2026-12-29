@@ -24,14 +24,11 @@ using cppan::Json;
   return value;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> recordedCall(const cppan::Json& call) {
-  if (call.is_null()) {
-    return cppan::unexpected(
-        cppan::PortError{"TypeError", "Cannot read properties of null (reading 'name')"});
-  }
-  if (!call.is_object()) return js_numbers(call);
+[[nodiscard]] RecordedCallFast recordedCallFast(const cppan::Json& call) {
+  if (call.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'name')"};
+  if (!call.is_object()) return RecordedCallFast{&call, nullptr};
   const cppan::Json* name = call.find("name");
-  std::string_view replacement;
+  const char* replacement = nullptr;
   if (name != nullptr && name->is_string()) {
     const std::string_view value = name->as_string();
     if (value == "pi_decide") replacement = "dsh_decide";
@@ -40,12 +37,20 @@ using cppan::Json;
     else if (value == "pi_rule") replacement = "dsh_rule";
     else if (value == "pi_memory") replacement = "dsh_memory";
   }
-  if (replacement.empty()) return js_numbers(call);
-  cppan::Json::Object result;
-  for (const auto& [key, value] : call.as_object()) {
-    if (key == "name") result.emplace_back(key, cppan::Json::string(std::string(replacement)));
-    else result.emplace_back(key, js_numbers(value));
+  return RecordedCallFast{&call, replacement};
+}
+[[nodiscard]] cppan::Result<cppan::Json> recordedCall(const cppan::Json& call) {
+  try {
+    const RecordedCallFast result = recordedCallFast(call);
+    if (!call.is_object() || result.name == nullptr) return js_numbers(call);
+    cppan::Json::Object out;
+    for (const auto& [key, value] : call.as_object()) {
+      if (key == "name") out.emplace_back(key, cppan::Json::string(result.name));
+      else out.emplace_back(key, js_numbers(value));
+    }
+    return cppan::Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
   }
-  return cppan::Json::object(std::move(result));
 }
 }  // namespace recorded_call

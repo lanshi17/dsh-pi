@@ -18,6 +18,8 @@ export namespace persona {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // loadBundledPersona — Read the packaged persona prompt; the prompt loader caches the file, so prompt assembly never touches the disk repeatedly; returns the Markdown body.
 [[nodiscard]] cppan::Result<std::string> loadBundledPersona();
 
@@ -29,5 +31,10 @@ using cppan::PortError;
 
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerPromptSections(const cppan::Json& prompt, const cppan::Json& config);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view loadBundledPersonaFast();
+[[nodiscard]] std::string_view resolvePersonaFast(const cppan::Json& config, const cppan::Json& cwd);
+[[nodiscard]] std::string_view describePersonaSourceFast(const cppan::Json& config, std::string_view cwd);
 
 }  // namespace persona

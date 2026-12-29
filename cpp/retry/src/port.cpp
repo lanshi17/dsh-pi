@@ -156,10 +156,20 @@ using cppan::Json;
   }
   return false;
 }
-[[nodiscard]] Json opening_input(const Json::Array& events, std::size_t start, std::size_t end, double turn,
-                                 bool had_tool_calls) {
+[[nodiscard]] std::string_view js_string_view(const Json* value, std::string& storage) {
+  if (value == nullptr) return "undefined";
+  if (value->is_string()) return value->as_string();
+  if (value->is_null()) return "null";
+  if (value->is_bool()) return value->as_bool() ? "true" : "false";
+  storage = js_string(value);
+  return storage;
+}
+[[nodiscard]] RetryResultFast opening_input_fast(const Json::Array& events, std::size_t start, std::size_t end,
+                                                  double turn, bool had_tool_calls) {
   const Json* prompt = nullptr;
-  std::optional<Json> attached_context;
+  bool has_attached = false;
+  const Json* attached_content = nullptr;
+  const Json* attached_source = nullptr;
   const Json* claimed = nullptr;
   bool claimed_steering = false;
   for (std::size_t index = start + 1; index < end; ++index) {
@@ -202,35 +212,23 @@ using cppan::Json;
       if (claimed_steering && claimed == nullptr) break;
       prompt = data;
     } else if (prompt != nullptr && belongs_to_prompt(*prompt, *data)) {
-      Json::Object context;
-      context.emplace_back("role", Json::string("user"));
-      const Json* content = field(data, "content");
-      const Json* source_value = field(data, "source");
-      context.emplace_back("content", content != nullptr ? *content : Json::array());
-      context.emplace_back("source", source_value != nullptr ? *source_value : Json::object());
-      context.emplace_back("id", Json::string("00000000-0000-0000-0000-000000000000"));
-      attached_context = Json::object(std::move(context));
+      has_attached = true;
+      attached_content = field(data, "content");
+      attached_source = field(data, "source");
       break;
     }
   }
   if (prompt == nullptr || !prompt_has_content(*prompt)) {
-    return refused("The failed turn has no user prompt to retry.");
+    return RetryResultFast{false, RetryReason::NoPrompt, {}, nullptr, 0.0, false, nullptr, nullptr, false};
   }
-  Json::Object ready;
-  ready.emplace_back("kind", Json::string("ready"));
-  const Json* content = field(prompt, "content");
-  ready.emplace_back("content", content != nullptr ? *content : Json::array());
-  ready.emplace_back("turn", Json::real(turn));
-  if (attached_context.has_value()) ready.emplace_back("attachedContext", *attached_context);
-  if (had_tool_calls) ready.emplace_back("hadToolCalls", Json::boolean(true));
-  return Json::object(std::move(ready));
+  return RetryResultFast{true, RetryReason::None, {}, field(prompt, "content"), turn, has_attached,
+                         attached_content, attached_source, had_tool_calls};
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> retryablePrompt(const cppan::Json& events) {
-  if (events.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'length')"));
-  }
-  if (!events.is_array()) return refused("No finished turn to retry yet.");
+[[nodiscard]] RetryResultFast retryablePromptFast(const cppan::Json& events) {
+  static thread_local std::string reason_buffer;
+  if (events.is_null()) throw type_error("Cannot read properties of null (reading 'length')");
+  if (!events.is_array()) return RetryResultFast{false, RetryReason::NoFinished, {}, nullptr, 0.0, false, nullptr, nullptr, false};
   const Json::Array& list = events.as_array();
   long long end = -1;
   double turn = 0;
@@ -245,18 +243,27 @@ using cppan::Json;
       const Json* data = event.find("data");
       const Json* reason = field(data, "reason");
       const Json* reason_kind = field(reason, "kind");
-      if (!retryable_kind(reason_kind)) return refused(refusal_for(js_string(reason_kind)));
+      if (!retryable_kind(reason_kind)) {
+        RetryReason code = RetryReason::OtherKind;
+        std::string_view label;
+        if (reason_kind != nullptr && reason_kind->is_string()) label = reason_kind->as_string();
+        else label = js_string_view(reason_kind, reason_buffer);
+        if (label == "completed") code = RetryReason::Completed;
+        else if (label == "aborted") code = RetryReason::Aborted;
+        else if (label == "max-tokens") code = RetryReason::MaxTokens;
+        else if (label == "blocked") code = RetryReason::Blocked;
+        return RetryResultFast{false, code, label, nullptr, 0.0, false, nullptr, nullptr, false};
+      }
       end = index;
       const Json* turn_field = field(data, "turn");
       turn = turn_field != nullptr && turn_field->is_number() ? turn_field->as_number() : 0.0;
     } else if (kind == "turn/start") {
-      if (end == -1) return refused("No finished turn to retry yet. The last turn is still open.");
+      if (end == -1) return RetryResultFast{false, RetryReason::OpenTurn, {}, nullptr, 0.0, false, nullptr, nullptr, false};
       const Json* data = event.find("data");
       const Json* turn_field = field(data, "turn");
       const bool same = turn_field != nullptr && turn_field->is_number() && turn_field->as_number() == turn;
-      if (!same) return refused("The last turn has mismatched start and end records.");
-      return opening_input(list, static_cast<std::size_t>(index), static_cast<std::size_t>(end), turn,
-                           had_tool_calls);
+      if (!same) return RetryResultFast{false, RetryReason::Mismatched, {}, nullptr, 0.0, false, nullptr, nullptr, false};
+      return opening_input_fast(list, static_cast<std::size_t>(index), static_cast<std::size_t>(end), turn, had_tool_calls);
     } else if (kind == "tool/call") {
       const Json* data = event.find("data");
       const Json* call_turn = field(data, "turn");
@@ -265,6 +272,46 @@ using cppan::Json;
       }
     }
   }
-  return refused(end == -1 ? "No finished turn to retry yet." : "The failed turn has no recorded start.");
+  return RetryResultFast{false, end == -1 ? RetryReason::NoFinished : RetryReason::NoStart, {}, nullptr, 0.0, false, nullptr, nullptr, false};
+}
+[[nodiscard]] cppan::Result<cppan::Json> retryablePrompt(const cppan::Json& events) {
+  try {
+    const RetryResultFast result = retryablePromptFast(events);
+    if (result.ready) {
+      Json::Object ready;
+      ready.emplace_back("kind", Json::string("ready"));
+      ready.emplace_back("content", result.content != nullptr ? *result.content : Json::array());
+      ready.emplace_back("turn", Json::real(result.turn));
+      if (result.has_attached_context) {
+        Json::Object context;
+        context.emplace_back("role", Json::string("user"));
+        context.emplace_back("content", result.attached_content != nullptr ? *result.attached_content : Json::array());
+        context.emplace_back("source", result.attached_source != nullptr ? *result.attached_source : Json::object());
+        context.emplace_back("id", Json::string("00000000-0000-0000-0000-000000000000"));
+        ready.emplace_back("attachedContext", Json::object(std::move(context)));
+      }
+      if (result.had_tool_calls) ready.emplace_back("hadToolCalls", Json::boolean(true));
+      return Json::object(std::move(ready));
+    }
+    std::string reason;
+    switch (result.reason) {
+      case RetryReason::NoFinished: reason = "No finished turn to retry yet."; break;
+      case RetryReason::OpenTurn: reason = "No finished turn to retry yet. The last turn is still open."; break;
+      case RetryReason::Mismatched: reason = "The last turn has mismatched start and end records."; break;
+      case RetryReason::NoPrompt: reason = "The failed turn has no user prompt to retry."; break;
+      case RetryReason::NoStart: reason = "The failed turn has no recorded start."; break;
+      case RetryReason::Completed:
+      case RetryReason::Aborted:
+      case RetryReason::MaxTokens:
+      case RetryReason::Blocked:
+      case RetryReason::OtherKind:
+        reason = refusal_for(result.reason_kind);
+        break;
+      default: reason = "No finished turn to retry yet."; break;
+    }
+    return Json::object({{"kind", Json::string("refused")}, {"reason", Json::string(std::move(reason))}});
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace retry

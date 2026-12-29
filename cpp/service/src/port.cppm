@@ -18,10 +18,16 @@ export namespace service {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // registryAssetName — Map one dsh-pi target to its SkillRegistry prompt/skill asset name.
 [[nodiscard]] cppan::Result<std::string> registryAssetName(const cppan::Json& target);
 
 // nextPatchVersion — Next patch version above every known version.
 [[nodiscard]] cppan::Result<std::string> nextPatchVersion(const cppan::Json& versions);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view registryAssetNameFast(const cppan::Json& target);
+[[nodiscard]] std::string_view nextPatchVersionFast(const cppan::Json& versions);
 
 }  // namespace service

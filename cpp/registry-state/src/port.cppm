@@ -18,6 +18,18 @@ export namespace registry_state {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ContributionStateFast {
+  bool active;
+  double themes;
+  bool hub;
+  bool footer;
+  double settings;
+  bool completion;
+  bool scene;
+};
+
+
 // setContributionState — Merge one registration update; patch is fields that changed.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> setContributionState(const cppan::Json& patch);
@@ -29,5 +41,10 @@ using cppan::PortError;
 // resetContributionState — Reset every field; used by the terminal row's activation and tests.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> resetContributionState();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void setContributionStateFast(const cppan::Json& patch);
+[[nodiscard]] ContributionStateFast contributionStateFast();
+void resetContributionStateFast();
 
 }  // namespace registry_state

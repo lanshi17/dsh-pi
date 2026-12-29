@@ -1,0 +1,31 @@
+{
+  "enums": {
+    "FailureDetail": ["None", "Quota", "RateLimit", "ContextWindowExceeded", "Server"]
+  },
+  "structs": {
+    "RetryAfterResult": [
+      {"type": "bool", "name": "ok"},
+      {"type": "bool", "name": "present"},
+      {"type": "double", "name": "ms"},
+      {"type": "const char*", "name": "error_type"},
+      {"type": "const char*", "name": "error_message"}
+    ],
+    "HttpFailureResult": [
+      {"type": "std::string", "name": "code"},
+      {"type": "std::string_view", "name": "message"},
+      {"type": "double", "name": "status"},
+      {"type": "const char*", "name": "error_type"},
+      {"type": "const char*", "name": "error_message"}
+    ],
+    "ProviderFailureResult": [
+      {"type": "std::string_view", "name": "code"},
+      {"type": "std::string", "name": "message"}
+    ]
+  },
+  "functions": {
+    "parseRetryAfterMs": "RetryAfterResult",
+    "classifyFailureDetail": "FailureDetail",
+    "classifyHttpFailure": "HttpFailureResult",
+    "classifyProviderFailure": "ProviderFailureResult"
+  }
+}

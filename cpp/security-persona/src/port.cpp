@@ -231,42 +231,57 @@ struct PromptAsset {
   return text != nullptr && text->is_string() && text->as_string().empty();
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> loadBundledPersona() {
-  const auto packaged = read_trimmed(packaged_prompt("persona.md"));
-  if (!packaged) {
-    return cppan::unexpected(plain_error("dsh-pi: packaged prompt prompts/persona.md is missing"));
-  }
-  return *packaged;
+[[nodiscard]] std::string_view loadBundledPersonaFast() {
+  static const std::optional<std::string> cached = read_trimmed(packaged_prompt("persona.md"));
+  if (!cached) throw plain_error("dsh-pi: packaged prompt prompts/persona.md is missing");
+  return *cached;
 }
-[[nodiscard]] cppan::Result<std::string> resolvePersona(const cppan::Json& config, const cppan::Json& cwd) {
-  if (config.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'personaText')"));
-  }
+[[nodiscard]] std::string_view resolvePersonaFast(const cppan::Json& config, const cppan::Json& cwd) {
+  static thread_local std::string storage;
+  if (config.is_null()) throw type_error("Cannot read properties of null (reading 'personaText')");
   if (!persona_text_is_empty(config)) {
     const Json* text = config.is_object() ? config.find("personaText") : nullptr;
     if (text != nullptr && text->is_string()) return text->as_string();
-    return std::string();
+    return {};
   }
-  cppan::Result<OverlayDirs> dirs = overlay_dirs(config, cwd);
-  if (!dirs) return cppan::unexpected(dirs.error());
+  const cppan::Result<OverlayDirs> dirs = overlay_dirs(config, cwd);
+  if (!dirs) throw cppan::PortError{dirs.error().type, dirs.error().message};
   const auto asset = resolve_prompt(*dirs);
-  if (!asset) {
-    return cppan::unexpected(plain_error("dsh-pi: packaged prompt prompts/persona.md is missing"));
-  }
-  return asset->content;
+  if (!asset) throw plain_error("dsh-pi: packaged prompt prompts/persona.md is missing");
+  storage = asset->content;
+  return storage;
 }
-[[nodiscard]] cppan::Result<std::string> describePersonaSource(const cppan::Json& config, std::string_view cwd) {
-  if (config.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'personaText')"));
-  }
+[[nodiscard]] std::string_view describePersonaSourceFast(const cppan::Json& config, std::string_view cwd) {
+  if (config.is_null()) throw type_error("Cannot read properties of null (reading 'personaText')");
   if (!persona_text_is_empty(config)) return "config personaText";
   const Json cwd_json = Json::string(std::string(cwd));
-  cppan::Result<OverlayDirs> dirs = overlay_dirs(config, cwd_json);
-  if (!dirs) return cppan::unexpected(dirs.error());
+  const cppan::Result<OverlayDirs> dirs = overlay_dirs(config, cwd_json);
+  if (!dirs) throw cppan::PortError{dirs.error().type, dirs.error().message};
   const auto asset = resolve_prompt(*dirs);
   if (asset && asset->source == "project") return "project prompt override";
   if (asset && asset->source == "user") return "user prompt override";
   return "packaged prompts/persona.md";
+}
+[[nodiscard]] cppan::Result<std::string> loadBundledPersona() {
+  try {
+    return std::string(loadBundledPersonaFast());
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<std::string> resolvePersona(const cppan::Json& config, const cppan::Json& cwd) {
+  try {
+    return std::string(resolvePersonaFast(config, cwd));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<std::string> describePersonaSource(const cppan::Json& config, std::string_view cwd) {
+  try {
+    return std::string(describePersonaSourceFast(config, cwd));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 [[nodiscard]] cppan::Result<cppan::Json> registerPromptSections(const cppan::Json& prompt, const cppan::Json& config) {
   (void)config;

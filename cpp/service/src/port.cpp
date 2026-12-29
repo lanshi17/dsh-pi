@@ -75,6 +75,27 @@ using cppan::Json;
   const std::string hash = sha256(value->as_string()).substr(0, 8);
   return slug.substr(0, 55) + "-" + hash;
 }
+[[nodiscard]] std::string_view slug_asset_name_view(const cppan::Json* value, std::string& out) {
+  out.clear();
+  if (value == nullptr) return out;
+  const std::string& text = value->as_string();
+  bool separator = false;
+  for (const char raw : text) {
+    const char ch = raw >= 'A' && raw <= 'Z' ? static_cast<char>(raw - 'A' + 'a') : raw;
+    if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) { out.push_back(ch); separator = false; }
+    else if (!separator) { out.push_back('-'); separator = true; }
+  }
+  while (!out.empty() && out.front() == '-') out.erase(out.begin());
+  while (!out.empty() && out.back() == '-') out.pop_back();
+  if (out.empty()) out = "asset";
+  if (out.size() > 56) {
+    const std::string hash = sha256(value->as_string()).substr(0, 8);
+    out.resize(55);
+    out.push_back('-');
+    out += hash;
+  }
+  return out;
+}
 [[nodiscard]] std::string trim_ws(std::string_view text) {
   const auto is_space = [](unsigned char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' || ch == '\v'; };
   std::size_t start = 0, end = text.size();
@@ -107,36 +128,67 @@ using cppan::Json;
   return core;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> registryAssetName(const cppan::Json& target) {
-  if (target.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'kind')"));
+[[nodiscard]] std::string_view registryAssetNameFast(const cppan::Json& target) {
+  if (target.is_null()) throw type_error("Cannot read properties of null (reading 'kind')");
   const Json* kind = target.is_object() ? target.find("kind") : nullptr;
   const auto name = [&]() -> const Json* { return target.is_object() ? target.find("name") : nullptr; };
   if (kind != nullptr && kind->is_string() && kind->as_string() == "skill") {
     const Json* value = name();
     if (value != nullptr && value->is_string()) return value->as_string();
-    return js_string(value);
+    static thread_local std::string storage;
+    storage = js_string(value);
+    return storage;
   }
   const Json* name_field = name();
-  if (name_field == nullptr) return cppan::unexpected(type_error("Cannot read properties of undefined (reading 'toLowerCase')"));
-  if (name_field->is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'toLowerCase')"));
-  if (!name_field->is_string()) return cppan::unexpected(type_error("value.toLowerCase is not a function"));
-  const std::string slug = slug_asset_name(name_field);
-  if (kind != nullptr && kind->is_string() && kind->as_string() == "prompt") return "dsh-pi-" + slug;
+  if (name_field == nullptr) throw type_error("Cannot read properties of undefined (reading 'toLowerCase')");
+  if (name_field->is_null()) throw type_error("Cannot read properties of null (reading 'toLowerCase')");
+  if (!name_field->is_string()) throw type_error("value.toLowerCase is not a function");
+  static thread_local std::string storage;
+  static thread_local std::string slug_buffer;
+  const std::string_view slug = slug_asset_name_view(name_field, slug_buffer);
+  if (kind != nullptr && kind->is_string() && kind->as_string() == "prompt") {
+    storage.clear();
+    storage += "dsh-pi-";
+    storage.append(slug);
+    return storage;
+  }
   const Json* scope = target.is_object() ? target.find("scope") : nullptr;
-  return "dsh-pi-command-" + js_string(scope) + "-" + slug;
+  storage.clear();
+  storage += "dsh-pi-command-";
+  storage += js_string(scope);
+  storage.push_back('-');
+  storage.append(slug);
+  return storage;
 }
-[[nodiscard]] cppan::Result<std::string> nextPatchVersion(const cppan::Json& versions) {
-  if (versions.is_null()) return cppan::unexpected(type_error("versions is not iterable"));
-  if (versions.is_string()) return std::string("0.0.1");
-  if (!versions.is_array()) return cppan::unexpected(type_error("versions is not iterable"));
+[[nodiscard]] std::string_view nextPatchVersionFast(const cppan::Json& versions) {
+  if (versions.is_null()) throw type_error("versions is not iterable");
+  if (versions.is_string()) return "0.0.1";
+  if (!versions.is_array()) throw type_error("versions is not iterable");
+  if (versions.as_array().empty()) return "0.0.1";
   std::array<double, 3> best{0.0, 0.0, 0.0};
   for (const Json& version : versions.as_array()) {
-    if (version.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'trim')"));
-    if (!version.is_string()) return cppan::unexpected(type_error("version.trim is not a function"));
+    if (version.is_null()) throw type_error("Cannot read properties of null (reading 'trim')");
+    if (!version.is_string()) throw type_error("version.trim is not a function");
     const auto core = semver_core(&version);
     if (!core.has_value()) continue;
     if ((*core)[0] > best[0] || ((*core)[0] == best[0] && ((*core)[1] > best[1] || ((*core)[1] == best[1] && (*core)[2] > best[2])))) best = *core;
   }
-  return number_text(best[0]) + "." + number_text(best[1]) + "." + number_text(best[2] + 1.0);
+  static thread_local std::string storage;
+  storage = number_text(best[0]) + "." + number_text(best[1]) + "." + number_text(best[2] + 1.0);
+  return storage;
+}
+[[nodiscard]] cppan::Result<std::string> registryAssetName(const cppan::Json& target) {
+  try {
+    return std::string(registryAssetNameFast(target));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<std::string> nextPatchVersion(const cppan::Json& versions) {
+  try {
+    return std::string(nextPatchVersionFast(versions));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace service

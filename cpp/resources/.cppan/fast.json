@@ -1,0 +1,26 @@
+{
+  "structs": {
+    "MemoryAdmissionFast": [
+      {
+        "type": "double",
+        "name": "available"
+      },
+      {
+        "type": "bool",
+        "name": "available_nan"
+      },
+      {
+        "type": "double",
+        "name": "admitted"
+      },
+      {
+        "type": "const char*",
+        "name": "reason"
+      }
+    ]
+  },
+  "functions": {
+    "memoryAdmission": "MemoryAdmissionFast",
+    "defaultIncrementMiB": "double"
+  }
+}

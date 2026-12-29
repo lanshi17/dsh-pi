@@ -18,8 +18,18 @@ export namespace recorded_call {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct RecordedCallFast {
+  const cppan::Json* call;
+  const char* name;
+};
+
+
 // recordedCall — Interpret historical calls without changing the session log or the live tool registry.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> recordedCall(const cppan::Json& call);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] RecordedCallFast recordedCallFast(const cppan::Json& call);
 
 }  // namespace recorded_call

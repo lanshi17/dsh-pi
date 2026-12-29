@@ -19,6 +19,28 @@ export namespace stream {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+enum class FailureDetail : std::uint8_t { None, Quota, RateLimit, ContextWindowExceeded, Server };
+struct RetryAfterResult {
+  bool ok;
+  bool present;
+  double ms;
+  const char* error_type;
+  const char* error_message;
+};
+struct HttpFailureResult {
+  std::string code;
+  std::string_view message;
+  double status;
+  const char* error_type;
+  const char* error_message;
+};
+struct ProviderFailureResult {
+  std::string_view code;
+  std::string message;
+};
+
+
 // parseRetryAfterMs — Parse an HTTP Retry-After header into a positive millisecond delay, when valid.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseRetryAfterMs(const cppan::Json& headers);
@@ -35,36 +57,10 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> classifyProviderFailure(const cppan::Json& error, const cppan::Json& aborted);
 
-// --- fast in-process contract prototype (no Json return allocation) ---
-enum class FailureDetail : std::uint8_t { None, Quota, RateLimit, ContextWindowExceeded, Server };
-
-struct RetryAfterResult {
-  bool ok;
-  bool present;
-  double ms;
-  const char* error_type;
-  const char* error_message;
-};
-
-struct HttpFailureResult {
-  std::string code;
-  std::string_view message;
-  double status;
-  const char* error_type;
-  const char* error_message;
-};
-
-struct ProviderFailureResult {
-  std::string_view code;
-  std::string message;
-};
-
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
 [[nodiscard]] RetryAfterResult parseRetryAfterMsFast(const cppan::Json& headers);
-[[nodiscard]] HttpFailureResult classifyHttpFailureFast(double status, std::string_view message,
-                                                        const cppan::Json& detail,
-                                                        const cppan::Json& headers);
 [[nodiscard]] FailureDetail classifyFailureDetailFast(std::string_view detail);
-[[nodiscard]] ProviderFailureResult classifyProviderFailureFast(const cppan::Json& error,
-                                                                const cppan::Json& aborted);
+[[nodiscard]] HttpFailureResult classifyHttpFailureFast(double status, std::string_view message, const cppan::Json& detail, const cppan::Json& headers);
+[[nodiscard]] ProviderFailureResult classifyProviderFailureFast(const cppan::Json& error, const cppan::Json& aborted);
 
 }  // namespace stream

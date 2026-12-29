@@ -85,19 +85,99 @@ using cppan::Json;
   return uses_tmp(root, home) ? join_tmp(root) : root;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> userHomeDirectory(const cppan::Json& env) { return user_home_directory(env); }
-[[nodiscard]] cppan::Result<bool> usesTmpWorkspace(std::string_view cwd, std::string_view home) { return uses_tmp(cwd, home); }
-[[nodiscard]] cppan::Result<std::string> defaultSessionWorkspace(std::string_view cwd, std::string_view home) {
-  return default_workspace(cwd, home);
+namespace {
+[[nodiscard]] bool clean_absolute(std::string_view path) {
+  if (path.empty() || path.front() != '/') return false;
+  if (path.size() > 1 && path.back() == '/') return false;
+  for (std::size_t i = 1; i < path.size(); ++i) {
+    if (path[i] == '/' && (path[i - 1] == '/' || (i + 1 < path.size() && path[i + 1] == '.'))) return false;
+  }
+  return true;
 }
-[[nodiscard]] cppan::Result<std::string> prepareSessionWorkspace(std::string_view cwd, std::string_view home) {
+[[nodiscard]] std::string_view resolve_view(std::string_view path, std::string& storage) {
+  if (clean_absolute(path)) return path;
+  storage = resolve_path(path);
+  return storage;
+}
+}  // namespace
+[[nodiscard]] std::string_view userHomeDirectoryFast(const cppan::Json& env) {
+  if (env.is_object()) {
+    const Json* field = env.find("DSH_PI_HOST_HOME");
+    if (field != nullptr && field->is_string()) {
+      std::string_view value = field->as_string();
+      while (!value.empty() && (value.front() == ' ' || value.front() == '\t' || value.front() == '\n' || value.front() == '\r' || value.front() == '\f' || value.front() == '\v')) value.remove_prefix(1);
+      while (!value.empty() && (value.back() == ' ' || value.back() == '\t' || value.back() == '\n' || value.back() == '\r' || value.back() == '\f' || value.back() == '\v')) value.remove_suffix(1);
+      if (!value.empty()) {
+        if (clean_absolute(value)) return value;
+        static thread_local std::string storage;
+        storage = resolve_path(value);
+        return storage;
+      }
+    }
+  }
+  if (const struct passwd* entry = ::getpwuid(::getuid()); entry != nullptr && entry->pw_dir != nullptr) {
+    static thread_local std::string storage;
+    storage = resolve_path(entry->pw_dir);
+    return storage;
+  }
+  const char* home = std::getenv("HOME");
+  if (home != nullptr && *home != '\0') {
+    static thread_local std::string storage;
+    storage = resolve_path(home);
+    return storage;
+  }
+  return "/";
+}
+[[nodiscard]] bool usesTmpWorkspaceFast(std::string_view cwd, std::string_view home) {
+  if (clean_absolute(cwd) && clean_absolute(home)) {
+    if (cwd == home) return true;
+    return cwd == "/" || cwd == "/root";
+  }
+  static thread_local std::string root_storage;
+  const std::string_view root = resolve_view(cwd, root_storage);
+  if (root == resolve_path(home)) return true;
+  return root == "/" || root == "/root";
+}
+[[nodiscard]] std::string_view defaultSessionWorkspaceFast(std::string_view cwd, std::string_view home) {
+  if (clean_absolute(cwd) && clean_absolute(home) && cwd != home && cwd != "/" && cwd != "/root") {
+    return cwd;
+  }
+  static thread_local std::string storage;
   const std::string root = resolve_path(cwd);
-  const std::string workspace = default_workspace(root, home);
-  if (workspace != root) {
-    std::error_code ec;
-    std::filesystem::create_directories(workspace, ec);
-    if (ec) return cppan::unexpected(generic_error(ec.message()));
+  if (uses_tmp(root, home)) {
+    storage = join_tmp(root);
+    return storage;
+  }
+  storage = root;
+  return storage;
+}
+[[nodiscard]] std::string_view prepareSessionWorkspaceFast(std::string_view cwd, std::string_view home) {
+  const std::string_view workspace = defaultSessionWorkspaceFast(cwd, home);
+  if (workspace != cwd) {
+    static thread_local std::string root_storage;
+    const std::string_view root = resolve_view(cwd, root_storage);
+    if (workspace != root) {
+      std::error_code ec;
+      std::filesystem::create_directories(std::string(workspace), ec);
+      if (ec) throw generic_error(ec.message());
+    }
   }
   return workspace;
+}
+[[nodiscard]] cppan::Result<std::string> userHomeDirectory(const cppan::Json& env) {
+  return std::string(userHomeDirectoryFast(env));
+}
+[[nodiscard]] cppan::Result<bool> usesTmpWorkspace(std::string_view cwd, std::string_view home) {
+  return usesTmpWorkspaceFast(cwd, home);
+}
+[[nodiscard]] cppan::Result<std::string> defaultSessionWorkspace(std::string_view cwd, std::string_view home) {
+  return std::string(defaultSessionWorkspaceFast(cwd, home));
+}
+[[nodiscard]] cppan::Result<std::string> prepareSessionWorkspace(std::string_view cwd, std::string_view home) {
+  try {
+    return std::string(prepareSessionWorkspaceFast(cwd, home));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace workspace_default

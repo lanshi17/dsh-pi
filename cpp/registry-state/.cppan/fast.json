@@ -1,0 +1,39 @@
+{
+  "structs": {
+    "ContributionStateFast": [
+      {
+        "type": "bool",
+        "name": "active"
+      },
+      {
+        "type": "double",
+        "name": "themes"
+      },
+      {
+        "type": "bool",
+        "name": "hub"
+      },
+      {
+        "type": "bool",
+        "name": "footer"
+      },
+      {
+        "type": "double",
+        "name": "settings"
+      },
+      {
+        "type": "bool",
+        "name": "completion"
+      },
+      {
+        "type": "bool",
+        "name": "scene"
+      }
+    ]
+  },
+  "functions": {
+    "setContributionState": "void",
+    "contributionState": "ContributionStateFast",
+    "resetContributionState": "void"
+  }
+}

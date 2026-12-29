@@ -1,0 +1,45 @@
+{
+  "structs": {
+    "OptionsFast": [
+      {
+        "type": "std::string_view",
+        "name": "mode"
+      },
+      {
+        "type": "std::string_view",
+        "name": "entry"
+      },
+      {
+        "type": "std::string_view",
+        "name": "args"
+      },
+      {
+        "type": "bool",
+        "name": "home_defined"
+      },
+      {
+        "type": "std::string_view",
+        "name": "home"
+      },
+      {
+        "type": "std::string_view",
+        "name": "ready"
+      },
+      {
+        "type": "double",
+        "name": "waitMs"
+      },
+      {
+        "type": "double",
+        "name": "startupMs"
+      },
+      {
+        "type": "bool",
+        "name": "json"
+      }
+    ]
+  },
+  "functions": {
+    "parseOptions": "OptionsFast"
+  }
+}

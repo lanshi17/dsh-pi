@@ -19,6 +19,23 @@ export namespace panels {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct EventCountsFast {
+  double turns;
+  double steps;
+  double toolCalls;
+  double assistant;
+};
+struct PanelRowFast {
+  std::string_view text;
+  const char* tone;
+  bool has_bold;
+  bool bold;
+  bool has_selectable;
+  bool selectable;
+};
+
+
 // shortSession — Short session id for panel rows: the stable prefix plus a short suffix.
 [[nodiscard]] cppan::Result<std::string> shortSession(std::string_view id);
 
@@ -44,5 +61,14 @@ using cppan::PortError;
 // openRowsPanel — Open a scrollable read-only panel over the live session.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> openRowsPanel(const cppan::Json& deps, std::string_view title, const cppan::Json& rows, const cppan::Json& options, const cppan::Json& actions);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view shortSessionFast(std::string_view id);
+[[nodiscard]] EventCountsFast eventCountsFast(const cppan::Json& events);
+[[nodiscard]] PanelRowFast sectionRowFast(std::string_view title);
+[[nodiscard]] PanelRowFast hintRowFast(std::string_view text);
+[[nodiscard]] PanelRowFast primaryRowFast(std::string_view text);
+[[nodiscard]] double panelViewportRowsFast(double termRows, const cppan::Json& options);
+void openRowsPanelFast(const cppan::Json& deps, std::string_view title, const cppan::Json& rows, const cppan::Json& options, const cppan::Json& actions);
 
 }  // namespace panels

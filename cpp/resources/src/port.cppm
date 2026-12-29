@@ -19,11 +19,24 @@ export namespace resources {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct MemoryAdmissionFast {
+  double available;
+  bool available_nan;
+  double admitted;
+  const char* reason;
+};
+
+
 // memoryAdmission — The documented memory formula `available = max(0, budget - observed - reservedNotObserved - headroom)`; an unknown estimate never becomes zero cost and admits nothing.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> memoryAdmission(const cppan::Json& input);
 
 // defaultIncrementMiB — Conservative default startup increment: an equal share of the usable budget; callers may supply measured per-class estimates instead.
 [[nodiscard]] cppan::Result<double> defaultIncrementMiB(const cppan::Json& config);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] MemoryAdmissionFast memoryAdmissionFast(const cppan::Json& input);
+[[nodiscard]] double defaultIncrementMiBFast(const cppan::Json& config);
 
 }  // namespace resources

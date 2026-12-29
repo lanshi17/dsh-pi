@@ -18,6 +18,8 @@ export namespace workspace_default {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // userHomeDirectory — Host home directory; the launcher records it before isolating HOME.
 [[nodiscard]] cppan::Result<std::string> userHomeDirectory(const cppan::Json& env);
 
@@ -29,5 +31,11 @@ using cppan::PortError;
 
 // prepareSessionWorkspace — Create the default workspace when it differs from the launch directory.
 [[nodiscard]] cppan::Result<std::string> prepareSessionWorkspace(std::string_view cwd, std::string_view home);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view userHomeDirectoryFast(const cppan::Json& env);
+[[nodiscard]] bool usesTmpWorkspaceFast(std::string_view cwd, std::string_view home);
+[[nodiscard]] std::string_view defaultSessionWorkspaceFast(std::string_view cwd, std::string_view home);
+[[nodiscard]] std::string_view prepareSessionWorkspaceFast(std::string_view cwd, std::string_view home);
 
 }  // namespace workspace_default

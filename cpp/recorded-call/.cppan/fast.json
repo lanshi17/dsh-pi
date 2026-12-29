@@ -1,0 +1,11 @@
+{
+  "structs": {
+    "RecordedCallFast": [
+      {"type": "const cppan::Json*", "name": "call"},
+      {"type": "const char*", "name": "name"}
+    ]
+  },
+  "functions": {
+    "recordedCall": "RecordedCallFast"
+  }
+}

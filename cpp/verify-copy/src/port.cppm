@@ -18,7 +18,24 @@ export namespace verify_copy {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct OptionsFast {
+  std::string_view mode;
+  std::string_view entry;
+  std::string_view args;
+  bool home_defined;
+  std::string_view home;
+  std::string_view ready;
+  double waitMs;
+  double startupMs;
+  bool json;
+};
+
+
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseOptions(const cppan::Json& argv, const cppan::Json& env);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] OptionsFast parseOptionsFast(const cppan::Json& argv, const cppan::Json& env);
 
 }  // namespace verify_copy
