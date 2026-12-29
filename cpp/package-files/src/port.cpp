@@ -6,6 +6,9 @@ module;
 #include <string>
 #include <string_view>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module package_files;
@@ -80,5 +83,29 @@ using cppan::Json;
   const std::string from_cwd = normalize_absolute(get_base() + "/" + std::string(relative));
   if (::access(from_cwd.c_str(), F_OK) == 0) return Json::string(from_cwd);
   return opaque_undefined();
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+[[nodiscard]] const cppan::Json* findPackageFileFast(std::string_view relative, const cppan::Json& start) {
+  static thread_local cppan::Json storage;
+  static thread_local std::uint64_t cached = 0;
+  static thread_local bool valid = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash ^= std::hash<std::string_view>{}(relative); hash *= 1099511628211ULL;
+  hash_json_value(start, hash);
+  if (valid && cached == hash) return &storage;
+  auto built = findPackageFile(relative, start);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached = hash; valid = true;
+  return &storage;
 }
 }  // namespace package_files

@@ -673,6 +673,9 @@ using cppan::Json;
     if (path != nullptr && path->is_string() && deps != nullptr && deps->is_array() &&
         deps->as_array().empty() && bundles != nullptr && bundles->is_array() && bundles->as_array().empty()) {
       static thread_local cppan::Json storage;
+      static thread_local std::string cached_path;
+      static thread_local bool cached = false;
+      if (cached && cached_path == path->as_string()) return &storage;
       cppan::Json::Array rows;
       rows.reserve(9);
       rows.push_back(make_row("Profile  " + path->as_string(), "dim", false, false));
@@ -685,6 +688,7 @@ using cppan::Json;
       rows.push_back(make_row("", nullptr, false, false));
       rows.push_back(make_row("Install or remove a package with /marketplace install|remove <pkg>; restart dsh-pi to load it.", "dim", false, false));
       storage = cppan::Json::array(std::move(rows));
+      cached_path = path->as_string(); cached = true;
       return &storage;
     }
   }

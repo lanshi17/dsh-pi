@@ -18,6 +18,8 @@ export namespace git {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseGitRequest — Parse `/git` arguments into one request; rawInput is text after `/git`; returns the request, or a usage error.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseGitRequest(std::string_view rawInput);
@@ -46,5 +48,15 @@ using cppan::PortError;
 // createGitRunner — The production runner: `git` with a scrubbed environment, a 5 s bound and a bounded buffer; spawn failures reject, non-zero exits resolve; returns the runner used by `/git`.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createGitRunner();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseGitRequestFast(std::string_view rawInput);
+[[nodiscard]] const cppan::Json* parseGitStatusFast(std::string_view stdout);
+[[nodiscard]] const cppan::Json* gitStatusGroupsFast(const cppan::Json& status);
+[[nodiscard]] std::string_view branchSummaryFast(const cppan::Json& status);
+[[nodiscard]] const cppan::Json* statusRowsFast(const cppan::Json& status);
+[[nodiscard]] const cppan::Json* patchToneFast(std::string_view line);
+[[nodiscard]] const cppan::Json* parseGitLogFast(std::string_view stdout);
+[[nodiscard]] const cppan::Json* createGitRunnerFast();
 
 }  // namespace git

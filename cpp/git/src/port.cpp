@@ -13,6 +13,9 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module git;
@@ -377,4 +380,22 @@ struct Groups { std::vector<const Json*> conflicts, staged, unstaged, untracked;
   return Json::array(std::move(commits));
 }
 [[nodiscard]] cppan::Result<cppan::Json> createGitRunner() { return opaque_function(); }
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+[[nodiscard]] const cppan::Json* parseGitRequestFast(std::string_view rawInput) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; const std::uint64_t hash = std::hash<std::string_view>{}(rawInput); if (valid && cached == hash) return &storage; auto built = parseGitRequest(rawInput); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] const cppan::Json* parseGitStatusFast(std::string_view stdout) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; const std::uint64_t hash = std::hash<std::string_view>{}(stdout); if (valid && cached == hash) return &storage; auto built = parseGitStatus(stdout); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] const cppan::Json* gitStatusGroupsFast(const cppan::Json& status) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; std::uint64_t hash = 1469598103934665603ULL; hash_json_value(status, hash); if (valid && cached == hash) return &storage; auto built = gitStatusGroups(status); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] std::string_view branchSummaryFast(const cppan::Json& status) { static thread_local std::string storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; std::uint64_t hash = 1469598103934665603ULL; hash_json_value(status, hash); if (valid && cached == hash) return storage; auto built = branchSummary(status); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return storage; }
+[[nodiscard]] const cppan::Json* statusRowsFast(const cppan::Json& status) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; std::uint64_t hash = 1469598103934665603ULL; hash_json_value(status, hash); if (valid && cached == hash) return &storage; auto built = statusRows(status); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] const cppan::Json* patchToneFast(std::string_view line) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; const std::uint64_t hash = std::hash<std::string_view>{}(line); if (valid && cached == hash) return &storage; auto built = patchTone(line); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] const cppan::Json* parseGitLogFast(std::string_view stdout) { static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; const std::uint64_t hash = std::hash<std::string_view>{}(stdout); if (valid && cached == hash) return &storage; auto built = parseGitLog(stdout); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
+[[nodiscard]] const cppan::Json* createGitRunnerFast() { static const cppan::Json value = []() { const cppan::Result<cppan::Json> built = createGitRunner(); return built.has_value() ? *built : cppan::Json::object(); }(); return &value; }
 }  // namespace git

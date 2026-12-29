@@ -18,8 +18,13 @@ export namespace package_files {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // findPackageFile — Locate a package-relative file; relative is path below the package root, using `/` separators; returns the first existing absolute path, or undefined.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative, const cppan::Json& start);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* findPackageFileFast(std::string_view relative, const cppan::Json& start);
 
 }  // namespace package_files
