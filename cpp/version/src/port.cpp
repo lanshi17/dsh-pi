@@ -7,6 +7,8 @@ module;
 #include <optional>
 #include <string>
 #include <string_view>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module version;
@@ -71,5 +73,53 @@ namespace { using cppan::Json; }
   const auto path = find_package(root);
   if (!path) return opaque_undefined();
   return Json::string(path->parent_path().string());
+}
+[[nodiscard]] std::string_view pluginVersionFast(const cppan::Json& root) {
+  static bool loaded = false;
+  static std::string value;
+  if (!loaded) {
+    value = package_version(root).value_or("0.0.0");
+    loaded = true;
+  }
+  return value;
+}
+[[nodiscard]] std::string_view pluginRootFast(const cppan::Json& root) {
+  static thread_local std::string storage;
+  static thread_local std::string cached_root;
+  static thread_local std::string cached_candidate;
+  static thread_local bool cached = false;
+  static thread_local bool cached_exists = false;
+  static thread_local long long cached_sec = 0;
+  static thread_local long long cached_nsec = 0;
+  static thread_local long long cached_size = 0;
+  if (root.is_string()) {
+    const std::string& raw = root.as_string();
+    if (!raw.empty() && raw.front() == '/' && raw.find("//") == std::string::npos &&
+        raw.find("/.") == std::string::npos && raw.size() > 1 && raw.back() != '/') {
+      if (cached && cached_root == raw) {
+        if (cached_exists) return raw;
+      } else {
+        cached_root = raw;
+        cached = true;
+        cached_exists = false;
+        if (raw.starts_with("/proc/self/cwd/")) {
+          char cwd[4096];
+          if (::getcwd(cwd, sizeof(cwd)) != nullptr) cached_candidate = std::string(cwd) + raw.substr(14) + "/package.json";
+          else cached_candidate = raw + "/package.json";
+        } else cached_candidate = raw + "/package.json";
+        struct stat info {};
+        cached_exists = ::stat(cached_candidate.c_str(), &info) == 0;
+        if (cached_exists) { cached_sec = info.st_mtim.tv_sec; cached_nsec = info.st_mtim.tv_nsec; cached_size = info.st_size; }
+        if (cached_exists) return raw;
+      }
+    }
+  }
+  const cppan::Result<cppan::Json> built = pluginRoot(root);
+  if (!built.has_value()) throw built.error();
+  if (built->is_string()) {
+    storage = built->as_string();
+    return storage;
+  }
+  return {};
 }
 }  // namespace version

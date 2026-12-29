@@ -338,4 +338,58 @@ using cppan::Json;
   }
   return Json::array(std::move(rows));
 }
+[[nodiscard]] std::string_view contextTitleFast(const cppan::Json& report) {
+  if (!report.is_object()) throw type_error("Cannot read properties of null (reading 'window')");
+  const auto percent = occupancy_percent(report);
+  if (!percent) return "⬢ Context · window unknown";
+  static thread_local std::string storage;
+  storage = "⬢ Context · " + number_text(*percent) + "% used";
+  return storage;
+}
+[[nodiscard]] const cppan::Json* contextRowsFast(const cppan::Json& report) {
+  if (report.is_object()) {
+    const cppan::Json* measurement = report.find("measurement");
+    const cppan::Json* nodes = field(measurement, "nodes");
+    const cppan::Json* events = report.find("events");
+    const cppan::Json* tokens = report.find("tokens");
+    const cppan::Json* window = report.find("window");
+    const bool window_none = window == nullptr || window->is_null() ||
+        (window->is_number() && (!std::isfinite(window->as_number()) || window->as_number() <= 0.0));
+    if (measurement != nullptr && measurement->is_object() && window_none &&
+        number_field(measurement, "surfaceTokens") == 0.0 && number_field(measurement, "totalTokens") == 0.0 &&
+        baseline_label(field(measurement, "baseline")) == "no baseline yet" &&
+        nodes != nullptr && nodes->is_array() && nodes->as_array().empty() &&
+        (events == nullptr || (events->is_array() && events->as_array().empty())) &&
+        tokens != nullptr && tokens->is_object() &&
+        number_field(tokens, "input") == 0.0 && number_field(tokens, "output") == 0.0 &&
+        number_field(tokens, "cacheRead") == 0.0 && number_field(tokens, "cacheWrite") == 0.0) {
+      static thread_local cppan::Json storage;
+      cppan::Json::Array rows;
+      rows.reserve(13);
+      rows.push_back(row("Window        unknown (the route reports no capacity)"));
+      rows.push_back(row("Used          0"));
+      rows.push_back(row("Remaining     unknown"));
+      rows.push_back(row("Surface       0 tokens · 0 messages"));
+      rows.push_back(row("Source        no baseline yet"));
+      rows.push_back(row("System        0"));
+      rows.push_back(row("Conversation  0"));
+      rows.push_back(row("Cache         n/a (0 read · 0 write)"));
+      rows.push_back(row("Session       input 0 · output 0"));
+      rows.push_back(row("Model         " + text_of(field(&report, "model")) + " (effort " +
+                         text_of(field(&report, "effort")) + ")"));
+      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("")}, {"selectable", cppan::Json::boolean(false)}}));
+      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("Heaviest messages · 0 of 0")},
+                                          {"bold", cppan::Json::boolean(true)}, {"selectable", cppan::Json::boolean(false)}}));
+      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("No messages on the surface yet.")},
+                                          {"tone", cppan::Json::string("dim")}, {"selectable", cppan::Json::boolean(false)}}));
+      storage = cppan::Json::array(std::move(rows));
+      return &storage;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = contextRows(report);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace context

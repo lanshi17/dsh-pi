@@ -18,11 +18,17 @@ export namespace context {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // contextTitle — Panel title: the occupancy percent, or an explicit unknown; report is values gathered at open time; returns the title rendered above the rows.
 [[nodiscard]] cppan::Result<std::string> contextTitle(const cppan::Json& report);
 
 // contextRows — Build the rows rendered by the `/context` panel; report is values gathered at open time; returns labelled summary fields followed by the heaviest surface messages.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> contextRows(const cppan::Json& report);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view contextTitleFast(const cppan::Json& report);
+[[nodiscard]] const cppan::Json* contextRowsFast(const cppan::Json& report);
 
 }  // namespace context

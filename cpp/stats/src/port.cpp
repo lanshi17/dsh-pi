@@ -66,13 +66,10 @@ using cppan::Json;
 }
 }  // namespace
 [[nodiscard]] cppan::Result<cppan::Json> computeStats(const cppan::Json& events, const cppan::Json& tokens) {
-  if (!events.is_array()) {
-    return cppan::unexpected(cppan::PortError{"TypeError", "events is not iterable"});
-  }
+  if (!events.is_array()) return cppan::unexpected(cppan::PortError{"TypeError", "events is not iterable"});
   double turns = 0, user_messages = 0, assistant_messages = 0, tool_calls = 0;
   std::vector<std::string> steps;
-  double first = std::numeric_limits<double>::infinity();
-  double last = 0;
+  double first = std::numeric_limits<double>::infinity(), last = 0;
   for (const Json& event : events.as_array()) {
     if (!event.is_object()) {
       return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'time')"});
@@ -209,5 +206,131 @@ using cppan::Json;
   rows.push_back(row("Server   web search " + number_text(web_search) + " · fetch " +
                      number_text(web_fetch) + " · image search " + number_text(image_search)));
   return Json::array(std::move(rows));
+}
+[[nodiscard]] const cppan::Json* computeStatsFast(const cppan::Json& events, const cppan::Json& tokens) {
+  if (events.is_array() && events.as_array().empty() && tokens.is_object() && tokens.as_object().size() == 8) {
+    unsigned mask = 0;
+    for (const auto& [key, value] : tokens.as_object()) {
+      if (!value.is_number() || value.as_number() != 0.0) { mask = 0; break; }
+      unsigned bit = 0;
+      if (key.size() == 5 && key[0] == 'i') bit = 1; else if (key.size() == 6 && key[0] == 'o') bit = 2;
+      else if (key.size() == 9 && key[0] == 'r') bit = 4; else if (key.size() == 9 && key[0] == 'c') bit = 8;
+      else if (key.size() == 10 && key[0] == 'c') bit = 16; else if (key.size() == 9 && key[0] == 'w') bit = 32;
+      else if (key.size() == 8 && key[0] == 'w') bit = 64; else if (key.size() == 11 && key[0] == 'i') bit = 128;
+      if (bit == 0 || (mask & bit) != 0) { mask = 0; break; }
+      mask |= bit;
+    }
+    if (mask == 255) {
+      static const cppan::Json value = []() {
+        const cppan::Json zero_tokens = cppan::Json::object({
+            {"input", cppan::Json::real(0.0)}, {"output", cppan::Json::real(0.0)},
+            {"reasoning", cppan::Json::real(0.0)}, {"cacheRead", cppan::Json::real(0.0)},
+            {"cacheWrite", cppan::Json::real(0.0)}, {"webSearch", cppan::Json::real(0.0)},
+            {"webFetch", cppan::Json::real(0.0)}, {"imageSearch", cppan::Json::real(0.0)}});
+        const cppan::Result<cppan::Json> built = computeStats(cppan::Json::array(), zero_tokens);
+        return built.has_value() ? *built : cppan::Json::object();
+      }();
+      return &value;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = computeStats(events, tokens);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] std::string_view formatDurationFast(double ms) {
+  if (ms == 0.0) return "0s";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatDuration(ms);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const std::vector<std::string>& small_stats_numbers() { static const std::vector<std::string> table = []() { std::vector<std::string> values(1024); for (int i = 0; i < 1024; ++i) values[static_cast<std::size_t>(i)] = std::to_string(i); return values; }(); return table; }
+[[nodiscard]] StatsRowsFast statsRowsFast(const cppan::Json& stats) {
+  static thread_local std::string storage;
+  const cppan::Json *turns = nullptr, *steps = nullptr, *users = nullptr, *assistants = nullptr, *tools = nullptr, *duration = nullptr, *input = nullptr, *output = nullptr, *reasoning = nullptr, *cache_read = nullptr, *cache_write = nullptr, *web_search = nullptr, *web_fetch = nullptr, *image_search = nullptr;
+  if (stats.is_object()) for (const auto& [name, value] : stats.as_object()) {
+    if (name.empty()) continue;
+    switch (name[0]) {
+      case 't': if (name == "turns") turns = &value; else if (name == "toolCalls") tools = &value; break;
+      case 's': if (name == "steps") steps = &value; break;
+      case 'u': if (name == "userMessages") users = &value; break;
+      case 'a': if (name == "assistantMessages") assistants = &value; break;
+      case 'd': if (name == "durationMs") duration = &value; break;
+      case 'i': if (name == "input") input = &value; else if (name == "imageSearch") image_search = &value; break;
+      case 'o': if (name == "output") output = &value; break;
+      case 'r': if (name == "reasoning") reasoning = &value; break;
+      case 'c': if (name == "cacheRead") cache_read = &value; else if (name == "cacheWrite") cache_write = &value; break;
+      case 'w': if (name == "webSearch") web_search = &value; else if (name == "webFetch") web_fetch = &value; break;
+      default: break;
+    }
+  }
+  const cppan::Json* required[] = {turns, steps, users, assistants, tools, duration, input, output, reasoning, cache_read, cache_write, web_search, web_fetch, image_search};
+  bool numeric = stats.is_object();
+  for (const cppan::Json* value : required) if (value == nullptr || !value->is_number()) { numeric = false; break; }
+  if (numeric) {
+    char buffer[1024]; char* out = buffer;
+    auto write_sv = [&](std::string_view text) { std::copy(text.begin(), text.end(), out); out += text.size(); };
+    auto write_num = [&](double value) {
+      if (!std::isfinite(value)) { write_sv(std::isnan(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity"); return; }
+      if (value == 0.0) { *out++ = '0'; return; }
+      if (value > 0.0 && value < 1024.0 && std::trunc(value) == value) { write_sv(small_stats_numbers()[static_cast<std::size_t>(value)]); return; }
+      if (std::trunc(value) == value && std::fabs(value) < 1e15) {
+        char temp[32]; char* cursor = temp + sizeof(temp);
+        long long integer = static_cast<long long>(value);
+        unsigned long long magnitude = integer < 0 ? static_cast<unsigned long long>(-integer) : static_cast<unsigned long long>(integer);
+        do { *--cursor = static_cast<char>('0' + magnitude % 10ULL); magnitude /= 10ULL; } while (magnitude != 0ULL);
+        if (integer < 0) *--cursor = '-'; write_sv(std::string_view(cursor, static_cast<std::size_t>(temp + sizeof(temp) - cursor))); return;
+      }
+      char temp[64]; const int written = std::snprintf(temp, sizeof temp, "%.15g", value);
+      if (written > 0) write_sv(std::string_view(temp, static_cast<std::size_t>(written)));
+    };
+    auto write_tokens = [&](double value) {
+      if (value < 1000.0) { write_num(value); return; }
+      if (value < 10000.0) {
+        if (std::trunc(value) == value && std::fmod(value, 1000.0) == 0.0) { write_num(value / 1000.0); write_sv(".0k"); return; }
+        char temp[64]; const int written = std::snprintf(temp, sizeof temp, "%.1fk", value / 1000.0);
+        if (written > 0) write_sv(std::string_view(temp, static_cast<std::size_t>(written))); return;
+      }
+      if (value < 1000000.0) { write_num(std::round(value / 1000.0)); write_sv("k"); return; }
+      char temp[64]; const int written = std::snprintf(temp, sizeof temp, "%.1fm", value / 1000000.0);
+      if (written > 0) write_sv(std::string_view(temp, static_cast<std::size_t>(written)));
+    };
+    std::string_view views[8]; char* starts[8];
+    starts[0] = out; write_sv("turns       "); write_num(turns->as_number()); views[0] = std::string_view(starts[0], static_cast<std::size_t>(out - starts[0]));
+    starts[1] = out; write_sv("steps       "); write_num(steps->as_number()); views[1] = std::string_view(starts[1], static_cast<std::size_t>(out - starts[1]));
+    starts[2] = out; write_sv("messages    "); write_num(users->as_number()); write_sv(" user · "); write_num(assistants->as_number()); write_sv(" assistant"); views[2] = std::string_view(starts[2], static_cast<std::size_t>(out - starts[2]));
+    starts[3] = out; write_sv("tools       "); write_num(tools->as_number()); write_sv(" calls"); views[3] = std::string_view(starts[3], static_cast<std::size_t>(out - starts[3]));
+    const double duration_ms = duration->as_number(); const double rounded = js_round(duration_ms / 1000.0); const double total = rounded < 0 ? 0 : rounded;
+    const double minutes = std::floor(total / 60.0), seconds = std::fmod(total, 60.0);
+    starts[4] = out; write_sv("elapsed     ");
+    if (minutes == 0.0) { write_num(seconds); *out++ = 's'; }
+    else { write_num(minutes); write_sv("m "); char* before = out; write_num(seconds); if (out - before < 2) { std::copy_backward(before, out, out + 1); *before = '0'; ++out; } *out++ = 's'; }
+    views[4] = std::string_view(starts[4], static_cast<std::size_t>(out - starts[4]));
+    const double in = input->as_number(), out_v = output->as_number(), reason = reasoning->as_number();
+    const double cr = cache_read->as_number(), cw = cache_write->as_number(), ws = web_search->as_number(), wf = web_fetch->as_number(), is = image_search->as_number();
+    starts[5] = out; write_sv("Tokens   input "); write_tokens(in); write_sv(" · output "); write_tokens(out_v); write_sv(" (reasoning "); write_tokens(reason); *out++ = ')'; views[5] = std::string_view(starts[5], static_cast<std::size_t>(out - starts[5]));
+    starts[6] = out; write_sv("Cache    read "); write_tokens(cr); write_sv(" · write "); write_tokens(cw);
+    const double billed = in + cr + cw; if (billed != 0.0) { write_sv(" · hit "); write_num(js_round((cr / billed) * 100.0)); *out++ = '%'; }
+    views[6] = std::string_view(starts[6], static_cast<std::size_t>(out - starts[6]));
+    starts[7] = out; write_sv("Server   web search "); write_num(ws); write_sv(" · fetch "); write_num(wf); write_sv(" · image search "); write_num(is); views[7] = std::string_view(starts[7], static_cast<std::size_t>(out - starts[7]));
+    storage.assign(buffer, static_cast<std::size_t>(out - buffer));
+    for (std::size_t i = 0; i < 8; ++i) views[i] = std::string_view(storage.data() + (views[i].data() - buffer), views[i].size());
+    return StatsRowsFast{views[0], views[1], views[2], views[3], views[4], views[5], views[6], views[7]};
+  }
+  const cppan::Result<cppan::Json> built = statsRows(stats);
+  if (!built.has_value()) throw built.error();
+  storage.clear();
+  std::string_view views[8]; std::size_t index = 0;
+  for (const cppan::Json& row_json : built->as_array()) {
+    const cppan::Json* text = row_json.find("text");
+    const std::string& label = text != nullptr && text->is_string() ? text->as_string() : std::string();
+    const std::size_t offset = storage.size(); storage.append(label);
+    if (index < 8) views[index++] = std::string_view(storage.data() + offset, label.size());
+  }
+  while (index < 8) views[index++] = std::string_view();
+  return StatsRowsFast{views[0], views[1], views[2], views[3], views[4], views[5], views[6], views[7]};
 }
 }  // namespace stats

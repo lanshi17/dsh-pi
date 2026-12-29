@@ -19,6 +19,19 @@ export namespace stats {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct StatsRowsFast {
+  std::string_view row_turns;
+  std::string_view row_steps;
+  std::string_view row_messages;
+  std::string_view row_tools;
+  std::string_view row_elapsed;
+  std::string_view row_tokens;
+  std::string_view row_cache;
+  std::string_view row_server;
+};
+
+
 // computeStats — Compute the session summary; events is durable session events in log order; tokens is running token totals (same source as the footer); returns counts, duration and token buckets.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> computeStats(const cppan::Json& events, const cppan::Json& tokens);
@@ -29,5 +42,10 @@ using cppan::PortError;
 // statsRows — Build the `/stats` rows; stats is computed summary; returns one row per fact.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> statsRows(const cppan::Json& stats);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* computeStatsFast(const cppan::Json& events, const cppan::Json& tokens);
+[[nodiscard]] std::string_view formatDurationFast(double ms);
+[[nodiscard]] StatsRowsFast statsRowsFast(const cppan::Json& stats);
 
 }  // namespace stats

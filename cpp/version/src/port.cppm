@@ -18,11 +18,17 @@ export namespace version {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pluginVersion — Read the package version; returns the `package.json` version, or `0.0.0` when the file is unavailable.
 [[nodiscard]] cppan::Result<std::string> pluginVersion(const cppan::Json& root);
 
 // pluginRoot — Locate the package root that owns the running plugin; returns the directory containing package.json, or undefined when unavailable.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> pluginRoot(const cppan::Json& root);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view pluginVersionFast(const cppan::Json& root);
+[[nodiscard]] std::string_view pluginRootFast(const cppan::Json& root);
 
 }  // namespace version
