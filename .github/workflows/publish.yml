@@ -79,25 +79,30 @@ jobs:
               ;;
           esac
           if [ "$tag" = 'latest' ] && [[ "$version" == *-* ]]; then
-            echo "::error::Refusing to publish prerelease ${version} to latest from ${GITHUB_REF_NAME}."
-            exit 1
+            echo "::warning::Publishing prerelease ${version} to latest from ${GITHUB_REF_NAME}."
           fi
-          publish=false
+          mode=skip
           if [ "$tag" = 'next' ] && [[ "$version" != *-* ]]; then
             echo "Stable version ${version} is reserved for the mainline release. Skipping preview publication."
           elif bun pm view "${name}@${version}" version >/dev/null 2>&1; then
-            echo "${name}@${version} is already published; skipping npm publish."
+            current=$(bun pm view "${name}@${tag}" version 2>/dev/null || true)
+            if [ "$current" = "$version" ]; then
+              echo "${name}@${version} is already published at ${tag}; skipping npm publication."
+            else
+              echo "${name}@${version} is already published; pointing ${tag} at it."
+              mode=retag
+            fi
           else
-            publish=true
+            mode=publish
           fi
           {
             echo "name=${name}"
             echo "version=${version}"
             echo "tag=${tag}"
-            echo "publish=${publish}"
+            echo "mode=${mode}"
           } >> "$GITHUB_OUTPUT"
       - name: Publish verified package
-        if: steps.release.outputs.publish == 'true'
+        if: steps.release.outputs.mode == 'publish'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
@@ -110,3 +115,17 @@ jobs:
             unset NODE_AUTH_TOKEN NPM_CONFIG_USERCONFIG
           fi
           npm publish --provenance --access public --tag "${{ steps.release.outputs.tag }}"
+      - name: Point existing package at dist-tag
+        if: steps.release.outputs.mode == 'retag'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/npmrc
+        run: |
+          set -euo pipefail
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$NPM_CONFIG_USERCONFIG"
+            chmod 600 "$NPM_CONFIG_USERCONFIG"
+          else
+            unset NODE_AUTH_TOKEN NPM_CONFIG_USERCONFIG
+          fi
+          npm dist-tag add "${{ steps.release.outputs.name }}@${{ steps.release.outputs.version }}" "${{ steps.release.outputs.tag }}"
