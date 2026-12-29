@@ -5,8 +5,15 @@ module;
 #include "cppan/profile.hpp"
 module lazy;
 namespace lazy {
-[[nodiscard]] cppan::Result<cppan::Json> lazyModule(const cppan::Json& load) {
+[[nodiscard]] LazyModuleFast lazyModuleFast(const cppan::Json& load) {
   (void)load;
-  return cppan::Json::object({{"$opaque", cppan::Json::string("function")}});
+  return LazyModuleFast{true};
+}
+[[nodiscard]] cppan::Result<cppan::Json> lazyModule(const cppan::Json& load) {
+  const LazyModuleFast result = lazyModuleFast(load);
+  if (result.function) {
+    return cppan::Json::object({{"$opaque", cppan::Json::string("function")}});
+  }
+  return cppan::Json::null();
 }
 }  // namespace lazy

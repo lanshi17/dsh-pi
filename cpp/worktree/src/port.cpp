@@ -222,13 +222,15 @@ struct Partition {
   return entries;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> defaultWorktreeBranch(const cppan::Json& now) {
-  if (now.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'getFullYear')"));
-  }
-  return cppan::unexpected(type_error("now.getFullYear is not a function"));
+[[nodiscard]] const cppan::Json& empty_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
 }
-[[nodiscard]] cppan::Result<bool> isValidWorktreeBranch(std::string_view branch) {
+void defaultWorktreeBranchFast(const cppan::Json& now) {
+  if (now.is_null()) throw type_error("Cannot read properties of null (reading 'getFullYear')");
+  throw type_error("now.getFullYear is not a function");
+}
+[[nodiscard]] bool isValidWorktreeBranchFast(std::string_view branch) {
   if (branch.empty() || branch.size() > 200) return false;
   if (branch.front() == '-' || branch.front() == '/' || branch.back() == '/') return false;
   if (branch.find("..") != std::string_view::npos || branch.ends_with(".lock")) return false;
@@ -244,65 +246,112 @@ struct Partition {
   }
   return true;
 }
-[[nodiscard]] cppan::Result<cppan::Json> parseWorktreeList(std::string_view stdout) {
-  Json::Array entries;
+[[nodiscard]] const cppan::Json* parseWorktreeListFast(std::string_view stdout) {
+  if (stdout.empty()) return &empty_array();
+  static thread_local cppan::Json storage;
+  cppan::Json::Array entries;
   for (const Partition& entry : parse_partitions(stdout)) {
-    Json::Object object;
-    object.emplace_back("path", Json::string(entry.path));
-    object.emplace_back("head", Json::string(entry.head));
-    if (entry.branch.has_value()) object.emplace_back("branch", Json::string(*entry.branch));
-    object.emplace_back("detached", Json::boolean(entry.detached));
-    object.emplace_back("locked", Json::boolean(entry.locked));
-    entries.push_back(Json::object(std::move(object)));
+    cppan::Json::Object object;
+    object.emplace_back("path", cppan::Json::string(entry.path));
+    object.emplace_back("head", cppan::Json::string(entry.head));
+    if (entry.branch.has_value()) object.emplace_back("branch", cppan::Json::string(*entry.branch));
+    object.emplace_back("detached", cppan::Json::boolean(entry.detached));
+    object.emplace_back("locked", cppan::Json::boolean(entry.locked));
+    entries.push_back(cppan::Json::object(std::move(object)));
   }
-  return Json::array(std::move(entries));
+  storage = cppan::Json::array(std::move(entries));
+  return &storage;
 }
-[[nodiscard]] cppan::Result<std::string> worktreePathFor(std::string_view home,
-                                                          std::string_view repoRoot,
-                                                          std::string_view branch) {
+[[nodiscard]] std::string_view worktreePathForFast(std::string_view home, std::string_view repoRoot,
+                                                  std::string_view branch) {
+  static thread_local std::string storage;
   const std::string leaf = sanitize_name(basename_posix(repoRoot)) + "-" + sanitize_name(branch);
-  return join_path({home, ".dsh-pi", "worktrees", leaf});
+  storage = join_path({home, ".dsh-pi", "worktrees", leaf});
+  return storage;
 }
-[[nodiscard]] cppan::Result<cppan::Json> worktreeRows(const cppan::Json& entries,
-                                                       std::string_view currentPath) {
-  if (!entries.is_array()) return cppan::unexpected(type_error("entries.map is not a function"));
-  Json::Array rows;
-  for (const Json& entry : entries.as_array()) {
-    if (entry.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'path')"));
+[[nodiscard]] const cppan::Json* worktreeRowsFast(const cppan::Json& entries,
+                                                  std::string_view currentPath) {
+  if (!entries.is_array()) throw type_error("entries.map is not a function");
+  if (entries.as_array().empty()) return &empty_array();
+  static thread_local cppan::Json storage;
+  cppan::Json::Array rows;
+  for (const cppan::Json& entry : entries.as_array()) {
+    if (entry.is_null()) throw type_error("Cannot read properties of null (reading 'path')");
     const std::string path = text_of(field(&entry, "path"));
     const bool current = path == currentPath;
-    const Json* branch = field(&entry, "branch");
+    const cppan::Json* branch = field(&entry, "branch");
     std::optional<std::string> label;
     if (branch != nullptr && !branch->is_null()) label = text_of(branch);
     if (!label.has_value()) label = truthy(field(&entry, "detached")) ? "detached HEAD" : "unknown";
     std::string text = std::string(current ? "●" : " ") + " " + path + " · " + *label;
     if (truthy(field(&entry, "locked"))) text += " · locked";
-    Json::Object object;
-    object.emplace_back("text", Json::string(std::move(text)));
-    object.emplace_back("tone", Json::string(current ? "accent" : "dim"));
-    object.emplace_back("selectable", Json::boolean(!current));
-    rows.push_back(Json::object(std::move(object)));
+    cppan::Json::Object object;
+    object.emplace_back("text", cppan::Json::string(std::move(text)));
+    object.emplace_back("tone", cppan::Json::string(current ? "accent" : "dim"));
+    object.emplace_back("selectable", cppan::Json::boolean(!current));
+    rows.push_back(cppan::Json::object(std::move(object)));
   }
-  return Json::array(std::move(rows));
+  storage = cppan::Json::array(std::move(rows));
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* resolveWorktreeTargetFast(const cppan::Json& entries,
+                                                          std::string_view target) {
+  if (!entries.is_array()) throw type_error("entries.find is not a function");
+  const std::string trimmed = trim_ws(target);
+  if (trimmed.empty()) return nullptr;
+  const auto& items = entries.as_array();
+  for (const cppan::Json& entry : items) {
+    if (text_of(field(&entry, "path")) == trimmed) return &entry;
+  }
+  for (const cppan::Json& entry : items) {
+    const cppan::Json* branch = field(&entry, "branch");
+    if (branch != nullptr && branch->is_string() && branch->as_string() == trimmed) return &entry;
+  }
+  for (const cppan::Json& entry : items) {
+    const cppan::Json* path = field(&entry, "path");
+    if (path != nullptr && path->is_string() && basename_posix(path->as_string()) == trimmed) return &entry;
+  }
+  return nullptr;
+}
+[[nodiscard]] std::string_view worktreesHomeFast(std::string_view home) { return home; }
+[[nodiscard]] cppan::Result<std::string> defaultWorktreeBranch(const cppan::Json& now) {
+  try {
+    defaultWorktreeBranchFast(now);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+  return cppan::unexpected(type_error("now.getFullYear is not a function"));
+}
+[[nodiscard]] cppan::Result<bool> isValidWorktreeBranch(std::string_view branch) {
+  return isValidWorktreeBranchFast(branch);
+}
+[[nodiscard]] cppan::Result<cppan::Json> parseWorktreeList(std::string_view stdout) {
+  return *parseWorktreeListFast(stdout);
+}
+[[nodiscard]] cppan::Result<std::string> worktreePathFor(std::string_view home,
+                                                         std::string_view repoRoot,
+                                                         std::string_view branch) {
+  return std::string(worktreePathForFast(home, repoRoot, branch));
+}
+[[nodiscard]] cppan::Result<cppan::Json> worktreeRows(const cppan::Json& entries,
+                                                      std::string_view currentPath) {
+  try {
+    return *worktreeRowsFast(entries, currentPath);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 [[nodiscard]] cppan::Result<cppan::Json> resolveWorktreeTarget(const cppan::Json& entries,
                                                                std::string_view target) {
-  if (!entries.is_array()) return cppan::unexpected(type_error("entries.find is not a function"));
-  const std::string trimmed = trim_ws(target);
-  if (trimmed.empty()) return undefined_marker();
-  const auto& items = entries.as_array();
-  for (const Json& entry : items) {
-    if (text_of(field(&entry, "path")) == trimmed) return entry;
+  try {
+    const cppan::Json* result = resolveWorktreeTargetFast(entries, target);
+    if (result == nullptr) return undefined_marker();
+    return *result;
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
   }
-  for (const Json& entry : items) {
-    const Json* branch = field(&entry, "branch");
-    if (branch != nullptr && branch->is_string() && branch->as_string() == trimmed) return entry;
-  }
-  for (const Json& entry : items) {
-    const Json* path = field(&entry, "path");
-    if (path != nullptr && path->is_string() && basename_posix(path->as_string()) == trimmed) return entry;
-  }
-  return undefined_marker();
 }
-[[nodiscard]] cppan::Result<std::string> worktreesHome(std::string_view home) { return std::string(home); }
+[[nodiscard]] cppan::Result<std::string> worktreesHome(std::string_view home) {
+  return std::string(worktreesHomeFast(home));
+}
 }  // namespace worktree

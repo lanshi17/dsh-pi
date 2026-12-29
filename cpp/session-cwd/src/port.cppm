@@ -18,11 +18,17 @@ export namespace session_cwd {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // sessionCwdOf — Extract the session workspace from an agent or prompt-assembly context.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> sessionCwdOf(const cppan::Json& value);
 
 // sessionCwd — Session workspace, falling back to the process directory.
 [[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value, std::string_view cwd);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* sessionCwdOfFast(const cppan::Json& value);
+[[nodiscard]] std::string_view sessionCwdFast(const cppan::Json& value, std::string_view cwd);
 
 }  // namespace session_cwd

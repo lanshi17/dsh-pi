@@ -19,11 +19,24 @@ export namespace turn_view {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct TurnRangeFast {
+  bool defined;
+  double turn;
+  double from;
+  double to;
+};
+
+
 // turnViewRange — Find the sequence window for one turn; a turn that has not ended yet (no `turn/end`) is capped at the current last event, so the view is a snapshot rather than silently absorbing later turns; events is full session snapshot in append order; turn is turn number to isolate; returns the inclusive range, or `undefined` when the turn never started.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> turnViewRange(const cppan::Json& events, double turn);
 
 // withinTurnView — Whether one event belongs to a turn view window; event is session event; range is inclusive turn window; returns true when the event sits inside the window.
 [[nodiscard]] cppan::Result<bool> withinTurnView(const cppan::Json& event, const cppan::Json& range);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] TurnRangeFast turnViewRangeFast(const cppan::Json& events, double turn);
+[[nodiscard]] bool withinTurnViewFast(const cppan::Json& event, const cppan::Json& range);
 
 }  // namespace turn_view

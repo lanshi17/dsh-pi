@@ -72,14 +72,28 @@ using cppan::Json;
   return std::filesystem::current_path(error).string();
 }
 }  // namespace
+[[nodiscard]] const cppan::Json* sessionCwdOfFast(const cppan::Json& value) {
+  if (!value.is_object()) return nullptr;
+  const Json* session = value.find("session");
+  if (session == nullptr || !session->is_object()) return nullptr;
+  const Json* header = session->find("header");
+  if (header == nullptr || !header->is_object()) return nullptr;
+  const Json* cwd = header->find("cwd");
+  if (cwd == nullptr || !cwd->is_string()) return nullptr;
+  if (!has_content(cwd->as_string())) return nullptr;
+  return cwd;
+}
+[[nodiscard]] std::string_view sessionCwdFast(const cppan::Json& value, std::string_view cwd) {
+  const Json* node = sessionCwdOfFast(value);
+  if (node == nullptr) return cwd;
+  return node->as_string();
+}
 [[nodiscard]] cppan::Result<cppan::Json> sessionCwdOf(const cppan::Json& value) {
-  std::string cwd;
-  if (!cwd_of(value, cwd)) return undefined_marker();
-  return cppan::Json::string(std::move(cwd));
+  const cppan::Json* node = sessionCwdOfFast(value);
+  if (node == nullptr) return undefined_marker();
+  return cppan::Json::string(node->as_string());
 }
 [[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value, std::string_view cwd) {
-  std::string found;
-  if (cwd_of(value, found)) return found;
-  return std::string(cwd);
+  return std::string(sessionCwdFast(value, cwd));
 }
 }  // namespace session_cwd

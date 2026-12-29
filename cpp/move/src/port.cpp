@@ -88,23 +88,41 @@ using cppan::Json;
   return normalize_absolute(base_cwd() + "/" + std::string(cwd) + "/" + std::string(path));
 }
 }  // namespace
+[[nodiscard]] std::string_view expandMoveHomeFast(std::string_view value, std::string_view home) {
+  if (value == "~") return home;
+  if (value.starts_with("~/")) {
+    static thread_local std::string storage;
+    storage = node_join(home, value.substr(2));
+    return storage;
+  }
+  return value;
+}
+[[nodiscard]] MoveTargetFast resolveMoveTargetFast(std::string_view cwd, std::string_view rawInput,
+                                                  const cppan::Json& fs, std::string_view home) {
+  const std::string_view typed = [&]() -> std::string_view {
+    auto space = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' || ch == '\v'; };
+    std::size_t begin = 0, end = rawInput.size();
+    while (begin < end && space(rawInput[begin])) ++begin;
+    while (end > begin && space(rawInput[end - 1])) --end;
+    return rawInput.substr(begin, end - begin);
+  }();
+  if (typed.empty()) return MoveTargetFast{"Usage: /move <directory>"};
+  if (fs.is_null()) throw type_error("Cannot read properties of null (reading 'exists')");
+  throw type_error("fs.exists is not a function");
+}
 [[nodiscard]] cppan::Result<std::string> expandMoveHome(std::string_view value, std::string_view home) {
-  if (value == "~") return std::string(home);
-  if (value.starts_with("~/")) return node_join(home, value.substr(2));
-  return std::string(value);
+  return std::string(expandMoveHomeFast(value, home));
 }
 [[nodiscard]] cppan::Result<cppan::Json> resolveMoveTarget(std::string_view cwd, std::string_view rawInput,
                                                          const cppan::Json& fs, std::string_view home) {
-  const std::string typed = trim_ascii(rawInput);
-  if (typed.empty()) return Json::object({{"error", Json::string("Usage: /move <directory>")}});
-  const std::string expanded = typed == "~" ? std::string(home)
-                                          : (typed.starts_with("~/") ? node_join(home, std::string_view(typed).substr(2))
-                                                                     : typed);
-  const std::string target = expanded.starts_with('/') ? expanded : resolve_path(cwd, expanded);
-  (void)target;
-  if (fs.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'exists')"));
+  try {
+    const MoveTargetFast result = resolveMoveTargetFast(cwd, rawInput, fs, home);
+    if (result.usage_error != nullptr) {
+      return Json::object({{"error", Json::string(result.usage_error)}});
+    }
+    return Json::null();
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
   }
-  return cppan::unexpected(type_error("fs.exists is not a function"));
 }
 }  // namespace move

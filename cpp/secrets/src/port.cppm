@@ -18,6 +18,8 @@ export namespace secrets {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // replaceSecrets — A single value can have both a field label and a provider prefix. Replace it once.
 [[nodiscard]] cppan::Result<std::string> replaceSecrets(std::string_view text, const cppan::Json& replace);
 
@@ -26,5 +28,10 @@ using cppan::PortError;
 
 // maskSecretDraft — Render before line wrapping so even a token crossing rows is fully masked.
 [[nodiscard]] cppan::Result<std::string> maskSecretDraft(std::string_view text);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view replaceSecretsFast(std::string_view text, const cppan::Json& replace);
+[[nodiscard]] std::string_view redactSecretsFast(std::string_view text);
+[[nodiscard]] std::string_view maskSecretDraftFast(std::string_view text);
 
 }  // namespace secrets

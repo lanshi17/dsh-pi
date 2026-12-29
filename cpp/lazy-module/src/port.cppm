@@ -18,8 +18,17 @@ export namespace lazy {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct LazyModuleFast {
+  bool function;
+};
+
+
 // lazyModule — Wrap one dynamic import so its promise is created at most once; load is the import() to run on first use; returns an importer that resolves to the module namespace.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> lazyModule(const cppan::Json& load);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] LazyModuleFast lazyModuleFast(const cppan::Json& load);
 
 }  // namespace lazy

@@ -18,6 +18,8 @@ export namespace worktree {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // defaultWorktreeBranch — Default branch name for `/wt` without an argument, matching oh-my-pi's shape.
 [[nodiscard]] cppan::Result<std::string> defaultWorktreeBranch(const cppan::Json& now);
 
@@ -41,5 +43,14 @@ using cppan::PortError;
 
 // worktreesHome — The default home used by {@link worktreePathFor}.
 [[nodiscard]] cppan::Result<std::string> worktreesHome(std::string_view home);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void defaultWorktreeBranchFast(const cppan::Json& now);
+[[nodiscard]] bool isValidWorktreeBranchFast(std::string_view branch);
+[[nodiscard]] const cppan::Json* parseWorktreeListFast(std::string_view stdout);
+[[nodiscard]] std::string_view worktreePathForFast(std::string_view home, std::string_view repoRoot, std::string_view branch);
+[[nodiscard]] const cppan::Json* worktreeRowsFast(const cppan::Json& entries, std::string_view currentPath);
+[[nodiscard]] const cppan::Json* resolveWorktreeTargetFast(const cppan::Json& entries, std::string_view target);
+[[nodiscard]] std::string_view worktreesHomeFast(std::string_view home);
 
 }  // namespace worktree

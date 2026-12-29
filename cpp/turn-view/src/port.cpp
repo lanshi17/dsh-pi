@@ -52,33 +52,49 @@ using cppan::Json;
   return Json::object(std::move(object));
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> turnViewRange(const cppan::Json& events, double turn) {
-  if (!events.is_array()) return cppan::unexpected(type_error("events is not iterable"));
+[[nodiscard]] TurnRangeFast turnViewRangeFast(const cppan::Json& events, double turn) {
+  if (!events.is_array()) throw type_error("events is not iterable");
   std::optional<double> from;
   for (const Json& event : events.as_array()) {
-    if (event.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'type')"));
+    if (event.is_null()) throw type_error("Cannot read properties of null (reading 'type')");
     if (event_is(event, "turn/start") && event_turn_is(event, turn)) {
       const auto seq = to_number(field(event, "seq"));
       if (seq.has_value()) from = *seq;
       continue;
     }
     if (from.has_value() && event_is(event, "turn/end") && event_turn_is(event, turn)) {
-      return range_json(turn, *from, to_number(field(event, "seq")).value_or(0.0));
+      return TurnRangeFast{true, turn, *from, to_number(field(event, "seq")).value_or(0.0)};
     }
   }
-  if (!from.has_value()) return undefined_marker();
+  if (!from.has_value()) return TurnRangeFast{false, 0.0, 0.0, 0.0};
   const Json& last = events.as_array().back();
   const auto last_seq = to_number(field(last, "seq"));
-  if (!last_seq.has_value()) return undefined_marker();
-  return range_json(turn, *from, *last_seq);
+  if (!last_seq.has_value()) return TurnRangeFast{false, 0.0, 0.0, 0.0};
+  return TurnRangeFast{true, turn, *from, *last_seq};
 }
-[[nodiscard]] cppan::Result<bool> withinTurnView(const cppan::Json& event, const cppan::Json& range) {
-  if (event.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'seq')"));
-  if (range.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'from')"));
+[[nodiscard]] bool withinTurnViewFast(const cppan::Json& event, const cppan::Json& range) {
+  if (event.is_null()) throw type_error("Cannot read properties of null (reading 'seq')");
+  if (range.is_null()) throw type_error("Cannot read properties of null (reading 'from')");
   const auto seq = to_number(field(event, "seq"));
   const auto from = to_number(field(range, "from"));
   const auto to = to_number(field(range, "to"));
   if (!seq.has_value() || !from.has_value() || !to.has_value()) return false;
   return *seq >= *from && *seq <= *to;
+}
+[[nodiscard]] cppan::Result<cppan::Json> turnViewRange(const cppan::Json& events, double turn) {
+  try {
+    const TurnRangeFast result = turnViewRangeFast(events, turn);
+    if (!result.defined) return undefined_marker();
+    return range_json(result.turn, result.from, result.to);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<bool> withinTurnView(const cppan::Json& event, const cppan::Json& range) {
+  try {
+    return withinTurnViewFast(event, range);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace turn_view

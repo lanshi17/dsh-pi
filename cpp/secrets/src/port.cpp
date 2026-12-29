@@ -115,36 +115,56 @@ template <typename Replace>
   return "[redacted " + std::string(kind) + "]";
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> replaceSecrets(std::string_view text, const cppan::Json& replace) {
+[[nodiscard]] std::string_view replaceSecretsFast(std::string_view text, const cppan::Json& replace) {
+  if (text.empty()) return {};
+  static thread_local std::string fast_storage;
   (void)replace;
   bool hit = false;
-  const std::string result = replace_secrets_impl(text, [&](std::string_view, std::string_view) -> std::string {
+  fast_storage = replace_secrets_impl(text, [&](std::string_view, std::string_view) -> std::string {
     hit = true;
     return "";
   });
-  if (hit) return cppan::unexpected(type_error("replace is not a function"));
-  return result;
+  if (hit) throw type_error("replace is not a function");
+  return fast_storage;
 }
-[[nodiscard]] cppan::Result<std::string> redactSecrets(std::string_view text) {
-  return replace_secrets_impl(text, [](std::string_view value, std::string_view kind) {
+[[nodiscard]] std::string_view redactSecretsFast(std::string_view text) {
+  if (text.empty()) return {};
+  static thread_local std::string fast_storage;
+  fast_storage = replace_secrets_impl(text, [](std::string_view value, std::string_view kind) {
     return redact_replace(value, kind);
   });
+  return fast_storage;
 }
-[[nodiscard]] cppan::Result<std::string> maskSecretDraft(std::string_view text) {
-  std::string result = replace_secrets_impl(text, [](std::string_view value, std::string_view) {
+[[nodiscard]] std::string_view maskSecretDraftFast(std::string_view text) {
+  if (text.empty()) return {};
+  static thread_local std::string fast_storage;
+  fast_storage = replace_secrets_impl(text, [](std::string_view value, std::string_view) {
     return hide(value);
   });
   static const std::regex mask_key{std::string(P_MASK_KEY)};
-  result = replace_all(result, mask_key, [](const std::smatch& m) { return hide(m[0].str()); });
+  fast_storage = replace_all(fast_storage, mask_key, [](const std::smatch& m) { return hide(m[0].str()); });
   static const std::regex mask_bearer{std::string(P_MASK_BEARER), ICASE};
-  result = replace_all(result, mask_bearer, [](const std::smatch& m) {
+  fast_storage = replace_all(fast_storage, mask_bearer, [](const std::smatch& m) {
     return m[1].str() + hide(m[2].str());
   });
   static const std::regex mask_cmd{std::string(P_MASK_CMD), ICASE};
   std::smatch match;
-  if (std::regex_search(result, match, mask_cmd) && match.size() > 2) {
-    return match[1].str() + hide(match[2].str());
+  if (std::regex_search(fast_storage, match, mask_cmd) && match.size() > 2) {
+    fast_storage = match[1].str() + hide(match[2].str());
   }
-  return result;
+  return fast_storage;
+}
+[[nodiscard]] cppan::Result<std::string> replaceSecrets(std::string_view text, const cppan::Json& replace) {
+  try {
+    return std::string(replaceSecretsFast(text, replace));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<std::string> redactSecrets(std::string_view text) {
+  return std::string(redactSecretsFast(text));
+}
+[[nodiscard]] cppan::Result<std::string> maskSecretDraft(std::string_view text) {
+  return std::string(maskSecretDraftFast(text));
 }
 }  // namespace secrets

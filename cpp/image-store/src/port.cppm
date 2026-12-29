@@ -18,10 +18,16 @@ export namespace image_store {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> setCompatImages(const cppan::Json& store);
 
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> compatImages();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void setCompatImagesFast(const cppan::Json& store);
+[[nodiscard]] const cppan::Json* compatImagesFast();
 
 }  // namespace image_store

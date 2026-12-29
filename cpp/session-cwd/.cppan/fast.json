@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "sessionCwdOf": "const cppan::Json*",
+    "sessionCwd": "std::string_view"
+  }
+}
