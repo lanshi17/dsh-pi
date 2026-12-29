@@ -25,7 +25,7 @@ function fakeRuntime(t: { after(fn: () => void): void }): string {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const path = join(dir, 'fake-dsh-pi.cjs')
   writeFileSync(path, `#!/usr/bin/env bun
-if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.1\\n'); process.exit(0); }
+if (process.argv.includes('--version')) { process.stdout.write('0.4.0-rc.2\\n'); process.exit(0); }
 const readline = require('node:readline');
 const rl = readline.createInterface({ input: process.stdin });
 const send = value => process.stdout.write(JSON.stringify(value) + '\\n');

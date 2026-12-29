@@ -2,6 +2,16 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.18.0-rc.3] — 2026-12-29
+
+Release candidate on the DSH 0.4 preview line, pairing DSH `0.4.0-rc.2` with OMP `19.8.16` on the `next` channel.
+
+### Changed
+
+- Pin the OMP terminal packages (`@oh-my-pi/pi-tui`, `@oh-my-pi/pi-natives`) and the bundled `@oh-my-pi/pi-coding-agent` helper to `19.8.16`, refresh `bun.lock`, and rebuild the shipped terminal bundle. OMP's replaced image-viewport helper and expanded clipboard APIs require no dsh-pi bridge changes; the bundled native checks load on both Node and Bun.
+- Adapt the preview kernel to DSH `0.4.0-rc.2`: the 31 pinned DSH packages move together, peer ranges and `engines.dsh` move to `>=0.4.0-rc.2 <0.5.0`, and the launcher compatibility floor, `dsh-pi update-dsh` and doctor messages require `0.4.0-rc.2` on the 0.4 preview line. Upstream rc.2 carries no exported declaration changes; its release notes cover the default `0644` new-file permission and the session fork action fix.
+- Refresh preview version references in README, Chinese docs, architecture, orchestration, configuration and upstream design guides for `0.18.0-rc.3`, DSH `0.4.0-rc.2` and OMP `19.8.16`.
+
 ## [0.18.0-rc.2] — 2026-12-27
 
 Release candidate on the DSH 0.4 preview line, publishing the native diff refactor on the `next` channel.

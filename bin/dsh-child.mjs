@@ -62,10 +62,10 @@ export function dshInvocation(args, env = process.env) {
   return { command: node, args: [script, ...args], env };
 }
 
-/** Preview builds on the 0.4 line, starting at 0.4.0-rc.1. The stable channel stays on the current stable kernel until the 0.4 line is released. */
+/** Preview builds on the 0.4 line, starting at 0.4.0-rc.2. The stable channel stays on the current stable kernel until the 0.4 line is released. */
 export function compatibleDshVersion(version) {
   const match = /^0\.4\.(0|[1-9]\d*)(?:-(alpha|rc)\.(0|[1-9]\d*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.exec(version);
   if (match === null) return false;
   if (Number(match[1]) > 0 || match[2] === undefined) return true;
-  return match[2] === 'rc' && Number(match[3]) >= 1;
+  return match[2] === 'rc' && Number(match[3]) >= 2;
 }
