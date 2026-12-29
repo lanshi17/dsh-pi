@@ -8,7 +8,7 @@ Release candidate on the DSH 0.4 preview line, publishing the native diff refact
 
 ### Changed
 
-- Move transcript card diff rendering (`renderDiff`) and commit attribution hunks onto a shared `diffLineRuns` utility backed by the optional Rust napi port (`rust/lines-rs`), keeping the TypeScript jsdiff implementation as fallback; package builds compile the crate into `lib/rust` when cargo is available.
+- Move transcript card diff rendering (`renderDiff`) and commit attribution hunks onto a shared TypeScript `diffLineRuns` utility; the previous Rust napi accelerator was removed so the checkout builds without a Rust toolchain.
 - Add `test/diff-lines.test.ts` regression coverage comparing the shared line-diff utility with jsdiff semantics, including CRLF, trailing newlines, Unicode and edit budgets.
 
 ## [0.18.0-rc.1] — 2026-12-27

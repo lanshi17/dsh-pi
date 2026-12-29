@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,10 +16,6 @@ assert.deepEqual(tui.wrapTextWithAnsi('你好', 2, 3), ['你', '好'])
 assert.equal(tui.matchesKey('\r', 'enter', false), true)
 assert.equal(tui.parseKey('\x03', false), 'ctrl+c')
 assert.equal(tui.parseKittySequence('\x1b[97;5:3u').eventType, 3)
-if (process.platform === 'darwin') {
-  const probe = createRequire(import.meta.url)(`../lib/dsh-tui.${platform}.node`)
-  assert.equal(typeof probe.commandKeyDown(), 'boolean')
-}
 const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000004000000040802000000269309290000001049444154789c63f8cfc000470cc47100ae930ff1d05f239e0000000049454e44ae426082', 'hex')
 assert.match(tui.encodeSixel(png, 4, 4, 0), /^\x1bP.*q/s)
 const path = await mkdtemp(join(tmpdir(), 'dsh-tui-'))

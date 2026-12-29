@@ -43,7 +43,6 @@ slash/file autocomplete modules from
 The bundled OMP loader uses the MIT-licensed `@oh-my-pi/pi-natives` package.
 The package manager installs the corresponding upstream platform binary.
 See `@oh-my-pi/pi-natives/THIRD-PARTY-NOTICES.txt` for its dependencies.
-The local Rust module in `native/src` only probes the macOS Command key.
 
 The visual identity adapts oh-my-pi's palette values from
 `packages/tui/src/theme/data/{dark,light}.json`, the block mark and gradient

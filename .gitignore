@@ -19,7 +19,6 @@ lib/
 !.env.example
 .probe
 
-/native/target/
 
 # Port test fixtures intentionally mirror host layouts (node_modules, lib,
 # .dsh-pi) as checked-in data; keep those fixture directories trackable.

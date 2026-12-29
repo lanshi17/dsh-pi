@@ -18,9 +18,6 @@ const REQUIRED = [
   'lib/omp-tui.js',
   'lib/omp-tui.LICENSE.txt',
   'lib/omp-native.js',
-  ...(process.argv.includes('--release')
-    ? ['darwin-x64', 'darwin-arm64']
-    : process.platform === 'darwin' ? [`darwin-${process.arch}`] : []).map(platform => `lib/dsh-tui.${platform}.node`),
   'lib/types/shared/runtime/database.js',
   'lib/types/storage/sqlite/sqlite-sessions.js',
   'lib/types/storage/sqlite/sqlite-credentials.js',
@@ -76,8 +73,6 @@ const FORBIDDEN = [
   'native/',
   'lib/omp-types/',
   'lib/pi_natives.',
-  'lib/dsh-tui.linux-',
-  'lib/dsh-tui.win32-',
   'test/',
   'node_modules/',
   'data/',

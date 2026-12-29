@@ -67,7 +67,7 @@
 
 ## 快速上手
 
-安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0-rc.2` 使用 DSH `0.4.0-rc.1` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。macOS 上从源码构建 Command 键探测模块需要 [rustup](https://rustup.rs/) 和系统链接器；具备 Rust 工具链时构建还会编译可选的 line-diff 加速器，缺少它时继续使用 TypeScript 回退实现。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。预览版 `0.18.0-rc.2` 使用 DSH `0.4.0-rc.1` 验证，对应 Node `^24.22.3 || >=26.13.1`；正式版分支 `master` 继续使用 DSH `0.3.0-rc.4`。安装时请保留可选依赖，OMP 通过它分发平台二进制。line-diff 工具和 macOS 的 Command 键探测均以 TypeScript 实现；Bun 构建通过 FFI 调用系统框架，不再需要本地 Rust 工具链。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 

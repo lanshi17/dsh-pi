@@ -76,7 +76,7 @@ Search the built-in catalog via `/provider add`, enter one or more API keys in t
 
 ## Quick Start
 
-Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0-rc.2` targets DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. macOS source builds require [rustup](https://rustup.rs/) and a linker for the Command key probe; when a Rust toolchain is available, builds also compile the optional line-diff accelerator, and installs without it keep the TypeScript fallback.
+Install [Bun](https://bun.sh/) ≥1.4.4 and use a Node version supported by your DSH CLI. The preview build `0.18.0-rc.2` targets DSH `0.4.0-rc.1` (Node `^24.22.3 || >=26.13.1`); the stable channel on `master` stays on DSH `0.3.0-rc.4`. Keep optional dependencies enabled so OMP can install its platform binary. The line-diff utility and the macOS Command key probe are implemented in TypeScript; the Bun build samples I/O Kit/CoreGraphics through FFI and no local Rust toolchain is required.
 
 **Before upgrading or uninstalling**, close all instances and back up the entire directory printed by `dsh-pi data`. Legacy package-local, JSONL or other-agent stores are not imported. See [Data, Credentials & Backups](#data-credentials--backups).
 

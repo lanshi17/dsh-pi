@@ -137,8 +137,7 @@ try {
   record('FAIL', 'OMP native', `${error.message.split('\n')[0]} Reinstall with optional dependencies enabled.`)
 }
 
-for (const entry of ['lib/types/app/index.js', 'lib/types/terminal/app/index.js', 'lib/types/session/session-workspace.js', 'lib/omp-tui.js', 'lib/omp-native.js',
-  ...(process.platform === 'darwin' ? [`lib/dsh-tui.darwin-${process.arch}.node`] : [])]) {
+for (const entry of ['lib/types/app/index.js', 'lib/types/terminal/app/index.js', 'lib/types/session/session-workspace.js', 'lib/omp-tui.js', 'lib/omp-native.js']) {
   if (existsSync(join(ROOT, entry))) record('PASS', 'build', entry)
   else record('FAIL', 'build', `missing ${entry}; run: bun run build`)
 }

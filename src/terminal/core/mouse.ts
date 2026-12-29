@@ -7,12 +7,30 @@ import { clipboardIsLocal } from './clipboard.js'
 
 export type PointerReport = TuiPointerEvent
 
+interface BunFfi {
+  readonly FFIType: { readonly i32: unknown, readonly u64: unknown }
+  dlopen(path: string, definitions: Record<string, { readonly args: readonly unknown[], readonly returns: unknown }>): {
+    readonly symbols: Record<string, (...args: number[]) => number | bigint>
+  }
+}
+
 /** SGR only carries Shift, Meta and Ctrl. Local macOS can also sample Command. */
 function localCommandProbe(): (() => boolean) | undefined {
   if (process.platform !== 'darwin' || !clipboardIsLocal()) return undefined
+  if ((process.versions as Record<string, string | undefined>).bun === undefined) return undefined
   try {
-    const load = createRequire(import.meta.resolve('#omp-tui'))
-    return load('./dsh-tui.darwin-' + process.arch + '.node').commandKeyDown
+    const require = createRequire(import.meta.url)
+    const ffi = require('bun:ffi') as BunFfi
+    const library = ffi.dlopen('/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics', {
+      CGEventSourceFlagsState: { args: [ffi.FFIType.i32], returns: ffi.FFIType.u64 },
+    })
+    const flags = library.symbols['CGEventSourceFlagsState']
+    if (typeof flags !== 'function') return undefined
+    const commandMask = BigInt(1 << 20)
+    return () => {
+      const value = flags(0)
+      return (typeof value === 'bigint' ? value : BigInt(value)) & commandMask ? true : false
+    }
   } catch {
     return undefined
   }
