@@ -54,18 +54,28 @@ const REQUIRED = [
   'skills/system-prompts/SKILL.md',
   'skills/semantic-compression/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
-  'docs/FEATURES.md',
-  'docs/UPSTREAM-DESIGN.zh-CN.md',
-  'docs/COMMANDS.md',
-  'docs/CONFIGURATION.md',
-  'docs/README.zh-CN.md',
-  'docs/SDK.md',
-  'docs/SDK.zh-CN.md',
-  'examples/sdk-call.mjs',
   'README.md',
   'CHANGELOG.md',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
+]
+
+// Everything in the tarball must be a runtime asset or package metadata.
+// Docs, examples, build/test scripts and checkout state stay in the repository.
+const ALLOWED = [
+  /^package\.json$/,
+  /^README\.md$/,
+  /^CHANGELOG\.md$/,
+  /^LICENSE$/,
+  /^THIRD_PARTY_NOTICES\.md$/,
+  /^lib\//,
+  /^skills\//,
+  /^prompts\//,
+  /^bin\//,
+  /^scripts\/doctor\.mjs$/,
+  /^cordis\.patch\.yml$/,
+  /^dsh-plugin\.json$/,
+  /^providers\.json$/,
 ]
 
 const FORBIDDEN = [
@@ -87,13 +97,15 @@ const FORBIDDEN = [
   'bunfig.toml',
   // Legacy frontends and development-only docs stay out of the tarball.
   'omp/',
+  'docs/',
+  'examples/',
   'scripts/check-manifest.mjs',
   'scripts/check-package.mjs',
+  'scripts/verify-copy.mjs',
   // Deleted sources must not survive in a rebuilt lib.
   'lib/types/tui/',
   'lib/types/tui-entry',
   'lib/types/omp-bridge',
-  'docs/PARITY',
 ]
 
 const bun = process.platform === 'win32' ? 'bun.exe' : 'bun'
@@ -132,6 +144,13 @@ for (const prefix of FORBIDDEN) {
     failures += 1
     console.error(`FAIL: tarball leaks ${leaked.slice(0, 5).join(', ')}${leaked.length > 5 ? ` (+${String(leaked.length - 5)} more)` : ''}`)
   }
+}
+const unexpected = files.filter(file => !ALLOWED.some(pattern => pattern.test(file)))
+if (unexpected.length === 0) {
+  console.log('PASS: only allowlisted runtime files are packed')
+} else {
+  failures += 1
+  console.error(`FAIL: unexpected packaged files: ${unexpected.slice(0, 5).join(', ')}${unexpected.length > 5 ? ` (+${String(unexpected.length - 5)} more)` : ''}`)
 }
 
 if (failures > 0) {

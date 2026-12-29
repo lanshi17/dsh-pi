@@ -98,7 +98,7 @@ every surface; see [Configuration](https://github.com/lanshi17/dsh-pi/blob/maste
 
 The first interactive launch initializes a DSH profile automatically. Use `dsh-pi setup` to repair a profile and `dsh-pi doctor` to check runtime health. Run `dsh-pi update [--check]` to update dsh-pi itself (or `/update` from the terminal): prerelease installs follow the `next` dist-tag, stable installs follow `latest`, and source checkouts update through git. Interactive launches also check at most every six hours and install a newer published release with the package manager that owns the installation before restarting. Set `DSH_PI_AUTO_UPDATE=0` to disable automatic DSH and dsh-pi updates, `DSH_PI_SELF_UPDATE=0` to disable only dsh-pi self-updates, `DSH_PI_DSH` to select a DSH executable, or run `dsh-pi update-dsh` to update the managed DSH manually; on this preview line it selects the highest compatible release from the registry `dist-tags` (so preview DSH builds are eligible), while stable branches stay on DSH `0.3.0-rc.4`.
 
-Profile changes and package updates are not hot-swapped into running terminals: the shipped profile disables DSH HMR, so edited profile configuration, model catalog projection writes and a replaced package take effect only in a session started after the change. Close other sessions before upgrading and reopen them (optionally with `/resume` or `dsh-pi --resume`); see [Configuration](docs/CONFIGURATION.md#profile-changes-and-hot-reload).
+Profile changes and package updates are not hot-swapped into running terminals: the shipped profile disables DSH HMR, so edited profile configuration, model catalog projection writes and a replaced package take effect only in a session started after the change. Close other sessions before upgrading and reopen them (optionally with `/resume` or `dsh-pi --resume`); see [Configuration](https://github.com/lanshi17/dsh-pi/blob/master/docs/CONFIGURATION.md#profile-changes-and-hot-reload).
 
 Launching `dsh-pi` at the user home directory (`~`), `/root`, or the filesystem root `/` starts new sessions in `<dir>/tmp/` (created on demand). Other directories, including Git repository roots, keep their own workspace. Pass `--cwd <dir>` to keep any directory itself, or use `--resume`/`/resume` to reopen a session in its saved workspace.
 
@@ -149,7 +149,7 @@ tools) through `bin/acp.patch.yml`. Point an ACP client such as Zed at command
 default route, clients can create, list, resume and cancel persistent sessions,
 and stdout carries only protocol traffic.
 
-Use the [dsh-pi ADK](docs/SDK.md#dsh-pi-adk) to define an agent, reuse sessions and stream events from TypeScript or JavaScript.
+Use the [dsh-pi ADK](https://github.com/lanshi17/dsh-pi/blob/master/docs/SDK.md#dsh-pi-adk) to define an agent, reuse sessions and stream events from TypeScript or JavaScript.
 
 `dsh-pi sdk` serves DSH's shipped `sdk` profile over JSON-RPC stdio while
 mounting the same `dsh-pi` host row through `bin/sdk.patch.yml`. Call it from
@@ -250,7 +250,7 @@ bun run upstream:verify         # requires the pinned DSH CLI on PATH
 bun run omp:diff --latest       # inspect changes outside the compatible range
 ```
 
-The [upstream workflow](.github/workflows/upstream.yml) checks both channels every six hours. Compatible updates share one patch release after validation. See [maintenance](docs/ARCHITECTURE.md#maintaining-omp-and-dsh) and the [0.18 preview design (Chinese)](docs/UPSTREAM-DESIGN.zh-CN.md).
+The [upstream workflow](https://github.com/lanshi17/dsh-pi/blob/master/.github/workflows/upstream.yml) checks both channels every six hours. Compatible updates share one patch release after validation. See [maintenance](https://github.com/lanshi17/dsh-pi/blob/master/docs/ARCHITECTURE.md#maintaining-omp-and-dsh) and the [0.18 preview design (Chinese)](https://github.com/lanshi17/dsh-pi/blob/master/docs/UPSTREAM-DESIGN.zh-CN.md).
 
 ---
 
