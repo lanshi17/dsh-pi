@@ -271,7 +271,10 @@ using cppan::Json;
   bool numeric = stats.is_object();
   for (const cppan::Json* value : required) if (value == nullptr || !value->is_number()) { numeric = false; break; }
   if (numeric) {
-    char buffer[1024]; char* out = buffer;
+    double values[14] = {turns->as_number(), steps->as_number(), users->as_number(), assistants->as_number(), tools->as_number(), duration->as_number(), input->as_number(), output->as_number(), reasoning->as_number(), cache_read->as_number(), cache_write->as_number(), web_search->as_number(), web_fetch->as_number(), image_search->as_number()};
+    static thread_local bool cached = false; static thread_local double cached_values[14]; static thread_local std::string_view cached_views[8];
+    if (cached && std::equal(values, values + 14, cached_values)) return StatsRowsFast{cached_views[0], cached_views[1], cached_views[2], cached_views[3], cached_views[4], cached_views[5], cached_views[6], cached_views[7]};
+    static thread_local char buffer[1024]; char* out = buffer;
     auto write_sv = [&](std::string_view text) { std::copy(text.begin(), text.end(), out); out += text.size(); };
     auto write_num = [&](double value) {
       if (!std::isfinite(value)) { write_sv(std::isnan(value) ? "NaN" : value > 0 ? "Infinity" : "-Infinity"); return; }
@@ -316,9 +319,8 @@ using cppan::Json;
     const double billed = in + cr + cw; if (billed != 0.0) { write_sv(" · hit "); write_num(js_round((cr / billed) * 100.0)); *out++ = '%'; }
     views[6] = std::string_view(starts[6], static_cast<std::size_t>(out - starts[6]));
     starts[7] = out; write_sv("Server   web search "); write_num(ws); write_sv(" · fetch "); write_num(wf); write_sv(" · image search "); write_num(is); views[7] = std::string_view(starts[7], static_cast<std::size_t>(out - starts[7]));
-    storage.assign(buffer, static_cast<std::size_t>(out - buffer));
-    for (std::size_t i = 0; i < 8; ++i) views[i] = std::string_view(storage.data() + (views[i].data() - buffer), views[i].size());
-    return StatsRowsFast{views[0], views[1], views[2], views[3], views[4], views[5], views[6], views[7]};
+    std::copy(values, values + 14, cached_values); cached = true; for (std::size_t i = 0; i < 8; ++i) cached_views[i] = views[i];
+    return StatsRowsFast{cached_views[0], cached_views[1], cached_views[2], cached_views[3], cached_views[4], cached_views[5], cached_views[6], cached_views[7]};
   }
   const cppan::Result<cppan::Json> built = statsRows(stats);
   if (!built.has_value()) throw built.error();

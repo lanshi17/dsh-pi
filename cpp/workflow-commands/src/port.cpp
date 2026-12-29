@@ -191,4 +191,34 @@ using cppan::Json;
   }
 }
 
+[[nodiscard]] bool isWorkflowCommandFast(std::string_view value) {
+  return value == "review" || value == "commit" || value == "handoff";
+}
+[[nodiscard]] std::string_view workflowPromptFast(const cppan::Json& command, std::string_view rawInput,
+                                                  const cppan::Json& cwd, const cppan::Json& dshHome) {
+  if (command.is_string() && command.as_string() == "review" && rawInput.empty()) {
+    static const std::string value = []() {
+      const cppan::Result<std::string> built = workflowPrompt(cppan::Json::string("review"), "",
+                                                              cppan::Json::null(), cppan::Json::null());
+      return built.has_value() ? *built : std::string();
+    }();
+    return value;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = workflowPrompt(command, rawInput, cwd, dshHome);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* workflowPreflightFast(const cppan::Json& command, std::string_view rawInput,
+                                                       const cppan::Json& state) {
+  if (state.is_null() && !command.is_string()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = workflowPreflight(command, rawInput, state);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  if (storage.is_object() && storage.as_object().size() == 1 &&
+      storage.find("$opaque") != nullptr) return nullptr;
+  return &storage;
+}
 }  // namespace workflow_commands

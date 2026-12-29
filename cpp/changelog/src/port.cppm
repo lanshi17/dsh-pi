@@ -18,6 +18,8 @@ export namespace changelog {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // findChangelog — Walk up from `start` looking for a `CHANGELOG.md`; start is directory to start from; returns the file path, or undefined.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> findChangelog(std::string_view start);
@@ -33,5 +35,11 @@ using cppan::PortError;
 // changelogRows — Build panel rows; sections is selected releases; returns one heading per release and its body lines.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> changelogRows(const cppan::Json& sections);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* findChangelogFast(std::string_view start);
+[[nodiscard]] const cppan::Json* parseChangelogFast(std::string_view text);
+[[nodiscard]] const cppan::Json* selectChangelogFast(const cppan::Json& sections, const cppan::Json& view);
+[[nodiscard]] const cppan::Json* changelogRowsFast(const cppan::Json& sections);
 
 }  // namespace changelog

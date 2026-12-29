@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "sanitizeMemoryText": "std::string_view",
+    "normalizeMemoryText": "std::string_view",
+    "readMemoryFile": "const cppan::Json*",
+    "formatMemorySection": "std::string_view"
+  }
+}

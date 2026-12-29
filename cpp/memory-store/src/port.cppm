@@ -18,6 +18,8 @@ export namespace memory_store {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // sanitizeMemoryText — Normalize raw memory input: redact, then collapse to one line; raw is raw text from a command or the model; returns a single safe line, or `''` when nothing remains.
 [[nodiscard]] cppan::Result<std::string> sanitizeMemoryText(std::string_view raw);
 
@@ -37,5 +39,11 @@ using cppan::PortError;
 
 // formatMemorySection — Render memory as one system-prompt section; empty memory produces an empty string so the registry contributes nothing; newest entries win the budget; omitted entries are named so a large store cannot silently crowd the prompt; set is loaded memory; returns the complete `<dsh-pi-memory>` block or `''`.
 [[nodiscard]] cppan::Result<std::string> formatMemorySection(const cppan::Json& set);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view sanitizeMemoryTextFast(std::string_view raw);
+[[nodiscard]] std::string_view normalizeMemoryTextFast(std::string_view raw);
+[[nodiscard]] const cppan::Json* readMemoryFileFast(std::string_view file, const cppan::Json& scope);
+[[nodiscard]] std::string_view formatMemorySectionFast(const cppan::Json& set);
 
 }  // namespace memory_store

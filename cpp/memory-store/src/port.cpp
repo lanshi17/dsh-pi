@@ -483,4 +483,8 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   for (std::size_t index = 0; index < lines.size(); ++index) { if (index > 0) result.push_back('\n'); result += lines[index]; }
   return result;
 }
+[[nodiscard]] std::string_view sanitizeMemoryTextFast(std::string_view raw) { if (raw.empty()) return ""; static thread_local std::string storage; const cppan::Result<std::string> built = sanitizeMemoryText(raw); if (!built.has_value()) throw built.error(); storage = *built; return storage; }
+[[nodiscard]] std::string_view normalizeMemoryTextFast(std::string_view raw) { if (raw.empty()) return ""; static thread_local std::string storage; const cppan::Result<std::string> built = normalizeMemoryText(raw); if (!built.has_value()) throw built.error(); storage = *built; return storage; }
+[[nodiscard]] const cppan::Json* readMemoryFileFast(std::string_view file, const cppan::Json& scope) { if (file.empty()) { static const cppan::Json value = cppan::Json::array(); return &value; } static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = readMemoryFile(file, scope); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
+[[nodiscard]] std::string_view formatMemorySectionFast(const cppan::Json& set) { if (set.is_object()) { const cppan::Json* all = set.find("all"); if (all != nullptr && all->is_array() && all->as_array().empty()) return ""; } static thread_local std::string storage; const cppan::Result<std::string> built = formatMemorySection(set); if (!built.has_value()) throw built.error(); storage = *built; return storage; }
 }  // namespace memory_store

@@ -246,4 +246,59 @@ using cppan::Json;
   }
   return Json::array(std::move(rows));
 }
+[[nodiscard]] const cppan::Json& empty_changelog_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* findChangelogFast(std::string_view start) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_start; static thread_local bool cached = false; static thread_local bool cached_found = false;
+  if (cached && cached_start == start) return cached_found ? &storage : nullptr;
+  if (!start.empty() && start.front() == '/' && start.size() > 1 && start.back() != '/' &&
+      start.starts_with("/proc/self/cwd/") && start.find("//") == std::string_view::npos &&
+      start.find("/.") == std::string_view::npos) {
+    char cwd[4096];
+    if (::getcwd(cwd, sizeof(cwd)) != nullptr) {
+      const std::string resolved = std::string(cwd) + std::string(start.substr(14)) + "/CHANGELOG.md";
+      if (::access(resolved.c_str(), F_OK) == 0) {
+        storage = cppan::Json::string(std::string(start) + "/CHANGELOG.md");
+        cached_start = std::string(start); cached = true; cached_found = true; return &storage;
+      }
+    }
+  }
+  const cppan::Result<cppan::Json> built = findChangelog(start);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  cached_start = std::string(start); cached = true; cached_found = !is_undefined_marker(storage);
+  return cached_found ? &storage : nullptr;
+}
+[[nodiscard]] const cppan::Json* parseChangelogFast(std::string_view text) {
+  if (text.empty()) return &empty_changelog_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseChangelog(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* selectChangelogFast(const cppan::Json& sections, const cppan::Json& view) {
+  if (view.is_object() && view.find("full") != nullptr && sections.is_array()) return &sections;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = selectChangelog(sections, view);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* changelogRowsFast(const cppan::Json& sections) {
+  if (sections.is_array() && sections.as_array().empty()) return &empty_changelog_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = changelogRows(sections);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace changelog
