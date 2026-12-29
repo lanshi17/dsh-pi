@@ -36,7 +36,7 @@ struct MemoryAdmissionFast {
 [[nodiscard]] cppan::Result<double> defaultIncrementMiB(const cppan::Json& config);
 
 // --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
-[[nodiscard]] MemoryAdmissionFast memoryAdmissionFast(const cppan::Json& input);
-[[nodiscard]] double defaultIncrementMiBFast(const cppan::Json& config);
+[[nodiscard]] MemoryAdmissionFast memoryAdmissionFast(double budget, double observed, double reserved, double headroom, double estimate);
+[[nodiscard]] double defaultIncrementMiBFast(double budget, double headroom, double agents);
 
 }  // namespace resources

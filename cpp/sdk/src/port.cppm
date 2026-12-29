@@ -18,8 +18,13 @@ export namespace sdk {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // validatedSessionEvent — Validate the event envelope and the fields consumed by SDK readers.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> validatedSessionEvent(const cppan::Json& value);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* validatedSessionEventFast(const cppan::Json& value);
 
 }  // namespace sdk

@@ -32,7 +32,7 @@ constexpr std::string_view kUsage = "Usage: /copy [n|code [n|lang]|test]";
   }
   index += length; return cp;
 }
-[[nodiscard]] std::string trim_ws(std::string_view text) {
+[[nodiscard]] std::string_view trim_ws(std::string_view text) {
   std::size_t start = 0;
   while (start < text.size()) {
     std::size_t next = start;
@@ -48,7 +48,7 @@ constexpr std::string_view kUsage = "Usage: /copy [n|code [n|lang]|test]";
     if (!is_ws(*cp)) end = next;
     cursor = next;
   }
-  return std::string(text.substr(start, end - start));
+  return text.substr(start, end - start);
 }
 [[nodiscard]] char ascii_lower(char value) {
   return value >= 'A' && value <= 'Z' ? static_cast<char>(value - 'A' + 'a') : value;
@@ -81,35 +81,13 @@ constexpr std::string_view kUsage = "Usage: /copy [n|code [n|lang]|test]";
   for (const char ch : significant) value = value * 10.0 + static_cast<double>(ch - '0');
   return value;
 }
-[[nodiscard]] cppan::Json error_json() {
-  cppan::Json::Object object;
-  object.emplace_back("error", cppan::Json::string(std::string(kUsage)));
-  return cppan::Json::object(std::move(object));
-}
-[[nodiscard]] cppan::Json code_json(std::string_view selector) {
-  cppan::Json::Object object;
-  object.emplace_back("kind", cppan::Json::string("code"));
-  object.emplace_back("selector", cppan::Json::string(std::string(selector)));
-  return cppan::Json::object(std::move(object));
-}
-[[nodiscard]] cppan::Json answer_json(double position) {
-  cppan::Json::Object object;
-  object.emplace_back("kind", cppan::Json::string("answer"));
-  object.emplace_back("position", cppan::Json::real(position));
-  return cppan::Json::object(std::move(object));
-}
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> parseCopyRequest(std::string_view raw) {
-  const std::string trimmed = trim_ws(raw);
-  const std::string_view text(trimmed);
-  if (text.empty()) return answer_json(1.0);
-  if (text.size() == 4 && equals_ci(text, "test")) {
-    cppan::Json::Object object;
-    object.emplace_back("kind", cppan::Json::string("test"));
-    return cppan::Json::object(std::move(object));
-  }
+[[nodiscard]] CopyRequestFast parseCopyRequestFast(std::string_view raw) {
+  const std::string_view text = trim_ws(raw);
+  if (text.empty()) return CopyRequestFast{"answer", {}, 1.0, nullptr};
+  if (text.size() == 4 && equals_ci(text, "test")) return CopyRequestFast{"test", {}, 0.0, nullptr};
   if (text.size() >= 4 && equals_ci(text.substr(0, 4), "code")) {
-    if (text.size() == 4) return code_json("");
+    if (text.size() == 4) return CopyRequestFast{"code", {}, 0.0, nullptr};
     if (text[4] == ' ' || text[4] == '\t') {
       std::size_t position = 4;
       while (position < text.size() && (text[position] == ' ' || text[position] == '\t')) ++position;
@@ -125,17 +103,34 @@ constexpr std::string_view kUsage = "Usage: /copy [n|code [n|lang]|test]";
         }
         if (non_whitespace) {
           const std::string_view selector = text.substr(position);
-          if (all_digits(selector) && all_zero(selector)) return error_json();
-          return code_json(selector);
+          if (all_digits(selector) && all_zero(selector)) return CopyRequestFast{"error", {}, 0.0, kUsage.data()};
+          return CopyRequestFast{"code", selector, 0.0, nullptr};
         }
       }
     }
   }
   if (all_digits(text)) {
     const auto position = positive_safe_integer(text);
-    if (!position.has_value() || *position < 1.0) return error_json();
-    return answer_json(*position);
+    if (!position.has_value() || *position < 1.0) return CopyRequestFast{"error", {}, 0.0, kUsage.data()};
+    return CopyRequestFast{"answer", {}, *position, nullptr};
   }
-  return error_json();
+  return CopyRequestFast{"error", {}, 0.0, kUsage.data()};
+}
+[[nodiscard]] cppan::Result<cppan::Json> parseCopyRequest(std::string_view raw) {
+  const CopyRequestFast result = parseCopyRequestFast(raw);
+  if (result.error != nullptr) {
+    cppan::Json::Object object;
+    object.emplace_back("error", cppan::Json::string(result.error));
+    return cppan::Json::object(std::move(object));
+  }
+  const std::string_view kind(result.kind);
+  cppan::Json::Object object;
+  object.emplace_back("kind", cppan::Json::string(std::string(kind)));
+  if (kind == "code") {
+    object.emplace_back("selector", cppan::Json::string(std::string(result.selector)));
+  } else if (kind == "answer") {
+    object.emplace_back("position", cppan::Json::real(result.position));
+  }
+  return cppan::Json::object(std::move(object));
 }
 }  // namespace copy_request

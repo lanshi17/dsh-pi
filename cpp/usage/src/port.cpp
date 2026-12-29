@@ -61,10 +61,15 @@ using cppan::Json;
   }
   return false;
 }
-[[nodiscard]] cppan::Result<Json> server_tool_use(const Json& server, const Json& options) {
+}  // namespace
+[[nodiscard]] ServerToolUseFast parseServerToolUseFast(const cppan::Json& server, const cppan::Json& options) {
+  if (server.is_object() && server.as_object().empty() &&
+      (options.is_object() && options.as_object().empty())) {
+    return ServerToolUseFast{0.0, 0.0, 0.0};
+  }
   bool invalid = false;
   const Json* tool_search = property(server, "tool_search", invalid);
-  if (invalid) return cppan::unexpected(cppan::PortError{"TypeError", "server is null"});
+  if (invalid) throw cppan::PortError{"TypeError", "server is null"};
   const Json* tool_fetch = property(server, "tool_fetch", invalid);
   const Json* tool_image = property(server, "tool_image_search", invalid);
   bool options_nulls = false;
@@ -85,28 +90,40 @@ using cppan::Json;
     return 0.0;
   };
   const auto search = resolve(tool_search, "web_search_requests");
-  if (invalid) return cppan::unexpected(cppan::PortError{"TypeError", "options is null"});
+  if (invalid) throw cppan::PortError{"TypeError", "options is null"};
   const auto fetch = resolve(tool_fetch, "web_fetch_requests");
-  if (invalid) return cppan::unexpected(cppan::PortError{"TypeError", "options is null"});
+  if (invalid) throw cppan::PortError{"TypeError", "options is null"};
   const auto image = safe_count(tool_image);
-  Json::Object result;
-  result.emplace_back("tool_search", Json::real(search.value_or(0.0)));
-  result.emplace_back("tool_fetch", Json::real(fetch.value_or(0.0)));
-  result.emplace_back("tool_image_search", Json::real(image.value_or(0.0)));
-  return Json::object(std::move(result));
+  return ServerToolUseFast{search.value_or(0.0), fetch.value_or(0.0), image.value_or(0.0)};
 }
-}  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> usageCount(const cppan::Json& value) {
+[[nodiscard]] UsageCountFast usageCountFast(const cppan::Json& value) {
   const auto count = safe_count(&value);
-  if (!count.has_value()) return undefined_marker();
-  return Json::real(*count);
+  if (!count.has_value()) return UsageCountFast{false, 0.0};
+  return UsageCountFast{true, *count};
+}
+[[nodiscard]] UsageSectionFast usageSectionFast(const cppan::Json& value) {
+  if (!value.is_object()) return UsageSectionFast{nullptr};
+  return UsageSectionFast{&value};
+}
+[[nodiscard]] cppan::Result<cppan::Json> usageCount(const cppan::Json& value) {
+  const UsageCountFast result = usageCountFast(value);
+  if (!result.defined) return undefined_marker();
+  return Json::real(result.value);
 }
 [[nodiscard]] cppan::Result<cppan::Json> usageSection(const cppan::Json& value) {
-  if (!value.is_object()) return undefined_marker();
-  return js_numbers(value);
+  const UsageSectionFast result = usageSectionFast(value);
+  if (result.section == nullptr) return undefined_marker();
+  return js_numbers(*result.section);
 }
 [[nodiscard]] cppan::Result<cppan::Json> parseServerToolUse(const cppan::Json& server,
                                                             const cppan::Json& options) {
-  return server_tool_use(server, options);
+  try {
+    const ServerToolUseFast result = parseServerToolUseFast(server, options);
+    return Json::object({{"tool_search", Json::real(result.tool_search)},
+                         {"tool_fetch", Json::real(result.tool_fetch)},
+                         {"tool_image_search", Json::real(result.tool_image_search)}});
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace usage

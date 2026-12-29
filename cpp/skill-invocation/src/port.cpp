@@ -31,7 +31,7 @@ namespace {
   }
   index += length; return cp;
 }
-[[nodiscard]] std::string trim_ws(std::string_view text) {
+[[nodiscard]] std::string_view trim_ws(std::string_view text) {
   std::size_t start = 0;
   while (start < text.size()) {
     std::size_t next = start;
@@ -47,10 +47,10 @@ namespace {
     if (!is_ws(*cp)) end = next;
     cursor = next;
   }
-  return std::string(text.substr(start, end - start));
+  return text.substr(start, end - start);
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> parseSkillCommand(std::string_view text) {
+[[nodiscard]] SkillCommandFast parseSkillCommandFast(std::string_view text) {
   constexpr std::string_view prefix = "/skill:";
   const std::string_view rest = text.size() > prefix.size() ? text.substr(prefix.size()) : std::string_view{};
   std::size_t index = 0;
@@ -64,14 +64,14 @@ namespace {
     if (is_ws(*cp)) { separated = true; separator = index; break; }
     index = next;
   }
+  if (!separated) return SkillCommandFast{rest, std::string_view{}};
+  return SkillCommandFast{rest.substr(0, separator), trim_ws(rest.substr(separator))};
+}
+[[nodiscard]] cppan::Result<cppan::Json> parseSkillCommand(std::string_view text) {
+  const SkillCommandFast parsed = parseSkillCommandFast(text);
   cppan::Json::Object result;
-  if (!separated) {
-    result.emplace_back("name", cppan::Json::string(std::string(rest)));
-    result.emplace_back("instructions", cppan::Json::string(""));
-  } else {
-    result.emplace_back("name", cppan::Json::string(std::string(rest.substr(0, separator))));
-    result.emplace_back("instructions", cppan::Json::string(trim_ws(rest.substr(separator))));
-  }
+  result.emplace_back("name", cppan::Json::string(std::string(parsed.name)));
+  result.emplace_back("instructions", cppan::Json::string(std::string(parsed.instructions)));
   return cppan::Json::object(std::move(result));
 }
 }  // namespace skill_invocation

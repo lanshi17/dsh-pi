@@ -35,14 +35,30 @@ using cppan::Json;
   return "Function.prototype.apply was called on #<Object>, which is an object and not a function";
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> currentProviderKeyAttempt() { return opaque_undefined(); }
+[[nodiscard]] const cppan::Json* currentProviderKeyAttemptFast() { return nullptr; }
+[[nodiscard]] const cppan::Json* attemptKeyForFast(std::string_view ref) {
+  (void)ref;
+  return nullptr;
+}
+void runWithProviderKeyAttemptFast(const cppan::Json& attempt, const cppan::Json& operation) {
+  (void)attempt;
+  throw type_error(apply_error(operation));
+}
+[[nodiscard]] cppan::Result<cppan::Json> currentProviderKeyAttempt() {
+  const cppan::Json* result = currentProviderKeyAttemptFast();
+  return result == nullptr ? opaque_undefined() : *result;
+}
 [[nodiscard]] cppan::Result<cppan::Json> runWithProviderKeyAttempt(const cppan::Json& attempt,
                                                                    const cppan::Json& operation) {
-  (void)attempt;
-  return cppan::unexpected(type_error(apply_error(operation)));
+  try {
+    runWithProviderKeyAttemptFast(attempt, operation);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+  return opaque_undefined();
 }
 [[nodiscard]] cppan::Result<cppan::Json> attemptKeyFor(std::string_view ref) {
-  (void)ref;
-  return opaque_undefined();
+  const cppan::Json* result = attemptKeyForFast(ref);
+  return result == nullptr ? opaque_undefined() : *result;
 }
 }  // namespace provider_key_attempt

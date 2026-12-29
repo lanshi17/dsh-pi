@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "isRecord": "bool",
+    "recordOf": "const cppan::Json*"
+  }
+}

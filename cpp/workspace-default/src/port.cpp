@@ -1,7 +1,9 @@
 // Port of src.shared.config.workspace-default (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <pwd.h>
 #include <string>
@@ -89,8 +91,22 @@ namespace {
 [[nodiscard]] bool clean_absolute(std::string_view path) {
   if (path.empty() || path.front() != '/') return false;
   if (path.size() > 1 && path.back() == '/') return false;
-  for (std::size_t i = 1; i < path.size(); ++i) {
-    if (path[i] == '/' && (path[i - 1] == '/' || (i + 1 < path.size() && path[i + 1] == '.'))) return false;
+  const char* data = path.data();
+  const std::size_t size = path.size();
+  const auto eq = [](std::uint64_t value, std::uint64_t byte) {
+    const std::uint64_t flipped = value ^ (byte * 0x0101010101010101ULL);
+    return (flipped - 0x0101010101010101ULL) & ~flipped & 0x8080808080808080ULL;
+  };
+  std::size_t index = 0;
+  while (index + 8 < size) {
+    std::uint64_t current = 0, following = 0;
+    std::memcpy(&current, data + index, 8);
+    std::memcpy(&following, data + index + 1, 8);
+    if (eq(current, 0x2f) & (eq(following, 0x2f) | eq(following, 0x2e))) return false;
+    index += 8;
+  }
+  for (; index + 1 < size; ++index) {
+    if (data[index] == '/' && (data[index + 1] == '/' || data[index + 1] == '.')) return false;
   }
   return true;
 }

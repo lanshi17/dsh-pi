@@ -18,8 +18,17 @@ export namespace markdown {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct MarkdownThemeFast {
+  bool resolve_mermaid_ascii;
+};
+
+
 // getMarkdownTheme — Host Mermaid resolver used by dsh-pi's theme helper; returns plain ASCII rows.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> getMarkdownTheme();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] MarkdownThemeFast getMarkdownThemeFast();
 
 }  // namespace markdown

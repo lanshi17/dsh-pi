@@ -4,7 +4,9 @@ module;
 #include "cppan/profile.hpp"
 module markdown;
 namespace markdown {
+[[nodiscard]] MarkdownThemeFast getMarkdownThemeFast() { return MarkdownThemeFast{true}; }
 [[nodiscard]] cppan::Result<cppan::Json> getMarkdownTheme() {
+  (void)getMarkdownThemeFast();
   return cppan::Json::object(
       {{"resolveMermaidAscii", cppan::Json::object({{"$opaque", cppan::Json::string("function")}})}});
 }

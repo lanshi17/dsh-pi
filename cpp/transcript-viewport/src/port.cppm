@@ -18,8 +18,17 @@ export namespace transcript_viewport {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct TranscriptScrollStateFast {
+  bool offset_from_top_undefined;
+};
+
+
 // createTranscriptScrollState — Create the initial, bottom-following scroll state.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createTranscriptScrollState();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] TranscriptScrollStateFast createTranscriptScrollStateFast();
 
 }  // namespace transcript_viewport

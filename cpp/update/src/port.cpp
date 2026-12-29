@@ -33,7 +33,7 @@ using cppan::Json;
   index += length;
   return cp;
 }
-[[nodiscard]] std::string trim_js(std::string_view text) {
+[[nodiscard]] std::string_view trim_js(std::string_view text) {
   std::size_t begin = 0;
   while (begin < text.size()) {
     std::size_t next = begin;
@@ -50,7 +50,7 @@ using cppan::Json;
     if (cp.has_value() && next == end && is_ws(*cp)) end = start;
     else break;
   }
-  return std::string(text.substr(begin, end - begin));
+  return text.substr(begin, end - begin);
 }
 [[nodiscard]] Json js_numbers(Json value) {
   if (value.is_integer()) return Json::real(static_cast<double>(value.as_int()));
@@ -77,7 +77,7 @@ using cppan::Json;
   if (!env.is_object()) return js_numbers(env);
   const Json* host_field = env.find("DSH_PI_HOST_HOME");
   if (host_field == nullptr || host_field->is_null() || !host_field->is_string()) return js_numbers(env);
-  const std::string host = trim_js(host_field->as_string());
+  const std::string host(trim_js(host_field->as_string()));
   if (host.empty()) return js_numbers(env);
   Json::Object fields;
   for (const auto& [name, value] : env.as_object()) {
@@ -94,10 +94,19 @@ using cppan::Json;
   if (!has_profile) fields.emplace_back("USERPROFILE", Json::string(host));
   return Json::object(std::move(fields));
 }
+[[nodiscard]] UpdateRequestFast parseUpdateRequestFast(std::string_view raw_input) {
+  const std::string_view argument = trim_js(raw_input);
+  if (argument.empty()) return UpdateRequestFast{"update", {}};
+  if (argument == "--check" || argument == "check") return UpdateRequestFast{"check", {}};
+  return UpdateRequestFast{"error", "Usage: /update [--check]"};
+}
 [[nodiscard]] cppan::Result<cppan::Json> parseUpdateRequest(std::string_view rawInput) {
-  const std::string argument = trim_js(rawInput);
-  if (argument.empty()) return Json::object({{"kind", Json::string("update")}});
-  if (argument == "--check" || argument == "check") return Json::object({{"kind", Json::string("check")}});
-  return Json::object({{"kind", Json::string("error")}, {"text", Json::string("Usage: /update [--check]")}});
+  const UpdateRequestFast result = parseUpdateRequestFast(rawInput);
+  if (const std::string_view kind(result.kind); kind == "error") {
+    return Json::object({{"kind", Json::string("error")},
+                         {"text", Json::string(std::string(result.text))}});
+  } else {
+    return Json::object({{"kind", Json::string(std::string(kind))}});
+  }
 }
 }  // namespace update

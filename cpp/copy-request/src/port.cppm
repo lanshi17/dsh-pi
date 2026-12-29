@@ -18,8 +18,20 @@ export namespace copy_request {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct CopyRequestFast {
+  const char* kind;
+  std::string_view selector;
+  double position;
+  const char* error;
+};
+
+
 // parseCopyRequest — Parse `/copy` input; raw is text after the command name; returns the answer/code request or an error message.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseCopyRequest(std::string_view raw);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] CopyRequestFast parseCopyRequestFast(std::string_view raw);
 
 }  // namespace copy_request

@@ -1,0 +1,17 @@
+{
+  "structs": {
+    "UpdateRequestFast": [
+      {
+        "type": "const char*",
+        "name": "kind"
+      },
+      {
+        "type": "std::string_view",
+        "name": "text"
+      }
+    ]
+  },
+  "functions": {
+    "parseUpdateRequest": "UpdateRequestFast"
+  }
+}

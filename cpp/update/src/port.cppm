@@ -18,6 +18,13 @@ export namespace update {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct UpdateRequestFast {
+  const char* kind;
+  std::string_view text;
+};
+
+
 // updateCheckEnv — Registry commands need the invoking user's HOME, not the private data directory.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> updateCheckEnv(const cppan::Json& env);
@@ -25,5 +32,8 @@ using cppan::PortError;
 // parseUpdateRequest — Parse the argument after `/update`.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseUpdateRequest(std::string_view rawInput);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] UpdateRequestFast parseUpdateRequestFast(std::string_view rawInput);
 
 }  // namespace update

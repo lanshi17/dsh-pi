@@ -1,26 +1,30 @@
 {
   "structs": {
     "MemoryAdmissionFast": [
-      {
-        "type": "double",
-        "name": "available"
-      },
-      {
-        "type": "bool",
-        "name": "available_nan"
-      },
-      {
-        "type": "double",
-        "name": "admitted"
-      },
-      {
-        "type": "const char*",
-        "name": "reason"
-      }
+      {"type": "double", "name": "available"},
+      {"type": "bool", "name": "available_nan"},
+      {"type": "double", "name": "admitted"},
+      {"type": "const char*", "name": "reason"}
     ]
   },
   "functions": {
-    "memoryAdmission": "MemoryAdmissionFast",
-    "defaultIncrementMiB": "double"
+    "memoryAdmission": {
+      "returns": "MemoryAdmissionFast",
+      "params": [
+        {"type": "double", "name": "budget", "from": "0.budgetMiB"},
+        {"type": "double", "name": "observed", "from": "0.observedMiB"},
+        {"type": "double", "name": "reserved", "from": "0.reservedNotObservedMiB"},
+        {"type": "double", "name": "headroom", "from": "0.headroomMiB"},
+        {"type": "double", "name": "estimate", "from": "0.estimatedIncrementMiB"}
+      ]
+    },
+    "defaultIncrementMiB": {
+      "returns": "double",
+      "params": [
+        {"type": "double", "name": "budget", "from": "0.memoryBudgetMiB"},
+        {"type": "double", "name": "headroom", "from": "0.headroomMiB"},
+        {"type": "double", "name": "agents", "from": "0.maxActiveAgents"}
+      ]
+    }
   }
 }

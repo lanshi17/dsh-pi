@@ -18,6 +18,8 @@ export namespace provider_key_attempt {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // currentProviderKeyAttempt — The credential selected for the current model call, when one is in flight.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> currentProviderKeyAttempt();
@@ -29,5 +31,10 @@ using cppan::PortError;
 // attemptKeyFor — The in-flight attempt's key when `ref` is the route's primary reference.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> attemptKeyFor(std::string_view ref);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* currentProviderKeyAttemptFast();
+void runWithProviderKeyAttemptFast(const cppan::Json& attempt, const cppan::Json& operation);
+[[nodiscard]] const cppan::Json* attemptKeyForFast(std::string_view ref);
 
 }  // namespace provider_key_attempt

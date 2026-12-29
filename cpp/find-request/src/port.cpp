@@ -32,7 +32,7 @@ constexpr std::string_view kUsage = "Usage: /find [--role you|assistant|tool|res
   }
   index += length; return cp;
 }
-[[nodiscard]] std::string trim_ws(std::string_view text) {
+[[nodiscard]] std::string_view trim_ws(std::string_view text) {
   std::size_t start = 0;
   while (start < text.size()) {
     std::size_t next = start;
@@ -48,38 +48,54 @@ constexpr std::string_view kUsage = "Usage: /find [--role you|assistant|tool|res
     if (!is_ws(*cp)) end = next;
     cursor = next;
   }
-  return std::string(text.substr(start, end - start));
+  return text.substr(start, end - start);
 }
 [[nodiscard]] char ascii_lower(char value) {
   return value >= 'A' && value <= 'Z' ? static_cast<char>(value - 'A' + 'a') : value;
 }
-[[nodiscard]] cppan::Json error_json() {
-  cppan::Json::Object object;
-  object.emplace_back("error", cppan::Json::string(std::string(kUsage)));
-  return cppan::Json::object(std::move(object));
-}
-[[nodiscard]] cppan::Json query_json(std::string_view query) {
-  cppan::Json::Object object;
-  object.emplace_back("query", cppan::Json::string(std::string(query)));
-  return cppan::Json::object(std::move(object));
-}
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> parseFindRequest(std::string_view raw) {
-  const std::string trimmed = trim_ws(raw);
-  const std::string_view text(trimmed);
-  if (!text.starts_with("--role")) return query_json(text);
+[[nodiscard]] std::string_view canonical_role(std::string_view token) {
+  if (token.size() == 3) {
+    if (ascii_lower(token[0]) == 'y' && ascii_lower(token[1]) == 'o' && ascii_lower(token[2]) == 'u') return "you";
+  } else if (token.size() == 9) {
+    constexpr std::string_view assistant = "assistant";
+    bool same = true;
+    for (std::size_t i = 0; i < token.size(); ++i) {
+      if (ascii_lower(token[i]) != assistant[i]) { same = false; break; }
+    }
+    if (same) return "assistant";
+  } else if (token.size() == 4) {
+    constexpr std::string_view tool = "tool";
+    bool same = true;
+    for (std::size_t i = 0; i < token.size(); ++i) {
+      if (ascii_lower(token[i]) != tool[i]) { same = false; break; }
+    }
+    if (same) return "tool";
+  } else if (token.size() == 6) {
+    constexpr std::string_view result = "result";
+    bool same = true;
+    for (std::size_t i = 0; i < token.size(); ++i) {
+      if (ascii_lower(token[i]) != result[i]) { same = false; break; }
+    }
+    if (same) return "result";
+  }
+  return {};
+}
+[[nodiscard]] FindRequestFast parseFindRequestFast(std::string_view raw) {
+  const std::string_view text = trim_ws(raw);
+  if (!text.starts_with("--role")) return FindRequestFast{nullptr, {}, text};
   const std::string_view rest = text.substr(6);
-  if (rest.empty()) return error_json();
+  if (rest.empty()) return FindRequestFast{kUsage.data(), {}, {}};
   std::size_t index = 0;
   const auto first = decode_utf8(rest, index);
-  if (!first.has_value() || !is_ws(*first)) return error_json();
+  if (!first.has_value() || !is_ws(*first)) return FindRequestFast{kUsage.data(), {}, {}};
   while (index < rest.size()) {
     std::size_t next = index;
     const auto cp = decode_utf8(rest, next);
     if (!cp.has_value() || !is_ws(*cp)) break;
     index = next;
   }
-  if (index >= rest.size()) return error_json();
+  if (index >= rest.size()) return FindRequestFast{kUsage.data(), {}, {}};
   std::size_t token_end = index;
   while (token_end < rest.size()) {
     std::size_t step = token_end;
@@ -87,12 +103,20 @@ constexpr std::string_view kUsage = "Usage: /find [--role you|assistant|tool|res
     if (!cp.has_value() || is_ws(*cp)) break;
     token_end = step;
   }
-  std::string role;
-  for (const char ch : rest.substr(index, token_end - index)) role.push_back(ascii_lower(ch));
-  if (role != "you" && role != "assistant" && role != "tool" && role != "result") return error_json();
+  const std::string_view role = canonical_role(rest.substr(index, token_end - index));
+  if (role.empty()) return FindRequestFast{kUsage.data(), {}, {}};
+  return FindRequestFast{nullptr, role, trim_ws(rest.substr(token_end))};
+}
+[[nodiscard]] cppan::Result<cppan::Json> parseFindRequest(std::string_view raw) {
+  const FindRequestFast parsed = parseFindRequestFast(raw);
+  if (parsed.error != nullptr) {
+    cppan::Json::Object object;
+    object.emplace_back("error", cppan::Json::string(parsed.error));
+    return cppan::Json::object(std::move(object));
+  }
   cppan::Json::Object object;
-  object.emplace_back("role", cppan::Json::string(std::move(role)));
-  object.emplace_back("query", cppan::Json::string(trim_ws(rest.substr(token_end))));
+  if (!parsed.role.empty()) object.emplace_back("role", cppan::Json::string(std::string(parsed.role)));
+  object.emplace_back("query", cppan::Json::string(std::string(parsed.query)));
   return cppan::Json::object(std::move(object));
 }
 }  // namespace find_request

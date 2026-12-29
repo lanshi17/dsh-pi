@@ -43,35 +43,38 @@ void validated_turn_end_reason(const Json& value) {
 }
 }  // namespace
 
+[[nodiscard]] const cppan::Json* validatedSessionEventFast(const cppan::Json& value) {
+  const Json* type = value.is_object() ? value.find("type") : nullptr;
+  if (!is_record(value) || type == nullptr || !type->is_string()) {
+    throw protocol_error("session.event carried no event envelope: " + cppan::dump(value));
+  }
+  const std::string type_text = type->as_string();
+  if (type_text == "assistant/message") {
+    const Json* data = value.find("data");
+    const Json* message = data != nullptr && is_record(*data) ? data->find("message") : nullptr;
+    const Json* content = message != nullptr && is_record(*message) ? message->find("content") : nullptr;
+    bool ok = content != nullptr && content->is_array();
+    if (ok) {
+      for (const Json& block : content->as_array()) {
+        const Json* block_type = block.is_object() ? block.find("type") : nullptr;
+        if (block_type == nullptr || !block_type->is_string()) { ok = false; break; }
+      }
+    }
+    if (!ok) throw protocol_error("assistant/message event carried malformed content: " + cppan::dump(value));
+  }
+  if (type_text == "turn/end") {
+    const Json* data = value.find("data");
+    if (data == nullptr || !is_record(*data)) {
+      throw protocol_error("turn/end event carried malformed data: " + cppan::dump(value));
+    }
+    const Json* reason = data->find("reason");
+    validated_turn_end_reason(reason != nullptr ? *reason : Json());
+  }
+  return &value;
+}
 [[nodiscard]] cppan::Result<cppan::Json> validatedSessionEvent(const cppan::Json& value) {
   try {
-    const Json* type = value.is_object() ? value.find("type") : nullptr;
-    if (!is_record(value) || type == nullptr || !type->is_string()) {
-      throw protocol_error("session.event carried no event envelope: " + cppan::dump(value));
-    }
-    const std::string type_text = type->as_string();
-    if (type_text == "assistant/message") {
-      const Json* data = value.find("data");
-      const Json* message = data != nullptr && is_record(*data) ? data->find("message") : nullptr;
-      const Json* content = message != nullptr && is_record(*message) ? message->find("content") : nullptr;
-      bool ok = content != nullptr && content->is_array();
-      if (ok) {
-        for (const Json& block : content->as_array()) {
-          const Json* block_type = block.is_object() ? block.find("type") : nullptr;
-          if (block_type == nullptr || !block_type->is_string()) { ok = false; break; }
-        }
-      }
-      if (!ok) throw protocol_error("assistant/message event carried malformed content: " + cppan::dump(value));
-    }
-    if (type_text == "turn/end") {
-      const Json* data = value.find("data");
-      if (data == nullptr || !is_record(*data)) {
-        throw protocol_error("turn/end event carried malformed data: " + cppan::dump(value));
-      }
-      const Json* reason = data->find("reason");
-      validated_turn_end_reason(reason != nullptr ? *reason : Json());
-    }
-    return value;
+    return *validatedSessionEventFast(value);
   } catch (const cppan::PortError& error) {
     return cppan::unexpected(error);
   }

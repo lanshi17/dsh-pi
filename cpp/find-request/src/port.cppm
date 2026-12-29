@@ -18,8 +18,19 @@ export namespace find_request {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct FindRequestFast {
+  const char* error;
+  std::string_view role;
+  std::string_view query;
+};
+
+
 // parseFindRequest — Parse `/find` input; raw is text after the command name; returns the role/query or an error message.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseFindRequest(std::string_view raw);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] FindRequestFast parseFindRequestFast(std::string_view raw);
 
 }  // namespace find_request

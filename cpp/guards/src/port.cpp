@@ -29,11 +29,16 @@ using cppan::Json;
   return value;
 }
 }  // namespace
+[[nodiscard]] bool isRecordFast(const cppan::Json& value) { return value.is_object(); }
+[[nodiscard]] const cppan::Json* recordOfFast(const cppan::Json& value) {
+  return value.is_object() ? &value : nullptr;
+}
 [[nodiscard]] cppan::Result<cppan::Json> isRecord(const cppan::Json& value) {
-  return Json::boolean(value.is_object());
+  return Json::boolean(isRecordFast(value));
 }
 [[nodiscard]] cppan::Result<cppan::Json> recordOf(const cppan::Json& value) {
-  if (!value.is_object()) return undefined_marker();
-  return js_numbers(value);
+  const cppan::Json* record = recordOfFast(value);
+  if (record == nullptr) return undefined_marker();
+  return js_numbers(*record);
 }
 }  // namespace guards

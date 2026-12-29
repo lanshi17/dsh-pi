@@ -18,6 +18,8 @@ export namespace guards {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // isRecord — Narrow an unknown value to a plain JSON object.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> isRecord(const cppan::Json& value);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // recordOf — Narrow an unknown value to a plain record, or undefined when it is not one.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> recordOf(const cppan::Json& value);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool isRecordFast(const cppan::Json& value);
+[[nodiscard]] const cppan::Json* recordOfFast(const cppan::Json& value);
 
 }  // namespace guards

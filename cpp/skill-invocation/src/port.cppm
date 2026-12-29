@@ -18,8 +18,18 @@ export namespace skill_invocation {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct SkillCommandFast {
+  std::string_view name;
+  std::string_view instructions;
+};
+
+
 // parseSkillCommand — Split a `/skill:<name> [instructions]` submission into its name and trailing instructions; text is trimmed submission that starts with {@link SKILL_COMMAND_PREFIX}; returns the skill name and any trailing instructions.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSkillCommand(std::string_view text);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] SkillCommandFast parseSkillCommandFast(std::string_view text);
 
 }  // namespace skill_invocation

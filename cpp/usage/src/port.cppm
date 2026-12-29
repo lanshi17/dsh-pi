@@ -18,6 +18,21 @@ export namespace usage {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct UsageCountFast {
+  bool defined;
+  double value;
+};
+struct UsageSectionFast {
+  const cppan::Json* section;
+};
+struct ServerToolUseFast {
+  double tool_search;
+  double tool_fetch;
+  double tool_image_search;
+};
+
+
 // usageCount — Parse a non-negative integer usage counter (normalizing -0 to +0 for lossless logs).
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> usageCount(const cppan::Json& value);
@@ -29,5 +44,10 @@ using cppan::PortError;
 // parseServerToolUse — Parse server_tool_use counters with optional Anthropic web_* alias fallback.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseServerToolUse(const cppan::Json& server, const cppan::Json& options);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] UsageCountFast usageCountFast(const cppan::Json& value);
+[[nodiscard]] UsageSectionFast usageSectionFast(const cppan::Json& value);
+[[nodiscard]] ServerToolUseFast parseServerToolUseFast(const cppan::Json& server, const cppan::Json& options);
 
 }  // namespace usage
