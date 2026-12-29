@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
+import { Context } from '@deepseek-ai/cordis'
+import LlmRuntime, { LlmAdapter, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import {
   addProviderKey,
   currentProviderKeyAttempt,
@@ -264,4 +265,125 @@ test('pi-ai request headers replace the auth bearer with the attempt key', () =>
     ),
   )
   assert.equal(official.get('x-api-key'), 'key-two')
+})
+
+class RealKeyAdapter extends LlmAdapter {
+  readonly calls: string[] = []
+
+  constructor(
+    private readonly credentials: { resolve(ref: string): Promise<{ value: string } | undefined> },
+    private readonly refs: Readonly<Record<string, string>>,
+    private readonly reject: (provider: string, key: string) => boolean,
+  ) {
+    super()
+  }
+
+  override async resolveModel(provider: string, model: string) {
+    return { provider, id: model, name: model }
+  }
+
+  async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    const attempt = currentProviderKeyAttempt()
+    const ref = this.refs[options.provider]
+    const key = attempt !== undefined && attempt.baseRef === ref
+      ? attempt.key
+      : ref === undefined ? undefined : (await this.credentials.resolve(ref))?.value
+    this.calls.push(`${options.provider}:${key ?? 'none'}`)
+    if (key !== undefined && this.reject(options.provider, key)) {
+      yield { type: 'finish', reason: { kind: 'error', failure: { code: 'AUTH', message: 'bad key', status: 401 } } }
+      return
+    }
+    yield { type: 'block-start', index: 0, blockType: 'text' }
+    yield { type: 'text-delta', index: 0, text: 'ok' }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+}
+
+async function realRotationRuntime(options: {
+  readonly profiles: Record<string, Record<string, unknown>>
+  readonly values: Readonly<Record<string, string>>
+  readonly providers: readonly string[]
+  readonly refs: Readonly<Record<string, string>>
+  readonly reject: (provider: string, key: string) => boolean
+}): Promise<{ readonly ctx: Context; readonly adapter: RealKeyAdapter }> {
+  const ctx = new Context()
+  await ctx.plugin(LlmRuntime)
+  ctx.provide('settings' as never, {
+    describe: () => [{ ns: 'llm-pi-ai', value: { providers: options.profiles } }],
+  } as never)
+  const values = new Map(Object.entries(options.values))
+  const credentials = {
+    async resolve(ref: string) {
+      const value = values.get(ref)
+      return value === undefined ? undefined : { value, source: 'file' }
+    },
+    async describe(ref: string) {
+      return { configured: values.has(ref), ...values.has(ref) ? { source: 'file' } : {} }
+    },
+  }
+  ctx.provide('credentials' as never, credentials as never)
+  const adapter = new RealKeyAdapter(credentials, options.refs, options.reject)
+  ctx.llm.registerAdapter([...options.providers], adapter)
+  registerProviderKeyRotation(ctx)
+  return { ctx, adapter }
+}
+
+test('real Cordis streams rotate to the next key and remember the successful slot', async t => {
+  const { ctx, adapter } = await realRotationRuntime({
+    profiles: {
+      route: { api: 'openai-completions', baseURL: 'https://example.test/v1', apiKeyEnv: 'ROUTE_KEY' },
+    },
+    values: { ROUTE_KEY: 'key-one', ROUTE_KEY_2: 'key-two' },
+    providers: ['route'],
+    refs: { route: 'ROUTE_KEY' },
+    reject: (_provider, key) => key === 'key-one',
+  })
+  t.after(() => ctx.fiber.dispose())
+  const request = (): GenerateOptions => ({ provider: 'route', model: 'm', messages: [] })
+  const prepared = await ctx.llm.prepareCall({ provider: 'route', model: 'm' })
+  const chunks = await collect(prepared.stream(request()))
+  assert.deepEqual(adapter.calls, ['route:key-one', 'route:key-two'])
+  const last = chunks.at(-1)
+  assert.equal(last?.type === 'finish' ? last.reason.kind : '', 'stop')
+
+  adapter.calls.length = 0
+  await collect(ctx.llm.stream(request()))
+  assert.deepEqual(adapter.calls, ['route:key-two'], 'later requests start on the successful key')
+})
+
+test('a route rewrite during key retry rotates the replacement route keys, not the original route', async () => {
+  for (const asyncRewrite of [false, true]) {
+    const { ctx, adapter } = await realRotationRuntime({
+      profiles: {
+        routeA: { api: 'openai-completions', baseURL: 'https://a.test/v1', apiKeyEnv: 'A_KEY' },
+        routeB: { api: 'openai-completions', baseURL: 'https://b.test/v1', apiKeyEnv: 'B_KEY' },
+      },
+      values: {
+        A_KEY: 'a-one', A_KEY_2: 'a-two',
+        B_KEY: 'b-one', B_KEY_2: 'b-two',
+      },
+      providers: ['routeA', 'routeB'],
+      refs: { routeA: 'A_KEY', routeB: 'B_KEY' },
+      reject: (_provider, key) => key === 'a-one' || key === 'b-one',
+    })
+    try {
+      if (asyncRewrite) {
+        ctx.on('llm/stream', async function* (options, next) {
+          options.provider = 'routeB'
+          yield* next()
+        })
+      } else {
+        ctx.on('llm/stream', (options, next) => {
+          options.provider = 'routeB'
+          return next()
+        })
+      }
+      const chunks = await collect(ctx.llm.stream({ provider: 'routeA', model: 'm', messages: [] }))
+      assert.deepEqual(adapter.calls, ['routeB:b-one', 'routeB:b-two'], asyncRewrite ? 'async rewrite' : 'sync rewrite')
+      const last = chunks.at(-1)
+      assert.equal(last?.type === 'finish' ? last.reason.kind : '', 'stop')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }
 })
