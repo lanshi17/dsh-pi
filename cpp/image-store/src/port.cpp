@@ -26,17 +26,21 @@ using cppan::Json;
 }
 std::optional<Json> active_store;
 }  // namespace
-void setCompatImagesFast(const cppan::Json& store) { active_store = js_numbers(store); }
+const cppan::Json* fast_store = nullptr;
+bool fast_store_set = false;
+void setCompatImagesFast(const cppan::Json& store) {
+  fast_store = &store;
+  fast_store_set = true;
+}
 [[nodiscard]] const cppan::Json* compatImagesFast() {
-  return active_store.has_value() ? &*active_store : nullptr;
+  return fast_store_set ? fast_store : nullptr;
 }
 [[nodiscard]] cppan::Result<cppan::Json> setCompatImages(const cppan::Json& store) {
-  setCompatImagesFast(store);
+  active_store = js_numbers(store);
   return opaque_undefined();
 }
 [[nodiscard]] cppan::Result<cppan::Json> compatImages() {
-  const cppan::Json* result = compatImagesFast();
-  if (result == nullptr) return opaque_undefined();
-  return *result;
+  if (!active_store.has_value()) return opaque_undefined();
+  return *active_store;
 }
 }  // namespace image_store

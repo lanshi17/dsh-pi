@@ -18,6 +18,14 @@ export namespace dsh_child {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct DshInvocationFast {
+  std::string_view command;
+  const cppan::Json* args;
+  const cppan::Json* env;
+};
+
+
 // dshInvocation — Build a native argv invocation for spawn or spawnSync. Never invoke a shell.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> dshInvocation(const cppan::Json& args, const cppan::Json& env);
@@ -25,5 +33,9 @@ using cppan::PortError;
 // compatibleDshVersion — Preview builds on the 0.4 line, starting at 0.4.0-rc.1. The stable channel stays on the current stable kernel until the 0.4 line is released.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> compatibleDshVersion(const cppan::Json& version);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] DshInvocationFast dshInvocationFast(const cppan::Json& args, const cppan::Json& env);
+[[nodiscard]] bool compatibleDshVersionFast(const cppan::Json& version);
 
 }  // namespace dsh_child

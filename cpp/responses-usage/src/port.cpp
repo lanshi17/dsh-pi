@@ -30,50 +30,69 @@ using cppan::Json;
 [[nodiscard]] const Json* property(const Json& object, std::string_view key) {
   return object.is_object() ? object.find(key) : nullptr;
 }
-[[nodiscard]] Json parse_server_tool_use(const Json* server) {
-  Json::Object result;
-  result.emplace_back("tool_search", Json::real(usage_count(field(server, "tool_search")).value_or(0.0)));
-  result.emplace_back("tool_fetch", Json::real(usage_count(field(server, "tool_fetch")).value_or(0.0)));
-  result.emplace_back("tool_image_search",
-                      Json::real(usage_count(field(server, "tool_image_search")).value_or(0.0)));
-  return Json::object(std::move(result));
-}
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> parseResponsesUsage(const cppan::Json& raw) {
-  if (raw.is_null()) {
-    return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'input_tokens')"});
-  }
+[[nodiscard]] ResponsesUsageFast parseResponsesUsageFast(const cppan::Json& raw) {
+  if (raw.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'input_tokens')"};
   const auto input = usage_count(property(raw, "input_tokens"));
   const auto output = usage_count(property(raw, "output_tokens"));
   const auto total = usage_count(property(raw, "total_tokens"));
-  const Json* input_details = section(property(raw, "input_tokens_details"));
-  const Json* output_details = section(property(raw, "output_tokens_details"));
+  const cppan::Json* input_details = section(property(raw, "input_tokens_details"));
+  const cppan::Json* output_details = section(property(raw, "output_tokens_details"));
   const auto cached = usage_count(field(input_details, "cached_tokens"));
   const auto reasoning = usage_count(field(output_details, "reasoning_tokens"));
-  const Json* server = section(property(raw, "server_tool_use"));
+  const cppan::Json* server = section(property(raw, "server_tool_use"));
   double input_tokens = input.value_or(0.0);
   double output_tokens = output.value_or(0.0);
-  Json::Object usage;
-  usage.emplace_back("inputTokens", Json::real(input_tokens));
-  usage.emplace_back("outputTokens", Json::real(output_tokens));
+  bool has_cache_read = false;
+  double cache_read_tokens = 0.0;
   if (cached.has_value() && *cached <= input_tokens) {
     input_tokens -= *cached;
-    usage[0].second = Json::real(input_tokens);
-    usage.emplace_back("cacheReadTokens", Json::real(*cached));
+    has_cache_read = true;
+    cache_read_tokens = *cached;
   }
-  if (reasoning.has_value() && *reasoning <= output_tokens) {
-    usage.emplace_back("reasoningTokens", Json::real(*reasoning));
-  }
+  const bool has_reasoning = reasoning.has_value() && *reasoning <= output_tokens;
+  bool has_total = false;
+  double total_tokens = 0.0;
   if (input.has_value() && output.has_value()) {
     const double sum = *input + *output;
     if (std::isfinite(sum) && std::trunc(sum) == sum && std::fabs(sum) <= 9007199254740991.0 &&
         (!total.has_value() || *total == sum)) {
-      usage.emplace_back("totalTokens", Json::real(sum));
+      has_total = true;
+      total_tokens = sum;
     }
   } else if (total.has_value() && *total >= input_tokens + output_tokens) {
-    usage.emplace_back("totalTokens", Json::real(*total));
+    has_total = true;
+    total_tokens = *total;
   }
-  if (server != nullptr) usage.emplace_back("serverToolUse", parse_server_tool_use(server));
-  return Json::object(std::move(usage));
+  const bool has_server_tool_use = server != nullptr;
+  double tool_search = 0.0, tool_fetch = 0.0, tool_image_search = 0.0;
+  if (server != nullptr) {
+    tool_search = usage_count(field(server, "tool_search")).value_or(0.0);
+    tool_fetch = usage_count(field(server, "tool_fetch")).value_or(0.0);
+    tool_image_search = usage_count(field(server, "tool_image_search")).value_or(0.0);
+  }
+  return ResponsesUsageFast{input_tokens, output_tokens, has_cache_read, cache_read_tokens,
+                            has_reasoning, reasoning.value_or(0.0), has_total, total_tokens,
+                            has_server_tool_use, tool_search, tool_fetch, tool_image_search};
+}
+[[nodiscard]] cppan::Result<cppan::Json> parseResponsesUsage(const cppan::Json& raw) {
+  try {
+    const ResponsesUsageFast result = parseResponsesUsageFast(raw);
+    cppan::Json::Object usage;
+    usage.emplace_back("inputTokens", cppan::Json::real(result.input_tokens));
+    usage.emplace_back("outputTokens", cppan::Json::real(result.output_tokens));
+    if (result.has_cache_read) usage.emplace_back("cacheReadTokens", cppan::Json::real(result.cache_read_tokens));
+    if (result.has_reasoning) usage.emplace_back("reasoningTokens", cppan::Json::real(result.reasoning_tokens));
+    if (result.has_total) usage.emplace_back("totalTokens", cppan::Json::real(result.total_tokens));
+    if (result.has_server_tool_use) {
+      usage.emplace_back("serverToolUse", cppan::Json::object(
+          {{"tool_search", cppan::Json::real(result.tool_search)},
+           {"tool_fetch", cppan::Json::real(result.tool_fetch)},
+           {"tool_image_search", cppan::Json::real(result.tool_image_search)}}));
+    }
+    return cppan::Json::object(std::move(usage));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace responses_usage

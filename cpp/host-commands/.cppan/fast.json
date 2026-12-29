@@ -1,0 +1,21 @@
+{
+  "structs": {
+    "HostCommandsFast": [
+      {
+        "type": "bool",
+        "name": "run_hooks"
+      },
+      {
+        "type": "bool",
+        "name": "run_custom_tools"
+      },
+      {
+        "type": "bool",
+        "name": "run_security"
+      }
+    ]
+  },
+  "functions": {
+    "createHostCommands": "HostCommandsFast"
+  }
+}

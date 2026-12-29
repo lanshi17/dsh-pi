@@ -122,9 +122,11 @@ using cppan::Json;
 }
 [[nodiscard]] const std::vector<std::string>* shellOutputRowsFast(const cppan::Json& output, double cap) {
   if (output.is_null()) throw type_error("Cannot read properties of null (reading 'text')");
-  static thread_local std::vector<std::string> storage;
-  const std::string text(string_field_view(output, "text"));
+  const std::string_view text_view = string_field_view(output, "text");
   const double dropped_lines = number_field(output, "droppedLines");
+  if (text_view.empty() && dropped_lines == 0.0) return &empty_vector();
+  static thread_local std::vector<std::string> storage;
+  const std::string text(text_view);
   std::vector<std::string> rows;
   if (!text.empty()) {
     std::size_t end = text.size();

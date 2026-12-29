@@ -18,8 +18,19 @@ export namespace host_commands {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct HostCommandsFast {
+  bool run_hooks;
+  bool run_custom_tools;
+  bool run_security;
+};
+
+
 // createHostCommands — Build the host-backed command handlers for one mounted terminal; deps supplies terminal context, host bridges and panel collaborators; returns command handlers registered as `/hooks`, `/tools` and `/security`.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createHostCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] HostCommandsFast createHostCommandsFast(const cppan::Json& deps);
 
 }  // namespace host_commands

@@ -8,19 +8,24 @@ namespace provider_command {
 namespace {
 [[nodiscard]] cppan::Json opaque_function() { return cppan::Json::object({{"$opaque", cppan::Json::string("function")}}); }
 }  // namespace
+[[nodiscard]] ProviderCommandsFast createProviderCommandsFast(const cppan::Json& deps) {
+  if (deps.is_null()) throw cppan::PortError{"TypeError", "Cannot destructure property 'ctx' of 'deps' as it is null."};
+  return ProviderCommandsFast{true, true, true, true, true, true, true};
+}
 [[nodiscard]] cppan::Result<cppan::Json> createProviderCommands(const cppan::Json& deps) {
-  if (deps.is_null()) {
-    return cppan::unexpected(cppan::PortError{
-        "TypeError", "Cannot destructure property 'ctx' of 'deps' as it is null."});
+  try {
+    const ProviderCommandsFast values = createProviderCommandsFast(deps);
+    cppan::Json::Object out;
+    if (values.run_provider) out.emplace_back("runProvider", opaque_function());
+    if (values.show_providers) out.emplace_back("showProviders", opaque_function());
+    if (values.open_provider_picker) out.emplace_back("openProviderPicker", opaque_function());
+    if (values.edit_provider) out.emplace_back("editProvider", opaque_function());
+    if (values.open_provider_key_prompt) out.emplace_back("openProviderKeyPrompt", opaque_function());
+    if (values.preset_for_route) out.emplace_back("presetForRoute", opaque_function());
+    if (values.configured_provider_presets) out.emplace_back("configuredProviderPresets", opaque_function());
+    return cppan::Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
   }
-  cppan::Json::Object out;
-  out.emplace_back("runProvider", opaque_function());
-  out.emplace_back("showProviders", opaque_function());
-  out.emplace_back("openProviderPicker", opaque_function());
-  out.emplace_back("editProvider", opaque_function());
-  out.emplace_back("openProviderKeyPrompt", opaque_function());
-  out.emplace_back("presetForRoute", opaque_function());
-  out.emplace_back("configuredProviderPresets", opaque_function());
-  return cppan::Json::object(std::move(out));
 }
 }  // namespace provider_command

@@ -34,12 +34,12 @@ using cppan::Json;
   if (value->is_array()) return "";
   return "[object Object]";
 }
-[[nodiscard]] std::string trim_ascii(std::string_view text) {
+[[nodiscard]] std::string_view trim_ascii(std::string_view text) {
   auto space = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' || ch == '\v'; };
   std::size_t begin = 0, end = text.size();
   while (begin < end && space(text[begin])) ++begin;
   while (end > begin && space(text[end - 1])) --end;
-  return std::string(text.substr(begin, end - begin));
+  return text.substr(begin, end - begin);
 }
 [[nodiscard]] std::string dirname_node(std::string_view path) {
   if (path.empty()) return ".";
@@ -81,17 +81,21 @@ using cppan::Json;
   return opaque_undefined();
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> handoffFileFromEnv(const cppan::Json& env) {
-  if (env.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'DSH_PI_HANDOFF_FILE')"));
-  }
-  if (!env.is_object()) return opaque_undefined();
+[[nodiscard]] std::string_view handoffFileFromEnvFast(const cppan::Json& env) {
+  if (env.is_null()) throw type_error("Cannot read properties of null (reading 'DSH_PI_HANDOFF_FILE')");
+  if (!env.is_object()) return {};
   const Json* value = env.find("DSH_PI_HANDOFF_FILE");
-  if (value == nullptr || value->is_null()) return opaque_undefined();
-  if (!value->is_string()) return opaque_undefined();
-  const std::string trimmed = trim_ascii(value->as_string());
-  if (trimmed.empty()) return opaque_undefined();
-  return Json::string(trimmed);
+  if (value == nullptr || value->is_null() || !value->is_string()) return {};
+  return trim_ascii(value->as_string());
+}
+[[nodiscard]] cppan::Result<cppan::Json> handoffFileFromEnv(const cppan::Json& env) {
+  try {
+    const std::string_view trimmed = handoffFileFromEnvFast(env);
+    if (trimmed.empty()) return opaque_undefined();
+    return Json::string(std::string(trimmed));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 [[nodiscard]] cppan::Result<cppan::Json> writeRestoreHandoff(std::string_view file, std::string_view backup) {
   return write_handoff(file, Json::object({{"kind", Json::string("restore")}, {"backup", Json::string(std::string(backup))}}));

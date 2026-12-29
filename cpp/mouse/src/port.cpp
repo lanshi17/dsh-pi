@@ -124,4 +124,16 @@ struct SgrEvent {
   out.emplace_back("column", Json::real(column));
   return Json::object(std::move(out));
 }
+[[nodiscard]] const cppan::Json* pointerReportFast(std::string_view data, const cppan::Json& command) {
+  if (!data.starts_with("\x1b[")) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = pointerReport(data, command);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  if (storage.is_object() && storage.as_object().size() == 1) {
+    const cppan::Json* marker = storage.find("$opaque");
+    if (marker != nullptr && marker->is_string() && marker->as_string() == "undefined") return nullptr;
+  }
+  return &storage;
+}
 }  // namespace mouse

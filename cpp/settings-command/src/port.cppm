@@ -18,8 +18,21 @@ export namespace settings_command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct SettingsCommandsFast {
+  bool read_tui_settings_snapshot;
+  bool apply_tui_setting;
+  bool host_settings_entries;
+  bool run_settings;
+  bool run_activity;
+};
+
+
 // createSettingsCommands — Build the settings command family for one mounted terminal; deps supplies terminal state accessors, panel deps and language switch.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createSettingsCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] SettingsCommandsFast createSettingsCommandsFast(const cppan::Json& deps);
 
 }  // namespace settings_command

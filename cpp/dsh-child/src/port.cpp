@@ -58,28 +58,39 @@ using cppan::Json;
 }
 }  // namespace
 
-[[nodiscard]] cppan::Result<cppan::Json> dshInvocation(const cppan::Json& args, const cppan::Json& env) {
-  if (!args.is_array()) return cppan::unexpected(cppan::PortError{"TypeError", "args is not an array"});
+[[nodiscard]] DshInvocationFast dshInvocationFast(const cppan::Json& args, const cppan::Json& env) {
+  if (!args.is_array()) throw cppan::PortError{"TypeError", "args is not an array"};
 #ifdef _WIN32
-  return cppan::unexpected(cppan::PortError{"Error", "Windows DSH invocation is not supported by this port"});
+  throw cppan::PortError{"Error", "Windows DSH invocation is not supported by this port"};
 #else
-  std::string command = "dsh";
+  if (env.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'DSH_PI_DSH')"};
+  std::string_view command = "dsh";
   if (env.is_object()) {
-    const Json* configured = env.find("DSH_PI_DSH");
-    if (configured != nullptr && configured->is_string() && !configured->as_string().empty()) command = configured->as_string();
-  } else if (env.is_null()) {
-    return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'DSH_PI_DSH')"});
+    const cppan::Json* configured = env.find("DSH_PI_DSH");
+    if (configured != nullptr && configured->is_string() && !configured->as_string().empty()) {
+      command = configured->as_string();
+    }
   }
-  Json::Object out;
-  out.emplace_back("command", Json::string(command));
-  out.emplace_back("args", args);
-  out.emplace_back("env", env);
-  return Json::object(std::move(out));
+  return DshInvocationFast{command, &args, &env};
 #endif
 }
-
+[[nodiscard]] bool compatibleDshVersionFast(const cppan::Json& version) {
+  if (!version.is_string()) return false;
+  return compatible_version_impl(version.as_string());
+}
+[[nodiscard]] cppan::Result<cppan::Json> dshInvocation(const cppan::Json& args, const cppan::Json& env) {
+  try {
+    const DshInvocationFast result = dshInvocationFast(args, env);
+    cppan::Json::Object out;
+    out.emplace_back("command", cppan::Json::string(std::string(result.command)));
+    out.emplace_back("args", *result.args);
+    out.emplace_back("env", *result.env);
+    return cppan::Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
 [[nodiscard]] cppan::Result<cppan::Json> compatibleDshVersion(const cppan::Json& version) {
-  if (!version.is_string()) return Json::boolean(false);
-  return Json::boolean(compatible_version_impl(version.as_string()));
+  return cppan::Json::boolean(compatibleDshVersionFast(version));
 }
 }  // namespace dsh_child

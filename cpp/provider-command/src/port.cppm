@@ -18,8 +18,23 @@ export namespace provider_command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ProviderCommandsFast {
+  bool run_provider;
+  bool show_providers;
+  bool open_provider_picker;
+  bool edit_provider;
+  bool open_provider_key_prompt;
+  bool preset_for_route;
+  bool configured_provider_presets;
+};
+
+
 // createProviderCommands — Build the provider command family for one mounted terminal; deps supplies terminal services, overlays and host provider bridge; returns command handlers and callbacks reused by other management panels.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createProviderCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] ProviderCommandsFast createProviderCommandsFast(const cppan::Json& deps);
 
 }  // namespace provider_command

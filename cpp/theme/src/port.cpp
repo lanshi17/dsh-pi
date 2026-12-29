@@ -127,14 +127,7 @@ struct Rgb {
   return Json::object(std::move(colors));
 }
 [[nodiscard]] int round_channel(double value) { return static_cast<int>(std::floor(value + 0.5)); }
-}  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> normalizePaletteFlavor(std::string_view value) {
-  if (value == "violet" || value == "ansi" || value == "nord" || value == "solarized" || value == "gruvbox") {
-    return Json::string(std::string(value));
-  }
-  return opaque_undefined();
-}
-[[nodiscard]] cppan::Result<cppan::Json> paletteSpec(const cppan::Json& scheme, const cppan::Json& flavor) {
+[[nodiscard]] Json palette_spec_json(const Json& scheme, const Json& flavor) {
   Json::Object attributes;
   attributes.emplace_back("bold", role_spec("1", "22", "Emphasis; composes with any color"));
   attributes.emplace_back("italic", role_spec("3", "23", "Reasoning text"));
@@ -146,10 +139,31 @@ struct Rgb {
   out.emplace_back("attributes", Json::object(std::move(attributes)));
   return Json::object(std::move(out));
 }
-[[nodiscard]] cppan::Result<std::string> brandText(std::string_view text) {
-  return "\x1b[38;2;77;107;254m" + std::string(text) + "\x1b[39m";
+}  // namespace
+[[nodiscard]] std::string_view normalizePaletteFlavorFast(std::string_view value) {
+  if (value == "violet" || value == "ansi" || value == "nord" || value == "solarized" || value == "gruvbox") {
+    return value;
+  }
+  return {};
 }
-[[nodiscard]] cppan::Result<std::string> gradientText(std::string_view text) {
+[[nodiscard]] const cppan::Json* paletteSpecFast(const cppan::Json& scheme, const cppan::Json& flavor) {
+  if (scheme.is_null() && flavor.is_null()) {
+    static const cppan::Json default_spec = palette_spec_json(scheme, flavor);
+    return &default_spec;
+  }
+  static thread_local cppan::Json storage;
+  storage = palette_spec_json(scheme, flavor);
+  return &storage;
+}
+[[nodiscard]] std::string_view brandTextFast(std::string_view text) {
+  if (text.empty()) return "\x1b[38;2;77;107;254m\x1b[39m";
+  static thread_local std::string storage;
+  storage = "\x1b[38;2;77;107;254m" + std::string(text) + "\x1b[39m";
+  return storage;
+}
+[[nodiscard]] std::string_view gradientTextFast(std::string_view text) {
+  if (text.empty()) return "\x1b[39m";
+  static thread_local std::string storage;
   std::vector<std::string_view> glyphs;
   std::size_t index = 0;
   while (index < text.size()) {
@@ -166,7 +180,7 @@ struct Rgb {
     {57, 130, 255},
     {36, 152, 255},
   };
-  std::string painted;
+  storage.clear();
   for (std::size_t i = 0; i < glyphs.size(); ++i) {
     const double t = static_cast<double>(i) / last;
     const double clamped = std::min(std::max(t, 0.0), 1.0);
@@ -176,9 +190,24 @@ struct Rgb {
     const int r = round_channel(stops[pair_index][0] + (stops[pair_index + 1][0] - stops[pair_index][0]) * local);
     const int g = round_channel(stops[pair_index][1] + (stops[pair_index + 1][1] - stops[pair_index][1]) * local);
     const int b = round_channel(stops[pair_index][2] + (stops[pair_index + 1][2] - stops[pair_index][2]) * local);
-    painted += "\x1b[38;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
-    painted.append(glyphs[i]);
+    storage += "\x1b[38;2;" + std::to_string(r) + ";" + std::to_string(g) + ";" + std::to_string(b) + "m";
+    storage.append(glyphs[i]);
   }
-  return painted + "\x1b[39m";
+  storage += "\x1b[39m";
+  return storage;
+}
+[[nodiscard]] cppan::Result<cppan::Json> normalizePaletteFlavor(std::string_view value) {
+  const std::string_view normalized = normalizePaletteFlavorFast(value);
+  if (normalized.empty()) return opaque_undefined();
+  return Json::string(std::string(normalized));
+}
+[[nodiscard]] cppan::Result<cppan::Json> paletteSpec(const cppan::Json& scheme, const cppan::Json& flavor) {
+  return *paletteSpecFast(scheme, flavor);
+}
+[[nodiscard]] cppan::Result<std::string> brandText(std::string_view text) {
+  return std::string(brandTextFast(text));
+}
+[[nodiscard]] cppan::Result<std::string> gradientText(std::string_view text) {
+  return std::string(gradientTextFast(text));
 }
 }  // namespace theme

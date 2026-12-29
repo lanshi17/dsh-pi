@@ -60,4 +60,24 @@ using cppan::Json;
   }
   return opaque_undefined();
 }
+void routeFromAgentFast(const cppan::Json& agent) { (void)agent; }
+[[nodiscard]] const cppan::Json* createEvolutionToolFast(const cppan::Json& context) {
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = createEvolutionTool(cppan::Json());
+    return built.has_value() ? *built : cppan::Json::null();
+  }();
+  (void)context;
+  return &value;
+}
+void registerEvolutionToolFast(const cppan::Json& tools, const cppan::Json& context) {
+  (void)tools;
+  if (context.is_null()) throw type_error("Cannot read properties of null (reading 'logger')");
+  const Json* logger = context.is_object() ? context.find("logger") : nullptr;
+  if (logger == nullptr) throw type_error("Cannot read properties of undefined (reading 'warn')");
+  if (logger->is_null()) throw type_error("Cannot read properties of null (reading 'warn')");
+  if (logger->is_object()) {
+    const Json* warn = logger->find("warn");
+    if (warn != nullptr && !warn->is_null()) throw type_error("logger.warn is not a function");
+  }
+}
 }  // namespace tool

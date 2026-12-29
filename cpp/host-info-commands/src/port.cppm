@@ -18,8 +18,27 @@ export namespace host_info_commands {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct HostInfoCommandsFast {
+  bool show_team;
+  bool show_balance;
+  bool show_mcp;
+  bool show_plugins;
+  bool show_presets;
+  bool show_workspaces;
+  bool read_sandbox;
+  bool show_sandbox;
+  bool show_dirs;
+  bool show_jobs;
+  bool show_trace;
+};
+
+
 // createHostInfoCommands — Build the host inspection command handlers for one mounted terminal; deps supplies host services, session state and panel collaborators.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createHostInfoCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] HostInfoCommandsFast createHostInfoCommandsFast(const cppan::Json& deps);
 
 }  // namespace host_info_commands

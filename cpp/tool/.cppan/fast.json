@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "routeFromAgent": "void",
+    "createEvolutionTool": "const cppan::Json*",
+    "registerEvolutionTool": "void"
+  }
+}

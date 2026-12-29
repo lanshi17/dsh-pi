@@ -18,6 +18,8 @@ export namespace theme {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // normalizePaletteFlavor — Normalize a user-typed or settings-persisted flavor.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> normalizePaletteFlavor(std::string_view value);
@@ -30,5 +32,11 @@ using cppan::PortError;
 
 // gradientText — Paint `text` left-to-right in the DeepSeek brand gradient with per-character 24-bit foreground codes, resetting to the default foreground at the end; foreground-only, so it stays legible on any terminal background; text is text to colorize, sampled once per character; returns `text` wrapped in truecolor SGR foreground codes.
 [[nodiscard]] cppan::Result<std::string> gradientText(std::string_view text);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view normalizePaletteFlavorFast(std::string_view value);
+[[nodiscard]] const cppan::Json* paletteSpecFast(const cppan::Json& scheme, const cppan::Json& flavor);
+[[nodiscard]] std::string_view brandTextFast(std::string_view text);
+[[nodiscard]] std::string_view gradientTextFast(std::string_view text);
 
 }  // namespace theme

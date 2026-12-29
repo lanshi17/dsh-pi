@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "normalizePaletteFlavor": "std::string_view",
+    "paletteSpec": "const cppan::Json*",
+    "brandText": "std::string_view",
+    "gradientText": "std::string_view"
+  }
+}

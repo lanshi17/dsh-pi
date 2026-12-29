@@ -1,0 +1,22 @@
+{
+  "structs": {
+    "DshInvocationFast": [
+      {
+        "type": "std::string_view",
+        "name": "command"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "args"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "env"
+      }
+    ]
+  },
+  "functions": {
+    "dshInvocation": "DshInvocationFast",
+    "compatibleDshVersion": "bool"
+  }
+}

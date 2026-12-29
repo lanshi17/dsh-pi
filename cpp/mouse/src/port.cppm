@@ -18,8 +18,13 @@ export namespace mouse {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pointerReport — pi-tui's stdin buffer emits one complete SGR or legacy X10 event per call.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> pointerReport(std::string_view data, const cppan::Json& command);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* pointerReportFast(std::string_view data, const cppan::Json& command);
 
 }  // namespace mouse

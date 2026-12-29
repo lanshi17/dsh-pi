@@ -18,6 +18,8 @@ export namespace tool {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // routeFromAgent — Read the active route from a command invocation or tool execution context.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> routeFromAgent(const cppan::Json& agent);
@@ -29,5 +31,10 @@ using cppan::PortError;
 // registerEvolutionTool — Register `dsh_evolve` with the host tool registry; tools is `ctx.tools` surface; context is service factory and route recorder; returns the registration disposer, or undefined when refused.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerEvolutionTool(const cppan::Json& tools, const cppan::Json& context);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void routeFromAgentFast(const cppan::Json& agent);
+[[nodiscard]] const cppan::Json* createEvolutionToolFast(const cppan::Json& context);
+void registerEvolutionToolFast(const cppan::Json& tools, const cppan::Json& context);
 
 }  // namespace tool

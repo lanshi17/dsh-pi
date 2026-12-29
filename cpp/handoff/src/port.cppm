@@ -18,6 +18,8 @@ export namespace handoff {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // handoffFileFromEnv — Read the launcher's request-file path from the environment; env is Environment to read; defaults to the process environment; returns The path, or `undefined` when the app was not started by the launcher.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> handoffFileFromEnv(const cppan::Json& env);
@@ -37,5 +39,8 @@ using cppan::PortError;
 // writeUpdateHandoff — Ask the launcher to install a checked dsh-pi release and reopen this session once the update succeeds or fails; file is Request-file path from {@link handoffFileFromEnv}; target is Session to reopen and exact package version to install.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> writeUpdateHandoff(std::string_view file, const cppan::Json& target);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view handoffFileFromEnvFast(const cppan::Json& env);
 
 }  // namespace handoff

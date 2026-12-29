@@ -18,8 +18,28 @@ export namespace responses_usage {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ResponsesUsageFast {
+  double input_tokens;
+  double output_tokens;
+  bool has_cache_read;
+  double cache_read_tokens;
+  bool has_reasoning;
+  double reasoning_tokens;
+  bool has_total;
+  double total_tokens;
+  bool has_server_tool_use;
+  double tool_search;
+  double tool_fetch;
+  double tool_image_search;
+};
+
+
 // parseResponsesUsage — Responses includes cache hits in input and reasoning in output. Only input is split in DSH.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseResponsesUsage(const cppan::Json& raw);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] ResponsesUsageFast parseResponsesUsageFast(const cppan::Json& raw);
 
 }  // namespace responses_usage

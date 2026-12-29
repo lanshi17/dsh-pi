@@ -18,8 +18,18 @@ export namespace theme_command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ThemeCommandsFast {
+  bool open_theme_picker;
+  bool run_theme;
+};
+
+
 // createThemeCommands — Build the theme command handlers for one mounted terminal; deps supplies palette state and notice sink.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createThemeCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] ThemeCommandsFast createThemeCommandsFast(const cppan::Json& deps);
 
 }  // namespace theme_command
