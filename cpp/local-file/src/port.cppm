@@ -18,6 +18,8 @@ export namespace local_file {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // localRoot — The local root for one workspace; cwd is session workspace; returns the absolute data directory.
 [[nodiscard]] cppan::Result<std::string> localRoot(std::string_view cwd, const cppan::Json& dshHome);
 
@@ -43,5 +45,14 @@ using cppan::PortError;
 // runEditor — Run the editor on one file with the terminal handed over to it; editor is parsed editor command; path is absolute file path; returns the exit status, or the spawn failure.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> runEditor(const cppan::Json& editor, std::string_view path);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view localRootFast(std::string_view cwd, const cppan::Json& dshHome);
+[[nodiscard]] const cppan::Json* resolveLocalTargetFast(std::string_view root, std::string_view rawName, std::string_view anchor);
+[[nodiscard]] const std::vector<std::string>* listLocalFilesFast(std::string_view root, std::string_view anchor);
+[[nodiscard]] const cppan::Json* createLocalFileFast(std::string_view path, std::string_view anchor);
+[[nodiscard]] const cppan::Json* parseEditorCommandFast(const cppan::Json& value);
+[[nodiscard]] const cppan::Json* editorCommandFromEnvFast(const cppan::Json& env);
+[[nodiscard]] const cppan::Json* runEditorFast(const cppan::Json& editor, std::string_view path);
 
 }  // namespace local_file

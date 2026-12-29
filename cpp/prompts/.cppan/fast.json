@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "promptOverlayDirs": "const cppan::Json*",
+    "setPromptOverlayDirs": "const cppan::Json*",
+    "resolvePromptAsset": "const cppan::Json*",
+    "loadPrompt": "std::string_view",
+    "renderPrompt": "std::string_view",
+    "listBuiltinPromptNames": "const cppan::Json*"
+  }
+}

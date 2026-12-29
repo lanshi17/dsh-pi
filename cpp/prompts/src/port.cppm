@@ -18,6 +18,8 @@ export namespace prompts {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // promptOverlayDirs — Resolve the workspace and user prompt override directories; config is resolved plugin config; cwd is session workspace for the relative project directory; returns absolute overlay directories in precedence order.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> promptOverlayDirs(const cppan::Json& config, std::string_view cwd, std::string_view home);
@@ -39,5 +41,13 @@ using cppan::PortError;
 // listBuiltinPromptNames — List the prompt names packaged under `prompts/`; returns sorted names without the `.md` suffix, slash-separated for nested files.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> listBuiltinPromptNames(const cppan::Json& root);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* promptOverlayDirsFast(const cppan::Json& config, std::string_view cwd, std::string_view home);
+[[nodiscard]] const cppan::Json* setPromptOverlayDirsFast(const cppan::Json& dirs);
+[[nodiscard]] const cppan::Json* resolvePromptAssetFast(std::string_view name, const cppan::Json& dirs, const cppan::Json& root);
+[[nodiscard]] std::string_view loadPromptFast(std::string_view name, const cppan::Json& dirs, const cppan::Json& root);
+[[nodiscard]] std::string_view renderPromptFast(std::string_view name, const cppan::Json& values, const cppan::Json& dirs, const cppan::Json& root);
+[[nodiscard]] const cppan::Json* listBuiltinPromptNamesFast(const cppan::Json& root);
 
 }  // namespace prompts

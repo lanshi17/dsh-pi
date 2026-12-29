@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "isBlobRef": "bool",
+    "writeBlobText": "const cppan::Json*",
+    "readBlobText": "std::string_view",
+    "listBlobs": "const cppan::Json*",
+    "blobStats": "const cppan::Json*",
+    "removeBlob": "bool",
+    "externalizeJsonStrings": "const cppan::Json*",
+    "hydrateBlobRefs": "const cppan::Json*"
+  }
+}

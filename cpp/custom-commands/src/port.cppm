@@ -18,6 +18,8 @@ export namespace custom_commands {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // commandRoots — Resolve the project and user command directories, project first; config is resolved plugin config; cwd is boot directory for the relative project path; returns absolute directories in precedence order.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> commandRoots(const cppan::Json& config, std::string_view cwd, std::string_view home);
@@ -36,5 +38,12 @@ using cppan::PortError;
 
 // expandCommandBody — Expand one template for the arguments after the command name; `$ARGUMENTS`, `{{args}}` and `{{arguments}}` receive the whole string; `$1`…`$9` receive whitespace-separated positions; without any placeholder the arguments are appended as a trailing line so a plain prompt file still receives them; body is template text; rawInput is text after the command name; returns the prompt to queue.
 [[nodiscard]] cppan::Result<std::string> expandCommandBody(std::string_view body, std::string_view rawInput, const cppan::Json& limits);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* commandRootsFast(const cppan::Json& config, std::string_view cwd, std::string_view home);
+[[nodiscard]] const cppan::Json* loadPromptCommandsDetailedFast(const cppan::Json& config, const cppan::Json& logger, std::string_view cwd);
+[[nodiscard]] const cppan::Json* loadPromptCommandsFast(const cppan::Json& config, const cppan::Json& logger, std::string_view cwd);
+[[nodiscard]] const cppan::Json* readCommandFileFast(std::string_view file, const cppan::Json& scope, const cppan::Json& logger, const cppan::Json& options);
+[[nodiscard]] std::string_view expandCommandBodyFast(std::string_view body, std::string_view rawInput, const cppan::Json& limits);
 
 }  // namespace custom_commands

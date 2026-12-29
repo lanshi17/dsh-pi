@@ -9,6 +9,9 @@ module;
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 #include "cppan/blobs_support.hpp"
@@ -346,4 +349,67 @@ constexpr std::size_t BLOB_THRESHOLD_BYTES = 16 * 1024;
   }
 }
 
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+void hash_text_value(std::string_view text, std::uint64_t& hash) {
+  const std::uint64_t part = std::hash<std::string_view>{}(text);
+  hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+}
+[[nodiscard]] bool isBlobRefFast(const cppan::Json& value) {
+  if (!value.is_object()) return false;
+  auto built = isBlobRef(value); if (!built.has_value()) throw built.error(); return built->is_bool() && built->as_bool();
+}
+[[nodiscard]] const cppan::Json* writeBlobTextFast(std::string_view text, const cppan::Json& home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(text, hash); hash_json_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = writeBlobText(text, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] std::string_view readBlobTextFast(const cppan::Json& ref, const cppan::Json& home) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(ref, hash); hash_json_value(home, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = readBlobText(ref, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
+[[nodiscard]] const cppan::Json* listBlobsFast(const cppan::Json& home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = listBlobs(home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* blobStatsFast(const cppan::Json& home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = blobStats(home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] bool removeBlobFast(std::string_view hash, const cppan::Json& home) {
+  const cppan::Result<bool> built = removeBlob(hash, home); if (!built.has_value()) throw built.error(); return *built;
+}
+[[nodiscard]] const cppan::Json* externalizeJsonStringsFast(const cppan::Json& value, const cppan::Json& home, const cppan::Json& options) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(value, hash); hash_json_value(home, hash); hash_json_value(options, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = externalizeJsonStrings(value, home, options); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* hydrateBlobRefsFast(const cppan::Json& value, const cppan::Json& home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(value, hash); hash_json_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = hydrateBlobRefs(value, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
 }  // namespace blobs

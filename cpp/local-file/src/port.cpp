@@ -5,9 +5,11 @@ module;
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
+#include <spawn.h>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -362,31 +364,72 @@ struct EditorCommand { std::string command; std::vector<std::string> args; };
   argv.push_back(const_cast<char*>(command.c_str()));
   for (std::string& arg : owned_args) argv.push_back(const_cast<char*>(arg.c_str()));
   argv.push_back(nullptr);
-  int fds[2];
-  if (::pipe(fds) != 0) return cppan::unexpected(generic_error("pipe failed"));
-  ::fcntl(fds[1], F_SETFD, FD_CLOEXEC);
-  std::fflush(nullptr);
-  const pid_t pid = ::fork();
-  if (pid < 0) { ::close(fds[0]); ::close(fds[1]); return cppan::unexpected(generic_error("fork failed")); }
-  if (pid == 0) {
-    ::close(fds[0]);
-    ::execvp(command.c_str(), argv.data());
-    const int failure = errno;
-    const ssize_t written = ::write(fds[1], &failure, sizeof(failure));
-    (void)written;
-    ::_exit(127);
-  }
-  ::close(fds[1]);
-  int failure = 0;
-  const ssize_t got = ::read(fds[0], &failure, sizeof(failure));
-  ::close(fds[0]);
-  int status = 0;
-  (void)::waitpid(pid, &status, 0);
-  if (got == static_cast<ssize_t>(sizeof(failure)) && failure != 0) {
+  pid_t pid = 0;
+  const int failure = command.find('/') != std::string::npos
+      ? ::posix_spawn(&pid, command.c_str(), nullptr, nullptr, argv.data(), ::environ)
+      : ::posix_spawnp(&pid, command.c_str(), nullptr, nullptr, argv.data(), ::environ);
+  if (failure != 0) {
     const std::string message = "spawnSync " + command + " " + errno_name(failure);
     return Json::object({{"status", Json::null()}, {"error", Json::string(message)}});
   }
+  int status = 0;
+  (void)::waitpid(pid, &status, 0);
   if (WIFEXITED(status)) return Json::object({{"status", Json::real(static_cast<double>(WEXITSTATUS(status)))}});
   return Json::object({{"status", Json::null()}});
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+void hash_text_value(std::string_view text, std::uint64_t& hash) {
+  const std::uint64_t part = std::hash<std::string_view>{}(text);
+  hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+}
+[[nodiscard]] std::string_view localRootFast(std::string_view cwd, const cppan::Json& dshHome) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(cwd, hash); hash_json_value(dshHome, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = localRoot(cwd, dshHome); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
+[[nodiscard]] const cppan::Json* resolveLocalTargetFast(std::string_view root, std::string_view rawName, std::string_view anchor) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(root, hash); hash_text_value(rawName, hash); hash_text_value(anchor, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = resolveLocalTarget(root, rawName, anchor); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const std::vector<std::string>* listLocalFilesFast(std::string_view root, std::string_view anchor) {
+  static thread_local std::vector<std::string> storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(root, hash); hash_text_value(anchor, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = listLocalFiles(root, anchor); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* createLocalFileFast(std::string_view path, std::string_view anchor) {
+  static thread_local cppan::Json storage; auto built = createLocalFile(path, anchor); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+}
+[[nodiscard]] const cppan::Json* parseEditorCommandFast(const cppan::Json& value) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(value, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = parseEditorCommand(value); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* editorCommandFromEnvFast(const cppan::Json& env) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(env, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = editorCommandFromEnv(env); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* runEditorFast(const cppan::Json& editor, std::string_view path) {
+  static thread_local cppan::Json storage; auto built = runEditor(editor, path); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
 }
 }  // namespace local_file

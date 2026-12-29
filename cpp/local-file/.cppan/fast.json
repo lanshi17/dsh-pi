@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "localRoot": "std::string_view",
+    "resolveLocalTarget": "const cppan::Json*",
+    "listLocalFiles": "const std::vector<std::string>*",
+    "createLocalFile": "const cppan::Json*",
+    "parseEditorCommand": "const cppan::Json*",
+    "editorCommandFromEnv": "const cppan::Json*",
+    "runEditor": "const cppan::Json*"
+  }
+}

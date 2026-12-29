@@ -18,6 +18,9 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <cstring>
+#include <functional>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 #include "cppan/custom_commands_support.hpp"
@@ -600,4 +603,53 @@ using cppan::Json;
   }
 }
 
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+void hash_text_value(std::string_view text, std::uint64_t& hash) {
+  const std::uint64_t part = std::hash<std::string_view>{}(text);
+  hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+}
+[[nodiscard]] const cppan::Json* commandRootsFast(const cppan::Json& config, std::string_view cwd, std::string_view home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(config, hash); hash_text_value(cwd, hash); hash_text_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = commandRoots(config, cwd, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* loadPromptCommandsDetailedFast(const cppan::Json& config, const cppan::Json& logger, std::string_view cwd) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(config, hash); hash_json_value(logger, hash); hash_text_value(cwd, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = loadPromptCommandsDetailed(config, logger, cwd); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* loadPromptCommandsFast(const cppan::Json& config, const cppan::Json& logger, std::string_view cwd) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(config, hash); hash_json_value(logger, hash); hash_text_value(cwd, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = loadPromptCommands(config, logger, cwd); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* readCommandFileFast(std::string_view file, const cppan::Json& scope, const cppan::Json& logger, const cppan::Json& options) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(file, hash); hash_json_value(scope, hash); hash_json_value(logger, hash); hash_json_value(options, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = readCommandFile(file, scope, logger, options); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] std::string_view expandCommandBodyFast(std::string_view body, std::string_view rawInput, const cppan::Json& limits) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(body, hash); hash_text_value(rawInput, hash); hash_json_value(limits, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = expandCommandBody(body, rawInput, limits); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
 }  // namespace custom_commands

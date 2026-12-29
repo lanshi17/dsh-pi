@@ -18,6 +18,8 @@ export namespace blobs {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // isBlobRef — Whether a decoded JSON value is one stored blob reference.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> isBlobRef(const cppan::Json& value);
@@ -47,5 +49,15 @@ using cppan::PortError;
 // hydrateBlobRefs — Restore every blob reference in a decoded JSON value with its exact text.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> hydrateBlobRefs(const cppan::Json& value, const cppan::Json& home);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool isBlobRefFast(const cppan::Json& value);
+[[nodiscard]] const cppan::Json* writeBlobTextFast(std::string_view text, const cppan::Json& home);
+[[nodiscard]] std::string_view readBlobTextFast(const cppan::Json& ref, const cppan::Json& home);
+[[nodiscard]] const cppan::Json* listBlobsFast(const cppan::Json& home);
+[[nodiscard]] const cppan::Json* blobStatsFast(const cppan::Json& home);
+[[nodiscard]] bool removeBlobFast(std::string_view hash, const cppan::Json& home);
+[[nodiscard]] const cppan::Json* externalizeJsonStringsFast(const cppan::Json& value, const cppan::Json& home, const cppan::Json& options);
+[[nodiscard]] const cppan::Json* hydrateBlobRefsFast(const cppan::Json& value, const cppan::Json& home);
 
 }  // namespace blobs
