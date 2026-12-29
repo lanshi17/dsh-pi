@@ -1,0 +1,13 @@
+{"fn":"parseAnthropicUsage","args":[{}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":100,"output_tokens":50}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":100,"output_tokens":50,"cache_read_input_tokens":30,"cache_creation_input_tokens":20}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":100,"output_tokens":50,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":-1,"output_tokens":1.5,"cache_read_input_tokens":"3","cache_creation_input_tokens":9007199254740992}]}
+{"fn":"parseAnthropicUsage","args":[{"output_tokens":50,"output_tokens_details":{"thinking_tokens":20}}]}
+{"fn":"parseAnthropicUsage","args":[{"output_tokens":50,"output_tokens_details":{"thinking_tokens":51}}]}
+{"fn":"parseAnthropicUsage","args":[{"output_tokens":50,"output_tokens_details":{"thinking_tokens":0}}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":9007199254740991,"output_tokens":1}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":1,"output_tokens":1,"server_tool_use":{"web_search_requests":9,"web_fetch_requests":2}}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":1,"output_tokens":1,"server_tool_use":{"tool_search":4,"tool_image_search":7}}]}
+{"fn":"parseAnthropicUsage","args":[{"input_tokens":1,"output_tokens":1,"server_tool_use":[]}]}
+{"fn":"parseAnthropicUsage","args":[null]}

@@ -1,0 +1,19 @@
+{"id":"closestMatches:0","fn":"closestMatches","args":["",null,null],"expect":{"ok":[]}}
+{"id":"joinChoices:0","fn":"joinChoices","args":[[]],"expect":{"ok":""}}
+{"id":"input:0","fn":"closestMatches","args":["install",[],2],"expect":{"ok":[]}}
+{"id":"input:1","fn":"closestMatches","args":["instal",["install","installed","installer","unrelated"],2],"expect":{"ok":["install","installed"]}}
+{"id":"input:2","fn":"closestMatches","args":[" Install ",["install","installed","INSTALLER"],3],"expect":{"ok":["INSTALLER","installed"]}}
+{"id":"input:3","fn":"closestMatches","args":["instal",["install","install","installed"],2],"expect":{"ok":["install","installed"]}}
+{"id":"input:4","fn":"closestMatches","args":["abc",["abd","abe","abf","abc"],2],"expect":{"ok":["abd","abe"]}}
+{"id":"input:5","fn":"closestMatches","args":["abcd",["abce","abcf","abxd","wxyz"],3],"expect":{"ok":["abce","abcf","abxd"]}}
+{"id":"input:6","fn":"closestMatches","args":["x",["y","z"],0],"expect":{"ok":["y"]}}
+{"id":"input:7","fn":"closestMatches","args":["book",["back","books","boon","boot","box"],2],"expect":{"ok":["books","boon"]}}
+{"id":"input:8","fn":"closestMatches","args":["zzz",["aaa","bbb"],2],"expect":{"ok":[]}}
+{"id":"input:9","fn":"closestMatches","args":["",["a","b"],2],"expect":{"ok":[]}}
+{"id":"input:10","fn":"closestMatches","args":["foo",["bar","baz"],2.5],"expect":{"ok":[]}}
+{"id":"input:11","fn":"closestMatches","args":["fob",["foo","fod","fob"],null],"expect":{"ok":["fod"]}}
+{"id":"input:12","fn":"joinChoices","args":[[]],"expect":{"ok":""}}
+{"id":"input:13","fn":"joinChoices","args":[["a"]],"expect":{"ok":"a"}}
+{"id":"input:14","fn":"joinChoices","args":[["a","b"]],"expect":{"ok":"a or b"}}
+{"id":"input:15","fn":"joinChoices","args":[["a","b","c"]],"expect":{"ok":"a, b or c"}}
+{"id":"input:16","fn":"joinChoices","args":[["install","installed","installer"]],"expect":{"ok":"install, installed or installer"}}

@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:01:19Z",
+  "unit": {
+    "name": "conditional-rules",
+    "module": "src.security.conditional-rules",
+    "file": "../../src/security/conditional-rules.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 147
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/security/conditional-rules.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "matchConditionalRules",
+      "line": 62,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Match conditional rules against one step's admitted prose; set is loaded rules; text is combined admitted user text; returns matched rules in file order, deduplicated and capped."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

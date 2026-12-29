@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "loadBundledPersona": "std::string_view",
+    "resolvePersona": "std::string_view",
+    "describePersonaSource": "std::string_view"
+  }
+}

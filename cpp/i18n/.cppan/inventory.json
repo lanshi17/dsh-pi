@@ -1,0 +1,132 @@
+{
+  "unit": "i18n",
+  "module": "src.terminal.core.i18n",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/i18n.ts",
+  "lines": 1494,
+  "functions": [
+    {
+      "name": "isLocale",
+      "line": 1457,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether a value names a supported language."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveLocale",
+      "line": 1462,
+      "params": [
+        {
+          "name": "stored",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Use the saved preference or English, independently of the system locale."
+      ],
+      "risks": []
+    },
+    {
+      "name": "currentLocale",
+      "line": 1467,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active language."
+      ],
+      "risks": []
+    },
+    {
+      "name": "setLocale",
+      "line": 1472,
+      "params": [
+        {
+          "name": "locale",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Switch the active language; locale is supported language."
+      ],
+      "risks": []
+    },
+    {
+      "name": "messages",
+      "line": 1477,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active language's strings."
+      ],
+      "risks": []
+    },
+    {
+      "name": "panelName",
+      "line": 1482,
+      "params": [
+        {
+          "name": "key",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "One overlay panel's name; key is panel identifier; returns the localized name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sectionTitle",
+      "line": 1487,
+      "params": [
+        {
+          "name": "title",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Translate one `/help` section title; title is the section title produced by `groupCommands`; returns the localized name, or the input for an unknown section."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

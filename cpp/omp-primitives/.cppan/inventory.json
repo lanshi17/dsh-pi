@@ -1,0 +1,96 @@
+{
+  "unit": "primitives",
+  "module": "src.terminal.omp.primitives",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/omp/primitives.ts",
+  "lines": 519,
+  "functions": [
+    {
+      "name": "padding",
+      "line": 82,
+      "params": [
+        {
+          "name": "count",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Padding spaces, as the old `padding()` helper."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sanitizeLine",
+      "line": 87,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Replace tabs and collapse newlines for one-line labels."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSgrMouse",
+      "line": 280,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "getImageDimensions",
+      "line": 391,
+      "params": [
+        {
+          "name": "base64Data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "mimeType",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read PNG/JPEG/GIF/WebP intrinsic dimensions from base64 bytes."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

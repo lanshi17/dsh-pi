@@ -1,0 +1,73 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:41:08Z",
+  "unit": {
+    "name": "compat",
+    "module": "src.terminal.core.compat",
+    "file": "../../src/terminal/core/compat.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 88
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/compat.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isCompactCheckpointSource",
+      "line": 22,
+      "params": [
+        {
+          "name": "source",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Test whether a persisted message source identifies a compaction checkpoint; source is source restored from a surface user message; returns whether the source carries the checkpoint marker."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assertNever",
+      "line": 33,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "context",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Mark an unreachable closed-union branch; mirrors the host's `@deepseek-ai/dsh-util-values` helper, which this package does not depend on; value is impossible value; an unhandled typed variant fails at the call site; context is optional switch-site label included in the failure message; returns never; a runtime value that escaped its type always throws."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

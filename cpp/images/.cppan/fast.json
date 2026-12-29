@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "imageLine": "const cppan::Json*",
+    "splitImages": "const cppan::Json*",
+    "resolveImagePath": "std::string_view",
+    "readLocalImage": "const cppan::Json*"
+  }
+}

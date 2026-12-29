@@ -1,0 +1,14 @@
+{"fn":"parseOptions","args":[[],{}]}
+{"fn":"parseOptions","args":[["--mode","probe","--json"],{}]}
+{"fn":"parseOptions","args":[["--mode","startup","--entry","/opt/dsh","--args","--profile x --flag","--home","/tmp/h","--ready","READY>","--wait","1500","--startup","30000"],{}]}
+{"fn":"parseOptions","args":[["--wait","1e3"],{}]}
+{"fn":"parseOptions","args":[["--json","--wait","0"],{}]}
+{"fn":"parseOptions","args":[["--mode","bogus"],{}]}
+{"fn":"parseOptions","args":[["--unknown"],{}]}
+{"fn":"parseOptions","args":[["-h"],{}]}
+{"fn":"parseOptions","args":[["--help"],{}]}
+{"fn":"parseOptions","args":[["--home"],{}]}
+{"fn":"parseOptions","args":[["--wait"],{}]}
+{"fn":"parseOptions","args":[["--startup","abc"],{}]}
+{"fn":"parseOptions","args":[["--startup","-5"],{}]}
+{"fn":"parseOptions","args":[["--mode","probe"],{}]}

@@ -1,0 +1,100 @@
+{
+  "unit": "typesafe",
+  "module": "src.security.typesafe",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/typesafe.ts",
+  "lines": 415,
+  "functions": [
+    {
+      "name": "typesafeSettings",
+      "line": 159,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the provider endpoint, judge model and credential variable; the row config wins over the environment, which wins over the public defaults, so one profile can point the judge at a gateway without carrying the model id in the profile; config is resolved plugin config; env is environment to read; returns the connection settings, apiKey is resolved separately."
+      ],
+      "risks": []
+    },
+    {
+      "name": "typesafeApiKey",
+      "line": 168,
+      "params": [
+        {
+          "name": "settings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Read the configured credential; settings is resolved settings; env is environment to read; returns the trimmed key, or an empty string when it is not set."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readJudgment",
+      "line": 236,
+      "params": [
+        {
+          "name": "payload",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "fallbackModel",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "questions",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate one System One response against the questions that were asked; payload is parsed response body; fallbackModel is model to report when the body omits one; questions are questions the request asked; returns the typed judgment; throws TypesafeError when an answer is missing or has the wrong shape."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

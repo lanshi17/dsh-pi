@@ -26,7 +26,7 @@ import {
   type UpdateRunner,
   type UpdateRunOptions,
   type UpdateRunResult,
-} from '../src/self-update.ts'
+} from '../src/app/self-update.ts'
 
 function packageFixture(t: { after(fn: () => void): void }, currentVersion = '0.17.2-rc.4', nested = false): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-self-update-'))

@@ -1,0 +1,48 @@
+{
+  "unit": "path-completion",
+  "module": "src.terminal.chat.composer.path-completion",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/path-completion.ts",
+  "lines": 54,
+  "functions": [
+    {
+      "name": "pathArgumentCompletions",
+      "line": 17,
+      "params": [
+        {
+          "name": "prefix",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Complete a relative or absolute path argument; prefix is path text after any command flags; cwd is directory relative paths resolve against; home is expansion target for a `~/` prefix (tests override it); returns matching entries, directories first; an empty array when the directory cannot be read."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

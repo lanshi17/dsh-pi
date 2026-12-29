@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
-import { reloadPlugins } from '../src/terminal/chat/reload-plugins.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { reloadPlugins } from '../src/terminal/chat/marketplace/reload-plugins.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function host(services: Record<string, unknown>, running = false): Context {
   return {

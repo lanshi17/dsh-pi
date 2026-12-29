@@ -1,0 +1,21 @@
+{
+  "structs": {
+    "FindRequestFast": [
+      {
+        "type": "const char*",
+        "name": "error"
+      },
+      {
+        "type": "std::string_view",
+        "name": "role"
+      },
+      {
+        "type": "std::string_view",
+        "name": "query"
+      }
+    ]
+  },
+  "functions": {
+    "parseFindRequest": "FindRequestFast"
+  }
+}

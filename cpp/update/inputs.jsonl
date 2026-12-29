@@ -1,0 +1,20 @@
+{"fn":"updateCheckEnv","args":[{}]}
+{"fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"/host/home","FOO":"bar"}]}
+{"fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"   ","FOO":"bar"}]}
+{"fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"","FOO":"bar"}]}
+{"fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"  /h  ","FOO":"bar"}]}
+{"fn":"updateCheckEnv","args":[{"HOME":"/old","DSH_PI_HOST_HOME":"/new","USERPROFILE":"/oldp","X":"1"}]}
+{"fn":"updateCheckEnv","args":[null]}
+{"fn":"updateCheckEnv","args":["x"]}
+{"fn":"updateCheckEnv","args":[5]}
+{"fn":"parseUpdateRequest","args":[""]}
+{"fn":"parseUpdateRequest","args":["   "]}
+{"fn":"parseUpdateRequest","args":["check"]}
+{"fn":"parseUpdateRequest","args":[" --check "]}
+{"fn":"parseUpdateRequest","args":["--check extra"]}
+{"fn":"parseUpdateRequest","args":["update"]}
+{"fn":"parseUpdateRequest","args":["CHECK"]}
+{"fn":"parseUpdateRequest","args":["\ncheck\t"]}
+{"fn":"parseUpdateRequest","args":["\u00a0check\u00a0"]}
+{"fn":"parseUpdateRequest","args":["--check"]}
+{"fn":"parseUpdateRequest","args":["--check  "]}

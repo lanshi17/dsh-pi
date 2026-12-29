@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import { loadBundledPersona, resolvePersona } from '../src/persona.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { loadBundledPersona, resolvePersona } from '../src/security/persona.js'
 
 test('the packaged persona loads and carries the house style', () => {
   const persona = loadBundledPersona()

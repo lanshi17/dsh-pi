@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:02:06Z",
+  "unit": {
+    "name": "file-autocomplete",
+    "module": "src.terminal.chat.composer.file-autocomplete",
+    "file": "../../src/terminal/chat/composer/file-autocomplete.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 340
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/file-autocomplete.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "activeAtToken",
+      "line": 59,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cursorCol",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract an `@path` or `@\"path with spaces` token at the cursor; an `@` inside another token, such as an email address, is not a completion trigger; line is current editor line; cursorCol is cursor column within that line; returns the active token, or `undefined` outside an `@` token."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatFileMention",
+      "line": 71,
+      "params": [
+        {
+          "name": "candidate",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "preserveQuote",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format a selected path as prompt text; whitespace uses Pi's quoted `@\"path\"` grammar; directories retain a trailing slash so completion can descend another level; candidate is selected file or directory; preserveQuote retains an explicitly opened quote even when unnecessary; returns the insertion value, or `undefined` for a path the editor grammar cannot represent safely."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

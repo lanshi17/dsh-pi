@@ -1,0 +1,15 @@
+{"id":"latestTodos:0","fn":"latestTodos","args":[[]],"expect":{"ok":[]}}
+{"id":"todoRows:0","fn":"todoRows","args":[[]],"expect":{"ok":[{"text":"0/0 done · 0 in progress","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"No todos yet.","tone":"dim","selectable":false}]}}
+{"id":"input:0","fn":"latestTodos","args":[[]],"expect":{"ok":[]}}
+{"id":"input:1","fn":"latestTodos","args":[[{"type":"assistant/message"}]],"expect":{"ok":[]}}
+{"id":"input:2","fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"First","status":"pending"},{"content":"Second","status":"in_progress"},{"content":"Third","status":"completed"}]}}]],"expect":{"ok":[{"content":"First","status":"pending"},{"content":"Second","status":"in_progress"},{"content":"Third","status":"completed"}]}}
+{"id":"input:3","fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"  spaced  ","status":"pending"},null,{"content":"","status":"pending"},{"content":"   ","status":"pending"},{"content":1,"status":"pending"},{"content":"ok","status":"bad"},{"content":"good","status":"completed"}]}}]],"expect":{"ok":[{"content":"  spaced  ","status":"pending"},{"content":"good","status":"completed"}]}}
+{"id":"input:4","fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"old","status":"pending"}]}},{"type":"todo/write","data":{"todos":[{"content":"new","status":"in_progress"}]}}]],"expect":{"ok":[{"content":"new","status":"in_progress"}]}}
+{"id":"input:5","fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":[{"content":"old","status":"pending"}]}},{"type":"turn/start"}]],"expect":{"ok":[]}}
+{"id":"input:6","fn":"latestTodos","args":[[{"type":"todo/write","data":null}]],"expect":{"ok":[]}}
+{"id":"input:7","fn":"latestTodos","args":[[{"type":"todo/write","data":{"todos":"nope"}}]],"expect":{"ok":[]}}
+{"id":"input:8","fn":"latestTodos","args":[[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'type')"}}}
+{"id":"input:9","fn":"todoRows","args":[[]],"expect":{"ok":[{"text":"0/0 done · 0 in progress","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"No todos yet.","tone":"dim","selectable":false}]}}
+{"id":"input:10","fn":"todoRows","args":[[{"content":"First","status":"pending"},{"content":"Second","status":"in_progress"},{"content":"Third","status":"completed"}]],"expect":{"ok":[{"text":"1/3 done · 1 in progress","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"○ First","tone":{"$opaque":"undefined"},"selectable":false},{"text":"◐ Second","tone":"accent","selectable":false},{"text":"● Third","tone":"dim","selectable":false}]}}
+{"id":"input:11","fn":"todoRows","args":[[{"content":"Done","status":"completed"}]],"expect":{"ok":[{"text":"1/1 done · 0 in progress","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"● Done","tone":"dim","selectable":false}]}}
+{"id":"input:12","fn":"todoRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"todos is not iterable"}}}

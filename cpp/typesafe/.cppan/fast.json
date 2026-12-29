@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "typesafeSettings": "const cppan::Json*",
+    "typesafeApiKey": "std::string_view",
+    "readJudgment": "const cppan::Json*"
+  }
+}

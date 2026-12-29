@@ -1,0 +1,138 @@
+{
+  "unit": "handoff",
+  "module": "src.terminal.chat.session.handoff",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/handoff.ts",
+  "lines": 46,
+  "functions": [
+    {
+      "name": "handoffFileFromEnv",
+      "line": 18,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the launcher's request-file path from the environment; env is Environment to read; defaults to the process environment; returns The path, or `undefined` when the app was not started by the launcher."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeRestoreHandoff",
+      "line": 29,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "backup",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The parent must wait for this process to exit before replacing the database."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeResumeHandoff",
+      "line": 34,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Ask the launcher to reopen one persisted session in its own workspace; file is Request-file path from {@link handoffFileFromEnv}; target is The validated session and its workspace."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeNewSessionHandoff",
+      "line": 39,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Ask the launcher to boot a fresh session in `cwd`; No session id travels: the restarted app creates its own session, exactly like a cold start; file is Request-file path from {@link handoffFileFromEnv}; cwd is Workspace the new conversation belongs to."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeUpdateHandoff",
+      "line": 44,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Ask the launcher to install a checked dsh-pi release and reopen this session once the update succeeds or fails; file is Request-file path from {@link handoffFileFromEnv}; target is Session to reopen and exact package version to install."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

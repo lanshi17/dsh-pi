@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:38:38Z",
+  "unit": {
+    "name": "data-backups",
+    "module": "src.storage.data.data-backups",
+    "file": "../../src/storage/data/data-backups.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 231
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/storage/data/data-backups.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "listBackups",
+      "line": 63,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "deleteBackup",
+      "line": 227,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

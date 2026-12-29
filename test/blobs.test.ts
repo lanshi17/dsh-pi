@@ -15,7 +15,7 @@ import {
   readBlobText,
   removeBlob,
   writeBlobText,
-} from '../src/blobs.js'
+} from '../src/storage/blobs.js'
 
 function home(t: TestContext): string {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-blobs-'))

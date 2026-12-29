@@ -1,0 +1,55 @@
+{
+  "unit": "plugin-marketplace",
+  "module": "src.terminal.chat.marketplace.plugin-marketplace",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/marketplace/plugin-marketplace.ts",
+  "lines": 166,
+  "functions": [
+    {
+      "name": "pluginMarketplaceView",
+      "line": 30,
+      "params": [
+        {
+          "name": "states",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "packages",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "zh",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "bridgeAvailable",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the plugin marketplace rows; states are built-in plugin states from the host bridge; packages are profile package facts; zh renders Chinese labels; bridgeAvailable says whether the host bridge is mounted; returns rows and the plugin id mapped to every row index."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

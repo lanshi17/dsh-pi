@@ -1,0 +1,11 @@
+{"id":"matchesConfiguredIdentity:0","fn":"matchesConfiguredIdentity","args":["",""],"expect":{"ok":true}}
+{"id":"input:0","fn":"matchesConfiguredIdentity","args":["main","main"],"expect":{"ok":true}}
+{"id":"input:1","fn":"matchesConfiguredIdentity","args":["main","main-session-abc"],"expect":{"ok":true}}
+{"id":"input:2","fn":"matchesConfiguredIdentity","args":["main","main-session-"],"expect":{"ok":true}}
+{"id":"input:3","fn":"matchesConfiguredIdentity","args":["main","main-session"],"expect":{"ok":false}}
+{"id":"input:4","fn":"matchesConfiguredIdentity","args":["main","other-session-abc"],"expect":{"ok":false}}
+{"id":"input:5","fn":"matchesConfiguredIdentity","args":["main",""],"expect":{"ok":false}}
+{"id":"input:6","fn":"matchesConfiguredIdentity","args":["main-session","main-session-abc"],"expect":{"ok":false}}
+{"id":"input:7","fn":"matchesConfiguredIdentity","args":["",""],"expect":{"ok":true}}
+{"id":"input:8","fn":"matchesConfiguredIdentity","args":["","-session-x"],"expect":{"ok":true}}
+{"id":"input:9","fn":"matchesConfiguredIdentity","args":["主","主-session-x"],"expect":{"ok":true}}

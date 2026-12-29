@@ -1,0 +1,26 @@
+{
+  "structs": {
+    "TurnRangeFast": [
+      {
+        "type": "bool",
+        "name": "defined"
+      },
+      {
+        "type": "double",
+        "name": "turn"
+      },
+      {
+        "type": "double",
+        "name": "from"
+      },
+      {
+        "type": "double",
+        "name": "to"
+      }
+    ]
+  },
+  "functions": {
+    "turnViewRange": "TurnRangeFast",
+    "withinTurnView": "bool"
+  }
+}

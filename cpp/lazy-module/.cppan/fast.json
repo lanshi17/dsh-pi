@@ -1,0 +1,13 @@
+{
+  "structs": {
+    "LazyModuleFast": [
+      {
+        "type": "bool",
+        "name": "function"
+      }
+    ]
+  },
+  "functions": {
+    "lazyModule": "LazyModuleFast"
+  }
+}

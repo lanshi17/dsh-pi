@@ -1,0 +1,132 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:58:37Z",
+  "unit": {
+    "name": "model-failover",
+    "module": "src.providers.models.model-failover",
+    "file": "../../src/providers/models/model-failover.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 359
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/models/model-failover.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isQuotaFailure",
+      "line": 75,
+      "params": [
+        {
+          "name": "failure",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one normalized request failure means the route's quota is exhausted."
+      ],
+      "risks": []
+    },
+    {
+      "name": "routeKey",
+      "line": 83,
+      "params": [
+        {
+          "name": "route",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Stable identity for one provider/model route."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rankFailoverRoutes",
+      "line": 98,
+      "params": [
+        {
+          "name": "failed",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "available",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "exhausted",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank failover candidates: same model id on another provider first, then other models on the same provider, then other models on other providers; input order breaks ties within a rank; failed is route whose quota is exhausted; available are live catalog routes across registered providers; exhausted are route keys already exhausted in this session; returns candidate routes in selection order, excluding the failed route and exhausted routes."
+      ],
+      "risks": []
+    },
+    {
+      "name": "selectFailoverRoute",
+      "line": 121,
+      "params": [
+        {
+          "name": "failed",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "available",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "exhausted",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select the next route for one exhausted route, or undefined when none remains."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

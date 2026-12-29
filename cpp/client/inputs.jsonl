@@ -1,0 +1,24 @@
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com///"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1/"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/api/v1//"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v10"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1/extra"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1?x=1"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1#frag"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com:443/v1"]}
+{"fn":"anthropicApiRoot","args":["http://localhost:8080/v1/"]}
+{"fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1?x=/"]}
+{"fn":"anthropicApiRoot","args":["not a url"]}
+{"fn":"anthropicApiRoot","args":[""]}
+{"fn":"anthropicApiRoot","args":["https://"]}
+{"fn":"anthropicApiRoot","args":["ftp://example.com/v1"]}
+{"fn":"anthropicApiRoot","args":["file:///tmp/v1"]}
+{"fn":"anthropicApiRoot","args":["mailto:x@example.com"]}
+{"fn":"anthropicApiRoot","args":["HTTPS://API.ANTHROPIC.COM/v1/"]}
+{"fn":"registerAnthropic","args":[{},{}]}
+{"fn":"registerAnthropic","args":[{"on":1},{}]}
+{"fn":"registerAnthropic","args":[null,{}]}
+{"fn":"registerAnthropic","args":["ctx",{}]}

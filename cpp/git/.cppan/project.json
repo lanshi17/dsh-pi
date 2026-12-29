@@ -1,0 +1,168 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:35:24Z",
+  "unit": {
+    "name": "git",
+    "module": "src.terminal.chat.git.git",
+    "file": "../../src/terminal/chat/git/git.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 394
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/git/git.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseGitRequest",
+      "line": 92,
+      "params": [
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/git` arguments into one request; rawInput is text after `/git`; returns the request, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseGitStatus",
+      "line": 156,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `git status --branch --porcelain=v1 -z` output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "gitStatusGroups",
+      "line": 219,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "branchSummary",
+      "line": 227,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "statusRows",
+      "line": 240,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the status rows: branch/divergence, then staged, unstaged and untracked groups."
+      ],
+      "risks": []
+    },
+    {
+      "name": "patchTone",
+      "line": 328,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Tone for one unified-diff line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseGitLog",
+      "line": 350,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `git log --pretty=format:%h%x09%ad%x09%s` output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "createGitRunner",
+      "line": 371,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The production runner: `git` with a scrubbed environment, a 5 s bound and a bounded buffer; spawn failures reject, non-zero exits resolve; returns the runner used by `/git`."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

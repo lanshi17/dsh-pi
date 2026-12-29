@@ -1,0 +1,11 @@
+{"fn":"compatImages","args":[]}
+{"fn":"setCompatImages","args":[null]}
+{"fn":"compatImages","args":[]}
+{"fn":"setCompatImages","args":[{"a":1,"b":["x",true,null]}]}
+{"fn":"compatImages","args":[]}
+{"fn":"setCompatImages","args":["text"]}
+{"fn":"compatImages","args":[]}
+{"fn":"setCompatImages","args":[false]}
+{"fn":"compatImages","args":[]}
+{"fn":"setCompatImages","args":[[]]}
+{"fn":"compatImages","args":[]}

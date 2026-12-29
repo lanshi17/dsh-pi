@@ -7,9 +7,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { PLAN_MODE_LINE, planModeActive } from '../src/terminal/chat/plan-mode.ts'
-import { PlanModeComponent } from '../src/terminal/components/transcript.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { PLAN_MODE_LINE, planModeActive } from '../src/terminal/core/plan-mode.ts'
+import { PlanModeComponent } from '../src/terminal/components/transcript/transcript.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent

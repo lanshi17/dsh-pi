@@ -1,0 +1,1 @@
+{"version":1,"hooks":{"session-start":[{"command":"echo hi"}],"pre-tool":[{"command":"check","match":["bash"],"timeoutMs":5000}]}}

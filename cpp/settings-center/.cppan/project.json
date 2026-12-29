@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:21:04Z",
+  "unit": {
+    "name": "settings-center",
+    "module": "src.terminal.chat.settings.settings-center",
+    "file": "../../src/terminal/chat/settings/settings-center.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 655
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/settings/settings-center.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "openSettingsCenter",
+      "line": 436,
+      "params": [
+        {
+          "name": "deps",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "initial",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Open the unified configuration center; deps supplies host services and the existing panel openers; initial is optional starting tab."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

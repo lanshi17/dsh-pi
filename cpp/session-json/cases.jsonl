@@ -1,0 +1,8 @@
+{"id":"renderSessionJson:0","fn":"renderSessionJson","args":[[],null],"expect":{"ok":"{\n  \"events\": []\n}\n"}}
+{"id":"input:0","fn":"renderSessionJson","args":[[],{}],"expect":{"ok":"{\n  \"events\": []\n}\n"}}
+{"id":"input:1","fn":"renderSessionJson","args":[[{"seq":0}],{"title":"T","id":"1"}],"expect":{"ok":"{\n  \"title\": \"T\",\n  \"id\": \"1\",\n  \"events\": [\n    {\n      \"seq\": 0\n    }\n  ]\n}\n"}}
+{"id":"input:2","fn":"renderSessionJson","args":[[[1]],{"a":1,"events":"old","b":2}],"expect":{"ok":"{\n  \"a\": 1,\n  \"events\": [\n    [\n      1\n    ]\n  ],\n  \"b\": 2\n}\n"}}
+{"id":"input:3","fn":"renderSessionJson","args":[[{"seq":0,"data":{"x":1}}],{"n":2.5,"flag":true,"none":null}],"expect":{"ok":"{\n  \"n\": 2.5,\n  \"flag\": true,\n  \"none\": null,\n  \"events\": [\n    {\n      \"seq\": 0,\n      \"data\": {\n        \"x\": 1\n      }\n    }\n  ]\n}\n"}}
+{"id":"input:4","fn":"renderSessionJson","args":[[],null],"expect":{"ok":"{\n  \"events\": []\n}\n"}}
+{"id":"input:5","fn":"renderSessionJson","args":[null,{"a":1}],"expect":{"ok":"{\n  \"a\": 1,\n  \"events\": null\n}\n"}}
+{"id":"input:6","fn":"renderSessionJson","args":[[{"s":"line\n\"quote\"\\"}],{"ctrl":"\u0001\t","emoji":"😀"}],"expect":{"ok":"{\n  \"ctrl\": \"\\u0001\\t\",\n  \"emoji\": \"😀\",\n  \"events\": [\n    {\n      \"s\": \"line\\n\\\"quote\\\"\\\\\"\n    }\n  ]\n}\n"}}

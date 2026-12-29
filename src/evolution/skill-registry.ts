@@ -12,9 +12,10 @@
 
 import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import { workspaceDataPath } from '../data-paths.js'
-import { homeDirectory } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { recordOf } from '../shared/contracts/guards.js'
+import { workspaceDataPath } from '../shared/config/data-paths.js'
+import { expandHomePath, homeDirectory } from '../shared/text/utils.js'
 import { parseCommandLine, runProcess, type ProcessResult } from './process.js'
 import type { EvolutionUsageRow } from './types.js'
 
@@ -121,12 +122,6 @@ export interface DecideExperimentInput {
   readonly signal?: AbortSignal
 }
 
-export function expandHomePath(path: string): string {
-  if (path === '~') return homeDirectory()
-  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
-  return path
-}
-
 function resolveAbsolute(path: string, base: string): string {
   const expanded = expandHomePath(path.trim())
   return isAbsolute(expanded) ? expanded : resolve(base, expanded)
@@ -140,12 +135,6 @@ function isDirectory(path: string): boolean {
   }
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
-}
-
 function asNumber(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
@@ -157,13 +146,13 @@ function parseUsagePayload(text: string): UsageSnapshot {
   } catch {
     throw new Error('skill-registry usage report did not return JSON')
   }
-  const record = asRecord(parsed)
+  const record = recordOf(parsed)
   if (record === undefined) throw new Error('skill-registry usage report must be a JSON object')
   const rawSkills = record.skills
   if (!Array.isArray(rawSkills)) throw new Error('skill-registry usage report is missing skills[]')
   const skills: EvolutionUsageRow[] = []
   for (const raw of rawSkills) {
-    const row = asRecord(raw)
+    const row = recordOf(raw)
     if (row === undefined || typeof row.skill !== 'string') continue
     const bias = row.search_bias
     skills.push({
@@ -189,7 +178,7 @@ function parseUsagePayload(text: string): UsageSnapshot {
 function versionList(raw: unknown): readonly { readonly version?: string }[] | undefined {
   if (!Array.isArray(raw)) return undefined
   return raw.map((item) => {
-    const record = asRecord(item)
+    const record = recordOf(item)
     const version = record?.version
     return typeof version === 'string' ? { version } : {}
   })
@@ -202,12 +191,12 @@ function parseAssetRecord(text: string, label: string): RegistryAssetRecord | un
   } catch {
     throw new Error(`${label} did not return JSON`)
   }
-  const record = asRecord(parsed)
+  const record = recordOf(parsed)
   if (record === undefined || typeof record.name !== 'string') {
     throw new Error(`${label} returned an invalid record`)
   }
-  const release = asRecord(record.release) ?? {}
-  const current = asRecord(release.current)
+  const release = recordOf(record.release) ?? {}
+  const current = recordOf(release.current)
   const currentVersion = current?.version
   return {
     name: record.name,
@@ -227,8 +216,8 @@ function parseAssetFiles(text: string, description: string): RegistryAssetFiles 
   } catch {
     throw new Error(`${description} did not return JSON`)
   }
-  const record = asRecord(parsed)
-  const files = asRecord(record?.files)
+  const record = recordOf(parsed)
+  const files = recordOf(record?.files)
   const version = record?.version
   if (record === undefined || typeof version !== 'string' || files === undefined) {
     throw new Error(`${description} returned an invalid files payload`)
@@ -248,11 +237,11 @@ function parseExperiment(text: string, description: string): RegistryExperiment 
   } catch {
     throw new Error(`${description} did not return JSON`)
   }
-  const record = asRecord(parsed)
+  const record = recordOf(parsed)
   if (record === undefined || typeof record.experiment_id !== 'string' || typeof record.status !== 'string') {
     throw new Error(`${description} returned an invalid experiment`)
   }
-  const details = asRecord(record.details) ?? {}
+  const details = recordOf(record.details) ?? {}
   const experiment: RegistryExperiment = {
     experiment_id: record.experiment_id,
     status: record.status,
@@ -273,7 +262,7 @@ function parseMaterializePayload(text: string): MaterializeReport {
   } catch {
     throw new Error('skill-registry materialize did not return JSON')
   }
-  const record = asRecord(parsed)
+  const record = recordOf(parsed)
   if (record === undefined) throw new Error('skill-registry materialize returned an invalid report')
   const list = (key: string): string[] => {
     const raw = record[key]
@@ -291,16 +280,7 @@ function detailOf(result: ProcessResult): string {
   return (result.stderr || result.stdout).trim().slice(0, 600)
 }
 
-/**
- * Build the SkillRegistry client from config and environment.
- *
- * Resolution order: `evolutionCommand`, then
- * `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME`
- * with a project virtualenv or `uv run --directory`.
- * @param config - resolved plugin config.
- * @param workspace - session workspace for defaults and prompt registry state.
- * @returns a client; unavailable clients report a diagnostic instead of throwing.
- */
+/** Build the SkillRegistry client from config and environment; resolution order is `evolutionCommand`, then `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME` with a project virtualenv or `uv run --directory`; config is resolved plugin config; workspace is session workspace for defaults and prompt registry state; returns a client where unavailable clients report a diagnostic instead of throwing. */
 export function createSkillRegistryClient(config: ResolvedConfig, workspace: string): SkillRegistryClient {
   const configuredPath = config.evolutionServicePath.trim()
     || process.env['DSH_PI_SKILL_REGISTRY_HOME']?.trim()

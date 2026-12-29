@@ -1,0 +1,85 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:29:19Z",
+  "unit": {
+    "name": "advisor",
+    "module": "src.tools.advisor",
+    "file": "../../src/tools/advisor.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 327
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/advisor.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "reviewMaterial",
+      "line": 85,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "One review turn: what the reviewer is shown."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildReviewPrompt",
+      "line": 129,
+      "params": [
+        {
+          "name": "material",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The user message shown to the reviewer."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseReview",
+      "line": 134,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Normalize one reviewer answer; text is raw streamed answer; returns the review to inject, or `undefined` when there is nothing to say."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

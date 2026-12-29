@@ -14,9 +14,9 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { TUI } from '#omp-tui'
 import type { Context } from '@deepseek-ai/cordis'
-import { startNewSession, type NewSessionDeps } from '../src/terminal/chat/new-session.ts'
-import type { HintEditor } from '../src/terminal/chat/helpers.ts'
-import type { ScreenController } from '../src/terminal/screen.ts'
+import { startNewSession, type NewSessionDeps } from '../src/terminal/chat/session/new-session.ts'
+import type { HintEditor } from '../src/terminal/core/helpers.ts'
+import type { ScreenController } from '../src/terminal/core/screen.ts'
 
 interface Harness {
   readonly deps: NewSessionDeps

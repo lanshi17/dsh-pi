@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createMemoryTool": "const cppan::Json*",
+    "registerMemoryTool": "void"
+  }
+}

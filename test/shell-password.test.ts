@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { inspect } from 'node:util'
 import { visibleWidth } from '#omp-tui'
-import { PasswordPrompt } from '../src/terminal/components/password-prompt.ts'
-import { BRACKETED_PASTE_END, BRACKETED_PASTE_START } from '../src/terminal/components/text.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { detectShellPasswordPrompt, normalizeShellChunk } from '../src/terminal/chat/shell-password.ts'
+import { PasswordPrompt } from '../src/terminal/components/dialogs/password-prompt.ts'
+import { BRACKETED_PASTE_END, BRACKETED_PASTE_START } from '../src/terminal/core/text.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { detectShellPasswordPrompt, normalizeShellChunk } from '../src/terminal/chat/composer/shell-password.ts'
 
 test('detects common sudo, passphrase and Chinese password prompts at the trailing line', () => {
   assert.equal(detectShellPasswordPrompt('[sudo] password for alice: '), '[sudo] password for alice:')

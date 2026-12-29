@@ -1,0 +1,50 @@
+{"fn": "activeAtToken", "args": ["@foo", 4]}
+{"fn": "activeAtToken", "args": ["@foo", 2]}
+{"fn": "activeAtToken", "args": ["@foo", 0]}
+{"fn": "activeAtToken", "args": ["hello @foo", 10]}
+{"fn": "activeAtToken", "args": ["hello @foo", 9]}
+{"fn": "activeAtToken", "args": ["email foo@bar.com", 17]}
+{"fn": "activeAtToken", "args": ["foo @bar baz", 12]}
+{"fn": "activeAtToken", "args": ["@\"bar baz", 9]}
+{"fn": "activeAtToken", "args": ["hello @\"bar baz", 15]}
+{"fn": "activeAtToken", "args": ["hello  @\"", 9]}
+{"fn": "activeAtToken", "args": ["@\"abc\"", 6]}
+{"fn": "activeAtToken", "args": ["@\"a\" @\"b", 8]}
+{"fn": "activeAtToken", "args": ["@\"a\" @\"b \"", 10]}
+{"fn": "activeAtToken", "args": ["@a b", 4]}
+{"fn": "activeAtToken", "args": ["@a ", 3]}
+{"fn": "activeAtToken", "args": ["  @", 3]}
+{"fn": "activeAtToken", "args": ["foo @bar", 4]}
+{"fn": "activeAtToken", "args": ["@foo", 2.9]}
+{"fn": "activeAtToken", "args": ["@foo", -1]}
+{"fn": "activeAtToken", "args": ["@foo", 100]}
+{"fn": "activeAtToken", "args": ["@café", 5]}
+{"fn": "activeAtToken", "args": ["@\"😀 x", 6]}
+{"fn": "activeAtToken", "args": ["é@foo", 5]}
+{"fn": "activeAtToken", "args": ["\t@foo", 5]}
+{"fn": "activeAtToken", "args": ["@foo", 1]}
+{"fn": "activeAtToken", "args": ["@", 1]}
+{"fn": "activeAtToken", "args": ["foo@bar baz", 11]}
+{"fn": "activeAtToken", "args": ["* @cmd", 7]}
+{"fn": "formatFileMention", "args": [{"path": "src/a.ts", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "src/dir", "kind": "directory"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "my file.txt", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "my file.txt", "kind": "file"}, true]}
+{"fn": "formatFileMention", "args": [{"path": "a.txt", "kind": "file"}, true]}
+{"fn": "formatFileMention", "args": [{"path": "bad\tname", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "bad\nname", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "bad\"name", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "badname", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "badname", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "bad\u001fname", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "café/😀.ts", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "my dir", "kind": "directory"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "foo bar", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "", "kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "", "kind": "directory"}, false]}
+{"fn": "formatFileMention", "args": [null, false]}
+{"fn": "formatFileMention", "args": [{}, false]}
+{"fn": "formatFileMention", "args": [{"kind": "file"}, false]}
+{"fn": "formatFileMention", "args": [{"path": "a", "kind": "directory"}, true]}
+{"fn": "formatFileMention", "args": [{"path": "a/", "kind": "directory"}, false]}
+{"fn": "formatFileMention", "args": [{"path": null, "kind": "file"}, true]}

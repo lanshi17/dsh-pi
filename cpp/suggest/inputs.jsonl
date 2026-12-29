@@ -1,0 +1,17 @@
+{"fn":"closestMatches","args":["install",[],2]}
+{"fn":"closestMatches","args":["instal",["install","installed","installer","unrelated"],2]}
+{"fn":"closestMatches","args":[" Install ",["install","installed","INSTALLER"],3]}
+{"fn":"closestMatches","args":["instal",["install","install","installed"],2]}
+{"fn":"closestMatches","args":["abc",["abd","abe","abf","abc"],2]}
+{"fn":"closestMatches","args":["abcd",["abce","abcf","abxd","wxyz"],3]}
+{"fn":"closestMatches","args":["x",["y","z"],0]}
+{"fn":"closestMatches","args":["book",["back","books","boon","boot","box"],2]}
+{"fn":"closestMatches","args":["zzz",["aaa","bbb"],2]}
+{"fn":"closestMatches","args":["",["a","b"],2]}
+{"fn":"closestMatches","args":["foo",["bar","baz"],2.5]}
+{"fn":"closestMatches","args":["fob",["foo","fod","fob"],null]}
+{"fn":"joinChoices","args":[[]]}
+{"fn":"joinChoices","args":[["a"]]}
+{"fn":"joinChoices","args":[["a","b"]]}
+{"fn":"joinChoices","args":[["a","b","c"]]}
+{"fn":"joinChoices","args":[["install","installed","installer"]]}

@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "workspaceDataDir": "std::string_view",
+    "cwdFromExec": "const cppan::Json*",
+    "checkedDataPath": "std::string_view",
+    "workspaceDataPath": "std::string_view",
+    "storePath": "std::string_view"
+  }
+}

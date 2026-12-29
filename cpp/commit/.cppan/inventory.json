@@ -1,0 +1,60 @@
+{
+  "unit": "commit",
+  "module": "src.terminal.chat.git.commit",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/git/commit.ts",
+  "lines": 214,
+  "functions": [
+    {
+      "name": "parseCommitRequest",
+      "line": 47,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/commit` arguments; raw is text after the command; returns the request, or a usage error."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerCommitRecorder",
+      "line": 162,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Observe the final live execution, including native calls inside a PTC dispatch."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

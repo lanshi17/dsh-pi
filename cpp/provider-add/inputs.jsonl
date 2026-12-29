@@ -1,0 +1,56 @@
+{"fn":"validProviderUrl","args":["https://example.com"]}
+{"fn":"validProviderUrl","args":["http://example.com/path"]}
+{"fn":"validProviderUrl","args":["http://localhost:8080"]}
+{"fn":"validProviderUrl","args":["https://example.com/"]}
+{"fn":"validProviderUrl","args":["https://example.com?"]}
+{"fn":"validProviderUrl","args":["https://example.com#"]}
+{"fn":"validProviderUrl","args":["https://example.com?x=1"]}
+{"fn":"validProviderUrl","args":["https://example.com#frag"]}
+{"fn":"validProviderUrl","args":["https://user@example.com"]}
+{"fn":"validProviderUrl","args":["https://user:pass@example.com"]}
+{"fn":"validProviderUrl","args":["https://@example.com"]}
+{"fn":"validProviderUrl","args":["ftp://example.com"]}
+{"fn":"validProviderUrl","args":["HTTP://EXAMPLE.COM"]}
+{"fn":"validProviderUrl","args":["https://example.com/a b"]}
+{"fn":"validProviderUrl","args":["not a url"]}
+{"fn":"validProviderUrl","args":["https://"]}
+{"fn":"validProviderUrl","args":["https://example.com:bad"]}
+{"fn":"validProviderUrl","args":["https://example.com:99999"]}
+{"fn":"validProviderUrl","args":["https://[::1]"]}
+{"fn":"validProviderUrl","args":[""]}
+{"fn":"parseProviderAdd","args":[""]}
+{"fn":"parseProviderAdd","args":["  "]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt-4o"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt-4o --api openai-responses --api-key-env OPENAI_API_KEY --display \"Open AI\" --context 128000 --max-tokens 4096 --default"]}
+{"fn":"parseProviderAdd","args":["my-route --base-url 'https://example.com/v1' --model 'gpt 4o' --display \"A 'quoted' name\""]}
+{"fn":"parseProviderAdd","args":[["openai","--base-url","https://example.com","--model","gpt-4o"]]}
+{"fn":"parseProviderAdd","args":["openai extra --base-url https://example.com --model gpt"]}
+{"fn":"parseProviderAdd","args":["Bad_Name --base-url https://example.com --model gpt"]}
+{"fn":"parseProviderAdd","args":["openai --model gpt"]}
+{"fn":"parseProviderAdd","args":["openai --base-url ftp://x --model gpt"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model   "]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --api-key-env lower"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --api-key-env _OK_1"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --context 0"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --context 1.5"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --context 128000"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --max-tokens bad"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --max-tokens 4096"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --unknown x"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --default --default"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --api openai --api openai"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model gpt --base-url https://x"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model"]}
+{"fn":"parseProviderAdd","args":["openai --base-url https://example.com --model --api openai"]}
+{"fn":"parseProviderAdd","args":["openai --base-url"]}
+{"fn":"parseProviderAdd","args":[null]}
+{"fn":"parseProviderAdd","args":[{"x":1}]}
+{"fn":"providerSettingsValue","args":[null]}
+{"fn":"providerSettingsValue","args":[{"catalog":true}]}
+{"fn":"providerSettingsValue","args":[{"catalog":true,"displayName":"My","apiKeyEnv":"MY_KEY","model":"ignored"}]}
+{"fn":"providerSettingsValue","args":[{"name":"r","displayName":"Route","apiKeyEnv":"KEY","api":"openai-completions","baseURL":"https://example.com/v1","model":"m1"}]}
+{"fn":"providerSettingsValue","args":[{"api":"openai-responses","baseURL":"https://api.deepseek.com","model":"other-model"}]}
+{"fn":"providerSettingsValue","args":[{"api":"openai-responses","baseURL":"https://api.deepseek.com","model":"deepseek-v4-pro","presetModels":true,"contextWindow":4096,"maxTokens":1024}]}
+{"fn":"providerSettingsValue","args":[{"api":"openai-responses","baseURL":"https://api.deepseek.com","model":"deepseek-v4-pro","presetModels":true}]}
+{"fn":"providerSettingsValue","args":[{"api":"anthropic-messages","baseURL":"https://api.deepseek.com/anthropic","model":"deepseek-v4-pro","presetModels":true,"displayName":"Anthropic","apiKeyEnv":"DS_KEY"}]}

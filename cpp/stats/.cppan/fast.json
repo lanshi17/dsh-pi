@@ -1,0 +1,43 @@
+{
+  "functions": {
+    "computeStats": "const cppan::Json*",
+    "formatDuration": "std::string_view",
+    "statsRows": "StatsRowsFast"
+  },
+  "structs": {
+    "StatsRowsFast": [
+      {
+        "type": "std::string_view",
+        "name": "row_turns"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_steps"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_messages"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_tools"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_elapsed"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_tokens"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_cache"
+      },
+      {
+        "type": "std::string_view",
+        "name": "row_server"
+      }
+    ]
+  }
+}

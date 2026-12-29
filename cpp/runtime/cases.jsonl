@@ -1,0 +1,7 @@
+{"id":"taskLeaseId:0","fn":"taskLeaseId","args":[""],"expect":{"ok":"swarm-task:"}}
+{"id":"input:0","fn":"taskLeaseId","args":[""],"expect":{"ok":"swarm-task:"}}
+{"id":"input:1","fn":"taskLeaseId","args":["task-1"],"expect":{"ok":"swarm-task:task-1"}}
+{"id":"input:2","fn":"taskLeaseId","args":["abc:def"],"expect":{"ok":"swarm-task:abc:def"}}
+{"id":"input:3","fn":"taskLeaseId","args":["hello world"],"expect":{"ok":"swarm-task:hello world"}}
+{"id":"input:4","fn":"taskLeaseId","args":["é😀"],"expect":{"ok":"swarm-task:é😀"}}
+{"id":"input:5","fn":"taskLeaseId","args":["line\nbreak"],"expect":{"ok":"swarm-task:line\nbreak"}}

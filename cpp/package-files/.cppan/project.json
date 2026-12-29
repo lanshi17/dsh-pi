@@ -1,0 +1,63 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T03:10:03Z",
+  "unit": {
+    "name": "package-files",
+    "module": "src.shared.config.package-files",
+    "file": "../../src/shared/config/package-files.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 27
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "findPackageFile",
+      "line": 15,
+      "params": [
+        {
+          "name": "relative",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "start",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Locate a package-relative file; relative is path below the package root, using `/` separators; returns the first existing absolute path, or undefined."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "node:url"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,88 @@
+{"id":"apply:0","fn":"apply","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:0","fn":"apply","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:1","fn":"apply","args":[null,5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:2","fn":"apply","args":[null,0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:3","fn":"apply","args":[5,5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:4","fn":"apply","args":[5,0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:5","fn":"apply","args":[5,"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:6","fn":"apply","args":[0,0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:7","fn":"apply","args":[0,"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:8","fn":"apply","args":[0,""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:9","fn":"apply","args":["x","x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:10","fn":"apply","args":["x",""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:11","fn":"apply","args":["x",true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:12","fn":"apply","args":["",""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:13","fn":"apply","args":["",true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:14","fn":"apply","args":["",false],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:15","fn":"apply","args":[true,true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:16","fn":"apply","args":[true,false],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:17","fn":"apply","args":[true,[]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:18","fn":"apply","args":[false,false],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:19","fn":"apply","args":[false,[]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:20","fn":"apply","args":[false,[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:21","fn":"apply","args":[[],[]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:22","fn":"apply","args":[[],[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:23","fn":"apply","args":[[],{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:24","fn":"apply","args":[[1],[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:25","fn":"apply","args":[[1],{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:26","fn":"apply","args":[[1],{"a":1}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:27","fn":"apply","args":[{},{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:28","fn":"apply","args":[{},{"a":1}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:29","fn":"apply","args":[{},{"orchestration":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:30","fn":"apply","args":[{"logger":null},{"a":1}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:31","fn":"apply","args":[{"logger":null},{"orchestration":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:32","fn":"apply","args":[{"logger":null},{"theme":{"color":"x"}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:33","fn":"apply","args":[{"logger":5},{"orchestration":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:34","fn":"apply","args":[{"logger":5},{"theme":{"color":"x"}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:35","fn":"apply","args":[{"logger":5},{"orchestration":false,"judge":false}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:36","fn":"apply","args":[{"logger":{}},{"theme":{"color":"x"}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:37","fn":"apply","args":[{"logger":{}},{"orchestration":false,"judge":false}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:38","fn":"apply","args":[{"logger":{}},{"evolution":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:39","fn":"apply","args":[{"on":null},{"orchestration":false,"judge":false}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:40","fn":"apply","args":[{"on":null},{"evolution":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:41","fn":"apply","args":[{"on":null},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:42","fn":"apply","args":[{"on":5},{"evolution":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:43","fn":"apply","args":[{"on":5},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:44","fn":"apply","args":[{"on":5},5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:45","fn":"apply","args":[{"on":{}},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:46","fn":"apply","args":[{"on":{}},5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:47","fn":"apply","args":[{"on":{}},0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:48","fn":"apply","args":[{"on":[]},5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:49","fn":"apply","args":[{"on":[]},0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:50","fn":"apply","args":[{"on":[]},"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:51","fn":"apply","args":[{"on":"x"},0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:52","fn":"apply","args":[{"on":"x"},"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:53","fn":"apply","args":[{"on":"x"},""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:54","fn":"apply","args":[{"get":null},"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:55","fn":"apply","args":[{"get":null},""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:56","fn":"apply","args":[{"get":null},true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:57","fn":"apply","args":[5,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:58","fn":"apply","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicSafetyCheck')"}}}
+{"id":"input:59","fn":"apply","args":[5,5],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:60","fn":"apply","args":[null,5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:61","fn":"apply","args":[5,0],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:62","fn":"apply","args":[null,0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:63","fn":"apply","args":[5,"x"],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:64","fn":"apply","args":[null,"x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:65","fn":"apply","args":[5,""],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:66","fn":"apply","args":[null,""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:67","fn":"apply","args":[5,true],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:68","fn":"apply","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:69","fn":"apply","args":[5,false],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:70","fn":"apply","args":[null,false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:71","fn":"apply","args":[5,[]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:72","fn":"apply","args":[null,[]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:73","fn":"apply","args":[5,[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:74","fn":"apply","args":[null,[1]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:75","fn":"apply","args":[5,{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:76","fn":"apply","args":[null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:77","fn":"apply","args":[5,{"a":1}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:78","fn":"apply","args":[null,{"a":1}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:79","fn":"apply","args":[5,{"orchestration":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:80","fn":"apply","args":[null,{"orchestration":true}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:81","fn":"apply","args":[5,{"theme":{"color":"x"}}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:82","fn":"apply","args":[null,{"theme":{"color":"x"}}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:83","fn":"apply","args":[5,{"orchestration":false,"judge":false}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:84","fn":"apply","args":[null,{"orchestration":false,"judge":false}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}
+{"id":"input:85","fn":"apply","args":[5,{"evolution":true}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:86","fn":"apply","args":[null,{"evolution":true}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'logger')"}}}

@@ -4,11 +4,11 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { chatChanges, gitChanges, readChangeDiff } from '../src/terminal/chat/changes.ts'
-import { PREVIEW_BYTES, PREVIEW_LINES } from '../src/terminal/chat/file-preview.ts'
-import { createGitRunner } from '../src/terminal/chat/git.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { stripAnsi } from '../src/terminal/components/text.ts'
+import { chatChanges, gitChanges, readChangeDiff } from '../src/terminal/chat/git/changes.ts'
+import { PREVIEW_BYTES, PREVIEW_LINES } from '../src/terminal/chat/workspace/file-preview.ts'
+import { createGitRunner } from '../src/terminal/chat/git/git.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { stripAnsi } from '../src/terminal/core/text.ts'
 
 const palette = createPalette(true)
 const runner = createGitRunner()

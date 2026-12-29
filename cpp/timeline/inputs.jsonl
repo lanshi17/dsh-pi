@@ -1,0 +1,408 @@
+{"fn": "timeline", "args": [null]}
+{"fn": "timeline", "args": [5]}
+{"fn": "timeline", "args": ["x"]}
+{"fn": "timeline", "args": [true]}
+{"fn": "timeline", "args": [false]}
+{"fn": "timeline", "args": [[]]}
+{"fn": "timeline", "args": [[1]]}
+{"fn": "timeline", "args": [{}]}
+{"fn": "timeline", "args": [{"ctx": null}]}
+{"fn": "timeline", "args": [{"ctx": 5}]}
+{"fn": "timeline", "args": [{"ctx": "x"}]}
+{"fn": "timeline", "args": [{"ctx": []}]}
+{"fn": "timeline", "args": [{"ctx": {}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": null}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": 5}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": {}}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": "x"}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": []}}]}
+{"fn": "timeline", "args": [{"ctx": {"get": {"$opaque": "function"}}}]}
+{"fn": "timeline", "args": [{"ctx": {}}]}
+{"fn": "timeline", "args": [{"session": {}}]}
+{"fn": "timeline", "args": [{"ctx": {"tools": null}}]}
+{"fn": "completionDenial", "args": [null, null]}
+{"fn": "completionDenial", "args": [null, 5]}
+{"fn": "completionDenial", "args": [null, "x"]}
+{"fn": "completionDenial", "args": [null, true]}
+{"fn": "completionDenial", "args": [null, false]}
+{"fn": "completionDenial", "args": [null, []]}
+{"fn": "completionDenial", "args": [null, [1]]}
+{"fn": "completionDenial", "args": [null, {}]}
+{"fn": "completionDenial", "args": [null, {"tasks": null}]}
+{"fn": "completionDenial", "args": [null, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [null, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [null, {"tasks": true}]}
+{"fn": "completionDenial", "args": [null, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [null, {"tasks": []}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [[]]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": null}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": 5}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": true}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": []}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": {}}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": ""}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{}, null]}
+{"fn": "completionDenial", "args": [{}, 5]}
+{"fn": "completionDenial", "args": [{}, "x"]}
+{"fn": "completionDenial", "args": [{}, true]}
+{"fn": "completionDenial", "args": [{}, false]}
+{"fn": "completionDenial", "args": [{}, []]}
+{"fn": "completionDenial", "args": [{}, [1]]}
+{"fn": "completionDenial", "args": [{}, {}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [[]]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": null}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": 5}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": true}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": []}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": {}}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": ""}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [5, null]}
+{"fn": "completionDenial", "args": [5, 5]}
+{"fn": "completionDenial", "args": [5, "x"]}
+{"fn": "completionDenial", "args": [5, true]}
+{"fn": "completionDenial", "args": [5, false]}
+{"fn": "completionDenial", "args": [5, []]}
+{"fn": "completionDenial", "args": [5, [1]]}
+{"fn": "completionDenial", "args": [5, {}]}
+{"fn": "completionDenial", "args": [5, {"tasks": null}]}
+{"fn": "completionDenial", "args": [5, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [5, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [5, {"tasks": true}]}
+{"fn": "completionDenial", "args": [5, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [5, {"tasks": []}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [[]]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": null}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": 5}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": true}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": []}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": {}}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": ""}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": ["x", null]}
+{"fn": "completionDenial", "args": ["x", 5]}
+{"fn": "completionDenial", "args": ["x", "x"]}
+{"fn": "completionDenial", "args": ["x", true]}
+{"fn": "completionDenial", "args": ["x", false]}
+{"fn": "completionDenial", "args": ["x", []]}
+{"fn": "completionDenial", "args": ["x", [1]]}
+{"fn": "completionDenial", "args": ["x", {}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": null}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": 5}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": "x"}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": true}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": {}}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": []}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [null]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [5]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [true, null]}
+{"fn": "completionDenial", "args": [true, 5]}
+{"fn": "completionDenial", "args": [true, "x"]}
+{"fn": "completionDenial", "args": [true, true]}
+{"fn": "completionDenial", "args": [true, false]}
+{"fn": "completionDenial", "args": [true, []]}
+{"fn": "completionDenial", "args": [true, [1]]}
+{"fn": "completionDenial", "args": [true, {}]}
+{"fn": "completionDenial", "args": [true, {"tasks": null}]}
+{"fn": "completionDenial", "args": [true, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [true, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [true, {"tasks": true}]}
+{"fn": "completionDenial", "args": [true, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [true, {"tasks": []}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [false, null]}
+{"fn": "completionDenial", "args": [false, 5]}
+{"fn": "completionDenial", "args": [false, "x"]}
+{"fn": "completionDenial", "args": [false, true]}
+{"fn": "completionDenial", "args": [false, false]}
+{"fn": "completionDenial", "args": [false, []]}
+{"fn": "completionDenial", "args": [false, [1]]}
+{"fn": "completionDenial", "args": [false, {}]}
+{"fn": "completionDenial", "args": [false, {"tasks": null}]}
+{"fn": "completionDenial", "args": [false, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [false, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [false, {"tasks": true}]}
+{"fn": "completionDenial", "args": [false, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [false, {"tasks": []}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [[], null]}
+{"fn": "completionDenial", "args": [[], 5]}
+{"fn": "completionDenial", "args": [[], "x"]}
+{"fn": "completionDenial", "args": [[], true]}
+{"fn": "completionDenial", "args": [[], false]}
+{"fn": "completionDenial", "args": [[], []]}
+{"fn": "completionDenial", "args": [[], [1]]}
+{"fn": "completionDenial", "args": [[], {}]}
+{"fn": "completionDenial", "args": [[], {"tasks": null}]}
+{"fn": "completionDenial", "args": [[], {"tasks": 5}]}
+{"fn": "completionDenial", "args": [[], {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [[], {"tasks": true}]}
+{"fn": "completionDenial", "args": [[], {"tasks": {}}]}
+{"fn": "completionDenial", "args": [[], {"tasks": []}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [[1], null]}
+{"fn": "completionDenial", "args": [[1], 5]}
+{"fn": "completionDenial", "args": [[1], "x"]}
+{"fn": "completionDenial", "args": [[1], true]}
+{"fn": "completionDenial", "args": [[1], false]}
+{"fn": "completionDenial", "args": [[1], []]}
+{"fn": "completionDenial", "args": [[1], [1]]}
+{"fn": "completionDenial", "args": [[1], {}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": null}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": 5}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": true}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": {}}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": []}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, null]}
+{"fn": "completionDenial", "args": [{"a": 1}, 5]}
+{"fn": "completionDenial", "args": [{"a": 1}, "x"]}
+{"fn": "completionDenial", "args": [{"a": 1}, true]}
+{"fn": "completionDenial", "args": [{"a": 1}, false]}
+{"fn": "completionDenial", "args": [{"a": 1}, []]}
+{"fn": "completionDenial", "args": [{"a": 1}, [1]]}
+{"fn": "completionDenial", "args": [{"a": 1}, {}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{"get": null}, null]}
+{"fn": "completionDenial", "args": [{"get": null}, 5]}
+{"fn": "completionDenial", "args": [{"get": null}, "x"]}
+{"fn": "completionDenial", "args": [{"get": null}, true]}
+{"fn": "completionDenial", "args": [{"get": null}, false]}
+{"fn": "completionDenial", "args": [{"get": null}, []]}
+{"fn": "completionDenial", "args": [{"get": null}, [1]]}
+{"fn": "completionDenial", "args": [{"get": null}, {}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, null]}
+{"fn": "completionDenial", "args": [{"get": 5}, 5]}
+{"fn": "completionDenial", "args": [{"get": 5}, "x"]}
+{"fn": "completionDenial", "args": [{"get": 5}, true]}
+{"fn": "completionDenial", "args": [{"get": 5}, false]}
+{"fn": "completionDenial", "args": [{"get": 5}, []]}
+{"fn": "completionDenial", "args": [{"get": 5}, [1]]}
+{"fn": "completionDenial", "args": [{"get": 5}, {}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, null]}
+{"fn": "completionDenial", "args": [{"get": {}}, 5]}
+{"fn": "completionDenial", "args": [{"get": {}}, "x"]}
+{"fn": "completionDenial", "args": [{"get": {}}, true]}
+{"fn": "completionDenial", "args": [{"get": {}}, false]}
+{"fn": "completionDenial", "args": [{"get": {}}, []]}
+{"fn": "completionDenial", "args": [{"get": {}}, [1]]}
+{"fn": "completionDenial", "args": [{"get": {}}, {}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [{"get": []}, null]}
+{"fn": "completionDenial", "args": [{"get": []}, 5]}
+{"fn": "completionDenial", "args": [{"get": []}, "x"]}
+{"fn": "completionDenial", "args": [{"get": []}, true]}
+{"fn": "completionDenial", "args": [{"get": []}, false]}
+{"fn": "completionDenial", "args": [{"get": []}, []]}
+{"fn": "completionDenial", "args": [{"get": []}, [1]]}
+{"fn": "completionDenial", "args": [{"get": []}, {}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": null}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": 5}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": "x"}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": true}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": {}}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": []}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [null]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [5]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": ["x"]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [true]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [null, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [5, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": ["x", {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [true, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [false, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [[], {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [[1], {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"a": 1}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": null}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": 5}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": {}}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1", "status": "todo"}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1", "status": "done"}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1", "done": [true, true]}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1", "done": [1, 1]}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1", "done": [1, 2]}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": null}, {"id": 5}, {"id": "t1"}]}]}
+{"fn": "completionDenial", "args": [{"get": []}, {"tasks": [{"id": "t1"}, {"id": "t2"}]}]}

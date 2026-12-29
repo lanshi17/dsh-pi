@@ -1,0 +1,46 @@
+{"id":"extractLinks:0","fn":"extractLinks","args":[""],"expect":{"ok":[]}}
+{"id":"isOpenableUrl:0","fn":"isOpenableUrl","args":[""],"expect":{"ok":false}}
+{"id":"lastSessionLink:0","fn":"lastSessionLink","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"openerCommandFor:0","fn":"openerCommandFor","args":[null,""],"expect":{"ok":{"command":"xdg-open","args":[""]}}}
+{"id":"createUrlOpener:0","fn":"createUrlOpener","args":[],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:0","fn":"extractLinks","args":[""],"expect":{"ok":[]}}
+{"id":"input:1","fn":"extractLinks","args":["see https://example.com/path and http://localhost:3000/a?b=c#d"],"expect":{"ok":["https://example.com/path","http://localhost:3000/a?b=c#d"]}}
+{"id":"input:2","fn":"extractLinks","args":["HTTP://EXAMPLE.COM/a HTTPS://foo/bar"],"expect":{"ok":["HTTP://EXAMPLE.COM/a","HTTPS://foo/bar"]}}
+{"id":"input:3","fn":"extractLinks","args":["go to https://example.com/path."],"expect":{"ok":["https://example.com/path"]}}
+{"id":"input:4","fn":"extractLinks","args":["https://example.com/a, https://example.com/b; https://example.com/c!"],"expect":{"ok":["https://example.com/a","https://example.com/b","https://example.com/c"]}}
+{"id":"input:5","fn":"extractLinks","args":["https://en.wikipedia.org/wiki/Foo_(bar)"],"expect":{"ok":["https://en.wikipedia.org/wiki/Foo_(bar)"]}}
+{"id":"input:6","fn":"extractLinks","args":["https://example.com/x)"],"expect":{"ok":["https://example.com/x"]}}
+{"id":"input:7","fn":"extractLinks","args":["https://example.com/x)."],"expect":{"ok":["https://example.com/x"]}}
+{"id":"input:8","fn":"extractLinks","args":["ftp://example.com http://ok.example"],"expect":{"ok":["http://ok.example"]}}
+{"id":"input:9","fn":"extractLinks","args":["xhttp://example.com"],"expect":{"ok":[]}}
+{"id":"input:10","fn":"extractLinks","args":["(http://example.com)"],"expect":{"ok":["http://example.com"]}}
+{"id":"input:11","fn":"extractLinks","args":["http://"],"expect":{"ok":[]}}
+{"id":"input:12","fn":"extractLinks","args":["`https://example.com`"],"expect":{"ok":["https://example.com"]}}
+{"id":"input:13","fn":"extractLinks","args":["https://example.com/x。"],"expect":{"ok":["https://example.com/x"]}}
+{"id":"input:14","fn":"isOpenableUrl","args":["https://example.com"],"expect":{"ok":true}}
+{"id":"input:15","fn":"isOpenableUrl","args":["http://localhost:3000/a?b=c#d"],"expect":{"ok":true}}
+{"id":"input:16","fn":"isOpenableUrl","args":["https://user:pass@example.com"],"expect":{"ok":true}}
+{"id":"input:17","fn":"isOpenableUrl","args":["HTTP://EXAMPLE.COM"],"expect":{"ok":true}}
+{"id":"input:18","fn":"isOpenableUrl","args":["ftp://example.com"],"expect":{"ok":false}}
+{"id":"input:19","fn":"isOpenableUrl","args":["javascript:alert(1)"],"expect":{"ok":false}}
+{"id":"input:20","fn":"isOpenableUrl","args":[""],"expect":{"ok":false}}
+{"id":"input:21","fn":"isOpenableUrl","args":["not a url"],"expect":{"ok":false}}
+{"id":"input:22","fn":"isOpenableUrl","args":["https://"],"expect":{"ok":false}}
+{"id":"input:23","fn":"isOpenableUrl","args":["http://example.com:bad"],"expect":{"ok":false}}
+{"id":"input:24","fn":"isOpenableUrl","args":["http://example.com:99999"],"expect":{"ok":false}}
+{"id":"input:25","fn":"isOpenableUrl","args":["http://example.com\n"],"expect":{"ok":false}}
+{"id":"input:26","fn":"isOpenableUrl","args":["https://example.com/a b"],"expect":{"ok":true}}
+{"id":"input:27","fn":"isOpenableUrl","args":[" https://example.com "],"expect":{"ok":true}}
+{"id":"input:28","fn":"lastSessionLink","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:29","fn":"lastSessionLink","args":[[{"type":"user/message","data":{"content":[{"type":"text","text":"see https://a.example/x and https://b.example/y"}]}}]],"expect":{"ok":"https://b.example/y"}}
+{"id":"input:30","fn":"lastSessionLink","args":[[{"type":"user/message","data":{"content":[{"type":"text","text":"https://first.example"},{"type":"text","text":"https://second.example"}]}}]],"expect":{"ok":"https://second.example"}}
+{"id":"input:31","fn":"lastSessionLink","args":[[{"type":"user/message","data":{"content":[{"type":"text","text":"https://first.example"},{"type":"text","text":"no link"}]}}]],"expect":{"ok":"https://first.example"}}
+{"id":"input:32","fn":"lastSessionLink","args":[[{"type":"assistant/message","data":{"message":{"content":[{"type":"text","text":"https://assistant.example/x"}]}}},{"type":"turn/start","data":{}}]],"expect":{"ok":"https://assistant.example/x"}}
+{"id":"input:33","fn":"lastSessionLink","args":[[{"type":"user/message","data":{"content":[{"type":"text","text":"https://older.example"}]}},{"type":"assistant/message","data":{"message":{"content":[{"type":"text","text":"ftp://new.example"}]}}}]],"expect":{"ok":"https://older.example"}}
+{"id":"input:34","fn":"lastSessionLink","args":[[{"type":"user/message","data":{}},{"type":"user/message","data":{"content":"not-array"}}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"openerCommandFor","args":["darwin","https://example.com"],"expect":{"ok":{"command":"open","args":["https://example.com"]}}}
+{"id":"input:36","fn":"openerCommandFor","args":["win32","https://example.com"],"expect":{"ok":{"command":"rundll32.exe","args":["url.dll,FileProtocolHandler","https://example.com"]}}}
+{"id":"input:37","fn":"openerCommandFor","args":["linux","https://example.com/x?y=1"],"expect":{"ok":{"command":"xdg-open","args":["https://example.com/x?y=1"]}}}
+{"id":"input:38","fn":"openerCommandFor","args":["freebsd","https://example.com"],"expect":{"ok":{"command":"xdg-open","args":["https://example.com"]}}}
+{"id":"input:39","fn":"openerCommandFor","args":[null,"https://example.com"],"expect":{"ok":{"command":"xdg-open","args":["https://example.com"]}}}
+{"id":"input:40","fn":"createUrlOpener","args":[],"expect":{"ok":{"$opaque":"function"}}}

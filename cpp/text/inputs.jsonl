@@ -1,0 +1,16 @@
+{"fn":"skipAnsiSequence","args":["",0]}
+{"fn":"skipAnsiSequence","args":["abc",0]}
+{"fn":"skipAnsiSequence","args":["\u001b[31mred",0]}
+{"fn":"skipAnsiSequence","args":["a\u001b[31mred",1]}
+{"fn":"skipAnsiSequence","args":["\u001b[31mred",5]}
+{"fn":"skipAnsiSequence","args":["\u001b]0;title\u0007text",0]}
+{"fn":"skipAnsiSequence","args":["\u001b]0;title\u001b\\rest",0]}
+{"fn":"skipAnsiSequence","args":["\u001b]0;title",0]}
+{"fn":"skipAnsiSequence","args":["\u009b31mred",0]}
+{"fn":"skipAnsiSequence","args":["\u009d0;title\u0007x",0]}
+{"fn":"skipAnsiSequence","args":["\u001b[1;2 qX",0]}
+{"fn":"skipAnsiSequence","args":["\u001b[?25l",0]}
+{"fn":"skipAnsiSequence","args":["\u001b[31",0]}
+{"fn":"skipAnsiSequence","args":["\u001b@abc",0]}
+{"fn":"skipAnsiSequence","args":["abc",5]}
+{"fn":"skipAnsiSequence","args":["abc",1]}

@@ -1,0 +1,19 @@
+{"fn":"contextTitle","args":[null]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":100}}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":100},"window":0}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":100},"window":-5}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":100},"window":null}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":100},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":0},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":250},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":125},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":999},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":-5},"window":1000}]}
+{"fn":"contextTitle","args":[{"measurement":{"totalTokens":12.6},"window":100}]}
+{"fn":"contextTitle","args":[{"measurement":{},"window":100}]}
+{"fn":"contextRows","args":[null]}
+{"fn":"contextRows","args":[{"measurement":{"nodes":[],"surfaceTokens":0,"totalTokens":0,"baseline":{"kind":"none"}},"events":[],"tokens":{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0},"model":"M","effort":"off"}]}
+{"fn":"contextRows","args":[{"measurement":{"nodes":[{"seq":1,"tokens":1000},{"seq":2,"tokens":300},{"seq":3,"tokens":2000},{"seq":4,"tokens":50},{"seq":5,"tokens":700},{"seq":6,"tokens":400},{"seq":7,"tokens":100}],"surfaceTokens":4550,"totalTokens":12345,"baseline":{"kind":"usage"}},"events":[{"seq":1,"type":"system/message","time":1,"data":{"message":{"content":[{"type":"text","text":"sys text"}]}}},{"seq":2,"type":"user/message","time":2,"data":{"source":{"kind":"user"},"content":[{"type":"text","text":"  hello \u0001\n  world  "}]}},{"seq":3,"type":"assistant/message","time":3,"data":{"turn":2,"message":{"content":[{"type":"reasoning","text":"hidden"},{"type":"text","text":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}}},{"seq":4,"type":"tool/result","time":4,"data":{"turn":3,"message":{"content":[{"type":"text","text":"tool output"}]}}},{"seq":5,"type":"custom/type","time":5},{"seq":6,"type":"user/message","time":6,"data":{"turn":4,"source":{"kind":"user"},"content":[{"type":"text","text":" preview "}]}}],"window":100000,"tokens":{"input":1000,"output":500,"reasoning":10,"cacheRead":250,"cacheWrite":50,"webSearch":1,"webFetch":2,"imageSearch":3},"model":"Model X","effort":"high"}]}
+{"fn":"contextRows","args":[{"measurement":{"nodes":[{"seq":1,"tokens":0}],"surfaceTokens":0,"totalTokens":0,"baseline":{"kind":"estimated"}},"events":[],"window":null,"tokens":{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0},"model":"X","effort":""}]}
+{"fn":"contextRows","args":[{"measurement":{"nodes":[],"surfaceTokens":-5,"totalTokens":-2.4,"baseline":{"kind":"usage"}},"events":[],"window":200,"tokens":{"input":10,"output":20,"reasoning":30,"cacheRead":40,"cacheWrite":50,"webSearch":60,"webFetch":70,"imageSearch":80},"model":"M","effort":"low"}]}
+{"fn":"contextRows","args":[{"measurement":{"nodes":[{"seq":1,"tokens":12.4},{"seq":2,"tokens":12.6},{"seq":2,"tokens":5},{"seq":3,"tokens":100}],"surfaceTokens":12.6,"totalTokens":12.6,"baseline":{"kind":"other"}},"events":[{"seq":1,"type":"developer/message","data":{"message":{"content":[]}}},{"seq":2,"type":"other/event","data":{"turn":1.5}},{"seq":3,"type":"user/message","data":{"turn":7,"source":{"kind":"user"},"content":[{"type":"image"},{"type":"text","text":"   "},{"type":"text","text":"ok"}]}}],"window":100,"tokens":{"input":0,"output":0,"reasoning":0,"cacheRead":0,"cacheWrite":0,"webSearch":0,"webFetch":0,"imageSearch":0},"model":"M2","effort":"med"}]}

@@ -1,0 +1,9 @@
+{"id":"probeProfile:0","fn":"probeProfile","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"probeProfile","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"probeProfile","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"probeProfile","args":[{"get":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"probeProfile","args":[{"get":1}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"probeProfile","args":["ctx"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"probeProfile","args":[42],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"probeProfile","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"probeProfile","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}

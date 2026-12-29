@@ -1,0 +1,359 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T02:20:57Z",
+  "unit": {
+    "name": "security",
+    "module": "src.security.security",
+    "file": "../../src/security/security.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 416
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "securityConfigPath",
+      "line": 65,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSecurityConfig",
+      "line": 70,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one security configuration file; text is JSON text; returns validated scanners plus problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readSecurityConfig",
+      "line": 106,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user configuration merged over the built-in scanners."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseSemgrep",
+      "line": 199,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse semgrep's JSON output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseTrivy",
+      "line": 229,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse trivy's JSON output (vulnerabilities and misconfigurations)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseScannerOutput",
+      "line": 277,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one scanner's output by name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "securityDir",
+      "line": 309,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Stored scans directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listScans",
+      "line": 332,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "List stored scan ids, newest first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readScan",
+      "line": 345,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one stored scan."
+      ],
+      "risks": []
+    },
+    {
+      "name": "severityCounts",
+      "line": 356,
+      "params": [
+        {
+          "name": "findings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Count findings per severity."
+      ],
+      "risks": []
+    },
+    {
+      "name": "scanRows",
+      "line": 363,
+      "params": [
+        {
+          "name": "scan",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Panel rows for a scan: summary then the findings."
+      ],
+      "risks": []
+    },
+    {
+      "name": "planLines",
+      "line": 397,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Text lines for `/security plan`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "setSecurityEnabled",
+      "line": 409,
+      "params": [
+        {
+          "name": "enabled",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record whether the bundle enabled security scanning."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isSecurityEnabled",
+      "line": 414,
+      "params": [],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether security scanning is enabled in this process."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "scannerAvailable",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "scanPlan",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "severityOf",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "runScanner",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "createScannerRunner",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "saveScan",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:child_process",
+    "node:fs",
+    "node:path",
+    "@deepseek-ai/dsh-subprocess",
+    "../shared/config/data-paths.js",
+    "../shared/contracts/contracts.js",
+    "../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

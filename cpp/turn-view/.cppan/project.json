@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:27:03Z",
+  "unit": {
+    "name": "turn-view",
+    "module": "src.terminal.chat.session.turn-view",
+    "file": "../../src/terminal/chat/session/turn-view.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 40
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/turn-view.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "turnViewRange",
+      "line": 18,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "turn",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find the sequence window for one turn; a turn that has not ended yet (no `turn/end`) is capped at the current last event, so the view is a snapshot rather than silently absorbing later turns; events is full session snapshot in append order; turn is turn number to isolate; returns the inclusive range, or `undefined` when the turn never started."
+      ],
+      "risks": []
+    },
+    {
+      "name": "withinTurnView",
+      "line": 38,
+      "params": [
+        {
+          "name": "event",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "range",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one event belongs to a turn view window; event is session event; range is inclusive turn window; returns true when the event sits inside the window."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -1,0 +1,63 @@
+{"id":"toolChanges:0","fn":"toolChanges","args":["",null],"expect":{"ok":[]}}
+{"id":"isolate:0","fn":"isolate","args":[[],null,null,null],"expect":{"ok":{"head":null,"index":null}}}
+{"id":"input:0","fn":"toolChanges","args":["edit",null],"expect":{"ok":[]}}
+{"id":"input:1","fn":"toolChanges","args":["edit",[]],"expect":{"ok":[]}}
+{"id":"input:2","fn":"toolChanges","args":["edit","x"],"expect":{"ok":[]}}
+{"id":"input:3","fn":"toolChanges","args":["edit",42],"expect":{"ok":[]}}
+{"id":"input:4","fn":"toolChanges","args":["edit",{"path":"/a","before":"old","after":"new"}],"expect":{"ok":[{"path":"/a","before":"old","after":"new"}]}}
+{"id":"input:5","fn":"toolChanges","args":["edit",{"path":"/a","before":"same","after":"same"}],"expect":{"ok":[]}}
+{"id":"input:6","fn":"toolChanges","args":["edit",{"path":"/a","before":null,"after":"new"}],"expect":{"ok":[]}}
+{"id":"input:7","fn":"toolChanges","args":["edit",{"path":"relative/a","before":"old","after":"new"}],"expect":{"ok":[]}}
+{"id":"input:8","fn":"toolChanges","args":["edit",{"path":"/a","before":"old"}],"expect":{"ok":[]}}
+{"id":"input:9","fn":"toolChanges","args":["edit",{"path":"/a","before":null,"after":null}],"expect":{"ok":[]}}
+{"id":"input:10","fn":"toolChanges","args":["edit",{"path":"/a","before":"old","after":"new","extra":1,"nested":{"x":2},"list":[1,2]}],"expect":{"ok":[{"path":"/a","before":"old","after":"new","extra":1.0,"nested":{"x":2.0},"list":[1.0,2.0]}]}}
+{"id":"input:11","fn":"toolChanges","args":["write",{"path":"/a","before":null,"after":"content","operation":"create"}],"expect":{"ok":[{"path":"/a","before":null,"after":"content","operation":"create"}]}}
+{"id":"input:12","fn":"toolChanges","args":["write",{"path":"/a","before":null,"after":"content","operation":"update"}],"expect":{"ok":[]}}
+{"id":"input:13","fn":"toolChanges","args":["write",{"path":"/a","before":"old","after":"content","operation":"update"}],"expect":{"ok":[{"path":"/a","before":"old","after":"content","operation":"update"}]}}
+{"id":"input:14","fn":"toolChanges","args":["write",{"path":"/a","before":"old","after":"content","operation":"create"}],"expect":{"ok":[]}}
+{"id":"input:15","fn":"toolChanges","args":["write",{"path":"/a","before":"old","after":"content"}],"expect":{"ok":[]}}
+{"id":"input:16","fn":"toolChanges","args":["write",{"path":"/a","before":null,"after":"content"}],"expect":{"ok":[]}}
+{"id":"input:17","fn":"toolChanges","args":["edit",{"path":"/a","before":"old","after":"new","operation":"anything"}],"expect":{"ok":[{"path":"/a","before":"old","after":"new","operation":"anything"}]}}
+{"id":"input:18","fn":"toolChanges","args":["apply_patch",{}],"expect":{"ok":[]}}
+{"id":"input:19","fn":"toolChanges","args":["apply_patch",{"phase":"preview","cancelled":false,"operations":[]}],"expect":{"ok":[]}}
+{"id":"input:20","fn":"toolChanges","args":["apply_patch",{"phase":"commit","operations":[]}],"expect":{"ok":[]}}
+{"id":"input:21","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":true,"operations":[]}],"expect":{"ok":[]}}
+{"id":"input:22","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":0,"operations":[]}],"expect":{"ok":[]}}
+{"id":"input:23","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":{}}],"expect":{"ok":[]}}
+{"id":"input:24","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[]}],"expect":{"ok":[]}}
+{"id":"input:25","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[null]}],"expect":{"ok":[]}}
+{"id":"input:26","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"status":"failed","changes":[]}]}],"expect":{"ok":[]}}
+{"id":"input:27","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"add","status":"completed","changes":[]}]}],"expect":{"ok":[]}}
+{"id":"input:28","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"add","status":"completed","changes":[{"path":"/a","before":null,"after":"x"}]}]}],"expect":{"ok":[{"path":"/a","before":null,"after":"x"}]}}
+{"id":"input:29","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"add","status":"completed","changes":[{"path":"/a","before":null,"after":null}]}]}],"expect":{"ok":[]}}
+{"id":"input:30","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"update","status":"completed","changes":[{"path":"/a","before":"1","after":"2"}]}]}],"expect":{"ok":[{"path":"/a","before":"1","after":"2"}]}}
+{"id":"input:31","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"update","status":"completed","changes":[{"path":"/a","before":null,"after":"2"}]}]}],"expect":{"ok":[]}}
+{"id":"input:32","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"update","status":"completed","changes":[{"path":"/a","before":"1","after":null}]}]}],"expect":{"ok":[]}}
+{"id":"input:33","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"delete","status":"completed","changes":[{"path":"/a","before":"1","after":null}]}]}],"expect":{"ok":[{"path":"/a","before":"1","after":null}]}}
+{"id":"input:34","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"delete","status":"completed","changes":[{"path":"/a","before":"1","after":"2"}]}]}],"expect":{"ok":[]}}
+{"id":"input:35","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"rename","status":"completed","changes":[{"path":"/a","before":"1","after":"2"}]}]}],"expect":{"ok":[]}}
+{"id":"input:36","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"add","status":"completed","changes":[{"path":"/a","before":null,"after":"x"},{"path":"/b","before":null,"after":"y"}]}]}],"expect":{"ok":[]}}
+{"id":"input:37","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"move","status":"completed","changes":[{"path":"/new","before":null,"after":"x"},{"path":"/old","before":"x","after":null}]}]}],"expect":{"ok":[{"path":"/old","before":"x","after":null},{"path":"/new","before":null,"after":"x"}]}}
+{"id":"input:38","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"move","status":"completed","changes":[{"path":"/old","before":"x","after":null},{"path":"/new","before":null,"after":"x"}]}]}],"expect":{"ok":[]}}
+{"id":"input:39","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"move","status":"completed","changes":[{"path":"/new","before":null,"after":"x"},{"path":"/old","before":"x","after":"y"}]}]}],"expect":{"ok":[]}}
+{"id":"input:40","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"move","status":"completed","changes":[{"path":"/new","before":null,"after":"x"}]}]}],"expect":{"ok":[]}}
+{"id":"input:41","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"add","status":"completed","changes":[{"path":"/a","before":null,"after":"a","n":1}]},{"kind":"update","status":"completed","changes":[{"path":"/b","before":"1","after":"2"}]}]}],"expect":{"ok":[{"path":"/a","before":null,"after":"a","n":1.0},{"path":"/b","before":"1","after":"2"}]}}
+{"id":"input:42","fn":"toolChanges","args":["apply_patch",{"phase":"commit","cancelled":false,"operations":[{"kind":"update","status":"completed","changes":[{"path":"/a","before":"1","after":"1"}]},{"kind":"delete","status":"completed","changes":[{"path":"/b","before":"x","after":null}]}]}],"expect":{"ok":[{"path":"/b","before":"x","after":null}]}}
+{"id":"input:43","fn":"isolate","args":[[],"H","I","W"],"expect":{"ok":{"head":"H","index":"I"}}}
+{"id":"input:44","fn":"isolate","args":[[],null,null,null],"expect":{"ok":{"head":null,"index":null}}}
+{"id":"input:45","fn":"isolate","args":[[],"H","H",null],"expect":{"ok":{"head":"H","index":"H"}}}
+{"id":"input:46","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc2\nd\n"}],"a\nb\nc\nd\n","a\nb\nc\nd\n","a\nb\nc2\nd\n"],"expect":{"ok":{"head":"a\nb\nc2\nd\n","index":"a\nb\nc2\nd\n"}}}
+{"id":"input:47","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc2\nd\n"}],"a\nh\nc\nd\n","a\ni\nc\nd\n","a\nb\nc2\nd\n"],"expect":{"ok":{"head":"a\nh\nc2\nd\n","index":"a\ni\nc2\nd\n"}}}
+{"id":"input:48","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc2\nd\n"}],"a\nh\nc\nd\n","a\ni\nc\nd\n","a\nB\nc2\nd\n"],"expect":{"ok":{"head":"a\nh\nc2\nd\n","index":"a\ni\nc2\nd\n"}}}
+{"id":"input:49","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc2\nd\n"}],"a\nb\nX\nd\n","a\nb\nc\nd\n","a\nb\nc2\nd\n"],"expect":{"err":{"type":"CommitError","msg":"Cannot isolate this chat's changes to /tmp/x: overlapping or ambiguous edits. Review and commit manually."}}}
+{"id":"input:50","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc2\nd\n"}],null,"a\nb\nc\nd\n","a\nb\nc2\nd\n"],"expect":{"err":{"type":"CommitError","msg":"Cannot isolate this chat's changes to /tmp/x: overlapping or ambiguous edits. Review and commit manually."}}}
+{"id":"input:51","fn":"isolate","args":[[{"path":"/new.txt","before":null,"after":"hello\n"}],null,null,"hello\n"],"expect":{"ok":{"head":"hello\n","index":"hello\n"}}}
+{"id":"input:52","fn":"isolate","args":[[{"path":"/new.txt","before":null,"after":"hello\n"}],"existing\n",null,"hello\n"],"expect":{"err":{"type":"CommitError","msg":"Cannot isolate this chat's changes to /new.txt: overlapping or ambiguous edits. Review and commit manually."}}}
+{"id":"input:53","fn":"isolate","args":[[{"path":"/old.txt","before":"old\n","after":null}],"old\n","old\n",null],"expect":{"ok":{"head":null,"index":null}}}
+{"id":"input:54","fn":"isolate","args":[[{"path":"/a.txt","before":"a\nb\n","after":"a\nb\nc\n"}],"a\nb\n","a\nb\n","a\nb\nc\n"],"expect":{"ok":{"head":"a\nb\nc\n","index":"a\nb\nc\n"}}}
+{"id":"input:55","fn":"isolate","args":[[{"path":"/a.txt","before":"a\nb\nc\n","after":"a\nB\nc\n"},{"path":"/a.txt","before":"a\nB\nc\n","after":"a\nB\nC\n"}],"a\nb\nc\n","a\nb\nc\n","a\nB\nC\n"],"expect":{"ok":{"head":"a\nB\nC\n","index":"a\nB\nC\n"}}}
+{"id":"input:56","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nb\nd\n"}],"a\nb\nb\nd\n","a\nb\nb\nd\n","a\nb\nb\nd\n"],"expect":{"err":{"type":"CommitError","msg":"Cannot isolate this chat's changes to /tmp/x: overlapping or ambiguous edits. Review and commit manually."}}}
+{"id":"input:57","fn":"isolate","args":[[{"path":"/tmp/x","before":"a\nb\nc\nd\n","after":"a\nb\nc\nd\n"}],"a\nb\nc\nd\n","a\nb\nc\nd\n","a\nb\nc\nd\n"],"expect":{"ok":{"head":"a\nb\nc\nd\n","index":"a\nb\nc\nd\n"}}}
+{"id":"input:58","fn":"isolate","args":[[{"path":"/tmp/x","before":"x\nx\n","after":"x\ny\n"}],"x\nx\n","x\nx\n","x\ny\n"],"expect":{"ok":{"head":"x\ny\n","index":"x\ny\n"}}}
+{"id":"input:59","fn":"isolate","args":[[{"path":"/tmp/x","before":"x\nx\n","after":"x\ny\n"}],"x\ny\n","x\ny\n","x\ny\n"],"expect":{"err":{"type":"CommitError","msg":"Cannot isolate this chat's changes to /tmp/x: overlapping or ambiguous edits. Review and commit manually."}}}
+{"id":"input:60","fn":"isolate","args":[null,"a","a","a"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}

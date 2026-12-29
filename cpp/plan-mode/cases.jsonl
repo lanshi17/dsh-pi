@@ -1,0 +1,11 @@
+{"id":"planModeActive:0","fn":"planModeActive","args":[[]],"expect":{"ok":false}}
+{"id":"input:0","fn":"planModeActive","args":[[]],"expect":{"ok":false}}
+{"id":"input:1","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}}]],"expect":{"ok":true}}
+{"id":"input:2","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"plan/mode","data":{"active":false}}]],"expect":{"ok":false}}
+{"id":"input:3","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":false}},{"type":"plan/mode","data":{"active":true}}]],"expect":{"ok":true}}
+{"id":"input:4","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":1}}]],"expect":{"ok":false}}
+{"id":"input:5","fn":"planModeActive","args":[[{"type":"plan/mode","data":null}]],"expect":{"ok":false}}
+{"id":"input:6","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"assistant/message"}]],"expect":{"ok":true}}
+{"id":"input:7","fn":"planModeActive","args":[[{"type":"PLAN/MODE","data":{"active":true}}]],"expect":{"ok":false}}
+{"id":"input:8","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"PLAN/MODE","data":{"active":false}}]],"expect":{"ok":true}}
+{"id":"input:9","fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true,"extra":1}}]],"expect":{"ok":true}}

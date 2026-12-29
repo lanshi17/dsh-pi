@@ -1,0 +1,13 @@
+{"fn": "createSubmissionHandler", "args": [null]}
+{"fn": "createSubmissionHandler", "args": [{}]}
+{"fn": "createSubmissionHandler", "args": [5]}
+{"fn": "createSubmissionHandler", "args": [0]}
+{"fn": "createSubmissionHandler", "args": ["x"]}
+{"fn": "createSubmissionHandler", "args": [""]}
+{"fn": "createSubmissionHandler", "args": [true]}
+{"fn": "createSubmissionHandler", "args": [false]}
+{"fn": "createSubmissionHandler", "args": [[]]}
+{"fn": "createSubmissionHandler", "args": [[1]]}
+{"fn": "createSubmissionHandler", "args": [{"a": 1}]}
+{"fn": "createSubmissionHandler", "args": [{"agent": null, "isDisposed": 5}]}
+{"fn": "createSubmissionHandler", "args": [{"agent": {}, "piPanelDeps": {}, "isDisposed": true, "appendNotice": 0, "recallQueuedMessage": null}]}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { COPY_USAGE, parseCopyRequest } from '../src/terminal/chat/copy-request.ts'
+import { COPY_USAGE, parseCopyRequest } from '../src/terminal/chat/composer/copy-request.ts'
 
 test('parseCopyRequest defaults to the latest answer and reads indices', () => {
   assert.deepEqual(parseCopyRequest(''), { kind: 'answer', position: 1 })

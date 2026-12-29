@@ -1,0 +1,18 @@
+{
+  "structs": {
+    "FileMentionFast": [
+      {
+        "type": "bool",
+        "name": "defined"
+      },
+      {
+        "type": "std::string_view",
+        "name": "value"
+      }
+    ]
+  },
+  "functions": {
+    "activeAtToken": "const cppan::Json*",
+    "formatFileMention": "FileMentionFast"
+  }
+}

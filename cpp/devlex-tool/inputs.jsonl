@@ -1,0 +1,60 @@
+{"fn": "formatDevlexPayload", "args": [null]}
+{"fn": "formatDevlexPayload", "args": [5]}
+{"fn": "formatDevlexPayload", "args": ["text"]}
+{"fn": "formatDevlexPayload", "args": [[]]}
+{"fn": "formatDevlexPayload", "args": [[1, 2]]}
+{"fn": "formatDevlexPayload", "args": [true]}
+{"fn": "formatDevlexPayload", "args": [{}]}
+{"fn": "formatDevlexPayload", "args": [{"text": "raw text"}]}
+{"fn": "formatDevlexPayload", "args": [{"text": ""}]}
+{"fn": "formatDevlexPayload", "args": [{"text": 123}]}
+{"fn": "formatDevlexPayload", "args": [{"results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"text": "foo", "results": null}]}
+{"fn": "formatDevlexPayload", "args": [{"text": "foo", "results": {}}]}
+{"fn": "formatDevlexPayload", "args": [{"text": "foo", "results": "x"}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "a \"quoted\" thing", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": 5, "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": null, "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "resolve", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": null, "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": 5, "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "", "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": null, "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": true, "catalog_concepts": 1234, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 0, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": -5, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1.5, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": null, "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": "12", "retriever": "bm25", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": "", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": null, "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "vague symptom", "mode": "reverse", "domain_filter": "ui_ux", "catalog_concepts": 1234, "retriever": false, "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "", "mode": "", "domain_filter": "", "retriever": "", "results": []}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "flaky test", "chinese_term": "不稳定测试", "domain_label": "Software Engineering", "domain": "ignored", "concept_type": "practice", "register": "neutral", "score": 0.923, "definition": "A test that passes or fails nondeterministically.", "aliases": ["nondeterministic test", "intermittent failure"], "slang": ["jiggly test", "", "x"], "related_terms": ["test isolation"], "confusable_terms": ["failing test"], "disambiguation": "Distinguish from a consistently failing test.", "search_keywords": ["flaky test", "intermittent test failure"]}]}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "q", "mode": "resolve", "results": [{"canonical_term": "flaky test", "chinese_term": "不稳定测试", "domain_label": "Software Engineering", "domain": "ignored", "concept_type": "practice", "register": "neutral", "score": 0.923, "definition": "A test that passes or fails nondeterministically.", "aliases": ["nondeterministic test", "intermittent failure"], "slang": ["jiggly test", "", "x"], "related_terms": ["test isolation"], "confusable_terms": ["failing test"], "disambiguation": "Distinguish from a consistently failing test.", "search_keywords": ["flaky test", "intermittent test failure"]}, {"canonical_term": "second", "score": 1}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{}, {"canonical_term": 5, "chinese_term": null, "domain_label": "", "domain": "fallback", "concept_type": 7, "register": null, "score": "9"}, {"canonical_term": "a", "domain_label": 5, "domain": "D", "concept_type": "typ", "register": "reg"}, {"canonical_term": "b", "domain_label": null, "domain": "D2"}, {"canonical_term": "c", "chinese_term": "中", "domain": "D3"}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": 0}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": -0.0}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": -2}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": 1.5}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": 10}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": 1e-07}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": 123456789}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": true}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": null}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "t", "score": "0.5"}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "lists", "aliases": [], "slang": ["", "", ""], "related_terms": [1, null, "ok", ""], "confusable_terms": "notarray", "search_keywords": [" k1 ", "", 5, "k2"], "definition": "", "disambiguation": ""}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "lists2", "aliases": [true, "a", null, "b", ["c"]], "slang": [5, "s"], "related_terms": ["r1", "r2"], "confusable_terms": ["c1"], "search_keywords": ["kw"], "definition": "  spaced  ", "disambiguation": "  dis  "}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [null, 5, "str", [], {"canonical_term": "first-kept"}, null, {"canonical_term": "second-kept"}]}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [], "suggested_search_keywords": {"general_english": ["alpha", "", 5, "beta"], "platforms": ["github", "dribbble"]}}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [], "suggested_search_keywords": {"general_english": [], "platforms": ["", "x"]}}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [], "suggested_search_keywords": {"general_english": "no", "platforms": null}}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [], "suggested_search_keywords": null}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [], "suggested_search_keywords": []}]}
+{"fn": "formatDevlexPayload", "args": [{"text": "direct", "suggested_search_keywords": {"general_english": ["should not show"]}}]}
+{"fn": "formatDevlexPayload", "args": [{"results": [{"canonical_term": "x"}], "suggested_search_keywords": {"general_english": ["alpha"], "platforms": ["google"]}}]}
+{"fn": "formatDevlexPayload", "args": [{"query": "中文 术语 😀", "mode": "resolve", "domain_filter": "ai_agent", "results": [{"canonical_term": "转化", "chinese_term": "转换", "definition": "定义"}]}]}

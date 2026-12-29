@@ -1,0 +1,13 @@
+{
+  "structs": {
+    "QueueCommandsFast": [
+      {
+        "type": "bool",
+        "name": "function"
+      }
+    ]
+  },
+  "functions": {
+    "createQueueCommands": "QueueCommandsFast"
+  }
+}

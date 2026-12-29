@@ -1,0 +1,14 @@
+{
+  "structs": {
+    "MoveTargetFast": [
+      {
+        "type": "const char*",
+        "name": "usage_error"
+      }
+    ]
+  },
+  "functions": {
+    "expandMoveHome": "std::string_view",
+    "resolveMoveTarget": "MoveTargetFast"
+  }
+}

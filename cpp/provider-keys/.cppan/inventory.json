@@ -1,0 +1,60 @@
+{
+  "unit": "provider-keys",
+  "module": "src.providers.keys.provider-keys",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/providers/keys/provider-keys.ts",
+  "lines": 229,
+  "functions": [
+    {
+      "name": "providerKeyRef",
+      "line": 52,
+      "params": [
+        {
+          "name": "baseRef",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Key slot index → credential reference."
+      ],
+      "risks": []
+    },
+    {
+      "name": "maskProviderKeyPrefix",
+      "line": 77,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Masked prefix preview of one API key: keep three characters at most, hide the rest."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

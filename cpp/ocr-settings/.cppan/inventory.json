@@ -1,0 +1,88 @@
+{
+  "unit": "ocr-settings",
+  "module": "src.terminal.chat.settings.ocr-settings",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/settings/ocr-settings.ts",
+  "lines": 367,
+  "functions": [
+    {
+      "name": "formatOcrSummary",
+      "line": 37,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "zh",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Compact one-line summary for `/settings` and `/provider` entry rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatOcrKeyRow",
+      "line": 63,
+      "params": [
+        {
+          "name": "spec",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "keyRef",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "info",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "hasStore",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "zh",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format the API key status row text for an external OCR service."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

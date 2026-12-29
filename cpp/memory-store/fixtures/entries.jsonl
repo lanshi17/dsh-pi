@@ -1,0 +1,17 @@
+{"text":"- hello\u0001world","at":"2024-01-02T03:04:05Z"}
+{"text":"api key sk-12345678901234567890","at":"2024-01-02T03:04:05.678+02:00"}
+not json
+null
+[]
+{"text":123,"at":"x"}
+{"text":"  ","at":"2024-01-01T00:00:00Z"}
+{"text":"no at"}
+{"text":"bad date","at":"not-a-date"}
+{"at":"2024-01-01T00:00:00Z"}
+{"text":"valid date no tz","at":"2024-01-02 03:04:05"}
+{"text":"date only","at":"2024-01-02"}
+{"text":"offset","at":"2024-01-02T03:04:05+05:30"}
+{"text":"slash close </DSH-PI-MEMORY>","at":"2024-01-02T03:04:05.000Z"}
+{"text":"bearer Authorization: Bearer abcdefghijklmnop","at":"2024-01-02T03:04:05.001Z"}
+{"text":"label api_key=supersecret123","at":"2024-01-02T03:04:05.002Z"}
+{"text":"      ","at":"2024-01-02T03:04:05Z"}

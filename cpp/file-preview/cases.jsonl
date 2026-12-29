@@ -1,0 +1,67 @@
+{"id":"parseFileLocation:0","fn":"parseFileLocation","args":["",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"pathAtPosition:0","fn":"pathAtPosition","args":[null,0.0,0.0,0.0,null],"expect":{"err":{"type":"TypeError","msg":"rowAt is not a function"}}}
+{"id":"pathAtColumn:0","fn":"pathAtColumn","args":["",0.0,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"previewText:0","fn":"previewText","args":["",null],"expect":{"ok":{"lines":[],"truncated":false}}}
+{"id":"input:0","fn":"parseFileLocation","args":["",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"parseFileLocation","args":["  @path/to/file.ts:12:3  ",false],"expect":{"ok":{"path":"path/to/file.ts","line":12.0}}}
+{"id":"input:2","fn":"parseFileLocation","args":["file.ts:0",false],"expect":{"ok":{"path":"file.ts"}}}
+{"id":"input:3","fn":"parseFileLocation","args":["path:12:34",false],"expect":{"ok":{"path":"path","line":12.0}}}
+{"id":"input:4","fn":"parseFileLocation","args":["path#L15",false],"expect":{"ok":{"path":"path","line":15.0}}}
+{"id":"input:5","fn":"parseFileLocation","args":["path#L15C4",false],"expect":{"ok":{"path":"path","line":15.0}}}
+{"id":"input:6","fn":"parseFileLocation","args":["path#L15-L20",false],"expect":{"ok":{"path":"path","line":15.0}}}
+{"id":"input:7","fn":"parseFileLocation","args":["path#L0",false],"expect":{"ok":{"path":"path"}}}
+{"id":"input:8","fn":"parseFileLocation","args":["\"path with spaces/file.ts:5\"",false],"expect":{"ok":{"path":"path with spaces/file.ts","line":5.0}}}
+{"id":"input:9","fn":"parseFileLocation","args":["@'q file.ts:8'",false],"expect":{"ok":{"path":"q file.ts","line":8.0}}}
+{"id":"input:10","fn":"parseFileLocation","args":["`tick.ts`",false],"expect":{"ok":{"path":"tick.ts"}}}
+{"id":"input:11","fn":"parseFileLocation","args":["a\u0000b",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:12","fn":"parseFileLocation","args":["ab",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:13","fn":"parseFileLocation","args":["file:///tmp/a.ts:5",false],"expect":{"ok":{"path":"/tmp/a.ts","line":5.0}}}
+{"id":"input:14","fn":"parseFileLocation","args":["file://localhost/tmp/a.ts",false],"expect":{"ok":{"path":"/tmp/a.ts"}}}
+{"id":"input:15","fn":"parseFileLocation","args":["file:///tmp/a.ts?x=1",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:16","fn":"parseFileLocation","args":["file:///tmp/a%20b.ts",false],"expect":{"ok":{"path":"/tmp/a b.ts"}}}
+{"id":"input:17","fn":"parseFileLocation","args":["some%20file.ts#section",false],"expect":{"ok":{"path":"some%20file.ts#section"}}}
+{"id":"input:18","fn":"parseFileLocation","args":["some%20file.ts#section",true],"expect":{"ok":{"path":"some file.ts"}}}
+{"id":"input:19","fn":"parseFileLocation","args":["%ZZ.ts",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:20","fn":"parseFileLocation","args":["//server/share",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:21","fn":"parseFileLocation","args":["http://example.com/x",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:22","fn":"parseFileLocation","args":["C:\\file.ts",false],"expect":{"ok":{"path":"C:\\file.ts"}}}
+{"id":"input:23","fn":"parseFileLocation","args":["C:file.ts",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:24","fn":"parseFileLocation","args":["mailto:x",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"parseFileLocation","args":["a+b:c",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"parseFileLocation","args":["dir/a:b",false],"expect":{"ok":{"path":"dir/a:b"}}}
+{"id":"input:27","fn":"parseFileLocation","args":["~/x.ts",false],"expect":{"ok":{"path":"~/x.ts"}}}
+{"id":"input:28","fn":"previewText","args":["",null],"expect":{"ok":{"lines":[],"truncated":false}}}
+{"id":"input:29","fn":"previewText","args":["a\nb\n",false],"expect":{"ok":{"lines":["a","b"],"truncated":false}}}
+{"id":"input:30","fn":"previewText","args":["a\nb",true],"expect":{"ok":{"lines":["a","b"],"truncated":true}}}
+{"id":"input:31","fn":"previewText","args":["\n",false],"expect":{"ok":{"lines":[""],"truncated":false}}}
+{"id":"input:32","fn":"previewText","args":["\n\n",false],"expect":{"ok":{"lines":["",""],"truncated":false}}}
+{"id":"input:33","fn":"previewText","args":["a\r\nb\r\n",null],"expect":{"ok":{"lines":["a","b"],"truncated":false}}}
+{"id":"input:34","fn":"previewText","args":["a\tb\u0001cd",false],"expect":{"ok":{"lines":["a    b\\x01c\\x7fd"],"truncated":false}}}
+{"id":"input:35","fn":"previewText","args":["a\rb",false],"expect":{"ok":{"lines":["a\\x0db"],"truncated":false}}}
+{"id":"input:36","fn":"previewText","args":["x",1],"expect":{"ok":{"lines":["x"],"truncated":1.0}}}
+{"id":"input:37","fn":"previewText","args":["x",0],"expect":{"ok":{"lines":["x"],"truncated":false}}}
+{"id":"input:38","fn":"previewText","args":["x","yes"],"expect":{"ok":{"lines":["x"],"truncated":"yes"}}}
+{"id":"input:39","fn":"previewText","args":["x",{}],"expect":{"ok":{"lines":["x"],"truncated":{}}}}
+{"id":"input:40","fn":"pathAtPosition","args":[null,0,0,80,null],"expect":{"err":{"type":"TypeError","msg":"rowAt is not a function"}}}
+{"id":"input:41","fn":"pathAtPosition","args":[{},0,0,80,null],"expect":{"err":{"type":"TypeError","msg":"rowAt is not a function"}}}
+{"id":"input:42","fn":"pathAtColumn","args":["src/foo.ts",-1,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:43","fn":"pathAtColumn","args":["src/foo.ts",0,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:44","fn":"pathAtColumn","args":["src/foo.ts",3,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:45","fn":"pathAtColumn","args":["src/foo.ts",9,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:46","fn":"pathAtColumn","args":["src/foo.ts",10,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"pathAtColumn","args":["\u001b[31msrc/foo.ts\u001b[0m",3,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:48","fn":"pathAtColumn","args":["src/foo.ts.",6,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:49","fn":"pathAtColumn","args":["src/foo.ts.",10,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:50","fn":"pathAtColumn","args":["see README ok",5,null],"expect":{"ok":{"path":"README"}}}
+{"id":"input:51","fn":"pathAtColumn","args":["see README ok",11,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"pathAtColumn","args":["@foo.ts",1,null],"expect":{"ok":{"path":"foo.ts"}}}
+{"id":"input:53","fn":"pathAtColumn","args":["\"my file.txt\"",4,null],"expect":{"ok":{"path":"my file.txt"}}}
+{"id":"input:54","fn":"pathAtColumn","args":["'a b.ts:5'",3,null],"expect":{"ok":{"path":"a b.ts","line":5.0}}}
+{"id":"input:55","fn":"pathAtColumn","args":["[click](src/foo.ts)",3,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:56","fn":"pathAtColumn","args":["\u001b]8;;src/foo.ts\u0007label\u001b]8;;\u0007",2,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:57","fn":"pathAtColumn","args":["src/\u001b_pi:c\u0007foo.ts",5,null],"expect":{"ok":{"path":"src/foo.ts"}}}
+{"id":"input:58","fn":"pathAtColumn","args":["hello",2,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"pathAtColumn","args":["plain/path",3,null],"expect":{"ok":{"path":"plain/path"}}}
+{"id":"input:60","fn":"pathAtColumn","args":[".hidden",2,null],"expect":{"ok":{"path":".hidden"}}}
+{"id":"input:61","fn":"pathAtColumn","args":["`code.ts`",2,null],"expect":{"ok":{"path":"code.ts"}}}
+{"id":"input:62","fn":"pathAtColumn","args":["src/foo.ts",3,{}],"expect":{"ok":{"path":"src/foo.ts"}}}

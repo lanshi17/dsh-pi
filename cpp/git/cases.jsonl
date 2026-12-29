@@ -1,0 +1,91 @@
+{"id":"parseGitRequest:0","fn":"parseGitRequest","args":[""],"expect":{"ok":{"request":{"view":"status","staged":false,"limit":20.0}}}}
+{"id":"parseGitStatus:0","fn":"parseGitStatus","args":[""],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"gitStatusGroups:0","fn":"gitStatusGroups","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'entries')"}}}
+{"id":"branchSummary:0","fn":"branchSummary","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ahead')"}}}
+{"id":"statusRows:0","fn":"statusRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'entries')"}}}
+{"id":"patchTone:0","fn":"patchTone","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"parseGitLog:0","fn":"parseGitLog","args":[""],"expect":{"ok":[]}}
+{"id":"createGitRunner:0","fn":"createGitRunner","args":[],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:0","fn":"parseGitRequest","args":[""],"expect":{"ok":{"request":{"view":"status","staged":false,"limit":20.0}}}}
+{"id":"input:1","fn":"parseGitRequest","args":["   "],"expect":{"ok":{"request":{"view":"status","staged":false,"limit":20.0}}}}
+{"id":"input:2","fn":"parseGitRequest","args":["status"],"expect":{"ok":{"request":{"view":"status","staged":false,"limit":20.0}}}}
+{"id":"input:3","fn":"parseGitRequest","args":["  STATUS  "],"expect":{"ok":{"request":{"view":"status","staged":false,"limit":20.0}}}}
+{"id":"input:4","fn":"parseGitRequest","args":["status extra"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:5","fn":"parseGitRequest","args":["diff"],"expect":{"ok":{"request":{"view":"diff","staged":false,"limit":20.0}}}}
+{"id":"input:6","fn":"parseGitRequest","args":["diff --staged"],"expect":{"ok":{"request":{"view":"diff","staged":true,"limit":20.0}}}}
+{"id":"input:7","fn":"parseGitRequest","args":["diff --cached"],"expect":{"ok":{"request":{"view":"diff","staged":true,"limit":20.0}}}}
+{"id":"input:8","fn":"parseGitRequest","args":["diff --staged --cached"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:9","fn":"parseGitRequest","args":["diff --staged path.txt"],"expect":{"ok":{"request":{"view":"diff","staged":true,"path":"path.txt","limit":20.0}}}}
+{"id":"input:10","fn":"parseGitRequest","args":["diff path.txt"],"expect":{"ok":{"request":{"view":"diff","staged":false,"path":"path.txt","limit":20.0}}}}
+{"id":"input:11","fn":"parseGitRequest","args":["diff --staged a b"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:12","fn":"parseGitRequest","args":["diff --"],"expect":{"ok":{"request":{"view":"diff","staged":false,"limit":20.0}}}}
+{"id":"input:13","fn":"parseGitRequest","args":["diff -- --staged"],"expect":{"ok":{"request":{"view":"diff","staged":false,"path":"--staged","limit":20.0}}}}
+{"id":"input:14","fn":"parseGitRequest","args":["diff --unknown"],"expect":{"ok":{"error":"Unknown /git diff flag \"--unknown\". /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:15","fn":"parseGitRequest","args":["diff -"],"expect":{"ok":{"request":{"view":"diff","staged":false,"path":"-","limit":20.0}}}}
+{"id":"input:16","fn":"parseGitRequest","args":["diff a --staged"],"expect":{"ok":{"request":{"view":"diff","staged":true,"path":"a","limit":20.0}}}}
+{"id":"input:17","fn":"parseGitRequest","args":["diff a -- b"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:18","fn":"parseGitRequest","args":["log"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":20.0}}}}
+{"id":"input:19","fn":"parseGitRequest","args":["LOG 5"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":5.0}}}}
+{"id":"input:20","fn":"parseGitRequest","args":["log 1"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":1.0}}}}
+{"id":"input:21","fn":"parseGitRequest","args":["log 20"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":20.0}}}}
+{"id":"input:22","fn":"parseGitRequest","args":["log 50"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":50.0}}}}
+{"id":"input:23","fn":"parseGitRequest","args":["log 0"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:24","fn":"parseGitRequest","args":["log 51"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:25","fn":"parseGitRequest","args":["log 5 6"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:26","fn":"parseGitRequest","args":["log abc"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:27","fn":"parseGitRequest","args":["log 1.5"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:28","fn":"parseGitRequest","args":["log 1e1"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":10.0}}}}
+{"id":"input:29","fn":"parseGitRequest","args":["log +5"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":5.0}}}}
+{"id":"input:30","fn":"parseGitRequest","args":["log 0x10"],"expect":{"ok":{"request":{"view":"log","staged":false,"limit":16.0}}}}
+{"id":"input:31","fn":"parseGitRequest","args":["log -1"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:32","fn":"parseGitRequest","args":["log 9999999999999999999"],"expect":{"ok":{"error":"Usage: /git [status|diff [--staged] [path]|log [n]] (log n is 1-50)"}}}
+{"id":"input:33","fn":"parseGitRequest","args":["unknown"],"expect":{"ok":{"error":"Unknown /git view \"unknown\". /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:34","fn":"parseGitRequest","args":["FOO bar"],"expect":{"ok":{"error":"Unknown /git view \"FOO\". /git [status|diff [--staged] [path]|log [n]]"}}}
+{"id":"input:35","fn":"parseGitStatus","args":[""],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:36","fn":"parseGitStatus","args":["## main"],"expect":{"ok":{"branch":"main","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:37","fn":"parseGitStatus","args":["## main...origin/main [ahead 2]"],"expect":{"ok":{"branch":"main","upstream":"origin/main","ahead":2.0,"behind":0.0,"entries":[]}}}
+{"id":"input:38","fn":"parseGitStatus","args":["## main...origin/main [behind 3]"],"expect":{"ok":{"branch":"main","upstream":"origin/main","ahead":0.0,"behind":3.0,"entries":[]}}}
+{"id":"input:39","fn":"parseGitStatus","args":["## main...origin/main [ahead 1, behind 2]"],"expect":{"ok":{"branch":"main","upstream":"origin/main","ahead":1.0,"behind":2.0,"entries":[]}}}
+{"id":"input:40","fn":"parseGitStatus","args":["## main...origin/main [gone]"],"expect":{"ok":{"branch":"main","upstream":"origin/main (gone)","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:41","fn":"parseGitStatus","args":["## HEAD (no branch)"],"expect":{"ok":{"branch":"HEAD (detached)","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:42","fn":"parseGitStatus","args":["## HEAD (no branch) [ahead 4, behind 1]"],"expect":{"ok":{"branch":"HEAD (detached)","ahead":4.0,"behind":1.0,"entries":[]}}}
+{"id":"input:43","fn":"parseGitStatus","args":["## ...origin/main"],"expect":{"ok":{"branch":"unknown","upstream":"origin/main","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:44","fn":"parseGitStatus","args":["## main..."],"expect":{"ok":{"branch":"main","upstream":"","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:45","fn":"parseGitStatus","args":["## "],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:46","fn":"parseGitStatus","args":["## No commits yet on main"],"expect":{"ok":{"branch":"No commits yet on main","ahead":0.0,"behind":0.0,"entries":[]}}}
+{"id":"input:47","fn":"parseGitStatus","args":["## main\u0000 M a.txt\u0000?? new.txt\u0000A  staged.txt\u0000"],"expect":{"ok":{"branch":"main","ahead":0.0,"behind":0.0,"entries":[{"index":" ","worktree":"M","path":"a.txt"},{"index":"?","worktree":"?","path":"new.txt"},{"index":"A","worktree":" ","path":"staged.txt"}]}}}
+{"id":"input:48","fn":"parseGitStatus","args":["R  new.txt\u0000old.txt\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":"R","worktree":" ","path":"new.txt","origin":"old.txt"}]}}}
+{"id":"input:49","fn":"parseGitStatus","args":["C  copy.txt\u0000src.txt\u0000 M other\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":"C","worktree":" ","path":"copy.txt","origin":"src.txt"},{"index":" ","worktree":"M","path":"other"}]}}}
+{"id":"input:50","fn":"parseGitStatus","args":[" R wtreename\u0000origin.txt\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":" ","worktree":"R","path":"wtreename","origin":"origin.txt"}]}}}
+{"id":"input:51","fn":"parseGitStatus","args":["R  new.txt\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":"R","worktree":" ","path":"new.txt","origin":""}]}}}
+{"id":"input:52","fn":"parseGitStatus","args":["M\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":"M","worktree":" ","path":""}]}}}
+{"id":"input:53","fn":"parseGitStatus","args":["UU both.conflict\u0000AA add.conflict\u0000DD del.conflict\u0000"],"expect":{"ok":{"branch":"unknown","ahead":0.0,"behind":0.0,"entries":[{"index":"U","worktree":"U","path":"both.conflict"},{"index":"A","worktree":"A","path":"add.conflict"},{"index":"D","worktree":"D","path":"del.conflict"}]}}}
+{"id":"input:54","fn":"gitStatusGroups","args":[{"branch":"main","ahead":0,"behind":0,"entries":[{"index":"A","worktree":" ","path":"staged.txt"},{"index":" ","worktree":"M","path":"unstaged.txt"},{"index":"M","worktree":"M","path":"both.txt"},{"index":"?","worktree":"?","path":"new.txt"},{"index":"U","worktree":"U","path":"conflict.txt"},{"index":"R","worktree":" ","path":"new-name","origin":"old-name"}]}],"expect":{"ok":{"conflicts":[{"index":"U","worktree":"U","path":"conflict.txt"}],"staged":[{"index":"A","worktree":" ","path":"staged.txt"},{"index":"M","worktree":"M","path":"both.txt"},{"index":"R","worktree":" ","path":"new-name","origin":"old-name"}],"unstaged":[{"index":" ","worktree":"M","path":"unstaged.txt"},{"index":"M","worktree":"M","path":"both.txt"}],"untracked":[{"index":"?","worktree":"?","path":"new.txt"}]}}}
+{"id":"input:55","fn":"gitStatusGroups","args":[{"branch":"main","ahead":0,"behind":0,"entries":[]}],"expect":{"ok":{"conflicts":[],"staged":[],"unstaged":[],"untracked":[]}}}
+{"id":"input:56","fn":"gitStatusGroups","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'entries')"}}}
+{"id":"input:57","fn":"gitStatusGroups","args":[{"entries":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'filter')"}}}
+{"id":"input:58","fn":"branchSummary","args":[{"branch":"main","ahead":0,"behind":0,"entries":[]}],"expect":{"ok":"main"}}
+{"id":"input:59","fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":2,"behind":0}],"expect":{"ok":"main · → origin/main · ahead 2"}}
+{"id":"input:60","fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":0,"behind":3}],"expect":{"ok":"main · → origin/main · behind 3"}}
+{"id":"input:61","fn":"branchSummary","args":[{"branch":"main","upstream":"origin/main","ahead":1,"behind":2}],"expect":{"ok":"main · → origin/main · ahead 1 · behind 2"}}
+{"id":"input:62","fn":"branchSummary","args":[{"branch":"main","upstream":null,"ahead":-1,"behind":-2}],"expect":{"ok":"main · → null · ahead -1 · behind -2"}}
+{"id":"input:63","fn":"branchSummary","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ahead')"}}}
+{"id":"input:64","fn":"statusRows","args":[{"branch":"main","upstream":"origin/main","ahead":2,"behind":1,"entries":[]}],"expect":{"ok":[{"text":"Branch   main · → origin/main · ahead 2 · behind 1"},{"text":"Changes  0 staged · 0 unstaged · 0 untracked"},{"text":"","selectable":false},{"text":"Working tree clean.","tone":"dim","selectable":false}]}}
+{"id":"input:65","fn":"statusRows","args":[{"branch":"main","ahead":0,"behind":0,"entries":[{"index":"A","worktree":" ","path":"staged.txt"},{"index":" ","worktree":"M","path":"unstaged.txt"},{"index":"M","worktree":"M","path":"both.txt"},{"index":"?","worktree":"?","path":"new.txt"},{"index":"U","worktree":"U","path":"conflict.txt"},{"index":"R","worktree":" ","path":"new-name","origin":"old-name"}]}],"expect":{"ok":[{"text":"Branch   main"},{"text":"Changes  3 staged · 2 unstaged · 1 untracked · 1 conflict"},{"text":"","selectable":false},{"text":"Conflicts · 1","bold":true,"selectable":false},{"text":"UU conflict.txt","tone":"error","selectable":false},{"text":"","selectable":false},{"text":"Staged · 3","bold":true,"selectable":false},{"text":"A  staged.txt","tone":"success","selectable":false},{"text":"MM both.txt","tone":"success","selectable":false},{"text":"R  new-name ← old-name","tone":"success","selectable":false},{"text":"","selectable":false},{"text":"Unstaged · 2","bold":true,"selectable":false},{"text":" M unstaged.txt","tone":"warning","selectable":false},{"text":"MM both.txt","tone":"warning","selectable":false},{"text":"","selectable":false},{"text":"Untracked · 1","bold":true,"selectable":false},{"text":"?? new.txt","tone":"dim","selectable":false}]}}
+{"id":"input:66","fn":"statusRows","args":[{"branch":"dev","entries":[{"index":"?","worktree":"?","path":"only-untracked.txt"}]}],"expect":{"ok":[{"text":"Branch   dev · ahead undefined · behind undefined"},{"text":"Changes  0 staged · 0 unstaged · 1 untracked"},{"text":"","selectable":false},{"text":"Untracked · 1","bold":true,"selectable":false},{"text":"?? only-untracked.txt","tone":"dim","selectable":false}]}}
+{"id":"input:67","fn":"statusRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'entries')"}}}
+{"id":"input:68","fn":"patchTone","args":["@@ -1,2 +1,2 @@"],"expect":{"ok":"accent"}}
+{"id":"input:69","fn":"patchTone","args":["+++ b/file"],"expect":{"ok":"dim"}}
+{"id":"input:70","fn":"patchTone","args":["--- a/file"],"expect":{"ok":"dim"}}
+{"id":"input:71","fn":"patchTone","args":["+added"],"expect":{"ok":"success"}}
+{"id":"input:72","fn":"patchTone","args":["-removed"],"expect":{"ok":"error"}}
+{"id":"input:73","fn":"patchTone","args":["diff --git a/x b/x"],"expect":{"ok":"dim"}}
+{"id":"input:74","fn":"patchTone","args":["index 123..456"],"expect":{"ok":"dim"}}
+{"id":"input:75","fn":"patchTone","args":[" context"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"patchTone","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:77","fn":"parseGitLog","args":[""],"expect":{"ok":[]}}
+{"id":"input:78","fn":"parseGitLog","args":["abc123\t2024-01-01\tSubject one"],"expect":{"ok":[{"hash":"abc123","date":"2024-01-01","subject":"Subject one"}]}}
+{"id":"input:79","fn":"parseGitLog","args":["abc\t2024-01-01\tSubject one\n\ndef\t2024-02-02\tTab\tinside"],"expect":{"ok":[{"hash":"abc","date":"2024-01-01","subject":"Subject one"},{"hash":"def","date":"2024-02-02","subject":"Tab\tinside"}]}}
+{"id":"input:80","fn":"parseGitLog","args":["onlyhash\n\t\tdateonly\nthree\t"],"expect":{"ok":[{"hash":"onlyhash","date":"","subject":""},{"hash":"","date":"","subject":"dateonly"},{"hash":"three","date":"","subject":""}]}}
+{"id":"input:81","fn":"parseGitLog","args":["   \n\t\n"],"expect":{"ok":[]}}
+{"id":"input:82","fn":"createGitRunner","args":[],"expect":{"ok":{"$opaque":"function"}}}

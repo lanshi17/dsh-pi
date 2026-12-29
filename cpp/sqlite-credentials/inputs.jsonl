@@ -1,0 +1,144 @@
+{"fn": "verifyCredentialKey", "args": [null, ""]}
+{"fn": "verifyCredentialKey", "args": [null, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [null, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [null, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [{}, ""]}
+{"fn": "verifyCredentialKey", "args": [{}, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [{}, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [{}, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [5, ""]}
+{"fn": "verifyCredentialKey", "args": [5, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [5, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [5, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": ["x", ""]}
+{"fn": "verifyCredentialKey", "args": ["x", "/home/u"]}
+{"fn": "verifyCredentialKey", "args": ["x", "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": ["x", "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [true, ""]}
+{"fn": "verifyCredentialKey", "args": [true, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [true, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [true, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [false, ""]}
+{"fn": "verifyCredentialKey", "args": [false, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [false, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [false, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [[], ""]}
+{"fn": "verifyCredentialKey", "args": [[], "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [[], "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [[], "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [[1], ""]}
+{"fn": "verifyCredentialKey", "args": [[1], "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [[1], "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [[1], "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": null}, ""]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": null}, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": null}, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": null}, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": 5}, ""]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": 5}, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": 5}, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": 5}, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": {}}, ""]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": {}}, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": {}}, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": {}}, "rel/path"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": []}, ""]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": []}, "/home/u"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": []}, "/nonexistent-home-xyz"]}
+{"fn": "verifyCredentialKey", "args": [{"prepare": []}, "rel/path"]}
+{"fn": "listStoredCredentials", "args": []}
+{"fn": "listStoredCredentials", "args": []}
+{"fn": "listStoredCredentials", "args": []}
+{"fn": "setStoredKey", "args": ["A", "x"]}
+{"fn": "setStoredKey", "args": ["A", "abc"]}
+{"fn": "setStoredKey", "args": ["A", " a "]}
+{"fn": "setStoredKey", "args": ["_", "x"]}
+{"fn": "setStoredKey", "args": ["_", "abc"]}
+{"fn": "setStoredKey", "args": ["_", " a "]}
+{"fn": "setStoredKey", "args": ["abc", "x"]}
+{"fn": "setStoredKey", "args": ["abc", "abc"]}
+{"fn": "setStoredKey", "args": ["abc", " a "]}
+{"fn": "setStoredKey", "args": ["ABCDEF_123", "x"]}
+{"fn": "setStoredKey", "args": ["ABCDEF_123", "abc"]}
+{"fn": "setStoredKey", "args": ["ABCDEF_123", " a "]}
+{"fn": "setStoredKey", "args": ["A1", "x"]}
+{"fn": "setStoredKey", "args": ["A1", "abc"]}
+{"fn": "setStoredKey", "args": ["A1", " a "]}
+{"fn": "setStoredKey", "args": ["", "x"]}
+{"fn": "setStoredKey", "args": ["", "abc"]}
+{"fn": "setStoredKey", "args": ["", " a "]}
+{"fn": "setStoredKey", "args": ["1A", "x"]}
+{"fn": "setStoredKey", "args": ["1A", "abc"]}
+{"fn": "setStoredKey", "args": ["1A", " a "]}
+{"fn": "setStoredKey", "args": ["A-B", "x"]}
+{"fn": "setStoredKey", "args": ["A-B", "abc"]}
+{"fn": "setStoredKey", "args": ["A-B", " a "]}
+{"fn": "setStoredKey", "args": ["A B", "x"]}
+{"fn": "setStoredKey", "args": ["A B", "abc"]}
+{"fn": "setStoredKey", "args": ["A B", " a "]}
+{"fn": "setStoredKey", "args": ["A.B", "x"]}
+{"fn": "setStoredKey", "args": ["A.B", "abc"]}
+{"fn": "setStoredKey", "args": ["A.B", " a "]}
+{"fn": "setStoredKey", "args": ["中文", "x"]}
+{"fn": "setStoredKey", "args": ["中文", "abc"]}
+{"fn": "setStoredKey", "args": ["中文", " a "]}
+{"fn": "setStoredKey", "args": ["A\n", "x"]}
+{"fn": "setStoredKey", "args": ["A\n", "abc"]}
+{"fn": "setStoredKey", "args": ["A\n", " a "]}
+{"fn": "setStoredKey", "args": [" a", "x"]}
+{"fn": "setStoredKey", "args": [" a", "abc"]}
+{"fn": "setStoredKey", "args": [" a", " a "]}
+{"fn": "setStoredKey", "args": ["a ", "x"]}
+{"fn": "setStoredKey", "args": ["a ", "abc"]}
+{"fn": "setStoredKey", "args": ["a ", " a "]}
+{"fn": "setStoredKey", "args": ["a_b_9", "x"]}
+{"fn": "setStoredKey", "args": ["a_b_9", "abc"]}
+{"fn": "setStoredKey", "args": ["a_b_9", " a "]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "x"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "abc"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", " a "]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "a b"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", ""]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "   "]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "\t\t"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "\r\n"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "a\rb"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "\u0000"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", ""]}
+{"fn": "setStoredKey", "args": ["VALID_REF", ""]}
+{"fn": "setStoredKey", "args": ["VALID_REF", ""]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "ab"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "a b"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", " "]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "中文"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "😀"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "a\tb"]}
+{"fn": "setStoredKey", "args": ["VALID_REF", "a\nb"]}
+{"fn": "setStoredKey", "args": ["A", "good"]}
+{"fn": "setStoredKey", "args": ["_", "good"]}
+{"fn": "setStoredKey", "args": ["abc", "good"]}
+{"fn": "setStoredKey", "args": ["ABCDEF_123", "good"]}
+{"fn": "setStoredKey", "args": ["A1", "good"]}
+{"fn": "removeStoredCredential", "args": ["A1"]}
+{"fn": "removeStoredCredential", "args": ["abc"]}
+{"fn": "removeStoredCredential", "args": ["_x"]}
+{"fn": "removeStoredCredential", "args": [""]}
+{"fn": "removeStoredCredential", "args": ["1A"]}
+{"fn": "removeStoredCredential", "args": ["a-b"]}
+{"fn": "removeStoredCredential", "args": ["a b"]}
+{"fn": "removeStoredCredential", "args": ["a/b"]}
+{"fn": "removeStoredCredential", "args": ["A/B"]}
+{"fn": "removeStoredCredential", "args": ["a/b/c"]}
+{"fn": "removeStoredCredential", "args": ["a/"]}
+{"fn": "removeStoredCredential", "args": ["/b"]}
+{"fn": "removeStoredCredential", "args": ["a-b/c_d"]}
+{"fn": "removeStoredCredential", "args": ["1a/b"]}
+{"fn": "removeStoredCredential", "args": ["a b/c"]}
+{"fn": "removeStoredCredential", "args": ["中文/x"]}
+{"fn": "removeStoredCredential", "args": ["a/b\n"]}
+{"fn": "removeStoredCredential", "args": ["a/-b"]}
+{"fn": "removeStoredCredential", "args": ["a/b-"]}
+{"fn": "removeStoredCredential", "args": ["a/b/c/d"]}
+{"fn": "removeStoredCredential", "args": ["a/b_c"]}
+{"fn": "removeStoredCredential", "args": ["a.b/c"]}
+{"fn": "removeStoredCredential", "args": ["a/b.c"]}

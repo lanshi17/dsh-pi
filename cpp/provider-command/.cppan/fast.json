@@ -1,0 +1,37 @@
+{
+  "structs": {
+    "ProviderCommandsFast": [
+      {
+        "type": "bool",
+        "name": "run_provider"
+      },
+      {
+        "type": "bool",
+        "name": "show_providers"
+      },
+      {
+        "type": "bool",
+        "name": "open_provider_picker"
+      },
+      {
+        "type": "bool",
+        "name": "edit_provider"
+      },
+      {
+        "type": "bool",
+        "name": "open_provider_key_prompt"
+      },
+      {
+        "type": "bool",
+        "name": "preset_for_route"
+      },
+      {
+        "type": "bool",
+        "name": "configured_provider_presets"
+      }
+    ]
+  },
+  "functions": {
+    "createProviderCommands": "ProviderCommandsFast"
+  }
+}

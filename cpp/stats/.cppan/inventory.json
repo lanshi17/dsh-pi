@@ -1,0 +1,79 @@
+{
+  "unit": "stats",
+  "module": "src.terminal.chat.automation.stats",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/automation/stats.ts",
+  "lines": 96,
+  "functions": [
+    {
+      "name": "computeStats",
+      "line": 28,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tokens",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compute the session summary; events is durable session events in log order; tokens is running token totals (same source as the footer); returns counts, duration and token buckets."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatDuration",
+      "line": 79,
+      "params": [
+        {
+          "name": "ms",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a wall time as `1m 02s` or `12s`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "statsRows",
+      "line": 87,
+      "params": [
+        {
+          "name": "stats",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/stats` rows; stats is computed summary; returns one row per fact."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

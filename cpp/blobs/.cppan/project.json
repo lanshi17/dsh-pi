@@ -1,0 +1,278 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T09:29:39Z",
+  "unit": {
+    "name": "blobs",
+    "module": "src.storage.blobs",
+    "file": "../../src/storage/blobs.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 265
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "isBlobRef",
+      "line": 81,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether a decoded JSON value is one stored blob reference."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeBlobText",
+      "line": 106,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Store one text as a blob and return its reference. Identical content is written once; an existing valid file is reused."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readBlobText",
+      "line": 121,
+      "params": [
+        {
+          "name": "ref",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Validate a stored reference and return its exact text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listBlobs",
+      "line": 138,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Every valid blob file currently stored, sorted by hash."
+      ],
+      "risks": []
+    },
+    {
+      "name": "blobStats",
+      "line": 165,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Total number and bytes of stored blobs."
+      ],
+      "risks": []
+    },
+    {
+      "name": "removeBlob",
+      "line": 171,
+      "params": [
+        {
+          "name": "hash",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Remove one blob file; missing files are a no-op."
+      ],
+      "risks": []
+    },
+    {
+      "name": "externalizeJsonStrings",
+      "line": 221,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Replace every long string leaf in a JSON value with a blob reference. Short strings, numbers, booleans, null and unpaired-surrogate strings stay inline. The caller chooses the subtree; model-visible conversation text that history search reads stays inline through {@link JsonStringEncodingOptions.inline}. Objects already shaped like references or escape wrappers are escaped so they round-trip as literal data."
+      ],
+      "risks": []
+    },
+    {
+      "name": "hydrateBlobRefs",
+      "line": 226,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Restore every blob reference in a decoded JSON value with its exact text."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "installationHome",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "blobsRoot",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "blobPath",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "isBlobEscape",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "sha256",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "wellFormed",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "encodeJson",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "decodeLiteralObject",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "decodeJson",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "collectBlobRefs",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "collectBlobRefsFromText",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:crypto",
+    "node:fs",
+    "node:path",
+    "../shared/config/data-paths.js",
+    "../shared/contracts/guards.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

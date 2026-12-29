@@ -1,0 +1,84 @@
+{
+  "unit": "local-data",
+  "module": "bin.local-data",
+  "lang": "js",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/bin/local-data.mjs",
+  "lines": 71,
+  "functions": [
+    {
+      "name": "privateDirectory",
+      "line": 6,
+      "params": [
+        {
+          "name": "parent",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "name",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Never follow a redirected data directory, including a dangling link."
+      ],
+      "risks": []
+    },
+    {
+      "name": "packaged",
+      "line": 27,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "A package manager can replace the entire package tree, including untracked files."
+      ],
+      "risks": []
+    },
+    {
+      "name": "localEnvironment",
+      "line": 38,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "hostHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

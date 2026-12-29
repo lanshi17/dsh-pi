@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:26:49Z",
+  "unit": {
+    "name": "model-command",
+    "module": "src.terminal.chat.commands.model-command",
+    "file": "../../src/terminal/chat/commands/model-command.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 467
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/commands/model-command.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "modelArgumentCompletions",
+      "line": 63,
+      "params": [
+        {
+          "name": "choices",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "prefix",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank the advertised catalog for a typed `/model` route token."
+      ],
+      "risks": []
+    },
+    {
+      "name": "matchEffort",
+      "line": 100,
+      "params": [
+        {
+          "name": "efforts",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "argument",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Match one advertised reasoning level by id, then by name (case-insensitive); efforts are levels advertised by the current model; argument is what the user typed; returns the matching level, or undefined."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

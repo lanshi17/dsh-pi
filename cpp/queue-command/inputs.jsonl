@@ -1,0 +1,13 @@
+{"fn": "createQueueCommands", "args": [null]}
+{"fn": "createQueueCommands", "args": [{}]}
+{"fn": "createQueueCommands", "args": [5]}
+{"fn": "createQueueCommands", "args": [0]}
+{"fn": "createQueueCommands", "args": ["x"]}
+{"fn": "createQueueCommands", "args": [""]}
+{"fn": "createQueueCommands", "args": [true]}
+{"fn": "createQueueCommands", "args": [false]}
+{"fn": "createQueueCommands", "args": [[]]}
+{"fn": "createQueueCommands", "args": [[1]]}
+{"fn": "createQueueCommands", "args": [{"a": 1}]}
+{"fn": "createQueueCommands", "args": [{"agent": null, "isDisposed": 5}]}
+{"fn": "createQueueCommands", "args": [{"agent": {}, "piPanelDeps": {}, "isDisposed": true, "appendNotice": 0, "recallQueuedMessage": null}]}

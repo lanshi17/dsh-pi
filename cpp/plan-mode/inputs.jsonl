@@ -1,0 +1,10 @@
+{"fn":"planModeActive","args":[[]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"plan/mode","data":{"active":false}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":false}},{"type":"plan/mode","data":{"active":true}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":1}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":null}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"assistant/message"}]]}
+{"fn":"planModeActive","args":[[{"type":"PLAN/MODE","data":{"active":true}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true}},{"type":"PLAN/MODE","data":{"active":false}}]]}
+{"fn":"planModeActive","args":[[{"type":"plan/mode","data":{"active":true,"extra":1}}]]}

@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "contextTitle": "std::string_view",
+    "contextRows": "const cppan::Json*"
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "unit": "session-family",
+  "module": "src.terminal.chat.session.session-family",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/session-family.ts",
+  "lines": 182,
+  "functions": [
+    {
+      "name": "snippet",
+      "line": 44,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": 60,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Collapse one prompt to a single bounded display line; text is full prompt text; returns the snippet."
+      ],
+      "risks": []
+    },
+    {
+      "name": "turnChoices",
+      "line": 50,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List the conversation's user turns, oldest first; events is session log, ascending by seq; returns one choice per turn that has a human prompt."
+      ],
+      "risks": []
+    },
+    {
+      "name": "forkBoundary",
+      "line": 88,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "boundary",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Resolve the inclusive fork cut for `/fork` or `/rewind`: the whole log, or a contiguous prefix through `boundary`; events is session log, ascending by seq; boundary is inclusive last seq to copy; omitted copies the whole log; returns a non-negative inclusive boundary that ends outside an open turn."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rewindBoundary",
+      "line": 103,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "turn",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Resolve the inclusive slice end for `/rewind <turn>`: the event just before that turn's first `turn/start`; events is current session log; turn is 1-based turn number as listed by {@link turnChoices}; returns the inclusive boundary seq."
+      ],
+      "risks": []
+    },
+    {
+      "name": "familyEntries",
+      "line": 123,
+      "params": [
+        {
+          "name": "records",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "currentId",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Lay out the current session's lineage: ancestors, the session itself, and every descendant; siblings are not included (the tree is this lineage); records is listed sessions; currentId is the session the terminal drives; returns rows sorted by creation time."
+      ],
+      "risks": []
+    },
+    {
+      "name": "familyRows",
+      "line": 171,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "titles",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "clock",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render family entries with resolved titles; entries is laid-out lineage; titles is id → title; clock is created-at formatter; returns panel rows."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:30:54Z",
+  "unit": {
+    "name": "recorded-call",
+    "module": "src.shared.contracts.recorded-call",
+    "file": "../../src/shared/contracts/recorded-call.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 15
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/contracts/recorded-call.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "recordedCall",
+      "line": 6,
+      "params": [
+        {
+          "name": "call",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Interpret historical calls without changing the session log or the live tool registry."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

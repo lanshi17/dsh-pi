@@ -1,0 +1,84 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:36:32Z",
+  "unit": {
+    "name": "provider-key-attempt",
+    "module": "src.shared.providers.provider-key-attempt",
+    "file": "../../src/shared/providers/provider-key-attempt.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 38
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/providers/provider-key-attempt.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "currentProviderKeyAttempt",
+      "line": 25,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The credential selected for the current model call, when one is in flight."
+      ],
+      "risks": []
+    },
+    {
+      "name": "runWithProviderKeyAttempt",
+      "line": 30,
+      "params": [
+        {
+          "name": "attempt",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "operation",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Run `operation` with `attempt` as the current model call's credential."
+      ],
+      "risks": []
+    },
+    {
+      "name": "attemptKeyFor",
+      "line": 35,
+      "params": [
+        {
+          "name": "ref",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The in-flight attempt's key when `ref` is the route's primary reference."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

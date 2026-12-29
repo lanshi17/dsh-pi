@@ -1,0 +1,14 @@
+{"fn":"isRecord","args":[null]}
+{"fn":"isRecord","args":[true]}
+{"fn":"isRecord","args":[0]}
+{"fn":"isRecord","args":[1.5]}
+{"fn":"isRecord","args":["x"]}
+{"fn":"isRecord","args":[[1]]}
+{"fn":"isRecord","args":[{}]}
+{"fn":"isRecord","args":[{"a":1}]}
+{"fn":"recordOf","args":[null]}
+{"fn":"recordOf","args":[0]}
+{"fn":"recordOf","args":["x"]}
+{"fn":"recordOf","args":[[1]]}
+{"fn":"recordOf","args":[{}]}
+{"fn":"recordOf","args":[{"a":1,"b":"x","c":[1]}]}

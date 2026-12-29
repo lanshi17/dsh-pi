@@ -1,0 +1,186 @@
+{"id":"parseSchedule:0","fn":"parseSchedule","args":["",0.0,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:0","fn":"parseSchedule","args":["in 10m buy milk",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"buy milk"}}}
+{"id":"input:1","fn":"parseSchedule","args":["after 10m buy milk",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"buy milk"}}}
+{"id":"input:2","fn":"parseSchedule","args":["at 10m buy milk",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:3","fn":"parseSchedule","args":["10m buy milk",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"buy milk"}}}
+{"id":"input:4","fn":"parseSchedule","args":["IN 10M buy milk",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"buy milk"}}}
+{"id":"input:5","fn":"parseSchedule","args":["in 1.5s foo",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246500.0,"prompt":"foo"}}}
+{"id":"input:6","fn":"parseSchedule","args":["in 0.001s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245001.0,"prompt":"x"}}}
+{"id":"input:7","fn":"parseSchedule","args":["in 0.0001s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245001.0,"prompt":"x"}}}
+{"id":"input:8","fn":"parseSchedule","args":["in 0ms x",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:9","fn":"parseSchedule","args":["in 0.5ms x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245001.0,"prompt":"x"}}}
+{"id":"input:10","fn":"parseSchedule","args":["in 2h30m task",1767294245000,1767294246000],"expect":{"ok":{"due":1767303245000.0,"prompt":"task"}}}
+{"id":"input:11","fn":"parseSchedule","args":["in 1d2h3m4s5ms task",1767294245000,1767294246000],"expect":{"ok":{"due":1767388029005.0,"prompt":"task"}}}
+{"id":"input:12","fn":"parseSchedule","args":["in 1.5m task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294335000.0,"prompt":"task"}}}
+{"id":"input:13","fn":"parseSchedule","args":["in 1.5h task",1767294245000,1767294246000],"expect":{"ok":{"due":1767299645000.0,"prompt":"task"}}}
+{"id":"input:14","fn":"parseSchedule","args":["in 10s task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294255000.0,"prompt":"task"}}}
+{"id":"input:15","fn":"parseSchedule","args":["in 10ms task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245010.0,"prompt":"task"}}}
+{"id":"input:16","fn":"parseSchedule","args":["in 10MS task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245010.0,"prompt":"task"}}}
+{"id":"input:17","fn":"parseSchedule","args":["in 10mS task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245010.0,"prompt":"task"}}}
+{"id":"input:18","fn":"parseSchedule","args":["in 10 ms task",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:19","fn":"parseSchedule","args":["in 1d task",1767294245000,1767294246000],"expect":{"ok":{"due":1767380645000.0,"prompt":"task"}}}
+{"id":"input:20","fn":"parseSchedule","args":["in 7d task",1767294245000,1767294246000],"expect":{"ok":{"due":1767899045000.0,"prompt":"task"}}}
+{"id":"input:21","fn":"parseSchedule","args":["in10m x",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:22","fn":"parseSchedule","args":["x10m prompt",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:23","fn":"parseSchedule","args":["in x10m prompt",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:24","fn":"parseSchedule","args":["in 10mx prompt",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:25","fn":"parseSchedule","args":["in 10m5h p",1767294245000,1767294246000],"expect":{"ok":{"due":1767312845000.0,"prompt":"p"}}}
+{"id":"input:26","fn":"parseSchedule","args":["in -5m p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:27","fn":"parseSchedule","args":["in +5m p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:28","fn":"parseSchedule","args":["in .5m p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:29","fn":"parseSchedule","args":["in 5m. p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:30","fn":"parseSchedule","args":["in 1.2.3h p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:31","fn":"parseSchedule","args":["in 1e3s p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:32","fn":"parseSchedule","args":["in 1e3h p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:33","fn":"parseSchedule","args":["in 999999999999999999999999999999999999999d p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:34","fn":"parseSchedule","args":["in 0.0000001d p",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245009.0,"prompt":"p"}}}
+{"id":"input:35","fn":"parseSchedule","args":["foo 10m prompt",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:36","fn":"parseSchedule","args":["foo prompt",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:37","fn":"parseSchedule","args":["in",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:38","fn":"parseSchedule","args":["in ",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:39","fn":"parseSchedule","args":["in 10m",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:40","fn":"parseSchedule","args":["at 12:00",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:41","fn":"parseSchedule","args":["in 10m  two spaces",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"two spaces"}}}
+{"id":"input:42","fn":"parseSchedule","args":["in 10m \nmultiline\n",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"multiline\n"}}}
+{"id":"input:43","fn":"parseSchedule","args":["in 10m ",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:44","fn":"parseSchedule","args":["in 10m  ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":" "}}}
+{"id":"input:45","fn":"parseSchedule","args":["in 10m   ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":" "}}}
+{"id":"input:46","fn":"parseSchedule","args":["10m\tprompt",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"prompt"}}}
+{"id":"input:47","fn":"parseSchedule","args":["in\t10m\nprompt",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"prompt"}}}
+{"id":"input:48","fn":"parseSchedule","args":["in\n10m prompt",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"prompt"}}}
+{"id":"input:49","fn":"parseSchedule","args":["  in 10m p",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:50","fn":"parseSchedule","args":["in 10m p  ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"p  "}}}
+{"id":"input:51","fn":"parseSchedule","args":["in 10m p\n",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"p\n"}}}
+{"id":"input:52","fn":"parseSchedule","args":["in 10m\np",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"p"}}}
+{"id":"input:53","fn":"parseSchedule","args":["reset task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"task"}}}
+{"id":"input:54","fn":"parseSchedule","args":["RESET task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"task"}}}
+{"id":"input:55","fn":"parseSchedule","args":["Reset task",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"task"}}}
+{"id":"input:56","fn":"parseSchedule","args":["reset",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:57","fn":"parseSchedule","args":["reset  ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":" "}}}
+{"id":"input:58","fn":"parseSchedule","args":["in reset task",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:59","fn":"parseSchedule","args":["at reset task",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:60","fn":"parseSchedule","args":["reset   spaced  ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"spaced  "}}}
+{"id":"input:61","fn":"parseSchedule","args":["in 10m prompt with spaces   ",1767294245000,1767294246000],"expect":{"ok":{"due":1767294845000.0,"prompt":"prompt with spaces   "}}}
+{"id":"input:62","fn":"parseSchedule","args":["at 24:00 x",1767294245000,1767294246000],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:63","fn":"parseSchedule","args":["in 1.2s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246200.0,"prompt":"x"}}}
+{"id":"input:64","fn":"parseSchedule","args":["in 0.1s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245100.0,"prompt":"x"}}}
+{"id":"input:65","fn":"parseSchedule","args":["in 0.9s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294245900.0,"prompt":"x"}}}
+{"id":"input:66","fn":"parseSchedule","args":["in 1.0001s x",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246001.0,"prompt":"x"}}}
+{"id":"input:67","fn":"parseSchedule","args":["at 04:00 task",1767294245000,null],"expect":{"ok":{"due":1767297600000.0,"prompt":"task"}}}
+{"id":"input:68","fn":"parseSchedule","args":["at 03:04 task",1767294245000,null],"expect":{"ok":{"due":1767380640000.0,"prompt":"task"}}}
+{"id":"input:69","fn":"parseSchedule","args":["at 03:04:05 task",1767294245000,null],"expect":{"ok":{"due":1767380645000.0,"prompt":"task"}}}
+{"id":"input:70","fn":"parseSchedule","args":["at 03:04:06 task",1767294245000,null],"expect":{"ok":{"due":1767294246000.0,"prompt":"task"}}}
+{"id":"input:71","fn":"parseSchedule","args":["at 3:05 x",1767294245000,null],"expect":{"ok":{"due":1767294300000.0,"prompt":"x"}}}
+{"id":"input:72","fn":"parseSchedule","args":["at 00:00 x",1767294245000,null],"expect":{"ok":{"due":1767369600000.0,"prompt":"x"}}}
+{"id":"input:73","fn":"parseSchedule","args":["at 23:59:59 x",1767294245000,null],"expect":{"ok":{"due":1767369599000.0,"prompt":"x"}}}
+{"id":"input:74","fn":"parseSchedule","args":["at 24:00 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:75","fn":"parseSchedule","args":["at 99:99 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:76","fn":"parseSchedule","args":["at 12:5 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:77","fn":"parseSchedule","args":["at 12:05:5 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:78","fn":"parseSchedule","args":["at 12:60 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:79","fn":"parseSchedule","args":["at 12:05:60 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:80","fn":"parseSchedule","args":["at 012:00 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:81","fn":"parseSchedule","args":["at 12:00:00:00 x",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:82","fn":"parseSchedule","args":["12:00 x",1767294245000,null],"expect":{"ok":{"due":1767326400000.0,"prompt":"x"}}}
+{"id":"input:83","fn":"parseSchedule","args":["00:00 x",1767294245000,null],"expect":{"ok":{"due":1767369600000.0,"prompt":"x"}}}
+{"id":"input:84","fn":"parseSchedule","args":["at 7:05:09 z",1767294245000,null],"expect":{"ok":{"due":1767308709000.0,"prompt":"z"}}}
+{"id":"input:85","fn":"parseSchedule","args":["at 08:00 x",1767294245000,null],"expect":{"ok":{"due":1767312000000.0,"prompt":"x"}}}
+{"id":"input:86","fn":"parseSchedule","args":["at 08:00:01 x",1767294245000,null],"expect":{"ok":{"due":1767312001000.0,"prompt":"x"}}}
+{"id":"input:87","fn":"parseSchedule","args":["at 07:59:59 x",1767294245000,null],"expect":{"ok":{"due":1767311999000.0,"prompt":"x"}}}
+{"id":"input:88","fn":"parseSchedule","args":["at 08:00 x",0,null],"expect":{"ok":{"due":86400000.0,"prompt":"x"}}}
+{"id":"input:89","fn":"parseSchedule","args":["at 09:00 x",0,null],"expect":{"ok":{"due":3600000.0,"prompt":"x"}}}
+{"id":"input:90","fn":"parseSchedule","args":["at 00:00 x",0,null],"expect":{"ok":{"due":57600000.0,"prompt":"x"}}}
+{"id":"input:91","fn":"parseSchedule","args":["08:00 x",0,null],"expect":{"ok":{"due":86400000.0,"prompt":"x"}}}
+{"id":"input:92","fn":"parseSchedule","args":["at 08:00 x",1767312000000,null],"expect":{"ok":{"due":1767398400000.0,"prompt":"x"}}}
+{"id":"input:93","fn":"parseSchedule","args":["at 09:00 x",1767312000000,null],"expect":{"ok":{"due":1767315600000.0,"prompt":"x"}}}
+{"id":"input:94","fn":"parseSchedule","args":["at 00:00 x",1767312000000,null],"expect":{"ok":{"due":1767369600000.0,"prompt":"x"}}}
+{"id":"input:95","fn":"parseSchedule","args":["08:00 x",1767312000000,null],"expect":{"ok":{"due":1767398400000.0,"prompt":"x"}}}
+{"id":"input:96","fn":"parseSchedule","args":["at 08:00 x",1767225600000,null],"expect":{"ok":{"due":1767312000000.0,"prompt":"x"}}}
+{"id":"input:97","fn":"parseSchedule","args":["at 09:00 x",1767225600000,null],"expect":{"ok":{"due":1767229200000.0,"prompt":"x"}}}
+{"id":"input:98","fn":"parseSchedule","args":["at 00:00 x",1767225600000,null],"expect":{"ok":{"due":1767283200000.0,"prompt":"x"}}}
+{"id":"input:99","fn":"parseSchedule","args":["08:00 x",1767225600000,null],"expect":{"ok":{"due":1767312000000.0,"prompt":"x"}}}
+{"id":"input:100","fn":"parseSchedule","args":["at 08:00 x",-1000,null],"expect":{"ok":{"due":0.0,"prompt":"x"}}}
+{"id":"input:101","fn":"parseSchedule","args":["at 09:00 x",-1000,null],"expect":{"ok":{"due":3600000.0,"prompt":"x"}}}
+{"id":"input:102","fn":"parseSchedule","args":["at 00:00 x",-1000,null],"expect":{"ok":{"due":57600000.0,"prompt":"x"}}}
+{"id":"input:103","fn":"parseSchedule","args":["08:00 x",-1000,null],"expect":{"ok":{"due":0.0,"prompt":"x"}}}
+{"id":"input:104","fn":"parseSchedule","args":["at 08:00 x",9000000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:105","fn":"parseSchedule","args":["at 09:00 x",9000000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:106","fn":"parseSchedule","args":["at 00:00 x",9000000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:107","fn":"parseSchedule","args":["08:00 x",9000000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:108","fn":"parseSchedule","args":["at 08:00 x",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:109","fn":"parseSchedule","args":["at 09:00 x",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:110","fn":"parseSchedule","args":["at 00:00 x",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:111","fn":"parseSchedule","args":["08:00 x",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:112","fn":"parseSchedule","args":["at 2030-01-02T03:04:05Z prompt",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"prompt"}}}
+{"id":"input:113","fn":"parseSchedule","args":["at 2030-01-02 03:04:05Z prompt",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"prompt"}}}
+{"id":"input:114","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+08:00 p",1767294245000,null],"expect":{"ok":{"due":1893524645000.0,"prompt":"p"}}}
+{"id":"input:115","fn":"parseSchedule","args":["at 2030-01-02T03:04:05-05:30 p",1767294245000,null],"expect":{"ok":{"due":1893573245000.0,"prompt":"p"}}}
+{"id":"input:116","fn":"parseSchedule","args":["at 2030-01-02T03:04:05.12Z p",1767294245000,null],"expect":{"ok":{"due":1893553445120.0,"prompt":"p"}}}
+{"id":"input:117","fn":"parseSchedule","args":["at 2030-01-02T03:04:05.123Z p",1767294245000,null],"expect":{"ok":{"due":1893553445123.0,"prompt":"p"}}}
+{"id":"input:118","fn":"parseSchedule","args":["at 2030-01-02T03:04:05.1234Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:119","fn":"parseSchedule","args":["at 2030-01-02T03:04Z p",1767294245000,null],"expect":{"ok":{"due":1893553440000.0,"prompt":"p"}}}
+{"id":"input:120","fn":"parseSchedule","args":["at 2030-01-02 03:04 p",1767294245000,null],"expect":{"ok":{"due":1893524640000.0,"prompt":"p"}}}
+{"id":"input:121","fn":"parseSchedule","args":["at 2030-01-02T03:04:05 p",1767294245000,null],"expect":{"ok":{"due":1893524645000.0,"prompt":"p"}}}
+{"id":"input:122","fn":"parseSchedule","args":["2030-01-02T03:04:05Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:123","fn":"parseSchedule","args":["2030-01-02 03:04:05Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:124","fn":"parseSchedule","args":["at 2030-02-30T03:04:05Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:125","fn":"parseSchedule","args":["at 2028-02-29T00:00:00Z p",1767294245000,null],"expect":{"ok":{"due":1835395200000.0,"prompt":"p"}}}
+{"id":"input:126","fn":"parseSchedule","args":["at 2029-02-29T00:00:00Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:127","fn":"parseSchedule","args":["at 2030-13-01T03:04:05Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:128","fn":"parseSchedule","args":["at 2030-00-10T00:00:00Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:129","fn":"parseSchedule","args":["at 2030-01-32T00:00:00Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:130","fn":"parseSchedule","args":["at 2030-01-02T24:00:00Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:131","fn":"parseSchedule","args":["at 2030-01-02T23:60Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:132","fn":"parseSchedule","args":["at 2030-01-02T03:04:60Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:133","fn":"parseSchedule","args":["at 2030-01-02T03:04:05z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:134","fn":"parseSchedule","args":["at 2030-01-02t03:04:05Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:135","fn":"parseSchedule","args":["AT 2030-01-02T03:04:05Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:136","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+24:00 p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:137","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+23:59 p",1767294245000,null],"expect":{"ok":{"due":1893467105000.0,"prompt":"p"}}}
+{"id":"input:138","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+00:60 p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:139","fn":"parseSchedule","args":["at 2030-01-02T03:04:05-00:00 p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:140","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+0800 p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:141","fn":"parseSchedule","args":["at 2030-01-02T03:04:05 Z p",1767294245000,null],"expect":{"ok":{"due":1893524645000.0,"prompt":"Z p"}}}
+{"id":"input:142","fn":"parseSchedule","args":["at 2020-01-02T03:04:05Z p",1767294245000,null],"expect":{"ok":{"error":"Choose a time in the future."}}}
+{"id":"input:143","fn":"parseSchedule","args":["at 2030-01-02T03:04:05.0Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:144","fn":"parseSchedule","args":["at 2030-01-02T03:04:05.000Z p",1767294245000,null],"expect":{"ok":{"due":1893553445000.0,"prompt":"p"}}}
+{"id":"input:145","fn":"parseSchedule","args":["at 9999-12-31T23:59:59Z p",1767294245000,null],"expect":{"ok":{"due":253402300799000.0,"prompt":"p"}}}
+{"id":"input:146","fn":"parseSchedule","args":["at 0000-01-01T00:00:00Z p",1767294245000,null],"expect":{"ok":{"error":"Choose a time in the future."}}}
+{"id":"input:147","fn":"parseSchedule","args":["at 2030-01-02T03:04:05+08:00x p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:148","fn":"parseSchedule","args":["at 2030-01-02T03:04:05 Z p",1767294245000,null],"expect":{"ok":{"due":1893524645000.0,"prompt":"Z p"}}}
+{"id":"input:149","fn":"parseSchedule","args":["at 2030-01-02T3:04:05Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:150","fn":"parseSchedule","args":["at 2030-01-02T03:04:5Z p",1767294245000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:151","fn":"parseSchedule","args":["at 2026-01-02T09:00 p",1767312000000,null],"expect":{"ok":{"due":1767315600000.0,"prompt":"p"}}}
+{"id":"input:152","fn":"parseSchedule","args":["at 2026-01-02T08:00 p",1767312000000,null],"expect":{"ok":{"error":"Choose a time in the future."}}}
+{"id":"input:153","fn":"parseSchedule","args":["at 2026-01-02T07:00 p",1767312000000,null],"expect":{"ok":{"error":"Choose a time in the future."}}}
+{"id":"input:154","fn":"parseSchedule","args":["at 2026-01-02 09:00 p",1767312000000,null],"expect":{"ok":{"due":1767315600000.0,"prompt":"p"}}}
+{"id":"input:155","fn":"parseSchedule","args":["at 2026-01-01T12:00 p",1767312000000,null],"expect":{"ok":{"error":"Choose a time in the future."}}}
+{"id":"input:156","fn":"parseSchedule","args":["at 2026-01-02T09:00:00.5 p",1767312000000,null],"expect":{"ok":{"due":1767315600500.0,"prompt":"p"}}}
+{"id":"input:157","fn":"parseSchedule","args":["reset prompt",1767294245000,null],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:158","fn":"parseSchedule","args":["reset prompt",-1000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:159","fn":"parseSchedule","args":["reset prompt",1767294245000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"prompt"}}}
+{"id":"input:160","fn":"parseSchedule","args":["reset prompt",-1000000,1767294246000],"expect":{"ok":{"due":1767294246000.0,"prompt":"prompt"}}}
+{"id":"input:161","fn":"parseSchedule","args":["reset prompt",1767294245000,1767294245000],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:162","fn":"parseSchedule","args":["reset prompt",-1000000,1767294245000],"expect":{"ok":{"due":1767294245000.0,"prompt":"prompt"}}}
+{"id":"input:163","fn":"parseSchedule","args":["reset prompt",1767294245000,1767294244999],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:164","fn":"parseSchedule","args":["reset prompt",-1000000,1767294244999],"expect":{"ok":{"due":1767294244999.0,"prompt":"prompt"}}}
+{"id":"input:165","fn":"parseSchedule","args":["reset prompt",1767294245000,1767380645000],"expect":{"ok":{"due":1767380645000.0,"prompt":"prompt"}}}
+{"id":"input:166","fn":"parseSchedule","args":["reset prompt",-1000000,1767380645000],"expect":{"ok":{"due":1767380645000.0,"prompt":"prompt"}}}
+{"id":"input:167","fn":"parseSchedule","args":["reset prompt",1767294245000,0],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:168","fn":"parseSchedule","args":["reset prompt",-1000000,0],"expect":{"ok":{"due":0.0,"prompt":"prompt"}}}
+{"id":"input:169","fn":"parseSchedule","args":["reset prompt",1767294245000,-1],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:170","fn":"parseSchedule","args":["reset prompt",-1000000,-1],"expect":{"ok":{"due":-1.0,"prompt":"prompt"}}}
+{"id":"input:171","fn":"parseSchedule","args":["reset prompt",1767294245000,true],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:172","fn":"parseSchedule","args":["reset prompt",-1000000,true],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:173","fn":"parseSchedule","args":["reset prompt",1767294245000,false],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:174","fn":"parseSchedule","args":["reset prompt",-1000000,false],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:175","fn":"parseSchedule","args":["reset prompt",1767294245000,"x"],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:176","fn":"parseSchedule","args":["reset prompt",-1000000,"x"],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:177","fn":"parseSchedule","args":["reset prompt",1767294245000,8700000000000000.0],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:178","fn":"parseSchedule","args":["reset prompt",-1000000,8700000000000000.0],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:179","fn":"parseSchedule","args":["reset prompt",1767294245000,1.5],"expect":{"ok":{"error":"No future rate-limit reset reported by the provider. Use /schedule in 10m <prompt> or specify a time."}}}
+{"id":"input:180","fn":"parseSchedule","args":["reset prompt",-1000000,1.5],"expect":{"ok":{"due":1.5,"prompt":"prompt"}}}
+{"id":"input:181","fn":"parseSchedule","args":["in 1000d p",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:182","fn":"parseSchedule","args":["in 1d p",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:183","fn":"parseSchedule","args":["10m p",8640000000000000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}
+{"id":"input:184","fn":"parseSchedule","args":["in 100min p",8639999999999000,null],"expect":{"ok":{"error":"Usage: /schedule [in] 10m <prompt> | [at] HH:MM or ISO date-time <prompt> | reset <prompt> | list | cancel <id|all>"}}}

@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:27:03Z",
+  "unit": {
+    "name": "usage",
+    "module": "src.providers.anthropic.usage",
+    "file": "../../src/providers/anthropic/usage.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 32
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/anthropic/usage.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseAnthropicUsage",
+      "line": 13,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Messages reports uncached input separately from cache reads/writes; DSH keeps the same disjoint buckets; `message_start` may carry initial step counters, while the final `message_delta` carries the complete authoritative usage."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

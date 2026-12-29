@@ -1,0 +1,73 @@
+{"id":"builtinPlugin:0","fn":"builtinPlugin","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"sharedPluginStatePath:0","fn":"sharedPluginStatePath","args":[""],"expect":{"ok":".dsh-pi/builtin-plugins.json"}}
+{"id":"emptySharedPlugins:0","fn":"emptySharedPlugins","args":[],"expect":{"ok":{"enabled":{"$opaque":"Set"},"disabled":{"$opaque":"Set"}}}}
+{"id":"input:0","fn":"sharedPluginStatePath","args":[""],"expect":{"ok":".dsh-pi/builtin-plugins.json"}}
+{"id":"input:1","fn":"sharedPluginStatePath","args":["/"],"expect":{"ok":"/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:2","fn":"sharedPluginStatePath","args":["/home/u"],"expect":{"ok":"/home/u/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:3","fn":"sharedPluginStatePath","args":["/home/u/"],"expect":{"ok":"/home/u/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:4","fn":"sharedPluginStatePath","args":["/home/u//"],"expect":{"ok":"/home/u/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:5","fn":"sharedPluginStatePath","args":["a/b"],"expect":{"ok":"a/b/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:6","fn":"sharedPluginStatePath","args":["a/../b"],"expect":{"ok":"b/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:7","fn":"sharedPluginStatePath","args":["./x/./y"],"expect":{"ok":"x/y/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:8","fn":"sharedPluginStatePath","args":["."],"expect":{"ok":".dsh-pi/builtin-plugins.json"}}
+{"id":"input:9","fn":"sharedPluginStatePath","args":[".."],"expect":{"ok":"../.dsh-pi/builtin-plugins.json"}}
+{"id":"input:10","fn":"sharedPluginStatePath","args":["a/.."],"expect":{"ok":".dsh-pi/builtin-plugins.json"}}
+{"id":"input:11","fn":"sharedPluginStatePath","args":["/a/../../b"],"expect":{"ok":"/b/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:12","fn":"sharedPluginStatePath","args":["a//b//"],"expect":{"ok":"a/b/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:13","fn":"sharedPluginStatePath","args":["~"],"expect":{"ok":"~/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:14","fn":"sharedPluginStatePath","args":["~/.dsh-pi"],"expect":{"ok":"~/.dsh-pi/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:15","fn":"sharedPluginStatePath","args":["C:/Users/u"],"expect":{"ok":"C:/Users/u/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:16","fn":"sharedPluginStatePath","args":["a b/c"],"expect":{"ok":"a b/c/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:17","fn":"sharedPluginStatePath","args":["/tmp/中文"],"expect":{"ok":"/tmp/中文/.dsh-pi/builtin-plugins.json"}}
+{"id":"input:18","fn":"emptySharedPlugins","args":[],"expect":{"ok":{"enabled":{"$opaque":"Set"},"disabled":{"$opaque":"Set"}}}}
+{"id":"input:19","fn":"emptySharedPlugins","args":[],"expect":{"ok":{"enabled":{"$opaque":"Set"},"disabled":{"$opaque":"Set"}}}}
+{"id":"input:20","fn":"emptySharedPlugins","args":[],"expect":{"ok":{"enabled":{"$opaque":"Set"},"disabled":{"$opaque":"Set"}}}}
+{"id":"input:21","fn":"builtinPlugin","args":["orchestration"],"expect":{"ok":{"id":"orchestration","configKey":"orchestration","title":{"en":"Orchestration & swarm","zh":"编排与集群"},"description":{"en":"Structured decisions, bounded delegation, swarm admission and the supervisor workflow.","zh":"结构化决策、受限委派、集群准入与 supervisor 工作流。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:22","fn":"builtinPlugin","args":["judge"],"expect":{"ok":{"id":"judge","configKey":"typesafe","title":{"en":"TypeSafe judge","zh":"TypeSafe 自动判断"},"description":{"en":"Automatic approval and choice-question answers through the configured TypeSafe route.","zh":"通过已配置的 TypeSafe 路由自动处理审批与选择题。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:23","fn":"builtinPlugin","args":["typesafe"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:24","fn":"builtinPlugin","args":["provider-extensions"],"expect":{"ok":{"id":"provider-extensions","configKey":"providerExtensions","title":{"en":"DeepSeek provider extensions","zh":"DeepSeek 供应商扩展"},"description":{"en":"DeepSeek media, web-search and recovery behavior over Anthropic Messages and OpenAI Responses routes.","zh":"在 Anthropic Messages 与 OpenAI Responses 路由上的 DeepSeek 媒体、搜索与恢复行为。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:25","fn":"builtinPlugin","args":["providerExtensions"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"builtinPlugin","args":["model-failover"],"expect":{"ok":{"id":"model-failover","configKey":"modelFailover","title":{"en":"Model quota failover","zh":"模型额度自动切换"},"description":{"en":"Switch to the next available model when the current model quota is exhausted, preferring the same model on another provider.","zh":"当前模型额度用尽时自动切换到下一个可用模型，优先切换到其他提供商的同一模型。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:27","fn":"builtinPlugin","args":["modelFailover"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:28","fn":"builtinPlugin","args":["lsp"],"expect":{"ok":{"id":"lsp","configKey":"lsp","title":{"en":"LSP tool","zh":"LSP 工具"},"description":{"en":"Model-callable language-server navigation and diagnostics configured in ~/.dsh-pi/lsp.json.","zh":"通过 ~/.dsh-pi/lsp.json 配置的模型可调用语言服务器导航与诊断。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:29","fn":"builtinPlugin","args":["dap"],"expect":{"ok":{"id":"dap","configKey":"dap","title":{"en":"DAP tool","zh":"DAP 调试工具"},"description":{"en":"Model-callable debug adapters configured in ~/.dsh-pi/dap.json.","zh":"通过 ~/.dsh-pi/dap.json 配置的模型可调用调试适配器。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:30","fn":"builtinPlugin","args":["browser"],"expect":{"ok":{"id":"browser","configKey":"browser","title":{"en":"Browser tool","zh":"浏览器工具"},"description":{"en":"Local Chrome control over CDP configured in ~/.dsh-pi/browser.json.","zh":"通过 ~/.dsh-pi/browser.json 配置的本地 Chrome CDP 控制工具。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:31","fn":"builtinPlugin","args":["devlex"],"expect":{"ok":{"id":"devlex","configKey":"devlex","title":{"en":"DevLex terminology","zh":"DevLex 术语检索"},"description":{"en":"Code search and Q&A support through the DevLex MCP terminology service: resolve jargon, colloquial descriptions and UI symptoms to canonical concepts and search keywords.","zh":"通过 DevLex MCP 术语服务辅助代码检索与问答：将开发者黑话、口语描述与界面现象解析为规范概念和检索关键词。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:32","fn":"builtinPlugin","args":["hooks"],"expect":{"ok":{"id":"hooks","configKey":"hooks","title":{"en":"Hooks","zh":"Hooks"},"description":{"en":"Trusted shell hooks from .dsh-pi/hooks.json around session, tool and turn events.","zh":"来自 .dsh-pi/hooks.json 的可信 shell hooks，覆盖会话、工具与轮次事件。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:33","fn":"builtinPlugin","args":["custom-tools"],"expect":{"ok":{"id":"custom-tools","configKey":"customTools","title":{"en":"Custom tools","zh":"自定义工具"},"description":{"en":"Trusted .dsh-pi/tools/*.js modules registered in the DSH tool registry.","zh":"来自 .dsh-pi/tools/*.js 的可信模块，注册进 DSH 工具表。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:34","fn":"builtinPlugin","args":["customTools"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"builtinPlugin","args":["web-search"],"expect":{"ok":{"id":"web-search","configKey":"webSearch","title":{"en":"Web search fallback","zh":"备用联网搜索"},"description":{"en":"The dsh-pi-public fallback search provider.","zh":"dsh-pi-public 备用搜索提供商。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:36","fn":"builtinPlugin","args":["webSearch"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:37","fn":"builtinPlugin","args":["ocr"],"expect":{"ok":{"id":"ocr","configKey":"ocrProvider","title":{"en":"OCR","zh":"OCR 文档识别"},"description":{"en":"dsh_ocr and the DeepSeek, MinerU and PaddleOCR provider settings.","zh":"dsh_ocr 与 DeepSeek、MinerU、PaddleOCR 供应商设置。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:38","fn":"builtinPlugin","args":["ocrProvider"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:39","fn":"builtinPlugin","args":["security"],"expect":{"ok":{"id":"security","configKey":"security","title":{"en":"Security scans","zh":"安全扫描"},"description":{"en":"Local semgrep/trivy scanner runs and stored findings.","zh":"本地 semgrep/trivy 扫描与发现结果存储。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:40","fn":"builtinPlugin","args":["collab"],"expect":{"ok":{"id":"collab","configKey":"collab","title":{"en":"Collab viewer","zh":"协作查看器"},"description":{"en":"Loopback read-only transcript viewer links and /join.","zh":"本机回环只读会话查看器链接与 /join。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:41","fn":"builtinPlugin","args":["evolution"],"expect":{"ok":{"id":"evolution","configKey":"evolution","title":{"en":"Self-evolution","zh":"自演化"},"description":{"en":"SkillRegistry candidate proposals, evaluation and background evolution cycles.","zh":"SkillRegistry 候选提案、评估与后台自演化循环。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:42","fn":"builtinPlugin","args":["advisor"],"expect":{"ok":{"id":"advisor","configKey":"advisor","title":{"en":"Advisor","zh":"顾问审查"},"description":{"en":"A second-model review of each finished turn injected at the next step.","zh":"由第二个模型审查已结束的轮次，并在下一步注入建议。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:43","fn":"builtinPlugin","args":["prompt-commands"],"expect":{"ok":{"id":"prompt-commands","configKey":"commands","title":{"en":"Prompt commands","zh":"提示词命令"},"description":{"en":"Markdown /dsh-<name> commands from .dsh-pi/commands and ~/.dsh-pi/commands.","zh":"来自 .dsh-pi/commands 与 ~/.dsh-pi/commands 的 Markdown /dsh-<name> 命令。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:44","fn":"builtinPlugin","args":["commands"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:45","fn":"builtinPlugin","args":["magic-keywords"],"expect":{"ok":{"id":"magic-keywords","configKey":"magicKeywords","title":{"en":"Magic keywords","zh":"魔法关键词"},"description":{"en":"Hidden per-turn notices for ultrathink, chillax, orchestrate, workflowz and jevify.","zh":"为 ultrathink、chillax、orchestrate、workflowz、jevify 注入每轮隐藏提示。"},"enabled":{"$opaque":"function"},"write":{"$opaque":"function"}}}}
+{"id":"input:46","fn":"builtinPlugin","args":["magicKeywords"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"builtinPlugin","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:48","fn":"builtinPlugin","args":["Orchestration"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:49","fn":"builtinPlugin","args":["orchestration "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:50","fn":"builtinPlugin","args":[" orchestration"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:51","fn":"builtinPlugin","args":["orchestration\n"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"builtinPlugin","args":["provider"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:53","fn":"builtinPlugin","args":["judge "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:54","fn":"builtinPlugin","args":["lsp-a"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:55","fn":"builtinPlugin","args":["中文"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:56","fn":"builtinPlugin","args":["😀"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:57","fn":"builtinPlugin","args":["0"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:58","fn":"builtinPlugin","args":["null"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"builtinPlugin","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"builtinPlugin","args":[0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:61","fn":"builtinPlugin","args":[1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:62","fn":"builtinPlugin","args":[-1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:63","fn":"builtinPlugin","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:64","fn":"builtinPlugin","args":[false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:65","fn":"builtinPlugin","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"builtinPlugin","args":[["orchestration"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:67","fn":"builtinPlugin","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:68","fn":"builtinPlugin","args":[{"id":"lsp"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:69","fn":"builtinPlugin","args":[1.5],"expect":{"ok":{"$opaque":"undefined"}}}

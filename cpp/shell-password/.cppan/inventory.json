@@ -1,0 +1,53 @@
+{
+  "unit": "shell-password",
+  "module": "src.terminal.chat.composer.shell-password",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/shell-password.ts",
+  "lines": 21,
+  "functions": [
+    {
+      "name": "normalizeShellChunk",
+      "line": 6,
+      "params": [
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize line endings from a PTY or pipe before buffering shell output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "detectShellPasswordPrompt",
+      "line": 11,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Detect a trailing password prompt in script output; only the last non-empty line is considered and it must end in a colon, so ordinary prose and logs mentioning passwords do not trigger the prompt; text is Buffered output, including an incomplete trailing prompt; returns The sanitized prompt line, or `undefined` when no prompt is waiting."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

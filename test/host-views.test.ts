@@ -13,7 +13,7 @@ import {
   presetRows,
   terminalSetupLines,
   workspaceRows,
-} from '../src/terminal/chat/host-views.ts'
+} from '../src/terminal/chat/settings/host-views.ts'
 
 test('mcp rows carry state and failure detail', () => {
   const rows = mcpRows([

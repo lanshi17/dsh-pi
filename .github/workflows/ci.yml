@@ -47,7 +47,10 @@ jobs:
           node-version: '24'
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bun add -g --exact @deepseek-ai/dsh@0.3.0-rc.2
+      - run: |
+          set -euo pipefail
+          version=$(bun -e "console.log(require('./package.json').devDependencies['@deepseek-ai/dsh-agent'])")
+          bun add -g --exact "@deepseek-ai/dsh@$version"
       - run: |
           set -euo pipefail
           dsh --version
@@ -72,7 +75,20 @@ jobs:
           node-version: '24'
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bun add -g @deepseek-ai/dsh@latest
+      - name: Install the highest DSH release compatible with this branch
+        run: |
+          set -euo pipefail
+          target=$(bun scripts/upstream/cli.mjs check dsh --json | bun -e "
+            let input = ''
+            process.stdin.on('data', chunk => { input += chunk })
+            process.stdin.on('end', () => {
+              const rows = JSON.parse(input)
+              const latest = rows[0]?.latest
+              if (typeof latest !== 'string' || latest === '') process.exit(1)
+              console.log(latest)
+            })
+          ")
+          bun add -g --exact "@deepseek-ai/dsh@$target"
       - run: |
           set -euo pipefail
           dsh --version

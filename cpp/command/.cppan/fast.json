@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "formatTargets": "std::string_view",
+    "formatSignals": "std::string_view",
+    "formatCandidateSummary": "std::string_view",
+    "formatCandidateList": "std::string_view",
+    "formatCandidateDetails": "std::string_view",
+    "formatCycleReport": "std::string_view"
+  }
+}

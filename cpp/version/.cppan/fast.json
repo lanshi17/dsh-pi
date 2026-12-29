@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "pluginVersion": "std::string_view",
+    "pluginRoot": "std::string_view"
+  }
+}

@@ -21,10 +21,10 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { localEnvironment, packaged } from './local-data.mjs'
-import { removeStaleProfileDependencies } from './profile-store.mjs'
+import { removeStalePackageLink, removeStaleProfileDependencies } from './profile-store.mjs'
 import { holdInstallation } from './installation-lock.mjs'
 import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -61,6 +61,7 @@ Usage:
   dsh-pi --mode json [prompt]     write native DSH JSON events
   dsh-pi headless [arguments]     pass arguments directly to DSH headless
   dsh-pi acp [arguments]          serve Agent Client Protocol over stdio
+  dsh-pi agent build <task>      plan, implement and verify through dsh-pi ADK
   dsh-pi sdk [arguments]          serve DSH SDK JSON-RPC over stdio
   dsh-pi -c, --continue           resume the latest available chat here, or start a new one
   dsh-pi --resume <session>       reopen a DSH session
@@ -147,7 +148,7 @@ function parseInvocation(argv) {
 
 // Compiled history code only exists after ensureBuild / ensureProfile on a source checkout.
 async function latestSession() {
-  const { latestSessionIn } = await import('../lib/types/data-history.js')
+  const { latestSessionIn } = await import('../lib/types/storage/data/data-history.js')
   return latestSessionIn(process.cwd())
 }
 
@@ -172,12 +173,13 @@ function headlessStartsNewSession(argv) {
 
 /** Move a fresh launch at a repository root into its `tmp/` workspace. */
 async function applyDefaultWorkspace() {
-  const { prepareSessionWorkspace } = await import('../lib/types/workspace-default.js')
+  const { prepareSessionWorkspace } = await import('../lib/types/shared/config/workspace-default.js')
   const workspace = prepareSessionWorkspace(process.cwd())
   if (workspace !== process.cwd()) process.chdir(workspace)
 }
 
 async function runHeadless(argv, { latest = false, defaultWorkspace = false } = {}) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   if (defaultWorkspace) await applyDefaultWorkspace()
   if (latest) {
@@ -210,13 +212,14 @@ async function runHeadless(argv, { latest = false, defaultWorkspace = false } = 
  * catalog diagnostics go to stderr.
  */
 async function runAcp(argv) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   const patches = ['--patch', join(ROOT, 'bin', 'acp.patch.yml')]
   let catalog
   if (existsSync(join(profileDir(), 'cordis.patch.yml')) || existsSync(join(dshHome(), 'dsh-pi.sqlite'))) {
     const entries = await prepareModels()
     if (entries.length) {
-      const { catalogSelection } = await import('../lib/types/sqlite-catalog.js')
+      const { catalogSelection } = await import('../lib/types/storage/sqlite/sqlite-catalog.js')
       const selection = catalogSelection(entries)
       const overlay = selection === undefined
         ? entries
@@ -242,6 +245,7 @@ async function runAcp(argv) {
  * and catalog diagnostics go to stderr.
  */
 async function runSdk(argv) {
+  requireCompatibleDsh()
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
   const patches = ['--patch', join(ROOT, 'bin', 'sdk.patch.yml')]
   let catalog
@@ -308,7 +312,7 @@ function dshHome() {
 
 async function prepareModels() {
   // The launcher also runs on an unbuilt checkout. Load compiled modules only after ensureBuild.
-  const { prepareCatalog } = await import('../lib/types/sqlite-catalog.js')
+  const { prepareCatalog } = await import('../lib/types/storage/sqlite/sqlite-catalog.js')
   return prepareCatalog()
 }
 
@@ -336,13 +340,26 @@ function managedDsh() {
 
 const AUTO_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
+function dshVersionOrder(version) {
+  const [core, pre] = version.split('+', 1)[0].split('-', 2)
+  const [major, minor, patch] = core.split('.').map(Number)
+  if (pre === undefined) return [major, minor, patch, 2, 0]
+  const [label, count] = pre.split('.')
+  return [major, minor, patch, label === 'alpha' ? 0 : 1, Number(count)]
+}
+
+function compareDshVersions(left, right) {
+  const a = dshVersionOrder(left)
+  const b = dshVersionOrder(right)
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index]
+  }
+  return 0
+}
+
 function isAtLeastDshVersion(version, target) {
-  if (!compatibleDshVersion(version)) return false
-  const [, , patch, , rc] = version.split('+', 1)[0].split(/[.-]/u)
-  const [, , targetPatch, , targetRc] = target.split('+', 1)[0].split(/[.-]/u)
-  return patch === targetPatch
-    ? Number(rc ?? Infinity) >= Number(targetRc ?? Infinity)
-    : Number(patch) > Number(targetPatch)
+  if (!compatibleDshVersion(version) || !compatibleDshVersion(target)) return false
+  return compareDshVersions(version, target) >= 0
 }
 
 function updateDsh({ automatic = false, current } = {}) {
@@ -355,17 +372,20 @@ function updateDsh({ automatic = false, current } = {}) {
   mkdirSync(dir, { recursive: true })
   // Throttle failed checks too, so offline launches do not keep waiting on registry metadata.
   writeFileSync(stamp, '')
-  const result = runInherit('bun', ['pm', 'view', `${pkg}@latest`, 'version', '--json'], {
+  const result = runInherit('bun', ['pm', 'view', pkg, 'dist-tags', '--json'], {
     cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', automatic ? 'ignore' : 'inherit'],
     timeout: automatic ? 5_000 : undefined,
     env: process.env,
   })
   if (result.error !== undefined) throw result.error
-  if (result.status !== 0) throw new Error('could not look up the latest DSH release')
-  const latest = JSON.parse(result.stdout)
-  const target = Array.isArray(latest) && latest.length === 1 ? latest[0] : latest
-  if (typeof target !== 'string' || !compatibleDshVersion(target)) {
-    throw new Error(`bun latest returned DSH ${JSON.stringify(target)}, outside the supported stable/RC releases on the 0.3 line (minimum 0.3.0-rc.2)`)
+  if (result.status !== 0) throw new Error('could not look up the DSH release tags')
+  const tags = JSON.parse(result.stdout)
+  const releases = tags !== null && typeof tags === 'object' && !Array.isArray(tags)
+    ? Object.values(tags).filter(target => typeof target === 'string' && compatibleDshVersion(target))
+    : []
+  const target = releases.sort(compareDshVersions).at(-1)
+  if (target === undefined) {
+    throw new Error(`the registry offers no DSH release on the supported preview line (minimum 0.4.0-rc.2); found ${JSON.stringify(tags)}`)
   }
   if (automatic && isAtLeastDshVersion(current, target)) return undefined
 
@@ -430,7 +450,7 @@ function parseUpdateArgs(argv) {
 
 async function loadSelfUpdate() {
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-  return import('../lib/types/self-update.js')
+  return import('../lib/types/app/self-update.js')
 }
 
 async function refreshProfileAfterUpdate() {
@@ -794,6 +814,17 @@ function dshVersion(env = process.env) {
   return result.status === 0 ? result.stdout.trim().split('\n')[0] : undefined
 }
 
+function assertCompatibleDsh(version) {
+  if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
+  if (!compatibleDshVersion(version)) {
+    throw new Error(`DSH ${version} is unsupported on this preview build (minimum 0.4.0-rc.2). Run dsh-pi update-dsh to install the latest compatible preview release, or check DSH_PI_DSH if set.`)
+  }
+}
+
+function requireCompatibleDsh() {
+  assertCompatibleDsh(dshVersion())
+}
+
 /** The dsh-pi package the profile links, when the link is intact and usable. */
 function profilePackageRoot(dir) {
   try {
@@ -834,7 +865,7 @@ function adoptProfilePackage() {
   const root = profilePackageRoot(profileDir())
   // A retained package store may still contain the previous release, not a checkout.
   if (root === undefined || packaged(root)) return
-  if (!existsSync(join(root, 'lib', 'types', 'index.js'))) return
+  if (!existsSync(join(root, 'lib', 'types', 'app', 'index.js'))) return
   ROOT = root
 }
 
@@ -868,18 +899,15 @@ function newestMtime(dir) {
 
 /** Whether the shipped `lib` is older than the checkout's sources. */
 function buildIsStale() {
-  const entry = join(ROOT, 'lib', 'types', 'index.js')
+  const entry = join(ROOT, 'lib', 'types', 'app', 'index.js')
   if (!existsSync(entry)) return true
   if (!existsSync(join(ROOT, 'src'))) return false
   const tui = join(ROOT, 'lib', 'omp-tui.js')
-  const native = join(ROOT, 'lib', `dsh-tui.${process.platform}-${process.arch}.node`)
-  if (!existsSync(tui) || !existsSync(native)) return true
+  if (!existsSync(tui) || !existsSync(join(ROOT, 'lib', 'omp-native.js'))) return true
   try {
     return newestMtime(join(ROOT, 'src')) > statSync(entry).mtimeMs ||
-      newestMtime(join(ROOT, 'native', 'src')) > statSync(native).mtimeMs ||
-      ['package.json', 'native/Cargo.toml', 'native/Cargo.lock', 'native/rust-toolchain.toml', 'native/build.rs',
-        'scripts/build-tui.mjs', 'scripts/build-native.mjs', 'scripts/build-tui-types.mjs', 'scripts/tui-runtime.mjs',
-        'scripts/tui-native.cjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
+      ['package.json', 'scripts/build-tui.mjs', 'scripts/tui-runtime.mjs', 'scripts/tui-shutdown.mjs',
+        'scripts/tui-ffi.mjs', 'scripts/tui-jsc.mjs'].some(file => statSync(join(ROOT, file)).mtimeMs > statSync(tui).mtimeMs)
   } catch {
     return true
   }
@@ -930,6 +958,21 @@ function pruneStaleOutputs() {
   walk(emitted)
 }
 
+/** Run one build command, throwing instead of exiting so callers can release the build lock. */
+function runBuildStep(commandName, argv, options) {
+  const result = runInherit(commandName, argv, options)
+  if (result.error !== undefined) {
+    const error = new Error(`dsh-pi setup: could not run ${commandName}: ${result.error.message}`)
+    error.exitCode = 1
+    throw error
+  }
+  if (result.status !== 0) {
+    const error = new Error(`${commandName} failed with exit code ${result.status ?? 1}`)
+    error.exitCode = result.status ?? 1
+    throw error
+  }
+}
+
 /**
  * Compile the checkout.
  *
@@ -938,16 +981,14 @@ function pruneStaleOutputs() {
  */
 function runBuild(output, options) {
   output.write('dsh-pi setup: building the package\n')
-  // localEnvironment gives child commands a private HOME; the compiler needs
-  // the invoking user's toolchain (~/.cargo, ~/.rustup) to build the native TUI.
   const env = { ...process.env, HOME: HOST_HOME, USERPROFILE: HOST_HOME }
   const tsc = join(ROOT, 'node_modules', '.bin', WINDOWS ? 'tsc.cmd' : 'tsc')
   if (!existsSync(tsc)) {
-    runChecked('bun', ['run', 'build'], { ...options, cwd: ROOT, env })
+    runBuildStep('bun', ['run', 'build'], { ...options, cwd: ROOT, env })
     return
   }
-  runChecked(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT, env })
-  runChecked('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT, env })
+  runBuildStep(tsc, ['-p', 'tsconfig.json'], { ...options, cwd: ROOT, env })
+  runBuildStep('bun', ['scripts/build-tui.mjs'], { ...options, cwd: ROOT, env })
   pruneStaleOutputs()
 }
 
@@ -981,6 +1022,23 @@ function awaitOtherBuild(lock) {
 
 function ensureBuild(output, options) {
   if (!buildIsStale()) return
+  // A read-only checkout (for example a host checkout bind-mounted read-only
+  // into a service container) cannot take the build lock or rebuild in
+  // place. Keep using the last build instead of failing every launch on
+  // EROFS, and report a clear error when there is no build to reuse.
+  let writable = true
+  try {
+    accessSync(ROOT, constants.W_OK)
+  } catch {
+    writable = false
+  }
+  if (!writable) {
+    if (!existsSync(join(ROOT, 'lib', 'types', 'app', 'index.js'))) {
+      throw new Error(`dsh-pi checkout ${ROOT} is read-only and has no built output; run "bun run build" in a writable checkout`)
+    }
+    output.write(`dsh-pi setup: checkout ${ROOT} is read-only and its build is stale; using the existing build\n`)
+    return
+  }
   if (!existsSync(join(ROOT, 'node_modules'))) {
     output.write('dsh-pi setup: installing dependencies\n')
     runChecked('bun', ['install'], { ...options, cwd: ROOT })
@@ -1026,16 +1084,16 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
       process.stderr.write(`dsh-pi: automatic DSH update skipped: ${error.message}\n`)
     }
   }
-  if (version === undefined) throw new Error('could not run DSH; run dsh-pi update-dsh or check DSH_PI_DSH and PATH')
-  if (!compatibleDshVersion(version)) {
-    throw new Error(`DSH ${version} is unsupported. Run dsh-pi update-dsh to install the latest compatible release, or check DSH_PI_DSH if set.`)
-  }
+  assertCompatibleDsh(version)
   const dir = profileDir()
   const name = packageName()
   ensureBuild(output, options)
   if (existsSync(join(dir, 'package.json')) && name !== undefined && profileLinksThisCheckout(dir, name)) return
   if (removeStaleProfileDependencies(dir, process.env.HOME ?? resolve(dshHome(), '..'))) {
     output.write('dsh-pi setup: clearing profile dependencies left on an old package store\n')
+  }
+  if (removeStalePackageLink(dir, PACKAGE_NAME, ROOT)) {
+    output.write('dsh-pi setup: clearing a profile link to another dsh-pi copy\n')
   }
   // DSH seeds a missing patch with an empty template. Project saved routes first,
   // or the next catalog sync will interpret the template as a deliberate deletion.
@@ -1051,7 +1109,7 @@ let exclusive
 async function manageData(argv) {
   // The compiled service is available only after building a source checkout.
   ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
-  const { dataCommand } = await import('../lib/types/data-center.js')
+  const { dataCommand } = await import('../lib/types/storage/data/data-center.js')
   const result = await dataCommand(argv, exclusive)
   process.stdout.write(`${typeof result === 'string' ? result : JSON.stringify(result, null, 2)}\n`)
 }
@@ -1085,6 +1143,26 @@ switch (command) {
 }
 
 try {
+  if (command === 'agent' && args[1] === 'build') {
+    const task = args.slice(2).join(' ').trim()
+    if (!task || task === '--help' || task === '-h') {
+      process.stderr.write('Usage: dsh-pi agent build <task>\nRuns plan, implement and verify in the current directory with SDK permissions.\n')
+      process.exit(task ? 0 : 1)
+    }
+    ensureBuild(process.stderr, { stdio: ['inherit', 2, 2] })
+    const { Agent, Runner } = await import('../lib/types/app/adk.js')
+    const runner = new Runner({ agent: new Agent({ name: 'build' }) })
+    try {
+      const result = await runner.build({
+        task,
+        onStep: step => process.stderr.write(`[${step.sessionId}] ${step.name} completed\n`),
+      })
+      process.stdout.write(`${result.finalResponse}\n`)
+    } finally {
+      await runner.close()
+    }
+    process.exit(0)
+  }
   if (command === 'attach') {
     const { copyAttachment } = await import('./attach.mjs')
     await copyAttachment(args.slice(1))
@@ -1189,5 +1267,5 @@ try {
   }))
 } catch (error) {
   process.stderr.write(`dsh-pi: ${error.message}\n`)
-  process.exit(1)
+  process.exit(typeof error?.exitCode === 'number' ? error.exitCode : 1)
 }

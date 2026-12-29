@@ -4,20 +4,20 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { resolveConfig } from '../src/config.js'
+import { resolveConfig } from '../src/shared/config/config.js'
 import {
   addMemory,
   loadMemory,
   memoryFilePath,
   searchMemory,
-} from '../src/memory.js'
+} from '../src/tools/memory/memory.js'
 import {
   LOCAL_EMBEDDING_DIM,
   LOCAL_EMBEDDING_MODEL,
   localEmbedding,
   vectorSearchMemory,
-} from '../src/memory-vectors.js'
-import { createMemoryTool } from '../src/memory-tool.js'
+} from '../src/tools/memory/memory-vectors.js'
+import { createMemoryTool } from '../src/tools/memory/memory-tool.js'
 
 function fixture(t: TestContext, input: Record<string, unknown> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-memory-vectors-'))

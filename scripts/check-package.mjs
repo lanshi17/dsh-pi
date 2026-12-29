@@ -14,39 +14,35 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const REQUIRED = [
-  'lib/types/index.js',
+  'lib/types/app/index.js',
   'lib/omp-tui.js',
   'lib/omp-tui.LICENSE.txt',
-  'lib/omp-types/index.d.ts',
-  'lib/omp-types/native.d.ts',
-  ...(process.argv.includes('--release')
-    ? ['linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64', 'win32-x64']
-    : [`${process.platform}-${process.arch}`]).map(platform => `lib/dsh-tui.${platform}.node`),
-  'lib/types/database.js',
-  'lib/types/sqlite-sessions.js',
-  'lib/types/sqlite-credentials.js',
-  'lib/types/sqlite-catalog.js',
+  'lib/omp-native.js',
+  'lib/types/shared/runtime/database.js',
+  'lib/types/storage/sqlite/sqlite-sessions.js',
+  'lib/types/storage/sqlite/sqlite-credentials.js',
+  'lib/types/storage/sqlite/sqlite-catalog.js',
   'bin/local-data.mjs',
   'bin/installation-lock.mjs',
-  'lib/types/data-backups.js',
-  'lib/types/data-history.js',
-  'lib/types/self-update.js',
-  'lib/types/terminal/chat/update.js',
-  'lib/types/data-center.js',
-  'lib/types/terminal/chat/data-center.js',
-  'lib/types/terminal/components/credential-input.js',
+  'lib/types/storage/data/data-backups.js',
+  'lib/types/storage/data/data-history.js',
+  'lib/types/app/self-update.js',
+  'lib/types/terminal/chat/commands/update.js',
+  'lib/types/storage/data/data-center.js',
+  'lib/types/terminal/chat/settings/data-center.js',
+  'lib/types/terminal/components/dialogs/credential-input.js',
   'bin/headless.patch.yml',
   'bin/acp.patch.yml',
   'bin/sdk.patch.yml',
-  'lib/types/terminal/index.js',
-  'lib/types/sdk.js',
-  'lib/types/session-workspace.js',
-  'lib/types/workspace-default.js',
-  'lib/types/memory.js',
-  'lib/types/memory-tool.js',
-  'lib/types/custom-commands.js',
-  'lib/types/agents-command.js',
-  'lib/types/workflow-commands.js',
+  'lib/types/terminal/app/index.js',
+  'lib/types/app/sdk.js',
+  'lib/types/session/session-workspace.js',
+  'lib/types/shared/config/workspace-default.js',
+  'lib/types/tools/memory/memory.js',
+  'lib/types/tools/memory/memory-tool.js',
+  'lib/types/tools/custom-commands.js',
+  'lib/types/commands/agents-command.js',
+  'lib/types/commands/workflow-commands.js',
   'bin/dsh-pi',
   'bin/dsh-child.mjs',
   'bin/workspace.patch.yml',
@@ -58,21 +54,35 @@ const REQUIRED = [
   'skills/system-prompts/SKILL.md',
   'skills/semantic-compression/SKILL.md',
   'skills/tool-prompt-optimization/SKILL.md',
-  'docs/FEATURES.md',
-  'docs/COMMANDS.md',
-  'docs/CONFIGURATION.md',
-  'docs/README.zh-CN.md',
-  'docs/SDK.md',
-  'docs/SDK.zh-CN.md',
-  'examples/sdk-call.mjs',
   'README.md',
   'CHANGELOG.md',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
 ]
 
+// Everything in the tarball must be a runtime asset or package metadata.
+// Docs, examples, build/test scripts and checkout state stay in the repository.
+const ALLOWED = [
+  /^package\.json$/,
+  /^README\.md$/,
+  /^CHANGELOG\.md$/,
+  /^LICENSE$/,
+  /^THIRD_PARTY_NOTICES\.md$/,
+  /^lib\//,
+  /^skills\//,
+  /^prompts\//,
+  /^bin\//,
+  /^scripts\/doctor\.mjs$/,
+  /^cordis\.patch\.yml$/,
+  /^dsh-plugin\.json$/,
+  /^providers\.json$/,
+]
+
 const FORBIDDEN = [
   'src/',
+  'native/',
+  'lib/omp-types/',
+  'lib/pi_natives.',
   'test/',
   'node_modules/',
   'data/',
@@ -87,13 +97,15 @@ const FORBIDDEN = [
   'bunfig.toml',
   // Legacy frontends and development-only docs stay out of the tarball.
   'omp/',
+  'docs/',
+  'examples/',
   'scripts/check-manifest.mjs',
   'scripts/check-package.mjs',
+  'scripts/verify-copy.mjs',
   // Deleted sources must not survive in a rebuilt lib.
   'lib/types/tui/',
   'lib/types/tui-entry',
   'lib/types/omp-bridge',
-  'docs/PARITY',
 ]
 
 const bun = process.platform === 'win32' ? 'bun.exe' : 'bun'
@@ -132,6 +144,13 @@ for (const prefix of FORBIDDEN) {
     failures += 1
     console.error(`FAIL: tarball leaks ${leaked.slice(0, 5).join(', ')}${leaked.length > 5 ? ` (+${String(leaked.length - 5)} more)` : ''}`)
   }
+}
+const unexpected = files.filter(file => !ALLOWED.some(pattern => pattern.test(file)))
+if (unexpected.length === 0) {
+  console.log('PASS: only allowlisted runtime files are packed')
+} else {
+  failures += 1
+  console.error(`FAIL: unexpected packaged files: ${unexpected.slice(0, 5).join(', ')}${unexpected.length > 5 ? ` (+${String(unexpected.length - 5)} more)` : ''}`)
 }
 
 if (failures > 0) {

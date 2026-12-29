@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { ChatAutomation } from '../src/terminal/chat/automation.ts'
-import { parseSchedule } from '../src/terminal/chat/automation-time.ts'
+import { ChatAutomation } from '../src/terminal/chat/automation/automation.ts'
+import { parseSchedule } from '../src/terminal/chat/automation/automation-time.ts'
 
 /** Drive time and the live DSH turn boundary independently. */
 class Chat {

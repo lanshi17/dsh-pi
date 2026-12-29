@@ -16,8 +16,8 @@ import {
   SessionAlreadyExistsError, SessionAlreadyOwnedError, SessionFormatUnsupportedError, SessionHandleClosedError,
   SessionOwnershipLostError, SessionPersistenceCorruptionError, SessionPersistenceNotFoundError, SessionReadOnlyError,
 } from '@deepseek-ai/dsh-session-persistence'
-import { DATABASE_APPLICATION_ID, DATABASE_SCHEMA_VERSION, openDatabase } from '../src/database.ts'
-import * as sqlite from '../src/sqlite-sessions.ts'
+import { DATABASE_APPLICATION_ID, DATABASE_SCHEMA_VERSION, openDatabase } from '../src/shared/runtime/database.ts'
+import * as sqlite from '../src/storage/sqlite/sqlite-sessions.ts'
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-pi-sqlite-'))
@@ -104,6 +104,48 @@ test('durable snapshots, isolated readers, atomic append, cancellation and reope
   assert.equal((await reopened.stat(id))?.eventCount, 4)
 })
 
+test('persistence identity and flush batches describe durable changes to derived indexes', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  const file = join(realpathSync(process.env.DSH_HOME!), 'dsh-pi.sqlite')
+  assert.equal(store.persistenceId, JSON.stringify(['sqlite', file]))
+
+  const batches: string[][] = []
+  const off = ctx.on('session-persistence/flush', (ids) => {
+    batches.push(ids.map(String))
+  })
+  try {
+    const writer = await store.create(buildSessionHeader(id))
+    await writer.append([start(0)])
+    store.drainFlushed()
+    assert.deepEqual(batches, [[String(id)]], 'create and append coalesce into one id per window')
+    await writer.append([])
+    store.drainFlushed()
+    assert.equal(batches.length, 1, 'an empty append is not a durable change')
+    await writer.append([start(1)])
+    store.drainFlushed()
+    assert.deepEqual(batches, [[String(id)], [String(id)]])
+    const db = openDatabase()
+    try {
+      db.exec(`CREATE TRIGGER reject_flush BEFORE INSERT ON session_events WHEN NEW.seq = 2
+        BEGIN SELECT RAISE(ABORT, 'rollback'); END`)
+      await assert.rejects(writer.append([start(2)]), /rollback/)
+      store.drainFlushed()
+      assert.deepEqual(batches, [[String(id)], [String(id)]], 'a rolled-back write emits no flush')
+    } finally {
+      db.exec('DROP TRIGGER IF EXISTS reject_flush')
+      db.close()
+    }
+    await writer.close()
+  } finally {
+    off()
+  }
+  await ctx.fiber.dispose()
+  const reopened = (await mount()).sessionPersistence
+  assert.equal(reopened.persistenceId, store.persistenceId, 'the store identity survives reopen')
+})
+
 test('routes live DSH events, flushes and releases on detach, restores exact fork cut and UTF-8 messages', async t => {
   const mount = await fixture(t)
   const ctx = await mount()
@@ -183,7 +225,7 @@ test('cross-process single writer, concurrent reads, crash recovery and stale-to
   const child = `
     import assert from 'node:assert/strict'
     import { Context } from '@deepseek-ai/cordis'
-    import * as sqlite from ${JSON.stringify(new URL('../src/sqlite-sessions.ts', import.meta.url).href)}
+    import * as sqlite from ${JSON.stringify(new URL('../src/storage/sqlite/sqlite-sessions.ts', import.meta.url).href)}
     const ctx = new Context()
     await ctx.plugin(sqlite)
     const store = ctx.sessionPersistence
@@ -293,4 +335,51 @@ test('database schema identity rejects foreign and newer stores while adopting l
   unrelated.close()
   process.env.DSH_HOME = unrelatedHome
   assert.throws(() => openDatabase(), /Refusing unrelated SQLite database/)
+})
+
+test('fork persistence validates parent prefix, inherited cut and deletion capability', async t => {
+  const mount = await fixture(t)
+  const ctx = await mount()
+  const store = ctx.sessionPersistence
+  assert.deepEqual(store.capabilities(), { delete: false })
+  await assert.rejects(store.reserveDeletion(id), { code: 'SESSION_DELETE_UNSUPPORTED' })
+
+  const parentId = SessionId('fork-parent')
+  const parent = await store.create(buildSessionHeader(parentId))
+  await parent.append([start(0)])
+
+  const childId = SessionId('fork-child')
+  const seeded = { ...buildSessionHeader(childId), isSeeded: true, parentSession: parentId }
+  const continuation = [start(2)]
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(1),
+      parentSource: { sessionId: parentId, endSeq: SessionLogOffset(2), continuation },
+    }),
+    { code: 'SESSION_FORK_INHERITED_COUNT_MISMATCH' },
+  )
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(2),
+      parentSource: { sessionId: parentId, endSeq: SessionLogOffset(2), continuation },
+    }),
+    { code: 'SESSION_FORK_PREFIX_NOT_PERSISTED' },
+  )
+  await assert.rejects(
+    store.create(seeded, {
+      inheritedEventCount: SessionLogOffset(0),
+      parentSource: { sessionId: SessionId('missing-parent'), endSeq: SessionLogOffset(0), continuation: [] },
+    }),
+    SessionPersistenceNotFoundError,
+  )
+
+  const child = await store.create(seeded, {
+    inheritedEventCount: SessionLogOffset(1),
+    parentSource: { sessionId: parentId, endSeq: SessionLogOffset(1), continuation: [start(1)] },
+  })
+  const reader = await store.open(childId, 'read')
+  assert.equal(reader.inheritedEventCount, 1)
+  assert.deepEqual((await reader.read()).events, [start(0), start(1)])
+  await child.close()
+  await parent.close()
 })

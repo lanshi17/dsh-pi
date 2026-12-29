@@ -1,0 +1,308 @@
+{"fn": "targetLabel", "args": [{"provider": "openai", "model": "gpt-4o"}]}
+{"fn": "targetLabel", "args": [{"provider": "p", "model": "m", "reasoningEffort": "high"}]}
+{"fn": "targetLabel", "args": [{"provider": "", "model": ""}]}
+{"fn": "targetLabel", "args": [{"provider": null, "model": null}]}
+{"fn": "targetLabel", "args": [{"provider": 5, "model": 1.5}]}
+{"fn": "targetLabel", "args": [{"provider": true, "model": false}]}
+{"fn": "targetLabel", "args": [{"provider": ["a", "b"], "model": {"x": 1}}]}
+{"fn": "targetLabel", "args": [{"provider": ["a", null, "b"], "model": []}]}
+{"fn": "targetLabel", "args": [{}]}
+{"fn": "targetLabel", "args": [{"model": "m"}]}
+{"fn": "targetLabel", "args": [{"provider": "p"}]}
+{"fn": "targetLabel", "args": [null]}
+{"fn": "targetLabel", "args": [5]}
+{"fn": "targetLabel", "args": ["str"]}
+{"fn": "targetLabel", "args": [true]}
+{"fn": "targetLabel", "args": [[]]}
+{"fn": "targetLabel", "args": [["p", "m"]]}
+{"fn": "compactTargetLabel", "args": [{"provider": "p", "model": "m"}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": "high"}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": null}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": ""}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": false}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": 0}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": 5}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": ["a", "b"]}]}
+{"fn": "compactTargetLabel", "args": [{"model": "m", "reasoningEffort": {"x": 1}}]}
+{"fn": "compactTargetLabel", "args": [{"model": null}]}
+{"fn": "compactTargetLabel", "args": [{"model": 5}]}
+{"fn": "compactTargetLabel", "args": [{}]}
+{"fn": "compactTargetLabel", "args": [null]}
+{"fn": "compactTargetLabel", "args": [5]}
+{"fn": "compactTargetLabel", "args": ["str"]}
+{"fn": "compactTargetLabel", "args": [true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low Effort"}, {"id": "high", "name": "High"}]}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "low", "name": "Low"}, {"id": "low", "name": "Dup"}]}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": null, "name": "NullId"}, {"id": "x", "name": null}, {"id": "y"}]}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [null, {"id": "x", "name": "X"}]}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": 5, "name": "Five"}, {"id": true, "name": "Bool"}]}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": []}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {}}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": null}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": 5}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": "str"}, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, null]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, 5]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, false]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, true]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": []}, ""]}
+{"fn": "targetReasoningLabel", "args": [{}, "low"]}
+{"fn": "targetReasoningLabel", "args": [{}, "missing"]}
+{"fn": "targetReasoningLabel", "args": [{}, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [{}, null]}
+{"fn": "targetReasoningLabel", "args": [{}, 5]}
+{"fn": "targetReasoningLabel", "args": [{}, false]}
+{"fn": "targetReasoningLabel", "args": [{}, true]}
+{"fn": "targetReasoningLabel", "args": [{}, "x"]}
+{"fn": "targetReasoningLabel", "args": [{}, "y"]}
+{"fn": "targetReasoningLabel", "args": [{}, ""]}
+{"fn": "targetReasoningLabel", "args": [null, "low"]}
+{"fn": "targetReasoningLabel", "args": [null, "missing"]}
+{"fn": "targetReasoningLabel", "args": [null, "LOW"]}
+{"fn": "targetReasoningLabel", "args": [null, null]}
+{"fn": "targetReasoningLabel", "args": [null, 5]}
+{"fn": "targetReasoningLabel", "args": [null, false]}
+{"fn": "targetReasoningLabel", "args": [null, true]}
+{"fn": "targetReasoningLabel", "args": [null, "x"]}
+{"fn": "targetReasoningLabel", "args": [null, "y"]}
+{"fn": "targetReasoningLabel", "args": [null, ""]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "a", "name": "A"}, {"id": "a", "name": "B"}]}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "a", "name": null}, {"id": "a", "name": "B"}]}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": [{"id": "a"}]}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": "notarr"}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": null}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": {}}}, "a"]}
+{"fn": "targetReasoningLabel", "args": [{"reasoning": {"efforts": 5}}, "a"]}
+{"fn": "formatDiagnosticNumber", "args": [0]}
+{"fn": "formatDiagnosticNumber", "args": [-0.0]}
+{"fn": "formatDiagnosticNumber", "args": [1]}
+{"fn": "formatDiagnosticNumber", "args": [-1]}
+{"fn": "formatDiagnosticNumber", "args": [10]}
+{"fn": "formatDiagnosticNumber", "args": [100]}
+{"fn": "formatDiagnosticNumber", "args": [1000]}
+{"fn": "formatDiagnosticNumber", "args": [999]}
+{"fn": "formatDiagnosticNumber", "args": [1000.5]}
+{"fn": "formatDiagnosticNumber", "args": [1234]}
+{"fn": "formatDiagnosticNumber", "args": [1234567]}
+{"fn": "formatDiagnosticNumber", "args": [1234567.891]}
+{"fn": "formatDiagnosticNumber", "args": [1234567.8915]}
+{"fn": "formatDiagnosticNumber", "args": [1234.5678]}
+{"fn": "formatDiagnosticNumber", "args": [0.12345]}
+{"fn": "formatDiagnosticNumber", "args": [0.0005]}
+{"fn": "formatDiagnosticNumber", "args": [1.0005]}
+{"fn": "formatDiagnosticNumber", "args": [1.0004]}
+{"fn": "formatDiagnosticNumber", "args": [999.9999]}
+{"fn": "formatDiagnosticNumber", "args": [-1234567.891]}
+{"fn": "formatDiagnosticNumber", "args": [1000000000000.0]}
+{"fn": "formatDiagnosticNumber", "args": [1000000000000000.0]}
+{"fn": "formatDiagnosticNumber", "args": [123456789012345]}
+{"fn": "formatDiagnosticNumber", "args": [1.23456]}
+{"fn": "formatDiagnosticNumber", "args": [999999.9999]}
+{"fn": "formatDiagnosticNumber", "args": [1e+21]}
+{"fn": "formatDiagnosticNumber", "args": [-0.0001]}
+{"fn": "formatDiagnosticNumber", "args": [-1.23456]}
+{"fn": "formatDiagnosticNumber", "args": [0.5]}
+{"fn": "formatDiagnosticNumber", "args": [-0.5]}
+{"fn": "formatDiagnosticNumber", "args": [1.9999]}
+{"fn": "formatDiagnosticNumber", "args": [2.0001]}
+{"fn": "formatResumeTimestamp", "args": [0]}
+{"fn": "formatDiagnosticTime", "args": [0]}
+{"fn": "formatResumeTimestamp", "args": [-0.0]}
+{"fn": "formatDiagnosticTime", "args": [-0.0]}
+{"fn": "formatResumeTimestamp", "args": [1]}
+{"fn": "formatDiagnosticTime", "args": [1]}
+{"fn": "formatResumeTimestamp", "args": [-1]}
+{"fn": "formatDiagnosticTime", "args": [-1]}
+{"fn": "formatResumeTimestamp", "args": [1.5]}
+{"fn": "formatDiagnosticTime", "args": [1.5]}
+{"fn": "formatResumeTimestamp", "args": [-1.5]}
+{"fn": "formatDiagnosticTime", "args": [-1.5]}
+{"fn": "formatResumeTimestamp", "args": [999]}
+{"fn": "formatDiagnosticTime", "args": [999]}
+{"fn": "formatResumeTimestamp", "args": [-999]}
+{"fn": "formatDiagnosticTime", "args": [-999]}
+{"fn": "formatResumeTimestamp", "args": [1234567890]}
+{"fn": "formatDiagnosticTime", "args": [1234567890]}
+{"fn": "formatResumeTimestamp", "args": [1767225600000]}
+{"fn": "formatDiagnosticTime", "args": [1767225600000]}
+{"fn": "formatResumeTimestamp", "args": [1767312000123]}
+{"fn": "formatDiagnosticTime", "args": [1767312000123]}
+{"fn": "formatResumeTimestamp", "args": [1767312000999]}
+{"fn": "formatDiagnosticTime", "args": [1767312000999]}
+{"fn": "formatResumeTimestamp", "args": [1234567890123]}
+{"fn": "formatDiagnosticTime", "args": [1234567890123]}
+{"fn": "formatResumeTimestamp", "args": [8640000000000000.0]}
+{"fn": "formatDiagnosticTime", "args": [8640000000000000.0]}
+{"fn": "formatResumeTimestamp", "args": [8640000100000000.0]}
+{"fn": "formatDiagnosticTime", "args": [8640000100000000.0]}
+{"fn": "formatResumeTimestamp", "args": [-8640000000000000.0]}
+{"fn": "formatDiagnosticTime", "args": [-8640000000000000.0]}
+{"fn": "formatResumeTimestamp", "args": [-8640000100000000.0]}
+{"fn": "formatDiagnosticTime", "args": [-8640000100000000.0]}
+{"fn": "formatResumeTimestamp", "args": [8640000000000000]}
+{"fn": "formatDiagnosticTime", "args": [8640000000000000]}
+{"fn": "formatResumeTimestamp", "args": [253402300799999]}
+{"fn": "formatDiagnosticTime", "args": [253402300799999]}
+{"fn": "formatResumeTimestamp", "args": [1767312000000.9]}
+{"fn": "formatDiagnosticTime", "args": [1767312000000.9]}
+{"fn": "formatResumeTimestamp", "args": [-1767312000000.9]}
+{"fn": "formatDiagnosticTime", "args": [-1767312000000.9]}
+{"fn": "formatResumeTimestamp", "args": [1e+20]}
+{"fn": "formatDiagnosticTime", "args": [1e+20]}
+{"fn": "formatResumeTimestamp", "args": [-1e+20]}
+{"fn": "formatDiagnosticTime", "args": [-1e+20]}
+{"fn": "formatDiagnosticCount", "args": [0, "item"]}
+{"fn": "formatDiagnosticCount", "args": [0, "file"]}
+{"fn": "formatDiagnosticCount", "args": [0, ""]}
+{"fn": "formatDiagnosticCount", "args": [0, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [0, "s"]}
+{"fn": "formatDiagnosticCount", "args": [-0.0, "item"]}
+{"fn": "formatDiagnosticCount", "args": [-0.0, "file"]}
+{"fn": "formatDiagnosticCount", "args": [-0.0, ""]}
+{"fn": "formatDiagnosticCount", "args": [-0.0, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [-0.0, "s"]}
+{"fn": "formatDiagnosticCount", "args": [1, "item"]}
+{"fn": "formatDiagnosticCount", "args": [1, "file"]}
+{"fn": "formatDiagnosticCount", "args": [1, ""]}
+{"fn": "formatDiagnosticCount", "args": [1, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [1, "s"]}
+{"fn": "formatDiagnosticCount", "args": [-1, "item"]}
+{"fn": "formatDiagnosticCount", "args": [-1, "file"]}
+{"fn": "formatDiagnosticCount", "args": [-1, ""]}
+{"fn": "formatDiagnosticCount", "args": [-1, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [-1, "s"]}
+{"fn": "formatDiagnosticCount", "args": [1.0, "item"]}
+{"fn": "formatDiagnosticCount", "args": [1.0, "file"]}
+{"fn": "formatDiagnosticCount", "args": [1.0, ""]}
+{"fn": "formatDiagnosticCount", "args": [1.0, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [1.0, "s"]}
+{"fn": "formatDiagnosticCount", "args": [2, "item"]}
+{"fn": "formatDiagnosticCount", "args": [2, "file"]}
+{"fn": "formatDiagnosticCount", "args": [2, ""]}
+{"fn": "formatDiagnosticCount", "args": [2, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [2, "s"]}
+{"fn": "formatDiagnosticCount", "args": [2.5, "item"]}
+{"fn": "formatDiagnosticCount", "args": [2.5, "file"]}
+{"fn": "formatDiagnosticCount", "args": [2.5, ""]}
+{"fn": "formatDiagnosticCount", "args": [2.5, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [2.5, "s"]}
+{"fn": "formatDiagnosticCount", "args": [-2, "item"]}
+{"fn": "formatDiagnosticCount", "args": [-2, "file"]}
+{"fn": "formatDiagnosticCount", "args": [-2, ""]}
+{"fn": "formatDiagnosticCount", "args": [-2, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [-2, "s"]}
+{"fn": "formatDiagnosticCount", "args": [10, "item"]}
+{"fn": "formatDiagnosticCount", "args": [10, "file"]}
+{"fn": "formatDiagnosticCount", "args": [10, ""]}
+{"fn": "formatDiagnosticCount", "args": [10, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [10, "s"]}
+{"fn": "formatDiagnosticCount", "args": [1000000000000000.0, "item"]}
+{"fn": "formatDiagnosticCount", "args": [1000000000000000.0, "file"]}
+{"fn": "formatDiagnosticCount", "args": [1000000000000000.0, ""]}
+{"fn": "formatDiagnosticCount", "args": [1000000000000000.0, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [1000000000000000.0, "s"]}
+{"fn": "formatDiagnosticCount", "args": [100.25, "item"]}
+{"fn": "formatDiagnosticCount", "args": [100.25, "file"]}
+{"fn": "formatDiagnosticCount", "args": [100.25, ""]}
+{"fn": "formatDiagnosticCount", "args": [100.25, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [100.25, "s"]}
+{"fn": "formatDiagnosticCount", "args": [1000000, "item"]}
+{"fn": "formatDiagnosticCount", "args": [1000000, "file"]}
+{"fn": "formatDiagnosticCount", "args": [1000000, ""]}
+{"fn": "formatDiagnosticCount", "args": [1000000, "事物"]}
+{"fn": "formatDiagnosticCount", "args": [1000000, "s"]}

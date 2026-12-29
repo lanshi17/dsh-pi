@@ -1,0 +1,11 @@
+{"fn":"findPackageFile","args":["","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["package.json","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["skills/dsh-workflow/SKILL.md","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["src/terminal/core/images.ts","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["terminal/core/images.js","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["terminal/../shared/config/package-files.ts","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["../../package.json","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["definitely/missing.file","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":["/package.json","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}
+{"fn":"findPackageFile","args":[".","/proc/self/cwd/fixtures/pkg/lib/types/shared/config"]}

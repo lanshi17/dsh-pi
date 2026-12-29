@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "parseDshPluginCatalog": "const cppan::Json*",
+    "searchDshPluginEntries": "const cppan::Json*",
+    "dshPluginCatalogUrl": "std::string_view",
+    "clearDshPluginCatalogCache": "void"
+  }
+}

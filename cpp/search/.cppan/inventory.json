@@ -1,0 +1,55 @@
+{
+  "unit": "search",
+  "module": "src.terminal.chat.workspace.search",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/workspace/search.ts",
+  "lines": 126,
+  "functions": [
+    {
+      "name": "searchTranscript",
+      "line": 89,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "role",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find every conversation event containing a query; matching is a case-insensitive substring test over human prompts, assistant replies, tool calls and tool results; each event contributes at most one row, carrying a one-line snippet around its first match; events is durable session events in log order; query is user-typed search text; empty returns no matches; limit is maximum rows returned (default {@link MAX_SEARCH_MATCHES}); role is optional speaker bucket to search; returns capped rows plus the total number of matching events."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

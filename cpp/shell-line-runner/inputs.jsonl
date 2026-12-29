@@ -1,0 +1,14 @@
+{"fn": "createShellLineRunner", "args": [null]}
+{"fn": "createShellLineRunner", "args": [{}]}
+{"fn": "createShellLineRunner", "args": [5]}
+{"fn": "createShellLineRunner", "args": ["x"]}
+{"fn": "createShellLineRunner", "args": [true]}
+{"fn": "createShellLineRunner", "args": [false]}
+{"fn": "createShellLineRunner", "args": [[]]}
+{"fn": "createShellLineRunner", "args": [[1]]}
+{"fn": "createShellLineRunner", "args": [{"registerCleanup": null}]}
+{"fn": "createShellLineRunner", "args": [{"registerCleanup": 5}]}
+{"fn": "createShellLineRunner", "args": [{"registerCleanup": {}}]}
+{"fn": "createShellLineRunner", "args": [{"registerCleanup": []}]}
+{"fn": "createShellLineRunner", "args": [{"ctx": null, "registerCleanup": true}]}
+{"fn": "createShellLineRunner", "args": [{"ctx": {}, "registerCleanup": null}]}

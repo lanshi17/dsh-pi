@@ -1,0 +1,46 @@
+{"fn":"parseToolModule","args":[null]}
+{"fn":"customToolsEnabled","args":[]}
+{"fn":"customToolsStatusText","args":[null]}
+{"fn":"parseToolModule","args":[null]}
+{"fn":"parseToolModule","args":[5]}
+{"fn":"parseToolModule","args":["x"]}
+{"fn":"parseToolModule","args":[[]]}
+{"fn":"parseToolModule","args":[[null]]}
+{"fn":"parseToolModule","args":[[{}]]}
+{"fn":"parseToolModule","args":[[{"name":"ok"}]]}
+{"fn":"parseToolModule","args":[[{"name":"a b","description":"D","parameters":{}},{"name":"-bad"}]]}
+{"fn":"parseToolModule","args":[[{"name":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","description":"D","parameters":{}},{"name":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","description":"  ","parameters":{}}]]}
+{"fn":"parseToolModule","args":[[{"name":"tool-1_x","description":"d"},{"name":"tool2","description":"d","parameters":[]},{"name":"tool3","description":"d","parameters":null},{"name":"tool4","description":"d","parameters":"no"}]]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{"type":"object"},"output":null}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":{},"render":"no"}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":null,"render":{}}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":[],"render":{}}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":{},"render":{"$opaque":"function"}}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":{},"render":"x"},"execute":{}}]}
+{"fn":"parseToolModule","args":[{"name":"ok","description":"D","parameters":{},"output":{"schema":{},"render":"x"},"execute":"x"}]}
+{"fn":"parseToolModule","args":[[{"name":"first","description":"d","parameters":{}},{"name":"second","description":" ","parameters":{}},{"name":"third","description":"d","parameters":{},"output":{}}]]}
+{"fn":"customToolsEnabled","args":[]}
+{"fn":"customToolsStatusText","args":[{"enabled":true,"projectDir":"/p","userDir":"/u","files":[],"registered":[],"errors":[]}]}
+{"fn":"customToolsStatusText","args":[{"enabled":false,"projectDir":"/p","userDir":"/u","files":[{"path":"/a.js","trusted":true},{"path":"/b.mjs","trusted":false}],"registered":["a","b"],"errors":["e1","e2"]}]}
+{"fn":"customToolsStatusText","args":[{"enabled":true,"projectDir":"","userDir":null,"files":[{"path":"/t","trusted":1},{"path":null,"trusted":0}],"registered":[],"errors":[]}]}
+{"fn":"customToolsStatusText","args":[{"enabled":0,"projectDir":"p","userDir":"u","files":[],"registered":["x",null,2],"errors":[5,null]}]}
+{"fn":"customToolsStatusText","args":[null]}
+{"fn":"customToolsStatusText","args":[{}]}
+{"fn":"listToolFiles","args":["/proc/self/cwd/fixtures/project/.dsh-pi/tools",{}]}
+{"fn":"listToolFiles","args":["/proc/self/cwd/fixtures/project/.dsh-pi/tools",{"maxFiles":1}]}
+{"fn":"listToolFiles","args":["/proc/self/cwd/fixtures/project/.dsh-pi/tools",{"maxBytes":10}]}
+{"fn":"listToolFiles","args":["/tmp/dsh-cpp-tools-missing-dir",{}]}
+{"fn":"untrustCustomTools","args":["/proc/self/cwd/fixtures/home"]}
+{"fn":"readToolsTrust","args":["/proc/self/cwd/fixtures/home"]}
+{"fn":"customToolsStatus","args":["/proc/self/cwd/fixtures/project","/proc/self/cwd/fixtures/home",true]}
+{"fn":"trustCustomTools","args":["/proc/self/cwd/fixtures/project","/proc/self/cwd/fixtures/home"]}
+{"fn":"readToolsTrust","args":["/proc/self/cwd/fixtures/home"]}
+{"fn":"customToolsStatus","args":["/proc/self/cwd/fixtures/project","/proc/self/cwd/fixtures/home",true]}
+{"fn":"customToolsStatus","args":["/proc/self/cwd/fixtures/project","/proc/self/cwd/fixtures/home",false]}
+{"fn":"untrustCustomTools","args":["/proc/self/cwd/fixtures/home"]}
+{"fn":"readToolsTrust","args":["/proc/self/cwd/fixtures/home"]}
+{"fn":"customToolsStatus","args":["/proc/self/cwd/fixtures/project","/proc/self/cwd/fixtures/home",true]}
+{"fn":"trustCustomTools","args":["/tmp/dsh-cpp-tools-missing-proj","/tmp/dsh-cpp-tools-missing-home"]}
+{"fn":"readToolsTrust","args":["/tmp/dsh-cpp-tools-missing-home"]}
+{"fn":"customToolsStatus","args":["/tmp/dsh-cpp-tools-missing-proj","/tmp/dsh-cpp-tools-missing-home",false]}

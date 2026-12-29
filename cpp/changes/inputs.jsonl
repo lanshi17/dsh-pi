@@ -1,0 +1,12 @@
+{"fn":"chatChanges","args":["/repo",[],null]}
+{"fn":"chatChanges","args":["/repo",[],""]}
+{"fn":"chatChanges","args":["/repo",[],"Custom"]}
+{"fn":"chatChanges","args":["/repo",[],0]}
+{"fn":"chatChanges","args":["/repo",[{"appliedDiffs":[]}],null]}
+{"fn":"chatChanges","args":["/repo",[{"appliedDiffs":[{"path":"a.txt","oldText":"old","newText":"new"}]}],null]}
+{"fn":"chatChanges","args":["/repo",[{"appliedDiffs":[{"path":"a.txt","oldText":"old1","newText":"new1"}]},{"appliedDiffs":[{"path":"b.txt","oldText":null,"newText":"b"}]},{"appliedDiffs":[{"path":"a.txt","oldText":"old2","newText":"new2"}]}],null]}
+{"fn":"chatChanges","args":["/repo",[{"appliedDiffs":[{"path":"x","oldText":"a","newText":"b","extra":1}]}],"Title"]}
+{"fn":"chatChanges","args":["/repo",null,null]}
+{"fn":"chatChanges","args":["/repo",{},null]}
+{"fn":"chatChanges","args":["/repo",[null],null]}
+{"fn":"chatChanges","args":["/repo",[{"appliedDiffs":null}],null]}

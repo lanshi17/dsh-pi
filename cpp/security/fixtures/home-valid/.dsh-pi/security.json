@@ -1,0 +1,1 @@
+{"scanners":{"custom":{"command":"custom-scan","args":["--json"]},"semgrep":{"command":"sg"}}}

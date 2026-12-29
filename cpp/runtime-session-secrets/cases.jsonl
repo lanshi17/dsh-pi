@@ -1,0 +1,100 @@
+{"id":"isSessionSecretName:0","fn":"isSessionSecretName","args":[""],"expect":{"ok":false}}
+{"id":"listSessionSecrets:0","fn":"listSessionSecrets","args":[""],"expect":{"ok":[]}}
+{"id":"removeSessionSecret:0","fn":"removeSessionSecret","args":["",""],"expect":{"ok":false}}
+{"id":"clearSessionSecrets:0","fn":"clearSessionSecrets","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"resolveSessionSecret:0","fn":"resolveSessionSecret","args":["",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"sessionSecretEnvironment:0","fn":"sessionSecretEnvironment","args":[""],"expect":{"ok":{}}}
+{"id":"sessionSecretVariableNames:0","fn":"sessionSecretVariableNames","args":[""],"expect":{"ok":[]}}
+{"id":"formatSessionSecretVariables:0","fn":"formatSessionSecretVariables","args":[null],"expect":{"ok":""}}
+{"id":"input:0","fn":"isSessionSecretName","args":["abc"],"expect":{"ok":true}}
+{"id":"input:1","fn":"isSessionSecretName","args":["_a"],"expect":{"ok":true}}
+{"id":"input:2","fn":"isSessionSecretName","args":["A1"],"expect":{"ok":true}}
+{"id":"input:3","fn":"isSessionSecretName","args":["_"],"expect":{"ok":true}}
+{"id":"input:4","fn":"isSessionSecretName","args":["a_1"],"expect":{"ok":true}}
+{"id":"input:5","fn":"isSessionSecretName","args":["a"],"expect":{"ok":true}}
+{"id":"input:6","fn":"isSessionSecretName","args":["A_B9"],"expect":{"ok":true}}
+{"id":"input:7","fn":"isSessionSecretName","args":[""],"expect":{"ok":false}}
+{"id":"input:8","fn":"isSessionSecretName","args":["1a"],"expect":{"ok":false}}
+{"id":"input:9","fn":"isSessionSecretName","args":["a-b"],"expect":{"ok":false}}
+{"id":"input:10","fn":"isSessionSecretName","args":["a b"],"expect":{"ok":false}}
+{"id":"input:11","fn":"isSessionSecretName","args":[" a"],"expect":{"ok":false}}
+{"id":"input:12","fn":"isSessionSecretName","args":["a "],"expect":{"ok":false}}
+{"id":"input:13","fn":"isSessionSecretName","args":["\n"],"expect":{"ok":false}}
+{"id":"input:14","fn":"isSessionSecretName","args":["a.b"],"expect":{"ok":false}}
+{"id":"input:15","fn":"isSessionSecretName","args":["$"],"expect":{"ok":false}}
+{"id":"input:16","fn":"isSessionSecretName","args":["中文"],"expect":{"ok":false}}
+{"id":"input:17","fn":"isSessionSecretName","args":["a😀"],"expect":{"ok":false}}
+{"id":"input:18","fn":"isSessionSecretName","args":["a\tb"],"expect":{"ok":false}}
+{"id":"input:19","fn":"isSessionSecretName","args":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"expect":{"ok":true}}
+{"id":"input:20","fn":"listSessionSecrets","args":["default"],"expect":{"ok":[]}}
+{"id":"input:21","fn":"clearSessionSecrets","args":["default"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:22","fn":"sessionSecretEnvironment","args":["default"],"expect":{"ok":{}}}
+{"id":"input:23","fn":"sessionSecretVariableNames","args":["default"],"expect":{"ok":[]}}
+{"id":"input:24","fn":"listSessionSecrets","args":["s1"],"expect":{"ok":[]}}
+{"id":"input:25","fn":"clearSessionSecrets","args":["s1"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"sessionSecretEnvironment","args":["s1"],"expect":{"ok":{}}}
+{"id":"input:27","fn":"sessionSecretVariableNames","args":["s1"],"expect":{"ok":[]}}
+{"id":"input:28","fn":"listSessionSecrets","args":["s1 "],"expect":{"ok":[]}}
+{"id":"input:29","fn":"clearSessionSecrets","args":["s1 "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:30","fn":"sessionSecretEnvironment","args":["s1 "],"expect":{"ok":{}}}
+{"id":"input:31","fn":"sessionSecretVariableNames","args":["s1 "],"expect":{"ok":[]}}
+{"id":"input:32","fn":"listSessionSecrets","args":[""],"expect":{"ok":[]}}
+{"id":"input:33","fn":"clearSessionSecrets","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:34","fn":"sessionSecretEnvironment","args":[""],"expect":{"ok":{}}}
+{"id":"input:35","fn":"sessionSecretVariableNames","args":[""],"expect":{"ok":[]}}
+{"id":"input:36","fn":"listSessionSecrets","args":["a/b"],"expect":{"ok":[]}}
+{"id":"input:37","fn":"clearSessionSecrets","args":["a/b"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"sessionSecretEnvironment","args":["a/b"],"expect":{"ok":{}}}
+{"id":"input:39","fn":"sessionSecretVariableNames","args":["a/b"],"expect":{"ok":[]}}
+{"id":"input:40","fn":"listSessionSecrets","args":[" "],"expect":{"ok":[]}}
+{"id":"input:41","fn":"clearSessionSecrets","args":[" "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:42","fn":"sessionSecretEnvironment","args":[" "],"expect":{"ok":{}}}
+{"id":"input:43","fn":"sessionSecretVariableNames","args":[" "],"expect":{"ok":[]}}
+{"id":"input:44","fn":"listSessionSecrets","args":["😀"],"expect":{"ok":[]}}
+{"id":"input:45","fn":"clearSessionSecrets","args":["😀"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:46","fn":"sessionSecretEnvironment","args":["😀"],"expect":{"ok":{}}}
+{"id":"input:47","fn":"sessionSecretVariableNames","args":["😀"],"expect":{"ok":[]}}
+{"id":"input:48","fn":"listSessionSecrets","args":["null"],"expect":{"ok":[]}}
+{"id":"input:49","fn":"clearSessionSecrets","args":["null"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:50","fn":"sessionSecretEnvironment","args":["null"],"expect":{"ok":{}}}
+{"id":"input:51","fn":"sessionSecretVariableNames","args":["null"],"expect":{"ok":[]}}
+{"id":"input:52","fn":"listSessionSecrets","args":["0"],"expect":{"ok":[]}}
+{"id":"input:53","fn":"clearSessionSecrets","args":["0"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:54","fn":"sessionSecretEnvironment","args":["0"],"expect":{"ok":{}}}
+{"id":"input:55","fn":"sessionSecretVariableNames","args":["0"],"expect":{"ok":[]}}
+{"id":"input:56","fn":"removeSessionSecret","args":["","default"],"expect":{"ok":false}}
+{"id":"input:57","fn":"removeSessionSecret","args":["","s1"],"expect":{"ok":false}}
+{"id":"input:58","fn":"removeSessionSecret","args":["",""],"expect":{"ok":false}}
+{"id":"input:59","fn":"removeSessionSecret","args":["ref","default"],"expect":{"ok":false}}
+{"id":"input:60","fn":"removeSessionSecret","args":["ref","s1"],"expect":{"ok":false}}
+{"id":"input:61","fn":"removeSessionSecret","args":["ref",""],"expect":{"ok":false}}
+{"id":"input:62","fn":"removeSessionSecret","args":["DSH_CHAT_ABCDEF0123456789","default"],"expect":{"ok":false}}
+{"id":"input:63","fn":"removeSessionSecret","args":["DSH_CHAT_ABCDEF0123456789","s1"],"expect":{"ok":false}}
+{"id":"input:64","fn":"removeSessionSecret","args":["DSH_CHAT_ABCDEF0123456789",""],"expect":{"ok":false}}
+{"id":"input:65","fn":"removeSessionSecret","args":["NAME","default"],"expect":{"ok":false}}
+{"id":"input:66","fn":"removeSessionSecret","args":["NAME","s1"],"expect":{"ok":false}}
+{"id":"input:67","fn":"removeSessionSecret","args":["NAME",""],"expect":{"ok":false}}
+{"id":"input:68","fn":"removeSessionSecret","args":["x","default"],"expect":{"ok":false}}
+{"id":"input:69","fn":"removeSessionSecret","args":["x","s1"],"expect":{"ok":false}}
+{"id":"input:70","fn":"removeSessionSecret","args":["x",""],"expect":{"ok":false}}
+{"id":"input:71","fn":"resolveSessionSecret","args":["","default"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:72","fn":"resolveSessionSecret","args":["","s1"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:73","fn":"resolveSessionSecret","args":["ref","default"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:74","fn":"resolveSessionSecret","args":["ref","s1"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:75","fn":"resolveSessionSecret","args":["DSH_CHAT_ABCDEF0123456789","default"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"resolveSessionSecret","args":["DSH_CHAT_ABCDEF0123456789","s1"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:77","fn":"resolveSessionSecret","args":["x","default"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:78","fn":"resolveSessionSecret","args":["x","s1"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:79","fn":"formatSessionSecretVariables","args":[null],"expect":{"ok":""}}
+{"id":"input:80","fn":"formatSessionSecretVariables","args":["default"],"expect":{"ok":""}}
+{"id":"input:81","fn":"formatSessionSecretVariables","args":["s1"],"expect":{"ok":""}}
+{"id":"input:82","fn":"formatSessionSecretVariables","args":[""],"expect":{"ok":""}}
+{"id":"input:83","fn":"formatSessionSecretVariables","args":[5],"expect":{"ok":""}}
+{"id":"input:84","fn":"formatSessionSecretVariables","args":[true],"expect":{"ok":""}}
+{"id":"input:85","fn":"formatSessionSecretVariables","args":[false],"expect":{"ok":""}}
+{"id":"input:86","fn":"formatSessionSecretVariables","args":[[]],"expect":{"ok":""}}
+{"id":"input:87","fn":"formatSessionSecretVariables","args":[{}],"expect":{"ok":""}}
+{"id":"input:88","fn":"formatSessionSecretVariables","args":[["s"]],"expect":{"ok":""}}
+{"id":"input:89","fn":"formatSessionSecretVariables","args":[{"x":1}],"expect":{"ok":""}}
+{"id":"input:90","fn":"formatSessionSecretVariables","args":[" "],"expect":{"ok":""}}
+{"id":"input:91","fn":"formatSessionSecretVariables","args":["😀"],"expect":{"ok":""}}

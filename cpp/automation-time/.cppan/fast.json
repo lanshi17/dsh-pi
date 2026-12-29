@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "parseSchedule": "const cppan::Json*"
+  }
+}

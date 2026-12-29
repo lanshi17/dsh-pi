@@ -1,0 +1,39 @@
+{"id":"parseCommandLine:0","fn":"parseCommandLine","args":[""],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:0","fn":"parseCommandLine","args":[""],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:1","fn":"parseCommandLine","args":["   \t\n\r"],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:2","fn":"parseCommandLine","args":["git status -s"],"expect":{"ok":["git","status","-s"]}}
+{"id":"input:3","fn":"parseCommandLine","args":["  git   status  "],"expect":{"ok":["git","status"]}}
+{"id":"input:4","fn":"parseCommandLine","args":["echo 'hello world'"],"expect":{"ok":["echo","hello world"]}}
+{"id":"input:5","fn":"parseCommandLine","args":["echo \"hello world\""],"expect":{"ok":["echo","hello world"]}}
+{"id":"input:6","fn":"parseCommandLine","args":["a\\ b c"],"expect":{"ok":["a b","c"]}}
+{"id":"input:7","fn":"parseCommandLine","args":["\\"],"expect":{"ok":["\\"]}}
+{"id":"input:8","fn":"parseCommandLine","args":["foo\\"],"expect":{"ok":["foo\\"]}}
+{"id":"input:9","fn":"parseCommandLine","args":["'a\\b'"],"expect":{"ok":["a\\b"]}}
+{"id":"input:10","fn":"parseCommandLine","args":["\"a\\\"b\""],"expect":{"ok":["a\"b"]}}
+{"id":"input:11","fn":"parseCommandLine","args":["\"a\\\\b\""],"expect":{"ok":["a\\b"]}}
+{"id":"input:12","fn":"parseCommandLine","args":["'a\"b'"],"expect":{"ok":["a\"b"]}}
+{"id":"input:13","fn":"parseCommandLine","args":["foo\"bar baz\"qux"],"expect":{"ok":["foobar bazqux"]}}
+{"id":"input:14","fn":"parseCommandLine","args":["a \"\" b"],"expect":{"ok":["a","","b"]}}
+{"id":"input:15","fn":"parseCommandLine","args":["\"\""],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:16","fn":"parseCommandLine","args":["\"\" x"],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:17","fn":"parseCommandLine","args":["a\"\""],"expect":{"ok":["a"]}}
+{"id":"input:18","fn":"parseCommandLine","args":["a\"\"b"],"expect":{"ok":["ab"]}}
+{"id":"input:19","fn":"parseCommandLine","args":["'unterminated"],"expect":{"err":{"type":"Error","msg":"unterminated ' in command: 'unterminated"}}}
+{"id":"input:20","fn":"parseCommandLine","args":["\"unterminated"],"expect":{"err":{"type":"Error","msg":"unterminated \" in command: \"unterminated"}}}
+{"id":"input:21","fn":"parseCommandLine","args":["\"abc\\"],"expect":{"err":{"type":"Error","msg":"unterminated \" in command: \"abc\\"}}}
+{"id":"input:22","fn":"parseCommandLine","args":["'abc\\'"],"expect":{"ok":["abc\\"]}}
+{"id":"input:23","fn":"parseCommandLine","args":["echo hi　there"],"expect":{"ok":["echo","hi","there"]}}
+{"id":"input:24","fn":"parseCommandLine","args":["café '😀 x'"],"expect":{"ok":["café","😀 x"]}}
+{"id":"input:25","fn":"parseCommandLine","args":["a\tb\nc\rd"],"expect":{"ok":["a","b","c","d"]}}
+{"id":"input:26","fn":"parseCommandLine","args":["\\'x"],"expect":{"ok":["'x"]}}
+{"id":"input:27","fn":"parseCommandLine","args":["\"\\n\""],"expect":{"ok":["n"]}}
+{"id":"input:28","fn":"parseCommandLine","args":["a\\\\ b"],"expect":{"ok":["a\\","b"]}}
+{"id":"input:29","fn":"parseCommandLine","args":[" 'x' "],"expect":{"ok":["x"]}}
+{"id":"input:30","fn":"parseCommandLine","args":["''"],"expect":{"err":{"type":"Error","msg":"command must not be empty"}}}
+{"id":"input:31","fn":"parseCommandLine","args":["a ''"],"expect":{"ok":["a",""]}}
+{"id":"input:32","fn":"parseCommandLine","args":["\\ "],"expect":{"ok":[" "]}}
+{"id":"input:33","fn":"parseCommandLine","args":["echo \"line1\nline2\""],"expect":{"ok":["echo","line1\nline2"]}}
+{"id":"input:34","fn":"parseCommandLine","args":["echo 'line1\nline2'"],"expect":{"ok":["echo","line1\nline2"]}}
+{"id":"input:35","fn":"parseCommandLine","args":["foo\\'bar"],"expect":{"ok":["foo'bar"]}}
+{"id":"input:36","fn":"parseCommandLine","args":["\"\\t\\\"x\\\"\""],"expect":{"ok":["t\"x\""]}}
+{"id":"input:37","fn":"parseCommandLine","args":["'\\\"x\\\"'"],"expect":{"ok":["\\\"x\\\""]}}

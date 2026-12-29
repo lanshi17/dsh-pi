@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseProviderAdd, parseProviderRemove, providerSettingsValue } from '../src/terminal/chat/provider-add.ts'
+import { parseProviderAdd, parseProviderRemove, providerSettingsValue } from '../src/terminal/chat/providers/provider-add.ts'
 
 test('parses a full declaration with defaults', () => {
   const parsed = parseProviderAdd('acme --base-url https://gw.example/v1 --model big --api-key-env ACME_KEY --display "Acme Gateway" --context 65536 --max-tokens 4096')

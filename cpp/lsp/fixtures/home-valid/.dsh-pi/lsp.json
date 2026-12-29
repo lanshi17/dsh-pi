@@ -1,0 +1,1 @@
+{"servers":{"custom":{"command":"custom-lsp","args":["--stdio"],"extensions":[".foo"],"languageId":"foo"}}}

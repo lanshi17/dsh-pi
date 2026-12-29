@@ -2,6 +2,8 @@
 
 Packages under `node_modules` share the invoking user's `~/.dsh-pi/data` across upgrades. Standalone checkouts use `<checkout>/data`. Run `dsh-pi data` to locate this private directory. Within launched processes `~` refers to that directory. Preferences live in `data/.dsh-pi/`. The `dsh` subdirectory holds SQLite, credentials, attachments and profiles. Prompt history is scoped by workspace in SQLite. Project rules, memory, notes and exports are scoped to `data/dsh/workspaces/<SHA-256 of absolute workspace path>/`. Project commands, hooks and tools can still be read from the workspace. Intentional project edits, Git operations and third-party programs have their own output paths. Running `dsh` directly uses its own environment.
 
+This release is the DSH 0.4 line (`0.18.0-rc.3`, DSH `0.4.0-rc.2`) on both the preview (`next`) and stable (`latest`) channels.
+
 ## Profile changes and hot reload
 
 The shipped bundle patch disables DSH profile HMR (`- id: hmr` with
@@ -76,6 +78,74 @@ restate `allowParallelInProgress`:
       intervalSteps: 48   # dsh-pi ships 24; use enabled: false to disable reminders
 ```
 
+## Auxiliary models (DSH 0.4 preview)
+
+DSH 0.4 moves session titles, translation, Timeline reports and Auto review onto independent auxiliary model rows. Titles, translation and Timeline default to the shared auxiliary model (automatic candidates such as `deepseek-account/deepseek-flash`, then `deepseek-official/deepseek-flash`, then the primary model); Auto review defaults to the primary conversation model.
+
+Open `/config models` and select **Shared default**, **Session titles**, **Timeline reports**, **Translation** or **Auto review** to choose:
+
+- **Shared default**: `automatic` or one exact `provider/model` route.
+- **Task rows**: the declared default, `primary`, `auxiliary`, or one exact `provider/model` route.
+
+Choices write the live profile rows `auxiliary-model` and `auxiliary-model-<task>` through DSH settings, so they take effect without restarting a session while auxiliary requests start on the selected route. They do not change the primary model or which provider receives normal conversation turns. Auxiliary requests can send user content to a different provider and incur charges on that provider; a missing credential or unsupported reasoning effort fails before dispatch. To pin the same values in the profile patch directly:
+
+```yaml
+- id: auxiliary-model
+  config:
+    model: automatic
+    candidates:
+      - { provider: deepseek-account, model: deepseek-flash }
+      - { provider: deepseek-official, model: deepseek-flash }
+- id: auxiliary-model-session-title
+  config: { model: auxiliary }
+- id: auxiliary-model-timeline-report
+  config: { model: primary }
+- id: auxiliary-model-translation
+  config: { model: { provider: deepseek-official, model: deepseek-flash } }
+- id: auxiliary-model-auto-review
+  config: { model: primary }
+```
+
+The older title `provider`/`model` fields and the `deepseek-account`/`deepseek-official` translation provider names are retired; DSH 0.4 refuses or ignores them instead of silently sending requests to another model.
+
+## PTC tool registry (DSH 0.4 preview)
+
+DSH 0.4 removes `@deepseek-ai/dsh-agent-tool-presentation`; profiles and presets declare a native or PTC root registry directly. The base bundle ships `tool-registry-native` enabled and `tool-registry-ptc` disabled. To run tools through `run_code` TypeScript programs instead of direct native calls, override both rows in the profile patch:
+
+```yaml
+- id: tool-registry-native
+  disabled: true
+- id: tool-registry-ptc
+  disabled: false
+  config:
+    maxSubCallsPerMinute: 1024
+    maxParallelSubCalls: 10
+```
+
+`ptc-runtime` is already mounted by `dsh-base`; `run_code` declares a bound host, so a `sandbox_permissions` escalation approved once for the program is inherited by nested tool calls in that program (unless the standing policy or a non-inheriting tool keeps its own authority). `workflowz` activates only when `run_code` is visible and asks the model to script deterministic pipelines with `tools.<name>(...)`. dsh-pi's own tools, custom tools and `/tools` modules register through `ctx.tools` and work under both roots. `workflow` and `ralph` tools are removed in DSH 0.4; custom prompts, skills and patches must not name them.
+
+## Context compaction (DSH 0.4 preview)
+
+`@deepseek-ai/dsh-compaction-basic` now replaces all answered history through the last assistant message and its tool results with one checkpoint and, by default, quotes the newest dialogue and tool steps after `</compacted-summary>` in `<recent-messages>` instead of keeping an original-message tail. Long summary inputs are shrunk and retried, and a reply cut by the lowered output cap retries with compaction (`maxOverflowRetries`, default 1). `compactionRetries` is no longer accepted and fails plugin load.
+
+Configure behavior on the `compaction-basic` row (a patch row replaces the whole `config`; unspecified keys keep their schema defaults):
+
+```yaml
+- id: compaction-basic
+  config:
+    auto: true
+    quoteRatio: 0.16        # fraction of the context window reserved for quoted dialogue
+    quoteTokens: 32768      # absolute cap; the smaller of the two applies
+    minSummaryTokens: 16384 # smallest output room a summary request may have
+    # retainTail: true      # keep original messages instead of quoting (uses retainRatio/retainTokens)
+```
+
+The terminal's `/compact`, compaction markers and `/shake` keep working unchanged; checkpoints are still recognized by their `compact-checkpoint` message source rather than their body text. Small-window routes may need `modelPolicies[].headroomTokens`, `maxTokens` and `minSummaryTokens` lowered so the summary request leaves enough output room.
+
+## Multi-directory workspaces (DSH 0.4 preview)
+
+DSH 0.4 moves a workspace's directory into a version 3 `workspace` storage record with a saved environment containing multiple `{ kind: 'dir', path }` resources; `session-environment` grants `workspace-write` under the usable other directories and lists them in runtime context for sessions that follow that environment. The dsh-pi terminal profile still launches one session workspace (`--cwd` selects it); multi-folder editing is available in profiles that mount the Workspace registry (for example desktop/web compositions), and headless keeps DSH's native `--add-dir` grants. Before first start of a preview profile that may return to an earlier DSH release, back up `$DSH_HOME/storages/workspace.json` and `schedule.json`: DSH 0.3 refuses the version 3 files.
+
 ## Plugin and terminal settings
 
 The `dsh-pi` row in `cordis.patch.yml` accepts the settings below. The optional
@@ -97,7 +167,7 @@ the mode's off value) disables the plugin directly.
 | `advisor` | `true` | Built-in **Advisor** plugin: start with the second-model reviewer enabled; `/dsh advisor on\|off` toggles it at runtime. |
 | `orchestration` | `true` | Built-in **Orchestration & swarm** plugin: give the Main Agent structured decisions, guarded delegation, assessment and recovery guidance. |
 | `providerExtensions` | `true` | Built-in **DeepSeek provider extensions** plugin: media, web-search and recovery behavior over Anthropic Messages and OpenAI Responses routes. |
-| `modelFailover` | `true` | Built-in **Model quota failover** plugin: when a model request fails with exhausted quota (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording), switch the session to the next live-catalog route and continue the turn with an empty retry message. Candidates prefer the same model id on another provider, then other models on the same provider, then other models on other providers; routes already exhausted in the session are skipped until they serve an assistant message again. The switch is session-local (it does not overwrite the saved default model) and respects a mounted `subagentModelSelection` allowlist. |
+| `modelFailover` | `true` | Built-in **Model failover** plugin: when all configured API keys of a provider are rejected (`AUTH` / `INVALID_CREDENTIAL`, HTTP 401/403) or its quota is exhausted (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402 or quota wording), switch the session to the next provider offering the same model and continue the turn with an empty retry message. API-key rotation for the current provider happens first on authentication, quota, rate-limit (`RATE_LIMIT`, HTTP 429) and server (`SERVER`, HTTP 5xx) failures; candidates are limited to other providers that list the same model id, never other models. If every provider is exhausted for that model, the turn ends with the original error and no model switch. Routes already exhausted for that model in the session are skipped until they serve an assistant message again. The switch is session-local (it does not overwrite the saved default model) and respects a mounted `subagentModelSelection` allowlist. |
 | `delegationBudget` | `12` | Maximum new assignments per user request, including replacements (1–256). DSH depth and simultaneous capacity still apply. |
 | `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
 | `hooks` | `true` | Built-in **Hooks** plugin: install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
@@ -124,7 +194,7 @@ the mode's off value) disables the plugin directly.
 | `typesafeTimeoutMs` | `10000` | Per-attempt network bound for one judgment. |
 | `background` | `true` in the shipped dsh-pi profile (schema default `false`) | Enable `/bg` background shell commands. |
 | `magicKeywords` | `true` | Built-in **Magic keywords** plugin: install the `agent/pre-step` keyword listener. |
-| `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. |
+| `magicKeywordsUltrathink`, `magicKeywordsChillax`, `magicKeywordsOrchestrate`, `magicKeywordsWorkflowz`, `magicKeywordsJevify` | `true` | Per-keyword toggles. `orchestrate` requires a subagent/task tool, `workflowz` requires the PTC `run_code` entry (or equivalent visible program tool), and `jevify` requires `run_code` or a subagent tool. |
 | `projectRulesPath` / `userRulesPath` | `rules.md` / `~/.dsh-pi/rules.md` | Project data and user rule files. |
 | `projectMemoryPath` / `userMemoryPath` | `memory.jsonl` / `~/.dsh-pi/memory.jsonl` | Project data and user memory stores. |
 | `memoryEmbeddingProvider` | `local` | Memory vector search provider: `local` deterministic offline character feature-hash embedding, `remote` OpenAI-compatible embeddings, or `off`. Exact text search always works; vector hits appear only for `/dsh memory search` and `dsh_memory action=search`. |
@@ -247,7 +317,7 @@ looks for the latest session in the effective `tmp/` workspace when launched
 from one of those root directories.
 
 The legacy `tui` row accepts the terminal settings from
-[`src/terminal/config.ts`](../src/terminal/config.ts): `sessionId`, `welcome`,
+[`src/terminal/core/config.ts`](../src/terminal/core/config.ts): `sessionId`, `welcome`,
 `showReasoning`, `maxToolOutputLines`, `autoPreview`, `initSkill` (default
 `btae-coding-agent`, the skill `/init` loads; empty dispatches the packaged
 `session-init` prompt directly), dialog sizes, `color`, `title` and the
@@ -293,7 +363,28 @@ is mounted.
 
 ### DeepSeek with openai-responses
 
-Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Existing profiles keep their protocol. To switch an existing one, open `/provider edit deepseek`, press `Tab` if shown the key-only prompt and set the endpoint and protocol. Select `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` with `/model`.
+Choose the existing DeepSeek entry under `/provider add`. New configurations use `openai-responses` at `https://api.deepseek.com`. Built-in routes are key-only; manage one or more API keys from `/provider` or `/provider add` (`↑`/`↓` selects an existing slot to replace or the next free slot to append; `Delete` then `Enter` removes the selected slot; blank `Enter` reuses an existing key). After saving a key, pick `deepseek/deepseek-flash` or `deepseek/deepseek-v4-pro` in the default-model picker (or later with `/model`; `Esc` in the picker skips changing the default). If a key is rejected with an authentication error, the next configured key (`DEEPSEEK_API_KEY_2`, `_3`, …) is tried before any other retry policy.
+
+### Custom providers (`models.yml`)
+
+Built-in providers do not expose endpoint or protocol editing in the TUI. Inject custom routes through `~/.dsh-pi/agent/models.yml` (or `models.yaml`), shaped like OMP's models file:
+
+```yaml
+providers:
+  my-gateway:
+    displayName: My Gateway
+    baseUrl: https://gateway.example.test/v1
+    api: openai-completions
+    apiKey: MY_GATEWAY_API_KEY
+    models:
+      - id: some-model
+        name: Some Model
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+```
+
+`apiKey` is a credential reference (or environment variable) name; inline secrets are rejected. Add, replace or remove keys through the TUI prompt or sibling references (`MY_GATEWAY_API_KEY_2`, …); they rotate on authentication failures. Remove a custom provider by deleting its `providers` entry or the file; saved profiles shadowed by the file are restored.
 
 The following `dsh-pi` settings apply only to supported models on the official Responses endpoint. The model, protocol and key reference come from the active provider profile.
 

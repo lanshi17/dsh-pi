@@ -1,0 +1,14 @@
+{"id":"port:0","fn":"parseOptions","args":[[],{}],"expect":{"ok":{"mode":"startup","entry":"dsh","args":"--profile dsh-pi","home":{"$opaque":"undefined"},"ready":"dsh\\s+>","waitMs":8000.0,"startupMs":120000.0,"json":false}}}
+{"id":"port:1","fn":"parseOptions","args":[["--mode","probe","--json"],{}],"expect":{"ok":{"mode":"probe","entry":"dsh","args":"--profile dsh-pi","home":{"$opaque":"undefined"},"ready":"dsh\\s+>","waitMs":8000.0,"startupMs":120000.0,"json":true}}}
+{"id":"port:2","fn":"parseOptions","args":[["--mode","startup","--entry","/opt/dsh","--args","--profile x --flag","--home","/tmp/h","--ready","READY>","--wait","1500","--startup","30000"],{}],"expect":{"ok":{"mode":"startup","entry":"/opt/dsh","args":"--profile x --flag","home":"/tmp/h","ready":"READY>","waitMs":1500.0,"startupMs":30000.0,"json":false}}}
+{"id":"port:3","fn":"parseOptions","args":[["--wait","1e3"],{}],"expect":{"ok":{"mode":"startup","entry":"dsh","args":"--profile dsh-pi","home":{"$opaque":"undefined"},"ready":"dsh\\s+>","waitMs":1000.0,"startupMs":120000.0,"json":false}}}
+{"id":"port:4","fn":"parseOptions","args":[["--json","--wait","0"],{}],"expect":{"err":{"type":"UsageError","msg":"--wait needs a positive number"}}}
+{"id":"port:5","fn":"parseOptions","args":[["--mode","bogus"],{}],"expect":{"err":{"type":"UsageError","msg":"--mode is startup or probe"}}}
+{"id":"port:6","fn":"parseOptions","args":[["--unknown"],{}],"expect":{"err":{"type":"UsageError","msg":"unknown option \"--unknown\""}}}
+{"id":"port:7","fn":"parseOptions","args":[["-h"],{}],"expect":{"err":{"type":"UsageError","msg":"help"}}}
+{"id":"port:8","fn":"parseOptions","args":[["--help"],{}],"expect":{"err":{"type":"UsageError","msg":"help"}}}
+{"id":"port:9","fn":"parseOptions","args":[["--home"],{}],"expect":{"err":{"type":"UsageError","msg":"--home needs a value"}}}
+{"id":"port:10","fn":"parseOptions","args":[["--wait"],{}],"expect":{"err":{"type":"UsageError","msg":"--wait needs a value"}}}
+{"id":"port:11","fn":"parseOptions","args":[["--startup","abc"],{}],"expect":{"err":{"type":"UsageError","msg":"--startup needs a positive number"}}}
+{"id":"port:12","fn":"parseOptions","args":[["--startup","-5"],{}],"expect":{"err":{"type":"UsageError","msg":"--startup needs a positive number"}}}
+{"id":"port:13","fn":"parseOptions","args":[["--mode","probe"],{}],"expect":{"ok":{"mode":"probe","entry":"dsh","args":"--profile dsh-pi","home":{"$opaque":"undefined"},"ready":"dsh\\s+>","waitMs":8000.0,"startupMs":120000.0,"json":false}}}

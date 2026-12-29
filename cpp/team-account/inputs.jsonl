@@ -1,0 +1,10 @@
+{"fn":"teamRows","args":[true,[]]}
+{"fn":"teamRows","args":[false,[]]}
+{"fn":"teamRows","args":[true,[{"id":"t1","subject":"First","status":"pending"},{"id":"t2","subject":"Second","status":"in_progress","ownerName":"Ada"},{"id":"t3","subject":"Third","status":"completed","ownerName":"Bob"},{"id":"t4","subject":"Fourth","status":"deleted"}]]}
+{"fn":"teamRows","args":[false,[{"id":"t5","subject":"Subject","status":"in_progress"}]]}
+{"fn":"balanceRows","args":[{"status":"credential-stored"},[],[],""]}
+{"fn":"balanceRows","args":[{"status":"signed-out"},[],[],null]}
+{"fn":"balanceRows","args":[{"status":"credential-stored"},[{"currency":"USD","amount":"1.00"},{"currency":"LONGERCODE","amount":"2"}],[], "note here"]}
+{"fn":"balanceRows","args":[{"status":"signed-out"},[],[{"currency":"CNY","amount":"5"}],""]}
+{"fn":"balanceRows","args":[{"status":"credential-stored"},[],null,""]}
+{"fn":"balanceRows","args":[null,[],[],""]}

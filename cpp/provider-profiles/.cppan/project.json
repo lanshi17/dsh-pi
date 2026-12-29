@@ -1,0 +1,99 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:39:10Z",
+  "unit": {
+    "name": "provider-profiles",
+    "module": "src.shared.providers.provider-profiles",
+    "file": "../../src/shared/providers/provider-profiles.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 56
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/providers/provider-profiles.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "settingsValueAt",
+      "line": 23,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Walk one namespace's live value along a provider's settings path; root is settings namespace value; path is path segments to follow; returns the value at the path, or undefined when absent."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sameRoute",
+      "line": 39,
+      "params": [
+        {
+          "name": "left",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "right",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether two provider/model routes name the same route."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readProviderProfiles",
+      "line": 45,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the effective pi-ai provider profiles from the live settings service; ctx is host context carrying the optional settings service; returns profiles keyed by provider route."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

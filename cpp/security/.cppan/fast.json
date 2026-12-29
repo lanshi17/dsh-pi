@@ -1,0 +1,18 @@
+{
+  "functions": {
+    "securityConfigPath": "std::string_view",
+    "parseSecurityConfig": "const cppan::Json*",
+    "parseSemgrep": "const cppan::Json*",
+    "parseTrivy": "const cppan::Json*",
+    "parseScannerOutput": "const cppan::Json*",
+    "readSecurityConfig": "const cppan::Json*",
+    "securityDir": "std::string_view",
+    "listScans": "const std::vector<std::string>*",
+    "readScan": "const cppan::Json*",
+    "severityCounts": "const cppan::Json*",
+    "planLines": "const std::vector<std::string>*",
+    "scanRows": "const cppan::Json*",
+    "setSecurityEnabled": "void",
+    "isSecurityEnabled": "bool"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "unit": "file-autocomplete",
+  "module": "src.terminal.chat.composer.file-autocomplete",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/file-autocomplete.ts",
+  "lines": 340,
+  "functions": [
+    {
+      "name": "activeAtToken",
+      "line": 59,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cursorCol",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract an `@path` or `@\"path with spaces` token at the cursor; an `@` inside another token, such as an email address, is not a completion trigger; line is current editor line; cursorCol is cursor column within that line; returns the active token, or `undefined` outside an `@` token."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatFileMention",
+      "line": 71,
+      "params": [
+        {
+          "name": "candidate",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "preserveQuote",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format a selected path as prompt text; whitespace uses Pi's quoted `@\"path\"` grammar; directories retain a trailing slash so completion can descend another level; candidate is selected file or directory; preserveQuote retains an explicitly opened quote even when unnecessary; returns the insertion value, or `undefined` for a path the editor grammar cannot represent safely."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,262 @@
+{"fn": "providerError", "args": [null, null, null]}
+{"fn": "providerError", "args": [null, 401, null]}
+{"fn": "providerError", "args": [null, 429, null]}
+{"fn": "providerError", "args": [null, 500, null]}
+{"fn": "providerError", "args": [null, 99, null]}
+{"fn": "providerError", "args": [null, "401", null]}
+{"fn": "providerError", "args": [5, null, null]}
+{"fn": "providerError", "args": [5, 401, null]}
+{"fn": "providerError", "args": [5, 429, null]}
+{"fn": "providerError", "args": [5, 500, null]}
+{"fn": "providerError", "args": [5, 99, null]}
+{"fn": "providerError", "args": [5, "401", null]}
+{"fn": "providerError", "args": ["x", null, null]}
+{"fn": "providerError", "args": ["x", 401, null]}
+{"fn": "providerError", "args": ["x", 429, null]}
+{"fn": "providerError", "args": ["x", 500, null]}
+{"fn": "providerError", "args": ["x", 99, null]}
+{"fn": "providerError", "args": ["x", "401", null]}
+{"fn": "providerError", "args": [true, null, null]}
+{"fn": "providerError", "args": [true, 401, null]}
+{"fn": "providerError", "args": [true, 429, null]}
+{"fn": "providerError", "args": [true, 500, null]}
+{"fn": "providerError", "args": [true, 99, null]}
+{"fn": "providerError", "args": [true, "401", null]}
+{"fn": "providerError", "args": [[], null, null]}
+{"fn": "providerError", "args": [[], 401, null]}
+{"fn": "providerError", "args": [[], 429, null]}
+{"fn": "providerError", "args": [[], 500, null]}
+{"fn": "providerError", "args": [[], 99, null]}
+{"fn": "providerError", "args": [[], "401", null]}
+{"fn": "providerError", "args": [{}, null, null]}
+{"fn": "providerError", "args": [{}, 401, null]}
+{"fn": "providerError", "args": [{}, 429, null]}
+{"fn": "providerError", "args": [{}, 500, null]}
+{"fn": "providerError", "args": [{}, 99, null]}
+{"fn": "providerError", "args": [{}, "401", null]}
+{"fn": "providerError", "args": [{"error": null}, null, null]}
+{"fn": "providerError", "args": [{"error": null}, 401, null]}
+{"fn": "providerError", "args": [{"error": null}, 429, null]}
+{"fn": "providerError", "args": [{"error": null}, 500, null]}
+{"fn": "providerError", "args": [{"error": null}, 99, null]}
+{"fn": "providerError", "args": [{"error": null}, "401", null]}
+{"fn": "providerError", "args": [{"error": []}, null, null]}
+{"fn": "providerError", "args": [{"error": []}, 401, null]}
+{"fn": "providerError", "args": [{"error": []}, 429, null]}
+{"fn": "providerError", "args": [{"error": []}, 500, null]}
+{"fn": "providerError", "args": [{"error": []}, 99, null]}
+{"fn": "providerError", "args": [{"error": []}, "401", null]}
+{"fn": "providerError", "args": [{"error": "x"}, null, null]}
+{"fn": "providerError", "args": [{"error": "x"}, 401, null]}
+{"fn": "providerError", "args": [{"error": "x"}, 429, null]}
+{"fn": "providerError", "args": [{"error": "x"}, 500, null]}
+{"fn": "providerError", "args": [{"error": "x"}, 99, null]}
+{"fn": "providerError", "args": [{"error": "x"}, "401", null]}
+{"fn": "providerError", "args": [{"error": 5}, null, null]}
+{"fn": "providerError", "args": [{"error": 5}, 401, null]}
+{"fn": "providerError", "args": [{"error": 5}, 429, null]}
+{"fn": "providerError", "args": [{"error": 5}, 500, null]}
+{"fn": "providerError", "args": [{"error": 5}, 99, null]}
+{"fn": "providerError", "args": [{"error": 5}, "401", null]}
+{"fn": "providerError", "args": [{"error": {}}, null, null]}
+{"fn": "providerError", "args": [{"error": {}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {}}, 99, null]}
+{"fn": "providerError", "args": [{"error": {}}, "401", null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, 99, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad"}}, "401", null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": 5, "type": "x"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "bad", "type": "authentication_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota", "type": "billing_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "quota exceeded", "type": "x"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "context window limit exceeded"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "code": "quota_exceeded"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "permission_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "rate_limit_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "invalid_request_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "request_too_large"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "timeout_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "overloaded_error"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": 5, "code": 5}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 400, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "x", "type": "weird", "code": "code"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 0, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 99, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 100, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 199, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 200, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 402, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 403, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 408, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 413, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 422, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 429, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 500, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 504, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 599, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 600, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 401.0, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, 401.5, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, "401", null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, true, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, false, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, [], null]}
+{"fn": "providerError", "args": [{"error": {"message": "m", "type": "x"}}, {}, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, null]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, null]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, {}]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, {}]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, "x"]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, "x"]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, 5]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, 5]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, []]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, []]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, true]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, true]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, {"get": null}]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, {"get": null}]}
+{"fn": "providerError", "args": [{"error": {"message": "m"}}, 401, {"get": "x"}]}
+{"fn": "providerError", "args": [{"error": {"message": ""}}, null, {"get": "x"}]}

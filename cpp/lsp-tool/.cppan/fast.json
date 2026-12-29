@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createLspTool": "const cppan::Json*",
+    "registerLspTool": "void"
+  }
+}

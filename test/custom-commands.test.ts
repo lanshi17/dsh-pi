@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import type { CommandDefinitionLike, CommandInvocationLike } from '../src/contracts.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import type { CommandDefinitionLike, CommandInvocationLike } from '../src/shared/contracts/contracts.js'
 import {
   commandRoots,
   expandCommandBody,
@@ -14,7 +14,7 @@ import {
   MAX_COMMAND_FILE_BYTES,
   readCommandFile,
   registerPromptCommands,
-} from '../src/custom-commands.js'
+} from '../src/tools/custom-commands.js'
 
 function fixture(): { root: string; project: string; user: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-commands-'))

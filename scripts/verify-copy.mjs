@@ -70,10 +70,10 @@ function quote(value) {
   return `'${String(value).replaceAll("'", "'\\''")}'`
 }
 
-export function parseOptions(argv) {
+export function parseOptions(argv, env = process.env) {
   const options = {
     mode: 'startup',
-    entry: process.env.DSH_PI_DSH ?? 'dsh',
+    entry: env.DSH_PI_DSH ?? 'dsh',
     args: '--profile dsh-pi',
     home: undefined,
     ready: String.raw`dsh\s+>`,

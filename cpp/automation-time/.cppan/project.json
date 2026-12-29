@@ -1,0 +1,61 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:23:45Z",
+  "unit": {
+    "name": "automation-time",
+    "module": "src.terminal.chat.automation.automation-time",
+    "file": "../../src/terminal/chat/automation/automation-time.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 76
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/automation/automation-time.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseSchedule",
+      "line": 59,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "now",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "resetAt",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse an addition only. Listing and cancelling never evaluate the clock."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

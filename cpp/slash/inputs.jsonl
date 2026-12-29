@@ -1,0 +1,145 @@
+{"fn": "isAliasCommand", "args": ["cls", null]}
+{"fn": "isAliasCommand", "args": ["hist", null]}
+{"fn": "isAliasCommand", "args": ["keys", null]}
+{"fn": "isAliasCommand", "args": ["quit", null]}
+{"fn": "isAliasCommand", "args": ["search", null]}
+{"fn": "isAliasCommand", "args": ["help", null]}
+{"fn": "isAliasCommand", "args": ["other", null]}
+{"fn": "isAliasCommand", "args": ["CLS", null]}
+{"fn": "isAliasCommand", "args": ["", null]}
+{"fn": "isAliasCommand", "args": ["help", {}]}
+{"fn": "isAliasCommand", "args": ["cls", {}]}
+{"fn": "commandGroupTitle", "args": ["git", null]}
+{"fn": "commandGroupTitle", "args": ["dsh", null]}
+{"fn": "commandGroupTitle", "args": ["dsh-memory", null]}
+{"fn": "commandGroupTitle", "args": ["skills", null]}
+{"fn": "commandGroupTitle", "args": ["skill:foo", null]}
+{"fn": "commandGroupTitle", "args": ["help", null]}
+{"fn": "commandGroupTitle", "args": ["unknown", null]}
+{"fn": "commandGroupTitle", "args": ["git", {}]}
+{"fn": "commandGroupTitle", "args": ["cls", {}]}
+{"fn": "hintAlternatives", "args": [null]}
+{"fn": "hintAlternatives", "args": [""]}
+{"fn": "hintAlternatives", "args": ["plain"]}
+{"fn": "hintAlternatives", "args": ["[arguments]"]}
+{"fn": "hintAlternatives", "args": ["[a]"]}
+{"fn": "hintAlternatives", "args": ["[a|b]"]}
+{"fn": "hintAlternatives", "args": [" [off|message] "]}
+{"fn": "hintAlternatives", "args": ["[a| b | ]"]}
+{"fn": "hintAlternatives", "args": ["[a|<b|c>]"]}
+{"fn": "hintAlternatives", "args": ["[a|[b|c]]"]}
+{"fn": "hintAlternatives", "args": ["[a|b] tail"]}
+{"fn": "hintAlternatives", "args": ["[a|b"]}
+{"fn": "hintAlternatives", "args": ["prefix [a|b]"]}
+{"fn": "hintAlternatives", "args": ["[[a|b]|c]"]}
+{"fn": "hintAlternatives", "args": ["[]"]}
+{"fn": "hintAlternatives", "args": ["[  |  ]"]}
+{"fn": "argumentCompletions", "args": [null, ""]}
+{"fn": "argumentCompletions", "args": ["[on|off]", ""]}
+{"fn": "argumentCompletions", "args": ["[on|off]", "o"]}
+{"fn": "argumentCompletions", "args": ["[on|off]", "on"]}
+{"fn": "argumentCompletions", "args": ["[on|off]", "on "]}
+{"fn": "argumentCompletions", "args": ["[on|off]", "f"]}
+{"fn": "argumentCompletions", "args": ["[a|b c]", ""]}
+{"fn": "argumentCompletions", "args": ["[a|b c]", "b"]}
+{"fn": "argumentCompletions", "args": ["[a|b c]", "b "]}
+{"fn": "argumentCompletions", "args": ["[a|b c]", "b c"]}
+{"fn": "argumentCompletions", "args": ["[a|b c]", "b c "]}
+{"fn": "argumentCompletions", "args": ["[rule|rule --user <text>|rule --remove <n>]", ""]}
+{"fn": "argumentCompletions", "args": ["[rule|rule --user <text>|rule --remove <n>]", "rule "]}
+{"fn": "argumentCompletions", "args": ["[rule|rule --user <text>|rule --remove <n>]", "rule --u"]}
+{"fn": "argumentCompletions", "args": ["[rule|rule --user <text>|rule --remove <n>]", "rule --user "]}
+{"fn": "argumentCompletions", "args": ["[--scope project|user]", "--scope "]}
+{"fn": "argumentCompletions", "args": ["[<name>|foo]", ""]}
+{"fn": "argumentCompletions", "args": ["[a [b|c]|d]", ""]}
+{"fn": "argumentCompletions", "args": ["[x a|x b|x c|x d|x e]", ""]}
+{"fn": "argumentCompletions", "args": ["[a|b]", "A"]}
+{"fn": "argumentCompletions", "args": ["[a|b]", "A "]}
+{"fn": "argumentCompletions", "args": ["[arguments]", ""]}
+{"fn": "argumentCompletions", "args": ["[a|b]", "z"]}
+{"fn": "argumentCompletions", "args": ["[a|b]", "a b"]}
+{"fn": "argumentCompletions", "args": ["[x|y]", "  "]}
+{"fn": "argumentCompletions", "args": ["[x|y]", "x\t"]}
+{"fn": "toSlashCompletion", "args": [{"name": "dsh-memory", "description": "Manage memory"}]}
+{"fn": "toSlashCompletion", "args": [{"name": "x", "description": "X", "hint": "[list|add <text>]"}]}
+{"fn": "toSlashCompletion", "args": [{"name": "x", "description": "X", "hint": null}]}
+{"fn": "toSlashCompletion", "args": [null]}
+{"fn": "toSlashCompletion", "args": [{}]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], ""]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "s"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "S"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "se"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "search "]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], " s"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "skill:"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "sl"]}
+{"fn": "piSkillsArgumentCompletions", "args": [[], ""]}
+{"fn": "piSkillsArgumentCompletions", "args": [null, ""]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "", "skills ", [{"name": "search", "description": "Find", "tail": " "}, {"name": "installed", "description": "List"}]]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "", "", []]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "", null, []]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "", "p ", []]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], "s", "skills ", null]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:Review", "description": "Code review"}, {"name": "test", "description": ""}, {"name": "skill:review", "description": "dup"}, {"name": "skill:", "description": "empty"}, {"name": "Other"}, {"name": "slack", "description": null}], " x", "skills ", []]}
+{"fn": "skillArgumentCompletions", "args": [[{"name": "skill:a"}, {"name": "a"}, {"name": "skill:b", "description": "B"}], "", "skills ", []]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "/d", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], " DsH", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "dsh memory", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "dsh\t", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "/", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "c", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}], "zz", null]}
+{"fn": "helpCommandCompletions", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "dsh", "description": "DSH"}, {"name": "CLS", "description": "Upper"}, {"name": "skills", "description": "Skills"}, {"name": "other", "description": "Other"}, {"name": "cls", "description": "Clear"}], "", null]}
+{"fn": "helpEntry", "args": [{"name": "dsh", "description": "DSH"}]}
+{"fn": "helpEntry", "args": [{"name": "x", "description": "X", "hint": "[a|b]"}]}
+{"fn": "helpEntry", "args": [{"name": "x", "description": "X", "hint": null}]}
+{"fn": "helpEntry", "args": [{"name": "x", "description": "X"}]}
+{"fn": "helpEntry", "args": [null]}
+{"fn": "groupCommands", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh", "description": "DSH"}, {"name": "dsh-memory", "description": "Memory"}, {"name": "skills", "description": "Skills"}, {"name": "skill:foo", "description": "Foo skill"}, {"name": "model", "description": "Model"}, {"name": "exit", "description": "Exit"}, {"name": "cls", "description": "Clear alias"}, {"name": "quit", "description": "Quit alias"}], {}]}
+{"fn": "groupCommands", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh", "description": "DSH"}], {}]}
+{"fn": "groupCommands", "args": [[{"name": "help", "description": "Show help"}, {"name": "dsh", "description": "DSH"}], {"skills": false}]}
+{"fn": "groupCommands", "args": [[{"name": "help", "description": "Show help"}], {"skills": true}]}
+{"fn": "groupCommands", "args": [[{"name": "help", "description": "Show help"}], {"skills": null}]}
+{"fn": "groupCommands", "args": [[], {}]}
+{"fn": "groupCommands", "args": [[], {"skills": false}]}
+{"fn": "groupCommands", "args": [[{"name": "git", "description": "Git"}, {"name": "dsh", "description": "DSH"}], {"owned": null}]}
+{"fn": "groupCommands", "args": [null, {}]}
+{"fn": "groupCommands", "args": [[], null]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], ""]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "   "]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "FIND"]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "memory"]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "search"]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "help"]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "xyz"]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], " files "]}
+{"fn": "searchHelpCommands", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "HELP"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "find"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "/find"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], " ///find "]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "FIND"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "find x"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], ""]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "memory"]}
+{"fn": "findHelpCommand", "args": [[{"name": "find", "description": "Find files", "hint": "[pattern]"}, {"name": "memory", "description": "Manage memory", "hint": "[list|search]"}, {"name": "help", "description": "Show help"}], "help"]}
+{"fn": "unknownCommandNotice", "args": ["/hepl", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/sttus", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/clr", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/gti", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/stat", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/statsu", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/mem", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/searh", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/xyz", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["help", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/help extra", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["///status", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/HELP", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["  /hepl extra", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/", [{"name": "help", "description": "h"}, {"name": "clear", "description": "c"}, {"name": "exit", "description": "e"}, {"name": "git", "description": "g"}, {"name": "status", "description": "s"}, {"name": "memory", "description": "m"}, {"name": "search", "description": "se"}]]}
+{"fn": "unknownCommandNotice", "args": ["/hel", [{"name": "help", "description": "h"}, {"name": "held", "description": "d"}, {"name": "exit", "description": "e"}]]}
+{"fn": "unknownCommandNotice", "args": ["/ca", [{"name": "cat", "description": "1"}, {"name": "car", "description": "2"}, {"name": "cap", "description": "3"}]]}
+{"fn": "unknownCommandNotice", "args": ["/hepl", [{"name": "help", "description": "h"}, {"name": "help", "description": "h2"}]]}
+{"fn": "unknownCommandNotice", "args": ["/hepl", []]}

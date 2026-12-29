@@ -1,0 +1,178 @@
+{"fn": "loadBundledPersona", "args": []}
+{"fn": "loadBundledPersona", "args": []}
+{"fn": "resolvePersona", "args": [null, null]}
+{"fn": "resolvePersona", "args": [null, {}]}
+{"fn": "resolvePersona", "args": [null, 5]}
+{"fn": "resolvePersona", "args": [null, "x"]}
+{"fn": "resolvePersona", "args": [null, []]}
+{"fn": "resolvePersona", "args": [null, ""]}
+{"fn": "resolvePersona", "args": [null, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [null, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "hi"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "x"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "中文"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": " "}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": ""}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "projectPromptsDir": "proj"}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": null}, "rel/cwd"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, null]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, {}]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, 5]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, "x"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, []]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, ""]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, "/nonexistent-cwd-xyz"]}
+{"fn": "resolvePersona", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [null, ""]}
+{"fn": "describePersonaSource", "args": [5, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": ["x", "rel/cwd"]}
+{"fn": "describePersonaSource", "args": ["", "中文"]}
+{"fn": "describePersonaSource", "args": [true, ""]}
+{"fn": "describePersonaSource", "args": [false, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": [[], "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [[1], "中文"]}
+{"fn": "describePersonaSource", "args": [{}, ""]}
+{"fn": "describePersonaSource", "args": [{"a": 1}, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": [{"personaText": null}, "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [{"personaText": 5}, "中文"]}
+{"fn": "describePersonaSource", "args": [{"personaText": false}, ""]}
+{"fn": "describePersonaSource", "args": [{"personaText": "hi"}, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": [{"personaText": ""}, "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "project-rel"}, "中文"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "/nonexistent-user-xyz", "projectPromptsDir": "/nonexistent-proj-xyz"}, ""]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "~", "projectPromptsDir": "~/.nonexistent-proj-xyz"}, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": null, "projectPromptsDir": "x"}, "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": 5, "projectPromptsDir": "x"}, "中文"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": {}, "projectPromptsDir": "x"}, ""]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "/user-xyz"}, "/nonexistent-cwd-xyz"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "projectPromptsDir": "proj"}, "rel/cwd"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": 5}, "中文"]}
+{"fn": "describePersonaSource", "args": [{"personaText": "", "userPromptsDir": "/user-xyz", "projectPromptsDir": "proj"}, ""]}
+{"fn": "registerPromptSections", "args": [null, null]}
+{"fn": "registerPromptSections", "args": [5, {}]}
+{"fn": "registerPromptSections", "args": [0, {"persona": true}]}
+{"fn": "registerPromptSections", "args": ["x", {"persona": false}]}
+{"fn": "registerPromptSections", "args": ["", null]}
+{"fn": "registerPromptSections", "args": [true, {}]}
+{"fn": "registerPromptSections", "args": [false, {"persona": true}]}
+{"fn": "registerPromptSections", "args": [[], {"persona": false}]}
+{"fn": "registerPromptSections", "args": [[1], null]}
+{"fn": "registerPromptSections", "args": [{}, {}]}
+{"fn": "registerPromptSections", "args": [{"section": null}, {"persona": true}]}
+{"fn": "registerPromptSections", "args": [{"section": 5}, {"persona": false}]}
+{"fn": "registerPromptSections", "args": [{"section": {}}, null]}
+{"fn": "registerPromptSections", "args": [{"section": []}, {}]}
+{"fn": "registerPromptSections", "args": [{"section": "x"}, {"persona": true}]}

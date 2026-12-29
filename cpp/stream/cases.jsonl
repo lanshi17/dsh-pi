@@ -1,0 +1,82 @@
+{"id":"parseRetryAfterMs:0","fn":"parseRetryAfterMs","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"classifyHttpFailure:0","fn":"classifyHttpFailure","args":[0.0,"",null,null],"expect":{"ok":{"code":"HTTP_0","message":"","status":0.0}}}
+{"id":"classifyFailureDetail:0","fn":"classifyFailureDetail","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"classifyProviderFailure:0","fn":"classifyProviderFailure","args":[null,null],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"null"}}}
+{"id":"input:0","fn":"parseRetryAfterMs","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"parseRetryAfterMs","args":[{}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:2","fn":"parseRetryAfterMs","args":["x"],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:3","fn":"parseRetryAfterMs","args":[{"get":1}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:4","fn":"classifyHttpFailure","args":[401,"unauthorized","unauthorized",null],"expect":{"ok":{"code":"AUTH","message":"unauthorized","status":401.0}}}
+{"id":"input:5","fn":"classifyHttpFailure","args":[403,"forbidden","forbidden",null],"expect":{"ok":{"code":"AUTH","message":"forbidden","status":403.0}}}
+{"id":"input:6","fn":"classifyHttpFailure","args":[402,"payment","payment",null],"expect":{"ok":{"code":"QUOTA","message":"payment","status":402.0}}}
+{"id":"input:7","fn":"classifyHttpFailure","args":[400,"bad","insufficient quota",null],"expect":{"ok":{"code":"QUOTA","message":"bad","status":400.0}}}
+{"id":"input:8","fn":"classifyHttpFailure","args":[429,"limit","too many requests",null],"expect":{"ok":{"code":"RATE_LIMIT","message":"limit","status":429.0}}}
+{"id":"input:9","fn":"classifyHttpFailure","args":[429,"limit","insufficient quota",null],"expect":{"ok":{"code":"QUOTA","message":"limit","status":429.0}}}
+{"id":"input:10","fn":"classifyHttpFailure","args":[429,"limit","context length exceeded",null],"expect":{"ok":{"code":"RATE_LIMIT","message":"limit","status":429.0}}}
+{"id":"input:11","fn":"classifyHttpFailure","args":[400,"bad","maximum context length exceeded",null],"expect":{"ok":{"code":"CONTEXT_WINDOW_EXCEEDED","message":"bad","status":400.0}}}
+{"id":"input:12","fn":"classifyHttpFailure","args":[500,"err","context window overflowed",null],"expect":{"ok":{"code":"CONTEXT_WINDOW_EXCEEDED","message":"err","status":500.0}}}
+{"id":"input:13","fn":"classifyHttpFailure","args":[400,"bad","bad input",null],"expect":{"ok":{"code":"INVALID_REQUEST","message":"bad","status":400.0}}}
+{"id":"input:14","fn":"classifyHttpFailure","args":[413,"large","large",null],"expect":{"ok":{"code":"INVALID_REQUEST","message":"large","status":413.0}}}
+{"id":"input:15","fn":"classifyHttpFailure","args":[422,"invalid","invalid",null],"expect":{"ok":{"code":"INVALID_REQUEST","message":"invalid","status":422.0}}}
+{"id":"input:16","fn":"classifyHttpFailure","args":[408,"slow","slow",null],"expect":{"ok":{"code":"TIMEOUT","message":"slow","status":408.0}}}
+{"id":"input:17","fn":"classifyHttpFailure","args":[504,"slow","slow",null],"expect":{"ok":{"code":"TIMEOUT","message":"slow","status":504.0}}}
+{"id":"input:18","fn":"classifyHttpFailure","args":[500,"err","err",null],"expect":{"ok":{"code":"SERVER","message":"err","status":500.0}}}
+{"id":"input:19","fn":"classifyHttpFailure","args":[503,"err","err",null],"expect":{"ok":{"code":"SERVER","message":"err","status":503.0}}}
+{"id":"input:20","fn":"classifyHttpFailure","args":[418,"teapot","teapot",null],"expect":{"ok":{"code":"HTTP_418","message":"teapot","status":418.0}}}
+{"id":"input:21","fn":"classifyHttpFailure","args":[200,"ok","ok",null],"expect":{"ok":{"code":"HTTP_200","message":"ok","status":200.0}}}
+{"id":"input:22","fn":"classifyHttpFailure","args":[0,"zero","zero",null],"expect":{"ok":{"code":"HTTP_0","message":"zero","status":0.0}}}
+{"id":"input:23","fn":"classifyHttpFailure","args":[401,"unauth","unauth",{}],"expect":{"err":{"type":"TypeError","msg":"headers?.get is not a function"}}}
+{"id":"input:24","fn":"classifyFailureDetail","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"classifyFailureDetail","args":["everything fine"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"classifyFailureDetail","args":["insufficient quota"],"expect":{"ok":"QUOTA"}}
+{"id":"input:27","fn":"classifyFailureDetail","args":["Insufficient Balance"],"expect":{"ok":"QUOTA"}}
+{"id":"input:28","fn":"classifyFailureDetail","args":["usage limit exceeded"],"expect":{"ok":"QUOTA"}}
+{"id":"input:29","fn":"classifyFailureDetail","args":["quota exceeded"],"expect":{"ok":"QUOTA"}}
+{"id":"input:30","fn":"classifyFailureDetail","args":["exceeded your current quota"],"expect":{"ok":"QUOTA"}}
+{"id":"input:31","fn":"classifyFailureDetail","args":["credits exhausted"],"expect":{"ok":"QUOTA"}}
+{"id":"input:32","fn":"classifyFailureDetail","args":["out of budget"],"expect":{"ok":"QUOTA"}}
+{"id":"input:33","fn":"classifyFailureDetail","args":["rate limit exceeded"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:34","fn":"classifyFailureDetail","args":["rate_limit"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:35","fn":"classifyFailureDetail","args":["too many requests"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:36","fn":"classifyFailureDetail","args":["error 429 here"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:37","fn":"classifyFailureDetail","args":["请求限流"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:38","fn":"classifyFailureDetail","args":["context length exceeded"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:39","fn":"classifyFailureDetail","args":["Max Context Window"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:40","fn":"classifyFailureDetail","args":["request is too large for the model's context window"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:41","fn":"classifyFailureDetail","args":["prompt is too long for this model"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:42","fn":"classifyFailureDetail","args":["input exceeds the model context length"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:43","fn":"classifyFailureDetail","args":["server is busy"],"expect":{"ok":"SERVER"}}
+{"id":"input:44","fn":"classifyFailureDetail","args":["service_unavailable"],"expect":{"ok":"SERVER"}}
+{"id":"input:45","fn":"classifyFailureDetail","args":["temporarily-unavailable"],"expect":{"ok":"SERVER"}}
+{"id":"input:46","fn":"classifyFailureDetail","args":["overloaded"],"expect":{"ok":"SERVER"}}
+{"id":"input:47","fn":"classifyFailureDetail","args":["queueing"],"expect":{"ok":"SERVER"}}
+{"id":"input:48","fn":"classifyFailureDetail","args":["capacity"],"expect":{"ok":"SERVER"}}
+{"id":"input:49","fn":"classifyFailureDetail","args":["系统繁忙"],"expect":{"ok":"SERVER"}}
+{"id":"input:50","fn":"classifyFailureDetail","args":["排队中"],"expect":{"ok":"SERVER"}}
+{"id":"input:51","fn":"classifyFailureDetail","args":["quota exceeded rate limit"],"expect":{"ok":"QUOTA"}}
+{"id":"input:52","fn":"classifyFailureDetail","args":["context length exceeded rate limit"],"expect":{"ok":"RATE_LIMIT"}}
+{"id":"input:53","fn":"classifyFailureDetail","args":["context length exceeded overloaded"],"expect":{"ok":"CONTEXT_WINDOW_EXCEEDED"}}
+{"id":"input:54","fn":"classifyProviderFailure","args":["boom",true],"expect":{"ok":{"code":"ABORTED","message":"boom"}}}
+{"id":"input:55","fn":"classifyProviderFailure","args":[null,true],"expect":{"ok":{"code":"ABORTED","message":"null"}}}
+{"id":"input:56","fn":"classifyProviderFailure","args":["Timeout",false],"expect":{"ok":{"code":"TIMEOUT","message":"Timeout"}}}
+{"id":"input:57","fn":"classifyProviderFailure","args":["fetch failed",false],"expect":{"ok":{"code":"TRANSPORT","message":"fetch failed"}}}
+{"id":"input:58","fn":"classifyProviderFailure","args":[{"message":"socket disconnected"},false],"expect":{"ok":{"code":"TRANSPORT","message":"socket disconnected"}}}
+{"id":"input:59","fn":"classifyProviderFailure","args":[{"message":"plain failure"},false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"plain failure"}}}
+{"id":"input:60","fn":"classifyProviderFailure","args":[{},false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"[object Object]"}}}
+{"id":"input:61","fn":"classifyProviderFailure","args":[{"name":"TimeoutError","message":"slow"},false],"expect":{"ok":{"code":"TIMEOUT","message":"slow"}}}
+{"id":"input:62","fn":"classifyProviderFailure","args":[{"code":"ETIMEDOUT","message":"timed"},false],"expect":{"ok":{"code":"TIMEOUT","message":"timed (ETIMEDOUT)"}}}
+{"id":"input:63","fn":"classifyProviderFailure","args":[{"code":"ETIMEDOUT","message":"ETIMEDOUT happened"},false],"expect":{"ok":{"code":"TIMEOUT","message":"ETIMEDOUT happened"}}}
+{"id":"input:64","fn":"classifyProviderFailure","args":[{"code":"ECONNRESET","message":"reset"},false],"expect":{"ok":{"code":"TRANSPORT","message":"reset (ECONNRESET)"}}}
+{"id":"input:65","fn":"classifyProviderFailure","args":[{"code":"ERR_TLS_CERT_ALTNAME_INVALID","message":"tls"},false],"expect":{"ok":{"code":"TRANSPORT","message":"tls (ERR_TLS_CERT_ALTNAME_INVALID)"}}}
+{"id":"input:66","fn":"classifyProviderFailure","args":[{"code":"UND_ERR_SOCKET","message":"sock"},false],"expect":{"ok":{"code":"TRANSPORT","message":"sock (UND_ERR_SOCKET)"}}}
+{"id":"input:67","fn":"classifyProviderFailure","args":[{"message":"outer","cause":{"message":"inner","code":"ECONNREFUSED"}},false],"expect":{"ok":{"code":"TRANSPORT","message":"outer (ECONNREFUSED)"}}}
+{"id":"input:68","fn":"classifyProviderFailure","args":[{"message":"outer","cause":{"code":"ENOTFOUND"}},false],"expect":{"ok":{"code":"TRANSPORT","message":"outer (ENOTFOUND)"}}}
+{"id":"input:69","fn":"classifyProviderFailure","args":["econnaborted",false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"econnaborted"}}}
+{"id":"input:70","fn":"classifyProviderFailure","args":["connection errorx",false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"connection errorx"}}}
+{"id":"input:71","fn":"classifyProviderFailure","args":[5,false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"5"}}}
+{"id":"input:72","fn":"classifyProviderFailure","args":[false,false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"false"}}}
+{"id":"input:73","fn":"classifyProviderFailure","args":[{"message":""},false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":""}}}
+{"id":"input:74","fn":"classifyProviderFailure","args":[{"name":"TimeoutError"},false],"expect":{"ok":{"code":"TIMEOUT","message":"[object Object]"}}}
+{"id":"input:75","fn":"classifyProviderFailure","args":["timeoutx",false],"expect":{"ok":{"code":"TIMEOUT","message":"timeoutx"}}}
+{"id":"input:76","fn":"classifyProviderFailure","args":["time out!",false],"expect":{"ok":{"code":"TIMEOUT","message":"time out!"}}}
+{"id":"input:77","fn":"classifyProviderFailure","args":["overtime out",false],"expect":{"ok":{"code":"INVALID_RESPONSE","message":"overtime out"}}}

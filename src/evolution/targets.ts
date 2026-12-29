@@ -8,12 +8,11 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import { loadPromptCommandsDetailed } from '../custom-commands.js'
-import { writeAtomic } from '../data-paths.js'
-import { loadPrompt, listBuiltinPromptNames, promptOverlayDirs, resolvePromptAsset } from '../prompts.js'
-import { homeDirectory } from '../utils.js'
-import { expandHomePath } from './skill-registry.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { loadPromptCommandsDetailed } from '../tools/custom-commands.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { loadPrompt, listBuiltinPromptNames, promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
+import { expandHomePath, homeDirectory } from '../shared/text/utils.js'
 import {
   PROMPT_CANDIDATE_FILE,
   type EvolutionScope,
@@ -41,24 +40,30 @@ export function fileLimits(config: ResolvedConfig): EvolutionFileLimits {
 }
 
 /** Shared library root used when `evolutionSkillsRoot` is empty. */
-function sharedSkillsRoot(): string {
-  const configured = process.env['DSH_PI_GENERAL_SKILLS_DIR']?.trim()
-  if (configured !== undefined && configured !== '') return resolve(expandHomePath(configured))
-  return resolve(homeDirectory(), '.agents', 'skills')
+function sharedSkillsRoot(home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env['DSH_PI_GENERAL_SKILLS_DIR']?.trim()
+  if (configured !== undefined && configured !== '') return resolve(expandHomePath(configured, home))
+  return resolve(home, '.agents', 'skills')
 }
 
 /** Skill roots with precedence order: workspace first, then shared. */
-export function skillRoots(config: ResolvedConfig, cwd: string): readonly { readonly scope: EvolutionScope; readonly root: string }[] {
+export function skillRoots(
+  config: ResolvedConfig,
+  cwd: string,
+  home: string = homeDirectory(),
+  env: NodeJS.ProcessEnv = process.env,
+): readonly { readonly scope: EvolutionScope; readonly root: string }[] {
   const configured = config.evolutionSkillsRoot.trim()
   if (configured !== '') {
-    const root = isAbsolute(expandHomePath(configured)) ? expandHomePath(configured) : resolve(cwd, expandHomePath(configured))
+    const expanded = expandHomePath(configured, home)
+    const root = isAbsolute(expanded) ? expanded : resolve(cwd, expanded)
     return [{ scope: 'user', root }]
   }
   const seen = new Set<string>()
   const roots: { scope: EvolutionScope; root: string }[] = []
   for (const entry of [
     { scope: 'project' as const, root: resolve(cwd, '.agents', 'skills') },
-    { scope: 'user' as const, root: sharedSkillsRoot() },
+    { scope: 'user' as const, root: sharedSkillsRoot(home, env) },
   ]) {
     const canonical = resolve(entry.root)
     if (seen.has(canonical) || !existsSync(canonical)) continue
@@ -89,10 +94,10 @@ function readSkillDescription(directory: string): string {
   return text === undefined || text === '' ? 'skill' : text.slice(0, 120)
 }
 
-function listSkillTargets(config: ResolvedConfig, cwd: string): EvolutionTarget[] {
+function listSkillTargets(config: ResolvedConfig, cwd: string, home: string = homeDirectory(), env: NodeJS.ProcessEnv = process.env): EvolutionTarget[] {
   const targets: EvolutionTarget[] = []
   const claimed = new Set<string>()
-  for (const lane of skillRoots(config, cwd)) {
+  for (const lane of skillRoots(config, cwd, home, env)) {
     let entries: readonly import('node:fs').Dirent[]
     try {
       entries = readdirSync(lane.root, { withFileTypes: true })
@@ -121,17 +126,18 @@ function listSkillTargets(config: ResolvedConfig, cwd: string): EvolutionTarget[
   return targets
 }
 
-/**
- * List every target the service can evolve.
- * @param config - resolved plugin config.
- * @param cwd - session workspace.
- * @returns deterministic target list.
- */
-export function listEvolutionTargets(config: ResolvedConfig, cwd: string): readonly EvolutionTarget[] {
+/** List every target the service can evolve. */
+export function listEvolutionTargets(
+  config: ResolvedConfig,
+  cwd: string,
+  home: string = homeDirectory(),
+  env: NodeJS.ProcessEnv = process.env,
+  packageRoot?: string,
+): readonly EvolutionTarget[] {
   const targets: EvolutionTarget[] = []
-  const overlays = promptOverlayDirs(config, cwd)
-  for (const name of listBuiltinPromptNames()) {
-    const asset = resolvePromptAsset(name, overlays)
+  const overlays = promptOverlayDirs(config, cwd, home)
+  for (const name of listBuiltinPromptNames(packageRoot)) {
+    const asset = resolvePromptAsset(name, overlays, packageRoot)
     if (asset === undefined) continue
     const scope: EvolutionScope = asset.source === 'user' ? 'user' : 'project'
     const source = asset.source === 'project'
@@ -157,22 +163,22 @@ export function listEvolutionTargets(config: ResolvedConfig, cwd: string): reado
       description: `prompt command /${command.command}`,
     })
   }
-  targets.push(...listSkillTargets(config, cwd))
+  targets.push(...listSkillTargets(config, cwd, home, env))
   return Object.freeze(targets)
 }
 
-/**
- * Resolve one target id.
- * @param config - resolved plugin config.
- * @param cwd - session workspace.
- * @param id - `prompt:<name>`, `command:<scope>:<name>` or `skill:<name>`.
- * @returns the matching target.
- * @throws with close ids when no target matches.
- */
-export function resolveEvolutionTarget(config: ResolvedConfig, cwd: string, id: string): EvolutionTarget {
-  const target = listEvolutionTargets(config, cwd).find(item => item.id === id)
+/** Resolve one target id. */
+export function resolveEvolutionTarget(
+  config: ResolvedConfig,
+  cwd: string,
+  id: string,
+  home: string = homeDirectory(),
+  env: NodeJS.ProcessEnv = process.env,
+  packageRoot?: string,
+): EvolutionTarget {
+  const target = listEvolutionTargets(config, cwd, home, env, packageRoot).find(item => item.id === id)
   if (target !== undefined) return target
-  const available = listEvolutionTargets(config, cwd).slice(0, 12).map(item => item.id)
+  const available = listEvolutionTargets(config, cwd, home, env, packageRoot).slice(0, 12).map(item => item.id)
   const hint = available.length === 0 ? 'no targets are discoverable' : `available: ${available.join(', ')}`
   throw new Error(`unknown evolution target ${JSON.stringify(id)} (${hint})`)
 }
@@ -193,12 +199,7 @@ function skillBundleDirectory(target: EvolutionTarget): string {
   return target.path
 }
 
-/**
- * Read a skill directory's text bundle within limits.
- * @param directory - skill root directory.
- * @param limits - count and byte caps.
- * @returns relative POSIX path to UTF-8 content.
- */
+/** Read a skill directory's text bundle within limits. */
 export function readSkillFiles(directory: string, limits: EvolutionFileLimits): Record<string, string> {
   const files: Record<string, string> = {}
   let totalBytes = 0
@@ -247,16 +248,10 @@ export function readSkillFiles(directory: string, limits: EvolutionFileLimits): 
   return files
 }
 
-/**
- * Snapshot the base content for one target.
- * @param target - discovered target.
- * @param config - resolved plugin config.
- * @param cwd - session workspace.
- * @returns candidate-shaped file map.
- */
-export function readTargetBaseFiles(target: EvolutionTarget, config: ResolvedConfig, cwd: string): Record<string, string> {
+/** Snapshot the base content for one target. */
+export function readTargetBaseFiles(target: EvolutionTarget, config: ResolvedConfig, cwd: string, packageRoot?: string): Record<string, string> {
   if (target.kind === 'prompt') {
-    const asset = resolvePromptAsset(target.name, promptOverlayDirs(config, cwd))
+    const asset = resolvePromptAsset(target.name, promptOverlayDirs(config, cwd), packageRoot)
     if (asset === undefined) throw new Error(`prompt asset prompts/${target.name}.md is missing`)
     return { [PROMPT_CANDIDATE_FILE]: asset.content }
   }
@@ -277,13 +272,7 @@ export function isSafeRelativeFile(path: string): boolean {
   return !/^[A-Za-z]:/u.test(path)
 }
 
-/**
- * Validate and normalize a proposed file map for one target kind.
- * @param kind - target kind.
- * @param raw - proposal files value.
- * @param limits - caps from config.
- * @returns normalized file map.
- */
+/** Validate and normalize a proposed file map for one target kind; kind is target kind; raw is proposal files value; limits are caps from config; returns normalized file map. */
 export function validateCandidateFiles(
   kind: EvolutionTargetKind,
   raw: unknown,
@@ -408,6 +397,6 @@ export function skillFilePath(directory: string, relativePath: string): string {
 }
 
 /** Load one packaged prompt with the active overlay context (for tests/tools). */
-export function readEffectivePrompt(name: string, config: ResolvedConfig, cwd: string): string {
-  return loadPrompt(name, promptOverlayDirs(config, cwd))
+export function readEffectivePrompt(name: string, config: ResolvedConfig, cwd: string, packageRoot?: string): string {
+  return loadPrompt(name, promptOverlayDirs(config, cwd), packageRoot)
 }

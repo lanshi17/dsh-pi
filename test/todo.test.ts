@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { latestTodos, todoRows } from '../src/terminal/chat/todo.ts'
+import { latestTodos, todoRows } from '../src/terminal/core/todo.ts'
 
 function write(todos: unknown): SessionEvent {
   return { type: 'todo/write', data: { todos } } as unknown as SessionEvent

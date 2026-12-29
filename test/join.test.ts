@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { looksLikeCollabViewer, parseJoinUrl, probeViewer } from '../src/terminal/chat/join.ts'
+import { looksLikeCollabViewer, parseJoinUrl, probeViewer } from '../src/terminal/chat/host/join.ts'
 
 test('parseJoinUrl accepts http(s) and rejects everything else', () => {
   assert.deepEqual(parseJoinUrl('http://127.0.0.1:9000/?t=abc'), { url: 'http://127.0.0.1:9000/?t=abc' })

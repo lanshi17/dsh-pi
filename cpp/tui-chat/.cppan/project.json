@@ -1,0 +1,68 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:39:56Z",
+  "unit": {
+    "name": "chat",
+    "module": "src.terminal.app.chat",
+    "file": "../../src/terminal/app/chat.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 5853
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/app/chat.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createTuiChat",
+      "line": 429,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "runtime",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "targetSessionId",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Start the interactive pi-tui channel for an already-created target agent; ctx is agent, tools, session-event, and user-interaction context; config is target agent, banner, and TUI presentation config; runtime is terminal and process-exit boundary; targetSessionId is exact live session identity to drive, defaulting to the configured label (the launcher-pinned identity when one exists); returns lifecycle controller used by the Cordis effect disposer."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

@@ -6,9 +6,9 @@ import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { createAssistantMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { buildSessionHeader, SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
-import { archiveHistory, labelHistory, latestSessionIn, listHistory, previewHistory } from '../src/data-history.js'
-import { openDatabase } from '../src/database.js'
-import * as sqlite from '../src/sqlite-sessions.js'
+import { archiveHistory, labelHistory, latestSessionIn, listHistory, previewHistory } from '../src/storage/data/data-history.js'
+import { openDatabase } from '../src/shared/runtime/database.js'
+import * as sqlite from '../src/storage/sqlite/sqlite-sessions.js'
 
 function home(t: TestContext) {
   const previous = process.env.DSH_HOME

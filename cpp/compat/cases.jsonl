@@ -1,0 +1,16 @@
+{"id":"isCompactCheckpointSource:0","fn":"isCompactCheckpointSource","args":[null],"expect":{"ok":false}}
+{"id":"assertNever:0","fn":"assertNever","args":[null,null],"expect":{"err":{"type":"Error","msg":"Unexpected variant in null: null"}}}
+{"id":"input:0","fn":"isCompactCheckpointSource","args":[null],"expect":{"ok":false}}
+{"id":"input:1","fn":"isCompactCheckpointSource","args":[{}],"expect":{"ok":false}}
+{"id":"input:2","fn":"isCompactCheckpointSource","args":[{"kind":"compact-checkpoint"}],"expect":{"ok":true}}
+{"id":"input:3","fn":"isCompactCheckpointSource","args":[{"kind":"user"}],"expect":{"ok":false}}
+{"id":"input:4","fn":"isCompactCheckpointSource","args":[{"kind":null}],"expect":{"ok":false}}
+{"id":"input:5","fn":"isCompactCheckpointSource","args":["compact-checkpoint"],"expect":{"ok":false}}
+{"id":"input:6","fn":"isCompactCheckpointSource","args":[{"kind":"compact-checkpoint","extra":1}],"expect":{"ok":true}}
+{"id":"input:7","fn":"assertNever","args":["x","switch"],"expect":{"err":{"type":"Error","msg":"Unexpected variant in switch: x"}}}
+{"id":"input:8","fn":"assertNever","args":[null,"switch"],"expect":{"err":{"type":"Error","msg":"Unexpected variant in switch: null"}}}
+{"id":"input:9","fn":"assertNever","args":[false,null],"expect":{"err":{"type":"Error","msg":"Unexpected variant in null: false"}}}
+{"id":"input:10","fn":"assertNever","args":[{"a":1},""],"expect":{"err":{"type":"Error","msg":"Unexpected variant in : [object Object]"}}}
+{"id":"input:11","fn":"assertNever","args":[[1,2],"list"],"expect":{"err":{"type":"Error","msg":"Unexpected variant in list: 1,2"}}}
+{"id":"input:12","fn":"assertNever","args":[5,"num"],"expect":{"err":{"type":"Error","msg":"Unexpected variant in num: 5"}}}
+{"id":"input:13","fn":"assertNever","args":["",null],"expect":{"err":{"type":"Error","msg":"Unexpected variant in null: "}}}

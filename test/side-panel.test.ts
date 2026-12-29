@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { SidePanel, SplitTranscript } from '../src/terminal/components/side-panel.ts'
-import type { TranscriptViewport } from '../src/terminal/components/transcript-viewport.ts'
+import { SidePanel, SplitTranscript } from '../src/terminal/components/layout/side-panel.ts'
+import type { TranscriptViewport } from '../src/terminal/components/transcript/transcript-viewport.ts'
 
 test('the panel pads to its row count and wraps long lines', () => {
   const panel = new SidePanel(() => ['⬢ Session', 'x'.repeat(60)], () => 6)

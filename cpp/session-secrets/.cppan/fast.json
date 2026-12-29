@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "sessionSecretChoiceLabel": "std::string_view"
+  }
+}

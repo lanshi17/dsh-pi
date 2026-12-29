@@ -1,0 +1,90 @@
+{"fn": "previewHistory", "args": [""]}
+{"fn": "previewHistory", "args": ["id"]}
+{"fn": "previewHistory", "args": ["abc\n"]}
+{"fn": "previewHistory", "args": ["中文"]}
+{"fn": "previewHistory", "args": ["a b"]}
+{"fn": "previewHistory", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+{"fn": "previewHistory", "args": ["-"]}
+{"fn": "previewHistory", "args": ["0"]}
+{"fn": "latestSessionIn", "args": [""]}
+{"fn": "latestSessionIn", "args": ["/w"]}
+{"fn": "latestSessionIn", "args": ["/nonexistent"]}
+{"fn": "latestSessionIn", "args": ["中文"]}
+{"fn": "latestSessionIn", "args": ["a/b"]}
+{"fn": "latestSessionIn", "args": ["x"]}
+{"fn": "archiveHistory", "args": ["", true]}
+{"fn": "archiveHistory", "args": ["", false]}
+{"fn": "labelHistory", "args": ["", ""]}
+{"fn": "labelHistory", "args": ["", "label"]}
+{"fn": "labelHistory", "args": ["", "multi\nline"]}
+{"fn": "labelHistory", "args": ["", "secret sk-1234567890abcdef"]}
+{"fn": "labelHistory", "args": ["", "中文"]}
+{"fn": "archiveHistory", "args": ["id", true]}
+{"fn": "archiveHistory", "args": ["id", false]}
+{"fn": "labelHistory", "args": ["id", ""]}
+{"fn": "labelHistory", "args": ["id", "label"]}
+{"fn": "labelHistory", "args": ["id", "multi\nline"]}
+{"fn": "labelHistory", "args": ["id", "secret sk-1234567890abcdef"]}
+{"fn": "labelHistory", "args": ["id", "中文"]}
+{"fn": "archiveHistory", "args": ["中文", true]}
+{"fn": "archiveHistory", "args": ["中文", false]}
+{"fn": "labelHistory", "args": ["中文", ""]}
+{"fn": "labelHistory", "args": ["中文", "label"]}
+{"fn": "labelHistory", "args": ["中文", "multi\nline"]}
+{"fn": "labelHistory", "args": ["中文", "secret sk-1234567890abcdef"]}
+{"fn": "labelHistory", "args": ["中文", "中文"]}
+{"fn": "listHistory", "args": [null]}
+{"fn": "listHistory", "args": [5]}
+{"fn": "listHistory", "args": [0]}
+{"fn": "listHistory", "args": ["x"]}
+{"fn": "listHistory", "args": [""]}
+{"fn": "listHistory", "args": [true]}
+{"fn": "listHistory", "args": [false]}
+{"fn": "listHistory", "args": [[]]}
+{"fn": "listHistory", "args": [[1]]}
+{"fn": "listHistory", "args": [{"a": 1}]}
+{"fn": "listHistory", "args": [{}]}
+{"fn": "listHistory", "args": [{"offset": 0}]}
+{"fn": "listHistory", "args": [{"offset": 1}]}
+{"fn": "listHistory", "args": [{"offset": -1}]}
+{"fn": "listHistory", "args": [{"offset": 1.5}]}
+{"fn": "listHistory", "args": [{"offset": 9007199254740991}]}
+{"fn": "listHistory", "args": [{"offset": 9007199254740992}]}
+{"fn": "listHistory", "args": [{"offset": "1"}]}
+{"fn": "listHistory", "args": [{"offset": null}]}
+{"fn": "listHistory", "args": [{"offset": true}]}
+{"fn": "listHistory", "args": [{"offset": []}]}
+{"fn": "listHistory", "args": [{"offset": {}}]}
+{"fn": "listHistory", "args": [{"limit": 0}]}
+{"fn": "listHistory", "args": [{"limit": -0.0}]}
+{"fn": "listHistory", "args": [{"limit": 1}]}
+{"fn": "listHistory", "args": [{"limit": -1}]}
+{"fn": "listHistory", "args": [{"limit": 1.5}]}
+{"fn": "listHistory", "args": [{"limit": 9007199254740991}]}
+{"fn": "listHistory", "args": [{"limit": 9007199254740992}]}
+{"fn": "listHistory", "args": [{"limit": "1"}]}
+{"fn": "listHistory", "args": [{"limit": null}]}
+{"fn": "listHistory", "args": [{"limit": true}]}
+{"fn": "listHistory", "args": [{"limit": false}]}
+{"fn": "listHistory", "args": [{"limit": []}]}
+{"fn": "listHistory", "args": [{"limit": {}}]}
+{"fn": "listHistory", "args": [{"limit": 0, "offset": -1}]}
+{"fn": "listHistory", "args": [{"limit": 0, "offset": 1.5}]}
+{"fn": "listHistory", "args": [{"limit": 0, "offset": 1, "query": null}]}
+{"fn": "listHistory", "args": [{"limit": 1, "offset": 1.5}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": ""}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "  "}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "abc"}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": null}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": 5}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": true}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": false}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": []}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": {}}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": ["a"]}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "x", "archived": true}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "x", "archived": false}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "x", "archived": null}]}
+{"fn": "listHistory", "args": [{"limit": 1, "query": "x", "archived": "true"}]}
+{"fn": "listHistory", "args": [{"offset": 0, "limit": 50, "query": "x"}]}
+{"fn": "listHistory", "args": [{"offset": 0, "limit": 0, "query": null}]}

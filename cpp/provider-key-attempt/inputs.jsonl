@@ -1,0 +1,8 @@
+{"fn":"currentProviderKeyAttempt","args":[]}
+{"fn":"attemptKeyFor","args":["ref"]}
+{"fn":"attemptKeyFor","args":[""]}
+{"fn":"runWithProviderKeyAttempt","args":[{"baseRef":"ref","index":1,"key":"k"},null]}
+{"fn":"runWithProviderKeyAttempt","args":[null,null]}
+{"fn":"runWithProviderKeyAttempt","args":[{"baseRef":"ref","index":1,"key":"k"},{}]}
+{"fn":"runWithProviderKeyAttempt","args":[{"baseRef":"ref","index":1,"key":"k"},"fn"]}
+{"fn":"runWithProviderKeyAttempt","args":[{"baseRef":"ref","index":1,"key":"k"},5]}

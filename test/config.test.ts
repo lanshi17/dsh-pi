@@ -10,7 +10,7 @@ import {
   DEFAULT_USER_RULES,
   DEFAULT_WEB_SEARCH_ENDPOINT,
   resolveConfig,
-} from '../src/config.js'
+} from '../src/shared/config/config.js'
 
 test('schema defaults match the resolved view', () => {
   const resolved = resolveConfig({})

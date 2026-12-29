@@ -1,0 +1,70 @@
+{"fn": "createLspTool", "args": [null, null]}
+{"fn": "createLspTool", "args": [null, null]}
+{"fn": "createLspTool", "args": [{}, null]}
+{"fn": "createLspTool", "args": [null, {}]}
+{"fn": "createLspTool", "args": [{"a": 1}, null]}
+{"fn": "createLspTool", "args": [null, {"a": 1}]}
+{"fn": "createLspTool", "args": [5, null]}
+{"fn": "createLspTool", "args": [null, 5]}
+{"fn": "createLspTool", "args": ["x", null]}
+{"fn": "createLspTool", "args": [null, "x"]}
+{"fn": "createLspTool", "args": [true, null]}
+{"fn": "createLspTool", "args": [null, true]}
+{"fn": "createLspTool", "args": [null, null]}
+{"fn": "createLspTool", "args": [{}, {}]}
+{"fn": "createLspTool", "args": [{"a": 1}, {"a": 1}]}
+{"fn": "createLspTool", "args": [5, 5]}
+{"fn": "createLspTool", "args": ["x", "x"]}
+{"fn": "createLspTool", "args": [true, true]}
+{"fn": "createLspTool", "args": [false, false]}
+{"fn": "createLspTool", "args": [[], []]}
+{"fn": "createLspTool", "args": [[1], [1]]}
+{"fn": "createLspTool", "args": [{"config": true}, {"config": true}]}
+{"fn": "registerLspTool", "args": [null, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"register": null}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"register": 5}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"register": {}}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"getAll": null}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{"getAll": null, "register": null}, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": ["x", {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [5, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [true, {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [[], {}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, null, null]}
+{"fn": "registerLspTool", "args": [null, null, null, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, null, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {}, null]}
+{"fn": "registerLspTool", "args": [null, null, {}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": null}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": null}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": null}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": 0}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": 0}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": 0}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": false}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": false}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": false}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": "x"}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": "x"}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": "x"}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": {}}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": {}}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": {}}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, {"warn": []}, null]}
+{"fn": "registerLspTool", "args": [null, null, {"warn": []}, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, {"warn": []}, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, 5, null]}
+{"fn": "registerLspTool", "args": [null, null, 5, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, 5, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, "x", null]}
+{"fn": "registerLspTool", "args": [null, null, "x", "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, "x", [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, true, null]}
+{"fn": "registerLspTool", "args": [null, null, true, "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, true, [1]]}
+{"fn": "registerLspTool", "args": [{}, {"a": 1}, [], null]}
+{"fn": "registerLspTool", "args": [null, null, [], "cwd"]}
+{"fn": "registerLspTool", "args": [{"getAll": 5}, 5, [], [1]]}

@@ -1,0 +1,48 @@
+{
+  "unit": "lines",
+  "module": "src.shared.diff.lines",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/diff/lines.ts",
+  "lines": 64,
+  "functions": [
+    {
+      "name": "diffLineRuns",
+      "line": 55,
+      "params": [
+        {
+          "name": "oldText",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "newText",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxEditLength",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Compare two texts line by line; when `maxEditLength` is given, comparisons beyond that edit budget return `undefined` instead of spending unbounded work, matching the previous direct use of the `diff` package; oldText is base side of the comparison; newText is edited side of the comparison; maxEditLength is optional edit-distance budget; returns ordered runs, or `undefined` when the budget is exceeded."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

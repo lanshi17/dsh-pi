@@ -1,0 +1,898 @@
+{"fn": "collapseBlankLines", "args": [[]]}
+{"fn": "collapseBlankLines", "args": [[""]]}
+{"fn": "collapseBlankLines", "args": [["   "]]}
+{"fn": "collapseBlankLines", "args": [["\t"]]}
+{"fn": "collapseBlankLines", "args": [["a"]]}
+{"fn": "collapseBlankLines", "args": [["a", "b"]]}
+{"fn": "collapseBlankLines", "args": [["a", "", "b"]]}
+{"fn": "collapseBlankLines", "args": [["a", "", "", "b"]]}
+{"fn": "collapseBlankLines", "args": [["a", " ", "\t", "b"]]}
+{"fn": "collapseBlankLines", "args": [["", "a", "", "", "", "b", "", ""]]}
+{"fn": "collapseBlankLines", "args": [["", "", ""]]}
+{"fn": "collapseBlankLines", "args": [[" ", " ", "\t"]]}
+{"fn": "collapseBlankLines", "args": [["\n"]]}
+{"fn": "collapseBlankLines", "args": [["a\nb"]]}
+{"fn": "collapseBlankLines", "args": [["\u001b[31m\u001b[0m", "", "x"]]}
+{"fn": "collapseBlankLines", "args": [["\u001b[31m   \u001b[0m", "\u001b[32m\t\u001b[0m"]]}
+{"fn": "collapseBlankLines", "args": [["\u001b[31mtext\u001b[0m", "", "", "\u001b[32mnext\u001b[0m"]]}
+{"fn": "collapseBlankLines", "args": [["\u001b]8;;https://e.com\u0007\u001b]8;;\u0007", "", "x"]]}
+{"fn": "collapseBlankLines", "args": [["​", "", "x"]]}
+{"fn": "collapseBlankLines", "args": [["́", "", "x"]]}
+{"fn": "collapseBlankLines", "args": [["😀", "", "x"]]}
+{"fn": "collapseBlankLines", "args": [["x", "", "", "", "", "", "y"]]}
+{"fn": "collapseBlankLines", "args": [null]}
+{"fn": "collapseBlankLines", "args": [5]}
+{"fn": "collapseBlankLines", "args": [{}]}
+{"fn": "collapseBlankLines", "args": ["ab"]}
+{"fn": "collapseBlankLines", "args": ["   "]}
+{"fn": "collapseBlankLines", "args": [[null]]}
+{"fn": "collapseBlankLines", "args": [[5]]}
+{"fn": "collapseBlankLines", "args": [[true]]}
+{"fn": "validateToolCardQuery", "args": [""]}
+{"fn": "validateToolCardQuery", "args": ["   "]}
+{"fn": "validateToolCardQuery", "args": ["x"]}
+{"fn": "validateToolCardQuery", "args": ["turn:"]}
+{"fn": "validateToolCardQuery", "args": ["turn: "]}
+{"fn": "validateToolCardQuery", "args": ["turn:   "]}
+{"fn": "validateToolCardQuery", "args": ["TURN:3"]}
+{"fn": "validateToolCardQuery", "args": [" turn:3 "]}
+{"fn": "validateToolCardQuery", "args": ["turn: 3 "]}
+{"fn": "validateToolCardQuery", "args": ["turn:001"]}
+{"fn": "validateToolCardQuery", "args": ["turn:0"]}
+{"fn": "validateToolCardQuery", "args": ["turn:000"]}
+{"fn": "validateToolCardQuery", "args": ["turn:-1"]}
+{"fn": "validateToolCardQuery", "args": ["turn:1.5"]}
+{"fn": "validateToolCardQuery", "args": ["turn:abc"]}
+{"fn": "validateToolCardQuery", "args": ["turn:3x"]}
+{"fn": "validateToolCardQuery", "args": ["turn: 4 x"]}
+{"fn": "validateToolCardQuery", "args": ["turn:3\n"]}
+{"fn": "validateToolCardQuery", "args": ["turn:3\nx"]}
+{"fn": "validateToolCardQuery", "args": ["turn:3 x"]}
+{"fn": "validateToolCardQuery", "args": ["x turn:3"]}
+{"fn": "validateToolCardQuery", "args": ["turn:999999999999999999999999999999999999999"]}
+{"fn": "validateToolCardQuery", "args": ["turn:+1"]}
+{"fn": "validateToolCardQuery", "args": ["turn: 0"]}
+{"fn": "validateToolCardQuery", "args": ["turn:\t3\t"]}
+{"fn": "validateToolCardQuery", "args": ["turn:٣"]}
+{"fn": "validateToolCardQuery", "args": ["turn: 3 "]}
+{"fn": "validateToolCardQuery", "args": ["turn: 1 "]}
+{"fn": "validateToolCardQuery", "args": ["Turn:2"]}
+{"fn": "validateToolCardQuery", "args": ["turn :3"]}
+{"fn": "validateToolCardQuery", "args": ["title:x"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": null, "isError": null, "title": null, "name": null, "errorLabel": null, "visibility": null, "turn": null}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": 1, "isError": 0, "title": "Number", "name": "n", "visibility": "expanded", "turn": "3", "errorLabel": "bad"}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": "yes", "isError": "", "title": "Str", "name": "s", "visibility": "hidden", "turn": true}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "all", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "running", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "ok", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "failed", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "hidden", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "other", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, "", "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, null, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": true, "title": "Err only", "name": "fail", "errorLabel": "Boom"}, 5, "name:write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", " "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "READ"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "TITLE:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", " name:write "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "name: WRITE "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "error:permission"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "error:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:12"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn: 12 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:null"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:true"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "unknown:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "title:read\nx"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:03"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:3.0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "title:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn: 3 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "title:Number"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "name: N "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", "turn:0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", " "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "READ"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "TITLE:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", " name:write "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "name: WRITE "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "error:permission"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "error:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:12"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn: 12 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:null"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:true"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "unknown:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "title:read\nx"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:03"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:3.0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "title:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn: 3 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "title:Number"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "name: N "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": false, "isError": false, "title": "Running tool", "name": "bash", "visibility": "collapsed"}, "all", "turn:0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", " "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "READ"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "title:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "TITLE:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", " name:write "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "name: WRITE "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "error:permission"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "error:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:12"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn: 12 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:null"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:true"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "unknown:read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "title:read\nx"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:03"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:3.0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "title:"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn: 3 "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "title:Number"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "name: N "]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "all", "turn:0"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "read"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "error:denied"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "turn:12"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "turn:12"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": true, "title": "Failed thing", "name": "write", "errorLabel": "Permission denied", "visibility": "hidden", "turn": 12}, "hidden", "write"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "", "name": "read", "visibility": "hidden", "turn": 0, "errorLabel": ""}, "hidden", "write"]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [null, null, "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, null, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, null, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, null, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, "x"]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [null, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [5, null, "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, null, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, null, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, null, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, "x"]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [5, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, ""]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, "x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": ["s", 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, null, ""]}
+{"fn": "matchesToolCardFilter", "args": [true, null, "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, null, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, null, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, null, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, "x"]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [true, 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "all", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", ""]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "running", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", ""]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "ok", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", ""]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "failed", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", ""]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], "hidden", "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], null, ""]}
+{"fn": "matchesToolCardFilter", "args": [[], null, "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], null, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], null, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], null, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], null, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, ""]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, "x"]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, "title:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, "name:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, "error:x"]}
+{"fn": "matchesToolCardFilter", "args": [[], 5, "turn:3"]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", null]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", 5]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", true]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", []]}
+{"fn": "matchesToolCardFilter", "args": [{"hasResult": true, "isError": false, "title": "Read File", "name": "read", "visibility": "expanded", "turn": 3, "errorLabel": "none"}, "all", {"x": 1}]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": 5, "name": "n"}, "all", "turn:a,b"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": null, "name": null}, "all", "turn:a,b"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"title": "T", "name": 5}, "all", "turn:a,b"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"errorLabel": 5}, "all", "turn:a,b"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": {"x": 1}}, "all", "turn:a,b"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", ""]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "x"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "5"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "title:t"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "name:n"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "error:5"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "turn:[object Object]"]}
+{"fn": "matchesToolCardFilter", "args": [{"turn": ["a", "b"]}, "all", "turn:a,b"]}

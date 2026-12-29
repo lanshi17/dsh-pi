@@ -1,0 +1,16 @@
+{"id":"turnViewRange:0","fn":"turnViewRange","args":[[],0.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"withinTurnView:0","fn":"withinTurnView","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'seq')"}}}
+{"id":"input:0","fn":"turnViewRange","args":[[],1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"assistant/message"},{"seq":2,"type":"turn/end","data":{"turn":1}}],1],"expect":{"ok":{"turn":1.0,"from":0.0,"to":2.0}}}
+{"id":"input:2","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"assistant/message"},{"seq":2,"type":"assistant/message"}],1],"expect":{"ok":{"turn":1.0,"from":0.0,"to":2.0}}}
+{"id":"input:3","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":2,"type":"turn/end","data":{"turn":1}}],2],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"turn/start","data":{"turn":1}},{"seq":3,"type":"turn/end","data":{"turn":1}}],1],"expect":{"ok":{"turn":1.0,"from":1.0,"to":3.0}}}
+{"id":"input:5","fn":"turnViewRange","args":[[{"seq":5,"type":"turn/start","data":{"turn":3}}],3],"expect":{"ok":{"turn":3.0,"from":5.0,"to":5.0}}}
+{"id":"input:6","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":1}},{"seq":1,"type":"turn/end","data":{"turn":1}}],1.0],"expect":{"ok":{"turn":1.0,"from":0.0,"to":1.0}}}
+{"id":"input:7","fn":"turnViewRange","args":[[{"seq":0,"type":"turn/start","data":{"turn":"1"}},{"seq":1,"type":"turn/end","data":{"turn":"1"}}],1],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"withinTurnView","args":[{"seq":1},{"from":0,"to":2}],"expect":{"ok":true}}
+{"id":"input:9","fn":"withinTurnView","args":[{"seq":0},{"from":0,"to":2}],"expect":{"ok":true}}
+{"id":"input:10","fn":"withinTurnView","args":[{"seq":2},{"from":0,"to":2}],"expect":{"ok":true}}
+{"id":"input:11","fn":"withinTurnView","args":[{"seq":3},{"from":0,"to":2}],"expect":{"ok":false}}
+{"id":"input:12","fn":"withinTurnView","args":[{"seq":-1},{"from":0,"to":2}],"expect":{"ok":false}}
+{"id":"input:13","fn":"withinTurnView","args":[{"seq":1.5},{"from":1.0,"to":2.0}],"expect":{"ok":true}}

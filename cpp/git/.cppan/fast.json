@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "parseGitRequest": "const cppan::Json*",
+    "parseGitStatus": "const cppan::Json*",
+    "gitStatusGroups": "const cppan::Json*",
+    "branchSummary": "std::string_view",
+    "statusRows": "const cppan::Json*",
+    "patchTone": "const cppan::Json*",
+    "parseGitLog": "const cppan::Json*",
+    "createGitRunner": "const cppan::Json*"
+  }
+}

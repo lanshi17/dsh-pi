@@ -1,0 +1,98 @@
+{
+  "unit": "changelog",
+  "module": "src.terminal.chat.commands.changelog",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/commands/changelog.ts",
+  "lines": 102,
+  "functions": [
+    {
+      "name": "findChangelog",
+      "line": 28,
+      "params": [
+        {
+          "name": "start",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Walk up from `start` looking for a `CHANGELOG.md`; start is directory to start from; returns the file path, or undefined."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseChangelog",
+      "line": 40,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Split a changelog into release sections; text is file contents; returns sections in file order; text before the first `##` is ignored."
+      ],
+      "risks": []
+    },
+    {
+      "name": "selectChangelog",
+      "line": 64,
+      "params": [
+        {
+          "name": "sections",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "view",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select the requested releases; sections is parsed sections; view is full or last N; returns the selected sections in file order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "changelogRows",
+      "line": 71,
+      "params": [
+        {
+          "name": "sections",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build panel rows; sections is selected releases; returns one heading per release and its body lines."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

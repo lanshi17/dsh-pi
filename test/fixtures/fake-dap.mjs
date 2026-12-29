@@ -31,11 +31,11 @@ function dispatch(message) {
     case 'launch':
       program = typeof args.program === 'string' ? args.program : program
       respond(message)
-      setTimeout(() => event('stopped', { reason: 'entry', threadId: 1 }), 5)
+      event('stopped', { reason: 'entry', threadId: 1 })
       return
     case 'attach':
       respond(message)
-      setTimeout(() => event('stopped', { reason: 'attach', threadId: 1 }), 5)
+      event('stopped', { reason: 'attach', threadId: 1 })
       return
     case 'configurationDone':
       respond(message)
@@ -50,11 +50,11 @@ function dispatch(message) {
     case 'stepIn':
     case 'stepOut':
       respond(message, { allThreadsContinued: true })
-      setTimeout(() => event('stopped', { reason: 'breakpoint', threadId: 1 }), 5)
+      event('stopped', { reason: 'breakpoint', threadId: 1 })
       return
     case 'pause':
       respond(message)
-      setTimeout(() => event('stopped', { reason: 'pause', threadId: 1 }), 5)
+      event('stopped', { reason: 'pause', threadId: 1 })
       return
     case 'threads':
       respond(message, { threads: [{ id: 1, name: 'main' }] })

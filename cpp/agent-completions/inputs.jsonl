@@ -1,0 +1,13 @@
+{"fn":"subagentTargetCompletions","args":[[],"send","child-a"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","kind":"child","path":"team/a","name":"a","label":"A","activity":"running"}],"send",""]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha","activity":"running"},{"id":"2","name":"beta","activity":"idle","mode":"fast"},{"id":"3","kind":"parent","name":"gamma"},{"id":"4","kind":"child","path":"delta","name":"ignored"}],"send","a"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"123456789012345","name":"","label":"","path":null,"activity":"idle"}],"show","1"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":7,"name":"dup","activity":"idle"},{"id":8,"name":"dup","activity":"running"},{"id":9,"name":"unique","activity":"","mode":null}],"interrupt",""]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha"}],"send","alpha "]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha"}],"send"," alpha"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha"}],"send","alpha extra"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"Alpha"},{"id":"2","name":"ALPINE"},{"id":"3","name":"beta"}],"show","al"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"zeta"},{"id":"2","name":"alpha"},{"id":"3","name":"mid"}],"send",""]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha"}],"send","xyz"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"1","name":"alpha","activity":"running","mode":"fast"}],"send","a"]}
+{"fn":"subagentTargetCompletions","args":[[{"id":"01","name":"foo","activity":"running","mode":null}],"send",""]}

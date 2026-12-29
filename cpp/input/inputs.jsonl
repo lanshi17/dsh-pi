@@ -1,0 +1,66 @@
+{"fn":"mapAnthropicModel","args":[""]}
+{"fn":"mapAnthropicModel","args":["deepseek-flash"]}
+{"fn":"mapAnthropicModel","args":["deepseek-v4-pro"]}
+{"fn":"mapAnthropicModel","args":["deepseek-v4-flash-vision-exp"]}
+{"fn":"mapAnthropicModel","args":["deepseek-chat"]}
+{"fn":"mapAnthropicModel","args":["claude-opus-4"]}
+{"fn":"mapAnthropicModel","args":["CLAUDE-OPUS-X"]}
+{"fn":"mapAnthropicModel","args":["Claude-OPUS"]}
+{"fn":"mapAnthropicModel","args":["claude-3.5"]}
+{"fn":"mapAnthropicModel","args":["claude"]}
+{"fn":"mapAnthropicModel","args":["xyzclaude"]}
+{"fn":"mapAnthropicModel","args":["claude " ]}
+{"fn":"anthropicCapability","args":["claude-opus-4",[{"id":"deepseek-flash","vision":true},{"id":"deepseek-v4-pro","vision":false,"documents":true}]]}
+{"fn":"anthropicCapability","args":["claude-3.5",[{"id":"deepseek-flash","vision":true,"documents":false}]]}
+{"fn":"anthropicCapability","args":["claude-3.5",[]]}
+{"fn":"anthropicCapability","args":["unknown",[{"id":"deepseek-flash"}]]}
+{"fn":"anthropicCapability","args":["unknown",null]}
+{"fn":"anthropicCapability","args":["claude-3.5",null]}
+{"fn":"anthropicCapability","args":["claude-3.5",{}]}
+{"fn":"anthropicCapability","args":["claude-3.5",[null]]}
+{"fn":"anthropicCapability","args":["claude-3.5",[{"id":"other"},{"id":"deepseek-flash","vision":true}]]}
+{"fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"off"},{}]}
+{"fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"external"},{}]}
+{"fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"auto"},{"DSH_WEB_SEARCH_PROVIDER":"x"}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"custom","deferLoading":true}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto","anthropicDeferLoading":false},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":false,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_fetch"}],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}]}
+{"fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"web_search_20250305"},{},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"web_search"},{},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_fetch"}],{"toolSearch":false,"webSearch":"web_search"},{},{}]}
+{"fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"other"},{},{}]}
+{"fn":"anthropicWebMode","args":[[],null,{},{}]}
+{"fn":"anthropicWebMode","args":[null,{"toolSearch":false,"webSearch":"web_search"},"off",{}]}
+{"fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"web_search"},null,{}]}
+{"fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"web_search"},{"anthropicWebSearch":"auto"},null]}
+{"fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{"DSH_WEB_SEARCH_PROVIDER":""}]}
+{"fn":"anthropicToolUpdate","args":[null,{"anthropicDeferLoading":false},"standard"]}
+{"fn":"anthropicToolUpdate","args":[null,{},"deepseek"]}
+{"fn":"anthropicToolUpdate","args":[{"toolUpdate":"addition-only"},{"anthropicDeferLoading":false},"standard"]}
+{"fn":"anthropicToolUpdate","args":[{"toolUpdate":"addition-only"},{}, "standard"]}
+{"fn":"anthropicToolUpdate","args":[{"toolUpdate":"in-history"},{}, "none"]}
+{"fn":"anthropicToolUpdate","args":[{}, {}, "standard"]}
+{"fn":"anthropicToolUpdate","args":[null, {}, "standard"]}
+{"fn":"anthropicToolUpdate","args":[{"toolUpdate":"x"}, null, "standard"]}
+{"fn":"anthropicToolDeclarations","args":[[],null,null,"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"plain","description":"D","parameters":{"type":"object"}}],{"toolSearch":false},{"anthropicWebSearch":"on"},"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"plain"}],null,null,"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_search","description":"WS","parameters":{"type":"object"}}],{"toolSearch":false},{"anthropicWebSearch":"off"},"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,{"anthropicWebSearch":"on"},"deepseek"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,{"anthropicWebSearch":"on"},"standard"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_fetch"}],null,{"anthropicWebSearch":"on"},"deepseek"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_fetch"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true},{"name":"b"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"standard"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":false},{"anthropicWebSearch":"on"},"standard"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":true},{"anthropicWebSearch":"on","anthropicDeferLoading":false},"standard"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":true},{}, "deepseek"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,null,"none"]}
+{"fn":"anthropicToolDeclarations","args":[null,null,null,"none"]}
+{"fn":"anthropicToolDeclarations","args":[[null],null,null,"none"]}
+{"fn":"anthropicToolDeclarations","args":[[{"name":"a","description":null,"parameters":null}],null,null,"none"]}

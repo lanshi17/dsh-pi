@@ -1,0 +1,12 @@
+{
+  "structs": {
+    "ModelListFast": [
+      {"type": "const cppan::Json*", "name": "models"},
+      {"type": "double", "name": "skip_index"}
+    ]
+  },
+  "functions": {
+    "formatBytes": "std::string_view",
+    "updateModels": "ModelListFast"
+  }
+}

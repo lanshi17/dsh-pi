@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addSessionSecret, clearSessionSecrets } from '../src/session-secrets.js'
-import { SHELL_SESSION_ID_KEY, withSessionSecretEnvironment } from '../src/shell-secrets.ts'
+import { addSessionSecret, clearSessionSecrets } from '../src/shared/runtime/session-secrets.js'
+import { SHELL_SESSION_ID_KEY, withSessionSecretEnvironment } from '../src/storage/credentials/shell-secrets.ts'
 
 test('model shell requests, resolved specs and background specs receive named session secrets only', t => {
   clearSessionSecrets('shell-secret-a')

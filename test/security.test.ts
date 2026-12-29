@@ -30,7 +30,7 @@ import {
   severityCounts,
   type CommandResult,
   type ScannerRunner,
-} from '../src/security.ts'
+} from '../src/security/security.ts'
 
 function tempDir(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-security-'))

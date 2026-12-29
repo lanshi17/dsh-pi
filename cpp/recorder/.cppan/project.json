@@ -1,0 +1,101 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:08:52Z",
+  "unit": {
+    "name": "recorder",
+    "module": "src.terminal.chat.automation.recorder",
+    "file": "../../src/terminal/chat/automation/recorder.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 95
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/automation/recorder.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "castHeader",
+      "line": 31,
+      "params": [
+        {
+          "name": "columns",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rows",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "shell",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "term",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "timestamp",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Asciinema v2 header line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "castEvent",
+      "line": 42,
+      "params": [
+        {
+          "name": "seconds",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "One output event line."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

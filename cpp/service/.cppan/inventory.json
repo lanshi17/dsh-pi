@@ -1,0 +1,53 @@
+{
+  "unit": "service",
+  "module": "src.evolution.service",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/service.ts",
+  "lines": 807,
+  "functions": [
+    {
+      "name": "registryAssetName",
+      "line": 112,
+      "params": [
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Map one dsh-pi target to its SkillRegistry prompt/skill asset name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "nextPatchVersion",
+      "line": 142,
+      "params": [
+        {
+          "name": "versions",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Next patch version above every known version."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,25 @@
+{"id":"providerKeyRef:0","fn":"providerKeyRef","args":["",0.0],"expect":{"ok":""}}
+{"id":"maskProviderKeyPrefix:0","fn":"maskProviderKeyPrefix","args":[""],"expect":{"ok":""}}
+{"id":"input:0","fn":"providerKeyRef","args":["BASE",1],"expect":{"ok":"BASE"}}
+{"id":"input:1","fn":"providerKeyRef","args":["BASE",0],"expect":{"ok":"BASE"}}
+{"id":"input:2","fn":"providerKeyRef","args":["BASE",-5],"expect":{"ok":"BASE"}}
+{"id":"input:3","fn":"providerKeyRef","args":["BASE",2],"expect":{"ok":"BASE_2"}}
+{"id":"input:4","fn":"providerKeyRef","args":["BASE",10],"expect":{"ok":"BASE_10"}}
+{"id":"input:5","fn":"providerKeyRef","args":["BASE",2.5],"expect":{"ok":"BASE_2.5"}}
+{"id":"input:6","fn":"providerKeyRef","args":["BASE",1.2],"expect":{"ok":"BASE_1.2"}}
+{"id":"input:7","fn":"providerKeyRef","args":["",2],"expect":{"ok":"_2"}}
+{"id":"input:8","fn":"providerKeyRef","args":["",1],"expect":{"ok":""}}
+{"id":"input:9","fn":"providerKeyRef","args":["é",2],"expect":{"ok":"é_2"}}
+{"id":"input:10","fn":"maskProviderKeyPrefix","args":[""],"expect":{"ok":""}}
+{"id":"input:11","fn":"maskProviderKeyPrefix","args":["   "],"expect":{"ok":""}}
+{"id":"input:12","fn":"maskProviderKeyPrefix","args":["\n\t"],"expect":{"ok":""}}
+{"id":"input:13","fn":"maskProviderKeyPrefix","args":["abc"],"expect":{"ok":"••••••••"}}
+{"id":"input:14","fn":"maskProviderKeyPrefix","args":["abcdefghijk"],"expect":{"ok":"••••••••"}}
+{"id":"input:15","fn":"maskProviderKeyPrefix","args":["abcdefghijkl"],"expect":{"ok":"abc••••••••"}}
+{"id":"input:16","fn":"maskProviderKeyPrefix","args":["abcdefghijklmnopqrst"],"expect":{"ok":"abc••••••••"}}
+{"id":"input:17","fn":"maskProviderKeyPrefix","args":["  abcdefghijkl  "],"expect":{"ok":"abc••••••••"}}
+{"id":"input:18","fn":"maskProviderKeyPrefix","args":["éééééééééééé"],"expect":{"ok":"ééé••••••••"}}
+{"id":"input:19","fn":"maskProviderKeyPrefix","args":["ééééééééééé"],"expect":{"ok":"••••••••"}}
+{"id":"input:20","fn":"maskProviderKeyPrefix","args":["😀😀😀😀😀😀😀😀😀😀😀😀"],"expect":{"ok":"😀😀😀••••••••"}}
+{"id":"input:21","fn":"maskProviderKeyPrefix","args":["😀😀😀😀😀😀😀😀😀😀😀"],"expect":{"ok":"••••••••"}}
+{"id":"input:22","fn":"maskProviderKeyPrefix","args":["abc\ndef"],"expect":{"ok":"••••••••"}}

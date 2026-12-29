@@ -1,0 +1,57 @@
+{
+  "structs": {
+    "EventCountsFast": [
+      {
+        "type": "double",
+        "name": "turns"
+      },
+      {
+        "type": "double",
+        "name": "steps"
+      },
+      {
+        "type": "double",
+        "name": "toolCalls"
+      },
+      {
+        "type": "double",
+        "name": "assistant"
+      }
+    ],
+    "PanelRowFast": [
+      {
+        "type": "std::string_view",
+        "name": "text"
+      },
+      {
+        "type": "const char*",
+        "name": "tone"
+      },
+      {
+        "type": "bool",
+        "name": "has_bold"
+      },
+      {
+        "type": "bool",
+        "name": "bold"
+      },
+      {
+        "type": "bool",
+        "name": "has_selectable"
+      },
+      {
+        "type": "bool",
+        "name": "selectable"
+      }
+    ]
+  },
+  "functions": {
+    "shortSession": "std::string_view",
+    "eventCounts": "EventCountsFast",
+    "sectionRow": "PanelRowFast",
+    "hintRow": "PanelRowFast",
+    "primaryRow": "PanelRowFast",
+    "panelViewportRows": "double",
+    "openRowsPanel": "void"
+  }
+}

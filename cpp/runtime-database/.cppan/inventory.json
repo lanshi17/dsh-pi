@@ -1,0 +1,67 @@
+{
+  "unit": "database",
+  "module": "src.shared.runtime.database",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/runtime/database.ts",
+  "lines": 99,
+  "functions": [
+    {
+      "name": "assertDatabaseSchema",
+      "line": 34,
+      "params": [
+        {
+          "name": "db",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "Any",
+          "default": "database",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Accept an empty, legacy unversioned dsh-pi database, or this build's exact schema; a newer schema, a foreign database or an unknown legacy table is refused before any service can read or mutate it; db is open application database; label is file or operation label used in diagnostics."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ensureDatabaseSchema",
+      "line": 51,
+      "params": [
+        {
+          "name": "db",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "Any",
+          "default": "database",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate and stamp a new, legacy or current database with this build's identity; callers that already hold a write transaction may call this inside it; db is open application database; label is file or operation label used in diagnostics."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

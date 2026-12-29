@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "parseCommitRequest": "const cppan::Json*"
+  }
+}

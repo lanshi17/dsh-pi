@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:52:02Z",
+  "unit": {
+    "name": "shell-password",
+    "module": "src.terminal.chat.composer.shell-password",
+    "file": "../../src/terminal/chat/composer/shell-password.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 21
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/shell-password.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "normalizeShellChunk",
+      "line": 6,
+      "params": [
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize line endings from a PTY or pipe before buffering shell output."
+      ],
+      "risks": []
+    },
+    {
+      "name": "detectShellPasswordPrompt",
+      "line": 11,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Detect a trailing password prompt in script output; only the last non-empty line is considered and it must end in a colon, so ordinary prose and logs mentioning passwords do not trigger the prompt; text is Buffered output, including an incomplete trailing prompt; returns The sanitized prompt line, or `undefined` when no prompt is waiting."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

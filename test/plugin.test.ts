@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import type { CommandDefinitionLike, CommandInvocationLike, CommandResultLike } from '../src/contracts.js'
-import { resolveConfig } from '../src/config.js'
-import { apply } from '../src/index.js'
-import { createRuleTool } from '../src/tool.js'
+import type { CommandDefinitionLike, CommandInvocationLike, CommandResultLike } from '../src/shared/contracts/contracts.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { apply } from '../src/app/index.js'
+import { createRuleTool } from '../src/tools/tool.js'
 import { createFakeContext, createFakeHost } from './helpers.js'
 
 function fixture(): { root: string; projectRulesPath: string; userRulesPath: string; cleanup(): void } {
@@ -451,7 +451,7 @@ test('/dsh keywords reports tool-gated availability', t => {
         return () => {}
       },
       getAll() {
-        return [{ name: 'subagent' }, { name: 'workflow' }, { name: 'read' }]
+        return [{ name: 'subagent' }, { name: 'run_code' }, { name: 'read' }]
       },
     },
   })
@@ -461,8 +461,8 @@ test('/dsh keywords reports tool-gated availability', t => {
   const result = command.handler(invocation(root, ' keywords')) as CommandResultLike
   assert.equal(result.kind, 'success')
   const text = result.kind === 'success' ? result.text ?? '' : ''
-  assert.match(text, /available \(subagent\/workflow\/task tool visible\)/u)
-  assert.match(text, /available \(workflow tool visible\)/u)
+  assert.match(text, /available \(subagent\/task tool visible\)/u)
+  assert.match(text, /available \(run_code\/PTC tool visible\)/u)
 })
 
 test('/dsh rules notes an over-budget rule file', t => {

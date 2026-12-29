@@ -1,0 +1,41 @@
+{
+  "unit": "session-markdown",
+  "module": "src.terminal.chat.session.session-markdown",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/session-markdown.ts",
+  "lines": 99,
+  "functions": [
+    {
+      "name": "renderSessionMarkdown",
+      "line": 36,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "meta",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a complete session log as Markdown; only conversation prose, tool calls and tool results are emitted; titles are metadata, injected context is omitted, and the document is independent of `/clear` or a single-turn view; events is durable session events in append order; meta is session header values captured by the caller; returns the Markdown document, ending with a newline."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

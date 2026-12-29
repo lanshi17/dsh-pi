@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "parseSupervisorArgs": "const cppan::Json*",
+    "planPrompt": "std::string_view",
+    "parseSupervisorPlan": "const cppan::Json*",
+    "sanitizeWorkerName": "std::string_view",
+    "workerBrief": "std::string_view",
+    "resultText": "std::string_view",
+    "formatSupervisorReport": "std::string_view"
+  }
+}

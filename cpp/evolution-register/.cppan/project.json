@@ -1,0 +1,61 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:18:18Z",
+  "unit": {
+    "name": "index",
+    "module": "src.evolution",
+    "file": "../../src/evolution/index.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 143
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/evolution/index.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "registerEvolution",
+      "line": 24,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Activate the self-evolution service when enabled by config; ctx is plugin activation context; config is resolved plugin config; logger is host logger; returns command/auto control, or undefined when `evolution` is false."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

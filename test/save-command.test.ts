@@ -7,9 +7,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { workspaceDataPath } from '../src/data-paths.js'
-import { parseSaveRequest } from '../src/terminal/chat/save-request.ts'
-import { executeSaveCommand, type SaveCommandDeps } from '../src/terminal/chat/save-command.ts'
+import { workspaceDataPath } from '../src/shared/config/data-paths.js'
+import { parseSaveRequest } from '../src/terminal/chat/session/save-request.ts'
+import { executeSaveCommand, type SaveCommandDeps } from '../src/terminal/chat/commands/save-command.ts'
 
 function fixture(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-save-cmd-'))

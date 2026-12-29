@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { pathArgumentCompletions } from '../src/terminal/chat/path-completion.ts'
+import { pathArgumentCompletions } from '../src/terminal/chat/composer/path-completion.ts'
 
 function workspace(t: { after(fn: () => void): void }): string {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-paths-'))

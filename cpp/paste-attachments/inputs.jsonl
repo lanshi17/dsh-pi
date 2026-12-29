@@ -1,0 +1,121 @@
+{"fn":"pasteLineCount","args":["",1000000]}
+{"fn":"pasteLineCount","args":["a",1000000]}
+{"fn":"pasteLineCount","args":["\n",1000000]}
+{"fn":"pasteLineCount","args":["\r\n",1000000]}
+{"fn":"pasteLineCount","args":["\r",1000000]}
+{"fn":"pasteLineCount","args":["a\r\nb\nc\rd",1000000]}
+{"fn":"pasteLineCount","args":["\r\n\r\n",1000000]}
+{"fn":"pasteLineCount","args":["a\nb\nc\n",2]}
+{"fn":"pasteLineCount","args":["a\nb\nc\n",1]}
+{"fn":"pasteLineCount","args":["a\nb\nc\n",0]}
+{"fn":"pasteLineCount","args":["a",0]}
+{"fn":"pasteLineCount","args":["a\nb\nc",null]}
+{"fn":"pasteLineCount","args":["a\nb\nc","2"]}
+{"fn":"pasteLineCount","args":["a\nb\nc",-1]}
+{"fn":"pasteLineCount","args":["😀\n",1000000]}
+{"fn":"shouldCollapsePaste","args":["",{"chars":1000,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["abc",{"chars":3,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["abcd",{"chars":3,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["a\nb",{"chars":1000,"lines":2}]}
+{"fn":"shouldCollapsePaste","args":["a\nb\nc",{"chars":1000,"lines":2}]}
+{"fn":"shouldCollapsePaste","args":["😀",{"chars":1,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["é",{"chars":1,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["abc",{"chars":null,"lines":10}]}
+{"fn":"shouldCollapsePaste","args":["a\nb",{"chars":1000,"lines":null}]}
+{"fn":"shouldCollapsePaste","args":["",{"chars":0,"lines":0}]}
+{"fn":"shouldCollapsePaste","args":["abc",{"chars":10,"lines":1}]}
+{"fn":"shouldCollapsePaste","args":["abc",null]}
+{"fn":"pasteLinesMeta","args":[""]}
+{"fn":"pasteLinesMeta","args":["a"]}
+{"fn":"pasteLinesMeta","args":["a\nb"]}
+{"fn":"pasteLinesMeta","args":["\r\n"]}
+{"fn":"pasteLinesMeta","args":["a\nb\nc\nd"]}
+{"fn":"pasteLinesMeta","args":["a\r\nb\rc\nd"]}
+{"fn":"pasteLinesMeta","args":["😀\n"]}
+{"fn":"imagePasteMeta","args":[1920,1080,0]}
+{"fn":"imagePasteMeta","args":[null,null,0]}
+{"fn":"imagePasteMeta","args":[null,1080,0]}
+{"fn":"imagePasteMeta","args":[1920,null,0]}
+{"fn":"imagePasteMeta","args":[2.5,3.5,0]}
+{"fn":"imagePasteMeta","args":["640",480,0]}
+{"fn":"imagePasteMeta","args":[null,null,1023]}
+{"fn":"imagePasteMeta","args":[null,null,1024]}
+{"fn":"imagePasteMeta","args":[null,null,1536]}
+{"fn":"imagePasteMeta","args":[null,null,1048575]}
+{"fn":"imagePasteMeta","args":[null,null,1048576]}
+{"fn":"imagePasteMeta","args":[null,null,1572864]}
+{"fn":"imagePasteMeta","args":[null,null,2500000]}
+{"fn":"imagePasteMeta","args":[null,null,-1]}
+{"fn":"referencesAttachments","args":["[paste #1]"]}
+{"fn":"referencesAttachments","args":["[paste #1 +20 lines]"]}
+{"fn":"referencesAttachments","args":["prefix [image #2 · 1 KB] suffix"]}
+{"fn":"referencesAttachments","args":["[file #3 name.txt]"]}
+{"fn":"referencesAttachments","args":["[code #4]"]}
+{"fn":"referencesAttachments","args":["[paste #123 ]"]}
+{"fn":"referencesAttachments","args":["a[paste #1]b[paste #2]c"]}
+{"fn":"referencesAttachments","args":[""]}
+{"fn":"referencesAttachments","args":["[paste #x]"]}
+{"fn":"referencesAttachments","args":["[paste #1"]}
+{"fn":"referencesAttachments","args":["[paste  #1]"]}
+{"fn":"referencesAttachments","args":["[other #1]"]}
+{"fn":"referencesAttachments","args":["[paste #1\nfoo]"]}
+{"fn":"referencesAttachments","args":["[paste #1 foo\rbar]"]}
+{"fn":"referencesAttachments","args":["[Paste #1]"]}
+{"fn":"referencesAttachments","args":["[paste #1foo]"]}
+{"fn":"referencesAttachments","args":["[paste #1\tfoo]"]}
+{"fn":"pasteAttachmentContext","args":[[]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":1,"payload":{"kind":"text","text":"a\nb"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":2,"payload":{"kind":"text","text":"single"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":3,"payload":{"kind":"file","data":"YQ==","name":"a&b\"<c>.txt"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":4,"payload":{"kind":"code","text":"const x = 1","name":"x&<y>.ts"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":5,"payload":{"kind":"image","data":"AQ==","mediaType":"image/png","width":640,"height":480}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":6,"payload":{"kind":"image","data":"AQID","mediaType":"image/png"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":7,"payload":{"kind":"image","data":"AQID","mediaType":"image/png","width":null,"height":null}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":1,"payload":{"kind":"text","text":"x"}},{"id":2,"payload":{"kind":"file","data":"YQ==","name":"a.txt"}},{"id":3,"payload":{"kind":"code","text":"code","name":"c.ts"}},{"id":4,"payload":{"kind":"file","data":"Yg==","name":"b.txt"}},{"id":5,"payload":{"kind":"image","data":"AQID","mediaType":"image/png"}}]]}
+{"fn":"pasteAttachmentContext","args":[[{"id":8,"payload":{"kind":"other","data":"AQID","mediaType":"x/y"}}]]}
+{"fn":"pasteAttachmentContext","args":[null]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf4A»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf 4a 50 4E 47 »"]}
+{"fn":"decodeMacClipboardHex","args":["xx«data PNGf00ff»yy"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf   »"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf123»"]}
+{"fn":"decodeMacClipboardHex","args":["data PNGf00"]}
+{"fn":"decodeMacClipboardHex","args":["«data pngf00»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf GG »"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf00»«data PNGf123»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf123»«data PNGf00»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf4A\u00a0B0»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf0»"]}
+{"fn":"decodeMacClipboardHex","args":["«data PNGf»"]}
+{"fn":"decodePowerShellImage","args":["aGVsbG8="]}
+{"fn":"decodePowerShellImage","args":["aGVsbG8=\n"]}
+{"fn":"decodePowerShellImage","args":[" aGVs bG8= "]}
+{"fn":"decodePowerShellImage","args":[""]}
+{"fn":"decodePowerShellImage","args":["   \n"]}
+{"fn":"decodePowerShellImage","args":["abc"]}
+{"fn":"decodePowerShellImage","args":["aQ=="]}
+{"fn":"decodePowerShellImage","args":["ab=="]}
+{"fn":"decodePowerShellImage","args":["abcd"]}
+{"fn":"decodePowerShellImage","args":["!!!!"]}
+{"fn":"decodePowerShellImage","args":["AQIDBA=="]}
+{"fn":"decodePowerShellImage","args":["AQIDBA"]}
+{"fn":"decodePowerShellImage","args":["AQIDBA=A"]}
+{"fn":"decodePowerShellImage","args":["ééé="]}
+{"fn":"pastedImagePath","args":["/tmp/a.png"]}
+{"fn":"pastedImagePath","args":["  ~/pic.JPG \n"]}
+{"fn":"pastedImagePath","args":["C:\\x\\y.WebP"]}
+{"fn":"pastedImagePath","args":["D:/foo.GIF"]}
+{"fn":"pastedImagePath","args":["~/foo.jpeg"]}
+{"fn":"pastedImagePath","args":["/tmp/a.txt"]}
+{"fn":"pastedImagePath","args":["./foo.png"]}
+{"fn":"pastedImagePath","args":["relative/file.png"]}
+{"fn":"pastedImagePath","args":["~/pic.png\n/x"]}
+{"fn":"pastedImagePath","args":[" /tmp/pic.png extra"]}
+{"fn":"pastedImagePath","args":["/tmp/.png"]}
+{"fn":"pastedImagePath","args":["~"]}
+{"fn":"pastedImagePath","args":["C:x.png"]}
+{"fn":"pastedImagePath","args":["C:/x.png"]}
+{"fn":"pastedImagePath","args":["/tmp/png"]}
+{"fn":"pastedImagePath","args":["https://x/a.png"]}
+{"fn":"pastedImagePath","args":["/a.jpeg\n"]}
+{"fn":"pastedImagePath","args":["/a.png\r\n"]}

@@ -1,0 +1,17 @@
+{"id":"createStatsCommands:0","fn":"createStatsCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'agent' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createStatsCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'agent' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createStatsCommands","args":[{}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:2","fn":"createStatsCommands","args":[5],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:3","fn":"createStatsCommands","args":[0],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:4","fn":"createStatsCommands","args":["x"],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:5","fn":"createStatsCommands","args":[""],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:6","fn":"createStatsCommands","args":[true],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:7","fn":"createStatsCommands","args":[false],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:8","fn":"createStatsCommands","args":[[]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:9","fn":"createStatsCommands","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:10","fn":"createStatsCommands","args":[{"a":1}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:11","fn":"createStatsCommands","args":[{"registerCleanup":null}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:12","fn":"createStatsCommands","args":[{"registerCleanup":5}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:13","fn":"createStatsCommands","args":[{"registerCleanup":{}}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:14","fn":"createStatsCommands","args":[{"registerCleanup":[]}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:15","fn":"createStatsCommands","args":[{"agent":{},"registerCleanup":true}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}

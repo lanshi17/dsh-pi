@@ -6,10 +6,10 @@
  * @module dsh-pi/evolution/tool
  */
 
-import { cwdFromExec } from '../data-paths.js'
-import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../contracts.js'
-import { registerOptionalTool } from '../tool-helpers.js'
-import { messageOf } from '../utils.js'
+import { cwdFromExec } from '../shared/config/data-paths.js'
+import type { LoggerLike, ToolDefinitionLike, ToolsLike } from '../shared/contracts/contracts.js'
+import { registerOptionalTool } from '../tools/tool-helpers.js'
+import { messageOf } from '../shared/text/utils.js'
 import {
   formatCandidateDetails,
   formatCandidateList,
@@ -65,11 +65,7 @@ function parseAction(toolName: string, value: unknown): EvolutionAction {
   return value as EvolutionAction
 }
 
-/**
- * Build the `dsh_evolve` tool definition.
- * @param context - service factory and route recorder.
- * @returns a registry-ready tool definition.
- */
+/** Build the `dsh_evolve` tool definition; context is service factory and route recorder; returns a registry-ready tool definition. */
 export function createEvolutionTool(context: EvolutionToolContext): ToolDefinitionLike {
   return {
     name: EVOLUTION_TOOL_NAME,
@@ -177,12 +173,7 @@ export function createEvolutionTool(context: EvolutionToolContext): ToolDefiniti
   }
 }
 
-/**
- * Register `dsh_evolve` with the host tool registry.
- * @param tools - `ctx.tools` surface.
- * @param context - service factory and route recorder.
- * @returns the registration disposer, or undefined when refused.
- */
+/** Register `dsh_evolve` with the host tool registry; tools is `ctx.tools` surface; context is service factory and route recorder; returns the registration disposer, or undefined when refused. */
 export function registerEvolutionTool(
   tools: ToolsLike,
   context: EvolutionToolContext,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { eventsAfterSeq, lastSeq } from '../src/terminal/chat/window.ts'
+import { eventsAfterSeq, lastSeq } from '../src/terminal/chat/session/window.ts'
 
 function event(seq: number, type = 'turn/start'): SessionEvent {
   return { type, seq, time: 0, data: { turn: seq } } as unknown as SessionEvent

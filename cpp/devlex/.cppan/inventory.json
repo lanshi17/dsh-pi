@@ -1,0 +1,79 @@
+{
+  "unit": "devlex",
+  "module": "src.tools.devlex.devlex",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/devlex/devlex.ts",
+  "lines": 538,
+  "functions": [
+    {
+      "name": "devlexConfigPath",
+      "line": 85,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "User configuration path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseDevlexConfig",
+      "line": 134,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one DevLex configuration file; accepts either a flat server entry or `{ \"mcpServers\": { \"devlex\": {...} } }`; text is JSON text; returns the parsed configuration plus problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readDevlexConfig",
+      "line": 170,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user DevLex configuration. The user file wins over a `DEVLEX_ROOT` checkout fallback."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

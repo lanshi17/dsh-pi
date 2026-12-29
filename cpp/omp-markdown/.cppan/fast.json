@@ -1,0 +1,13 @@
+{
+  "structs": {
+    "MarkdownThemeFast": [
+      {
+        "type": "bool",
+        "name": "resolve_mermaid_ascii"
+      }
+    ]
+  },
+  "functions": {
+    "getMarkdownTheme": "MarkdownThemeFast"
+  }
+}

@@ -1,0 +1,60 @@
+{"fn":"modelSearchFields","args":[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model"}]}
+{"fn":"modelSearchFields","args":[{"provider":"p","model":"m","modelName":"M"}]}
+{"fn":"modelSearchFields","args":[{"provider":"p","model":"m","modelName":"M","description":null}]}
+{"fn":"modelSearchFields","args":[{"provider":"p","model":"m","modelName":"M","description":"D","extra":1}]}
+{"fn":"modelSearchFields","args":[{}]}
+{"fn":"modelSearchFields","args":[null]}
+{"fn":"modelSearchFields","args":["x"]}
+{"fn":"rankSearch","args":[[{"id":1},{"id":2}],"",null]}
+{"fn":"rankSearch","args":[[{"id":1}],"   ",null]}
+{"fn":"rankSearch","args":[[],"abc",null]}
+{"fn":"rankSearch","args":[[{"id":1}],"abc",null]}
+{"fn":"rankSearch","args":[[{"id":1}],"abc",42]}
+{"fn":"rankSearch","args":[null,"",null]}
+{"fn":"rankSearch","args":[null,"   ",null]}
+{"fn":"rankSearch","args":[null,"abc",null]}
+{"fn":"rankSearch","args":[{}, "abc", null]}
+{"fn":"rankSearch","args":["ab","   ",null]}
+{"fn":"rankSearch","args":[42,"   ",null]}
+{"fn":"rankModelIds","args":[[],"anything"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],""]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"   "]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"GPT"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"gpt4"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"4o"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"cl3"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"zzz"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"g"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"gp"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"gemini25"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"chat"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"deepseek chat"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"claude 3"]}
+{"fn":"rankModelIds","args":[["gpt-4o","claude-3.5","gemini-2.5","deepseek-chat"],"gpt-4o!"]}
+{"fn":"rankModelIds","args":[["gpt","gpt-4o","gpt4o","GP-T"],"gpt"]}
+{"fn":"rankModelIds","args":[["gpt","gpt2"],"gpt"]}
+{"fn":"rankModelIds","args":[["abc","a-b-c","ABC"],"abc"]}
+{"fn":"rankModelIds","args":[["Éclair","eclair"],"éclair"]}
+{"fn":"rankModelIds","args":[["alpha","beta","gamma"],"a b"]}
+{"fn":"rankModelIds","args":[["gpt4","gpt-4"],"4gpt"]}
+{"fn":"rankModelIds","args":[["foo_bar","foobar"],"foo bar"]}
+{"fn":"rankModelIds","args":[[null,"abc"],"abc"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],""]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"   "]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"gpt"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"openai gpt"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"fast"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"claude"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"anthropic"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"gpt4"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"zzz"]}
+{"fn":"rankModelChoices","args":[[{"provider":"openai","model":"gpt-4o","modelName":"GPT-4o","description":"Fast model","extra":1},{"provider":"anthropic","model":"claude-3.5","modelName":"Claude 3.5","description":"Helpful"},{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"},{"provider":"deepseek","model":"deepseek-chat","modelName":"DeepSeek Chat"}],"a"]}
+{"fn":"rankModelChoices","args":[[],"gpt"]}
+{"fn":"rankModelChoices","args":[[{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"}],"gemini"]}
+{"fn":"rankModelChoices","args":[[{"provider":"google","model":"gemini-2.5"}],"gemini"]}
+{"fn":"rankModelChoices","args":[[{"provider":"google","model":"gemini-2.5","modelName":"Gemini 2.5"}],"g"]}
+{"fn":"rankModelChoices","args":[[{"provider":"p","model":"m","modelName":"M"}],"m"]}
+{"fn":"rankModelChoices","args":[[null],"m"]}
+{"fn":"rankModelChoices","args":[null,""]}
+{"fn":"rankModelChoices","args":[{"0":"x"},"a"]}
+{"fn":"rankModelIds","args":[null,"a"]}

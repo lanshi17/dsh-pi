@@ -1,0 +1,14 @@
+{"fn": "listBackups", "args": []}
+{"fn": "listBackups", "args": []}
+{"fn": "listBackups", "args": []}
+{"fn": "deleteBackup", "args": [""]}
+{"fn": "deleteBackup", "args": ["00000000000000000000000000000000"]}
+{"fn": "deleteBackup", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "deleteBackup", "args": ["bad"]}
+{"fn": "deleteBackup", "args": ["00000000000000000000000000000000"]}
+{"fn": "deleteBackup", "args": ["中文"]}
+{"fn": "deleteBackup", "args": ["abc/def"]}
+{"fn": "deleteBackup", "args": ["  "]}
+{"fn": "deleteBackup", "args": ["fffffffffffffffffffffffffffffff"]}
+{"fn": "deleteBackup", "args": ["fffffffffffffffffffffffffffffffff"]}
+{"fn": "deleteBackup", "args": ["deadbeefdeadbeefdeadbeefdeadbeef"]}

@@ -1,0 +1,16 @@
+{"fn":"getService","args":[null,"shell"]}
+{"fn":"getService","args":[{}, "shell"]}
+{"fn":"getService","args":[{"get":"x"},"shell"]}
+{"fn":"getService","args":[{"get":1},"shell"]}
+{"fn":"getService","args":["ctx","shell"]}
+{"fn":"getService","args":[42,"shell"]}
+{"fn":"getService","args":[[],"shell"]}
+{"fn":"getService","args":[{}, ""]}
+{"fn":"whenService","args":[null,"shell",null]}
+{"fn":"whenService","args":[{}, "shell", null]}
+{"fn":"whenService","args":[{"inject":{}}, "shell", null]}
+{"fn":"whenService","args":[{"get":1,"inject":2}, "shell", {}]}
+{"fn":"whenService","args":["ctx", "shell", null]}
+{"fn":"whenService","args":[42, "shell", null]}
+{"fn":"whenService","args":[[], "shell", null]}
+{"fn":"whenService","args":[{}, "", "callback"]}

@@ -1,0 +1,59 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:42:21Z",
+  "unit": {
+    "name": "command-progress",
+    "module": "src.commands.command-progress",
+    "file": "../../src/commands/command-progress.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 14
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/commands/command-progress.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "reportCommandProgress",
+      "line": 12,
+      "params": [
+        {
+          "name": "signal",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "key",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

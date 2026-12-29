@@ -12,8 +12,8 @@ import {
   paletteSpec,
   parseHexColor,
   setAccentOverride,
-} from '../src/terminal/components/theme.ts'
-import { readTuiSettings, settingsSnapshot, toggleSetting, writeTuiSettings } from '../src/terminal/settings-file.ts'
+} from '../src/terminal/core/theme.ts'
+import { readTuiSettings, settingsSnapshot, toggleSetting, writeTuiSettings } from '../src/terminal/core/settings-file.ts'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

@@ -1,0 +1,122 @@
+{
+  "unit": "data-history",
+  "module": "src.storage.data.data-history",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/storage/data/data-history.ts",
+  "lines": 186,
+  "functions": [
+    {
+      "name": "previewHistory",
+      "line": 82,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Recent conversation prose in reading order, regardless of archive status."
+      ],
+      "risks": []
+    },
+    {
+      "name": "latestSessionIn",
+      "line": 101,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Only inspect messages for the newest eligible candidates, not every session at startup."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listHistory",
+      "line": 119,
+      "params": [
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Browse the installation across workspaces. Filter on redacted prose before paging search results."
+      ],
+      "risks": []
+    },
+    {
+      "name": "archiveHistory",
+      "line": 179,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "archived",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "labelHistory",
+      "line": 184,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clearing a label reveals the original DSH title or first user prompt."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

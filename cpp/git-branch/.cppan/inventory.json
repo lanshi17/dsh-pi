@@ -1,0 +1,53 @@
+{
+  "unit": "git-branch",
+  "module": "src.terminal.chat.git.git-branch",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/git/git-branch.ts",
+  "lines": 130,
+  "functions": [
+    {
+      "name": "gitBranchFromHead",
+      "line": 20,
+      "params": [
+        {
+          "name": "head",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the current branch name from the contents of a `HEAD` file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveGitDirectory",
+      "line": 29,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the Git directory governing `cwd`; walks up to the nearest `.git` directory or worktree/submodule `.git` file; a directory nested inside a repository resolves to the repository's Git directory, so a session running in `<root>/tmp/` still tracks `<root>`; cwd is session working directory; returns absolute Git directory, or `undefined` outside a Git worktree."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

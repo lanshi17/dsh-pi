@@ -1,0 +1,61 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:33:46Z",
+  "unit": {
+    "name": "xml-tool-output",
+    "module": "src.terminal.components.transcript.xml-tool-output",
+    "file": "../../src/terminal/components/transcript/xml-tool-output.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 156
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/components/transcript/xml-tool-output.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "preview",
+      "line": 109,
+      "params": [
+        {
+          "name": "lines",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "omitted",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Collapse `lines` to a head/tail preview around one omitted-count marker; the single fold rule for every transcript card, so a card's fold never depends on how its body was rendered: tool cards share it with their tree output and context cards apply it to prose rows; lines are fully rendered body rows; limit is maximum retained rows excluding the marker; omitted renders the marker for the omitted row count; returns `lines` unchanged when within `limit`, else head rows, the marker, and tail rows."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

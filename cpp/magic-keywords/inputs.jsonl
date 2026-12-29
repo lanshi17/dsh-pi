@@ -1,0 +1,73 @@
+{"fn": "maskNonProse", "args": ["plain prompt with no special chars"]}
+{"fn": "maskNonProse", "args": ["hello `code` world"]}
+{"fn": "maskNonProse", "args": ["a ``code ` x`` b"]}
+{"fn": "maskNonProse", "args": ["a ``unclosed b"]}
+{"fn": "maskNonProse", "args": ["use `a` and `b` now"]}
+{"fn": "maskNonProse", "args": ["`a ``b` c"]}
+{"fn": "maskNonProse", "args": ["```js\nconst x = 1\n```\nafter"]}
+{"fn": "maskNonProse", "args": ["before\n```ts\nline1\nline2\n```\nafter"]}
+{"fn": "maskNonProse", "args": ["~~~python\ndef f():\n  pass\n~~~\nafter"]}
+{"fn": "maskNonProse", "args": ["   ```\nindented\n   ```\nafter"]}
+{"fn": "maskNonProse", "args": ["    ```js\nx\n    ```\nafter"]}
+{"fn": "maskNonProse", "args": ["```js`bad\ninfo\n```"]}
+{"fn": "maskNonProse", "args": ["```\nunclosed fence"]}
+{"fn": "maskNonProse", "args": ["````js\nx\n```\ny\n````"]}
+{"fn": "maskNonProse", "args": ["```js\n```"]}
+{"fn": "maskNonProse", "args": ["a <b>bold</b> c"]}
+{"fn": "maskNonProse", "args": ["<div><span>x</span></div> after"]}
+{"fn": "maskNonProse", "args": ["<div>unclosed"]}
+{"fn": "maskNonProse", "args": ["<!-- comment --> after"]}
+{"fn": "maskNonProse", "args": ["<!-- unclosed"]}
+{"fn": "maskNonProse", "args": ["text <br/> more"]}
+{"fn": "maskNonProse", "args": ["text </close> more"]}
+{"fn": "maskNonProse", "args": ["a < b and c > d"]}
+{"fn": "maskNonProse", "args": ["a <tag attr=\"x>y\" other='<z'>inside</tag> b"]}
+{"fn": "maskNonProse", "args": ["a <tag attr=\"unterminated>x b"]}
+{"fn": "maskNonProse", "args": ["a <tag><tag>nested</tag>end</tag> b"]}
+{"fn": "maskNonProse", "args": ["a <TAG>Case</tag> b"]}
+{"fn": "maskNonProse", "args": ["a <tag>unclosed</tag> and `code` b"]}
+{"fn": "maskNonProse", "args": ["a `<tag>` b"]}
+{"fn": "maskNonProse", "args": ["a <!-- x --> `<not>` b"]}
+{"fn": "maskNonProse", "args": ["a `😀` <b>😀</b> end"]}
+{"fn": "maskNonProse", "args": ["use `ultrathink` now"]}
+{"fn": "maskNonProse", "args": ["ultrathink `code`"]}
+{"fn": "maskNonProse", "args": ["~~~\ncode `x`\n~~~\n`tail`"]}
+{"fn": "maskNonProse", "args": ["line\r\n```\r\ncode\r\n```\r\nafter"]}
+{"fn": "maskNonProse", "args": [""]}
+{"fn": "detectMagicKeywords", "args": ["Ultrathink this", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink this", []]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink and chillax", ["ultrathink", "chillax", "orchestrate"]]}
+{"fn": "detectMagicKeywords", "args": ["orchestrate workflowz jevify", ["orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["orchestrate workflowz jevify", ["workflowz"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink.ts", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["foo::chillax", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["foo:chillax", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["chillax()", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["chillax (now)", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["/ultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["-ultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink-foo", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink. hello", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["use `ultrathink` now", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["use ```\nultrathink\n``` now", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["<b>ultrathink</b> chillax", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["éultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["😀ultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["say ultrathink!", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["repeat ultrathink and ultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink", ["chillax"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink", ["ultrathink", "ULTRA"]]}
+{"fn": "detectMagicKeywords", "args": ["ultrathink", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["chillax", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "detectMagicKeywords", "args": ["", ["ultrathink", "chillax", "orchestrate", "workflowz", "jevify"]]}
+{"fn": "keywordAvailability", "args": [[]]}
+{"fn": "keywordAvailability", "args": [["subagent"]]}
+{"fn": "keywordAvailability", "args": [["subagent_fork"]]}
+{"fn": "keywordAvailability", "args": [["task"]]}
+{"fn": "keywordAvailability", "args": [["run_code"]]}
+{"fn": "keywordAvailability", "args": [["other"]]}
+{"fn": "keywordAvailability", "args": [["subagent", "run_code"]]}
+{"fn": "keywordAvailability", "args": [["TASK"]]}
+{"fn": "keywordAvailability", "args": [["subagent", "task", "run_code"]]}
+{"fn": "keywordAvailability", "args": [["run_code", "other"]]}
+{"fn": "keywordAvailability", "args": [null]}

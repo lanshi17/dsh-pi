@@ -1,0 +1,14 @@
+{"id":"createQueueCommands:0","fn":"createQueueCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'agent' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createQueueCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'agent' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createQueueCommands","args":[{}],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:2","fn":"createQueueCommands","args":[5],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:3","fn":"createQueueCommands","args":[0],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:4","fn":"createQueueCommands","args":["x"],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:5","fn":"createQueueCommands","args":[""],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:6","fn":"createQueueCommands","args":[true],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:7","fn":"createQueueCommands","args":[false],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:8","fn":"createQueueCommands","args":[[]],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:9","fn":"createQueueCommands","args":[[1]],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:10","fn":"createQueueCommands","args":[{"a":1}],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:11","fn":"createQueueCommands","args":[{"agent":null,"isDisposed":5}],"expect":{"ok":{"$opaque":"function"}}}
+{"id":"input:12","fn":"createQueueCommands","args":[{"agent":{},"piPanelDeps":{},"isDisposed":true,"appendNotice":0,"recallQueuedMessage":null}],"expect":{"ok":{"$opaque":"function"}}}

@@ -1,0 +1,18 @@
+{"id":"getService:0","fn":"getService","args":[null,""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"whenService:0","fn":"whenService","args":[null,"",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'inject')"}}}
+{"id":"input:0","fn":"getService","args":[null,"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"getService","args":[{},"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"getService","args":[{"get":"x"},"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"getService","args":[{"get":1},"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"getService","args":["ctx","shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"getService","args":[42,"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"getService","args":[[],"shell"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"getService","args":[{},""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"whenService","args":[null,"shell",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'inject')"}}}
+{"id":"input:9","fn":"whenService","args":[{},"shell",null],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:10","fn":"whenService","args":[{"inject":{}},"shell",null],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:11","fn":"whenService","args":[{"get":1,"inject":2},"shell",{}],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:12","fn":"whenService","args":["ctx","shell",null],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:13","fn":"whenService","args":[42,"shell",null],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:14","fn":"whenService","args":[[],"shell",null],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}
+{"id":"input:15","fn":"whenService","args":[{},"","callback"],"expect":{"err":{"type":"TypeError","msg":"ctx.inject is not a function"}}}

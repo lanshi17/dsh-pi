@@ -1,0 +1,43 @@
+{"fn": "catalogSelection", "args": [null]}
+{"fn": "catalogSelection", "args": [5]}
+{"fn": "catalogSelection", "args": ["x"]}
+{"fn": "catalogSelection", "args": [true]}
+{"fn": "catalogSelection", "args": [[]]}
+{"fn": "catalogSelection", "args": [{}]}
+{"fn": "catalogSelection", "args": [[]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "openai", "model": "gpt-4o"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": " openai ", "model": " gpt-4o ", "extra": 1}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "other", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "other", "config": {"provider": "p", "model": "m"}}, {"id": "agent-default-model", "config": {"provider": "q", "model": "n"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "first", "model": "m"}}, {"id": "agent-default-model", "config": {"provider": "second", "model": "n"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": null}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model"}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": "x"}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": 5}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": []}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "   ", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": " \t\n", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": ""}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": "  "}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": null}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": null, "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": 5, "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": true, "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": 5}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": true}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": ["p"], "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": {"x": 1}}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "p", "model": "m"}}, null]]}
+{"fn": "catalogSelection", "args": [[null, {"id": "agent-default-model", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[5, {"id": "agent-default-model", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "other", "config": null}, {"id": "agent-default-model", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "openai", "model": "gpt-4o"}}, null]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "供应商", "model": "模型😀"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model-extra", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "Agent-Default-Model", "config": {"provider": "p", "model": "m"}}]]}
+{"fn": "catalogSelection", "args": [[{"id": "agent-default-model", "config": {"provider": "a ", "model": "b"}}]]}

@@ -1,0 +1,18 @@
+{"fn":"sessionCwdOf","args":[null]}
+{"fn":"sessionCwd","args":[null,"/fallback/cwd"]}
+{"fn":"sessionCwdOf","args":[null]}
+{"fn":"sessionCwdOf","args":[{}]}
+{"fn":"sessionCwdOf","args":[{"session":null}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":null}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{}}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":""}}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":"   "}}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":" /tmp/x "}}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":"/work"}}}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":123}}}]}
+{"fn":"sessionCwdOf","args":[{"session":[]}]}
+{"fn":"sessionCwdOf","args":["x"]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":" "}}}]}
+{"fn":"sessionCwd","args":[{"session":{"header":{"cwd":"/work"}}},"/fallback/cwd"]}
+{"fn":"sessionCwd","args":[null,"/fallback/cwd"]}
+{"fn":"sessionCwd","args":[{},"/fallback/cwd"]}

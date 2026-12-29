@@ -4,30 +4,35 @@ import { visibleWidth } from '#omp-tui'
 import {
   DIALOG_CURSOR_BLINK_PHASE_MS,
   DialogCursor,
-} from '../src/terminal/components/dialog-cursor.ts'
+} from '../src/terminal/components/dialogs/dialog-cursor.ts'
 import {
   FindPrompt,
   ModelDialog,
   QuestionDialog,
   ResumePicker,
-} from '../src/terminal/components/dialogs.ts'
-import { ProviderWizard, type ProviderWizardStrings } from '../src/terminal/components/provider-wizard.ts'
-import { CredentialInput } from '../src/terminal/components/credential-input.ts'
-import { PiPanel } from '../src/terminal/pi.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+} from '../src/terminal/components/dialogs/dialogs.ts'
+import { ProviderKeyPrompt, type ProviderKeyPromptStrings } from '../src/terminal/components/dialogs/provider-wizard.ts'
+import { CredentialInput } from '../src/terminal/components/dialogs/credential-input.ts'
+import { PiPanel } from '../src/terminal/components/panels.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import { TuiOverlayManager } from '../src/terminal/extension/overlay-manager.ts'
 
 const palette = createPalette(false)
 
-const wizardStrings: ProviderWizardStrings = {
-  title: 'Add a model provider',
-  labels: { name: 'Name', baseUrl: 'Base URL', api: 'Protocol', model: 'Model', context: 'Context window', asDefault: 'Default route' },
-  navHint: 'Tab moves', probeHint: 'Ctrl+T fetches',
-  probing: 'fetching', probeOk: count => `ok ${String(count)}`, probeFailed: message => `failed ${message}`,
-  saving: 'saving', saveFailed: 'save failed',
-  secret: { label: 'API key', dialogHint: 'Enter accepts · Esc clears', openHint: 'Ctrl+K API key' },
-  probeNoKey: variable => `no key ${variable}`,
-  errors: { name: 'bad name', baseUrl: 'bad url', model: 'bad model', context: 'bad context' },
+const keyPromptStrings: ProviderKeyPromptStrings = {
+  title: label => `Add provider · ${label}`,
+  keyLabel: 'API key',
+  addKeyLabel: index => index <= 1 ? 'Add API key' : `Add API key #${String(index)}`,
+  replaceKeyLabel: index => `Replace API key #${String(index)}`,
+  deleteConfirm: (index, ref, preview) => `Press Enter to confirm deleting API key #${String(index)} (${ref}${preview === undefined ? '' : ` · ${preview}`}) · Esc cancels`,
+  removing: index => `Removing API key #${String(index)}…`,
+  hint: '↑/↓ select key · Enter saves or replaces · Del removes selected · blank Enter continues · Esc cancels',
+  existingKey: variable => `Key for ${variable} is already set`,
+  keysConfigured: count => `API keys configured: ${String(count)}`,
+  needKey: variable => `Enter the API key for ${variable}`,
+  saving: 'saving',
+  checkingConnectivity: 'checking',
+  saveFailed: 'save failed',
 }
 
 test('DialogCursor blinks at the slow phase cadence and releases its timer on abort', t => {
@@ -118,18 +123,23 @@ test('question, resume, wizard and credential dialogs blink their cursors too', 
   attach(resume)
   assert.match(resume.render(80).join('\n'), /❯ Saved session/u)
 
-  const wizard = new ProviderWizard({
+  const prompt = new ProviderKeyPrompt({
     palette,
-    strings: wizardStrings,
+    strings: keyPromptStrings,
+    preset: {
+      id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', api: 'openai-responses',
+      apiKeyEnv: 'OPENAI_API_KEY',
+    },
     envPresent: () => false,
-    hasStoredKey: async () => false,
-    probe: async () => ({ models: [] }),
+    listKeys: async () => [],
     render: () => {},
     submit: () => {},
+    remove: () => {},
+    close: () => {},
     cancel: () => {},
   })
-  attach(wizard)
-  assert.match(wizard.render(80).join('\n'), /❯\s+Name/u)
+  attach(prompt)
+  assert.match(prompt.render(80).join('\n'), /▏/u)
 
   const credential = new CredentialInput('API_KEY', () => {}, () => {}, false)
   attach(credential)
@@ -138,7 +148,7 @@ test('question, resume, wizard and credential dialogs blink their cursors too', 
   t.mock.timers.tick(DIALOG_CURSOR_BLINK_PHASE_MS)
   assert.doesNotMatch(question.render(80).join('\n'), /›/u)
   assert.doesNotMatch(resume.render(80).join('\n'), /❯ Saved session/u)
-  assert.doesNotMatch(wizard.render(80).join('\n'), /❯\s+Name/u)
+  assert.doesNotMatch(prompt.render(80).join('\n'), /▏/u)
   assert.doesNotMatch(credential.render(80).join('\n'), /▏/u)
   controller.abort()
 })

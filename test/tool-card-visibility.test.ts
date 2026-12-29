@@ -8,9 +8,9 @@ import {
   matchesToolCardFilter,
   ToolActivityComponent,
   ToolCardComponent,
-} from '../src/terminal/components/transcript.ts'
-import { TOOL_LABEL_TONES, toolCallLabel, toolCallTone } from '../src/terminal/components/tool-label.ts'
-import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
+} from '../src/terminal/components/transcript/transcript.ts'
+import { TOOL_LABEL_TONES, toolCallLabel, toolCallTone } from '../src/terminal/components/transcript/tool-label.ts'
+import { createPalette, markdownTheme } from '../src/terminal/core/theme.ts'
 
 function card(definition?: ToolDefinition): ToolCardComponent {
   const palette = createPalette(false)

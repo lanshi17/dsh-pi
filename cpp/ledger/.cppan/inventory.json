@@ -1,0 +1,190 @@
+{
+  "unit": "ledger",
+  "module": "src.evolution.ledger",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/ledger.ts",
+  "lines": 87,
+  "functions": [
+    {
+      "name": "ledgerPath",
+      "line": 15,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Absolute ledger file for one workspace."
+      ],
+      "risks": []
+    },
+    {
+      "name": "validationRoot",
+      "line": 20,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Scratch directory for SkillRegistry validation bundles."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadLedger",
+      "line": 25,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one workspace ledger; a missing file is an empty ledger; cwd is workspace directory; returns validated ledger state."
+      ],
+      "risks": []
+    },
+    {
+      "name": "saveLedger",
+      "line": 55,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ledger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Persist one ledger atomically; cwd is workspace directory; ledger is complete next state."
+      ],
+      "risks": []
+    },
+    {
+      "name": "replaceCandidate",
+      "line": 61,
+      "params": [
+        {
+          "name": "ledger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "candidate",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the next ledger with one candidate appended or replaced by id."
+      ],
+      "risks": []
+    },
+    {
+      "name": "nextCandidateId",
+      "line": 79,
+      "params": [
+        {
+          "name": "ledger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Next candidate id and sequence number."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ensureDir",
+      "line": 85,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Ensure a directory exists with recursive creation."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "isWorkflowCommand": "bool",
+    "workflowPrompt": "std::string_view",
+    "workflowPreflight": "const cppan::Json*"
+  }
+}

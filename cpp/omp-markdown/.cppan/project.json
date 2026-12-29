@@ -1,0 +1,39 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:26:38Z",
+  "unit": {
+    "name": "markdown",
+    "module": "src.terminal.omp.markdown",
+    "file": "../../src/terminal/omp/markdown.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 290
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/omp/markdown.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "getMarkdownTheme",
+      "line": 283,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Host Mermaid resolver used by dsh-pi's theme helper; returns plain ASCII rows."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

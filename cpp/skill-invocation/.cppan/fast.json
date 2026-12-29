@@ -1,0 +1,17 @@
+{
+  "structs": {
+    "SkillCommandFast": [
+      {
+        "type": "std::string_view",
+        "name": "name"
+      },
+      {
+        "type": "std::string_view",
+        "name": "instructions"
+      }
+    ]
+  },
+  "functions": {
+    "parseSkillCommand": "SkillCommandFast"
+  }
+}

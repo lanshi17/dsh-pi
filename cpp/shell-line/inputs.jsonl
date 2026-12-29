@@ -1,0 +1,16 @@
+{"fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"",10]}
+{"fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"hello",10]}
+{"fn":"appendShellOutput","args":[{"text":"abc","droppedChars":0,"droppedLines":0},"def",4]}
+{"fn":"appendShellOutput","args":[{"text":"abc\n","droppedChars":0,"droppedLines":0},"def\nghi\njkl",8]}
+{"fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"abcd",0]}
+{"fn":"appendShellOutput","args":[{"text":"abc","droppedChars":2,"droppedLines":1},"",5]}
+{"fn":"appendShellOutput","args":[{"text":"one\ntwo\nthree\n","droppedChars":10,"droppedLines":2},"four\nfive\nsix\n",12]}
+{"fn":"shellOutputRows","args":[{"text":"","droppedChars":0,"droppedLines":0},5]}
+{"fn":"shellOutputRows","args":[{"text":"a\nb\n","droppedChars":0,"droppedLines":0},5]}
+{"fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":0},2]}
+{"fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":0},3]}
+{"fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":2},3]}
+{"fn":"shellOutputRows","args":[{"text":"\n\n","droppedChars":0,"droppedLines":0},5]}
+{"fn":"shellOutputRows","args":[{"text":"a\n\n\nb","droppedChars":0,"droppedLines":0},5]}
+{"fn":"shellOutputRows","args":[{"text":"a\nb","droppedChars":0,"droppedLines":0},0]}
+{"fn":"shellOutputRows","args":[{"text":"","droppedChars":0,"droppedLines":2},1]}

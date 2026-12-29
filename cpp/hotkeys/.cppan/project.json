@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:33:46Z",
+  "unit": {
+    "name": "hotkeys",
+    "module": "src.terminal.chat.composer.hotkeys",
+    "file": "../../src/terminal/chat/composer/hotkeys.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 32
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/hotkeys.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "hotkeyRows",
+      "line": 20,
+      "params": [
+        {
+          "name": "groups",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the panel rows; groups is localized groups; returns a heading per group and one aligned row per shortcut."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

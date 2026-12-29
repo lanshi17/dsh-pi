@@ -1,0 +1,57 @@
+{
+  "structs": {
+    "ResponsesUsageFast": [
+      {
+        "type": "double",
+        "name": "input_tokens"
+      },
+      {
+        "type": "double",
+        "name": "output_tokens"
+      },
+      {
+        "type": "bool",
+        "name": "has_cache_read"
+      },
+      {
+        "type": "double",
+        "name": "cache_read_tokens"
+      },
+      {
+        "type": "bool",
+        "name": "has_reasoning"
+      },
+      {
+        "type": "double",
+        "name": "reasoning_tokens"
+      },
+      {
+        "type": "bool",
+        "name": "has_total"
+      },
+      {
+        "type": "double",
+        "name": "total_tokens"
+      },
+      {
+        "type": "bool",
+        "name": "has_server_tool_use"
+      },
+      {
+        "type": "double",
+        "name": "tool_search"
+      },
+      {
+        "type": "double",
+        "name": "tool_fetch"
+      },
+      {
+        "type": "double",
+        "name": "tool_image_search"
+      }
+    ]
+  },
+  "functions": {
+    "parseResponsesUsage": "ResponsesUsageFast"
+  }
+}

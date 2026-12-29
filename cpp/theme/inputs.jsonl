@@ -1,0 +1,37 @@
+{"fn": "normalizePaletteFlavor", "args": ["violet"]}
+{"fn": "normalizePaletteFlavor", "args": ["ansi"]}
+{"fn": "normalizePaletteFlavor", "args": ["nord"]}
+{"fn": "normalizePaletteFlavor", "args": ["solarized"]}
+{"fn": "normalizePaletteFlavor", "args": ["gruvbox"]}
+{"fn": "normalizePaletteFlavor", "args": ["ANSI"]}
+{"fn": "normalizePaletteFlavor", "args": [" nord "]}
+{"fn": "normalizePaletteFlavor", "args": [""]}
+{"fn": "normalizePaletteFlavor", "args": ["unknown"]}
+{"fn": "paletteSpec", "args": ["dark", "ansi"]}
+{"fn": "paletteSpec", "args": ["light", "ansi"]}
+{"fn": "paletteSpec", "args": ["dark", "violet"]}
+{"fn": "paletteSpec", "args": ["light", "violet"]}
+{"fn": "paletteSpec", "args": ["dark", "nord"]}
+{"fn": "paletteSpec", "args": ["light", "nord"]}
+{"fn": "paletteSpec", "args": ["dark", "solarized"]}
+{"fn": "paletteSpec", "args": ["light", "solarized"]}
+{"fn": "paletteSpec", "args": ["dark", "gruvbox"]}
+{"fn": "paletteSpec", "args": ["light", "gruvbox"]}
+{"fn": "paletteSpec", "args": ["dark", "bogus"]}
+{"fn": "paletteSpec", "args": ["other", "nord"]}
+{"fn": "paletteSpec", "args": ["other", "ansi"]}
+{"fn": "paletteSpec", "args": ["light", "bogus"]}
+{"fn": "brandText", "args": [""]}
+{"fn": "brandText", "args": ["hello"]}
+{"fn": "brandText", "args": ["A😀B"]}
+{"fn": "brandText", "args": ["line1\nline2"]}
+{"fn": "brandText", "args": ["\u001bX"]}
+{"fn": "brandText", "args": ["DeepSeek"]}
+{"fn": "gradientText", "args": [""]}
+{"fn": "gradientText", "args": ["A"]}
+{"fn": "gradientText", "args": ["AB"]}
+{"fn": "gradientText", "args": ["ABC"]}
+{"fn": "gradientText", "args": ["ABCD"]}
+{"fn": "gradientText", "args": ["A😀B"]}
+{"fn": "gradientText", "args": ["line1\nline2"]}
+{"fn": "gradientText", "args": ["The quick brown fox"]}

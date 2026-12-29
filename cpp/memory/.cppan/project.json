@@ -1,0 +1,583 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T02:20:57Z",
+  "unit": {
+    "name": "memory",
+    "module": "src.tools.memory.memory",
+    "file": "../../src/tools/memory/memory.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 592
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "removeMemory",
+      "line": 167,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Delete one memory entry by its newest-first index."
+      ],
+      "risks": []
+    },
+    {
+      "name": "editMemory",
+      "line": 188,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawText",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Replace one memory entry by its newest-first index, keeping its timestamp."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clearMemory",
+      "line": 221,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Delete one scope's memory file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "memoryFileUnreadable",
+      "line": 236,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a memory path exists but cannot be read as a file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listMemory",
+      "line": 261,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Newest-first rows for one set, optionally filtered by scope and query; set is loaded memory; options are scope filter and case-insensitive text query; returns per-scope newest-first indices with their entries."
+      ],
+      "risks": []
+    },
+    {
+      "name": "memoryBudget",
+      "line": 284,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Measure a memory set against the prompt budget; set is loaded memory; returns entry count, injected bytes, and whether the section truncates."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatMemoryList",
+      "line": 295,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the list used by `/dsh memory` and the `dsh_memory` tool; set is loaded memory; options are scope filter and case-insensitive text query; returns one labeled line per entry, or an empty-state sentence."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatMemoryExport",
+      "line": 379,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render memory as a portable Markdown document; entries are written oldest-first per scope (file order), and the timestamp is included so a round trip preserves capture time; set is loaded memory; scope is optional single scope, omitted exports both; returns the document."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseMemoryExport",
+      "line": 401,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse an exported Markdown document; unknown sections default to project; malformed lines are ignored; the caller still redacts and deduplicates; content is document text; returns parsed entries in document order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseMemoryTransfer",
+      "line": 428,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse either the exported Markdown shape or a native JSONL file (one `{at,text}` record per line, or one JSON array); JSON records accept an optional `scope`; everything else defaults to project; content is document text; returns parsed entries in document order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "importMemory",
+      "line": 482,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "now",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge parsed entries into one scope's store in a single atomic write."
+      ],
+      "risks": []
+    },
+    {
+      "name": "memoryTransferPath",
+      "line": 515,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve an export/import path inside this workspace's data directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "exportMemoryToFile",
+      "line": 522,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Write a portable Markdown export atomically."
+      ],
+      "risks": []
+    },
+    {
+      "name": "importMemoryFromFile",
+      "line": 542,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Import a portable Markdown export. The target scope defaults to each section's scope; `scope` overrides every entry into one store."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "export { ... }",
+      "reason": "an export list: the signature is not restated here"
+    },
+    {
+      "name": "parseJsonMemory",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "writeMemoryFile",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "removeFile",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "addMemory",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "searchMemory",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "../../shared/config/config.js",
+    "../../shared/text/utils.js",
+    "../../shared/config/data-paths.js",
+    "../../storage/memory/memory-store.js",
+    "./memory-vectors.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

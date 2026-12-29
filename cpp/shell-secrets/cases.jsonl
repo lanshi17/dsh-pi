@@ -1,0 +1,30 @@
+{"id":"withSessionSecretEnvironment:0","fn":"withSessionSecretEnvironment","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'dshEnv')"}}}
+{"id":"registerShellSessionSecrets:0","fn":"registerShellSessionSecrets","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'warn')"}}}
+{"id":"input:0","fn":"withSessionSecretEnvironment","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'dshEnv')"}}}
+{"id":"input:1","fn":"withSessionSecretEnvironment","args":[{}],"expect":{"ok":{}}}
+{"id":"input:2","fn":"withSessionSecretEnvironment","args":[{"env":{"A":"1"}}],"expect":{"ok":{"env":{"A":"1"}}}}
+{"id":"input:3","fn":"withSessionSecretEnvironment","args":[{"dshEnv":{}}],"expect":{"ok":{"dshEnv":{}}}}
+{"id":"input:4","fn":"withSessionSecretEnvironment","args":[{"dshEnv":null}],"expect":{"ok":{"dshEnv":null}}}
+{"id":"input:5","fn":"withSessionSecretEnvironment","args":[{"dshEnv":{"DSH_SESSION_ID":"sess"}}],"expect":{"ok":{"dshEnv":{"DSH_SESSION_ID":"sess"}}}}
+{"id":"input:6","fn":"withSessionSecretEnvironment","args":[{"dshEnv":{"DSH_SESSION_ID":""}}],"expect":{"ok":{"dshEnv":{"DSH_SESSION_ID":""}}}}
+{"id":"input:7","fn":"withSessionSecretEnvironment","args":[{"dshEnv":{"DSH_SESSION_ID":123}}],"expect":{"ok":{"dshEnv":{"DSH_SESSION_ID":123.0}}}}
+{"id":"input:8","fn":"withSessionSecretEnvironment","args":[{"dshEnv":{"DSH_SESSION_ID":"sess"},"env":{"A":"1"},"other":2}],"expect":{"ok":{"dshEnv":{"DSH_SESSION_ID":"sess"},"env":{"A":"1"},"other":2.0}}}
+{"id":"input:9","fn":"withSessionSecretEnvironment","args":[{"dshEnv":"str","x":1}],"expect":{"ok":{"dshEnv":"str","x":1.0}}}
+{"id":"input:10","fn":"withSessionSecretEnvironment","args":["x"],"expect":{"ok":"x"}}
+{"id":"input:11","fn":"withSessionSecretEnvironment","args":[42],"expect":{"ok":42.0}}
+{"id":"input:12","fn":"withSessionSecretEnvironment","args":[true],"expect":{"ok":true}}
+{"id":"input:13","fn":"withSessionSecretEnvironment","args":[[]],"expect":{"ok":[]}}
+{"id":"input:14","fn":"registerShellSessionSecrets","args":[null,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:15","fn":"registerShellSessionSecrets","args":[{},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:16","fn":"registerShellSessionSecrets","args":[{"inject":{}},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:17","fn":"registerShellSessionSecrets","args":["ctx",{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:18","fn":"registerShellSessionSecrets","args":[42,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:19","fn":"registerShellSessionSecrets","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'warn')"}}}
+{"id":"input:20","fn":"registerShellSessionSecrets","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'warn')"}}}
+{"id":"input:21","fn":"registerShellSessionSecrets","args":[null,"log"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:22","fn":"registerShellSessionSecrets","args":[null,42],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"registerShellSessionSecrets","args":[null,[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:24","fn":"registerShellSessionSecrets","args":[null,{"warn":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"registerShellSessionSecrets","args":[null,{"warn":1}],"expect":{"err":{"type":"TypeError","msg":"logger.warn is not a function"}}}
+{"id":"input:26","fn":"registerShellSessionSecrets","args":[null,{"warn":"x"}],"expect":{"err":{"type":"TypeError","msg":"logger.warn is not a function"}}}
+{"id":"input:27","fn":"registerShellSessionSecrets","args":[{},{"warn":1}],"expect":{"err":{"type":"TypeError","msg":"logger.warn is not a function"}}}

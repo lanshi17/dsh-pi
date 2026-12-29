@@ -1,0 +1,17 @@
+{"id":"createBackgroundCommands:0","fn":"createBackgroundCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'enabled' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createBackgroundCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'enabled' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createBackgroundCommands","args":[{}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:2","fn":"createBackgroundCommands","args":[5],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:3","fn":"createBackgroundCommands","args":[0],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:4","fn":"createBackgroundCommands","args":["x"],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:5","fn":"createBackgroundCommands","args":[""],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:6","fn":"createBackgroundCommands","args":[true],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:7","fn":"createBackgroundCommands","args":[false],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:8","fn":"createBackgroundCommands","args":[[]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:9","fn":"createBackgroundCommands","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:10","fn":"createBackgroundCommands","args":[{"a":1}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:11","fn":"createBackgroundCommands","args":[{"registerCleanup":null}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:12","fn":"createBackgroundCommands","args":[{"registerCleanup":5}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:13","fn":"createBackgroundCommands","args":[{"registerCleanup":{}}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:14","fn":"createBackgroundCommands","args":[{"registerCleanup":[]}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:15","fn":"createBackgroundCommands","args":[{"enabled":false,"registerCleanup":true}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}

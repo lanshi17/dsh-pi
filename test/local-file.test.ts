@@ -17,7 +17,7 @@ import {
   parseEditorCommand,
   resolveLocalTarget,
   runEditor,
-} from '../src/terminal/chat/local-file.ts'
+} from '../src/terminal/chat/workspace/local-file.ts'
 
 function tempRoot(t: { after(fn: () => void): void }): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-local-'))

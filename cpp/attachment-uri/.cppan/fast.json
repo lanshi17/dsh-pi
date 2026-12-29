@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "decodeBase64": "const cppan::Json*",
+    "rasterPayload": "const cppan::Json*",
+    "decodeAttachmentUri": "const cppan::Json*"
+  }
+}

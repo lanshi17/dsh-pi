@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
-import { draftCommitMessage, parseCommitRequest, registerCommitRecorder, type CommitStreamer } from '../src/terminal/chat/commit.ts'
+import { draftCommitMessage, parseCommitRequest, registerCommitRecorder, type CommitStreamer } from '../src/terminal/chat/git/commit.ts'
 import { createFakeContext } from './helpers.ts'
 
 function repo(t: TestContext, unborn = false) {

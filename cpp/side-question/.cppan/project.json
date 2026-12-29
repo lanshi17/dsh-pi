@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:46:55Z",
+  "unit": {
+    "name": "side-question",
+    "module": "src.terminal.chat.session.side-question",
+    "file": "../../src/terminal/chat/session/side-question.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 140
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/side-question.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "recentConversation",
+      "line": 69,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxChars",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "A bounded tail of the conversation, oldest dropped first; events is durable session events in log order; maxChars is size cap for the returned text; returns `You:`/`Assistant:` lines, newest last; empty without messages."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildSideQuestionPrompt",
+      "line": 92,
+      "params": [
+        {
+          "name": "conversation",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "question",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build the one user message for the side call; conversation is bounded conversation tail, possibly empty; question is the typed question; returns prompt text."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

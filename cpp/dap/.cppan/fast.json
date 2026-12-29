@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "dapConfigPath": "std::string_view",
+    "parseDapConfig": "const cppan::Json*",
+    "readDapConfig": "const cppan::Json*",
+    "resolveAdapter": "const cppan::Json*",
+    "formatThreads": "std::string_view",
+    "formatStack": "std::string_view",
+    "formatVariables": "std::string_view",
+    "formatEvaluate": "std::string_view",
+    "formatBreakpoints": "std::string_view",
+    "formatStop": "std::string_view"
+  }
+}

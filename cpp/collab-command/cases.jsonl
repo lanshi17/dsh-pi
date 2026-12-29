@@ -1,0 +1,17 @@
+{"id":"createCollabCommands:0","fn":"createCollabCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createCollabCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createCollabCommands","args":[{}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:2","fn":"createCollabCommands","args":[5],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:3","fn":"createCollabCommands","args":[0],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:4","fn":"createCollabCommands","args":["x"],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:5","fn":"createCollabCommands","args":[""],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:6","fn":"createCollabCommands","args":[true],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:7","fn":"createCollabCommands","args":[false],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:8","fn":"createCollabCommands","args":[[]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:9","fn":"createCollabCommands","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:10","fn":"createCollabCommands","args":[{"a":1}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:11","fn":"createCollabCommands","args":[{"registerCleanup":null}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:12","fn":"createCollabCommands","args":[{"registerCleanup":5}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:13","fn":"createCollabCommands","args":[{"registerCleanup":{}}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:14","fn":"createCollabCommands","args":[{"registerCleanup":[]}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}
+{"id":"input:15","fn":"createCollabCommands","args":[{"ctx":{},"registerCleanup":true}],"expect":{"err":{"type":"TypeError","msg":"registerCleanup is not a function"}}}

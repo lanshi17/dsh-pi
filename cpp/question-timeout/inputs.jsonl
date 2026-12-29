@@ -1,0 +1,26 @@
+{"fn": "watchQuestionTimeout", "args": [null]}
+{"fn": "watchQuestionTimeout", "args": [5]}
+{"fn": "watchQuestionTimeout", "args": [0]}
+{"fn": "watchQuestionTimeout", "args": [1.5]}
+{"fn": "watchQuestionTimeout", "args": ["abc"]}
+{"fn": "watchQuestionTimeout", "args": [""]}
+{"fn": "watchQuestionTimeout", "args": ["中文"]}
+{"fn": "watchQuestionTimeout", "args": [true]}
+{"fn": "watchQuestionTimeout", "args": [false]}
+{"fn": "watchQuestionTimeout", "args": [[]]}
+{"fn": "watchQuestionTimeout", "args": [[1, 2]]}
+{"fn": "watchQuestionTimeout", "args": [{}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {}}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {"watchTimeout": null}}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {"watchTimeout": 5}}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {"watchTimeout": "x"}}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {"watchTimeout": true}}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": "x"}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": 5}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": false}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": []}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {}, "agent": {}, "id": "q"}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {}, "agent": null, "id": null, "onChange": 5}]}
+{"fn": "watchQuestionTimeout", "args": [{"id": "q1"}]}
+{"fn": "watchQuestionTimeout", "args": [{"agent": {}, "id": 1, "onChange": null}]}
+{"fn": "watchQuestionTimeout", "args": [{"service": {}, "agent": {"id": 1}, "id": {"x": 1}, "onChange": true}]}

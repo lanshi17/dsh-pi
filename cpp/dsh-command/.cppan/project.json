@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:51:52Z",
+  "unit": {
+    "name": "command",
+    "module": "src.commands.command",
+    "file": "../../src/commands/command.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 1163
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/commands/command.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "helpText",
+      "line": 368,
+      "params": [
+        {
+          "name": "promptCommandPrefix",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Usage text; promptCommandPrefix is configured prefix for Markdown commands; returns the help block."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

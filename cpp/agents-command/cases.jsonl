@@ -1,0 +1,92 @@
+{"id":"formatRoster:0","fn":"formatRoster","args":[[],null],"expect":{"ok":"No subagents in this session."}}
+{"id":"agentsHelp:0","fn":"agentsHelp","args":[],"expect":{"ok":"dsh-pi subagent controls:\n  /dsh-agents                      list the recursive roster\n  /dsh-agents list --live          list only running children\n  /dsh-agents send <name|id> <text>  steer a worker (starts it when idle)\n  /dsh-agents interrupt <name|id>    cancel its current run\n  /dsh-agents interrupt --all        cancel every running child\n  /dsh-agents show <name|id>         print one roster row in detail\n  /dsh-agents help\n\nNames may be a full path such as reviewer/checker. Interrupting needs exact ancestor authority,\nwhich this session has for its own subagent tree."}}
+{"id":"input:0","fn":"agentsHelp","args":[],"expect":{"ok":"dsh-pi subagent controls:\n  /dsh-agents                      list the recursive roster\n  /dsh-agents list --live          list only running children\n  /dsh-agents send <name|id> <text>  steer a worker (starts it when idle)\n  /dsh-agents interrupt <name|id>    cancel its current run\n  /dsh-agents interrupt --all        cancel every running child\n  /dsh-agents show <name|id>         print one roster row in detail\n  /dsh-agents help\n\nNames may be a full path such as reviewer/checker. Interrupting needs exact ancestor authority,\nwhich this session has for its own subagent tree."}}
+{"id":"input:1","fn":"formatRoster","args":[[],"Subagents"],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:2","fn":"formatRoster","args":[[],"running"],"expect":{"ok":"No running subagents."}}
+{"id":"input:3","fn":"formatRoster","args":[[],"Running"],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:4","fn":"formatRoster","args":[[],""],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:5","fn":"formatRoster","args":[[],null],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:6","fn":"formatRoster","args":[[],5],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:7","fn":"formatRoster","args":[[],true],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:8","fn":"formatRoster","args":[[],{}],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:9","fn":"formatRoster","args":[[],[]],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:10","fn":"formatRoster","args":[[{"kind":"lead","id":"abc","mode":"explore"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! abc · explore"}}
+{"id":"input:11","fn":"formatRoster","args":[[{"kind":"parent","id":"12345678","mode":"worker"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! 12345678 · worker"}}
+{"id":"input:12","fn":"formatRoster","args":[[{"kind":"other","id":"123456789","mode":"worker"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! 12345678 · worker"}}
+{"id":"input:13","fn":"formatRoster","args":[[{"kind":"","id":"","mode":""}],"Subagents"],"expect":{"ok":"Subagents (1):\n  !  · "}}
+{"id":"input:14","fn":"formatRoster","args":[[{"kind":null,"id":"abcdefghi","mode":null}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! abcdefgh · null"}}
+{"id":"input:15","fn":"formatRoster","args":[[{"id":"id-no-kind","mode":5}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! id-no-ki · 5"}}
+{"id":"input:16","fn":"formatRoster","args":[[{"kind":5,"id":"id5","mode":false}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! id5 · false"}}
+{"id":"input:17","fn":"formatRoster","args":[[{"kind":"CHILD","id":"child-cap","mode":"w"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! child-ca · w"}}
+{"id":"input:18","fn":"formatRoster","args":[[{"kind":"lead"}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:19","fn":"formatRoster","args":[[{"kind":"lead","id":"x"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! x · undefined"}}
+{"id":"input:20","fn":"formatRoster","args":[[{"kind":"lead","id":5,"mode":"m"}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"id.slice is not a function"}}}
+{"id":"input:21","fn":"formatRoster","args":[[{"kind":"lead","id":"longname12345","mode":5}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! longname · 5"}}
+{"id":"input:22","fn":"formatRoster","args":[[{"kind":"lead","id":"😀abc","mode":"m"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! 😀abc · m"}}
+{"id":"input:23","fn":"formatRoster","args":[[{"kind":"child","id":"1","path":"reviewer/a","name":"n","label":"L","mode":"worker","activity":"running","depth":2,"hasChildren":true}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ● reviewer/a · worker · depth 2 · has children"}}
+{"id":"input:24","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","name":"just-name","label":"label","mode":"worker","activity":"idle","depth":0,"hasChildren":false}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ just-name · worker · depth 0"}}
+{"id":"input:25","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","label":"only-label","mode":"m","depth":"3","hasChildren":0}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ only-label · m · depth 3"}}
+{"id":"input:26","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","mode":"m","activity":"running","depth":1.5,"hasChildren":1}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ● 12345678 · m · depth 1.5 · has children"}}
+{"id":"input:27","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":"","name":"fallback-name","mode":"m","activity":"other","depth":null,"hasChildren":"yes"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○  · m · depth null · has children"}}
+{"id":"input:28","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":null,"name":"n2","label":"l2","mode":"m","depth":null,"hasChildren":[]}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ n2 · m · depth null · has children"}}
+{"id":"input:29","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":null,"name":null,"label":null,"mode":"m","depth":1,"hasChildren":{}}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ 12345678 · m · depth 1 · has children"}}
+{"id":"input:30","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":0,"name":"n","mode":"m","depth":1,"hasChildren":1}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ 0 · m · depth 1 · has children"}}
+{"id":"input:31","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":false,"name":"n","mode":"m","depth":1,"hasChildren":0}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ false · m · depth 1"}}
+{"id":"input:32","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":["a","b"],"mode":"m","depth":1,"hasChildren":"false"}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ a,b · m · depth 1 · has children"}}
+{"id":"input:33","fn":"formatRoster","args":[[{"kind":"child","id":"1234567890","path":{"x":1},"mode":"m","depth":1,"hasChildren":0}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ [object Object] · m · depth 1"}}
+{"id":"input:34","fn":"formatRoster","args":[[{"kind":"child","id":"😀abc","mode":"m","activity":"running","depth":2,"hasChildren":true}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ● 😀abc · m · depth 2 · has children"}}
+{"id":"input:35","fn":"formatRoster","args":[[{"kind":"child","id":"你好世界12345","mode":"m","activity":"running","depth":2,"hasChildren":true}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ● 你好世界1234 · m · depth 2 · has children"}}
+{"id":"input:36","fn":"formatRoster","args":[[{"kind":"child","id":"","path":null,"name":null,"label":null,"mode":"","activity":"","depth":true,"hasChildren":null}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○  ·  · depth true"}}
+{"id":"input:37","fn":"formatRoster","args":[[{"kind":"child","id":"short","path":null,"name":"","label":"fallback","mode":5,"activity":"running","depth":5,"hasChildren":[]}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ●  · 5 · depth 5 · has children"}}
+{"id":"input:38","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"},{"kind":"child","id":"child-001","path":"parent/alpha","mode":"worker","activity":"running","depth":1,"hasChildren":true},{"kind":"child","id":"child-002","name":"beta","mode":"explore","activity":"idle","depth":2,"hasChildren":false},{"kind":"q","id":"other1","mode":"x"}],"Subagents"],"expect":{"ok":"Subagents (4):\n  ! parent1 · worker\n  ● parent/alpha · worker · depth 1 · has children\n  ○ beta · explore · depth 2\n  ! other1 · x"}}
+{"id":"input:39","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"},{"kind":"child","id":"child-001","path":"parent/alpha","mode":"worker","activity":"running","depth":1,"hasChildren":true},{"kind":"child","id":"child-002","name":"beta","mode":"explore","activity":"idle","depth":2,"hasChildren":false},{"kind":"q","id":"other1","mode":"x"}],"running"],"expect":{"ok":"Running subagents (4):\n  ! parent1 · worker\n  ● parent/alpha · worker · depth 1 · has children\n  ○ beta · explore · depth 2\n  ! other1 · x"}}
+{"id":"input:40","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"}],""],"expect":{"ok":"Subagents (1):\n  ! parent1 · worker"}}
+{"id":"input:41","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"}],null],"expect":{"ok":"Subagents (1):\n  ! parent1 · worker"}}
+{"id":"input:42","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"}],5],"expect":{"ok":"Subagents (1):\n  ! parent1 · worker"}}
+{"id":"input:43","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"}],"RUNNING"],"expect":{"ok":"Subagents (1):\n  ! parent1 · worker"}}
+{"id":"input:44","fn":"formatRoster","args":[[{"kind":"lead","id":"parent1","mode":"worker"}],"running "],"expect":{"ok":"Subagents (1):\n  ! parent1 · worker"}}
+{"id":"input:45","fn":"formatRoster","args":[null,"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:46","fn":"formatRoster","args":[null,"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:47","fn":"formatRoster","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:48","fn":"formatRoster","args":[null,5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:49","fn":"formatRoster","args":[{},"Subagents"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:50","fn":"formatRoster","args":[{},"running"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:51","fn":"formatRoster","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:52","fn":"formatRoster","args":[{},5],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:53","fn":"formatRoster","args":[5,"Subagents"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:54","fn":"formatRoster","args":[5,"running"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:55","fn":"formatRoster","args":[5,null],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:56","fn":"formatRoster","args":[5,5],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:57","fn":"formatRoster","args":[true,"Subagents"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:58","fn":"formatRoster","args":[true,"running"],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:59","fn":"formatRoster","args":[true,null],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:60","fn":"formatRoster","args":[true,5],"expect":{"err":{"type":"TypeError","msg":"rows is not iterable"}}}
+{"id":"input:61","fn":"formatRoster","args":["","Subagents"],"expect":{"ok":"No subagents in this session."}}
+{"id":"input:62","fn":"formatRoster","args":["","running"],"expect":{"ok":"No running subagents."}}
+{"id":"input:63","fn":"formatRoster","args":["a","Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:64","fn":"formatRoster","args":["a","running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:65","fn":"formatRoster","args":["ab","Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:66","fn":"formatRoster","args":["ab","running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:67","fn":"formatRoster","args":["😀","Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:68","fn":"formatRoster","args":["😀","running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:69","fn":"formatRoster","args":[[null],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:70","fn":"formatRoster","args":[[null],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'kind')"}}}
+{"id":"input:71","fn":"formatRoster","args":[[5],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:72","fn":"formatRoster","args":[[5],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:73","fn":"formatRoster","args":[["str"],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:74","fn":"formatRoster","args":[["str"],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:75","fn":"formatRoster","args":[[true],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:76","fn":"formatRoster","args":[[true],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:77","fn":"formatRoster","args":[[[]],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:78","fn":"formatRoster","args":[[[]],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:79","fn":"formatRoster","args":[[{}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:80","fn":"formatRoster","args":[[{}],"running"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:81","fn":"formatRoster","args":[[{"kind":"child","id":null,"path":null,"name":null,"label":null,"mode":"m","depth":1}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:82","fn":"formatRoster","args":[[{"kind":"child","id":true,"mode":"m","depth":1}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"id.slice is not a function"}}}
+{"id":"input:83","fn":"formatRoster","args":[[{"kind":"child","id":[],"mode":"m","depth":1}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○  · m · depth 1"}}
+{"id":"input:84","fn":"formatRoster","args":[[{"kind":"child","id":["a","b"],"mode":"m","depth":1}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ○ a,b · m · depth 1"}}
+{"id":"input:85","fn":"formatRoster","args":[[{"kind":"child","id":{"x":1},"mode":"m","depth":1}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"id.slice is not a function"}}}
+{"id":"input:86","fn":"formatRoster","args":[[{"kind":"child","id":1,"mode":"m","depth":1}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"id.slice is not a function"}}}
+{"id":"input:87","fn":"formatRoster","args":[[{"kind":"lead","id":null,"mode":"m"}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:88","fn":"formatRoster","args":[[{"kind":"lead","id":5,"mode":"m"}],"Subagents"],"expect":{"err":{"type":"TypeError","msg":"id.slice is not a function"}}}
+{"id":"input:89","fn":"formatRoster","args":[[{"kind":"lead","id":"ok","mode":null}],"Subagents"],"expect":{"ok":"Subagents (1):\n  ! ok · null"}}

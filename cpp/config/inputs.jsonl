@@ -1,0 +1,67 @@
+{"fn": "resolveTuiConfig", "args": [null]}
+{"fn": "resolveTuiConfig", "args": [5]}
+{"fn": "resolveTuiConfig", "args": ["str"]}
+{"fn": "resolveTuiConfig", "args": [true]}
+{"fn": "resolveTuiConfig", "args": [[]]}
+{"fn": "resolveTuiConfig", "args": [{}]}
+{"fn": "resolveTuiConfig", "args": [{"extra": 1}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "maxToolOutputLines": 12, "maxDiffEditLength": 500, "maxQuestionOptions": 4, "maxModelOptions": 5, "maxResumeOptions": 6, "resumeScanConcurrency": 2, "questionDialogWidth": 120, "questionDialogMaxHeight": 12, "modelDialogWidth": 90, "modelDialogMaxHeight": 15, "detailsDialogWidth": 80, "fileSearchMaxResults": 50, "fileSearchMaxEntries": 2500, "fileSearchExcludedDirectories": ["dist", ".cache"], "showHardwareCursor": true, "vim": true, "promptPrediction": false, "autoPreview": false, "notify": "bell", "activity": "dots", "fullscreen": true, "mouseTracking": true, "fullscreenExitTranscript": false, "background": true, "doubleEnterMs": 0, "escRecallsQueue": false, "pasteChars": 50, "pasteLines": 2, "theme": {"color": false, "palette": "ansi", "truecolor": true, "leftPrompt": "L", "rightPrompt": "R", "inputPrompt": "I", "inputPlaceholder": "P"}, "title": "My Title", "extra": "ignored"}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": null, "maxToolOutputLines": null, "maxDiffEditLength": null, "maxQuestionOptions": null, "maxModelOptions": null, "maxResumeOptions": null, "resumeScanConcurrency": null, "questionDialogWidth": null, "questionDialogMaxHeight": null, "modelDialogWidth": null, "modelDialogMaxHeight": null, "detailsDialogWidth": null, "fileSearchMaxResults": null, "fileSearchMaxEntries": null, "fileSearchExcludedDirectories": null, "showHardwareCursor": null, "vim": null, "promptPrediction": null, "autoPreview": null, "notify": null, "activity": null, "fullscreen": null, "mouseTracking": null, "fullscreenExitTranscript": null, "background": null, "doubleEnterMs": null, "escRecallsQueue": null, "pasteChars": null, "pasteLines": null, "title": null, "extra": null}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": null, "maxToolOutputLines": null, "fileSearchExcludedDirectories": null, "theme": null, "title": null}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "maxToolOutputLines": 0, "maxDiffEditLength": -1, "questionDialogWidth": 0.5, "fileSearchMaxResults": 1, "fileSearchMaxEntries": 0, "showHardwareCursor": false, "vim": false, "promptPrediction": false, "autoPreview": false, "notify": "", "activity": "custom", "fullscreen": false, "mouseTracking": false, "fullscreenExitTranscript": false, "background": false, "doubleEnterMs": 0, "escRecallsQueue": false, "pasteChars": 0, "pasteLines": 0, "title": "", "theme": {}}]}
+{"fn": "resolveTuiConfig", "args": [{"maxToolOutputLines": "7", "showReasoning": "yes", "notify": 5, "activity": true, "theme": {"color": "no", "palette": 5, "truecolor": 0, "leftPrompt": null, "rightPrompt": "", "inputPrompt": 7, "inputPlaceholder": false}}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": ["a"]}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": ["a", "b", ""]}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": [1, null, true, {"x": 1}]}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": []}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": null}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": "abc"}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": ""}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": 5}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": {}}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": true}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchExcludedDirectories": ["x", "x", "x", "x", "x"]}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": null}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": "str"}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": 5}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": true}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": []}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"color": null}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"palette": null, "truecolor": null}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"leftPrompt": null, "rightPrompt": null, "inputPrompt": null, "inputPlaceholder": null}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"color": false}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"truecolor": true}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"palette": ""}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"leftPrompt": ""}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false, "theme": {"color": 0, "palette": false, "truecolor": "x"}}]}
+{"fn": "resolveTuiConfig", "args": [{"showReasoning": false}]}
+{"fn": "resolveTuiConfig", "args": [{"maxToolOutputLines": 1}]}
+{"fn": "resolveTuiConfig", "args": [{"maxDiffEditLength": 2}]}
+{"fn": "resolveTuiConfig", "args": [{"maxQuestionOptions": 3}]}
+{"fn": "resolveTuiConfig", "args": [{"maxModelOptions": 4}]}
+{"fn": "resolveTuiConfig", "args": [{"maxResumeOptions": 5}]}
+{"fn": "resolveTuiConfig", "args": [{"resumeScanConcurrency": 6}]}
+{"fn": "resolveTuiConfig", "args": [{"questionDialogWidth": 7}]}
+{"fn": "resolveTuiConfig", "args": [{"questionDialogMaxHeight": 8}]}
+{"fn": "resolveTuiConfig", "args": [{"modelDialogWidth": 9}]}
+{"fn": "resolveTuiConfig", "args": [{"modelDialogMaxHeight": 10}]}
+{"fn": "resolveTuiConfig", "args": [{"detailsDialogWidth": 11}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchMaxResults": 12}]}
+{"fn": "resolveTuiConfig", "args": [{"fileSearchMaxEntries": 13}]}
+{"fn": "resolveTuiConfig", "args": [{"showHardwareCursor": true}]}
+{"fn": "resolveTuiConfig", "args": [{"vim": true}]}
+{"fn": "resolveTuiConfig", "args": [{"promptPrediction": false}]}
+{"fn": "resolveTuiConfig", "args": [{"autoPreview": false}]}
+{"fn": "resolveTuiConfig", "args": [{"notify": "osc9"}]}
+{"fn": "resolveTuiConfig", "args": [{"activity": "braille"}]}
+{"fn": "resolveTuiConfig", "args": [{"fullscreen": true}]}
+{"fn": "resolveTuiConfig", "args": [{"mouseTracking": true}]}
+{"fn": "resolveTuiConfig", "args": [{"fullscreenExitTranscript": false}]}
+{"fn": "resolveTuiConfig", "args": [{"background": true}]}
+{"fn": "resolveTuiConfig", "args": [{"doubleEnterMs": 99}]}
+{"fn": "resolveTuiConfig", "args": [{"escRecallsQueue": false}]}
+{"fn": "resolveTuiConfig", "args": [{"pasteChars": 4}]}
+{"fn": "resolveTuiConfig", "args": [{"pasteLines": 8}]}
+{"fn": "resolveTuiConfig", "args": [{"title": "T"}]}
+{"fn": "resolveTuiConfig", "args": [{"doubleEnterMs": 1.5, "maxToolOutputLines": 2.5, "questionDialogWidth": 200.25}]}

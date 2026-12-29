@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:13:48Z",
+  "unit": {
+    "name": "ocr",
+    "module": "src.tools.ocr",
+    "file": "../../src/tools/ocr.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 107
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/ocr.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "readOcrSettings",
+      "line": 74,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read current OCR and provider-media settings from a resolved config."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

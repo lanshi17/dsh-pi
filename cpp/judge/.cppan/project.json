@@ -1,0 +1,141 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:38:45Z",
+  "unit": {
+    "name": "judge",
+    "module": "src.security.judge",
+    "file": "../../src/security/judge.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 673
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/security/judge.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "approvalState",
+      "line": 483,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the JSON state for one approval question; input is the pending tool call and the session context that explains it; returns a JSON-safe state object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "approvalQuestions",
+      "line": 494,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The one question every approval asks; returns typed choice question keyed `decision`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "approvalDecision",
+      "line": 509,
+      "params": [
+        {
+          "name": "judgment",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "threshold",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the approval verdict, gated on the judge's own confidence; judgment is answered judgment; threshold is minimum confidence that may decide without the human; returns the outcome, or undefined when the human must answer."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildQuestionPlan",
+      "line": 549,
+      "params": [
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "readQuestionPlan",
+      "line": 593,
+      "params": [
+        {
+          "name": "judgment",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "plan",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "threshold",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Map answered questions back to a DSH answer batch; judgment is answered judgment; plan is the plan the judgment answers; threshold is minimum confidence per question; items are the questions the plan was built from, for their ids; returns the answer batch, or undefined when any question is too close to call."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

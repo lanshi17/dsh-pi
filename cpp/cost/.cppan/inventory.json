@@ -1,0 +1,164 @@
+{
+  "unit": "cost",
+  "module": "src.shared.runtime.cost",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/runtime/cost.ts",
+  "lines": 125,
+  "functions": [
+    {
+      "name": "readPricing",
+      "line": 38,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the price table, ignoring malformed entries; file is `~/.dsh-pi/pricing.json`; returns `provider/model` to entry; empty when the file is missing or invalid."
+      ],
+      "risks": []
+    },
+    {
+      "name": "estimateCost",
+      "line": 62,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "price",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Estimated USD for one session under one route's prices; totals is summed buckets; price is USD per million tokens; returns the estimate in USD."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatUsd",
+      "line": 72,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a USD amount at a readable precision; value is USD amount; returns `$1.23` or `$0.0123`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatTokens",
+      "line": 77,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format one token count with thousands separators; value is token count; returns the grouped digits."
+      ],
+      "risks": []
+    },
+    {
+      "name": "costReport",
+      "line": 82,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "price",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "route",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "pricingFile",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Build the `/cost` report; totals is summed buckets; price is route prices, or undefined when the table has no entry; route is `provider/model`; pricingFile is the table path, named in the estimate line; returns report lines; the first line is the headline."
+      ],
+      "risks": []
+    },
+    {
+      "name": "costBreakdown",
+      "line": 107,
+      "params": [
+        {
+          "name": "byStep",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "price",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Per-turn cost lines from the terminal's step-keyed totals; byStep is `turn:step` to usage map; price is route prices; returns one line per turn, oldest first."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

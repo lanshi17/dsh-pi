@@ -2,7 +2,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { ToolCallId, type ToolCallBlock } from '@deepseek-ai/dsh-llm'
 import { isPlainJsonRecord, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { Session } from '@deepseek-ai/dsh-session'
-import { getService } from '../services.js'
+import { getService } from '../shared/contracts/services.js'
 import type { Work } from './policy.js'
 
 interface TimelineProjection {

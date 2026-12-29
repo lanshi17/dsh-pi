@@ -1,0 +1,16 @@
+{"id":"setContributionState:0","fn":"setContributionState","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"contributionState:0","fn":"contributionState","args":[],"expect":{"ok":{"active":false,"themes":0.0,"hub":false,"footer":false,"settings":0.0,"completion":false,"scene":false}}}
+{"id":"resetContributionState:0","fn":"resetContributionState","args":[],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"setContributionState","args":[{"active":true,"themes":2,"hub":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"contributionState","args":[],"expect":{"ok":{"active":true,"themes":2.0,"hub":true,"footer":false,"settings":0.0,"completion":false,"scene":false}}}
+{"id":"input:2","fn":"setContributionState","args":[{"themes":3,"settings":1}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"contributionState","args":[],"expect":{"ok":{"active":true,"themes":3.0,"hub":true,"footer":false,"settings":1.0,"completion":false,"scene":false}}}
+{"id":"input:4","fn":"resetContributionState","args":[],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"contributionState","args":[],"expect":{"ok":{"active":false,"themes":0.0,"hub":false,"footer":false,"settings":0.0,"completion":false,"scene":false}}}
+{"id":"input:6","fn":"setContributionState","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"contributionState","args":[],"expect":{"ok":{"active":false,"themes":0.0,"hub":false,"footer":false,"settings":0.0,"completion":false,"scene":false}}}
+{"id":"input:8","fn":"setContributionState","args":[{"active":false,"themes":0,"footer":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"contributionState","args":[],"expect":{"ok":{"active":false,"themes":0.0,"hub":false,"footer":true,"settings":0.0,"completion":false,"scene":false}}}
+{"id":"input:10","fn":"resetContributionState","args":[],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"setContributionState","args":[{"extra":5,"completion":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:12","fn":"contributionState","args":[],"expect":{"ok":{"active":false,"themes":0.0,"hub":false,"footer":false,"settings":0.0,"completion":true,"scene":false,"extra":5.0}}}

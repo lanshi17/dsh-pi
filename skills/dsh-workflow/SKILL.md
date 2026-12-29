@@ -138,10 +138,10 @@ the turn into a mode. dsh-pi injects a hidden, user-attributed notice for:
 
 - `ultrathink` — slow down; reason through the whole problem before editing.
 - `chillax` — be brief; skip optional exploration (cancels `ultrathink`).
-- `orchestrate` — split independent work across subagent/workflow tools and
-  verify each phase (only when such a tool is available).
-- `workflowz` — script a deterministic multi-phase workflow with the workflow
-  tool instead of ad-hoc calls (only when that tool is available).
+- `orchestrate` — split independent work across subagent tools and verify each
+  phase (only when such a tool is available).
+- `workflowz` — script a deterministic multi-phase PTC program with
+  `run_code` instead of ad-hoc calls (only when that tool is available).
 - `jevify` — freeze a question and rubric, judge a homogeneous list in one
   batch, then read only the flagged items (only when batch/delegation tooling
   is available).

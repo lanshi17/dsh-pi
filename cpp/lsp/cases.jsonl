@@ -1,0 +1,83 @@
+{"id":"lspConfigPath:0","fn":"lspConfigPath","args":[""],"expect":{"ok":".dsh-pi/lsp.json"}}
+{"id":"parseLspConfig:0","fn":"parseLspConfig","args":[""],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"languageIdFor:0","fn":"languageIdFor","args":[""],"expect":{"ok":"plaintext"}}
+{"id":"formatHover:0","fn":"formatHover","args":[null],"expect":{"ok":"No hover information."}}
+{"id":"formatLocations:0","fn":"formatLocations","args":[null],"expect":{"ok":"No locations."}}
+{"id":"formatDiagnostics:0","fn":"formatDiagnostics","args":[null],"expect":{"ok":"No diagnostics."}}
+{"id":"input:0","fn":"lspConfigPath","args":["/home/u"],"expect":{"ok":"/home/u/.dsh-pi/lsp.json"}}
+{"id":"input:1","fn":"lspConfigPath","args":["/home/u/"],"expect":{"ok":"/home/u/.dsh-pi/lsp.json"}}
+{"id":"input:2","fn":"lspConfigPath","args":[""],"expect":{"ok":".dsh-pi/lsp.json"}}
+{"id":"input:3","fn":"lspConfigPath","args":["/"],"expect":{"ok":"/.dsh-pi/lsp.json"}}
+{"id":"input:4","fn":"lspConfigPath","args":["a/b"],"expect":{"ok":"a/b/.dsh-pi/lsp.json"}}
+{"id":"input:5","fn":"lspConfigPath","args":["a/../b"],"expect":{"ok":"b/.dsh-pi/lsp.json"}}
+{"id":"input:6","fn":"lspConfigPath","args":["./x/./y"],"expect":{"ok":"x/y/.dsh-pi/lsp.json"}}
+{"id":"input:7","fn":"lspConfigPath","args":["a//b//"],"expect":{"ok":"a/b/.dsh-pi/lsp.json"}}
+{"id":"input:8","fn":"lspConfigPath","args":["a/../.."],"expect":{"ok":"../.dsh-pi/lsp.json"}}
+{"id":"input:9","fn":"lspConfigPath","args":["."],"expect":{"ok":".dsh-pi/lsp.json"}}
+{"id":"input:10","fn":"parseLspConfig","args":[""],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:11","fn":"parseLspConfig","args":["   "],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:12","fn":"parseLspConfig","args":["null"],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json needs a \"servers\" object"]}}}
+{"id":"input:13","fn":"parseLspConfig","args":["[]"],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json needs a \"servers\" object"]}}}
+{"id":"input:14","fn":"parseLspConfig","args":["{}"],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json needs a \"servers\" object"]}}}
+{"id":"input:15","fn":"parseLspConfig","args":["{\"servers\":null}"],"expect":{"ok":{"config":{"servers":{}},"errors":["lsp.json needs a \"servers\" object"]}}}
+{"id":"input:16","fn":"parseLspConfig","args":["{\"servers\":{}}"],"expect":{"ok":{"config":{"servers":{}},"errors":[]}}}
+{"id":"input:17","fn":"parseLspConfig","args":["{\"servers\":[]}"],"expect":{"ok":{"config":{"servers":{}},"errors":[]}}}
+{"id":"input:18","fn":"parseLspConfig","args":["{\"servers\": {\"ts\": {\"command\": \" typescript-language-server \", \"args\": [\"--stdio\"], \"extensions\": [\".ts\", \".tsx\"], \"languageId\": \"typescript\", \"initializationOptions\": {\"a\": 1}}, \"py\": {\"command\": \"pyright\", \"args\": [], \"extensions\": [\".py\"]}, \"min\": {\"command\": \"x\"}, \"inopts\": {\"command\": \"x\", \"languageId\": \"\", \"initializationOptions\": null}, \"bad\": null, \"num\": 5, \"nocmd\": {\"command\": \"  \"}, \"badargs\": {\"command\": \"x\", \"args\": \"no\"}, \"badargitem\": {\"command\": \"x\", \"args\": [\"ok\", 1]}, \"nullargs\": {\"command\": \"x\", \"args\": null}, \"badext\": {\"command\": \"x\", \"extensions\": [\"ts\"]}, \"badexttype\": {\"command\": \"x\", \"extensions\": [\".ts\", 5]}, \"nullext\": {\"command\": \"x\", \"extensions\": null}, \"extempty\": {\"command\": \"x\", \"extensions\": []}, \"extstr\": {\"command\": \"x\", \"extensions\": \"no\"}, \"badlang\": {\"command\": \"x\", \"languageId\": 5}, \"nulllang\": {\"command\": \"x\", \"languageId\": null}, \"arr\": []}}"],"expect":{"ok":{"config":{"servers":{"ts":{"command":"typescript-language-server","args":["--stdio"],"extensions":[".ts",".tsx"],"languageId":"typescript","initializationOptions":{"a":1.0}},"py":{"command":"pyright","args":[],"extensions":[".py"]},"min":{"command":"x"},"inopts":{"command":"x","languageId":"","initializationOptions":null},"extempty":{"command":"x","extensions":[]}}},"errors":["servers.bad must be an object","servers.num must be an object","servers.nocmd needs a non-empty \"command\"","servers.badargs \"args\" must be an array of strings","servers.badargitem \"args\" must be an array of strings","servers.nullargs \"args\" must be an array of strings","servers.badext \"extensions\" must be an array of extensions starting with \".\"","servers.badexttype \"extensions\" must be an array of extensions starting with \".\"","servers.nullext \"extensions\" must be an array of extensions starting with \".\"","servers.extstr \"extensions\" must be an array of extensions starting with \".\"","servers.badlang \"languageId\" must be a string","servers.nulllang \"languageId\" must be a string","servers.arr needs a non-empty \"command\""]}}}
+{"id":"input:19","fn":"parseLspConfig","args":["{\"servers\": {\"a\": {\"command\": \"x\"}}, \"default\": \"ignored\"}"],"expect":{"ok":{"config":{"servers":{"a":{"command":"x"}}},"errors":[]}}}
+{"id":"input:20","fn":"languageIdFor","args":[""],"expect":{"ok":"plaintext"}}
+{"id":"input:21","fn":"languageIdFor","args":["."],"expect":{"ok":"plaintext"}}
+{"id":"input:22","fn":"languageIdFor","args":[".ts"],"expect":{"ok":"typescript"}}
+{"id":"input:23","fn":"languageIdFor","args":[".TS"],"expect":{"ok":"typescript"}}
+{"id":"input:24","fn":"languageIdFor","args":[".tsx"],"expect":{"ok":"typescriptreact"}}
+{"id":"input:25","fn":"languageIdFor","args":[".mts"],"expect":{"ok":"typescript"}}
+{"id":"input:26","fn":"languageIdFor","args":[".cts"],"expect":{"ok":"typescript"}}
+{"id":"input:27","fn":"languageIdFor","args":[".js"],"expect":{"ok":"javascript"}}
+{"id":"input:28","fn":"languageIdFor","args":[".jsx"],"expect":{"ok":"javascriptreact"}}
+{"id":"input:29","fn":"languageIdFor","args":[".py"],"expect":{"ok":"python"}}
+{"id":"input:30","fn":"languageIdFor","args":[".pyi"],"expect":{"ok":"python"}}
+{"id":"input:31","fn":"languageIdFor","args":[".rs"],"expect":{"ok":"rust"}}
+{"id":"input:32","fn":"languageIdFor","args":[".go"],"expect":{"ok":"go"}}
+{"id":"input:33","fn":"languageIdFor","args":[".c"],"expect":{"ok":"c"}}
+{"id":"input:34","fn":"languageIdFor","args":[".h"],"expect":{"ok":"c"}}
+{"id":"input:35","fn":"languageIdFor","args":[".cc"],"expect":{"ok":"cpp"}}
+{"id":"input:36","fn":"languageIdFor","args":[".cpp"],"expect":{"ok":"cpp"}}
+{"id":"input:37","fn":"languageIdFor","args":[".hpp"],"expect":{"ok":"cpp"}}
+{"id":"input:38","fn":"languageIdFor","args":[".java"],"expect":{"ok":"java"}}
+{"id":"input:39","fn":"languageIdFor","args":[".json"],"expect":{"ok":"json"}}
+{"id":"input:40","fn":"languageIdFor","args":[".md"],"expect":{"ok":"markdown"}}
+{"id":"input:41","fn":"languageIdFor","args":[".unknown"],"expect":{"ok":"unknown"}}
+{"id":"input:42","fn":"languageIdFor","args":["foo"],"expect":{"ok":"foo"}}
+{"id":"input:43","fn":"languageIdFor","args":["..x"],"expect":{"ok":".x"}}
+{"id":"input:44","fn":"languageIdFor","args":[".TXT"],"expect":{"ok":"TXT"}}
+{"id":"input:45","fn":"formatHover","args":[null],"expect":{"ok":"No hover information."}}
+{"id":"input:46","fn":"formatHover","args":[5.0],"expect":{"ok":"No hover information."}}
+{"id":"input:47","fn":"formatHover","args":["x"],"expect":{"ok":"No hover information."}}
+{"id":"input:48","fn":"formatHover","args":[[]],"expect":{"ok":"No hover information."}}
+{"id":"input:49","fn":"formatHover","args":[{}],"expect":{"ok":"No hover information."}}
+{"id":"input:50","fn":"formatHover","args":[{"contents":null}],"expect":{"ok":"No hover information."}}
+{"id":"input:51","fn":"formatHover","args":[{"contents":""}],"expect":{"ok":"No hover information."}}
+{"id":"input:52","fn":"formatHover","args":[{"contents":"   "}],"expect":{"ok":"No hover information."}}
+{"id":"input:53","fn":"formatHover","args":[{"contents":" hello\nworld "}],"expect":{"ok":"hello\nworld"}}
+{"id":"input:54","fn":"formatHover","args":[{"contents":["a","",{"value":"b"},{"text":"c"},5.0,null,["d","",{"text":"e"}]]}],"expect":{"ok":"a\n\nb\n\nc\n\nd\n\ne"}}
+{"id":"input:55","fn":"formatHover","args":[{"contents":{"kind":"markdown","value":"# hi "}}],"expect":{"ok":"# hi"}}
+{"id":"input:56","fn":"formatHover","args":[{"contents":{"kind":"markdown","text":"plain text"}}],"expect":{"ok":"plain text"}}
+{"id":"input:57","fn":"formatHover","args":[{"contents":{"value":5.0,"text":"should not use"}}],"expect":{"ok":"No hover information."}}
+{"id":"input:58","fn":"formatHover","args":[{"contents":{"value":null,"text":"fallback"}}],"expect":{"ok":"fallback"}}
+{"id":"input:59","fn":"formatHover","args":[{"contents":{"value":"","text":"fallback"}}],"expect":{"ok":"No hover information."}}
+{"id":"input:60","fn":"formatHover","args":[{"contents":[{"text":""}]}],"expect":{"ok":"No hover information."}}
+{"id":"input:61","fn":"formatLocations","args":[null],"expect":{"ok":"No locations."}}
+{"id":"input:62","fn":"formatLocations","args":[""],"expect":{"ok":"No locations."}}
+{"id":"input:63","fn":"formatLocations","args":[5.0],"expect":{"ok":"No locations."}}
+{"id":"input:64","fn":"formatLocations","args":[[]],"expect":{"ok":"No locations."}}
+{"id":"input:65","fn":"formatLocations","args":[{}],"expect":{"ok":"No locations."}}
+{"id":"input:66","fn":"formatLocations","args":[{"uri":"file:///tmp/a.ts","range":{"start":{"line":0.0,"character":5.0}}}],"expect":{"ok":"/tmp/a.ts:1:6"}}
+{"id":"input:67","fn":"formatLocations","args":[[{"uri":"file:///tmp/a.ts","range":{"start":{"line":2.0,"character":1.0}}},{"targetUri":"file:///b.ts","targetRange":{"start":{"line":7.0,"character":0.0}}},{"uri":"file:///tmp/a%20b.ts","range":{"start":{"line":2.5,"character":3.5}}},{"uri":"https://example.com/a.ts","range":{"start":{"line":-1.0,"character":0.0}}},{"uri":"file://localhost/tmp/c.ts","range":{"start":{"line":1.0,"character":2.0}}},{"targetUri":"file:///d.ts","range":{"start":{"line":9.0,"character":9.0}},"targetRange":{"start":{"line":1.0,"character":1.0}}},{"uri":"file:///e.ts","range":null,"targetRange":{"start":{"line":4.0,"character":4.0}}},{"uri":"file:///f.ts"},{"targetUri":"file:///g.ts","range":{"start":{"line":"5","character":null}}},{"uri":5.0},null,"x",5.0,[]]],"expect":{"ok":"/tmp/a.ts:3:2\n/b.ts:8:1\n/tmp/a b.ts:3.5:4.5\nhttps://example.com/a.ts:0:1\n/tmp/c.ts:2:3\n/d.ts:10:10\n/e.ts:5:5\n/f.ts:1:1\n/g.ts:1:1"}}
+{"id":"input:68","fn":"formatDiagnostics","args":[null],"expect":{"ok":"No diagnostics."}}
+{"id":"input:69","fn":"formatDiagnostics","args":[{}],"expect":{"ok":"No diagnostics."}}
+{"id":"input:70","fn":"formatDiagnostics","args":[{"diagnostics":[]}],"expect":{"ok":"No diagnostics."}}
+{"id":"input:71","fn":"formatDiagnostics","args":[{"diagnostics":null}],"expect":{"ok":"No diagnostics."}}
+{"id":"input:72","fn":"formatDiagnostics","args":[{"diagnostics":[{"range":{"start":{"line":0.0,"character":0.0}},"severity":1.0,"source":"ts","message":"err"},{"range":{"start":{"line":2.0,"character":3.0}},"severity":2.0,"message":"warn"},{"range":{"start":{"line":4.0,"character":5.0}},"severity":3.0,"source":"","message":"info"},{"range":{"start":{"line":6.0,"character":7.0}},"severity":4.0,"message":null},{"range":{"start":{"line":8.0,"character":9.0}},"severity":5.0,"source":5.0,"message":5.0},{"range":{"start":{"line":10.0,"character":11.0}},"severity":0.0,"message":{"a":1.0}},{"range":{"start":{"line":12.0,"character":13.0}},"severity":1.5,"source":"x","message":[1.0,2.0]},{"message":"no range","severity":"1"},{"range":null,"severity":1.0,"message":"range null"},null,"x",5.0,[]]}],"expect":{"ok":"1:1 error (ts): err\n3:4 warning: warn\n5:6 information (): info\n7:8 hint: \n9:10 info: 5\n11:12 info: [object Object]\n13:14 info (x): 1,2\n1:1 info: no range\n1:1 error: range null\n1:1 info: "}}
+{"id":"input:73","fn":"formatDiagnostics","args":[{"diagnostics":[null,"x"]}],"expect":{"ok":""}}
+{"id":"port:0","fn":"readLspConfig","args":["/proc/self/cwd/fixtures/home-valid"],"expect":{"ok":{"servers":{"typescript":{"command":"typescript-language-server","args":["--stdio"],"extensions":[".ts",".tsx",".mts",".cts",".js",".jsx"]},"python":{"command":"pyright-langserver","args":["--stdio"],"extensions":[".py",".pyi"]},"rust":{"command":"rust-analyzer","args":[],"extensions":[".rs"]},"go":{"command":"gopls","args":[],"extensions":[".go"]},"custom":{"command":"custom-lsp","args":["--stdio"],"extensions":[".foo"],"languageId":"foo"}}}}}
+{"id":"port:1","fn":"readLspConfig","args":["/proc/self/cwd/fixtures/home-missing"],"expect":{"ok":{"servers":{"typescript":{"command":"typescript-language-server","args":["--stdio"],"extensions":[".ts",".tsx",".mts",".cts",".js",".jsx"]},"python":{"command":"pyright-langserver","args":["--stdio"],"extensions":[".py",".pyi"]},"rust":{"command":"rust-analyzer","args":[],"extensions":[".rs"]},"go":{"command":"gopls","args":[],"extensions":[".go"]}}}}}
+{"id":"port:2","fn":"readLspConfig","args":["/proc/self/cwd/fixtures/home-badshape"],"expect":{"ok":{"servers":{"typescript":{"command":"typescript-language-server","args":["--stdio"],"extensions":[".ts",".tsx",".mts",".cts",".js",".jsx"]},"python":{"command":"pyright-langserver","args":["--stdio"],"extensions":[".py",".pyi"]},"rust":{"command":"rust-analyzer","args":[],"extensions":[".rs"]},"go":{"command":"gopls","args":[],"extensions":[".go"]}}}}}

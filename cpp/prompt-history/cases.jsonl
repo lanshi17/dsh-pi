@@ -1,0 +1,21 @@
+{"id":"rememberPrompt:0","fn":"rememberPrompt","args":[[],"",null],"expect":{"ok":[]}}
+{"id":"promptHistoryPosition:0","fn":"promptHistoryPosition","args":[[],""],"expect":{"ok":0.0}}
+{"id":"filterPromptHistory:0","fn":"filterPromptHistory","args":[[],""],"expect":{"ok":[]}}
+{"id":"input:0","fn":"rememberPrompt","args":[["a","b"],"a",10],"expect":{"ok":["a","b"]}}
+{"id":"input:1","fn":"rememberPrompt","args":[["b","a"],"a",10],"expect":{"ok":["a","b"]}}
+{"id":"input:2","fn":"rememberPrompt","args":[["a","b"],"   ",10],"expect":{"ok":["a","b"]}}
+{"id":"input:3","fn":"rememberPrompt","args":[["a","b"]," c ",10],"expect":{"ok":["c","a","b"]}}
+{"id":"input:4","fn":"rememberPrompt","args":[["a","b","a","c"],"a",10],"expect":{"ok":["a","b","a","c"]}}
+{"id":"input:5","fn":"rememberPrompt","args":[["a","b"],"c",0],"expect":{"ok":["c"]}}
+{"id":"input:6","fn":"rememberPrompt","args":[["a","b"],"c",2.5],"expect":{"ok":["c","a"]}}
+{"id":"input:7","fn":"rememberPrompt","args":[["a","b"],"c",null],"expect":{"ok":["c"]}}
+{"id":"input:8","fn":"rememberPrompt","args":[["a","b","c"],"b",1],"expect":{"ok":["b"]}}
+{"id":"input:9","fn":"promptHistoryPosition","args":[["a","b","c"],"b"],"expect":{"ok":2.0}}
+{"id":"input:10","fn":"promptHistoryPosition","args":[["a","b","a"],"a"],"expect":{"ok":1.0}}
+{"id":"input:11","fn":"promptHistoryPosition","args":[["a","b"],"z"],"expect":{"ok":0.0}}
+{"id":"input:12","fn":"promptHistoryPosition","args":[[],"a"],"expect":{"ok":0.0}}
+{"id":"input:13","fn":"filterPromptHistory","args":[["Docker build","docker run","other"],""],"expect":{"ok":["Docker build","docker run","other"]}}
+{"id":"input:14","fn":"filterPromptHistory","args":[["Docker build","docker run","other"],"DOCKER"],"expect":{"ok":["Docker build","docker run"]}}
+{"id":"input:15","fn":"filterPromptHistory","args":[["Docker build","docker run","other"],"  build  "],"expect":{"ok":["Docker build"]}}
+{"id":"input:16","fn":"filterPromptHistory","args":[["Alpha","Beta"],"zzz"],"expect":{"ok":[]}}
+{"id":"input:17","fn":"filterPromptHistory","args":[[],"x"],"expect":{"ok":[]}}

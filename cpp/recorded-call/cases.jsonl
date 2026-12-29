@@ -1,0 +1,15 @@
+{"id":"recordedCall:0","fn":"recordedCall","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:0","fn":"recordedCall","args":[{"name":"pi_decide","id":"1","args":{"a":1}}],"expect":{"ok":{"name":"dsh_decide","id":"1","args":{"a":1.0}}}}
+{"id":"input:1","fn":"recordedCall","args":[{"name":"pi_dispatch"}],"expect":{"ok":{"name":"dsh_dispatch"}}}
+{"id":"input:2","fn":"recordedCall","args":[{"name":"pi_assess","extra":true}],"expect":{"ok":{"name":"dsh_assess","extra":true}}}
+{"id":"input:3","fn":"recordedCall","args":[{"name":"pi_rule"}],"expect":{"ok":{"name":"dsh_rule"}}}
+{"id":"input:4","fn":"recordedCall","args":[{"name":"pi_memory"}],"expect":{"ok":{"name":"dsh_memory"}}}
+{"id":"input:5","fn":"recordedCall","args":[{"name":"read","id":"a","count":2}],"expect":{"ok":{"name":"read","id":"a","count":2.0}}}
+{"id":"input:6","fn":"recordedCall","args":[{"name":"dsh_decide"}],"expect":{"ok":{"name":"dsh_decide"}}}
+{"id":"input:7","fn":"recordedCall","args":[{"name":"pi_decide","name2":"x"}],"expect":{"ok":{"name":"dsh_decide","name2":"x"}}}
+{"id":"input:8","fn":"recordedCall","args":[{}],"expect":{"ok":{}}}
+{"id":"input:9","fn":"recordedCall","args":[{"name":5}],"expect":{"ok":{"name":5.0}}}
+{"id":"input:10","fn":"recordedCall","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:11","fn":"recordedCall","args":["x"],"expect":{"ok":"x"}}
+{"id":"input:12","fn":"recordedCall","args":[5],"expect":{"ok":5.0}}
+{"id":"input:13","fn":"recordedCall","args":[[1]],"expect":{"ok":[1.0]}}

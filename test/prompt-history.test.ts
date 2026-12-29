@@ -9,7 +9,7 @@ import {
   PromptHistory,
   promptHistoryPosition,
   rememberPrompt,
-} from '../src/terminal/chat/prompt-history.ts'
+} from '../src/terminal/chat/composer/prompt-history.ts'
 
 test('rememberPrompt puts new prompts first and moves duplicates to the front', () => {
   let history: string[] = []

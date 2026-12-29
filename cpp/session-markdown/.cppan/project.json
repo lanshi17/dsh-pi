@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:06:24Z",
+  "unit": {
+    "name": "session-markdown",
+    "module": "src.terminal.chat.session.session-markdown",
+    "file": "../../src/terminal/chat/session/session-markdown.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 99
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/session-markdown.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "renderSessionMarkdown",
+      "line": 36,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "meta",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a complete session log as Markdown; only conversation prose, tool calls and tool results are emitted; titles are metadata, injected context is omitted, and the document is independent of `/clear` or a single-turn view; events is durable session events in append order; meta is session header values captured by the caller; returns the Markdown document, ending with a newline."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

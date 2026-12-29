@@ -1,0 +1,76 @@
+{"id":"maskNonProse:0","fn":"maskNonProse","args":[""],"expect":{"ok":""}}
+{"id":"detectMagicKeywords:0","fn":"detectMagicKeywords","args":["",[]],"expect":{"ok":[]}}
+{"id":"keywordAvailability:0","fn":"keywordAvailability","args":[[]],"expect":{"ok":{"orchestrate":false,"workflowz":false,"jevify":false}}}
+{"id":"input:0","fn":"maskNonProse","args":["plain prompt with no special chars"],"expect":{"ok":"plain prompt with no special chars"}}
+{"id":"input:1","fn":"maskNonProse","args":["hello `code` world"],"expect":{"ok":"hello        world"}}
+{"id":"input:2","fn":"maskNonProse","args":["a ``code ` x`` b"],"expect":{"ok":"a              b"}}
+{"id":"input:3","fn":"maskNonProse","args":["a ``unclosed b"],"expect":{"ok":"a ``unclosed b"}}
+{"id":"input:4","fn":"maskNonProse","args":["use `a` and `b` now"],"expect":{"ok":"use     and     now"}}
+{"id":"input:5","fn":"maskNonProse","args":["`a ``b` c"],"expect":{"ok":"        c"}}
+{"id":"input:6","fn":"maskNonProse","args":["```js\nconst x = 1\n```\nafter"],"expect":{"ok":"     \n           \n   \nafter"}}
+{"id":"input:7","fn":"maskNonProse","args":["before\n```ts\nline1\nline2\n```\nafter"],"expect":{"ok":"before\n     \n     \n     \n   \nafter"}}
+{"id":"input:8","fn":"maskNonProse","args":["~~~python\ndef f():\n  pass\n~~~\nafter"],"expect":{"ok":"         \n        \n      \n   \nafter"}}
+{"id":"input:9","fn":"maskNonProse","args":["   ```\nindented\n   ```\nafter"],"expect":{"ok":"      \n        \n      \nafter"}}
+{"id":"input:10","fn":"maskNonProse","args":["    ```js\nx\n    ```\nafter"],"expect":{"ok":"         \n \n       \nafter"}}
+{"id":"input:11","fn":"maskNonProse","args":["```js`bad\ninfo\n```"],"expect":{"ok":"```js`bad\ninfo\n   "}}
+{"id":"input:12","fn":"maskNonProse","args":["```\nunclosed fence"],"expect":{"ok":"   \n              "}}
+{"id":"input:13","fn":"maskNonProse","args":["````js\nx\n```\ny\n````"],"expect":{"ok":"      \n \n   \n \n    "}}
+{"id":"input:14","fn":"maskNonProse","args":["```js\n```"],"expect":{"ok":"     \n   "}}
+{"id":"input:15","fn":"maskNonProse","args":["a <b>bold</b> c"],"expect":{"ok":"a             c"}}
+{"id":"input:16","fn":"maskNonProse","args":["<div><span>x</span></div> after"],"expect":{"ok":"                          after"}}
+{"id":"input:17","fn":"maskNonProse","args":["<div>unclosed"],"expect":{"ok":"     unclosed"}}
+{"id":"input:18","fn":"maskNonProse","args":["<!-- comment --> after"],"expect":{"ok":"                 after"}}
+{"id":"input:19","fn":"maskNonProse","args":["<!-- unclosed"],"expect":{"ok":"             "}}
+{"id":"input:20","fn":"maskNonProse","args":["text <br/> more"],"expect":{"ok":"text       more"}}
+{"id":"input:21","fn":"maskNonProse","args":["text </close> more"],"expect":{"ok":"text          more"}}
+{"id":"input:22","fn":"maskNonProse","args":["a < b and c > d"],"expect":{"ok":"a < b and c > d"}}
+{"id":"input:23","fn":"maskNonProse","args":["a <tag attr=\"x>y\" other='<z'>inside</tag> b"],"expect":{"ok":"a                                         b"}}
+{"id":"input:24","fn":"maskNonProse","args":["a <tag attr=\"unterminated>x b"],"expect":{"ok":"a <tag attr=\"unterminated>x b"}}
+{"id":"input:25","fn":"maskNonProse","args":["a <tag><tag>nested</tag>end</tag> b"],"expect":{"ok":"a                                 b"}}
+{"id":"input:26","fn":"maskNonProse","args":["a <TAG>Case</tag> b"],"expect":{"ok":"a                 b"}}
+{"id":"input:27","fn":"maskNonProse","args":["a <tag>unclosed</tag> and `code` b"],"expect":{"ok":"a                     and        b"}}
+{"id":"input:28","fn":"maskNonProse","args":["a `<tag>` b"],"expect":{"ok":"a         b"}}
+{"id":"input:29","fn":"maskNonProse","args":["a <!-- x --> `<not>` b"],"expect":{"ok":"a                    b"}}
+{"id":"input:30","fn":"maskNonProse","args":["a `😀` <b>😀</b> end"],"expect":{"ok":"a                end"}}
+{"id":"input:31","fn":"maskNonProse","args":["use `ultrathink` now"],"expect":{"ok":"use              now"}}
+{"id":"input:32","fn":"maskNonProse","args":["ultrathink `code`"],"expect":{"ok":"ultrathink       "}}
+{"id":"input:33","fn":"maskNonProse","args":["~~~\ncode `x`\n~~~\n`tail`"],"expect":{"ok":"   \n        \n   \n      "}}
+{"id":"input:34","fn":"maskNonProse","args":["line\r\n```\r\ncode\r\n```\r\nafter"],"expect":{"ok":"line\r\n    \n     \n    \nafter"}}
+{"id":"input:35","fn":"maskNonProse","args":[""],"expect":{"ok":""}}
+{"id":"input:36","fn":"detectMagicKeywords","args":["Ultrathink this",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:37","fn":"detectMagicKeywords","args":["ultrathink this",[]],"expect":{"ok":[]}}
+{"id":"input:38","fn":"detectMagicKeywords","args":["ultrathink and chillax",["ultrathink","chillax","orchestrate"]],"expect":{"ok":["ultrathink","chillax"]}}
+{"id":"input:39","fn":"detectMagicKeywords","args":["orchestrate workflowz jevify",["orchestrate","workflowz","jevify"]],"expect":{"ok":["orchestrate","workflowz","jevify"]}}
+{"id":"input:40","fn":"detectMagicKeywords","args":["orchestrate workflowz jevify",["workflowz"]],"expect":{"ok":["workflowz"]}}
+{"id":"input:41","fn":"detectMagicKeywords","args":["ultrathink.ts",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:42","fn":"detectMagicKeywords","args":["foo::chillax",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:43","fn":"detectMagicKeywords","args":["foo:chillax",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["chillax"]}}
+{"id":"input:44","fn":"detectMagicKeywords","args":["chillax()",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:45","fn":"detectMagicKeywords","args":["chillax (now)",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["chillax"]}}
+{"id":"input:46","fn":"detectMagicKeywords","args":["/ultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:47","fn":"detectMagicKeywords","args":["-ultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:48","fn":"detectMagicKeywords","args":["ultrathink-foo",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:49","fn":"detectMagicKeywords","args":["ultrathink. hello",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:50","fn":"detectMagicKeywords","args":["use `ultrathink` now",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:51","fn":"detectMagicKeywords","args":["use ```\nultrathink\n``` now",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:52","fn":"detectMagicKeywords","args":["<b>ultrathink</b> chillax",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["chillax"]}}
+{"id":"input:53","fn":"detectMagicKeywords","args":["éultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:54","fn":"detectMagicKeywords","args":["😀ultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:55","fn":"detectMagicKeywords","args":["say ultrathink!",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:56","fn":"detectMagicKeywords","args":["repeat ultrathink and ultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:57","fn":"detectMagicKeywords","args":["ultrathink",["chillax"]],"expect":{"ok":[]}}
+{"id":"input:58","fn":"detectMagicKeywords","args":["ultrathink",["ultrathink","ULTRA"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:59","fn":"detectMagicKeywords","args":["ultrathink",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["ultrathink"]}}
+{"id":"input:60","fn":"detectMagicKeywords","args":["chillax",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":["chillax"]}}
+{"id":"input:61","fn":"detectMagicKeywords","args":["",["ultrathink","chillax","orchestrate","workflowz","jevify"]],"expect":{"ok":[]}}
+{"id":"input:62","fn":"keywordAvailability","args":[[]],"expect":{"ok":{"orchestrate":false,"workflowz":false,"jevify":false}}}
+{"id":"input:63","fn":"keywordAvailability","args":[["subagent"]],"expect":{"ok":{"orchestrate":true,"workflowz":false,"jevify":true}}}
+{"id":"input:64","fn":"keywordAvailability","args":[["subagent_fork"]],"expect":{"ok":{"orchestrate":true,"workflowz":false,"jevify":true}}}
+{"id":"input:65","fn":"keywordAvailability","args":[["task"]],"expect":{"ok":{"orchestrate":true,"workflowz":false,"jevify":false}}}
+{"id":"input:66","fn":"keywordAvailability","args":[["run_code"]],"expect":{"ok":{"orchestrate":false,"workflowz":true,"jevify":true}}}
+{"id":"input:67","fn":"keywordAvailability","args":[["other"]],"expect":{"ok":{"orchestrate":false,"workflowz":false,"jevify":false}}}
+{"id":"input:68","fn":"keywordAvailability","args":[["subagent","run_code"]],"expect":{"ok":{"orchestrate":true,"workflowz":true,"jevify":true}}}
+{"id":"input:69","fn":"keywordAvailability","args":[["TASK"]],"expect":{"ok":{"orchestrate":false,"workflowz":false,"jevify":false}}}
+{"id":"input:70","fn":"keywordAvailability","args":[["subagent","task","run_code"]],"expect":{"ok":{"orchestrate":true,"workflowz":true,"jevify":true}}}
+{"id":"input:71","fn":"keywordAvailability","args":[["run_code","other"]],"expect":{"ok":{"orchestrate":false,"workflowz":true,"jevify":true}}}
+{"id":"input:72","fn":"keywordAvailability","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'some')"}}}

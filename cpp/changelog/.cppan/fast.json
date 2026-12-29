@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "findChangelog": "const cppan::Json*",
+    "parseChangelog": "const cppan::Json*",
+    "selectChangelog": "const cppan::Json*",
+    "changelogRows": "const cppan::Json*"
+  }
+}

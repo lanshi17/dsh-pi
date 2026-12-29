@@ -1,0 +1,50 @@
+{"fn":"contentText","args":[[]]}
+{"fn":"contentText","args":[[{"type":"text","text":"hello"}]]}
+{"fn":"contentText","args":[[{"type":"reasoning","text":"hidden"}]]}
+{"fn":"contentText","args":[[{"type":"tool-call","name":"read","arguments":"{\"x\":1}"}]]}
+{"fn":"contentText","args":[[{"type":"text","text":"a"},{"type":"reasoning"},{"type":"text","text":"b"}]]}
+{"fn":"contentText","args":[[{"type":"image"}]]}
+{"fn":"contentText","args":[[{"type":"custom-block"}]]}
+{"fn":"contentText","args":[[{}]]}
+{"fn":"contentText","args":[[{"type":5}]]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"paste\">payload</attachment>"]}
+{"fn":"isAttachmentContextText","args":["\n  <attachment id=\"3\" type=\"image\" />"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"code\" foo>"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"file\">"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"video\">"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"abc\" type=\"paste\">"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"paste\"x>"]}
+{"fn":"isAttachmentContextText","args":["<attachment id=\"12\" type=\"paste\""]}
+{"fn":"isAttachmentContextText","args":["\u00a0<attachment id=\"1\" type=\"file\">"]}
+{"fn":"isAttachmentContextText","args":["not an attachment <attachment id=\"1\" type=\"file\">"]}
+{"fn":"withoutAttachmentContext","args":[[]]}
+{"fn":"withoutAttachmentContext","args":[[{"type":"text","text":"keep"},{"type":"text","text":"<attachment id=\"12\" type=\"paste\">payload</attachment>"},{"type":"reasoning"},{"type":"tool-call","name":"x","arguments":"{}"},{"type":"image"}]]}
+{"fn":"withoutAttachmentContext","args":[[{"type":"text","text":"\n <attachment id=\"3\" type=\"image\" />"},{"type":"text","text":"<attachment id=\"4\" type=\"video\">"}]]}
+{"fn":"transcriptUserText","args":[[]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"hello"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"line one"},{"type":"text","text":"line two"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"prompt"},{"type":"text","text":"<attachment id=\"1\" type=\"file\">payload</attachment>"},{"type":"reasoning"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[paste #12 — attachment 34]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[image #7 — attachment 1]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[file #7 — attachment 1]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[paste #12 — attachment missing]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[image #12 — attachment missing]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[file #12 — attachment missing]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[code #12 — attachment missing]"}]]}
+{"fn":"transcriptUserText","args":[[{"type":"text","text":"[paste #1 — attachment 23] and [file #4 — attachment missing]"},{"type":"text","text":"[paste #x — attachment 1] [paste #12 — attachment 34x]"}]]}
+{"fn":"assistantText","args":[[]]}
+{"fn":"assistantText","args":[[{"type":"text","text":"hi"},{"type":"tool-call","name":"x","arguments":"{}"}]]}
+{"fn":"assistantText","args":[[{"type":"reasoning"},{"type":"text","text":"a"},{"type":"text","text":"b"}]]}
+{"fn":"assistantText","args":[[{"type":"image"}]]}
+{"fn":"parseArguments","args":[""]}
+{"fn":"parseArguments","args":["{"]}
+{"fn":"parseArguments","args":["{\"a\":1}"]}
+{"fn":"parseArguments","args":["[1,2]"]}
+{"fn":"parseArguments","args":["\"text\""]}
+{"fn":"parseArguments","args":["null"]}
+{"fn":"parseArguments","args":["true"]}
+{"fn":"parseArguments","args":["  {\"a\": 2}  "]}
+{"fn":"parseArguments","args":["{\"a\":1} trailing"]}
+{"fn":"parseArguments","args":["[1,]"]}
+{"fn":"parseArguments","args":["{\"s\":\"\\u00e9\"}"]}
+{"fn":"parseArguments","args":["NaN"]}

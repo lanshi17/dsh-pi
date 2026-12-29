@@ -1,0 +1,194 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:38:50Z",
+  "unit": {
+    "name": "session-secrets",
+    "module": "src.shared.runtime.session-secrets",
+    "file": "../../src/shared/runtime/session-secrets.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 189
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/runtime/session-secrets.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isSessionSecretName",
+      "line": 45,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a temporary variable name uses the conventional identifier grammar."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listSessionSecrets",
+      "line": 126,
+      "params": [
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List metadata for the current session, oldest first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "removeSessionSecret",
+      "line": 133,
+      "params": [
+        {
+          "name": "target",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Remove one session secret by reference or optional variable name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clearSessionSecrets",
+      "line": 153,
+      "params": [
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Drop every temporary secret for one session."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveSessionSecret",
+      "line": 158,
+      "params": [
+        {
+          "name": "ref",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a reference within its own session; references are never expanded automatically."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sessionSecretEnvironment",
+      "line": 163,
+      "params": [
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Named session secrets exported as environment variables for child processes; unnamed secrets stay private to the masked password prompt."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sessionSecretVariableNames",
+      "line": 174,
+      "params": [
+        {
+          "name": "sessionId",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Variable names (never values) a session makes available to its shell children."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSessionSecretVariables",
+      "line": 181,
+      "params": [
+        {
+          "name": "sessionId",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Model-facing guidance for the current session's named secret variables; lists variable names only so the model can reference shell environment variables without receiving their values."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

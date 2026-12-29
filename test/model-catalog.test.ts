@@ -8,8 +8,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
 import type { LlmModelInfo } from '@deepseek-ai/dsh-llm'
-import { mergeDeclaredModels, readDeclaredProviderModels } from '../src/model-catalog.ts'
-import { readModelChoices } from '../src/terminal/components/dialogs.ts'
+import { mergeDeclaredModels, readDeclaredProviderModels } from '../src/providers/models/model-catalog.ts'
+import { readModelChoices } from '../src/terminal/components/dialogs/dialogs.ts'
+import { registerTerminalBridges } from '../src/app/terminal-bridges.ts'
+import { createFakeContext } from './helpers.js'
 
 interface FakeOptions {
   readonly providers?: readonly { readonly id: string }[]
@@ -43,10 +45,10 @@ function fakeContext(options: FakeOptions = {}): Context {
   }
   const services: Record<string, unknown> = { llm }
   if (options.noSettings !== true) services['settings'] = settings
-  return {
-    llm,
-    get: (name: string) => services[name],
-  } as unknown as Context
+  const fake = createFakeContext(services)
+  Object.assign(fake.ctx, { llm })
+  registerTerminalBridges(fake.ctx)
+  return fake.ctx
 }
 
 const fakeDirectory = [{

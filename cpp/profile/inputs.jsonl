@@ -1,0 +1,8 @@
+{"fn":"probeProfile","args":[null]}
+{"fn":"probeProfile","args":[{}]}
+{"fn":"probeProfile","args":[{"get":"x"}]}
+{"fn":"probeProfile","args":[{"get":1}]}
+{"fn":"probeProfile","args":["ctx"]}
+{"fn":"probeProfile","args":[42]}
+{"fn":"probeProfile","args":[[]]}
+{"fn":"probeProfile","args":[true]}

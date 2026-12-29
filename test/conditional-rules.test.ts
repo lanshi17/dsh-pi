@@ -3,16 +3,16 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
+import { resolveConfig } from '../src/shared/config/config.js'
 import {
   CONDITIONAL_NOTICE_SOURCE,
   createConditionalNotice,
   matchConditionalRules,
   registerConditionalRules,
-} from '../src/conditional-rules.js'
-import type { PreStepDecisionLike } from '../src/events.js'
-import { apply } from '../src/index.js'
-import { loadRules } from '../src/rules.js'
+} from '../src/security/conditional-rules.js'
+import type { PreStepDecisionLike } from '../src/shared/contracts/events.js'
+import { apply } from '../src/app/index.js'
+import { loadRules } from '../src/security/rules.js'
 import { createFakeContext } from './helpers.js'
 
 function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {

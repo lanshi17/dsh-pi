@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:40:00Z",
+  "unit": {
+    "name": "resources",
+    "module": "src.orchestration.swarm.resources",
+    "file": "../../src/orchestration/swarm/resources.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 386
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/orchestration/swarm/resources.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "memoryAdmission",
+      "line": 79,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The documented memory formula `available = max(0, budget - observed - reservedNotObserved - headroom)`; an unknown estimate never becomes zero cost and admits nothing."
+      ],
+      "risks": []
+    },
+    {
+      "name": "defaultIncrementMiB",
+      "line": 94,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Conservative default startup increment: an equal share of the usable budget; callers may supply measured per-class estimates instead."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

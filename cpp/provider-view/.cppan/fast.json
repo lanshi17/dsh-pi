@@ -1,0 +1,23 @@
+{
+  "structs": {
+    "RowFast": [
+      {
+        "type": "std::string_view",
+        "name": "text"
+      },
+      {
+        "type": "bool",
+        "name": "bold"
+      },
+      {
+        "type": "bool",
+        "name": "selectable"
+      }
+    ]
+  },
+  "functions": {
+    "declaredModelCount": "double",
+    "modelProviderRow": "RowFast",
+    "providerSectionRow": "RowFast"
+  }
+}

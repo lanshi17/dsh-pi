@@ -1,0 +1,34 @@
+{"fn": "createSkillRegistryClient", "args": [null, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [5, ""]}
+{"fn": "createSkillRegistryClient", "args": ["x", "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [true, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [false, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [[], "/work"]}
+{"fn": "createSkillRegistryClient", "args": [[1], ""]}
+{"fn": "createSkillRegistryClient", "args": [{}, "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": null}, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": 5}, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": ""}, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": null}, ""]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": 5}, "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": ""}, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry"}, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry --foo bar"}, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "  skill-registry   --x  "}, ""]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "\"my tool\" --arg \"a b\""}, "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "'single cmd' x"}, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "\"\""}, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "\"unterminated"}, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "'bad"}, ""]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "\\"}, "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "a\\ b"}, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry --x=1 --y=\"two words\""}, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry", "evolutionTimeoutMs": 5000}, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry", "evolutionTimeoutMs": "5"}, ""]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "/definitely/not/registry-check-123", "evolutionCommand": ""}, "rel/path"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "/definitely/not/registry-check-123/", "evolutionCommand": ""}, "/w space"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "/definitely/not/registry-check-123", "evolutionCommand": ""}, "中文"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "/definitely/not/registry-check-123", "evolutionCommand": "skill-registry"}, "/work"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "/definitely/not/registry check 123", "evolutionCommand": ""}, ""]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": "skill-registry"}, "/only-workspace"]}
+{"fn": "createSkillRegistryClient", "args": [{"evolutionServicePath": "", "evolutionCommand": ""}, "/only-workspace"]}

@@ -1,0 +1,85 @@
+{"fn": "registerResponses", "args": [null, null]}
+{"fn": "registerResponses", "args": [null, {}]}
+{"fn": "registerResponses", "args": [null, 5]}
+{"fn": "registerResponses", "args": [null, {"evolution": true}]}
+{"fn": "registerResponses", "args": [null, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [5, null]}
+{"fn": "registerResponses", "args": [5, {}]}
+{"fn": "registerResponses", "args": [5, 5]}
+{"fn": "registerResponses", "args": [5, {"evolution": true}]}
+{"fn": "registerResponses", "args": [5, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [0, null]}
+{"fn": "registerResponses", "args": [0, {}]}
+{"fn": "registerResponses", "args": [0, 5]}
+{"fn": "registerResponses", "args": [0, {"evolution": true}]}
+{"fn": "registerResponses", "args": [0, {"swarm": {}}]}
+{"fn": "registerResponses", "args": ["x", null]}
+{"fn": "registerResponses", "args": ["x", {}]}
+{"fn": "registerResponses", "args": ["x", 5]}
+{"fn": "registerResponses", "args": ["x", {"evolution": true}]}
+{"fn": "registerResponses", "args": ["x", {"swarm": {}}]}
+{"fn": "registerResponses", "args": ["", null]}
+{"fn": "registerResponses", "args": ["", {}]}
+{"fn": "registerResponses", "args": ["", 5]}
+{"fn": "registerResponses", "args": ["", {"evolution": true}]}
+{"fn": "registerResponses", "args": ["", {"swarm": {}}]}
+{"fn": "registerResponses", "args": [true, null]}
+{"fn": "registerResponses", "args": [true, {}]}
+{"fn": "registerResponses", "args": [true, 5]}
+{"fn": "registerResponses", "args": [true, {"evolution": true}]}
+{"fn": "registerResponses", "args": [true, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [false, null]}
+{"fn": "registerResponses", "args": [false, {}]}
+{"fn": "registerResponses", "args": [false, 5]}
+{"fn": "registerResponses", "args": [false, {"evolution": true}]}
+{"fn": "registerResponses", "args": [false, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [[], null]}
+{"fn": "registerResponses", "args": [[], {}]}
+{"fn": "registerResponses", "args": [[], 5]}
+{"fn": "registerResponses", "args": [[], {"evolution": true}]}
+{"fn": "registerResponses", "args": [[], {"swarm": {}}]}
+{"fn": "registerResponses", "args": [[1], null]}
+{"fn": "registerResponses", "args": [[1], {}]}
+{"fn": "registerResponses", "args": [[1], 5]}
+{"fn": "registerResponses", "args": [[1], {"evolution": true}]}
+{"fn": "registerResponses", "args": [[1], {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{}, null]}
+{"fn": "registerResponses", "args": [{}, {}]}
+{"fn": "registerResponses", "args": [{}, 5]}
+{"fn": "registerResponses", "args": [{}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"inject": null}, null]}
+{"fn": "registerResponses", "args": [{"inject": null}, {}]}
+{"fn": "registerResponses", "args": [{"inject": null}, 5]}
+{"fn": "registerResponses", "args": [{"inject": null}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"inject": null}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"inject": 5}, null]}
+{"fn": "registerResponses", "args": [{"inject": 5}, {}]}
+{"fn": "registerResponses", "args": [{"inject": 5}, 5]}
+{"fn": "registerResponses", "args": [{"inject": 5}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"inject": 5}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"inject": {}}, null]}
+{"fn": "registerResponses", "args": [{"inject": {}}, {}]}
+{"fn": "registerResponses", "args": [{"inject": {}}, 5]}
+{"fn": "registerResponses", "args": [{"inject": {}}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"inject": {}}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"inject": []}, null]}
+{"fn": "registerResponses", "args": [{"inject": []}, {}]}
+{"fn": "registerResponses", "args": [{"inject": []}, 5]}
+{"fn": "registerResponses", "args": [{"inject": []}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"inject": []}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"inject": "x"}, null]}
+{"fn": "registerResponses", "args": [{"inject": "x"}, {}]}
+{"fn": "registerResponses", "args": [{"inject": "x"}, 5]}
+{"fn": "registerResponses", "args": [{"inject": "x"}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"inject": "x"}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"get": null}, null]}
+{"fn": "registerResponses", "args": [{"get": null}, {}]}
+{"fn": "registerResponses", "args": [{"get": null}, 5]}
+{"fn": "registerResponses", "args": [{"get": null}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"get": null}, {"swarm": {}}]}
+{"fn": "registerResponses", "args": [{"get": 5}, null]}
+{"fn": "registerResponses", "args": [{"get": 5}, {}]}
+{"fn": "registerResponses", "args": [{"get": 5}, 5]}
+{"fn": "registerResponses", "args": [{"get": 5}, {"evolution": true}]}
+{"fn": "registerResponses", "args": [{"get": 5}, {"swarm": {}}]}

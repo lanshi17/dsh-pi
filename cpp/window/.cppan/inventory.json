@@ -1,0 +1,60 @@
+{
+  "unit": "window",
+  "module": "src.terminal.chat.session.window",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/window.ts",
+  "lines": 24,
+  "functions": [
+    {
+      "name": "lastSeq",
+      "line": 13,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The newest sequence number in a snapshot, or `undefined` for an empty log."
+      ],
+      "risks": []
+    },
+    {
+      "name": "eventsAfterSeq",
+      "line": 18,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "clearedThrough",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Events the transcript view should render; events is full session snapshot in append order; clearedThrough is newest sequence hidden by `/clear`, if any; returns every event when nothing was cleared, otherwise only later events."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

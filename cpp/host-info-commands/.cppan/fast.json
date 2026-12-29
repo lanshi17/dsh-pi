@@ -1,0 +1,53 @@
+{
+  "structs": {
+    "HostInfoCommandsFast": [
+      {
+        "type": "bool",
+        "name": "show_team"
+      },
+      {
+        "type": "bool",
+        "name": "show_balance"
+      },
+      {
+        "type": "bool",
+        "name": "show_mcp"
+      },
+      {
+        "type": "bool",
+        "name": "show_plugins"
+      },
+      {
+        "type": "bool",
+        "name": "show_presets"
+      },
+      {
+        "type": "bool",
+        "name": "show_workspaces"
+      },
+      {
+        "type": "bool",
+        "name": "read_sandbox"
+      },
+      {
+        "type": "bool",
+        "name": "show_sandbox"
+      },
+      {
+        "type": "bool",
+        "name": "show_dirs"
+      },
+      {
+        "type": "bool",
+        "name": "show_jobs"
+      },
+      {
+        "type": "bool",
+        "name": "show_trace"
+      }
+    ]
+  },
+  "functions": {
+    "createHostInfoCommands": "HostInfoCommandsFast"
+  }
+}

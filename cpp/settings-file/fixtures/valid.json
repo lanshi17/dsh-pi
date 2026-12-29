@@ -1,0 +1,16 @@
+{
+  "fullscreen": true,
+  "mouseTracking": false,
+  "fullscreenExitTranscript": true,
+  "showReasoning": false,
+  "showHardwareCursor": true,
+  "vim": true,
+  "promptPrediction": false,
+  "autoPreview": true,
+  "lang": "zh",
+  "notify": "bell",
+  "activity": "braille",
+  "palette": "nord",
+  "unknown": 123,
+  "extra": "x"
+}

@@ -23,7 +23,7 @@ import {
   MAX_CLIPBOARD_CHARS,
   osc52Sequence,
   recordAssistantAnswer,
-} from '../src/terminal/chat/clipboard.ts'
+} from '../src/terminal/core/clipboard.ts'
 
 test('osc52Sequence wraps base64 in the clipboard escape', () => {
   assert.equal(osc52Sequence('hello'), '\x1b]52;c;aGVsbG8=\x07')

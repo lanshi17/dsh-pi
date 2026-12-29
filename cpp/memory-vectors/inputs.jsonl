@@ -1,0 +1,48 @@
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], "project"]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], "user"]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], "all"]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], null]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], 5]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], true]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], ""]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], ["project"]]}
+{"fn": "scopedEntries", "args": [[{"scope": "project", "text": "p1", "at": 1}, {"scope": "user", "text": "u1"}, {"scope": null, "text": "n1"}, {"text": "missing"}, {"scope": 5, "text": "num"}, {"scope": true, "text": "bool"}, {"scope": "project", "text": "p2"}, {"scope": ["project"], "text": "arr"}, {"scope": {"x": 1}, "text": "obj"}], {"x": 1}]}
+{"fn": "scopedEntries", "args": [[], "project"]}
+{"fn": "scopedEntries", "args": [[], null]}
+{"fn": "scopedEntries", "args": [[], ""]}
+{"fn": "scopedEntries", "args": [null, "project"]}
+{"fn": "scopedEntries", "args": [null, null]}
+{"fn": "scopedEntries", "args": [null, ""]}
+{"fn": "scopedEntries", "args": [5, "project"]}
+{"fn": "scopedEntries", "args": [5, null]}
+{"fn": "scopedEntries", "args": [5, ""]}
+{"fn": "scopedEntries", "args": ["x", "project"]}
+{"fn": "scopedEntries", "args": ["x", null]}
+{"fn": "scopedEntries", "args": ["x", ""]}
+{"fn": "scopedEntries", "args": [true, "project"]}
+{"fn": "scopedEntries", "args": [true, null]}
+{"fn": "scopedEntries", "args": [true, ""]}
+{"fn": "scopedEntries", "args": [{}, "project"]}
+{"fn": "scopedEntries", "args": [{}, null]}
+{"fn": "scopedEntries", "args": [{}, ""]}
+{"fn": "scopedEntries", "args": [[null], "project"]}
+{"fn": "scopedEntries", "args": [[null], null]}
+{"fn": "scopedEntries", "args": [[null], ""]}
+{"fn": "scopedEntries", "args": [[5], "project"]}
+{"fn": "scopedEntries", "args": [[5], null]}
+{"fn": "scopedEntries", "args": [[5], ""]}
+{"fn": "scopedEntries", "args": [["x"], "project"]}
+{"fn": "scopedEntries", "args": [["x"], null]}
+{"fn": "scopedEntries", "args": [["x"], ""]}
+{"fn": "scopedEntries", "args": [[true], "project"]}
+{"fn": "scopedEntries", "args": [[true], null]}
+{"fn": "scopedEntries", "args": [[true], ""]}
+{"fn": "scopedEntries", "args": [[[]], "project"]}
+{"fn": "scopedEntries", "args": [[[]], null]}
+{"fn": "scopedEntries", "args": [[[]], ""]}
+{"fn": "scopedEntries", "args": [[{"scope": "project"}], "project"]}
+{"fn": "scopedEntries", "args": [[{"scope": "project"}], null]}
+{"fn": "scopedEntries", "args": [[{"scope": "project"}], ""]}
+{"fn": "scopedEntries", "args": [[{"scope": "user", "n": 2}], "project"]}
+{"fn": "scopedEntries", "args": [[{"scope": "user", "n": 2}], null]}
+{"fn": "scopedEntries", "args": [[{"scope": "user", "n": 2}], ""]}

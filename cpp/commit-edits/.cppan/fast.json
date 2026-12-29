@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "toolChanges": "const cppan::Json*",
+    "isolate": "const cppan::Json*"
+  }
+}

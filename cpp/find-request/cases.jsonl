@@ -1,0 +1,23 @@
+{"id":"parseFindRequest:0","fn":"parseFindRequest","args":[""],"expect":{"ok":{"query":""}}}
+{"id":"input:0","fn":"parseFindRequest","args":[""],"expect":{"ok":{"query":""}}}
+{"id":"input:1","fn":"parseFindRequest","args":["   "],"expect":{"ok":{"query":""}}}
+{"id":"input:2","fn":"parseFindRequest","args":["hello"],"expect":{"ok":{"query":"hello"}}}
+{"id":"input:3","fn":"parseFindRequest","args":["  hello world  "],"expect":{"ok":{"query":"hello world"}}}
+{"id":"input:4","fn":"parseFindRequest","args":["--role you"],"expect":{"ok":{"role":"you","query":""}}}
+{"id":"input:5","fn":"parseFindRequest","args":["--role assistant hello world"],"expect":{"ok":{"role":"assistant","query":"hello world"}}}
+{"id":"input:6","fn":"parseFindRequest","args":["--role TOOL  query  "],"expect":{"ok":{"role":"tool","query":"query"}}}
+{"id":"input:7","fn":"parseFindRequest","args":["--role result --role you"],"expect":{"ok":{"role":"result","query":"--role you"}}}
+{"id":"input:8","fn":"parseFindRequest","args":["--role"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:9","fn":"parseFindRequest","args":["--role   "],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:10","fn":"parseFindRequest","args":["--role youx hi"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:11","fn":"parseFindRequest","args":["--role  you  hello"],"expect":{"ok":{"role":"you","query":"hello"}}}
+{"id":"input:12","fn":"parseFindRequest","args":["--role\tassistant\tq"],"expect":{"ok":{"role":"assistant","query":"q"}}}
+{"id":"input:13","fn":"parseFindRequest","args":["--role\nassistant\nq"],"expect":{"ok":{"role":"assistant","query":"q"}}}
+{"id":"input:14","fn":"parseFindRequest","args":["--roleX you"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:15","fn":"parseFindRequest","args":["--roles you"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:16","fn":"parseFindRequest","args":["--role you "],"expect":{"ok":{"role":"you","query":""}}}
+{"id":"input:17","fn":"parseFindRequest","args":["--role\tYOU"],"expect":{"ok":{"role":"you","query":""}}}
+{"id":"input:18","fn":"parseFindRequest","args":["--role you [paste]"],"expect":{"ok":{"role":"you","query":"[paste]"}}}
+{"id":"input:19","fn":"parseFindRequest","args":["-role you"],"expect":{"ok":{"query":"-role you"}}}
+{"id":"input:20","fn":"parseFindRequest","args":["--role youx"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}
+{"id":"input:21","fn":"parseFindRequest","args":["--role 主"],"expect":{"ok":{"error":"Usage: /find [--role you|assistant|tool|result] [text]"}}}

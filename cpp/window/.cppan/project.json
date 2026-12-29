@@ -1,0 +1,73 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:27:03Z",
+  "unit": {
+    "name": "window",
+    "module": "src.terminal.chat.session.window",
+    "file": "../../src/terminal/chat/session/window.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 24
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/window.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "lastSeq",
+      "line": 13,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The newest sequence number in a snapshot, or `undefined` for an empty log."
+      ],
+      "risks": []
+    },
+    {
+      "name": "eventsAfterSeq",
+      "line": 18,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "clearedThrough",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Events the transcript view should render; events is full session snapshot in append order; clearedThrough is newest sequence hidden by `/clear`, if any; returns every event when nothing was cleared, otherwise only later events."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

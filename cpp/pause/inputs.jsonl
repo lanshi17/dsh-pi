@@ -1,0 +1,25 @@
+{"fn": "installPause", "args": [null]}
+{"fn": "installPause", "args": [5]}
+{"fn": "installPause", "args": [0]}
+{"fn": "installPause", "args": [1.5]}
+{"fn": "installPause", "args": ["x"]}
+{"fn": "installPause", "args": [""]}
+{"fn": "installPause", "args": [true]}
+{"fn": "installPause", "args": [false]}
+{"fn": "installPause", "args": [[]]}
+{"fn": "installPause", "args": [[1]]}
+{"fn": "installPause", "args": [{}]}
+{"fn": "installPause", "args": [{"on": null}]}
+{"fn": "installPause", "args": [{"on": 5}]}
+{"fn": "installPause", "args": [{"on": {}}]}
+{"fn": "installPause", "args": [{"get": null}]}
+{"fn": "installPause", "args": [{"get": 5}]}
+{"fn": "installPause", "args": [{"invariants": null}]}
+{"fn": "installPause", "args": [{"invariants": 5}]}
+{"fn": "installPause", "args": [{"invariants": "x"}]}
+{"fn": "installPause", "args": [{"invariants": []}]}
+{"fn": "installPause", "args": [{"invariants": {}}]}
+{"fn": "installPause", "args": [{"invariants": {"register": null}}]}
+{"fn": "installPause", "args": [{"invariants": {"register": 5}}]}
+{"fn": "installPause", "args": [{"invariants": {"register": {}}}]}
+{"fn": "installPause", "args": [{"invariants": {"register": []}}]}

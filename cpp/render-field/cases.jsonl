@@ -1,0 +1,127 @@
+{"id":"paintCompatField:0","fn":"paintCompatField","args":[null],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'options.width')"}}}
+{"id":"input:0","fn":"paintCompatField","args":[null],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'options.width')"}}}
+{"id":"input:1","fn":"paintCompatField","args":[5],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:2","fn":"paintCompatField","args":[0],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:3","fn":"paintCompatField","args":[1.5],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:4","fn":"paintCompatField","args":["x"],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:5","fn":"paintCompatField","args":[""],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:6","fn":"paintCompatField","args":[true],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:7","fn":"paintCompatField","args":[false],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:8","fn":"paintCompatField","args":[[]],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:9","fn":"paintCompatField","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:10","fn":"paintCompatField","args":[{}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:11","fn":"paintCompatField","args":[{"a":1}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:12","fn":"paintCompatField","args":[{"width":0}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:13","fn":"paintCompatField","args":[{"width":0,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:14","fn":"paintCompatField","args":[{"width":0,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:15","fn":"paintCompatField","args":[{"width":-0.0}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:16","fn":"paintCompatField","args":[{"width":-0.0,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:17","fn":"paintCompatField","args":[{"width":-0.0,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:18","fn":"paintCompatField","args":[{"width":-1}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:19","fn":"paintCompatField","args":[{"width":-1,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:20","fn":"paintCompatField","args":[{"width":-1,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:21","fn":"paintCompatField","args":[{"width":-100}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:22","fn":"paintCompatField","args":[{"width":-100,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:23","fn":"paintCompatField","args":[{"width":-100,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:24","fn":"paintCompatField","args":[{"width":0.5}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:25","fn":"paintCompatField","args":[{"width":0.5,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:26","fn":"paintCompatField","args":[{"width":0.5,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:27","fn":"paintCompatField","args":[{"width":-0.5}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:28","fn":"paintCompatField","args":[{"width":-0.5,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:29","fn":"paintCompatField","args":[{"width":-0.5,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:30","fn":"paintCompatField","args":[{"width":-1.9}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:31","fn":"paintCompatField","args":[{"width":-1.9,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:32","fn":"paintCompatField","args":[{"width":-1.9,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:33","fn":"paintCompatField","args":[{"width":1}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:34","fn":"paintCompatField","args":[{"width":1,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:35","fn":"paintCompatField","args":[{"width":1,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:36","fn":"paintCompatField","args":[{"width":2}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:37","fn":"paintCompatField","args":[{"width":2,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:38","fn":"paintCompatField","args":[{"width":2,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:39","fn":"paintCompatField","args":[{"width":10}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:40","fn":"paintCompatField","args":[{"width":10,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:41","fn":"paintCompatField","args":[{"width":10,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:42","fn":"paintCompatField","args":[{"width":1.9}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:43","fn":"paintCompatField","args":[{"width":1.9,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:44","fn":"paintCompatField","args":[{"width":1.9,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:45","fn":"paintCompatField","args":[{"width":3.7}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:46","fn":"paintCompatField","args":[{"width":3.7,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:47","fn":"paintCompatField","args":[{"width":3.7,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:48","fn":"paintCompatField","args":[{"width":"0"}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:49","fn":"paintCompatField","args":[{"width":"0","node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:50","fn":"paintCompatField","args":[{"width":"0","node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:51","fn":"paintCompatField","args":[{"width":""}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:52","fn":"paintCompatField","args":[{"width":"","node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:53","fn":"paintCompatField","args":[{"width":"","node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:54","fn":"paintCompatField","args":[{"width":"5"}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:55","fn":"paintCompatField","args":[{"width":"5","node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:56","fn":"paintCompatField","args":[{"width":"5","node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:57","fn":"paintCompatField","args":[{"width":"abc"}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:58","fn":"paintCompatField","args":[{"width":"abc","node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:59","fn":"paintCompatField","args":[{"width":"abc","node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:60","fn":"paintCompatField","args":[{"width":null}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:61","fn":"paintCompatField","args":[{"width":null,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:62","fn":"paintCompatField","args":[{"width":null,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:63","fn":"paintCompatField","args":[{"width":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:64","fn":"paintCompatField","args":[{"width":false,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:65","fn":"paintCompatField","args":[{"width":false,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:66","fn":"paintCompatField","args":[{"width":true}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:67","fn":"paintCompatField","args":[{"width":true,"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:68","fn":"paintCompatField","args":[{"width":true,"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:69","fn":"paintCompatField","args":[{"width":[]}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:70","fn":"paintCompatField","args":[{"width":[],"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:71","fn":"paintCompatField","args":[{"width":[],"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"ok":{"rows":[""],"cursor":null}}}
+{"id":"input:72","fn":"paintCompatField","args":[{"width":[5]}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:73","fn":"paintCompatField","args":[{"width":[5],"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:74","fn":"paintCompatField","args":[{"width":[5],"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:75","fn":"paintCompatField","args":[{"width":[1,2]}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:76","fn":"paintCompatField","args":[{"width":[1,2],"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:77","fn":"paintCompatField","args":[{"width":[1,2],"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:78","fn":"paintCompatField","args":[{"width":{}}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:79","fn":"paintCompatField","args":[{"width":{},"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:80","fn":"paintCompatField","args":[{"width":{},"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:81","fn":"paintCompatField","args":[{"width":{"x":1}}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:82","fn":"paintCompatField","args":[{"width":{"x":1},"node":null,"theme":null,"focused":false,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:83","fn":"paintCompatField","args":[{"width":{"x":1},"node":{},"theme":{},"focused":true,"wrap":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:84","fn":"paintCompatField","args":[{"width":5,"node":null}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:85","fn":"paintCompatField","args":[{"width":1,"node":null,"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"null is not an object (evaluating 'node.props')"}}}
+{"id":"input:86","fn":"paintCompatField","args":[{"width":5,"node":5}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:87","fn":"paintCompatField","args":[{"width":1,"node":5,"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:88","fn":"paintCompatField","args":[{"width":5,"node":0}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:89","fn":"paintCompatField","args":[{"width":1,"node":0,"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:90","fn":"paintCompatField","args":[{"width":5,"node":"x"}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:91","fn":"paintCompatField","args":[{"width":1,"node":"x","theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:92","fn":"paintCompatField","args":[{"width":5,"node":""}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:93","fn":"paintCompatField","args":[{"width":1,"node":"","theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:94","fn":"paintCompatField","args":[{"width":5,"node":true}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:95","fn":"paintCompatField","args":[{"width":1,"node":true,"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:96","fn":"paintCompatField","args":[{"width":5,"node":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:97","fn":"paintCompatField","args":[{"width":1,"node":false,"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:98","fn":"paintCompatField","args":[{"width":5,"node":[]}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:99","fn":"paintCompatField","args":[{"width":1,"node":[],"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:100","fn":"paintCompatField","args":[{"width":5,"node":[1]}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:101","fn":"paintCompatField","args":[{"width":1,"node":[1],"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:102","fn":"paintCompatField","args":[{"width":5,"node":{}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:103","fn":"paintCompatField","args":[{"width":1,"node":{},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
+{"id":"input:104","fn":"paintCompatField","args":[{"width":5,"node":{"props":null}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is null)"}}}
+{"id":"input:105","fn":"paintCompatField","args":[{"width":1,"node":{"props":null},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is null)"}}}
+{"id":"input:106","fn":"paintCompatField","args":[{"width":5,"node":{"props":5}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is 5)"}}}
+{"id":"input:107","fn":"paintCompatField","args":[{"width":1,"node":{"props":5},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is 5)"}}}
+{"id":"input:108","fn":"paintCompatField","args":[{"width":5,"node":{"props":"x"}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is \"x\")"}}}
+{"id":"input:109","fn":"paintCompatField","args":[{"width":1,"node":{"props":"x"},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is \"x\")"}}}
+{"id":"input:110","fn":"paintCompatField","args":[{"width":5,"node":{"props":{}}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Object)"}}}
+{"id":"input:111","fn":"paintCompatField","args":[{"width":1,"node":{"props":{}},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Object)"}}}
+{"id":"input:112","fn":"paintCompatField","args":[{"width":5,"node":{"props":[]}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Array)"}}}
+{"id":"input:113","fn":"paintCompatField","args":[{"width":1,"node":{"props":[]},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Array)"}}}
+{"id":"input:114","fn":"paintCompatField","args":[{"width":5,"node":{"props":true}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is true)"}}}
+{"id":"input:115","fn":"paintCompatField","args":[{"width":1,"node":{"props":true},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is true)"}}}
+{"id":"input:116","fn":"paintCompatField","args":[{"width":5,"node":{"props":false}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is false)"}}}
+{"id":"input:117","fn":"paintCompatField","args":[{"width":1,"node":{"props":false},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is false)"}}}
+{"id":"input:118","fn":"paintCompatField","args":[{"width":5,"node":{"props":[1]}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Array)"}}}
+{"id":"input:119","fn":"paintCompatField","args":[{"width":1,"node":{"props":[1]},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Array)"}}}
+{"id":"input:120","fn":"paintCompatField","args":[{"width":5,"node":{"props":{"x":1}}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Object)"}}}
+{"id":"input:121","fn":"paintCompatField","args":[{"width":1,"node":{"props":{"x":1}},"theme":{},"focused":false,"wrap":true,"pageRows":5,"markCursor":true,"placeMarkerBeforeStyle":false}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is an instance of Object)"}}}
+{"id":"input:122","fn":"paintCompatField","args":[{"width":5}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:123","fn":"paintCompatField","args":[{"width":5,"theme":null,"focused":true,"wrap":false}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:124","fn":"paintCompatField","args":[{"width":5,"theme":{},"focused":null,"wrap":5}],"expect":{"err":{"type":"TypeError","msg":"undefined is not an object (evaluating 'node.props')"}}}
+{"id":"input:125","fn":"paintCompatField","args":[{"width":5,"node":{},"markCursor":true,"focused":true,"cursor":{"row":0,"col":0}}],"expect":{"err":{"type":"TypeError","msg":"node.props is not a function. (In 'node.props()', 'node.props' is undefined)"}}}
