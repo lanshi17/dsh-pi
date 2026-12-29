@@ -1,6 +1,7 @@
 // Port of src.terminal.chat.session.status (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <charconv>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -154,4 +155,6 @@ void field_lines(const Json* fields, std::vector<std::string>& lines) {
   }
   return result;
 }
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) { auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); }; mix(static_cast<std::uint64_t>(value.kind())); if (value.is_null()) return; if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; } if (value.is_number()) { mix(std::hash<double>{}(value.as_number())); return; } if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; } if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; } if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } } }
+[[nodiscard]] const std::vector<std::string>* statusReportLinesFast(const cppan::Json& report) { static thread_local std::vector<std::string> storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false; std::uint64_t hash = 1469598103934665603ULL; hash_json_value(report, hash); if (valid && cached == hash) return &storage; auto built = statusReportLines(report); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage; }
 }  // namespace status

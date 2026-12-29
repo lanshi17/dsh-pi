@@ -1,0 +1,21 @@
+{
+  "functions": {
+    "fileLimits": "const cppan::Json*",
+    "skillRoots": "const cppan::Json*",
+    "listEvolutionTargets": "const cppan::Json*",
+    "resolveEvolutionTarget": "const cppan::Json*",
+    "readSkillFiles": "const std::map<std::string, std::string>*",
+    "readTargetBaseFiles": "const std::map<std::string, std::string>*",
+    "isSafeRelativeFile": "bool",
+    "validateCandidateFiles": "const std::map<std::string, std::string>*",
+    "hashFileMap": "std::string_view",
+    "hashText": "std::string_view",
+    "promptApplyPath": "std::string_view",
+    "writeTextFile": "const cppan::Json*",
+    "removeTextFile": "const cppan::Json*",
+    "readTextFileIfPresent": "const cppan::Json*",
+    "assertRealSkillDirectory": "const cppan::Json*",
+    "skillFilePath": "std::string_view",
+    "readEffectivePrompt": "std::string_view"
+  }
+}

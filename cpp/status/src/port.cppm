@@ -18,7 +18,12 @@ export namespace status {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // statusReportLines — Format the `/status print` report; report is structured session report; returns report lines in display order.
 [[nodiscard]] cppan::Result<std::vector<std::string>> statusReportLines(const cppan::Json& report);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const std::vector<std::string>* statusReportLinesFast(const cppan::Json& report);
 
 }  // namespace status

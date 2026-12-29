@@ -19,6 +19,8 @@ export namespace rules {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // ruleFilePath — Resolve the file backing one scope.
 [[nodiscard]] cppan::Result<std::string> ruleFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
 
@@ -64,5 +66,20 @@ using cppan::PortError;
 
 // formatRulesSection — Render rules as one system-prompt section. Empty rules produce an empty string so the registry contributes nothing (no token cost, no cache churn). The block stops at {@link MAX_PROMPT_RULES} rules or {@link MAX_PROMPT_BYTES} bytes and names what it left out, so a hand-edited file cannot balloon the prompt unnoticed.
 [[nodiscard]] cppan::Result<std::string> formatRulesSection(const cppan::Json& set);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view ruleFilePathFast(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] const cppan::Json* readRuleFileFast(std::string_view file, const cppan::Json& scope);
+[[nodiscard]] bool ruleFileUnreadableFast(std::string_view file);
+[[nodiscard]] const std::vector<std::string>* parseRuleLinesFast(std::string_view content);
+[[nodiscard]] const cppan::Json* parseRuleEntriesFast(std::string_view content);
+[[nodiscard]] const cppan::Json* loadRulesFast(const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] const cppan::Json* addRuleFast(const cppan::Json& scope, std::string_view rawText, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] double clearRulesFast(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] const cppan::Json* removeRuleFast(const cppan::Json& scope, double index, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] const cppan::Json* editRuleFast(const cppan::Json& scope, double index, std::string_view rawText, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
+[[nodiscard]] const cppan::Json* ruleBudgetFast(const cppan::Json& set);
+[[nodiscard]] std::string_view formatRuleListFast(const cppan::Json& set);
+[[nodiscard]] std::string_view formatRulesSectionFast(const cppan::Json& set);
 
 }  // namespace rules

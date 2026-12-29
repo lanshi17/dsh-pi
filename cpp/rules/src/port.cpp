@@ -2,6 +2,8 @@
 module;
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -832,4 +834,97 @@ void write_remaining(const std::string& file, const std::string& remaining) {
   return dshfs::replace_all_text(*tmpl, "{{sections}}", sections_joined);
 }
 
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+void hash_text_value(std::string_view text, std::uint64_t& hash) {
+  const std::uint64_t part = std::hash<std::string_view>{}(text);
+  hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+}
+[[nodiscard]] std::string_view ruleFilePathFast(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(scope, hash); hash_json_value(config, hash); hash_text_value(cwd, hash); hash_json_value(dshHome, hash); hash_text_value(home, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = ruleFilePath(scope, config, cwd, dshHome, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
+[[nodiscard]] const cppan::Json* readRuleFileFast(std::string_view file, const cppan::Json& scope) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(file, hash); hash_json_value(scope, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = readRuleFile(file, scope); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] bool ruleFileUnreadableFast(std::string_view file) {
+  static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false; static thread_local bool cached_result = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(file, hash);
+  if (cached && cached_hash == hash) return cached_result;
+  auto built = ruleFileUnreadable(file); if (!built.has_value()) throw built.error();
+  cached_result = *built; cached_hash = hash; cached = true; return cached_result;
+}
+[[nodiscard]] const std::vector<std::string>* parseRuleLinesFast(std::string_view content) {
+  static const std::vector<std::string> empty;
+  if (content.empty()) return &empty;
+  static thread_local std::vector<std::string> storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(content, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = parseRuleLines(content); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* parseRuleEntriesFast(std::string_view content) {
+  if (content.empty()) { static const cppan::Json value = cppan::Json::array(); return &value; }
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(content, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = parseRuleEntries(content); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* loadRulesFast(const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(config, hash); hash_text_value(cwd, hash); hash_json_value(dshHome, hash); hash_text_value(home, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = loadRules(config, cwd, dshHome, home); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] const cppan::Json* addRuleFast(const cppan::Json& scope, std::string_view rawText, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  static thread_local cppan::Json storage; auto built = addRule(scope, rawText, config, cwd, dshHome, home); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+}
+[[nodiscard]] double clearRulesFast(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  auto built = clearRules(scope, config, cwd, dshHome, home); if (!built.has_value()) throw built.error(); return *built;
+}
+[[nodiscard]] const cppan::Json* removeRuleFast(const cppan::Json& scope, double index, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  static thread_local cppan::Json storage; auto built = removeRule(scope, index, config, cwd, dshHome, home); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+}
+[[nodiscard]] const cppan::Json* editRuleFast(const cppan::Json& scope, double index, std::string_view rawText, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  static thread_local cppan::Json storage; auto built = editRule(scope, index, rawText, config, cwd, dshHome, home); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+}
+[[nodiscard]] const cppan::Json* ruleBudgetFast(const cppan::Json& set) {
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(set, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = ruleBudget(set); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
+}
+[[nodiscard]] std::string_view formatRuleListFast(const cppan::Json& set) {
+  if (set.is_object()) { bool empty = true; for (const char* key : {"project", "user", "all"}) { const cppan::Json* arr = set.find(key); if (arr != nullptr && arr->is_array() && !arr->as_array().empty()) empty = false; } if (empty) return "No rules."; }
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(set, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatRuleList(set); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
+[[nodiscard]] std::string_view formatRulesSectionFast(const cppan::Json& set) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(set, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatRulesSection(set); if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
+}
 }  // namespace rules

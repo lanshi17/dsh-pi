@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "statusReportLines": "const std::vector<std::string>*"
+  }
+}

@@ -18,6 +18,8 @@ export namespace targets {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // fileLimits — Build file limits from resolved plugin config.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> fileLimits(const cppan::Json& config);
@@ -76,5 +78,24 @@ using cppan::PortError;
 
 // readEffectivePrompt — Load one packaged prompt with the active overlay context (for tests/tools).
 [[nodiscard]] cppan::Result<std::string> readEffectivePrompt(std::string_view name, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* fileLimitsFast(const cppan::Json& config);
+[[nodiscard]] const cppan::Json* skillRootsFast(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env);
+[[nodiscard]] const cppan::Json* listEvolutionTargetsFast(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot);
+[[nodiscard]] const cppan::Json* resolveEvolutionTargetFast(const cppan::Json& config, std::string_view cwd, std::string_view id, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot);
+[[nodiscard]] const std::map<std::string, std::string>* readSkillFilesFast(std::string_view directory, const cppan::Json& limits);
+[[nodiscard]] const std::map<std::string, std::string>* readTargetBaseFilesFast(const cppan::Json& target, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot);
+[[nodiscard]] bool isSafeRelativeFileFast(std::string_view path);
+[[nodiscard]] const std::map<std::string, std::string>* validateCandidateFilesFast(const cppan::Json& kind, const cppan::Json& raw, const cppan::Json& limits);
+[[nodiscard]] std::string_view hashFileMapFast(const cppan::Json& files);
+[[nodiscard]] std::string_view hashTextFast(std::string_view text);
+[[nodiscard]] std::string_view promptApplyPathFast(const cppan::Json& config, std::string_view cwd, const cppan::Json& target, const cppan::Json& scope);
+[[nodiscard]] const cppan::Json* writeTextFileFast(std::string_view path, std::string_view content);
+[[nodiscard]] const cppan::Json* removeTextFileFast(std::string_view path);
+[[nodiscard]] const cppan::Json* readTextFileIfPresentFast(std::string_view path);
+[[nodiscard]] const cppan::Json* assertRealSkillDirectoryFast(std::string_view path);
+[[nodiscard]] std::string_view skillFilePathFast(std::string_view directory, std::string_view relativePath);
+[[nodiscard]] std::string_view readEffectivePromptFast(std::string_view name, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot);
 
 }  // namespace targets

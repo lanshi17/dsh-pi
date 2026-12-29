@@ -1,0 +1,17 @@
+{
+  "functions": {
+    "ruleFilePath": "std::string_view",
+    "readRuleFile": "const cppan::Json*",
+    "ruleFileUnreadable": "bool",
+    "parseRuleLines": "const std::vector<std::string>*",
+    "parseRuleEntries": "const cppan::Json*",
+    "loadRules": "const cppan::Json*",
+    "addRule": "const cppan::Json*",
+    "clearRules": "double",
+    "removeRule": "const cppan::Json*",
+    "editRule": "const cppan::Json*",
+    "ruleBudget": "const cppan::Json*",
+    "formatRuleList": "std::string_view",
+    "formatRulesSection": "std::string_view"
+  }
+}
