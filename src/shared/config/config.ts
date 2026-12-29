@@ -332,7 +332,7 @@ export interface Config {
   queueWaitDelayMs?: number
   /** Maximum one upstream queue wait in milliseconds, including provider Retry-After. */
   queueWaitMaxDelayMs?: number
-  /** Built-in model failover plugin: switch to the next available model when quota is exhausted. */
+  /** Built-in model failover plugin: switch to the next provider offering the same model when provider keys or quota fail. */
   modelFailover?: boolean
 }
 

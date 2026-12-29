@@ -23,9 +23,9 @@
 - **模型驱动输入预测补全（`v0.17.0` 新增）**：每轮对话结束或输入停顿后，模型自动在输入框生成暗色幽灵预测；输入匹配前缀自动行内收窄，按 **`Tab`** 或 **光标位于行尾时按 `→`** 一键填入，`Esc` 取消，支持在 `/settings` 随时开关。
 - **消息队列与双回车立即发送**：运行中发送的消息会引导或排队在输入框上方，可用 `Alt+Up`/`Shift+Up` 或 `/queue` 重新编辑最后一条；连按两下 `Enter` 会中断回复并立即发送全部排队消息，按 `Esc` 取消回复并把队列按顺序撤回输入框。
 - **非阻塞提问与 `Shift+←` 重新调出**：`ask_user_question` 默认使用 DSH 的定时模式：前台等待（`timeout`，默认 120 秒；模型可指定其他时长或 `-1` 永久等待）结束后本轮继续独立工作，未回答的问题仍可稍后回答。在定时或已继续的问题上按 `Esc` 仅收起而不取消，按 `Shift+←` 可重新打开最近一条未回答的问题并提交（打开中的请求走 waterfall，超时后的 continued 调用走 `ctx.userQuestions.answer`）。
-- **模型配额故障切换**：**Model quota failover** 内置插件在配额错误时切换到下一条可用路由（优先同一模型的其他供应商，其次同供应商的其他模型），随后继续当前回合，且不覆盖已保存的默认模型。
+- **模型故障切换**：**Model failover** 内置插件在鉴权失败、额度用尽、限流或上游服务失败时，针对同一模型先轮换当前供应商配置的各把 API 密钥；该供应商的全部密钥失效或额度用尽后，切换到下一个提供同一模型的供应商并继续当前回合。不会切换到其他模型；若所有供应商都不提供该模型，则保留原始错误结束当前回合，且不覆盖已保存的默认模型。
 - **全视口页面与实时侧栏**：`Ctrl+B` 呼出右侧实时会话栏（模型、目录、任务、目标、用量、KV 缓存与上下文占比）；`/status`、`/context`、`/settings`、`/dsh hub`、`/dsh stats`、`/tool`、`/keys`、`/theme`、`/resume` 统一采用全视口页面：带图标标题栏、分隔线、中性加粗分组标题、仅用于焦点与主操作的强调色、内联状态行和一致的底部按键提示；`/model` 等快速输入与表单仍保留居中对话框。
-- **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入一个或多个 API 密钥至 AES-256-GCM 加密库（密钥失效时先轮换下一把密钥，再进入其他重试），保存后打开可搜索的默认模型选择器，由你选择新会话使用的模型。内置供应商只填密钥；自定义地址与模型通过 `~/.dsh-pi/agent/models.yml` 注入。
+- **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入一个或多个 API 密钥至 AES-256-GCM 加密库（鉴权失败、额度用尽、限流或上游服务失败时先轮换下一把密钥，再进入其他重试），保存后打开可搜索的默认模型选择器，由你选择新会话使用的模型。内置供应商只填密钥；自定义地址与模型通过 `~/.dsh-pi/agent/models.yml` 注入。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **DevLex 术语检索插件**：**DevLex 术语检索**内置插件默认启用（可在 `/marketplace` 切换），通过 `~/.dsh-pi/devlex.json`（或 `DEVLEX_ROOT` 指定的 DevLex 检出目录）连接 DevLex MCP 服务，注册模型可调用的 `devlex` 工具。可将开发者黑话、口语描述与 UI/UX 现象解析为规范概念和英文检索关键词，用于代码检索与技术问答；反向模式将目标效果转换为 GitHub、Dribbble、Behance、Awwwards 检索关键词。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
@@ -158,7 +158,7 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 ### 凭据
 
-通过 `/provider add` 接入内置供应商时，保存密钥后会列出目录或接口返回的模型，默认高亮目录推荐模型，由你确认或改选新会话默认模型；连通性检查期间按 `Enter` 可跳过模型发现并保留预设默认模型；按 `Esc` 跳过默认模型选择则只保留已保存的路由，之后可用 `/model` 选择。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录；宿主目录未描述的打包预设会显式写入接口地址、协议与模型列表。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
+通过 `/provider add` 接入内置供应商时，保存密钥后会列出目录或接口返回的模型，默认高亮目录推荐模型，由你确认或改选新会话默认模型；连通性检查期间按 `Enter` 可跳过模型发现并保留预设默认模型；按 `Esc` 跳过默认模型选择则只保留已保存的路由，之后可用 `/model` 选择。新配置的 DeepSeek 使用 `openai-responses`，其他内置 pi-ai 路由沿用宿主目录；宿主目录未描述的打包预设会显式写入接口地址、协议与模型列表。内置路由只录入 API 密钥；多把密钥依次保存在主引用与 `_2`、`_3` 等引用中，遇到鉴权失败、额度用尽、限流或上游服务失败会先轮换。自定义路由通过 `~/.dsh-pi/agent/models.yml` 注入，`apiKey` 填写凭证引用名；默认路由也可在启动环境设置 `DEEPSEEK_API_KEY`。请勿把密钥放在聊天、命令参数、网关地址或配置文件中。
 
 TypeSafe 是内置插件 **TypeSafe judge**，默认启用（可在 `/marketplace` 停用）；`typesafe: auto` 会在配置了 `opencode-zen`、`opencode-go` 或 `antdigital` 供应商路由时，自动启用该路由的免费 System One 判断模型。OpenCode 使用 `jev-1.13-free`（通过该路由的 `OPENCODE_API_KEY` 鉴权）；AntDigital MaaS 使用限时免费的 `lingdt-decision-1.0`（`https://maas-api.antdigital.com/v1/systemone`，通过 `ANTDIGITAL_API_KEY` 鉴权）。免费期限可能随时结束；`typesafe: false` 可关闭，`typesafe: true` 使用显式配置的 TypeSafe 端点。进入 `/settings` → **TypeSafe**，或直接运行 `/settings typesafe`，可以保存开关、审批和选择题策略、模型、服务地址、密钥引用、置信度阈值和超时。显式模式的密钥通过遮罩输入，保存在 DSH 加密凭据库，优先于启动环境中的 `TYPESAFE_API_KEY`。开启后会把相关请求和工具参数发送到配置的服务。`/dsh judge on` 和 `/dsh judge off` 只切换当前进程，`/dsh judge status` 查看来源与状态。详见 [TypeSafe judge](FEATURES.md#typesafe-judge)。
 

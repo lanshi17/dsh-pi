@@ -5679,8 +5679,9 @@ export function createTuiChat(
   })
   const disposeModelFailover = ctx.on('dsh-pi/model-failover', (notice) => {
     if (notice.agent !== agent) return
+    const cause = notice.reason === 'auth' ? 'Provider API keys failed' : 'Model quota exhausted'
     appendNotice(
-      `Model quota exhausted on ${notice.from.provider}/${notice.from.model}; switched to ${notice.to.provider}/${notice.to.model} and continuing.`,
+      `${cause} on ${notice.from.provider}/${notice.from.model}; switched to ${notice.to.provider}/${notice.to.model} and continuing.`,
       'warning',
     )
   })

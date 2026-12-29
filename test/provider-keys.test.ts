@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { LlmAdapter, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { LlmAdapter, type GenerateOptions, type LlmFailure, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import {
   addProviderKey,
   currentProviderKeyAttempt,
@@ -17,6 +17,7 @@ import {
 import {
   ProviderKeyRotator,
   isProviderKeyAuthFailure,
+  isProviderKeyRotationFailure,
   registerProviderKeyRotation,
 } from '../src/providers/keys/provider-key-rotation.ts'
 import { createFakeContext } from './helpers.ts'
@@ -135,6 +136,36 @@ test('isProviderKeyAuthFailure recognizes auth codes and HTTP 401/403 only', () 
   assert.equal(isProviderKeyAuthFailure({ code: 'SERVER', message: 'busy', status: 500 }), false)
 })
 
+test('isProviderKeyRotationFailure rotates keys on auth, quota, rate limit and server failures only', () => {
+  const rotatable: readonly Pick<LlmFailure, 'code' | 'message' | 'status'>[] = [
+    { code: 'AUTH', message: 'bad key', status: 401 },
+    { code: 'INVALID_CREDENTIAL', message: 'bad key' },
+    { code: 'HTTP_403', message: 'forbidden' },
+    { code: 'QUOTA', message: 'quota exhausted', status: 402 },
+    { code: 'ACCOUNT_QUOTA', message: 'account quota exhausted' },
+    { code: 'HTTP_402', message: 'payment required' },
+    { code: 'RATE_LIMIT', message: 'too many requests', status: 429 },
+    { code: 'HTTP_429', message: 'rate limited' },
+    { code: 'SERVER', message: 'upstream overloaded', status: 503 },
+    { code: 'HTTP_503', message: 'unavailable' },
+    { code: 'UNKNOWN', message: 'You have insufficient quota' },
+  ]
+  for (const failure of rotatable) {
+    assert.equal(isProviderKeyRotationFailure(failure), true, JSON.stringify(failure))
+  }
+  const nonRotatable: readonly Pick<LlmFailure, 'code' | 'message' | 'status'>[] = [
+    { code: 'INVALID_REQUEST', message: 'bad request', status: 400 },
+    { code: 'CONTEXT_WINDOW_EXCEEDED', message: 'too long' },
+    { code: 'MISSING_CREDENTIAL', message: 'no key' },
+    { code: 'TIMEOUT', message: 'request timed out' },
+    { code: 'TRANSPORT', message: 'socket closed' },
+    { code: 'EMPTY_RESPONSE', message: 'no blocks' },
+  ]
+  for (const failure of nonRotatable) {
+    assert.equal(isProviderKeyRotationFailure(failure), false, JSON.stringify(failure))
+  }
+})
+
 type StreamHook = (options: GenerateOptions, next: () => AsyncIterable<StreamChunk>) => AsyncIterable<StreamChunk>
 
 function rotationFixture(options: { readonly keys: Record<string, string>; readonly api?: string }) {
@@ -230,13 +261,40 @@ test('rotating stops after every key rejects and yields the last auth failure', 
   assert.equal(chunks[0]?.type === 'finish' && chunks[0]?.reason.kind === 'error' ? chunks[0]?.reason.failure.code : '', 'AUTH')
 })
 
-test('auth failure after content has committed is not replayed', async () => {
+test('key rotation advances on quota, rate-limit and server failures, then succeeds on the next key', async () => {
+  const failures: readonly LlmFailure[] = [
+    { code: 'QUOTA', message: 'quota exhausted', status: 402 },
+    { code: 'RATE_LIMIT', message: 'too many requests', status: 429 },
+    { code: 'SERVER', message: 'upstream overloaded', status: 503 },
+  ]
+  for (const failure of failures) {
+    const fixture = rotationFixture({ keys: { ROUTE_KEY: 'key-one', ROUTE_KEY_2: 'key-two' } })
+    const calls: string[] = []
+    const next = (): AsyncIterable<StreamChunk> => (async function* () {
+      const attempt = currentProviderKeyAttempt()
+      calls.push(attempt?.key ?? 'none')
+      if (attempt?.key === 'key-one') {
+        yield { type: 'finish', reason: { kind: 'error', failure } }
+        return
+      }
+      yield { type: 'block-start', index: 0, blockType: 'text' }
+      yield { type: 'text-delta', index: 0, text: 'ok' }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    })()
+    const chunks = await collect(fixture.listener(requestOptions(), next))
+    assert.deepEqual(calls, ['key-one', 'key-two'], failure.code)
+    const last = chunks.at(-1)
+    assert.equal(last?.type === 'finish' ? last.reason.kind : '', 'stop', failure.code)
+  }
+})
+
+test('key rotation failure after content has committed is not replayed', async () => {
   const fixture = rotationFixture({ keys: { ROUTE_KEY: 'key-one', ROUTE_KEY_2: 'key-two' } })
   const calls: string[] = []
   const next = (): AsyncIterable<StreamChunk> => (async function* () {
     calls.push('attempt')
     yield { type: 'block-start', index: 0, blockType: 'text' }
-    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'AUTH', message: 'expired', status: 401 } } }
+    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'slow down', status: 429 } } }
   })()
   const chunks = await collect(fixture.listener(requestOptions(), next))
   assert.deepEqual(calls, ['attempt'])

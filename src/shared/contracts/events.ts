@@ -70,7 +70,7 @@ export interface TransportRecoveryNotice {
   readonly message: string
 }
 
-/** Notice emitted when dsh-pi switches models after a quota failure. */
+/** Notice emitted when dsh-pi switches to another provider for the same model. */
 export interface ModelFailoverNotice {
   readonly agent: unknown
   readonly from: {
@@ -84,6 +84,7 @@ export interface ModelFailoverNotice {
     readonly reasoningEffort?: string
   }
   readonly failure: { readonly code: string; readonly message: string }
+  readonly reason: 'quota' | 'auth'
   readonly turn: number
   readonly step: number
 }
@@ -102,7 +103,7 @@ declare module '@deepseek-ai/cordis' {
     'dsh-pi/reload-plugins'(cwd: string): { commands: number; bundled: number } | undefined
     /** Extended recovery scheduled another attempt after a transport failure or upstream queue wait. */
     'dsh-pi/transport-recovery'(notice: TransportRecoveryNotice): void
-    /** A model quota failure selected the next available route and continues the turn. */
+    /** Exhausted provider keys or quota selected the next provider for the same model and continue the turn. */
     'dsh-pi/model-failover'(notice: ModelFailoverNotice): void
     /** The merged skill catalog changed; `/dsh skills` should re-read it. */
     'skills/change'(): void

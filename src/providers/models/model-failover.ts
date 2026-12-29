@@ -1,17 +1,19 @@
 /**
- * Quota failover for model requests.
+ * Same-model provider failover for model requests.
  *
- * When a model request fails because the provider route or account quota is
- * exhausted (`QUOTA`, `ACCOUNT_QUOTA`, HTTP 402, or quota wording), switch the
- * session to the next available route and continue the failed turn. The next
- * route prefers the same model id on another provider, then other models on
- * the same provider, then other models on other providers. Routes already
- * exhausted in this session are skipped until one of them serves an assistant
- * message again.
+ * When a model request fails because all configured API keys of the provider
+ * were rejected (`AUTH` / `INVALID_CREDENTIAL`, HTTP 401/403) or because the
+ * provider route or account quota is exhausted (`QUOTA`, `ACCOUNT_QUOTA`,
+ * HTTP 402, or quota wording), switch the session to the next provider that
+ * offers the same model and continue the failed turn. API-key rotation happens
+ * first inside the request, so a key failure reaches this plugin only after
+ * every configured key of that provider was tried. Other models are never
+ * selected. Providers already exhausted for that model in this session are
+ * skipped until that route serves an assistant message again.
  *
  * DSH fixes a step's model selection during pre-step preparation, so a
  * recovery action cannot change the current attempt's route. This plugin lets
- * the failed step close with its quota error, records the next route, and then
+ * the failed step close with its error, records the next route, and then
  * selects it and submits an empty retry message as soon as the agent is idle.
  * That keeps the switch durable (`model/selection`), produces the standard
  * model-switch notice on the next step, and shares one path across TUI, print,
@@ -31,15 +33,19 @@ import type { LoggerLike } from '../../shared/contracts/contracts.js'
 import type { ModelFailoverNotice } from '../../shared/contracts/events.js'
 import { getService } from '../../shared/contracts/services.js'
 import { sameRoute } from '../../shared/providers/provider-profiles.js'
+import { isProviderKeyAuthFailure } from '../keys/provider-key-rotation.js'
+
+/** Why a provider route could not serve the requested model. */
+export type FailoverReason = 'quota' | 'auth'
 
 declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
-    /** Empty continuation message written by dsh-pi after a quota failover. */
+    /** Empty continuation message written by dsh-pi after a model failover. */
     'dsh-pi-model-failover': {
       readonly kind: 'retry'
       readonly rpcId: string
       readonly modelFailover: {
-        readonly reason: 'quota'
+        readonly reason: FailoverReason
         readonly from: string
         readonly to: string
       }
@@ -79,6 +85,15 @@ export function isQuotaFailure(failure: Pick<LlmFailure, 'code' | 'message' | 's
     || isQuotaExceededError(failure.message)
 }
 
+/** Why this failure should fail over to another provider for the same model. */
+export function failoverReason(
+  failure: Pick<LlmFailure, 'code' | 'message' | 'status'>,
+): FailoverReason | undefined {
+  if (isQuotaFailure(failure)) return 'quota'
+  if (isProviderKeyAuthFailure(failure)) return 'auth'
+  return undefined
+}
+
 /** Stable identity for one provider/model route. */
 export function routeKey(route: ModelRoute): string {
   return JSON.stringify([route.provider, route.model])
@@ -88,13 +103,7 @@ function routeLabel(route: ModelRoute): string {
   return `${route.provider}/${route.model}`
 }
 
-function candidateRank(failed: ModelRoute, candidate: ModelRoute): number {
-  if (candidate.provider !== failed.provider && candidate.model === failed.model) return 0
-  if (candidate.provider === failed.provider) return 1
-  return 2
-}
-
-/** Rank failover candidates: same model id on another provider first, then other models on the same provider, then other models on other providers; input order breaks ties within a rank; failed is route whose quota is exhausted; available are live catalog routes across registered providers; exhausted are route keys already exhausted in this session; returns candidate routes in selection order, excluding the failed route and exhausted routes. */
+/** Rank failover candidates: only the same model id on another provider, in catalog order; failed is the route that could not serve the model; available are live catalog routes across registered providers; exhausted are route keys already exhausted in this session; returns candidate routes in selection order, excluding the failed route, other models, and exhausted routes. */
 export function rankFailoverRoutes(
   failed: ModelRoute,
   available: readonly ModelRoute[],
@@ -103,18 +112,18 @@ export function rankFailoverRoutes(
   const wasExhausted = (key: string): boolean =>
     exhausted instanceof Set ? exhausted.has(key) : Array.isArray(exhausted) ? exhausted.includes(key) : false
   const seen = new Set<string>([routeKey(failed)])
-  const entries: { readonly route: ModelRoute; readonly index: number; readonly rank: number }[] = []
-  for (const [index, candidate] of available.entries()) {
+  const routes: ModelRoute[] = []
+  for (const candidate of available) {
     if (typeof candidate.provider !== 'string' || candidate.provider === ''
       || typeof candidate.model !== 'string' || candidate.model === '') continue
+    if (candidate.model !== failed.model || candidate.provider === failed.provider) continue
     const route = { provider: candidate.provider, model: candidate.model }
     const key = routeKey(route)
     if (seen.has(key) || wasExhausted(key)) continue
     seen.add(key)
-    entries.push({ route, index, rank: candidateRank(failed, route) })
+    routes.push(route)
   }
-  entries.sort((left, right) => left.rank - right.rank || left.index - right.index)
-  return entries.map(entry => entry.route)
+  return routes
 }
 
 /** Select the next route for one exhausted route, or undefined when none remains. */
@@ -198,8 +207,14 @@ interface PendingFailover {
   readonly from: ModelSelection
   readonly to: ModelSelection
   readonly failure: LlmFailure
+  readonly reason: FailoverReason
   readonly turn: number
   readonly step: number
+}
+
+const FAILOVER_CAUSE: Readonly<Record<FailoverReason, string>> = {
+  quota: 'model quota exhausted',
+  auth: 'provider API keys failed',
 }
 
 function createContinuation(pending: PendingFailover): UserMessage {
@@ -209,7 +224,7 @@ function createContinuation(pending: PendingFailover): UserMessage {
       kind: 'retry',
       rpcId: randomUUID(),
       modelFailover: {
-        reason: 'quota',
+        reason: pending.reason,
         from: routeLabel(pending.from),
         to: routeLabel(pending.to),
       },
@@ -241,6 +256,7 @@ function continueFailover(
     from: pending.from,
     to: pending.to,
     failure: pending.failure,
+    reason: pending.reason,
     turn: pending.turn,
     step: pending.step,
   }
@@ -249,7 +265,7 @@ function continueFailover(
   } catch (error) {
     logger.warn?.(`dsh-pi: model failover notice failed: ${errorChain(error)}`)
   }
-  logger.warn?.(`dsh-pi: model quota exhausted on ${routeLabel(pending.from)}; switched to ${routeLabel(pending.to)} and continuing`)
+  logger.warn?.(`dsh-pi: ${FAILOVER_CAUSE[pending.reason]} on ${routeLabel(pending.from)}; switched to ${routeLabel(pending.to)} and continuing`)
   if (agent.status !== 'idle') return
   try {
     agent.steer(createContinuation(pending))
@@ -320,7 +336,8 @@ export function registerModelFailover(ctx: Context, logger: LoggerLike): void {
     if (payload.retryPolicy?.mode === 'always') return downstream
     if (payload.reason.kind !== 'error' && payload.reason.kind !== 'aborted') return downstream
     const failure = payload.reason.failure
-    if (!isQuotaFailure(failure)) return downstream
+    const reason = failoverReason(failure)
+    if (reason === undefined) return downstream
     const { agent } = payload
     const failed = failedSelection(agent, payload.config.provider)
     if (failed === undefined) return downstream
@@ -338,7 +355,7 @@ export function registerModelFailover(ctx: Context, logger: LoggerLike): void {
         : available.filter(route => allowed.some(item => sameRoute(item, route)))
       const target = selectFailoverRoute(failed, candidates, exhausted)
       if (target === undefined) {
-        logger.warn?.(`dsh-pi: model quota exhausted on ${routeLabel(failed)}; no alternative model is available`)
+        logger.warn?.(`dsh-pi: ${FAILOVER_CAUSE[reason]} on ${routeLabel(failed)}; no other provider offers model ${failed.model}`)
         return downstream
       }
       const to = await nextSelection(llm, failed, target, payload.signal)
@@ -348,6 +365,7 @@ export function registerModelFailover(ctx: Context, logger: LoggerLike): void {
         from: failed,
         to,
         failure,
+        reason,
         turn: payload.turn,
         step: payload.step,
       })

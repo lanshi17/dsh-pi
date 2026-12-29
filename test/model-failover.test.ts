@@ -1,6 +1,6 @@
 /**
- * Model quota failover: failure classification, candidate ranking, live-catalog
- * filtering, and the session-level switch continuation.
+ * Same-model model failover: failure classification, candidate ranking,
+ * live-catalog filtering, and the session-level switch continuation.
  */
 
 import assert from 'node:assert/strict'
@@ -11,6 +11,7 @@ import type { ModelFailoverNotice } from '../src/shared/contracts/events.ts'
 import { apply } from '../src/app/index.ts'
 import {
   collectAvailableRoutes,
+  failoverReason,
   isQuotaFailure,
   rankFailoverRoutes,
   registerModelFailover,
@@ -132,7 +133,14 @@ test('isQuotaFailure recognizes terminal quota codes, HTTP 402 and quota wording
   assert.equal(isQuotaFailure({ code: 'AUTH', message: 'invalid key', status: 401 }), false)
 })
 
-test('rankFailoverRoutes prefers the same model on another provider, then other models on the same provider, then other providers', () => {
+test('failoverReason classifies quota and rejected API keys only', () => {
+  assert.equal(failoverReason(quotaFailure()), 'quota')
+  assert.equal(failoverReason({ code: 'AUTH', message: 'invalid key', status: 401 }), 'auth')
+  assert.equal(failoverReason({ code: 'INVALID_CREDENTIAL', message: 'bad key' }), 'auth')
+  assert.equal(failoverReason({ code: 'RATE_LIMIT', message: 'busy', status: 429 }), undefined)
+})
+
+test('rankFailoverRoutes returns only the same model on other providers in catalog order', () => {
   const failed: ModelRoute = { provider: 'p1', model: 'm1' }
   const available: ModelRoute[] = [
     { provider: 'p1', model: 'm1' },
@@ -143,13 +151,17 @@ test('rankFailoverRoutes prefers the same model on another provider, then other 
     { provider: 'p2', model: 'm1' },
   ]
   assert.deepEqual(rankFailoverRoutes(failed, available).map(route => `${route.provider}/${route.model}`), [
-    'p2/m1', 'p3/m1', 'p1/m2', 'p2/m2',
+    'p2/m1', 'p3/m1',
   ])
   assert.deepEqual(
     rankFailoverRoutes(failed, available, new Set([routeKey({ provider: 'p2', model: 'm1' })])).map(route => `${route.provider}/${route.model}`),
-    ['p3/m1', 'p1/m2', 'p2/m2'],
+    ['p3/m1'],
   )
   assert.deepEqual(selectFailoverRoute(failed, available), { provider: 'p2', model: 'm1' })
+  assert.equal(selectFailoverRoute(
+    failed,
+    [{ provider: 'p1', model: 'm2' }, { provider: 'p2', model: 'm2' }],
+  ), undefined)
   assert.equal(selectFailoverRoute(
     failed,
     available,
@@ -205,6 +217,7 @@ test('registerModelFailover switches to the preferred route on idle and continue
   assert.equal(notices[0]?.to.provider, 'p2')
   assert.equal(notices[0]?.to.model, 'm1')
   assert.equal(notices[0]?.failure.code, 'QUOTA')
+  assert.equal(notices[0]?.reason, 'quota')
 })
 
 test('failover preserves a supported reasoning effort and drops an unsupported one', async () => {
@@ -223,45 +236,54 @@ test('failover preserves a supported reasoning effort and drops an unsupported o
   assert.deepEqual(supported.selections, [{ provider: 'p2', model: 'm1', reasoningEffort: 'high' }])
 
   const fake2 = createFakeContext({
-    llm: makeLlm(['p1', 'p2'], { p1: ['m1'], p2: ['m2'] }, { 'p2/m2': ['low'] }),
+    llm: makeLlm(['p1', 'p2'], { p1: ['m1'], p2: ['m1'] }, { 'p2/m1': ['low'] }),
   })
   registerModelFailover(fake2.ctx, fake2.ctx.logger)
   const dropped = makeAgent(fake2, { provider: 'p1', model: 'm1', reasoningEffort: 'high' as never })
   await runWaterfall(fake2, errorPayload(dropped.agent))
   dropped.setStatus('idle')
   await flush()
-  assert.deepEqual(dropped.selections, [{ provider: 'p2', model: 'm2' }])
+  assert.deepEqual(dropped.selections, [{ provider: 'p2', model: 'm1' }])
 })
 
-test('failover marks exhausted routes, skips them in a cascade, and forgets one after it succeeds', async () => {
+test('failover switches on rejected provider keys, keeps the model, and skips exhausted providers', async () => {
   const fake = createFakeContext({
-    llm: makeLlm(['p1', 'p2'], { p1: ['m1', 'm2'], p2: ['m1', 'm2'] }),
+    llm: makeLlm(['p1', 'p2', 'p3'], { p1: ['m1', 'm2'], p2: ['m1', 'm2'], p3: ['m1', 'm2'] }),
   })
   registerModelFailover(fake.ctx, fake.ctx.logger)
+  const notices: ModelFailoverNotice[] = []
+  fake.ctx.on('dsh-pi/model-failover', (notice) => { notices.push(notice) })
   const fixture = makeAgent(fake, { provider: 'p1', model: 'm1' })
 
-  await runWaterfall(fake, errorPayload(fixture.agent, 'p1'))
+  await runWaterfall(fake, errorPayload(fixture.agent, 'p1', { code: 'AUTH', message: 'all keys rejected', status: 401 }))
   fixture.setStatus('idle')
   await flush()
   assert.deepEqual(fixture.selections.at(-1), { provider: 'p2', model: 'm1' })
+  assert.equal(notices.at(-1)?.reason, 'auth')
 
   fixture.setStatus('running')
-  await runWaterfall(fake, errorPayload(fixture.agent, 'p2'))
+  await runWaterfall(fake, errorPayload(fixture.agent, 'p2', { code: 'AUTH', message: 'all keys rejected', status: 401 }))
   fixture.setStatus('idle')
   await flush()
-  assert.deepEqual(fixture.selections.at(-1), { provider: 'p2', model: 'm2' })
+  assert.deepEqual(fixture.selections.at(-1), { provider: 'p3', model: 'm1' })
 
-  // A successful assistant message on p1/m1 clears that route's exhaustion.
+  fixture.setStatus('running')
+  await runWaterfall(fake, errorPayload(fixture.agent, 'p3', { code: 'AUTH', message: 'all keys rejected', status: 401 }))
+  fixture.setStatus('idle')
+  await flush()
+  assert.equal(fixture.selections.length, 2, 'all providers exhausted for m1, so no other model is selected')
+  assert.ok(fake.warnings.some(args => String(args[0]).includes('no other provider offers model m1')))
+
+  // A successful assistant message on p2/m1 clears that route's exhaustion.
   fake.emit('session/event', fixture.agent.session, {
     type: 'assistant/message',
-    data: { message: { source: { kind: 'model', provider: 'p1', model: 'm1' } } },
+    data: { message: { source: { kind: 'model', provider: 'p2', model: 'm1' } } },
   })
-  fixture.setCurrent({ provider: 'p2', model: 'm1' })
   fixture.setStatus('running')
-  await runWaterfall(fake, errorPayload(fixture.agent, 'p2'))
+  await runWaterfall(fake, errorPayload(fixture.agent, 'p3', { code: 'AUTH', message: 'all keys rejected', status: 401 }))
   fixture.setStatus('idle')
   await flush()
-  assert.deepEqual(fixture.selections.at(-1), { provider: 'p1', model: 'm1' }, 'recovered p1/m1 becomes selectable again')
+  assert.deepEqual(fixture.selections.at(-1), { provider: 'p2', model: 'm1' }, 'recovered p2/m1 becomes selectable again')
 })
 
 test('failover respects a mounted subagent route allowlist', async () => {
@@ -270,17 +292,17 @@ test('failover respects a mounted subagent route allowlist', async () => {
   })
   registerModelFailover(fake.ctx, fake.ctx.logger)
   const fixture = makeAgent(fake, { provider: 'p1', model: 'm1' }, {
-    services: { subagentModelSelection: { allowedRoutes: () => [{ provider: 'p2', model: 'm2' }] } },
+    services: { subagentModelSelection: { allowedRoutes: () => [{ provider: 'p2', model: 'm1' }, { provider: 'p2', model: 'm2' }] } },
   })
   await runWaterfall(fake, errorPayload(fixture.agent, 'p1'))
   fixture.setStatus('idle')
   await flush()
-  assert.deepEqual(fixture.selections, [{ provider: 'p2', model: 'm2' }])
+  assert.deepEqual(fixture.selections, [{ provider: 'p2', model: 'm1' }])
 })
 
-test('failover yields to downstream retry, ignores non-quota/aborted failures, and reports no alternative', async () => {
+test('failover yields to downstream retry, ignores non-failover/aborted failures, and reports no same-model provider', async () => {
   const fake = createFakeContext({
-    llm: makeLlm(['p1', 'p2'], { p1: ['m1'], p2: ['m1'] }),
+    llm: makeLlm(['p1', 'p2'], { p1: ['m1'], p2: ['m2'] }),
   })
   registerModelFailover(fake.ctx, fake.ctx.logger)
   const fixture = makeAgent(fake, { provider: 'p1', model: 'm1' })
@@ -306,18 +328,12 @@ test('failover yields to downstream retry, ignores non-quota/aborted failures, a
   })
   assert.equal(alwaysMode, undefined, 'provider always-retry policy keeps ownership of its route')
 
-  // Exhaust p2/m1 first, then p1/m1 has no alternative left.
-  await runWaterfall(fake, errorPayload(fixture.agent, 'p2'))
-  fixture.setStatus('idle')
-  await flush()
-  const selectedBefore = fixture.selections.length
-  fixture.setStatus('running')
   const noAlternative = await runWaterfall(fake, errorPayload(fixture.agent, 'p1'))
   assert.equal(noAlternative, undefined)
   fixture.setStatus('idle')
   await flush()
-  assert.equal(fixture.selections.length, selectedBefore)
-  assert.ok(fake.warnings.some(args => String(args[0]).includes('no alternative model is available')))
+  assert.deepEqual(fixture.selections, [], 'another model on the same or another provider is never selected')
+  assert.ok(fake.warnings.some(args => String(args[0]).includes('no other provider offers model m1')))
 })
 
 test('the model-failover built-in plugin registers its listener only when enabled', () => {

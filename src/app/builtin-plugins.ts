@@ -90,10 +90,10 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
   boolPlugin(
     'model-failover',
     'modelFailover',
-    { en: 'Model quota failover', zh: '模型额度自动切换' },
+    { en: 'Model failover', zh: '模型故障切换' },
     {
-      en: 'Switch to the next available model when the current model quota is exhausted, preferring the same model on another provider.',
-      zh: '当前模型额度用尽时自动切换到下一个可用模型，优先切换到其他提供商的同一模型。',
+      en: 'Retry the same model with each provider API key, then switch to the next provider offering that model when all keys fail or quota is exhausted.',
+      zh: '同一模型先逐把轮换供应商 API 密钥；全部密钥失效或额度用尽后，切换到下一个提供同一模型的供应商。',
     },
   ),
   {

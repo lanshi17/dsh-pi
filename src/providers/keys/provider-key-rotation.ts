@@ -1,21 +1,23 @@
 /**
- * API-key failover for model calls.
+ * API-key rotation for model calls.
  *
- * An authentication failure (`AUTH` / `INVALID_CREDENTIAL`, HTTP 401/403)
- * rotates to the provider's next configured key before any agent-level retry
- * policy sees the failure. It wraps the host's stream entry point so every key
- * attempt composes a fresh `llm/stream` waterfall (a Cordis listener may only
- * call `next()` once), re-reads the effective route after routing listeners
- * run, and retries only before the failed attempt emitted substantive output.
- * Each attempt carries its selected key through AsyncLocalStorage so the pi-ai
- * adapter, the direct DeepSeek adapters and the credential provider agree on
- * the same key.
+ * A key-scoped provider failure — authentication (`AUTH` / `INVALID_CREDENTIAL`,
+ * HTTP 401/403), exhausted quota (`QUOTA` / `ACCOUNT_QUOTA`, HTTP 402, quota
+ * wording), rate limiting (`RATE_LIMIT`, HTTP 429), or an upstream server
+ * failure (`SERVER`, HTTP 5xx) — rotates to the provider's next configured key
+ * before any agent-level retry policy sees the failure. It wraps the host's
+ * stream entry point so every key attempt composes a fresh `llm/stream`
+ * waterfall (a Cordis listener may only call `next()` once), re-reads the
+ * effective route after routing listeners run, and retries only before the
+ * failed attempt emitted substantive output. Each attempt carries its selected
+ * key through AsyncLocalStorage so the pi-ai adapter, the direct DeepSeek
+ * adapters and the credential provider agree on the same key.
  *
  * @module dsh-pi/provider-key-rotation
  */
 
 import { symbols, type Context } from '@deepseek-ai/cordis'
-import type { GenerateOptions, LlmFailure, StreamChunk } from '@deepseek-ai/dsh-llm'
+import { isQuotaExceededError, type GenerateOptions, type LlmFailure, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { LoggerLike } from '../../shared/contracts/contracts.js'
 import { getService, whenService } from '../../shared/contracts/services.js'
 import { readProviderProfiles } from '../../shared/providers/provider-profiles.js'
@@ -65,6 +67,12 @@ export class ProviderKeyRotator {
 }
 
 const AUTH_CODES = new Set(['AUTH', 'INVALID_CREDENTIAL', 'ACCOUNT_SIGN_IN_REQUIRED', 'ACCOUNT_TOKEN_INVALID'])
+const KEY_ROTATION_CODES: Readonly<Record<string, true>> = {
+  QUOTA: true,
+  ACCOUNT_QUOTA: true,
+  RATE_LIMIT: true,
+  SERVER: true,
+}
 
 /** Whether a provider failure means the key itself was rejected. */
 export function isProviderKeyAuthFailure(failure: Pick<LlmFailure, 'code' | 'message' | 'status'>): boolean {
@@ -75,12 +83,23 @@ export function isProviderKeyAuthFailure(failure: Pick<LlmFailure, 'code' | 'mes
     || failure.status === 403
 }
 
-function authFailureOfChunk(chunk: StreamChunk): LlmFailure | undefined {
-  if (chunk.type !== 'finish' || chunk.reason.kind !== 'error') return undefined
-  return isProviderKeyAuthFailure(chunk.reason.failure) ? chunk.reason.failure : undefined
+/** Whether a provider failure should try the provider's next configured key. */
+export function isProviderKeyRotationFailure(
+  failure: Pick<LlmFailure, 'code' | 'message' | 'status'>,
+): boolean {
+  if (isProviderKeyAuthFailure(failure)) return true
+  if (KEY_ROTATION_CODES[failure.code] === true || isQuotaExceededError(failure.message)) return true
+  const match = /^HTTP_(\d{3})$/u.exec(failure.code)
+  const status = failure.status ?? (match === null ? undefined : Number(match[1]))
+  return status === 402 || status === 429 || (status !== undefined && status >= 500 && status <= 599)
 }
 
-function authErrorFailure(error: unknown): LlmFailure | undefined {
+function rotationFailureOfChunk(chunk: StreamChunk): LlmFailure | undefined {
+  if (chunk.type !== 'finish' || chunk.reason.kind !== 'error') return undefined
+  return isProviderKeyRotationFailure(chunk.reason.failure) ? chunk.reason.failure : undefined
+}
+
+function rotationErrorFailure(error: unknown): LlmFailure | undefined {
   if (!isRecord(error)) return undefined
   const failure = error['failure']
   if (isRecord(failure) && typeof failure['code'] === 'string' && typeof failure['message'] === 'string') {
@@ -90,7 +109,7 @@ function authErrorFailure(error: unknown): LlmFailure | undefined {
       message: failure['message'],
       ...status === undefined ? {} : { status },
     }
-    return isProviderKeyAuthFailure(candidate) ? candidate : undefined
+    return isProviderKeyRotationFailure(candidate) ? candidate : undefined
   }
   const code = error['code']
   const status = error['status']
@@ -100,7 +119,7 @@ function authErrorFailure(error: unknown): LlmFailure | undefined {
       message: error['message'],
       ...typeof status === 'number' ? { status } : {},
     }
-    if (isProviderKeyAuthFailure(candidate)) return candidate
+    if (isProviderKeyRotationFailure(candidate)) return candidate
   }
   return undefined
 }
@@ -206,7 +225,7 @@ async function planKeyRetry(
   const failedSlot = slots[failedPosition] ?? slots[position ?? 0]
   const nextSlot = slots[nextPosition]!
   logger?.warn?.(
-    `dsh-pi: ${baseRef} key #${String(failedSlot?.index ?? attempt?.index ?? 0)} was rejected; rotating to key #${String(nextSlot.index)}`,
+    `dsh-pi: ${baseRef} key #${String(failedSlot?.index ?? attempt?.index ?? 0)} failed; rotating to key #${String(nextSlot.index)}`,
   )
   return true
 }
@@ -266,7 +285,7 @@ async function* rotateProviderKeys(
         if (step.done) break
         const chunk = step.value
         if (!committed) {
-          const failure = authFailureOfChunk(chunk)
+          const failure = rotationFailureOfChunk(chunk)
           if (failure !== undefined) {
             const retry = round + 1 < MAX_KEY_ROTATION_ATTEMPTS
               && options.signal?.aborted !== true
@@ -290,7 +309,7 @@ async function* rotateProviderKeys(
     if (retried) continue
     if (thrown !== undefined) {
       if (options.signal?.aborted !== true
-        && authErrorFailure(thrown) !== undefined
+        && rotationErrorFailure(thrown) !== undefined
         && round + 1 < MAX_KEY_ROTATION_ATTEMPTS
         && await planKeyRetry(ctx, rotator, logger, options.provider, attempt, position, triedByBaseRef)) {
         continue
