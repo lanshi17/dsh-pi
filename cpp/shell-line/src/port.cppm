@@ -19,11 +19,24 @@ export namespace shell_line {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ShellOutputFast {
+  bool is_null;
+  std::string_view text;
+  double dropped_chars;
+  double dropped_lines;
+};
+
+
 // appendShellOutput — Append one chunk, keeping only a bounded tail; current is Buffer so far; chunk is Newly read stdout/stderr text; limit is Maximum retained characters; returns The bounded buffer, with the dropped head counted.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> appendShellOutput(const cppan::Json& current, std::string_view chunk, double limit);
 
 // shellOutputRows — Rows for the shell card, tail-skewed and head-elided; output is Bounded buffer for the line; cap is Maximum rendered rows, including the elision marker; returns Rows, oldest first; an elision row leads when anything was dropped.
 [[nodiscard]] cppan::Result<std::vector<std::string>> shellOutputRows(const cppan::Json& output, double cap);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] ShellOutputFast appendShellOutputFast(const cppan::Json& current, std::string_view chunk, double limit);
+[[nodiscard]] const std::vector<std::string>* shellOutputRowsFast(const cppan::Json& output, double cap);
 
 }  // namespace shell_line

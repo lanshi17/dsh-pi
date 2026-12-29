@@ -80,18 +80,34 @@ using cppan::Json;
   return lines;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> appendShellOutput(const cppan::Json& current,
-                                                           std::string_view chunk,
-                                                           double limit) {
-  if (chunk.empty()) return js_numbers(current);
-  if (current.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'text')"));
-  const std::string current_text = string_field(current, "text");
+[[nodiscard]] const std::vector<std::string>& empty_vector() {
+  static const std::vector<std::string> value;
+  return value;
+}
+[[nodiscard]] std::string_view string_field_view(const cppan::Json& value, std::string_view name) {
+  const cppan::Json* item = field(value, name);
+  if (item == nullptr || !item->is_string()) return "undefined";
+  return item->as_string();
+}
+[[nodiscard]] ShellOutputFast appendShellOutputFast(const cppan::Json& current,
+                                                    std::string_view chunk,
+                                                    double limit) {
+  if (chunk.empty()) {
+    if (current.is_null()) return ShellOutputFast{true, {}, 0.0, 0.0};
+    return ShellOutputFast{false, string_field_view(current, "text"),
+                           number_field(current, "droppedChars"),
+                           number_field(current, "droppedLines")};
+  }
+  if (current.is_null()) throw type_error("Cannot read properties of null (reading 'text')");
+  static thread_local std::string text_storage;
+  const std::string_view current_text = string_field_view(current, "text");
   const double current_chars = number_field(current, "droppedChars");
   const double current_lines = number_field(current, "droppedLines");
-  const std::string joined = current_text + std::string(chunk);
+  const std::string joined = std::string(current_text) + std::string(chunk);
   const double bounded = std::max(1.0, limit);
   if (static_cast<double>(joined.size()) <= bounded) {
-    return object_json(joined, current_chars, current_lines);
+    text_storage = joined;
+    return ShellOutputFast{false, text_storage, current_chars, current_lines};
   }
   const double cut_value = static_cast<double>(joined.size()) - bounded;
   const std::size_t cut = cut_value <= 0.0 ? 0 : static_cast<std::size_t>(std::trunc(cut_value));
@@ -100,14 +116,14 @@ using cppan::Json;
   const std::size_t align = newline == std::string::npos ? 0 : newline + 1;
   const std::size_t dropped_end = std::min(joined.size(), cut + align);
   const std::string dropped = joined.substr(0, dropped_end);
-  const std::string text = candidate.substr(std::min(align, candidate.size()));
-  return object_json(text, current_chars + static_cast<double>(dropped.size()),
-                     current_lines + static_cast<double>(count_lines(dropped)));
+  text_storage = candidate.substr(std::min(align, candidate.size()));
+  return ShellOutputFast{false, text_storage, current_chars + static_cast<double>(dropped.size()),
+                         current_lines + static_cast<double>(count_lines(dropped))};
 }
-[[nodiscard]] cppan::Result<std::vector<std::string>> shellOutputRows(const cppan::Json& output,
-                                                                      double cap) {
-  if (output.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'text')"));
-  const std::string text = string_field(output, "text");
+[[nodiscard]] const std::vector<std::string>* shellOutputRowsFast(const cppan::Json& output, double cap) {
+  if (output.is_null()) throw type_error("Cannot read properties of null (reading 'text')");
+  static thread_local std::vector<std::string> storage;
+  const std::string text(string_field_view(output, "text"));
   const double dropped_lines = number_field(output, "droppedLines");
   std::vector<std::string> rows;
   if (!text.empty()) {
@@ -122,14 +138,36 @@ using cppan::Json;
   if (elided_in_window <= 0.0) visible = rows;
   else visible.assign(rows.end() - static_cast<std::ptrdiff_t>(std::min(keep, rows.size())), rows.end());
   double elided = dropped_lines + elided_in_window;
-  if (elided == 0.0) return visible;
+  if (elided == 0.0) {
+    storage = visible;
+    return storage.empty() ? &empty_vector() : &storage;
+  }
   if (static_cast<double>(visible.size()) >= budget) {
     if (!visible.empty()) visible.erase(visible.begin());
     elided += 1.0;
   }
-  std::vector<std::string> result;
-  result.push_back("… +" + number_text(elided) + " earlier lines");
-  for (std::string& line : visible) result.push_back(std::move(line));
-  return result;
+  storage = std::vector<std::string>{};
+  storage.push_back("… +" + number_text(elided) + " earlier lines");
+  for (std::string& line : visible) storage.push_back(std::move(line));
+  return &storage;
+}
+[[nodiscard]] cppan::Result<cppan::Json> appendShellOutput(const cppan::Json& current,
+                                                           std::string_view chunk,
+                                                           double limit) {
+  try {
+    const ShellOutputFast result = appendShellOutputFast(current, chunk, limit);
+    if (result.is_null) return cppan::Json::null();
+    return object_json(std::string(result.text), result.dropped_chars, result.dropped_lines);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<std::vector<std::string>> shellOutputRows(const cppan::Json& output,
+                                                                      double cap) {
+  try {
+    return *shellOutputRowsFast(output, cap);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace shell_line

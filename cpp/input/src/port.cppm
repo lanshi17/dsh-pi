@@ -18,6 +18,8 @@ export namespace input {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // mapAnthropicModel — DeepSeek maps accepted Claude model aliases to its own chargeable models.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> mapAnthropicModel(std::string_view model);
@@ -37,5 +39,12 @@ using cppan::PortError;
 // anthropicToolDeclarations — Client tools omit `type`; server tools carry their type and matching name.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> anthropicToolDeclarations(const cppan::Json& schemas, const cppan::Json& capability, const cppan::Json& config, const cppan::Json& web);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view mapAnthropicModelFast(std::string_view model);
+[[nodiscard]] const cppan::Json* anthropicCapabilityFast(std::string_view model, const cppan::Json& capabilities);
+[[nodiscard]] std::string_view anthropicWebModeFast(const cppan::Json& schemas, const cppan::Json& capability, const cppan::Json& config, const cppan::Json& env);
+[[nodiscard]] const cppan::Json* anthropicToolUpdateFast(const cppan::Json& capability, const cppan::Json& config, const cppan::Json& web);
+[[nodiscard]] const cppan::Json* anthropicToolDeclarationsFast(const cppan::Json& schemas, const cppan::Json& capability, const cppan::Json& config, const cppan::Json& web);
 
 }  // namespace input

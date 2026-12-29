@@ -43,35 +43,43 @@ std::map<std::string, VaultEntries> vaults;
   return names;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<bool> isSessionSecretName(std::string_view name) {
-  return is_name(name);
+[[nodiscard]] const cppan::Json& empty_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
 }
-[[nodiscard]] cppan::Result<cppan::Json> listSessionSecrets(std::string_view sessionId) {
-  Json::Array out;
+[[nodiscard]] const std::map<std::string, std::string>& empty_map() {
+  static const std::map<std::string, std::string> value;
+  return value;
+}
+[[nodiscard]] const std::vector<std::string>& empty_vector() {
+  static const std::vector<std::string> value;
+  return value;
+}
+[[nodiscard]] bool isSessionSecretNameFast(std::string_view name) { return is_name(name); }
+[[nodiscard]] const cppan::Json* listSessionSecretsFast(std::string_view sessionId) {
   const auto found = vaults.find(std::string(sessionId));
-  if (found != vaults.end()) {
-    for (const auto& [ref, stored] : found->second) {
-      Json::Object info;
-      info.emplace_back("ref", Json::string(ref));
-      info.emplace_back("kind", Json::string(stored.kind));
-      info.emplace_back("createdAt", Json::real(stored.created_at));
-      if (stored.has_name) info.emplace_back("name", Json::string(stored.name));
-      out.push_back(Json::object(std::move(info)));
-    }
+  if (found == vaults.end()) return &empty_array();
+  static thread_local cppan::Json storage;
+  cppan::Json::Array out;
+  for (const auto& [ref, stored] : found->second) {
+    cppan::Json::Object info;
+    info.emplace_back("ref", cppan::Json::string(ref));
+    info.emplace_back("kind", cppan::Json::string(stored.kind));
+    info.emplace_back("createdAt", cppan::Json::real(stored.created_at));
+    if (stored.has_name) info.emplace_back("name", cppan::Json::string(stored.name));
+    out.push_back(cppan::Json::object(std::move(info)));
   }
-  return Json::array(std::move(out));
+  storage = cppan::Json::array(std::move(out));
+  return &storage;
 }
-[[nodiscard]] cppan::Result<bool> removeSessionSecret(std::string_view target, std::string_view sessionId) {
+[[nodiscard]] bool removeSessionSecretFast(std::string_view target, std::string_view sessionId) {
   const auto found = vaults.find(std::string(sessionId));
   if (found == vaults.end()) return false;
   auto& entries = found->second;
   auto ref = entries.find(std::string(target));
   if (ref == entries.end()) {
     for (auto it = entries.begin(); it != entries.end(); ++it) {
-      if (it->second.has_name && it->second.name == target) {
-        ref = it;
-        break;
-      }
+      if (it->second.has_name && it->second.name == target) { ref = it; break; }
     }
   }
   if (ref == entries.end()) return false;
@@ -79,42 +87,84 @@ std::map<std::string, VaultEntries> vaults;
   if (entries.empty()) vaults.erase(found);
   return true;
 }
-[[nodiscard]] cppan::Result<cppan::Json> clearSessionSecrets(std::string_view sessionId) {
+void clearSessionSecretsFast(std::string_view sessionId) {
   vaults.erase(std::string(sessionId));
-  return opaque_undefined();
 }
-[[nodiscard]] cppan::Result<cppan::Json> resolveSessionSecret(std::string_view ref, std::string_view sessionId) {
+[[nodiscard]] const std::string* resolveSessionSecretFast(std::string_view ref, std::string_view sessionId) {
   const auto found = vaults.find(std::string(sessionId));
   if (found != vaults.end()) {
     const auto entry = found->second.find(std::string(ref));
-    if (entry != found->second.end()) return Json::string(entry->second.value);
+    if (entry != found->second.end()) return &entry->second.value;
   }
-  return opaque_undefined();
+  return nullptr;
 }
-[[nodiscard]] cppan::Result<std::map<std::string, std::string>> sessionSecretEnvironment(std::string_view sessionId) {
-  std::map<std::string, std::string> env;
+[[nodiscard]] const std::map<std::string, std::string>* sessionSecretEnvironmentFast(std::string_view sessionId) {
   const auto found = vaults.find(std::string(sessionId));
-  if (found == vaults.end()) return env;
+  if (found == vaults.end()) return &empty_map();
+  static thread_local std::map<std::string, std::string> storage;
+  storage.clear();
   for (const auto& [ref, stored] : found->second) {
     (void)ref;
-    if (stored.has_name) env[stored.name] = stored.value;
+    if (stored.has_name) storage[stored.name] = stored.value;
   }
-  return env;
+  return &storage;
 }
-[[nodiscard]] cppan::Result<std::vector<std::string>> sessionSecretVariableNames(std::string_view sessionId) {
-  return variable_names(std::string(sessionId));
+[[nodiscard]] const std::vector<std::string>* sessionSecretVariableNamesFast(std::string_view sessionId) {
+  static thread_local std::vector<std::string> storage;
+  storage.clear();
+  const auto found = vaults.find(std::string(sessionId));
+  if (found != vaults.end()) {
+    for (const auto& [ref, stored] : found->second) {
+      (void)ref;
+      if (stored.has_name) storage.push_back(stored.name);
+    }
+  }
+  if (storage.empty()) return &empty_vector();
+  return &storage;
 }
-[[nodiscard]] cppan::Result<std::string> formatSessionSecretVariables(const cppan::Json& sessionId) {
-  if (!sessionId.is_string()) return std::string();
-  const std::vector<std::string> names = variable_names(sessionId.as_string());
-  if (names.empty()) return std::string();
+[[nodiscard]] std::string_view formatSessionSecretVariablesFast(const cppan::Json& sessionId) {
+  if (!sessionId.is_string()) return {};
+  const auto found = vaults.find(std::string(sessionId.as_string()));
+  if (found == vaults.end()) return {};
+  std::vector<std::string> names;
+  for (const auto& [ref, stored] : found->second) {
+    (void)ref;
+    if (stored.has_name) names.push_back(stored.name);
+  }
+  if (names.empty()) return {};
+  static thread_local std::string storage;
+  storage = "Session secret variables available in your shell tool child environments: ";
   std::string variables;
   for (std::size_t i = 0; i < names.size(); ++i) {
     if (i != 0) variables += ", ";
     variables += "`$" + names[i] + "`";
   }
-  return "Session secret variables available in your shell tool child environments: " + variables + ". " +
-         "Use them directly in your own shell tool commands as `$NAME`; do not ask the user to run a `!` command for these variables. " +
-         "Their values are injected into shell child environments only; reference them by variable name and never print or echo them.";
+  storage += variables + ". Use them directly in your own shell tool commands as `$NAME`; do not ask the user to run a `!` command for these variables. Their values are injected into shell child environments only; reference them by variable name and never print or echo them.";
+  return storage;
+}
+[[nodiscard]] cppan::Result<bool> isSessionSecretName(std::string_view name) { return isSessionSecretNameFast(name); }
+[[nodiscard]] cppan::Result<cppan::Json> listSessionSecrets(std::string_view sessionId) {
+  return *listSessionSecretsFast(sessionId);
+}
+[[nodiscard]] cppan::Result<bool> removeSessionSecret(std::string_view target, std::string_view sessionId) {
+  return removeSessionSecretFast(target, sessionId);
+}
+[[nodiscard]] cppan::Result<cppan::Json> clearSessionSecrets(std::string_view sessionId) {
+  clearSessionSecretsFast(sessionId);
+  return opaque_undefined();
+}
+[[nodiscard]] cppan::Result<cppan::Json> resolveSessionSecret(std::string_view ref, std::string_view sessionId) {
+  const std::string* value = resolveSessionSecretFast(ref, sessionId);
+  if (value == nullptr) return opaque_undefined();
+  return cppan::Json::string(*value);
+}
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> sessionSecretEnvironment(std::string_view sessionId) {
+  return *sessionSecretEnvironmentFast(sessionId);
+}
+[[nodiscard]] cppan::Result<std::vector<std::string>> sessionSecretVariableNames(std::string_view sessionId) {
+  return *sessionSecretVariableNamesFast(sessionId);
+}
+[[nodiscard]] cppan::Result<std::string> formatSessionSecretVariables(const cppan::Json& sessionId) {
+  return std::string(formatSessionSecretVariablesFast(sessionId));
 }
 }  // namespace session_secrets

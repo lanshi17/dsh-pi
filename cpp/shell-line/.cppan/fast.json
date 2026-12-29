@@ -1,0 +1,26 @@
+{
+  "structs": {
+    "ShellOutputFast": [
+      {
+        "type": "bool",
+        "name": "is_null"
+      },
+      {
+        "type": "std::string_view",
+        "name": "text"
+      },
+      {
+        "type": "double",
+        "name": "dropped_chars"
+      },
+      {
+        "type": "double",
+        "name": "dropped_lines"
+      }
+    ]
+  },
+  "functions": {
+    "appendShellOutput": "ShellOutputFast",
+    "shellOutputRows": "const std::vector<std::string>*"
+  }
+}

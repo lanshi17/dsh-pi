@@ -29,34 +29,32 @@ using cppan::Json;
   return Json::object(std::move(object));
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> marketSearchRows(const cppan::Json& results) {
-  if (!results.is_array()) {
-    return cppan::unexpected(cppan::PortError{"TypeError", "results is not iterable"});
-  }
-  Json::Array rows;
-  for (const Json& result : results.as_array()) {
-    if (result.is_null()) {
-      return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'title')"});
-    }
-    const Json* url = field(&result, "url");
-    const Json* title = field(&result, "title");
+[[nodiscard]] const cppan::Json& empty_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const cppan::Json* marketSearchRowsFast(const cppan::Json& results) {
+  if (!results.is_array()) throw cppan::PortError{"TypeError", "results is not iterable"};
+  if (results.as_array().empty()) return &empty_array();
+  static thread_local cppan::Json storage;
+  cppan::Json::Array rows;
+  for (const cppan::Json& result : results.as_array()) {
+    if (result.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'title')"};
+    const cppan::Json* url = field(&result, "url");
+    const cppan::Json* title = field(&result, "title");
     const std::string text = title == nullptr ? text_of(url) : text_of(title) + " · " + text_of(url);
     rows.push_back(row(text, true, nullptr, false));
-    const Json* entries = field(&result, "entries");
-    if (entries == nullptr || !entries->is_array()) {
-      return cppan::unexpected(cppan::PortError{"TypeError", "entries is not iterable"});
-    }
+    const cppan::Json* entries = field(&result, "entries");
+    if (entries == nullptr || !entries->is_array()) throw cppan::PortError{"TypeError", "entries is not iterable"};
     if (entries->as_array().empty()) {
       rows.push_back(row("  no matches", false, "dim", false));
       continue;
     }
-    for (const Json& entry : entries->as_array()) {
-      if (entry.is_null()) {
-        return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'defaultVersion')"});
-      }
-      const Json* version = field(&entry, "defaultVersion");
-      const Json* installation = field(&entry, "installation");
-      const Json* status = field(installation, "status");
+    for (const cppan::Json& entry : entries->as_array()) {
+      if (entry.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'defaultVersion')"};
+      const cppan::Json* version = field(&entry, "defaultVersion");
+      const cppan::Json* installation = field(&entry, "installation");
+      const cppan::Json* status = field(installation, "status");
       std::string line = "  " + text_of(field(&entry, "name"));
       if (version != nullptr) line += " " + text_of(version);
       if (status != nullptr && !(status->is_string() && status->as_string() == "not-installed")) {
@@ -66,6 +64,14 @@ using cppan::Json;
     }
     rows.push_back(row("", false, nullptr, false));
   }
-  return Json::array(std::move(rows));
+  storage = cppan::Json::array(std::move(rows));
+  return &storage;
+}
+[[nodiscard]] cppan::Result<cppan::Json> marketSearchRows(const cppan::Json& results) {
+  try {
+    return *marketSearchRowsFast(results);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace market_search

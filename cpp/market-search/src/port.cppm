@@ -18,8 +18,13 @@ export namespace market_search {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // marketSearchRows — Build the search panel rows; results is one page per queried index; returns a header line per index and one row per entry.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> marketSearchRows(const cppan::Json& results);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* marketSearchRowsFast(const cppan::Json& results);
 
 }  // namespace market_search

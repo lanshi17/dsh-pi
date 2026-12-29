@@ -18,6 +18,8 @@ export namespace session_secrets {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // isSessionSecretName — Whether a temporary variable name uses the conventional identifier grammar.
 [[nodiscard]] cppan::Result<bool> isSessionSecretName(std::string_view name);
 
@@ -44,5 +46,15 @@ using cppan::PortError;
 
 // formatSessionSecretVariables — Model-facing guidance for the current session's named secret variables; lists variable names only so the model can reference shell environment variables without receiving their values.
 [[nodiscard]] cppan::Result<std::string> formatSessionSecretVariables(const cppan::Json& sessionId);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool isSessionSecretNameFast(std::string_view name);
+[[nodiscard]] const cppan::Json* listSessionSecretsFast(std::string_view sessionId);
+[[nodiscard]] bool removeSessionSecretFast(std::string_view target, std::string_view sessionId);
+void clearSessionSecretsFast(std::string_view sessionId);
+[[nodiscard]] const std::string* resolveSessionSecretFast(std::string_view ref, std::string_view sessionId);
+[[nodiscard]] const std::map<std::string, std::string>* sessionSecretEnvironmentFast(std::string_view sessionId);
+[[nodiscard]] const std::vector<std::string>* sessionSecretVariableNamesFast(std::string_view sessionId);
+[[nodiscard]] std::string_view formatSessionSecretVariablesFast(const cppan::Json& sessionId);
 
 }  // namespace session_secrets
