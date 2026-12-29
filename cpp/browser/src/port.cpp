@@ -9,6 +9,7 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <sys/stat.h>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module browser;
@@ -139,4 +140,62 @@ constexpr std::string_view DEFAULT_ENDPOINT = "http://127.0.0.1:9222";
   return Json::object(std::move(out));
 }
 
+[[nodiscard]] std::string_view browserConfigPathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/browser.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = browserConfigPath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseBrowserConfigFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseBrowserConfig("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseBrowserConfig(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readBrowserConfigFast(std::string_view home, const cppan::Json& env) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_home;
+  static thread_local bool cached = false;
+  static thread_local bool cached_exists = false;
+  static thread_local long long cached_sec = 0;
+  static thread_local long long cached_nsec = 0;
+  static thread_local long long cached_size = 0;
+  const bool cacheable = env.is_object() && env.find("DSH_BROWSER_ENDPOINT") == nullptr;
+  if (cacheable) {
+    const std::string path = browserConfigPath(home).value();
+    struct stat info {};
+    const bool stat_ok = ::stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+    if (cached && cached_home == home && cached_exists == stat_ok &&
+        (!stat_ok || (info.st_mtim.tv_sec == cached_sec && info.st_mtim.tv_nsec == cached_nsec &&
+                      info.st_size == cached_size))) {
+      return &storage;
+    }
+    const cppan::Result<cppan::Json> built = readBrowserConfig(home, env);
+    if (!built.has_value()) throw built.error();
+    storage = *built;
+    cached_home = home;
+    cached = true;
+    cached_exists = stat_ok;
+    if (stat_ok) {
+      cached_sec = info.st_mtim.tv_sec;
+      cached_nsec = info.st_mtim.tv_nsec;
+      cached_size = info.st_size;
+    }
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = readBrowserConfig(home, env);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace browser

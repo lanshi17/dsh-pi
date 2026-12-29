@@ -18,6 +18,8 @@ export namespace dap {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // dapConfigPath — User configuration path.
 [[nodiscard]] cppan::Result<std::string> dapConfigPath(std::string_view home);
 
@@ -50,5 +52,17 @@ using cppan::PortError;
 
 // formatStop — Render one stopped event.
 [[nodiscard]] cppan::Result<std::string> formatStop(const cppan::Json& body);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view dapConfigPathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* parseDapConfigFast(std::string_view text);
+[[nodiscard]] const cppan::Json* readDapConfigFast(std::string_view home);
+[[nodiscard]] const cppan::Json* resolveAdapterFast(const cppan::Json& config, const cppan::Json& requested, std::string_view home);
+[[nodiscard]] std::string_view formatThreadsFast(const cppan::Json& body);
+[[nodiscard]] std::string_view formatStackFast(const cppan::Json& body);
+[[nodiscard]] std::string_view formatVariablesFast(std::string_view scopeName, const cppan::Json& body);
+[[nodiscard]] std::string_view formatEvaluateFast(const cppan::Json& body);
+[[nodiscard]] std::string_view formatBreakpointsFast(const cppan::Json& body);
+[[nodiscard]] std::string_view formatStopFast(const cppan::Json& body);
 
 }  // namespace dap

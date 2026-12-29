@@ -14,6 +14,7 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <sys/stat.h>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module dap;
@@ -398,4 +399,130 @@ using cppan::Json;
   return *config;
 }
 
+[[nodiscard]] std::string_view dapConfigPathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/dap.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = dapConfigPath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseDapConfigFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseDapConfig("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseDapConfig(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readDapConfigFast(std::string_view home) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_home;
+  static thread_local bool cached = false;
+  static thread_local bool cached_exists = false;
+  static thread_local long long cached_sec = 0;
+  static thread_local long long cached_nsec = 0;
+  static thread_local long long cached_size = 0;
+  const std::string path = dapConfigPath(home).value();
+  struct stat info {};
+  const bool stat_ok = ::stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+  if (cached && cached_home == home && cached_exists == stat_ok &&
+      (!stat_ok || (info.st_mtim.tv_sec == cached_sec && info.st_mtim.tv_nsec == cached_nsec &&
+                    info.st_size == cached_size))) {
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = readDapConfig(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  cached_home = home;
+  cached = true;
+  cached_exists = stat_ok;
+  if (stat_ok) {
+    cached_sec = info.st_mtim.tv_sec;
+    cached_nsec = info.st_mtim.tv_nsec;
+    cached_size = info.st_size;
+  }
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* resolveAdapterFast(const cppan::Json& config, const cppan::Json& requested,
+                                                    std::string_view home) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = resolveAdapter(config, requested, home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] std::string_view formatThreadsFast(const cppan::Json& body) {
+  if (body.is_object()) {
+    const cppan::Json* threads = get(body, "threads");
+    if (threads == nullptr || !threads->is_array() || threads->as_array().empty()) return "No threads.";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatThreads(body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatStackFast(const cppan::Json& body) {
+  if (body.is_object()) {
+    const cppan::Json* frames = get(body, "stackFrames");
+    if (frames == nullptr || !frames->is_array() || frames->as_array().empty()) return "No stack frames.";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatStack(body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatVariablesFast(std::string_view scopeName, const cppan::Json& body) {
+  if (body.is_object()) {
+    const cppan::Json* variables = get(body, "variables");
+    if (variables == nullptr || !variables->is_array() || variables->as_array().empty()) {
+      static thread_local std::string storage;
+      storage.clear();
+      storage.append(scopeName).append("\n  (none)");
+      return storage;
+    }
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatVariables(scopeName, body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatEvaluateFast(const cppan::Json& body) {
+  if (body.is_object() && get(body, "result") == nullptr) return "No result.";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatEvaluate(body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatBreakpointsFast(const cppan::Json& body) {
+  if (body.is_object()) {
+    const cppan::Json* breakpoints = get(body, "breakpoints");
+    if (breakpoints == nullptr || !breakpoints->is_array() || breakpoints->as_array().empty()) {
+      return "No breakpoints.";
+    }
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatBreakpoints(body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatStopFast(const cppan::Json& body) {
+  if (!body.is_object() && !body.is_array()) return "stopped (stopped)";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatStop(body);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace dap

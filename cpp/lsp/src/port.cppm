@@ -18,6 +18,8 @@ export namespace lsp {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // lspConfigPath — User configuration path.
 [[nodiscard]] cppan::Result<std::string> lspConfigPath(std::string_view home);
 
@@ -40,5 +42,14 @@ using cppan::PortError;
 
 // formatDiagnostics — Render diagnostics from one publishDiagnostics notification.
 [[nodiscard]] cppan::Result<std::string> formatDiagnostics(const cppan::Json& params);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view lspConfigPathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* parseLspConfigFast(std::string_view text);
+[[nodiscard]] const cppan::Json* readLspConfigFast(std::string_view home);
+[[nodiscard]] std::string_view languageIdForFast(std::string_view extension);
+[[nodiscard]] std::string_view formatHoverFast(const cppan::Json& result);
+[[nodiscard]] std::string_view formatLocationsFast(const cppan::Json& result);
+[[nodiscard]] std::string_view formatDiagnosticsFast(const cppan::Json& params);
 
 }  // namespace lsp

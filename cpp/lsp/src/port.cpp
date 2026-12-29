@@ -1,6 +1,7 @@
 // Port of src.tools.lsp.lsp (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <algorithm>
+#include <sys/stat.h>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -470,4 +471,89 @@ using cppan::Json;
   return Json::object(std::move(out));
 }
 
+[[nodiscard]] std::string_view lspConfigPathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/lsp.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = lspConfigPath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseLspConfigFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseLspConfig("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseLspConfig(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readLspConfigFast(std::string_view home) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_home;
+  static thread_local bool cached = false;
+  static thread_local bool cached_exists = false;
+  static thread_local long long cached_sec = 0;
+  static thread_local long long cached_nsec = 0;
+  static thread_local long long cached_size = 0;
+  const std::string path = lspConfigPath(home).value();
+  struct stat info {};
+  const bool stat_ok = ::stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+  if (cached && cached_home == home && cached_exists == stat_ok &&
+      (!stat_ok || (info.st_mtim.tv_sec == cached_sec && info.st_mtim.tv_nsec == cached_nsec &&
+                    info.st_size == cached_size))) {
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = readLspConfig(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  cached_home = home;
+  cached = true;
+  cached_exists = stat_ok;
+  if (stat_ok) {
+    cached_sec = info.st_mtim.tv_sec;
+    cached_nsec = info.st_mtim.tv_nsec;
+    cached_size = info.st_size;
+  }
+  return &storage;
+}
+[[nodiscard]] std::string_view languageIdForFast(std::string_view extension) {
+  if (extension.empty()) return "plaintext";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = languageIdFor(extension);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatHoverFast(const cppan::Json& result) {
+  if (!result.is_object()) return "No hover information.";
+  const cppan::Json* contents = result.find("contents");
+  if (contents == nullptr || contents->is_null()) return "No hover information.";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatHover(result);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatLocationsFast(const cppan::Json& result) {
+  if (result.is_null()) return "No locations.";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatLocations(result);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatDiagnosticsFast(const cppan::Json& params) {
+  if (!params.is_object() && !params.is_array()) return "No diagnostics.";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatDiagnostics(params);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace lsp

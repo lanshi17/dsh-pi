@@ -18,6 +18,8 @@ export namespace browser {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // browserConfigPath — User configuration path.
 [[nodiscard]] cppan::Result<std::string> browserConfigPath(std::string_view home);
 
@@ -28,5 +30,10 @@ using cppan::PortError;
 // readBrowserConfig — Read the effective endpoint: env override, user file, then the default.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> readBrowserConfig(std::string_view home, const cppan::Json& env);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view browserConfigPathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* parseBrowserConfigFast(std::string_view text);
+[[nodiscard]] const cppan::Json* readBrowserConfigFast(std::string_view home, const cppan::Json& env);
 
 }  // namespace browser

@@ -124,4 +124,24 @@ using cppan::Json;
   output << cppan::dump(payload, true) << "\n";
   return Json::object({{"$opaque", Json::string("undefined")}});
 }
+[[nodiscard]] const std::map<std::string, std::string>& empty_trust_map() {
+  static const std::map<std::string, std::string> value;
+  return value;
+}
+[[nodiscard]] std::string_view sha256TextFast(std::string_view text) {
+  if (text.empty()) return "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = sha256Text(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const std::map<std::string, std::string>* readTrustFileFast(std::string_view filePath) {
+  if (filePath.empty()) return &empty_trust_map();
+  static thread_local std::map<std::string, std::string> storage;
+  const cppan::Result<std::map<std::string, std::string>> built = readTrustFile(filePath);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace trust_store

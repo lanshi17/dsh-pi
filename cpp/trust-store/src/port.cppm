@@ -18,6 +18,8 @@ export namespace trust_store {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // sha256Text — SHA-256 hex digest of UTF-8 file text.
 [[nodiscard]] cppan::Result<std::string> sha256Text(std::string_view text);
 
@@ -27,5 +29,9 @@ using cppan::PortError;
 // writeTrustFile — Atomically write a `{ version: 1, files }` trust store.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> writeTrustFile(std::string_view filePath, const cppan::Json& files);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view sha256TextFast(std::string_view text);
+[[nodiscard]] const std::map<std::string, std::string>* readTrustFileFast(std::string_view filePath);
 
 }  // namespace trust_store

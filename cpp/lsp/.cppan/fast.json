@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "lspConfigPath": "std::string_view",
+    "parseLspConfig": "const cppan::Json*",
+    "readLspConfig": "const cppan::Json*",
+    "languageIdFor": "std::string_view",
+    "formatHover": "std::string_view",
+    "formatLocations": "std::string_view",
+    "formatDiagnostics": "std::string_view"
+  }
+}
