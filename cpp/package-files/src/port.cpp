@@ -53,9 +53,16 @@ using cppan::Json;
   return trimmed.substr(0, slash);
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative) {
+[[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative, const cppan::Json& start) {
   const std::string base = base_cwd().string();
-  std::string current = base + "/lib/types/shared/config";
+  const bool explicit_start = start.is_string();
+  std::string current;
+  if (explicit_start) {
+    const std::string raw = start.as_string();
+    current = !raw.empty() && raw.front() == '/' ? normalize_absolute(raw) : normalize_absolute(base + "/" + raw);
+  } else {
+    current = normalize_absolute(base + "/lib/types/shared/config");
+  }
   for (;;) {
     const std::string candidate = normalize_absolute(current + "/" + std::string(relative));
     std::error_code error;
@@ -64,6 +71,7 @@ using cppan::Json;
     if (parent == current) break;
     current = parent;
   }
+  if (explicit_start) return opaque_undefined();
   const std::string from_cwd = normalize_absolute(base + "/" + std::string(relative));
   std::error_code error;
   if (std::filesystem::exists(from_cwd, error)) return Json::string(from_cwd);

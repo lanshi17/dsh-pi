@@ -74,6 +74,13 @@
           "default": null,
           "has_default": true,
           "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
         }
       ],
       "returns": "Any",
@@ -99,6 +106,13 @@
           "annotation": "Any",
           "default": null,
           "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
           "keyword_only": false
         }
       ],
@@ -133,6 +147,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -145,7 +166,15 @@
     {
       "name": "listBuiltinPromptNames",
       "line": 124,
-      "params": [],
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
       "returns": "Any",
       "raises": false,
       "doc": [

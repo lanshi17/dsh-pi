@@ -77,9 +77,9 @@ using cppan::Json;
   if (!cwd_of(value, cwd)) return undefined_marker();
   return cppan::Json::string(std::move(cwd));
 }
-[[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value) {
-  std::string cwd;
-  if (cwd_of(value, cwd)) return cwd;
-  return process_directory();
+[[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value, std::string_view cwd) {
+  std::string found;
+  if (cwd_of(value, found)) return found;
+  return std::string(cwd);
 }
 }  // namespace session_cwd

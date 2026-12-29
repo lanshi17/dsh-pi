@@ -32,10 +32,17 @@ using cppan::Json;
   static const Json value = []() -> Json {
     std::error_code error;
     std::filesystem::path base;
-    const char* pwd = std::getenv("PWD");
-    if (pwd != nullptr && *pwd != '\0') {
-      base = std::filesystem::canonical(pwd, error);
-      if (error) base = std::filesystem::absolute(pwd, error);
+    const auto exe = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+      const auto root = exe.parent_path().parent_path().parent_path().parent_path();
+      if (std::filesystem::exists(root / "providers.json", error)) base = root;
+    }
+    if (base.empty()) {
+      const char* pwd = std::getenv("PWD");
+      if (pwd != nullptr && *pwd != '\0') {
+        base = std::filesystem::canonical(pwd, error);
+        if (error) base = std::filesystem::absolute(pwd, error);
+      }
     }
     if (base.empty()) base = std::filesystem::current_path(error);
     std::ifstream input{base / "providers.json", std::ios::binary};

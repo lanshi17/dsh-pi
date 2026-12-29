@@ -283,8 +283,13 @@ void write_atomic(const std::string& file, const std::string& content) {
 }
 
 [[nodiscard]] std::string base_cwd() {
-  const char* pwd = std::getenv("PWD");
   std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (!ec) {
+    const auto root = exe.parent_path().parent_path().parent_path().parent_path();
+    if (std::filesystem::exists(root / "prompts", ec) || std::filesystem::exists(root / "providers.json", ec)) return root.string();
+  }
+  const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && pwd[0] != '\0') {
     auto canonical = std::filesystem::canonical(pwd, ec);
     if (!ec) return canonical.string();

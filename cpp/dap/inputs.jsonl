@@ -1,6 +1,6 @@
 {"fn":"dapConfigPath","args":[""]}
 {"fn":"parseDapConfig","args":[""]}
-{"fn":"resolveAdapter","args":[null,null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[null,null,"/proc/self/cwd/fixtures/home-valid"]}
 {"fn":"formatThreads","args":[null]}
 {"fn":"formatStack","args":[null]}
 {"fn":"formatVariables","args":["",null]}
@@ -28,18 +28,18 @@
 {"fn":"parseDapConfig","args":["{\"adapters\": {\"python\": {\"command\": \" debugpy \", \"args\": [\"--adapter\", \"stdio\"], \"type\": \" python \", \"request\": \"launch\"}, \"node\": {\"command\": \"node\", \"args\": [], \"type\": \"node\", \"request\": \"attach\"}, \"min\": {\"command\": \"x\"}, \"bad\": null, \"num\": 5, \"nocmd\": {\"command\": \"  \"}, \"badargs\": {\"command\": \"x\", \"args\": \"no\"}, \"badargitem\": {\"command\": \"x\", \"args\": [\"ok\", 1]}, \"nullargs\": {\"command\": \"x\", \"args\": null}, \"badtype\": {\"command\": \"x\", \"type\": \"  \"}, \"numtype\": {\"command\": \"x\", \"type\": 5}, \"nulltype\": {\"command\": \"x\", \"type\": null}, \"badreq\": {\"command\": \"x\", \"request\": \"start\"}, \"nullreq\": {\"command\": \"x\", \"request\": null}, \"arr\": []}, \"default\": \"  node  \"}"]}
 {"fn":"parseDapConfig","args":["{\"adapters\": {\"a\": {\"command\": \"x\"}}, \"default\": \"   \"}"]}
 {"fn":"parseDapConfig","args":["{\"adapters\": {\"a\": {\"command\": \"x\"}}, \"default\": 5}"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"   ","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"  alpha  ","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"missing","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"}}},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"}},"default":"missing"},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{}},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{}},"x","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{},"default":""},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[null,null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"","/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"   ","/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"  alpha  ","/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},"missing","/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"}}},null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"}},"default":"missing"},null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{}},null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{}},"x","/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{},"default":""},null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[null,null,"/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"resolveAdapter","args":[{"adapters":{"alpha":{"command":"a"},"beta":{"command":"b","args":["x"]}},"default":"beta"},null,"/proc/self/cwd/fixtures/home-valid"]}
 {"fn":"formatThreads","args":[{}]}
 {"fn":"formatThreads","args":[{"threads":[]}]}
 {"fn":"formatThreads","args":[{"threads":null}]}
@@ -76,7 +76,7 @@
 {"fn":"formatStop","args":[null]}
 {"fn":"formatStop","args":["x"]}
 {"fn":"formatStop","args":[5]}
-{"fn":"readDapConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-valid"]}
-{"fn":"readDapConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-invalid"]}
-{"fn":"readDapConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/home-missing"]}
-{"fn":"readDapConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/fixtures/nonexistent-home"]}
+{"fn":"readDapConfig","args":["/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"readDapConfig","args":["/proc/self/cwd/fixtures/home-invalid"]}
+{"fn":"readDapConfig","args":["/proc/self/cwd/fixtures/home-missing"]}
+{"fn":"readDapConfig","args":["/proc/self/cwd/fixtures/nonexistent-home"]}

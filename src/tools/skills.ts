@@ -55,8 +55,8 @@ export interface LoadedSkill {
 }
 
 /** Load one packaged skill, stripping its YAML frontmatter from the model-facing body; a missing file is skipped by the caller, never fatal; skill is packaged skill descriptor; returns the loaded skill, or undefined when the file is unreadable. */
-export function loadBundledSkill(skill: BundledSkill): LoadedSkill | undefined {
-  const path = findPackageFile(`skills/${skill.file}`)
+export function loadBundledSkill(skill: BundledSkill, root?: string): LoadedSkill | undefined {
+  const path = findPackageFile(`skills/${skill.file}`, root)
   if (path === undefined) return undefined
   let raw: string
   try {

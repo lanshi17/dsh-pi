@@ -24,9 +24,10 @@ template <typename... Args>
 
 void cppan_register(cppan::Registry& registry) {
   registry.add("findPackageFile", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 1) bad_arity("findPackageFile", args.size(), 1, 1);
+    if (args.size() != 2) bad_arity("findPackageFile", args.size(), 2, 2);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "findPackageFile", 0);
-    return cppan::encode_result(package_files::findPackageFile(arg0));
+    const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "findPackageFile", 1);
+    return cppan::encode_result(package_files::findPackageFile(arg0, arg1));
   });
 
 }

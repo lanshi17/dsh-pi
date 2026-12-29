@@ -665,13 +665,13 @@
 {"fn":"workflowPreflight","args":[true,"😀",null]}
 {"fn":"workflowPreflight","args":[true,"😀",5]}
 {"fn":"workflowPreflight","args":[true,"😀",true]}
-{"fn":"workflowPrompt","args":["review","","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["review","src/app.ts","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["review","line1\n\tline2\u0001  tail","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["review","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["commit","","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["commit","--execute fix stuff","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["commit","fix --execute more","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["commit","note {{action}}","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["handoff","","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
-{"fn":"workflowPrompt","args":["handoff","next agent\nplease","/mnt/data/Projects/OpenSource/Admin/dsh-pi/tmp/workflow-cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["review","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["review","src/app.ts","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["review","line1\n\tline2\u0001  tail","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["review","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["commit","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["commit","--execute fix stuff","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["commit","fix --execute more","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["commit","note {{action}}","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["handoff","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"workflowPrompt","args":["handoff","next agent\nplease","/proc/self/cwd/fixtures/workflow-cwd","/proc/self/cwd/fixtures/dsh-home"]}

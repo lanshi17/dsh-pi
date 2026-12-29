@@ -1,14 +1,14 @@
-{"id":"findChangelog:0","fn":"findChangelog","args":[""],"expect":{"ok":"CHANGELOG.md"}}
+{"id":"findChangelog:0","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
 {"id":"parseChangelog:0","fn":"parseChangelog","args":[""],"expect":{"ok":[]}}
 {"id":"selectChangelog:0","fn":"selectChangelog","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot use 'in' operator to search for 'full' in null"}}}
 {"id":"changelogRows:0","fn":"changelogRows","args":[[]],"expect":{"ok":[]}}
-{"id":"input:0","fn":"findChangelog","args":[""],"expect":{"ok":"CHANGELOG.md"}}
-{"id":"input:1","fn":"findChangelog","args":["."],"expect":{"ok":"CHANGELOG.md"}}
-{"id":"input:2","fn":"findChangelog","args":["src"],"expect":{"ok":"CHANGELOG.md"}}
-{"id":"input:3","fn":"findChangelog","args":["src/terminal"],"expect":{"ok":"CHANGELOG.md"}}
+{"id":"input:0","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
+{"id":"input:1","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
+{"id":"input:2","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo/src"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
+{"id":"input:3","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo/src/terminal"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
 {"id":"input:4","fn":"findChangelog","args":["/tmp/nonexistent/dir"],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:5","fn":"findChangelog","args":["/"],"expect":{"ok":{"$opaque":"undefined"}}}
-{"id":"input:6","fn":"findChangelog","args":["src/../src/terminal/chat/commands"],"expect":{"ok":"CHANGELOG.md"}}
+{"id":"input:6","fn":"findChangelog","args":["/proc/self/cwd/fixtures/repo/src/terminal/chat/commands"],"expect":{"ok":"/proc/self/cwd/fixtures/repo/CHANGELOG.md"}}
 {"id":"input:7","fn":"parseChangelog","args":[""],"expect":{"ok":[]}}
 {"id":"input:8","fn":"parseChangelog","args":["intro\n## 1.0.0\nline1\nline2\n## 0.9.0\n\n- item\n\n"],"expect":{"ok":[{"title":"1.0.0","lines":["line1","line2"]},{"title":"0.9.0","lines":["- item"]}]}}
 {"id":"input:9","fn":"parseChangelog","args":["## First\n\n  body  \n\n\n## Second\nline\n### sub\n"],"expect":{"ok":[{"title":"First","lines":["  body  "]},{"title":"Second","lines":["line","### sub"]}]}}
@@ -16,13 +16,13 @@
 {"id":"input:11","fn":"parseChangelog","args":["## A\n\n\n"],"expect":{"ok":[{"title":"A","lines":[]}]}}
 {"id":"input:12","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"full":true}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}]}}
 {"id":"input:13","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"full":false}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}]}}
-{"id":"input:14","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":2}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]}]}}
-{"id":"input:15","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":0}],"expect":{"ok":[{"title":"a","lines":["1"]}]}}
-{"id":"input:16","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":10}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}]}}
-{"id":"input:17","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":-3}],"expect":{"ok":[{"title":"a","lines":["1"]}]}}
+{"id":"input:14","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":2.0}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]}]}}
+{"id":"input:15","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":0.0}],"expect":{"ok":[{"title":"a","lines":["1"]}]}}
+{"id":"input:16","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":10.0}],"expect":{"ok":[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}]}}
+{"id":"input:17","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":-3.0}],"expect":{"ok":[{"title":"a","lines":["1"]}]}}
 {"id":"input:18","fn":"selectChangelog","args":[[{"title":"a","lines":["1"]},{"title":"b","lines":["2"]},{"title":"c","lines":["3"]}],{"last":1.5}],"expect":{"ok":[{"title":"a","lines":["1"]}]}}
 {"id":"input:19","fn":"selectChangelog","args":[[],{}],"expect":{"ok":[]}}
-{"id":"input:20","fn":"selectChangelog","args":[[],{"last":2}],"expect":{"ok":[]}}
+{"id":"input:20","fn":"selectChangelog","args":[[],{"last":2.0}],"expect":{"ok":[]}}
 {"id":"input:21","fn":"selectChangelog","args":[null,{"full":true}],"expect":{"err":{"type":"TypeError","msg":"sections is not iterable"}}}
 {"id":"input:22","fn":"selectChangelog","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot use 'in' operator to search for 'full' in null"}}}
 {"id":"input:23","fn":"changelogRows","args":[[]],"expect":{"ok":[]}}

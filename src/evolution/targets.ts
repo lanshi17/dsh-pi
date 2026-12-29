@@ -132,11 +132,12 @@ export function listEvolutionTargets(
   cwd: string,
   home: string = homeDirectory(),
   env: NodeJS.ProcessEnv = process.env,
+  packageRoot?: string,
 ): readonly EvolutionTarget[] {
   const targets: EvolutionTarget[] = []
   const overlays = promptOverlayDirs(config, cwd, home)
-  for (const name of listBuiltinPromptNames()) {
-    const asset = resolvePromptAsset(name, overlays)
+  for (const name of listBuiltinPromptNames(packageRoot)) {
+    const asset = resolvePromptAsset(name, overlays, packageRoot)
     if (asset === undefined) continue
     const scope: EvolutionScope = asset.source === 'user' ? 'user' : 'project'
     const source = asset.source === 'project'
@@ -173,10 +174,11 @@ export function resolveEvolutionTarget(
   id: string,
   home: string = homeDirectory(),
   env: NodeJS.ProcessEnv = process.env,
+  packageRoot?: string,
 ): EvolutionTarget {
-  const target = listEvolutionTargets(config, cwd, home, env).find(item => item.id === id)
+  const target = listEvolutionTargets(config, cwd, home, env, packageRoot).find(item => item.id === id)
   if (target !== undefined) return target
-  const available = listEvolutionTargets(config, cwd, home, env).slice(0, 12).map(item => item.id)
+  const available = listEvolutionTargets(config, cwd, home, env, packageRoot).slice(0, 12).map(item => item.id)
   const hint = available.length === 0 ? 'no targets are discoverable' : `available: ${available.join(', ')}`
   throw new Error(`unknown evolution target ${JSON.stringify(id)} (${hint})`)
 }
@@ -247,9 +249,9 @@ export function readSkillFiles(directory: string, limits: EvolutionFileLimits): 
 }
 
 /** Snapshot the base content for one target. */
-export function readTargetBaseFiles(target: EvolutionTarget, config: ResolvedConfig, cwd: string): Record<string, string> {
+export function readTargetBaseFiles(target: EvolutionTarget, config: ResolvedConfig, cwd: string, packageRoot?: string): Record<string, string> {
   if (target.kind === 'prompt') {
-    const asset = resolvePromptAsset(target.name, promptOverlayDirs(config, cwd))
+    const asset = resolvePromptAsset(target.name, promptOverlayDirs(config, cwd), packageRoot)
     if (asset === undefined) throw new Error(`prompt asset prompts/${target.name}.md is missing`)
     return { [PROMPT_CANDIDATE_FILE]: asset.content }
   }
@@ -395,6 +397,6 @@ export function skillFilePath(directory: string, relativePath: string): string {
 }
 
 /** Load one packaged prompt with the active overlay context (for tests/tools). */
-export function readEffectivePrompt(name: string, config: ResolvedConfig, cwd: string): string {
-  return loadPrompt(name, promptOverlayDirs(config, cwd))
+export function readEffectivePrompt(name: string, config: ResolvedConfig, cwd: string, packageRoot?: string): string {
+  return loadPrompt(name, promptOverlayDirs(config, cwd), packageRoot)
 }

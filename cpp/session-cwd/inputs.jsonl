@@ -1,4 +1,6 @@
 {"fn":"sessionCwdOf","args":[null]}
+{"fn":"sessionCwd","args":[null,"/fallback/cwd"]}
+{"fn":"sessionCwdOf","args":[null]}
 {"fn":"sessionCwdOf","args":[{}]}
 {"fn":"sessionCwdOf","args":[{"session":null}]}
 {"fn":"sessionCwdOf","args":[{"session":{"header":null}}]}
@@ -10,7 +12,7 @@
 {"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":123}}}]}
 {"fn":"sessionCwdOf","args":[{"session":[]}]}
 {"fn":"sessionCwdOf","args":["x"]}
-{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":"\u00a0"}}}]}
-{"fn":"sessionCwd","args":[{"session":{"header":{"cwd":"/work"}}}]}
-{"fn":"sessionCwd","args":[null]}
-{"fn":"sessionCwd","args":[{}]}
+{"fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":" "}}}]}
+{"fn":"sessionCwd","args":[{"session":{"header":{"cwd":"/work"}}},"/fallback/cwd"]}
+{"fn":"sessionCwd","args":[null,"/fallback/cwd"]}
+{"fn":"sessionCwd","args":[{},"/fallback/cwd"]}

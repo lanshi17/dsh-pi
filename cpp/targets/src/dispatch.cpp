@@ -39,22 +39,24 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("listEvolutionTargets", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 4) bad_arity("listEvolutionTargets", args.size(), 4, 4);
+    if (args.size() != 5) bad_arity("listEvolutionTargets", args.size(), 5, 5);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "listEvolutionTargets", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "listEvolutionTargets", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "listEvolutionTargets", 2);
     const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "listEvolutionTargets", 3);
-    return cppan::encode_result(targets::listEvolutionTargets(arg0, arg1, arg2, arg3));
+    const auto arg4 = cppan::decode<cppan::Json>(args.at(4), "listEvolutionTargets", 4);
+    return cppan::encode_result(targets::listEvolutionTargets(arg0, arg1, arg2, arg3, arg4));
   });
 
   registry.add("resolveEvolutionTarget", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 5) bad_arity("resolveEvolutionTarget", args.size(), 5, 5);
+    if (args.size() != 6) bad_arity("resolveEvolutionTarget", args.size(), 6, 6);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "resolveEvolutionTarget", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "resolveEvolutionTarget", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "resolveEvolutionTarget", 2);
     const auto arg3 = cppan::decode<std::string_view>(args.at(3), "resolveEvolutionTarget", 3);
     const auto arg4 = cppan::decode<cppan::Json>(args.at(4), "resolveEvolutionTarget", 4);
-    return cppan::encode_result(targets::resolveEvolutionTarget(arg0, arg1, arg2, arg3, arg4));
+    const auto arg5 = cppan::decode<cppan::Json>(args.at(5), "resolveEvolutionTarget", 5);
+    return cppan::encode_result(targets::resolveEvolutionTarget(arg0, arg1, arg2, arg3, arg4, arg5));
   });
 
   registry.add("readSkillFiles", [](const std::vector<cppan::Json>& args) -> cppan::Json {
@@ -65,11 +67,12 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("readTargetBaseFiles", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 3) bad_arity("readTargetBaseFiles", args.size(), 3, 3);
+    if (args.size() != 4) bad_arity("readTargetBaseFiles", args.size(), 4, 4);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "readTargetBaseFiles", 0);
     const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "readTargetBaseFiles", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "readTargetBaseFiles", 2);
-    return cppan::encode_result(targets::readTargetBaseFiles(arg0, arg1, arg2));
+    const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "readTargetBaseFiles", 3);
+    return cppan::encode_result(targets::readTargetBaseFiles(arg0, arg1, arg2, arg3));
   });
 
   registry.add("isSafeRelativeFile", [](const std::vector<cppan::Json>& args) -> cppan::Json {
@@ -140,11 +143,12 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("readEffectivePrompt", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 3) bad_arity("readEffectivePrompt", args.size(), 3, 3);
+    if (args.size() != 4) bad_arity("readEffectivePrompt", args.size(), 4, 4);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "readEffectivePrompt", 0);
     const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "readEffectivePrompt", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "readEffectivePrompt", 2);
-    return cppan::encode_result(targets::readEffectivePrompt(arg0, arg1, arg2));
+    const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "readEffectivePrompt", 3);
+    return cppan::encode_result(targets::readEffectivePrompt(arg0, arg1, arg2, arg3));
   });
 
 }

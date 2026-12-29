@@ -19,10 +19,10 @@ export namespace version {
 using cppan::PortError;
 
 // pluginVersion — Read the package version; returns the `package.json` version, or `0.0.0` when the file is unavailable.
-[[nodiscard]] cppan::Result<std::string> pluginVersion();
+[[nodiscard]] cppan::Result<std::string> pluginVersion(const cppan::Json& root);
 
 // pluginRoot — Locate the package root that owns the running plugin; returns the directory containing package.json, or undefined when unavailable.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> pluginRoot();
+[[nodiscard]] cppan::Result<cppan::Json> pluginRoot(const cppan::Json& root);
 
 }  // namespace version

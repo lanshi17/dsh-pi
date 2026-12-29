@@ -69,11 +69,11 @@
 {"fn":"isSecurityEnabled","args":[]}
 {"fn":"setSecurityEnabled","args":[false]}
 {"fn":"isSecurityEnabled","args":[]}
-{"fn":"readSecurityConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/home-valid"]}
-{"fn":"readSecurityConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/home-missing"]}
-{"fn":"readSecurityConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/home-badjson"]}
-{"fn":"securityDir","args":["/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/dsh-home"]}
-{"fn":"securityDir","args":["/a b","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/dsh-home"]}
-{"fn":"listScans","args":["/work-empty-scans","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/dsh-home"]}
-{"fn":"readScan","args":["/work-empty-scans","missing","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/dsh-home"]}
-{"fn":"readScan","args":["/work-empty-scans","../../escape","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/fixtures/dsh-home"]}
+{"fn":"readSecurityConfig","args":["/proc/self/cwd/fixtures/home-valid"]}
+{"fn":"readSecurityConfig","args":["/proc/self/cwd/fixtures/home-missing"]}
+{"fn":"readSecurityConfig","args":["/proc/self/cwd/fixtures/home-badjson"]}
+{"fn":"securityDir","args":["/work","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"securityDir","args":["/a b","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"listScans","args":["/work-empty-scans","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"readScan","args":["/work-empty-scans","missing","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"readScan","args":["/work-empty-scans","../../escape","/proc/self/cwd/fixtures/dsh-home"]}

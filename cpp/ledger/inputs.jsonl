@@ -199,20 +199,20 @@
 {"fn":"nextCandidateId","args":[[]]}
 {"fn":"nextCandidateId","args":[{}]}
 {"fn":"nextCandidateId","args":[{"candidates":[]}]}
-{"fn":"ledgerPath","args":["/tmp/dsh-pi-cpp-ledger-fixture","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"ledgerPath","args":["/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"ledgerPath","args":["/tmp/a b","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"ledgerPath","args":["/a/../b","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"validationRoot","args":["/tmp/dsh-pi-cpp-ledger-fixture","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"validationRoot","args":["/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-empty-cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-fixture",{"version":1,"sequence":2,"candidates":[{"id":"ev-1","title":"t"}]},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-fixture","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-wrong-version",{"version":2,"sequence":0,"candidates":[]},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-wrong-version","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-fractional",{"version":1,"sequence":1.5,"candidates":[]},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-fractional","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-array",[],"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
-{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-array","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/fixtures/dsh-home"]}
+{"fn":"ledgerPath","args":["/tmp/dsh-pi-cpp-ledger-fixture","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"ledgerPath","args":["/","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"ledgerPath","args":["/tmp/a b","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"ledgerPath","args":["/a/../b","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"validationRoot","args":["/tmp/dsh-pi-cpp-ledger-fixture","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"validationRoot","args":["/","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-empty-cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-fixture",{"version":1,"sequence":2,"candidates":[{"id":"ev-1","title":"t"}]},"/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-fixture","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-wrong-version",{"version":2,"sequence":0,"candidates":[]},"/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-wrong-version","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-fractional",{"version":1,"sequence":1.5,"candidates":[]},"/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-fractional","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"saveLedger","args":["/tmp/dsh-pi-cpp-ledger-array",[],"/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"loadLedger","args":["/tmp/dsh-pi-cpp-ledger-array","/proc/self/cwd/fixtures/dsh-home"]}
 {"fn":"ensureDir","args":["/tmp/dsh-pi-cpp-ledger-dir/a/b"]}
 {"fn":"ensureDir","args":["/tmp/dsh-pi-cpp-ledger-dir/a/b"]}

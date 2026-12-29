@@ -24,13 +24,15 @@ template <typename... Args>
 
 void cppan_register(cppan::Registry& registry) {
   registry.add("pluginVersion", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (!args.empty()) bad_arity("pluginVersion", args.size(), 0, 0);
-    return cppan::encode_result(version::pluginVersion());
+    if (args.size() != 1) bad_arity("pluginVersion", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "pluginVersion", 0);
+    return cppan::encode_result(version::pluginVersion(arg0));
   });
 
   registry.add("pluginRoot", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (!args.empty()) bad_arity("pluginRoot", args.size(), 0, 0);
-    return cppan::encode_result(version::pluginRoot());
+    if (args.size() != 1) bad_arity("pluginRoot", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "pluginRoot", 0);
+    return cppan::encode_result(version::pluginRoot(arg0));
   });
 
 }

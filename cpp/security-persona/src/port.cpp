@@ -61,6 +61,17 @@ using cppan::Json;
 }
 [[nodiscard]] cppan::PortError type_error(std::string message) { return cppan::PortError{"TypeError", std::move(message)}; }
 [[nodiscard]] cppan::PortError plain_error(std::string message) { return cppan::PortError{"Error", std::move(message)}; }
+[[nodiscard]] std::string base_cwd();
+[[nodiscard]] std::string packaged_prompt(const char* name) {
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (!ec) {
+    const auto root = exe.parent_path().parent_path().parent_path().parent_path();
+    const auto candidate = root / "prompts" / name;
+    if (std::filesystem::exists(candidate, ec)) return candidate.string();
+  }
+  return base_cwd() + "/prompts/" + name;
+}
 [[nodiscard]] std::string base_cwd() {
   std::error_code ec;
   const char* pwd = std::getenv("PWD");
@@ -211,7 +222,7 @@ struct PromptAsset {
     const auto content = read_trimmed(join_path(*lane.second, "persona.md"));
     if (content) return PromptAsset{"persona", *content, lane.first};
   }
-  const auto packaged = read_trimmed(base_cwd() + "/prompts/persona.md");
+  const auto packaged = read_trimmed(packaged_prompt("persona.md"));
   if (!packaged) return std::nullopt;
   return PromptAsset{"persona", *packaged, "packaged"};
 }
@@ -221,7 +232,7 @@ struct PromptAsset {
 }
 }  // namespace
 [[nodiscard]] cppan::Result<std::string> loadBundledPersona() {
-  const auto packaged = read_trimmed(base_cwd() + "/prompts/persona.md");
+  const auto packaged = read_trimmed(packaged_prompt("persona.md"));
   if (!packaged) {
     return cppan::unexpected(plain_error("dsh-pi: packaged prompt prompts/persona.md is missing"));
   }

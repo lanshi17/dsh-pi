@@ -4,7 +4,7 @@
 {"fn":"worktreePathFor","args":["","",""]}
 {"fn":"worktreeRows","args":[[],""]}
 {"fn":"resolveWorktreeTarget","args":[[],""]}
-{"fn":"worktreesHome","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/worktree/fixtures/home"]}
+{"fn":"worktreesHome","args":["/proc/self/cwd/fixtures/home"]}
 {"fn":"defaultWorktreeBranch","args":[null]}
 {"fn":"defaultWorktreeBranch","args":[0]}
 {"fn":"defaultWorktreeBranch","args":[1700000000000]}

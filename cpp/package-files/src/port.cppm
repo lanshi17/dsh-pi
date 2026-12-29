@@ -20,6 +20,6 @@ using cppan::PortError;
 
 // findPackageFile — Locate a package-relative file; relative is path below the package root, using `/` separators; returns the first existing absolute path, or undefined.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative);
+[[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative, const cppan::Json& start);
 
 }  // namespace package_files

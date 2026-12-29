@@ -8,6 +8,7 @@ module;
 #include <iterator>
 #include <map>
 #include <optional>
+#include <cmath>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -70,7 +71,13 @@ using cppan::Json;
   if (value->is_string()) return value->as_string();
   if (value->is_bool()) return value->as_bool() ? "true" : "false";
   if (value->is_integer()) return std::to_string(value->as_int());
-  if (value->is_number()) return std::to_string(value->as_number());
+  if (value->is_number()) {
+    const double number = value->as_number();
+    if (std::isfinite(number) && std::trunc(number) == number && std::fabs(number) < 1e21) {
+      return std::to_string(static_cast<long long>(number));
+    }
+    return cppan::dump(*value);
+  }
   if (value->is_array()) {
     std::string out;
     bool first = true;

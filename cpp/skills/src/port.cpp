@@ -111,16 +111,37 @@ using cppan::Json;
   if (after == std::string_view::npos) return "";
   return std::string(raw.substr(after + 1));
 }
-[[nodiscard]] std::optional<std::string> find_skill_file(std::string_view relative) {
-  const std::string combined = base_cwd().string() + "/skills/" + std::string(relative);
-  const std::string candidate = normalize_absolute(combined);
-  std::error_code error;
-  if (std::filesystem::exists(candidate, error)) return candidate;
+[[nodiscard]] std::string dirname_string(std::string_view path) {
+  std::size_t end = path.size();
+  while (end > 1 && path[end - 1] == '/') --end;
+  const std::string trimmed(path.substr(0, end));
+  if (trimmed == "/") return "/";
+  const std::size_t slash = trimmed.rfind('/');
+  return slash == std::string::npos ? "." : slash == 0 ? "/" : trimmed.substr(0, slash);
+}
+[[nodiscard]] std::optional<std::string> find_skill_file(std::string_view relative, const Json& root) {
+  const std::string base = base_cwd().string();
+  const bool explicit_root = root.is_string();
+  std::string current;
+  if (explicit_root) {
+    const std::string raw = root.as_string();
+    current = !raw.empty() && raw.front() == '/' ? normalize_absolute(raw) : normalize_absolute(base + "/" + raw);
+  } else {
+    current = base;
+  }
+  for (;;) {
+    const std::string candidate = normalize_absolute(current + "/skills/" + std::string(relative));
+    std::error_code error;
+    if (std::filesystem::exists(candidate, error)) return candidate;
+    const std::string parent = dirname_string(current);
+    if (parent == current) break;
+    current = parent;
+  }
   return std::nullopt;
 }
-[[nodiscard]] std::optional<Json> load_skill(const Json& skill) {
+[[nodiscard]] std::optional<Json> load_skill(const Json& skill, const Json& root) {
   const std::string relative = js_string(field(&skill, "file"));
-  const auto path = find_skill_file(relative);
+  const auto path = find_skill_file(relative, root);
   if (!path) return std::nullopt;
   std::ifstream input(*path, std::ios::binary);
   if (!input) return std::nullopt;
@@ -142,9 +163,9 @@ using cppan::Json;
   return cppan::unexpected(type_error("logger.warn is not a function"));
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> loadBundledSkill(const cppan::Json& skill) {
+[[nodiscard]] cppan::Result<cppan::Json> loadBundledSkill(const cppan::Json& skill, const cppan::Json& root) {
   if (skill.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'file')"));
-  const auto loaded = load_skill(skill);
+  const auto loaded = load_skill(skill, root);
   if (!loaded) return opaque_undefined();
   return *loaded;
 }
@@ -163,7 +184,7 @@ using cppan::Json;
   for (std::size_t index = 0; index < 5; ++index) {
     Json descriptor = Json::object({{"name", Json::string(std::string(names[index]))},
                                     {"file", Json::string(std::string(files[index]))}});
-    const auto loaded = load_skill(descriptor);
+    const auto loaded = load_skill(descriptor, Json::null());
     if (!loaded) {
       const cppan::Result<Json> warned = warn_logger(logger, "missing");
       if (!warned.has_value()) return cppan::unexpected(warned.error());

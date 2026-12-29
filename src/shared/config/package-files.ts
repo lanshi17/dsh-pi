@@ -12,8 +12,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** Locate a package-relative file; relative is path below the package root, using `/` separators; returns the first existing absolute path, or undefined. */
-export function findPackageFile(relative: string): string | undefined {
-  let current = dirname(fileURLToPath(import.meta.url))
+export function findPackageFile(relative: string, start?: string): string | undefined {
+  let current = start === undefined ? dirname(fileURLToPath(import.meta.url)) : resolve(start)
   for (;;) {
     const candidate = join(current, relative)
     if (existsSync(candidate)) return candidate
@@ -21,6 +21,7 @@ export function findPackageFile(relative: string): string | undefined {
     if (parent === current) break
     current = parent
   }
+  if (start !== undefined) return undefined
   const fromCwd = resolve(process.cwd(), relative)
   return existsSync(fromCwd) ? fromCwd : undefined
 }

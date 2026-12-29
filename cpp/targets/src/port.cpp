@@ -407,7 +407,29 @@ using cppan::Json;
   out.emplace_back("source", Json::string(source));
   return Json::object(std::move(out));
 }
-[[nodiscard]] std::optional<Json> t_resolve_prompt_asset(const std::string& name, const Json& dirs) {
+[[nodiscard]] std::string t_package_start(const Json& root) {
+  if (root.is_string()) {
+    const std::string raw = root.as_string();
+    if (!raw.empty() && raw.front() == '/') return dshfs::resolve_path(raw);
+    return dshfs::resolve_parts({dshfs::base_cwd(), raw});
+  }
+  return dshfs::base_cwd();
+}
+[[nodiscard]] std::optional<std::string> t_find_package_path(std::string_view relative, const Json& root) {
+  std::string current = t_package_start(root);
+  for (;;) {
+    const std::string candidate = dshfs::resolve_parts({current, relative});
+    std::error_code ec;
+    if (std::filesystem::exists(candidate, ec)) return candidate;
+    const std::size_t slash = current.rfind('/');
+    if (slash == std::string::npos || slash == 0) break;
+    const std::string parent = current.substr(0, slash);
+    if (parent == current) break;
+    current = parent;
+  }
+  return std::nullopt;
+}
+[[nodiscard]] std::optional<Json> t_resolve_prompt_asset(const std::string& name, const Json& dirs, const Json& root) {
   const std::string safe = t_safe_prompt_name(name);
   for (const char* lane : {"project", "user"}) {
     const Json* dir_value = dirs.is_object() ? dirs.find(lane) : nullptr;
@@ -415,8 +437,9 @@ using cppan::Json;
     const std::string path = t_join(dir_value->as_string(), safe + ".md");
     if (const auto content = t_read_prompt_file(path); content.has_value()) return t_make_asset(safe, *content, path, lane);
   }
-  const std::string packaged_path = dshfs::resolve_parts({dshfs::base_cwd(), "prompts", safe + ".md"});
-  if (const auto content = t_read_prompt_file(packaged_path); content.has_value()) return t_make_asset(safe, *content, packaged_path, "packaged");
+  const auto packaged_path = t_find_package_path("prompts/" + safe + ".md", root);
+  if (!packaged_path.has_value()) return std::nullopt;
+  if (const auto content = t_read_prompt_file(*packaged_path); content.has_value()) return t_make_asset(safe, *content, *packaged_path, "packaged");
   return std::nullopt;
 }
 void t_collect_prompt_names(const std::string& dir, const std::string& prefix, std::vector<std::string>& names) {
@@ -441,13 +464,15 @@ void t_collect_prompt_names(const std::string& dir, const std::string& prefix, s
     else if (entry.file && entry.name.size() >= 3 && entry.name.compare(entry.name.size() - 3, 3, ".md") == 0) names.push_back(rel.substr(0, rel.size() - 3));
   }
 }
-[[nodiscard]] std::vector<std::string> t_builtin_prompt_names() {
+[[nodiscard]] std::vector<std::string> t_builtin_prompt_names(const Json& root) {
   std::vector<std::string> names;
-  t_collect_prompt_names(dshfs::resolve_parts({dshfs::base_cwd(), "prompts"}), "", names);
+  const auto dir = t_find_package_path("prompts", root);
+  if (!dir.has_value()) return names;
+  t_collect_prompt_names(*dir, "", names);
   return names;
 }
-[[nodiscard]] std::string t_load_prompt(const std::string& name, const Json& dirs) {
-  const auto asset = t_resolve_prompt_asset(name, dirs);
+[[nodiscard]] std::string t_load_prompt(const std::string& name, const Json& dirs, const Json& root) {
+  const auto asset = t_resolve_prompt_asset(name, dirs, root);
   if (!asset.has_value()) throw plain_error("dsh-pi: packaged prompt prompts/" + name + ".md is missing");
   const Json* content = asset->find("content");
   return content != nullptr && content->is_string() ? content->as_string() : "";
@@ -734,11 +759,11 @@ struct TFrontmatter { std::map<std::string, std::string> meta; std::string body;
   }
   return items;
 }
-[[nodiscard]] Json t_list_targets_impl(const Json& config, const std::string& cwd, std::string_view home, const Json& env) {
+[[nodiscard]] Json t_list_targets_impl(const Json& config, const std::string& cwd, std::string_view home, const Json& env, const Json& packageRoot) {
   Json::Array targets;
   const Json overlays = t_overlay_dirs(config, cwd, home);
-  for (const std::string& name : t_builtin_prompt_names()) {
-    const auto asset = t_resolve_prompt_asset(name, overlays);
+  for (const std::string& name : t_builtin_prompt_names(packageRoot)) {
+    const auto asset = t_resolve_prompt_asset(name, overlays, packageRoot);
     if (!asset.has_value()) continue;
     const std::string source = asset->find("source")->as_string();
     const std::string scope = source == "user" ? "user" : "project";
@@ -835,13 +860,13 @@ void t_walk_skill_dir(const std::string& directory, const std::string& current, 
   try { return t_skill_roots_impl(config, std::string(cwd), home, env); }
   catch (const cppan::PortError& error) { return cppan::unexpected(error); }
 }
-[[nodiscard]] cppan::Result<cppan::Json> listEvolutionTargets(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env) {
-  try { return t_list_targets_impl(config, std::string(cwd), home, env); }
+[[nodiscard]] cppan::Result<cppan::Json> listEvolutionTargets(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot) {
+  try { return t_list_targets_impl(config, std::string(cwd), home, env, packageRoot); }
   catch (const cppan::PortError& error) { return cppan::unexpected(error); }
 }
-[[nodiscard]] cppan::Result<cppan::Json> resolveEvolutionTarget(const cppan::Json& config, std::string_view cwd, std::string_view id, std::string_view home, const cppan::Json& env) {
+[[nodiscard]] cppan::Result<cppan::Json> resolveEvolutionTarget(const cppan::Json& config, std::string_view cwd, std::string_view id, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot) {
   try {
-    const Json targets = t_list_targets_impl(config, std::string(cwd), home, env);
+    const Json targets = t_list_targets_impl(config, std::string(cwd), home, env, packageRoot);
     for (const Json& item : targets.as_array()) {
       const Json* item_id = item.find("id");
       if (item_id != nullptr && item_id->is_string() && item_id->as_string() == id) return item;
@@ -867,12 +892,12 @@ void t_walk_skill_dir(const std::string& directory, const std::string& current, 
     return files;
   } catch (const cppan::PortError& error) { return cppan::unexpected(error); }
 }
-[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTargetBaseFiles(const cppan::Json& target, const cppan::Json& config, std::string_view cwd) {
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTargetBaseFiles(const cppan::Json& target, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot) {
   try {
     const std::string kind = t_cfg_string(target, "kind", "");
     if (kind == "prompt") {
       const std::string name = t_cfg_string(target, "name", "");
-      const auto asset = t_resolve_prompt_asset(name, t_overlay_dirs(config, std::string(cwd)));
+      const auto asset = t_resolve_prompt_asset(name, t_overlay_dirs(config, std::string(cwd)), packageRoot);
       if (!asset.has_value()) throw plain_error("prompt asset prompts/" + name + ".md is missing");
       std::map<std::string, std::string> files;
       files["PROMPT.md"] = asset->find("content")->as_string();
@@ -984,9 +1009,9 @@ void t_walk_skill_dir(const std::string& directory, const std::string& current, 
   if (S_ISLNK(info.st_mode)) return cppan::unexpected(plain_error("refusing to write through symlinked skill directory " + std::string(path)));
   return opaque_undefined();
 }
-[[nodiscard]] cppan::Result<std::string> readEffectivePrompt(std::string_view name, const cppan::Json& config, std::string_view cwd) {
+[[nodiscard]] cppan::Result<std::string> readEffectivePrompt(std::string_view name, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot) {
   try {
-    return t_load_prompt(std::string(name), t_overlay_dirs(config, std::string(cwd)));
+    return t_load_prompt(std::string(name), t_overlay_dirs(config, std::string(cwd)), packageRoot);
   } catch (const cppan::PortError& error) { return cppan::unexpected(error); }
 }
 

@@ -11,9 +11,9 @@ import { findPackageFile } from './package-files.js'
 let cached: string | undefined
 
 /** Read the package version; returns the `package.json` version, or `0.0.0` when the file is unavailable. */
-export function pluginVersion(): string {
+export function pluginVersion(root?: string): string {
   if (cached !== undefined) return cached
-  const path = findPackageFile('package.json')
+  const path = findPackageFile('package.json', root)
   if (path === undefined) {
     cached = '0.0.0'
     return cached
@@ -28,7 +28,7 @@ export function pluginVersion(): string {
 }
 
 /** Locate the package root that owns the running plugin; returns the directory containing package.json, or undefined when unavailable. */
-export function pluginRoot(): string | undefined {
-  const path = findPackageFile('package.json')
+export function pluginRoot(root?: string): string | undefined {
+  const path = findPackageFile('package.json', root)
   return path === undefined ? undefined : dirname(path)
 }

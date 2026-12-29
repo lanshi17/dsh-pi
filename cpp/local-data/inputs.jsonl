@@ -1,9 +1,9 @@
 {"fn":"privateDirectory","args":["/tmp","dsh-cpp-local-data-dir-1"]}
 {"fn":"privateDirectory","args":["/tmp","dsh-cpp-local-data-dir-1"]}
-{"fn":"privateDirectory","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/local-data/fixtures/link-parent","link"]}
+{"fn":"privateDirectory","args":["/proc/self/cwd/fixtures/link-parent","link"]}
 {"fn":"packaged","args":["/x/node_modules/pkg"]}
 {"fn":"packaged","args":["/x/node_modules2/pkg"]}
 {"fn":"packaged","args":["C:\\x\\node_modules\\pkg"]}
 {"fn":"packaged","args":["/plain/path"]}
-{"fn":"localEnvironment","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/local-data/fixtures/root","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/local-data/fixtures/pkg-host"]}
-{"fn":"localEnvironment","args":["/x/node_modules/pkg","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/local-data/fixtures/pkg-host"]}
+{"fn":"localEnvironment","args":["/proc/self/cwd/fixtures/root","/proc/self/cwd/fixtures/pkg-host"]}
+{"fn":"localEnvironment","args":["/x/node_modules/pkg","/proc/self/cwd/fixtures/pkg-host"]}

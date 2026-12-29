@@ -1,2 +1,4 @@
-{"fn":"pluginVersion","args":[]}
-{"fn":"pluginRoot","args":[]}
+{"fn":"pluginVersion","args":["/proc/self/cwd/fixtures/pkg"]}
+{"fn":"pluginRoot","args":["/proc/self/cwd/fixtures/pkg"]}
+{"fn":"pluginVersion","args":["/proc/self/cwd/fixtures/pkg"]}
+{"fn":"pluginRoot","args":["/proc/self/cwd/fixtures/pkg"]}

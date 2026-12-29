@@ -4,7 +4,7 @@
 {"id":"worktreePathFor:0","fn":"worktreePathFor","args":["","",""],"expect":{"ok":".dsh-pi/worktrees/-"}}
 {"id":"worktreeRows:0","fn":"worktreeRows","args":[[],""],"expect":{"ok":[]}}
 {"id":"resolveWorktreeTarget:0","fn":"resolveWorktreeTarget","args":[[],""],"expect":{"ok":{"$opaque":"undefined"}}}
-{"id":"worktreesHome:0","fn":"worktreesHome","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/worktree/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/worktree/fixtures/home"}}
+{"id":"worktreesHome:0","fn":"worktreesHome","args":["/proc/self/cwd/fixtures/home"],"expect":{"ok":"/proc/self/cwd/fixtures/home"}}
 {"id":"input:0","fn":"defaultWorktreeBranch","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'getFullYear')"}}}
 {"id":"input:1","fn":"defaultWorktreeBranch","args":[0.0],"expect":{"err":{"type":"TypeError","msg":"now.getFullYear is not a function"}}}
 {"id":"input:2","fn":"defaultWorktreeBranch","args":[1700000000000.0],"expect":{"err":{"type":"TypeError","msg":"now.getFullYear is not a function"}}}

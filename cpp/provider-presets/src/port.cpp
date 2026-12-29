@@ -268,7 +268,13 @@ struct RankedEntry { std::size_t index = 0; double score = 0.0; };
   return ranked;
 }
 [[nodiscard]] std::string base_cwd() {
-  std::error_code ec; const char* pwd = std::getenv("PWD");
+  std::error_code ec;
+  const auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+  if (!ec) {
+    const auto root = exe.parent_path().parent_path().parent_path().parent_path();
+    if (std::filesystem::exists(root / "providers.json", ec)) return root.string();
+  }
+  const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') { auto canonical = std::filesystem::canonical(pwd, ec); if (!ec) return canonical.string(); auto absolute = std::filesystem::absolute(pwd, ec); if (!ec) return absolute.string(); }
   return std::filesystem::current_path(ec).string();
 }

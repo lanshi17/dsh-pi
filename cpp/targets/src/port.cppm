@@ -28,17 +28,17 @@ using cppan::PortError;
 
 // listEvolutionTargets — List every target the service can evolve.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> listEvolutionTargets(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env);
+[[nodiscard]] cppan::Result<cppan::Json> listEvolutionTargets(const cppan::Json& config, std::string_view cwd, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot);
 
 // resolveEvolutionTarget — Resolve one target id.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> resolveEvolutionTarget(const cppan::Json& config, std::string_view cwd, std::string_view id, std::string_view home, const cppan::Json& env);
+[[nodiscard]] cppan::Result<cppan::Json> resolveEvolutionTarget(const cppan::Json& config, std::string_view cwd, std::string_view id, std::string_view home, const cppan::Json& env, const cppan::Json& packageRoot);
 
 // readSkillFiles — Read a skill directory's text bundle within limits.
 [[nodiscard]] cppan::Result<std::map<std::string, std::string>> readSkillFiles(std::string_view directory, const cppan::Json& limits);
 
 // readTargetBaseFiles — Snapshot the base content for one target.
-[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTargetBaseFiles(const cppan::Json& target, const cppan::Json& config, std::string_view cwd);
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTargetBaseFiles(const cppan::Json& target, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot);
 
 // isSafeRelativeFile — Validate a relative POSIX file path for a candidate bundle.
 [[nodiscard]] cppan::Result<bool> isSafeRelativeFile(std::string_view path);
@@ -75,6 +75,6 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<std::string> skillFilePath(std::string_view directory, std::string_view relativePath);
 
 // readEffectivePrompt — Load one packaged prompt with the active overlay context (for tests/tools).
-[[nodiscard]] cppan::Result<std::string> readEffectivePrompt(std::string_view name, const cppan::Json& config, std::string_view cwd);
+[[nodiscard]] cppan::Result<std::string> readEffectivePrompt(std::string_view name, const cppan::Json& config, std::string_view cwd, const cppan::Json& packageRoot);
 
 }  // namespace targets

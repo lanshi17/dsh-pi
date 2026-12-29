@@ -3,7 +3,7 @@
   "module": "src.shared.config.package-files",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/package-files.ts",
-  "lines": 26,
+  "lines": 27,
   "functions": [
     {
       "name": "findPackageFile",
@@ -12,6 +12,13 @@
         {
           "name": "relative",
           "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "start",
+          "annotation": "Any",
           "default": null,
           "has_default": false,
           "keyword_only": false

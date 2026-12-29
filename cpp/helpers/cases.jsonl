@@ -1,7 +1,7 @@
 {"id":"nextInCycle:0","fn":"nextInCycle","args":[[],null],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"computeEditorMaxHeight:0","fn":"computeEditorMaxHeight","args":[0.0],"expect":{"ok":12.0}}
 {"id":"actionHints:0","fn":"actionHints","args":[0.0,null,[]],"expect":{"ok":""}}
-{"id":"formatCwd:0","fn":"formatCwd","args":[null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
+{"id":"formatCwd:0","fn":"formatCwd","args":[null,"/proc/self/cwd/fixtures/home"],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
 {"id":"shortenCwd:0","fn":"shortenCwd","args":["",0.0],"expect":{"ok":""}}
 {"id":"transcriptToolCallIdsFrom:0","fn":"transcriptToolCallIdsFrom","args":[[]],"expect":{"ok":{"$opaque":"Set"}}}
 {"id":"transcriptToolCallIds:0","fn":"transcriptToolCallIds","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'snapshotEvents')"}}}
@@ -40,16 +40,16 @@
 {"id":"input:30","fn":"actionHints","args":[100.0,{"accent":1.0,"dim":2.0},[["a","b"]]],"expect":{"err":{"type":"TypeError","msg":"palette.accent is not a function"}}}
 {"id":"input:31","fn":"actionHints","args":[100.0,{"accent":1.0,"dim":2.0},[["","b"]]],"expect":{"err":{"type":"TypeError","msg":"palette.dim is not a function"}}}
 {"id":"input:32","fn":"actionHints","args":[100.0,null,null],"expect":{"err":{"type":"TypeError","msg":"actions is not iterable"}}}
-{"id":"input:33","fn":"formatCwd","args":[null,"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
-{"id":"input:34","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"~"}}
-{"id":"input:35","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home/foo","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"~/foo"}}
-{"id":"input:36","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home/foo/bar/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"~/foo/bar"}}
-{"id":"input:37","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home/../x","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home/../x"}}
-{"id":"input:38","fn":"formatCwd","args":["/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"/"}}
-{"id":"input:39","fn":"formatCwd","args":["relative/path","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"relative/path"}}
-{"id":"input:40","fn":"formatCwd","args":["","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":""}}
-{"id":"input:41","fn":"formatCwd","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home/foo/../bar","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"~/bar"}}
-{"id":"input:42","fn":"formatCwd","args":["/opt/outside","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/helpers/fixtures/home"],"expect":{"ok":"/opt/outside"}}
+{"id":"input:33","fn":"formatCwd","args":[null,"/proc/self/cwd/fixtures/home"],"expect":{"err":{"type":"TypeError","msg":"The \"paths[0]\" argument must be of type string. Received null"}}}
+{"id":"input:34","fn":"formatCwd","args":["/proc/self/cwd/fixtures/home","/proc/self/cwd/fixtures/home"],"expect":{"ok":"~"}}
+{"id":"input:35","fn":"formatCwd","args":["/proc/self/cwd/fixtures/home/foo","/proc/self/cwd/fixtures/home"],"expect":{"ok":"~/foo"}}
+{"id":"input:36","fn":"formatCwd","args":["/proc/self/cwd/fixtures/home/foo/bar/","/proc/self/cwd/fixtures/home"],"expect":{"ok":"~/foo/bar"}}
+{"id":"input:37","fn":"formatCwd","args":["/proc/self/cwd/fixtures/home/../x","/proc/self/cwd/fixtures/home"],"expect":{"ok":"/proc/self/cwd/fixtures/home/../x"}}
+{"id":"input:38","fn":"formatCwd","args":["/","/proc/self/cwd/fixtures/home"],"expect":{"ok":"/"}}
+{"id":"input:39","fn":"formatCwd","args":["relative/path","/proc/self/cwd/fixtures/home"],"expect":{"ok":"relative/path"}}
+{"id":"input:40","fn":"formatCwd","args":["","/proc/self/cwd/fixtures/home"],"expect":{"ok":""}}
+{"id":"input:41","fn":"formatCwd","args":["/proc/self/cwd/fixtures/home/foo/../bar","/proc/self/cwd/fixtures/home"],"expect":{"ok":"~/bar"}}
+{"id":"input:42","fn":"formatCwd","args":["/opt/outside","/proc/self/cwd/fixtures/home"],"expect":{"ok":"/opt/outside"}}
 {"id":"input:43","fn":"shortenCwd","args":["short",10.0],"expect":{"ok":"short"}}
 {"id":"input:44","fn":"shortenCwd","args":["short",5.0],"expect":{"ok":"short"}}
 {"id":"input:45","fn":"shortenCwd","args":["short",4.0],"expect":{"ok":"sho…"}}

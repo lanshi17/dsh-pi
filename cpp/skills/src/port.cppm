@@ -20,7 +20,7 @@ using cppan::PortError;
 
 // loadBundledSkill — Load one packaged skill, stripping its YAML frontmatter from the model-facing body; a missing file is skipped by the caller, never fatal; skill is packaged skill descriptor; returns the loaded skill, or undefined when the file is unreadable.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> loadBundledSkill(const cppan::Json& skill);
+[[nodiscard]] cppan::Result<cppan::Json> loadBundledSkill(const cppan::Json& skill, const cppan::Json& root);
 
 // registerBundledSkills — Register every packaged skill. Duplicate or invalid registrations are logged and skipped: one bad skill must not block the others or the host; skills is `ctx.skills` surface; logger is host logger for soft warnings; returns one disposer per accepted skill.
 // no return annotation: this returns cppan::Json; give it a real type in the port

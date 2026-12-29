@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-29T02:20:57Z",
+  "created_at": "2026-12-29T03:10:03Z",
   "unit": {
     "name": "targets",
     "module": "src.evolution.targets",
     "file": "../../src/evolution/targets.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 400
+    "lines": 402
   },
   "target": {
     "toolchain": "gcc",
@@ -111,6 +111,13 @@
           "default": null,
           "has_default": true,
           "keyword_only": false
+        },
+        {
+          "name": "packageRoot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
         }
       ],
       "returns": "Any",
@@ -122,7 +129,7 @@
     },
     {
       "name": "resolveEvolutionTarget",
-      "line": 170,
+      "line": 171,
       "params": [
         {
           "name": "config",
@@ -158,6 +165,13 @@
           "default": null,
           "has_default": true,
           "keyword_only": false
+        },
+        {
+          "name": "packageRoot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
         }
       ],
       "returns": "Any",
@@ -169,7 +183,7 @@
     },
     {
       "name": "readSkillFiles",
-      "line": 201,
+      "line": 203,
       "params": [
         {
           "name": "directory",
@@ -195,7 +209,7 @@
     },
     {
       "name": "readTargetBaseFiles",
-      "line": 250,
+      "line": 252,
       "params": [
         {
           "name": "target",
@@ -217,6 +231,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "packageRoot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
         }
       ],
       "returns": "dict[str]",
@@ -228,7 +249,7 @@
     },
     {
       "name": "isSafeRelativeFile",
-      "line": 266,
+      "line": 268,
       "params": [
         {
           "name": "path",
@@ -247,7 +268,7 @@
     },
     {
       "name": "validateCandidateFiles",
-      "line": 274,
+      "line": 276,
       "params": [
         {
           "name": "kind",
@@ -280,7 +301,7 @@
     },
     {
       "name": "hashFileMap",
-      "line": 316,
+      "line": 318,
       "params": [
         {
           "name": "files",
@@ -299,7 +320,7 @@
     },
     {
       "name": "hashText",
-      "line": 328,
+      "line": 330,
       "params": [
         {
           "name": "text",
@@ -318,7 +339,7 @@
     },
     {
       "name": "promptApplyPath",
-      "line": 333,
+      "line": 335,
       "params": [
         {
           "name": "config",
@@ -358,7 +379,7 @@
     },
     {
       "name": "writeTextFile",
-      "line": 360,
+      "line": 362,
       "params": [
         {
           "name": "path",
@@ -384,7 +405,7 @@
     },
     {
       "name": "removeTextFile",
-      "line": 366,
+      "line": 368,
       "params": [
         {
           "name": "path",
@@ -403,7 +424,7 @@
     },
     {
       "name": "readTextFileIfPresent",
-      "line": 374,
+      "line": 376,
       "params": [
         {
           "name": "path",
@@ -422,7 +443,7 @@
     },
     {
       "name": "assertRealSkillDirectory",
-      "line": 381,
+      "line": 383,
       "params": [
         {
           "name": "path",
@@ -441,7 +462,7 @@
     },
     {
       "name": "skillFilePath",
-      "line": 388,
+      "line": 390,
       "params": [
         {
           "name": "directory",
@@ -467,7 +488,7 @@
     },
     {
       "name": "readEffectivePrompt",
-      "line": 398,
+      "line": 400,
       "params": [
         {
           "name": "name",
@@ -486,6 +507,13 @@
         {
           "name": "cwd",
           "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "packageRoot",
+          "annotation": "Any",
           "default": null,
           "has_default": false,
           "keyword_only": false

@@ -1,5 +1,5 @@
 {"id":"sessionCwdOf:0","fn":"sessionCwdOf","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
-{"id":"sessionCwd:0","fn":"sessionCwd","args":[null],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}
+{"id":"sessionCwd:0","fn":"sessionCwd","args":[null,"/fallback/cwd"],"expect":{"ok":"/fallback/cwd"}}
 {"id":"input:0","fn":"sessionCwdOf","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:1","fn":"sessionCwdOf","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:2","fn":"sessionCwdOf","args":[{"session":null}],"expect":{"ok":{"$opaque":"undefined"}}}
@@ -9,10 +9,10 @@
 {"id":"input:6","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":"   "}}}],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:7","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":" /tmp/x "}}}],"expect":{"ok":" /tmp/x "}}
 {"id":"input:8","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":"/work"}}}],"expect":{"ok":"/work"}}
-{"id":"input:9","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":123}}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":123.0}}}],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:10","fn":"sessionCwdOf","args":[{"session":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:11","fn":"sessionCwdOf","args":["x"],"expect":{"ok":{"$opaque":"undefined"}}}
 {"id":"input:12","fn":"sessionCwdOf","args":[{"session":{"header":{"cwd":" "}}}],"expect":{"ok":{"$opaque":"undefined"}}}
-{"id":"input:13","fn":"sessionCwd","args":[{"session":{"header":{"cwd":"/work"}}}],"expect":{"ok":"/work"}}
-{"id":"input:14","fn":"sessionCwd","args":[null],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}
-{"id":"input:15","fn":"sessionCwd","args":[{}],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}
+{"id":"input:13","fn":"sessionCwd","args":[{"session":{"header":{"cwd":"/work"}}},"/fallback/cwd"],"expect":{"ok":"/work"}}
+{"id":"input:14","fn":"sessionCwd","args":[null,"/fallback/cwd"],"expect":{"ok":"/fallback/cwd"}}
+{"id":"input:15","fn":"sessionCwd","args":[{},"/fallback/cwd"],"expect":{"ok":"/fallback/cwd"}}

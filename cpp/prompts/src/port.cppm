@@ -28,16 +28,16 @@ using cppan::PortError;
 
 // resolvePromptAsset — Resolve one prompt through project override, user override, then package; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the winning asset, or undefined when no lane provides it.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> resolvePromptAsset(std::string_view name, const cppan::Json& dirs);
+[[nodiscard]] cppan::Result<cppan::Json> resolvePromptAsset(std::string_view name, const cppan::Json& dirs, const cppan::Json& root);
 
 // loadPrompt — Load one packaged prompt file; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the trimmed prompt text; throws when the packaged prompt is missing or empty.
-[[nodiscard]] cppan::Result<std::string> loadPrompt(std::string_view name, const cppan::Json& dirs);
+[[nodiscard]] cppan::Result<std::string> loadPrompt(std::string_view name, const cppan::Json& dirs, const cppan::Json& root);
 
 // renderPrompt — Render one packaged prompt with simple `{{name}}` substitutions; name is path below `prompts/`, without the `.md` suffix; values is placeholder values; every placeholder in the file is expected; dirs is overlay directories; defaults to the active activation context; returns the rendered prompt.
-[[nodiscard]] cppan::Result<std::string> renderPrompt(std::string_view name, const cppan::Json& values, const cppan::Json& dirs);
+[[nodiscard]] cppan::Result<std::string> renderPrompt(std::string_view name, const cppan::Json& values, const cppan::Json& dirs, const cppan::Json& root);
 
 // listBuiltinPromptNames — List the prompt names packaged under `prompts/`; returns sorted names without the `.md` suffix, slash-separated for nested files.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> listBuiltinPromptNames();
+[[nodiscard]] cppan::Result<cppan::Json> listBuiltinPromptNames(const cppan::Json& root);
 
 }  // namespace prompts

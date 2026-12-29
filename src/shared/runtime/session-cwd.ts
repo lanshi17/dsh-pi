@@ -16,6 +16,6 @@ export function sessionCwdOf(value: unknown): string | undefined {
 }
 
 /** Session workspace, falling back to the process directory. */
-export function sessionCwd(value: unknown): string {
-  return sessionCwdOf(value) ?? process.cwd()
+export function sessionCwd(value: unknown, cwd: string = process.cwd()): string {
+  return sessionCwdOf(value) ?? cwd
 }

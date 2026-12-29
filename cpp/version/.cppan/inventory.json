@@ -8,7 +8,15 @@
     {
       "name": "pluginVersion",
       "line": 14,
-      "params": [],
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
       "returns": "str",
       "raises": false,
       "doc": [
@@ -19,7 +27,15 @@
     {
       "name": "pluginRoot",
       "line": 31,
-      "params": [],
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
       "returns": "Any",
       "raises": false,
       "doc": [

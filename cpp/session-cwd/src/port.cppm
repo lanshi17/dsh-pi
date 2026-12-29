@@ -23,6 +23,6 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<cppan::Json> sessionCwdOf(const cppan::Json& value);
 
 // sessionCwd — Session workspace, falling back to the process directory.
-[[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value);
+[[nodiscard]] cppan::Result<std::string> sessionCwd(const cppan::Json& value, std::string_view cwd);
 
 }  // namespace session_cwd

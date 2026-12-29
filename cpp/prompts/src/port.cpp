@@ -168,8 +168,30 @@ using cppan::Json;
   return normalized;
 }
 std::map<std::string, std::string> prompt_cache;
-[[nodiscard]] std::optional<Json> packaged_prompt(const std::string& name) {
-  const std::string path = normalize_abs(base_cwd() + "/prompts/" + name + ".md");
+[[nodiscard]] std::optional<std::string> find_package_path(std::string_view relative, const Json& root) {
+  std::string current;
+  if (root.is_string()) {
+    const std::string raw = root.as_string();
+    current = !raw.empty() && raw.front() == '/' ? normalize_abs(raw) : normalize_abs(base_cwd() + "/" + raw);
+  } else {
+    current = normalize_abs(base_cwd());
+  }
+  for (;;) {
+    const std::string candidate = normalize_abs(current + "/" + std::string(relative));
+    std::error_code ec;
+    if (std::filesystem::exists(candidate, ec)) return candidate;
+    const std::size_t slash = current.rfind('/');
+    if (slash == std::string::npos || slash == 0) break;
+    const std::string parent = current.substr(0, slash);
+    if (parent == current) break;
+    current = parent;
+  }
+  return std::nullopt;
+}
+[[nodiscard]] std::optional<Json> packaged_prompt(const std::string& name, const Json& root) {
+  const auto found_path = find_package_path("prompts/" + name + ".md", root);
+  if (!found_path) return std::nullopt;
+  const std::string path = *found_path;
   std::error_code ec;
   if (!std::filesystem::exists(path, ec)) return std::nullopt;
   auto found = prompt_cache.find(name);
@@ -180,7 +202,7 @@ std::map<std::string, std::string> prompt_cache;
   return Json::object({{"name", Json::string(name)}, {"content", Json::string(*content)},
                        {"path", Json::string(path)}, {"source", Json::string("packaged")}});
 }
-[[nodiscard]] cppan::Result<std::optional<Json>> resolve_asset(std::string_view name, const Json& dirs) {
+[[nodiscard]] cppan::Result<std::optional<Json>> resolve_asset(std::string_view name, const Json& dirs, const Json& root) {
   const cppan::Result<std::string> safe = safe_name(name);
   if (!safe.has_value()) return cppan::unexpected(safe.error());
   if (dirs.is_null()) {
@@ -199,12 +221,12 @@ std::map<std::string, std::string> prompt_cache;
       }
     }
   }
-  const auto packaged = packaged_prompt(*safe);
+  const auto packaged = packaged_prompt(*safe, root);
   if (!packaged) return std::optional<Json>(std::nullopt);
   return *packaged;
 }
-[[nodiscard]] cppan::Result<std::string> load_prompt_impl(std::string_view name, const Json& dirs) {
-  const auto asset = resolve_asset(name, dirs);
+[[nodiscard]] cppan::Result<std::string> load_prompt_impl(std::string_view name, const Json& dirs, const Json& root) {
+  const auto asset = resolve_asset(name, dirs, root);
   if (!asset.has_value()) return cppan::unexpected(asset.error());
   if (!asset->has_value()) {
     return cppan::unexpected(error("dsh-pi: packaged prompt prompts/" + std::string(name) + ".md is missing"));
@@ -261,18 +283,18 @@ void collect_prompt_names(const std::filesystem::path& dir, const std::string& p
   (void)dirs;
   return opaque_undefined();
 }
-[[nodiscard]] cppan::Result<cppan::Json> resolvePromptAsset(std::string_view name, const cppan::Json& dirs) {
-  const auto asset = resolve_asset(name, dirs);
+[[nodiscard]] cppan::Result<cppan::Json> resolvePromptAsset(std::string_view name, const cppan::Json& dirs, const cppan::Json& root) {
+  const auto asset = resolve_asset(name, dirs, root);
   if (!asset.has_value()) return cppan::unexpected(asset.error());
   if (!asset->has_value()) return opaque_undefined();
   return **asset;
 }
-[[nodiscard]] cppan::Result<std::string> loadPrompt(std::string_view name, const cppan::Json& dirs) {
-  return load_prompt_impl(name, dirs);
+[[nodiscard]] cppan::Result<std::string> loadPrompt(std::string_view name, const cppan::Json& dirs, const cppan::Json& root) {
+  return load_prompt_impl(name, dirs, root);
 }
 [[nodiscard]] cppan::Result<std::string> renderPrompt(std::string_view name, const cppan::Json& values,
-                                                      const cppan::Json& dirs) {
-  cppan::Result<std::string> loaded = load_prompt_impl(name, dirs);
+                                                      const cppan::Json& dirs, const cppan::Json& root) {
+  cppan::Result<std::string> loaded = load_prompt_impl(name, dirs, root);
   if (!loaded.has_value()) return cppan::unexpected(loaded.error());
   if (!values.is_object()) {
     return cppan::unexpected(type_error("Cannot convert undefined or null to object"));
@@ -294,8 +316,10 @@ void collect_prompt_names(const std::filesystem::path& dir, const std::string& p
   }
   return text;
 }
-[[nodiscard]] cppan::Result<cppan::Json> listBuiltinPromptNames() {
-  const std::string dir = normalize_abs(base_cwd() + "/prompts");
+[[nodiscard]] cppan::Result<cppan::Json> listBuiltinPromptNames(const cppan::Json& root) {
+  const auto found = find_package_path("prompts", root);
+  if (!found) return Json::array();
+  const std::string dir = *found;
   std::error_code ec;
   if (!std::filesystem::exists(dir, ec)) return Json::array();
   std::vector<std::string> names;

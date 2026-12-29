@@ -24,15 +24,27 @@ using cppan::Json;
   }
   return std::filesystem::current_path(error);
 }
-[[nodiscard]] std::optional<std::filesystem::path> find_package() {
-  const std::filesystem::path candidate = base_cwd() / "package.json";
+[[nodiscard]] std::optional<std::filesystem::path> find_package(const cppan::Json& root) {
   std::error_code error;
-  if (std::filesystem::exists(candidate, error)) return candidate;
+  std::filesystem::path current;
+  if (root.is_string()) {
+    const std::filesystem::path raw(root.as_string());
+    current = raw.is_absolute() ? raw.lexically_normal() : (base_cwd() / raw).lexically_normal();
+  } else {
+    current = base_cwd();
+  }
+  for (;;) {
+    const std::filesystem::path candidate = current / "package.json";
+    if (std::filesystem::exists(candidate, error)) return candidate;
+    const std::filesystem::path parent = current.parent_path();
+    if (parent == current || parent.empty()) break;
+    current = parent;
+  }
   return std::nullopt;
 }
 [[nodiscard]] Json opaque_undefined() { return Json::object({{"$opaque", Json::string("undefined")}}); }
-[[nodiscard]] std::optional<std::string> package_version() {
-  const auto path = find_package();
+[[nodiscard]] std::optional<std::string> package_version(const cppan::Json& root) {
+  const auto path = find_package(root);
   if (!path) return std::nullopt;
   std::ifstream input(*path, std::ios::binary);
   if (!input) return std::nullopt;
@@ -48,14 +60,15 @@ using cppan::Json;
   }
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> pluginVersion() {
+namespace { using cppan::Json; }
+[[nodiscard]] cppan::Result<std::string> pluginVersion(const cppan::Json& root) {
   static std::optional<std::string> cached;
   if (cached.has_value()) return *cached;
-  cached = package_version().value_or("0.0.0");
+  cached = package_version(root).value_or("0.0.0");
   return *cached;
 }
-[[nodiscard]] cppan::Result<cppan::Json> pluginRoot() {
-  const auto path = find_package();
+[[nodiscard]] cppan::Result<cppan::Json> pluginRoot(const cppan::Json& root) {
+  const auto path = find_package(root);
   if (!path) return opaque_undefined();
   return Json::string(path->parent_path().string());
 }

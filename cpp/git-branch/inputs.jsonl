@@ -1,3 +1,5 @@
+{"fn":"gitBranchFromHead","args":[""]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo"]}
 {"fn":"gitBranchFromHead","args":["ref: refs/heads/main\n"]}
 {"fn":"gitBranchFromHead","args":["ref: refs/heads/feature/x\r\nsecond"]}
 {"fn":"gitBranchFromHead","args":["ref: refs/heads/main"]}
@@ -9,13 +11,13 @@
 {"fn":"gitBranchFromHead","args":["\nref: refs/heads/main"]}
 {"fn":"gitBranchFromHead","args":["ref: refs/heads/a b\n"]}
 {"fn":"gitBranchFromHead","args":["ref: refs/heads/ä\n"]}
-{"fn":"resolveGitDirectory","args":[""]}
-{"fn":"resolveGitDirectory","args":["."]}
-{"fn":"resolveGitDirectory","args":["src"]}
-{"fn":"resolveGitDirectory","args":["src/terminal"]}
-{"fn":"resolveGitDirectory","args":["../dsh-pi/src"]}
-{"fn":"resolveGitDirectory","args":["deepseek-harness"]}
-{"fn":"resolveGitDirectory","args":["deepseek-harness/packages"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo/src"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo/src/terminal"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo/cpp"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo/prompts"]}
+{"fn":"resolveGitDirectory","args":["/proc/self/cwd/fixtures/repo/cpp"]}
 {"fn":"resolveGitDirectory","args":["/tmp"]}
 {"fn":"resolveGitDirectory","args":["/"]}
 {"fn":"resolveGitDirectory","args":["/tmp/nonexistent/deep"]}
