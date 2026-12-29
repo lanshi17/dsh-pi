@@ -19,6 +19,8 @@ export namespace supervisor_command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseSupervisorArgs — Parse `/supervisor` arguments; raw is text after the command name; returns the parsed invocation, or a user-facing error string.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSupervisorArgs(std::string_view raw);
@@ -41,5 +43,14 @@ using cppan::PortError;
 
 // formatSupervisorReport — Render the final report; input is task, route, outcomes and the planning note; returns the command's text, bounded by MAX_REPORT_CHARS.
 [[nodiscard]] cppan::Result<std::string> formatSupervisorReport(const cppan::Json& input);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseSupervisorArgsFast(std::string_view raw);
+[[nodiscard]] std::string_view planPromptFast(std::string_view task, double workers);
+[[nodiscard]] const cppan::Json* parseSupervisorPlanFast(std::string_view text, double workers);
+[[nodiscard]] std::string_view sanitizeWorkerNameFast(std::string_view value);
+[[nodiscard]] std::string_view workerBriefFast(std::string_view task, const cppan::Json& worker);
+[[nodiscard]] std::string_view resultTextFast(const cppan::Json& content);
+[[nodiscard]] std::string_view formatSupervisorReportFast(const cppan::Json& input);
 
 }  // namespace supervisor_command

@@ -18,7 +18,12 @@ export namespace session_markdown {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // renderSessionMarkdown — Render a complete session log as Markdown; only conversation prose, tool calls and tool results are emitted; titles are metadata, injected context is omitted, and the document is independent of `/clear` or a single-turn view; events is durable session events in append order; meta is session header values captured by the caller; returns the Markdown document, ending with a newline.
 [[nodiscard]] cppan::Result<std::string> renderSessionMarkdown(const cppan::Json& events, const cppan::Json& meta);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view renderSessionMarkdownFast(const cppan::Json& events, const cppan::Json& meta);
 
 }  // namespace session_markdown

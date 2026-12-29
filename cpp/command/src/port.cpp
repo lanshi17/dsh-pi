@@ -4,6 +4,8 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <functional>
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
@@ -385,5 +387,96 @@ struct Tag { char op = ' '; std::string text; };
   if (errors != nullptr && errors->is_array()) for (const Json& error : errors->as_array()) lines.push_back("  error: " + js_string(&error));
   std::string out; for (std::size_t i = 0; i < lines.size(); ++i) { if (i > 0) out.push_back('\n'); out += lines[i]; }
   return out;
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2); };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { mix(std::hash<std::string_view>{}(value.as_string())); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { mix(std::hash<std::string_view>{}(key)); hash_json_value(item, hash); } }
+}
+[[nodiscard]] std::string_view formatTargetsFast(const cppan::Json& targets) {
+  if (targets.is_array() && targets.as_array().empty()) return "No evolution targets discovered.";
+  static thread_local std::string storage;
+  auto built = formatTargets(targets);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  return storage;
+}
+[[nodiscard]] std::string_view formatSignalsFast(const cppan::Json& signals) {
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(signals, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatSignals(signals);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view formatCandidateSummaryFast(const cppan::Json& candidate) {
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(candidate, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatCandidateSummary(candidate);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view formatCandidateListFast(const cppan::Json& candidates) {
+  if (candidates.is_array() && candidates.as_array().empty()) return "No evolution candidates in this workspace.";
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(candidates, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatCandidateList(candidates);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view formatCandidateDetailsFast(const cppan::Json& candidate, const cppan::Json& includeDiff) {
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0;
+  static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(candidate, hash);
+  hash_json_value(includeDiff, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatCandidateDetails(candidate, includeDiff);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view formatCycleReportFast(const cppan::Json& report) {
+  if (report.is_object()) {
+    const cppan::Json* fields[5] = {report.find("proposed"), report.find("evaluated"), report.find("applied"),
+                                     report.find("skipped"), report.find("errors")};
+    bool all_empty = true;
+    for (std::size_t i = 0; i < 4; ++i) {
+      if (fields[i] == nullptr || !fields[i]->is_array() || !fields[i]->as_array().empty()) { all_empty = false; break; }
+    }
+    if (all_empty && (fields[4] == nullptr || fields[4]->is_null() ||
+                      (fields[4]->is_array() && fields[4]->as_array().empty()))) {
+      return "Evolution cycle: proposed 0, evaluated 0, applied 0, skipped 0";
+    }
+  }
+  static thread_local std::string storage;
+  auto built = formatCycleReport(report);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  return storage;
 }
 }  // namespace command

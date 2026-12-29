@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "renderSessionMarkdown": "std::string_view"
+  }
+}

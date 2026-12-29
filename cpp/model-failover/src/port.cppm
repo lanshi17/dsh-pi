@@ -18,6 +18,8 @@ export namespace model_failover {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // isQuotaFailure — Whether one normalized request failure means the route's quota is exhausted.
 [[nodiscard]] cppan::Result<bool> isQuotaFailure(const cppan::Json& failure);
 
@@ -31,5 +33,11 @@ using cppan::PortError;
 // selectFailoverRoute — Select the next route for one exhausted route, or undefined when none remains.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> selectFailoverRoute(const cppan::Json& failed, const cppan::Json& available, const cppan::Json& exhausted);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool isQuotaFailureFast(const cppan::Json& failure);
+[[nodiscard]] std::string_view routeKeyFast(const cppan::Json& route);
+[[nodiscard]] const cppan::Json* rankFailoverRoutesFast(const cppan::Json& failed, const cppan::Json& available, const cppan::Json& exhausted);
+[[nodiscard]] const cppan::Json* selectFailoverRouteFast(const cppan::Json& failed, const cppan::Json& available, const cppan::Json& exhausted);
 
 }  // namespace model_failover

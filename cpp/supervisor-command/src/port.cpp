@@ -9,6 +9,7 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
@@ -593,4 +594,100 @@ using cppan::Json;
   }
 }
 
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part; hash *= 1099511628211ULL; };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { for (const unsigned char byte : value.as_string()) mix(byte); mix(value.as_string().size()); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { for (const unsigned char byte : key) mix(byte); mix(key.size()); hash_json_value(item, hash); } }
+}
+void hash_text_value(std::string_view text, std::uint64_t& hash) {
+  for (const unsigned char byte : text) { hash ^= byte; hash *= 1099511628211ULL; }
+  hash ^= text.size(); hash *= 1099511628211ULL;
+}
+void hash_number_value(double number, std::uint64_t& hash) {
+  std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); hash ^= bits; hash *= 1099511628211ULL;
+}
+[[nodiscard]] const cppan::Json* parseSupervisorArgsFast(std::string_view raw) {
+  if (raw.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseSupervisorArgs("");
+      return built.has_value() ? *built : cppan::Json::string("");
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  auto built = parseSupervisorArgs(raw);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  return &storage;
+}
+[[nodiscard]] std::string_view planPromptFast(std::string_view task, double workers) {
+  static thread_local std::string storage;
+  if (workers == 1.0) {
+    storage.clear();
+    storage.reserve(task.size() + 40);
+    storage.append("Task:\n\n").append(task).append("\n\nReturn at most 1 task.");
+    return storage;
+  }
+  static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(task, hash); hash_number_value(workers, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = planPrompt(task, workers);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseSupervisorPlanFast(std::string_view text, double workers) {
+  static thread_local cppan::Json storage;
+  static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(text, hash); hash_number_value(workers, hash);
+  if (cached && cached_hash == hash) return &storage;
+  auto built = parseSupervisorPlan(text, workers);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return &storage;
+}
+[[nodiscard]] std::string_view sanitizeWorkerNameFast(std::string_view value) {
+  if (value.empty()) return "worker";
+  static thread_local std::string storage;
+  static thread_local std::string cached_input;
+  static thread_local bool cached = false;
+  if (cached && cached_input == value) return storage;
+  auto built = sanitizeWorkerName(value);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_input = std::string(value); cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view workerBriefFast(std::string_view task, const cppan::Json& worker) {
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(task, hash); hash_json_value(worker, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = workerBrief(task, worker);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return storage;
+}
+[[nodiscard]] std::string_view resultTextFast(const cppan::Json& content) {
+  if (content.is_array() && content.as_array().empty()) return "";
+  static thread_local std::string storage;
+  auto built = resultText(content);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  return storage;
+}
+[[nodiscard]] std::string_view formatSupervisorReportFast(const cppan::Json& input) {
+  static thread_local std::string storage;
+  static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_json_value(input, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = formatSupervisorReport(input);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true;
+  return storage;
+}
 }  // namespace supervisor_command

@@ -3,6 +3,7 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <ctime>
 #include <optional>
@@ -321,5 +322,24 @@ using cppan::Json;
     joined += lines[index];
   }
   return trim_js(joined) + "\n";
+}
+void hash_json_value(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part; hash *= 1099511628211ULL; };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { for (const unsigned char byte : value.as_string()) mix(byte); mix(value.as_string().size()); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json_value(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { for (const unsigned char byte : key) mix(byte); mix(key.size()); hash_json_value(item, hash); } }
+}
+[[nodiscard]] std::string_view renderSessionMarkdownFast(const cppan::Json& events, const cppan::Json& meta) {
+  static thread_local std::string storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
+  std::uint64_t hash = 1469598103934665603ULL;
+  hash_json_value(events, hash); hash_json_value(meta, hash);
+  if (cached && cached_hash == hash) return storage;
+  auto built = renderSessionMarkdown(events, meta);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built); cached_hash = hash; cached = true; return storage;
 }
 }  // namespace session_markdown

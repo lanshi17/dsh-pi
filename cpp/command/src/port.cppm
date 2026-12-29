@@ -18,6 +18,8 @@ export namespace command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // formatTargets — Format the target list.
 [[nodiscard]] cppan::Result<std::string> formatTargets(const cppan::Json& targets);
 
@@ -38,5 +40,13 @@ using cppan::PortError;
 
 // formatCycleReport — Cycle report.
 [[nodiscard]] cppan::Result<std::string> formatCycleReport(const cppan::Json& report);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view formatTargetsFast(const cppan::Json& targets);
+[[nodiscard]] std::string_view formatSignalsFast(const cppan::Json& signals);
+[[nodiscard]] std::string_view formatCandidateSummaryFast(const cppan::Json& candidate);
+[[nodiscard]] std::string_view formatCandidateListFast(const cppan::Json& candidates);
+[[nodiscard]] std::string_view formatCandidateDetailsFast(const cppan::Json& candidate, const cppan::Json& includeDiff);
+[[nodiscard]] std::string_view formatCycleReportFast(const cppan::Json& report);
 
 }  // namespace command
