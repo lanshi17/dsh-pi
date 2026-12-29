@@ -111,20 +111,21 @@ using cppan::Json;
     }
   }
   const Json* name_field = spec.find("name");
-  const std::string name = name_field != nullptr && name_field->is_string() ? name_field->as_string() : "";
+  const std::string_view name = name_field != nullptr && name_field->is_string() ? name_field->as_string() : "";
   if (!display.has_value()) {
     const Json* label = spec.find("label");
     if (label == nullptr) display_undefined = true;
     else if (label->is_null()) display_null = true;
     else if (label->is_string()) display = label->as_string();
   }
-  std::vector<std::string> parts{name};
+  bool append_blank = false;
+  bool append_display = false;
   if (!display_undefined && !(display.has_value() && display->empty())) {
     if (display_null) {
       const Json* spec_name = spec.find("name");
-      if (!(spec_name != nullptr && spec_name->is_null())) parts.push_back("");
+      if (!(spec_name != nullptr && spec_name->is_null())) append_blank = true;
     } else if (display.has_value() && *display != name) {
-      parts.push_back(*display);
+      append_display = true;
     }
   }
   const Json* registered = spec.find("registered");
@@ -147,8 +148,10 @@ using cppan::Json;
   if (truthy(is_default)) call_t();
   if (truthy(current)) call_t();
   static thread_local std::string storage;
-  storage = "  " + parts[0];
-  for (std::size_t index = 1; index < parts.size(); ++index) storage += " · " + parts[index];
+  storage.clear();
+  storage.append("  ").append(name);
+  if (append_blank) storage.append(" · ");
+  else if (append_display) storage.append(" · ").append(*display);
   return RowFast{storage, false, truthy(actionable)};
 }
 [[nodiscard]] RowFast providerSectionRowFast(std::string_view title) {

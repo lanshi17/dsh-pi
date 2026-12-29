@@ -18,8 +18,13 @@ export namespace attachment_editor {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // readPastedImageFile — Read one pasted image file as an attachment payload; path is path as pasted with `~` and workspace-relative input tolerated; cwd is session workspace relative paths resolve against.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> readPastedImageFile(std::string_view path, std::string_view cwd);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* readPastedImageFileFast(std::string_view path, std::string_view cwd);
 
 }  // namespace attachment_editor

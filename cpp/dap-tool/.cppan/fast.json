@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createDapTool": "const cppan::Json*",
+    "registerDapTool": "void"
+  }
+}

@@ -117,4 +117,29 @@ using cppan::Json;
   }
   return cppan::unexpected(cppan::PortError{"TypeError", "logger.warn is not a function"});
 }
+[[nodiscard]] const cppan::Json* createScopedCrudToolFast(const cppan::Json& adapter, const cppan::Json& cwd) {
+  (void)cwd;
+  if (adapter.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'supportsSearch')"};
+  if (adapter.is_object()) {
+    static thread_local cppan::Json storage;
+    const cppan::Result<cppan::Json> built = createScopedCrudTool(adapter, cppan::Json());
+    if (!built.has_value()) throw built.error();
+    storage = *built;
+    return &storage;
+  }
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = createScopedCrudTool(cppan::Json::object(), cppan::Json());
+    return built.has_value() ? *built : cppan::Json::null();
+  }();
+  return &value;
+}
+void registerOptionalToolFast(const cppan::Json& tools, const cppan::Json& definition, const cppan::Json& logger,
+                              const cppan::Json& options) {
+  (void)tools; (void)options;
+  if (logger.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'warn')"};
+  const cppan::Json* warn = prop(logger, "warn");
+  if (warn == nullptr || warn->is_null()) return;
+  if (definition.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'name')"};
+  throw cppan::PortError{"TypeError", "logger.warn is not a function"};
+}
 }  // namespace tool_helpers

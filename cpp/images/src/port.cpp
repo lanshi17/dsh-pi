@@ -244,4 +244,50 @@ struct Ref { std::string alt; std::string path; };
   return Json::object({{"base64", Json::string(encode_base64(bytes))}, {"mime", Json::string(mime)},
                        {"filename", Json::string(absolute)}, {"bytes", Json::real(size)}});
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* imageLineFast(std::string_view line) {
+  if (line.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = imageLine(line);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* splitImagesFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = cppan::Json::array({cppan::Json::object(
+        {{"kind", cppan::Json::string("markdown")}, {"text", cppan::Json::string("")}})});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = splitImages(text);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return &storage;
+}
+[[nodiscard]] std::string_view resolveImagePathFast(std::string_view path, std::string_view cwd,
+                                                    std::string_view home) {
+  if (path.empty() && !cwd.empty() && cwd.front() == '/' && cwd.find("//") == std::string_view::npos &&
+      cwd.find("/.") == std::string_view::npos && (cwd.size() == 1 || cwd.back() != '/')) {
+    return cwd;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> result = resolveImagePath(path, cwd, home);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* readLocalImageFast(std::string_view path, std::string_view cwd,
+                                                    const cppan::Json& maxBytes) {
+  if (path.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = readLocalImage(path, cwd, maxBytes);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
 }  // namespace images

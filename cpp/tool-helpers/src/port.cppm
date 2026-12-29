@@ -18,6 +18,8 @@ export namespace tool_helpers {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // createScopedCrudTool — Build a scoped CRUD tool (`dsh_rule`, `dsh_memory`) from one shared contract.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createScopedCrudTool(const cppan::Json& adapter, const cppan::Json& cwd);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // registerOptionalTool — Register a bundled tool, optionally deferring when the host already provides a tool with the same name.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerOptionalTool(const cppan::Json& tools, const cppan::Json& definition, const cppan::Json& logger, const cppan::Json& options);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* createScopedCrudToolFast(const cppan::Json& adapter, const cppan::Json& cwd);
+void registerOptionalToolFast(const cppan::Json& tools, const cppan::Json& definition, const cppan::Json& logger, const cppan::Json& options);
 
 }  // namespace tool_helpers

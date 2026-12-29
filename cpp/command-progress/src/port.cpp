@@ -20,4 +20,9 @@ namespace {
   }
   return opaque_undefined();
 }
+void reportCommandProgressFast(const cppan::Json& signal, std::string_view key, std::string_view text) {
+  (void)key;
+  (void)text;
+  if (signal.is_null()) throw type_error("Cannot read properties of null (reading 'aborted')");
+}
 }  // namespace command_progress

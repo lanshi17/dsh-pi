@@ -18,6 +18,8 @@ export namespace images {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // imageLine — Parse one standalone markdown image line; line is a single source line; returns the reference, or undefined for any other line.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> imageLine(std::string_view line);
@@ -32,5 +34,11 @@ using cppan::PortError;
 // readLocalImage — Read one local image for the terminal renderer; path is markdown path; cwd is session workspace; maxBytes is size cap; returns the encoded image, or undefined when unsupported, missing or too large.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> readLocalImage(std::string_view path, std::string_view cwd, const cppan::Json& maxBytes);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* imageLineFast(std::string_view line);
+[[nodiscard]] const cppan::Json* splitImagesFast(std::string_view text);
+[[nodiscard]] std::string_view resolveImagePathFast(std::string_view path, std::string_view cwd, std::string_view home);
+[[nodiscard]] const cppan::Json* readLocalImageFast(std::string_view path, std::string_view cwd, const cppan::Json& maxBytes);
 
 }  // namespace images

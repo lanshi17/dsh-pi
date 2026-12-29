@@ -18,6 +18,8 @@ export namespace dap_tool {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // createDapTool — Build the `dap` definition; manager is lazily started debug adapters; cwd is session workspace provider; returns a registry-ready tool definition.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createDapTool(const cppan::Json& manager, const cppan::Json& cwd);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // registerDapTool — Register the tool when the tools service is mounted; tools is host tools service; manager is debug-adapter manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerDapTool(const cppan::Json& tools, const cppan::Json& manager, const cppan::Json& logger, const cppan::Json& cwd);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* createDapToolFast(const cppan::Json& manager, const cppan::Json& cwd);
+void registerDapToolFast(const cppan::Json& tools, const cppan::Json& manager, const cppan::Json& logger, const cppan::Json& cwd);
 
 }  // namespace dap_tool

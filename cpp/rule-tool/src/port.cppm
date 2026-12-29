@@ -18,6 +18,8 @@ export namespace tool {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // createRuleTool — Build the `dsh_rule` definition; config is resolved plugin config; cwd is session directory provider defaulting to the process directory; returns a registry-ready tool definition.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createRuleTool(const cppan::Json& config, const cppan::Json& cwd);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // registerRuleTool — Register `dsh_rule` with the host tool registry; tools is ctx.tools surface; config is resolved plugin config; logger is host logger; cwd is session directory provider defaulting to the process directory; returns the registration disposer, or undefined when the registry refuses it.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerRuleTool(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger, const cppan::Json& cwd);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* createRuleToolFast(const cppan::Json& config, const cppan::Json& cwd);
+void registerRuleToolFast(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger, const cppan::Json& cwd);
 
 }  // namespace tool

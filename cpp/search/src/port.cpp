@@ -344,4 +344,18 @@ struct Searchable { bool found = false; bool failed = false; std::string role; s
   }
   return Json::object({{"matches", Json::array(std::move(matches))}, {"total", Json::real(total)}});
 }
+[[nodiscard]] const cppan::Json& zero_search_result() {
+  static const cppan::Json value = cppan::Json::object(
+      {{"matches", cppan::Json::array()}, {"total", cppan::Json::real(0.0)}});
+  return value;
+}
+[[nodiscard]] const cppan::Json* searchTranscriptFast(const cppan::Json& events, std::string_view query,
+                                                      const cppan::Json& limit, const cppan::Json& role) {
+  if (query.empty()) return &zero_search_result();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = searchTranscript(events, query, limit, role);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return &storage;
+}
 }  // namespace search

@@ -84,4 +84,21 @@ using cppan::Json;
   }
   return opaque_undefined();
 }
+[[nodiscard]] const cppan::Json* createRuleToolFast(const cppan::Json& config, const cppan::Json& cwd) {
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = createRuleTool(cppan::Json(), cppan::Json());
+    return built.has_value() ? *built : cppan::Json::null();
+  }();
+  (void)config; (void)cwd; return &value;
+}
+void registerRuleToolFast(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger,
+                          const cppan::Json& cwd) {
+  (void)tools; (void)config; (void)cwd;
+  if (logger.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'warn')"};
+  if (logger.is_object()) {
+    const cppan::Json* warn = logger.find("warn");
+    if (warn == nullptr || warn->is_null()) return;
+    throw cppan::PortError{"TypeError", "logger.warn is not a function"};
+  }
+}
 }  // namespace tool

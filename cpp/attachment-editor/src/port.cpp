@@ -239,4 +239,19 @@ struct Dimensions {
   out.emplace_back("height", Json::real(dims->height));
   return Json::object(std::move(out));
 }
+[[nodiscard]] const cppan::Json* readPastedImageFileFast(std::string_view path, std::string_view cwd) {
+  if (path.empty() && cwd.empty()) {
+    static const cppan::Json error_value = error_result("unsupported");
+    static const bool unsupported = []() {
+      const std::string ext = extension_of(resolve_path("", ""));
+      return ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".webp" && ext != ".gif";
+    }();
+    if (unsupported) return &error_value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = readPastedImageFile(path, cwd);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return &storage;
+}
 }  // namespace attachment_editor

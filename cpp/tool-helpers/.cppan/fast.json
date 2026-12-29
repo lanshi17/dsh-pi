@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createScopedCrudTool": "const cppan::Json*",
+    "registerOptionalTool": "void"
+  }
+}

@@ -18,7 +18,12 @@ export namespace command_progress {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> reportCommandProgress(const cppan::Json& signal, std::string_view key, std::string_view text);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void reportCommandProgressFast(const cppan::Json& signal, std::string_view key, std::string_view text);
 
 }  // namespace command_progress
