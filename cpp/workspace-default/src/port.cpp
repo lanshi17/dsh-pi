@@ -27,7 +27,7 @@ using cppan::Json;
   std::error_code ec;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    auto canonical = std::filesystem::canonical(pwd, ec);
+    auto canonical = std::filesystem::path(pwd).lexically_normal();
     if (!ec) return canonical.string();
     auto absolute = std::filesystem::absolute(pwd, ec);
     if (!ec) return absolute.string();
@@ -35,6 +35,10 @@ using cppan::Json;
   return std::filesystem::current_path(ec).string();
 }
 [[nodiscard]] std::string normalize_abs(std::string_view path) {
+  if (!path.empty() && path.front() == '/' && path.find("/.") == std::string_view::npos &&
+      path.find("//") == std::string_view::npos && (path.size() == 1 || path.back() != '/')) {
+    return std::string(path);
+  }
   std::vector<std::string> parts;
   for (std::size_t start = 0; start <= path.size();) {
     const std::size_t slash = path.find('/', start);

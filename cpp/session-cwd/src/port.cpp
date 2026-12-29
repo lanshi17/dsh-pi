@@ -65,7 +65,7 @@ using cppan::Json;
 [[nodiscard]] std::string process_directory() {
   if (const char* pwd = std::getenv("PWD"); pwd != nullptr && pwd[0] != '\0') {
     std::error_code error;
-    const auto canonical = std::filesystem::canonical(pwd, error);
+    const auto canonical = std::filesystem::path(pwd).lexically_normal();
     if (!error) return canonical.string();
   }
   std::error_code error;

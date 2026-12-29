@@ -4,6 +4,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <unistd.h>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -71,6 +72,14 @@ constexpr std::size_t MAX_PASTED_IMAGE_BYTES = 8U * 1024U * 1024U;
   }
   return out;
 }
+[[nodiscard]] const std::string& process_cwd() {
+  static const std::string value = []() {
+    char buffer[4096];
+    if (::getcwd(buffer, sizeof(buffer)) != nullptr) return std::string(buffer);
+    return std::string("/");
+  }();
+  return value;
+}
 [[nodiscard]] std::string resolve_path(std::string_view path, std::string_view cwd) {
   std::string expanded;
   if (path.size() >= 2 && path[0] == '~' && path[1] == '/') {
@@ -79,8 +88,8 @@ constexpr std::size_t MAX_PASTED_IMAGE_BYTES = 8U * 1024U * 1024U;
     expanded = std::string(path);
   }
   if (!expanded.empty() && expanded.front() == '/') return expanded;
-  std::string base = cwd.empty() ? std::filesystem::current_path().string() : std::string(cwd);
-  if (base.empty() || base.front() != '/') base = normalize_posix(std::filesystem::current_path().string() + "/" + base);
+  std::string base = cwd.empty() ? process_cwd() : std::string(cwd);
+  if (base.empty() || base.front() != '/') base = normalize_posix(process_cwd() + "/" + base);
   return normalize_posix(base + "/" + expanded);
 }
 [[nodiscard]] std::string extension_of(const std::string& resolved) {

@@ -57,7 +57,7 @@ Json current = default_state();
   }
   return undefined_marker();
 }
-[[nodiscard]] cppan::Result<cppan::Json> contributionState() { return js_numbers(current); }
+[[nodiscard]] cppan::Result<cppan::Json> contributionState() { return current; }
 [[nodiscard]] cppan::Result<cppan::Json> resetContributionState() {
   current = default_state();
   return undefined_marker();

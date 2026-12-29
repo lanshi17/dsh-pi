@@ -13,6 +13,7 @@ module;
 #include <optional>
 #include <pwd.h>
 #include <regex>
+#include <sys/stat.h>
 #include <string>
 #include <string_view>
 #include <unistd.h>
@@ -167,7 +168,7 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   std::error_code ec;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    auto canonical = std::filesystem::canonical(pwd, ec); if (!ec) return canonical.string();
+    auto canonical = std::filesystem::path(pwd).lexically_normal(); if (!ec) return canonical.string();
     auto absolute = std::filesystem::absolute(pwd, ec); if (!ec) return absolute.string();
   }
   return std::filesystem::current_path(ec).string();
@@ -244,12 +245,13 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   std::string current = resolve_args({anchor});
   const auto parts = segments(relative_path(current, file));
   for (std::size_t i = 0;; ++i) {
-    std::error_code ec; const auto status = std::filesystem::symlink_status(current, ec);
-    if (ec) break;
-    if (std::filesystem::is_symlink(status) || (std::filesystem::is_regular_file(status) && std::filesystem::hard_link_count(current, ec) > 1))
+    struct stat info {};
+    if (::lstat(current.c_str(), &info) != 0) break;
+    if (S_ISLNK(info.st_mode) || (S_ISREG(info.st_mode) && info.st_nlink > 1))
       return cppan::unexpected(generic_error("Refusing linked data path: " + current));
-    if (!std::filesystem::is_directory(status) || i == parts.size()) break;
-    current += "/" + parts[i];
+    if (!S_ISDIR(info.st_mode) || i == parts.size()) break;
+    current.push_back('/');
+    current += parts[i];
   }
   return file;
 }

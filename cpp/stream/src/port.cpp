@@ -3,6 +3,7 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <initializer_list>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -37,12 +38,23 @@ constexpr auto ICASE = std::regex_constants::icase;
   for (std::string_view item : values) if (item == value) return true;
   return false;
 }
+[[nodiscard]] std::string lower_copy(std::string_view text) {
+  std::string out(text);
+  for (char& ch : out) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+  return out;
+}
+[[nodiscard]] bool has_any(std::string_view lower, std::initializer_list<std::string_view> needles) {
+  for (const std::string_view needle : needles) if (lower.find(needle) != std::string_view::npos) return true;
+  return false;
+}
 [[nodiscard]] bool quota_exceeded(std::string_view detail) {
   static const std::regex p1(R"RE(\binsufficient[\s_-]+(?:quota|balance|credits?)\b)RE", ICASE);
   static const std::regex p2(R"RE(\b(?:quota|usage[\s_-]+limit)[\s_-]+(?:exceeded|exhausted|reached)\b)RE", ICASE);
   static const std::regex p3(R"RE(\bexceed(?:ed|s)?[\s_-]+(?:(?:your|the)[\s_-]+)?(?:current[\s_-]+)?quota\b)RE", ICASE);
   static const std::regex p4(R"RE(\b(?:balance|credits?)[\s_-]+(?:exhausted|depleted)\b)RE", ICASE);
   static const std::regex p5(R"RE(\bout[\s_-]+of[\s_-]+(?:credits?|budget)\b)RE", ICASE);
+  const std::string lower = lower_copy(detail);
+  if (!has_any(lower, {"quota", "balance", "credit", "budget", "usage", "limit"})) return false;
   const std::string text(detail);
   return std::regex_search(text, p1) || std::regex_search(text, p2) || std::regex_search(text, p3) ||
          std::regex_search(text, p4) || std::regex_search(text, p5);
@@ -53,18 +65,23 @@ constexpr auto ICASE = std::regex_constants::icase;
   static const std::regex s3(R"RE(\b(?:request|prompt|input|messages?)\s+(?:is\s+|are\s+)?too\s+(?:large|long)\s+for\s+(?:(?:this|the)\s+)?(?:model(?:'s)?\s+)?context(?:\s+window)?\b)RE", ICASE);
   static const std::regex s4(R"RE(\b(?:input|prompt|request)\s+(?:is\s+)?too\s+(?:long|large)\s+for\s+(?:this|the)\s+model\b)RE", ICASE);
   static const std::regex s5(R"RE(\b(?:input|prompt|request|messages?)\b.{0,40}\b(?:exceed(?:s|ed)?|overflows?|is\s+larger\s+than)\b.{0,40}\b(?:the\s+)?(?:model(?:'s)?\s+)?context(?:\s+(?:length|window))?\b)RE", ICASE);
+  const std::string lower = lower_copy(detail);
+  if (!has_any(lower, {"context", "model"})) return false;
   const std::string text(detail);
   return std::regex_search(text, s1) || std::regex_search(text, s2) || std::regex_search(text, s3) ||
          std::regex_search(text, s4) || std::regex_search(text, s5);
 }
 [[nodiscard]] bool rate_limit_text(std::string_view detail) {
   static const std::regex r1(R"RE(rate[\s_-]*limit|too[\s_-]+many[\s_-]+requests|\b429\b)RE", ICASE);
-  return detail.find("限流") != std::string_view::npos || std::regex_search(std::string(detail), r1);
+  if (detail.find("限流") != std::string_view::npos) return true;
+  if (!has_any(lower_copy(detail), {"rate", "limit", "request", "429"})) return false;
+  return std::regex_search(std::string(detail), r1);
 }
 [[nodiscard]] bool server_text(std::string_view detail) {
   static const std::regex r1(R"RE(overload(?:ed)?|server[\s_-]+is[\s_-]+busy|system[\s_-]+busy|service[\s_-]+unavailable|temporarily[\s_-]+unavailable|queue(?:d|ing)?|capacity)RE", ICASE);
   if (detail.find("繁忙") != std::string_view::npos || detail.find("排队") != std::string_view::npos ||
       detail.find("过载") != std::string_view::npos) return true;
+  if (!has_any(lower_copy(detail), {"overload", "server", "busy", "system", "service", "unavailable", "queue", "capacity"})) return false;
   return std::regex_search(std::string(detail), r1);
 }
 [[nodiscard]] std::string error_chain(const Json& error) {
@@ -143,8 +160,12 @@ constexpr auto ICASE = std::regex_constants::icase;
   static const std::regex timeout_re(R"RE(\btime(?:d)?\s*out\b|timeout)RE", ICASE);
   static const std::regex transport_ci(R"RE(\b(?:fetch failed|connection error|socket disconnected|other side closed|premature close|terminated)\b)RE", ICASE);
   static const std::regex transport_cs(R"RE(\b(?:ECONN[A-Z]+|ENOTFOUND|EAI_AGAIN|EPIPE|TLS connection)\b)RE");
-  if (std::regex_search(base_message, timeout_re)) return Json::object({{"code", Json::string("TIMEOUT")}, {"message", Json::string(base_message)}});
-  if (std::regex_search(base_message, transport_ci) || std::regex_search(base_message, transport_cs)) {
+  const std::string base_lower = lower_copy(base_message);
+  if (base_lower.find("time") != std::string::npos && std::regex_search(base_message, timeout_re)) {
+    return Json::object({{"code", Json::string("TIMEOUT")}, {"message", Json::string(base_message)}});
+  }
+  if (has_any(base_lower, {"fetch", "connect", "socket", "closed", "premature", "terminat", "econn", "enotfound", "eai_again", "epipe", "tls"}) &&
+      (std::regex_search(base_message, transport_ci) || std::regex_search(base_message, transport_cs))) {
     return Json::object({{"code", Json::string("TRANSPORT")}, {"message", Json::string(base_message)}});
   }
   return Json::object({{"code", Json::string("INVALID_RESPONSE")}, {"message", Json::string(base_message)}});

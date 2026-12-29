@@ -76,7 +76,7 @@ struct Ref { std::string alt; std::string path; };
   std::error_code error;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    std::filesystem::path resolved = std::filesystem::canonical(pwd, error);
+    std::filesystem::path resolved = std::filesystem::path(pwd).lexically_normal();
     if (!error) return resolved.string();
     std::filesystem::path absolute = std::filesystem::absolute(pwd, error);
     if (!error) return absolute.string();

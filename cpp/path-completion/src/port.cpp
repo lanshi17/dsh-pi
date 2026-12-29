@@ -3,6 +3,8 @@ module;
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -42,7 +44,7 @@ using cppan::Json;
   std::error_code error;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    std::filesystem::path canonical = std::filesystem::canonical(pwd, error);
+    std::filesystem::path canonical = std::filesystem::path(pwd).lexically_normal();
     if (!error) return canonical.string();
     std::filesystem::path absolute = std::filesystem::absolute(pwd, error);
     if (!error) return absolute.string();
@@ -74,30 +76,27 @@ struct Choice { std::string value; std::string label; std::string description; b
   } else {
     directory = resolve_path(cwd, directory_display);
   }
-  std::error_code error;
-  std::filesystem::directory_iterator iterator(directory, error);
-  if (error) return Json::array();
+  DIR* raw_dir = ::opendir(directory.c_str());
+  if (raw_dir == nullptr) return Json::array();
   const bool show_hidden = fragment.starts_with('.');
   const std::string fragment_lower = lower_ascii(fragment);
   std::vector<Choice> choices;
-  for (; iterator != std::filesystem::directory_iterator(); iterator.increment(error)) {
-    if (error) break;
-    const std::filesystem::directory_entry& entry = *iterator;
-    const std::string name = entry.path().filename().string();
+  while (const struct dirent* entry = ::readdir(raw_dir)) {
+    const std::string name(entry->d_name);
+    if (name == "." || name == "..") continue;
     if (!show_hidden && name.starts_with('.')) continue;
     if (!lower_ascii(name).starts_with(fragment_lower)) continue;
-    std::error_code link_error;
-    const auto symlink_status = entry.symlink_status(link_error);
-    if (link_error) continue;
-    bool is_directory = std::filesystem::is_directory(symlink_status);
-    if (!is_directory && std::filesystem::is_symlink(symlink_status)) {
-      std::error_code stat_error;
-      is_directory = std::filesystem::is_directory(entry.path(), stat_error);
+    bool is_directory = entry->d_type == DT_DIR;
+    if (!is_directory && (entry->d_type == DT_LNK || entry->d_type == DT_UNKNOWN)) {
+      struct stat info {};
+      const std::string full = directory + "/" + name;
+      is_directory = ::stat(full.c_str(), &info) == 0 && S_ISDIR(info.st_mode);
     }
     choices.push_back(Choice{directory_display + name + (is_directory ? "/" : ""),
                              name + (is_directory ? "/" : ""),
                              is_directory ? "Folder" : "File", is_directory});
   }
+  ::closedir(raw_dir);
   std::stable_sort(choices.begin(), choices.end(), [](const Choice& left, const Choice& right) {
     if (left.directory != right.directory) return left.directory;
     return left.label < right.label;

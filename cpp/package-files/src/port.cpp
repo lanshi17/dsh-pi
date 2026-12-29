@@ -1,6 +1,7 @@
 // Port of src.shared.config.package-files (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <cstdlib>
+#include <unistd.h>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -16,7 +17,7 @@ using cppan::Json;
   std::error_code error;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    std::filesystem::path canonical = std::filesystem::canonical(pwd, error);
+    std::filesystem::path canonical = std::filesystem::path(pwd).lexically_normal();
     if (!error) return canonical;
     std::filesystem::path absolute = std::filesystem::absolute(pwd, error);
     if (!error) return absolute;
@@ -54,27 +55,30 @@ using cppan::Json;
 }
 }  // namespace
 [[nodiscard]] cppan::Result<cppan::Json> findPackageFile(std::string_view relative, const cppan::Json& start) {
-  const std::string base = base_cwd().string();
   const bool explicit_start = start.is_string();
+  std::string base;
+  bool base_ready = false;
+  const auto get_base = [&]() -> const std::string& {
+    if (!base_ready) { base = base_cwd().string(); base_ready = true; }
+    return base;
+  };
   std::string current;
   if (explicit_start) {
     const std::string raw = start.as_string();
-    current = !raw.empty() && raw.front() == '/' ? normalize_absolute(raw) : normalize_absolute(base + "/" + raw);
+    current = !raw.empty() && raw.front() == '/' ? normalize_absolute(raw) : normalize_absolute(get_base() + "/" + raw);
   } else {
-    current = normalize_absolute(base + "/lib/types/shared/config");
+    current = normalize_absolute(get_base() + "/lib/types/shared/config");
   }
   for (;;) {
     const std::string candidate = normalize_absolute(current + "/" + std::string(relative));
-    std::error_code error;
-    if (std::filesystem::exists(candidate, error)) return Json::string(candidate);
+    if (::access(candidate.c_str(), F_OK) == 0) return Json::string(candidate);
     const std::string parent = dirname_node(current);
     if (parent == current) break;
     current = parent;
   }
   if (explicit_start) return opaque_undefined();
-  const std::string from_cwd = normalize_absolute(base + "/" + std::string(relative));
-  std::error_code error;
-  if (std::filesystem::exists(from_cwd, error)) return Json::string(from_cwd);
+  const std::string from_cwd = normalize_absolute(get_base() + "/" + std::string(relative));
+  if (::access(from_cwd.c_str(), F_OK) == 0) return Json::string(from_cwd);
   return opaque_undefined();
 }
 }  // namespace package_files

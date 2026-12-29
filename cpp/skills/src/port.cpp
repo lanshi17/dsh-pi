@@ -76,7 +76,7 @@ using cppan::Json;
   std::error_code error;
   const char* pwd = std::getenv("PWD");
   if (pwd != nullptr && *pwd != '\0') {
-    std::filesystem::path canonical = std::filesystem::canonical(pwd, error);
+    std::filesystem::path canonical = std::filesystem::path(pwd).lexically_normal();
     if (!error) return canonical;
     std::filesystem::path absolute = std::filesystem::absolute(pwd, error);
     if (!error) return absolute;

@@ -40,7 +40,7 @@ using cppan::Json;
     if (base.empty()) {
       const char* pwd = std::getenv("PWD");
       if (pwd != nullptr && *pwd != '\0') {
-        base = std::filesystem::canonical(pwd, error);
+        base = std::filesystem::path(pwd).lexically_normal();
         if (error) base = std::filesystem::absolute(pwd, error);
       }
     }

@@ -4,6 +4,7 @@ module;
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <unistd.h>
 #include <filesystem>
 #include <limits>
 #include <optional>
@@ -135,21 +136,27 @@ using cppan::Json;
 [[nodiscard]] cppan::Result<cppan::Json> findChangelog(std::string_view start) {
   std::string current(start);
   const std::string root = start.starts_with('/') ? "/" : "";
-  std::error_code base_error;
-  std::filesystem::path base;
-  const char* pwd = std::getenv("PWD");
-  if (pwd != nullptr && *pwd != '\0') {
-    base = std::filesystem::canonical(pwd, base_error);
-    if (base_error) base = pwd;
-  } else {
-    base = std::filesystem::current_path(base_error);
-  }
+  std::string base;
+  bool base_ready = false;
+  const auto get_base = [&]() -> const std::string& {
+    if (!base_ready) {
+      std::error_code ec;
+      const char* pwd = std::getenv("PWD");
+      if (pwd != nullptr && *pwd != '\0') base = std::filesystem::path(pwd).lexically_normal().string();
+      else base = std::filesystem::current_path(ec).string();
+      base_ready = true;
+    }
+    return base;
+  };
   for (;;) {
     const std::string candidate = join_path(current, "CHANGELOG.md");
-    std::error_code error;
-    const std::filesystem::path checked = candidate.starts_with('/') ? std::filesystem::path(candidate)
-                                                                      : base / candidate;
-    if (std::filesystem::exists(checked, error)) return Json::string(candidate);
+    bool exists = false;
+    if (candidate.starts_with('/')) exists = ::access(candidate.c_str(), F_OK) == 0;
+    else {
+      const std::string checked = get_base() + "/" + candidate;
+      exists = ::access(checked.c_str(), F_OK) == 0;
+    }
+    if (exists) return Json::string(candidate);
     if (current == root) return opaque_undefined();
     current = dirname_node(current);
   }

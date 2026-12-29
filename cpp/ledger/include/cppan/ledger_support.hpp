@@ -9,6 +9,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -146,34 +147,34 @@ using cppan::Json;
   const std::string file = resolve_parts({root, name});
   const std::string rel = relative_path(root, file);
   const char* home_env = std::getenv("DSH_HOME");
-  std::string anchor;
-  if (anchor_override.has_value()) {
-    anchor = resolve_path(*anchor_override);
-  } else {
-    anchor = home_env != nullptr && home_env[0] != '\0' ? resolve_path(home_env) : std::string(root);
-  }
+  const std::string anchor = anchor_override.has_value()
+      ? resolve_path(*anchor_override)
+      : (home_env != nullptr && home_env[0] != '\0' ? resolve_path(home_env) : std::string(root));
   const std::string anchor_rel = relative_path(anchor, root);
   if (rel.empty() || escapes_path(rel) || escapes_path(anchor_rel) || dangerous_name(name)) {
     throw cppan::PortError{"Error", "Path must stay inside the data directory: " + std::string(root)};
   }
-  std::string current = anchor;
-  std::filesystem::path rel_to_file = relative_path(current, file);
+  const std::string rel_to_file = relative_path(anchor, file);
   std::vector<std::string> parts;
-  std::stringstream stream(rel_to_file);
-  std::string part;
-  while (std::getline(stream, part, '/')) parts.push_back(part);
+  std::size_t start = 0;
+  while (start <= rel_to_file.size()) {
+    const std::size_t slash = rel_to_file.find('/', start);
+    const std::string part = slash == std::string::npos ? rel_to_file.substr(start)
+                                                        : rel_to_file.substr(start, slash - start);
+    if (!part.empty()) parts.push_back(part);
+    if (slash == std::string::npos) break;
+    start = slash + 1;
+  }
+  std::string current = anchor;
   for (std::size_t i = 0;; ++i) {
-    std::error_code ec;
-    const std::filesystem::file_status status = std::filesystem::symlink_status(current, ec);
-    if (ec || status.type() == std::filesystem::file_type::not_found) break;
-    bool linked = std::filesystem::is_symlink(status);
-    if (std::filesystem::is_regular_file(status)) {
-      struct stat info {};
-      if (::lstat(current.c_str(), &info) == 0 && info.st_nlink > 1) linked = true;
+    struct stat info {};
+    if (::lstat(current.c_str(), &info) != 0) break;
+    if (S_ISLNK(info.st_mode) || (S_ISREG(info.st_mode) && info.st_nlink > 1)) {
+      throw cppan::PortError{"Error", "Refusing linked data path: " + current};
     }
-    if (linked) throw cppan::PortError{"Error", "Refusing linked data path: " + current};
-    if (!std::filesystem::is_directory(status) || i == parts.size()) break;
-    current = (std::filesystem::path(current) / parts[i]).string();
+    if (!S_ISDIR(info.st_mode) || i == parts.size()) break;
+    current.push_back('/');
+    current += parts[i];
   }
   return file;
 }
