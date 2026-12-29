@@ -1,0 +1,31 @@
+{
+  "structs": {
+    "OpenerFast": [
+      {
+        "type": "const char*",
+        "name": "command"
+      },
+      {
+        "type": "const char*",
+        "name": "prefix_arg"
+      },
+      {
+        "type": "std::string_view",
+        "name": "url"
+      }
+    ],
+    "UrlOpenerFast": [
+      {
+        "type": "bool",
+        "name": "function"
+      }
+    ]
+  },
+  "functions": {
+    "extractLinks": "const std::vector<std::string>*",
+    "isOpenableUrl": "bool",
+    "lastSessionLink": "const cppan::Json*",
+    "openerCommandFor": "OpenerFast",
+    "createUrlOpener": "UrlOpenerFast"
+  }
+}

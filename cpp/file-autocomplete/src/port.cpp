@@ -162,4 +162,47 @@ using cppan::Json;
   if (!quoted) return Json::string("@" + value);
   return Json::string("@\"" + value + "\"");
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* activeAtTokenFast(std::string_view line, double cursorCol) {
+  if (line.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = activeAtToken(line, cursorCol);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] FileMentionFast formatFileMentionFast(const cppan::Json& candidate, bool preserveQuote) {
+  if (candidate.is_null()) throw type_error("Cannot read properties of null (reading 'kind')");
+  static thread_local std::string storage;
+  if (candidate.is_object() && !preserveQuote) {
+    const cppan::Json* kind = get(candidate, "kind");
+    const cppan::Json* path = get(candidate, "path");
+    const bool directory = kind != nullptr && kind->is_string() && kind->as_string() == "directory";
+    if (!directory && path != nullptr && path->is_string()) {
+      const std::string& value = path->as_string();
+      bool plain = true;
+      for (const char ch : value) {
+        const unsigned char byte = static_cast<unsigned char>(ch);
+        if (byte <= 0x1F || byte == 0x7F || byte == '"' || byte == ' ') { plain = false; break; }
+      }
+      if (plain) {
+        storage.clear();
+        storage.reserve(value.size() + 1);
+        storage.push_back('@');
+        storage.append(value);
+        return FileMentionFast{true, storage};
+      }
+    }
+  }
+  const cppan::Result<cppan::Json> built = formatFileMention(candidate, preserveQuote);
+  if (!built.has_value()) throw built.error();
+  if (is_undefined_marker(*built)) return FileMentionFast{false, {}};
+  if (!built->is_string()) return FileMentionFast{false, {}};
+  storage = built->as_string();
+  return FileMentionFast{true, storage};
+}
 }  // namespace file_autocomplete

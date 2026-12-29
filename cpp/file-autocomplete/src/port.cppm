@@ -19,6 +19,13 @@ export namespace file_autocomplete {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct FileMentionFast {
+  bool defined;
+  std::string_view value;
+};
+
+
 // activeAtToken — Extract an `@path` or `@"path with spaces` token at the cursor; an `@` inside another token, such as an email address, is not a completion trigger; line is current editor line; cursorCol is cursor column within that line; returns the active token, or `undefined` outside an `@` token.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> activeAtToken(std::string_view line, double cursorCol);
@@ -26,5 +33,9 @@ using cppan::PortError;
 // formatFileMention — Format a selected path as prompt text; whitespace uses Pi's quoted `@"path"` grammar; directories retain a trailing slash so completion can descend another level; candidate is selected file or directory; preserveQuote retains an explicitly opened quote even when unnecessary; returns the insertion value, or `undefined` for a path the editor grammar cannot represent safely.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> formatFileMention(const cppan::Json& candidate, bool preserveQuote);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* activeAtTokenFast(std::string_view line, double cursorCol);
+[[nodiscard]] FileMentionFast formatFileMentionFast(const cppan::Json& candidate, bool preserveQuote);
 
 }  // namespace file_autocomplete

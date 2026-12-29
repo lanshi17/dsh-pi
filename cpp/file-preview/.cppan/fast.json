@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "parseFileLocation": "const cppan::Json*",
+    "pathAtPosition": "const cppan::Json*",
+    "pathAtColumn": "const cppan::Json*",
+    "previewText": "const cppan::Json*"
+  }
+}

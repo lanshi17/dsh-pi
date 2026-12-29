@@ -19,6 +19,8 @@ export namespace file_preview {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseFileLocation — Accept paths, local file URIs and the common path:line:column and #Lline forms.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseFileLocation(std::string_view raw, const cppan::Json& link);
@@ -34,5 +36,11 @@ using cppan::PortError;
 // previewText — Bound line counts independently of byte size, and never replay file controls.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> previewText(std::string_view text, const cppan::Json& truncated);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseFileLocationFast(std::string_view raw, const cppan::Json& link);
+[[nodiscard]] const cppan::Json* pathAtPositionFast(const cppan::Json& rowAt, double row, double column, double width, const cppan::Json& palette);
+[[nodiscard]] const cppan::Json* pathAtColumnFast(std::string_view rendered, double column, const cppan::Json& palette);
+[[nodiscard]] const cppan::Json* previewTextFast(std::string_view text, const cppan::Json& truncated);
 
 }  // namespace file_preview

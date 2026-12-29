@@ -104,4 +104,129 @@ using cppan::Json;
     return cppan::unexpected(error);
   }
 }
+void append_number_text(std::string& out, double value) {
+  if (std::isnan(value)) { out.append("NaN"); return; }
+  if (std::isinf(value)) { out.append(value < 0 ? "-Infinity" : "Infinity"); return; }
+  if (value == 0.0) { out.push_back('0'); return; }
+  if (std::trunc(value) == value && std::fabs(value) <= 1000000.0) {
+    const long long integer = static_cast<long long>(value);
+    char small[24];
+    char* cursor = small + sizeof(small);
+    unsigned long long magnitude = integer < 0 ? static_cast<unsigned long long>(-integer)
+                                               : static_cast<unsigned long long>(integer);
+    do {
+      *--cursor = static_cast<char>('0' + magnitude % 10ULL);
+      magnitude /= 10ULL;
+    } while (magnitude != 0ULL);
+    if (integer < 0) *--cursor = '-';
+    out.append(cursor, small + sizeof(small) - cursor);
+    return;
+  }
+  char buffer[64];
+  const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+  if (result.ec == std::errc()) out.append(buffer, result.ptr);
+  else out.append("NaN");
+}
+void append_value_text(std::string& out, const Json* value) {
+  if (value == nullptr) { out.append("undefined"); return; }
+  if (value->is_null()) { out.append("null"); return; }
+  if (value->is_bool()) { out.append(value->as_bool() ? "true" : "false"); return; }
+  if (value->is_string()) { out.append(value->as_string()); return; }
+  if (value->is_number()) { append_number_text(out, value->as_number()); return; }
+  if (value->is_array()) {
+    bool first = true;
+    for (const Json& item : value->as_array()) {
+      if (item.is_null()) continue;
+      if (!first) out.push_back(',');
+      first = false;
+      append_value_text(out, &item);
+    }
+    return;
+  }
+  out.append("[object Object]");
+}
+[[nodiscard]] std::string_view formatMaintenanceFast(const cppan::Json& report) {
+  static thread_local std::string storage;
+  const Json* integrity = required_join(report);
+  storage.clear();
+  storage.reserve(192);
+  storage.append("SQLite integrity: ");
+  const std::size_t before_integrity = storage.size();
+  bool first_integrity = true;
+  for (const Json& item : integrity->as_array()) {
+    if (item.is_null()) continue;
+    if (!first_integrity) storage.append(", ");
+    first_integrity = false;
+    append_value_text(storage, &item);
+  }
+  if (storage.size() == before_integrity) storage.append("unknown");
+  const Json* foreign = nullptr;
+  const Json* checkpoint = nullptr;
+  const Json* blobs = nullptr;
+  const Json* cleanup = nullptr;
+  for (const auto& [name, value] : report.as_object()) {
+    if (name.empty()) continue;
+    if (name[0] == 'f' && name == "foreignKeyViolations") foreign = &value;
+    else if (name[0] == 'c' && name == "checkpoint") checkpoint = &value;
+    else if (name[0] == 'b' && name == "blobs") blobs = &value;
+    else if (name[0] == 'c' && name == "cleanupSkipped") cleanup = &value;
+  }
+  if (js_truthy(foreign)) {
+    storage.append(" · ");
+    append_value_text(storage, foreign);
+    storage.append(" foreign key violation(s)");
+  }
+  if (checkpoint == nullptr) throw type_error("Cannot read properties of undefined (reading 'checkpointed')");
+  if (checkpoint->is_null()) throw type_error("Cannot read properties of null (reading 'checkpointed')");
+  const Json* checkpointed = nullptr;
+  const Json* log = nullptr;
+  const Json* busy = nullptr;
+  if (checkpoint->is_object()) {
+    for (const auto& [name, value] : checkpoint->as_object()) {
+      if (name.empty()) continue;
+      if (name[0] == 'c' && name == "checkpointed") checkpointed = &value;
+      else if (name[0] == 'l' && name == "log") log = &value;
+      else if (name[0] == 'b' && name == "busy") busy = &value;
+    }
+  }
+  storage.append("\nWAL checkpoint: ");
+  append_value_text(storage, checkpointed);
+  storage.push_back('/');
+  append_value_text(storage, log);
+  storage.append(" pages");
+  if (js_truthy(busy)) storage.append(" (busy)");
+  if (blobs == nullptr) throw type_error("Cannot read properties of undefined (reading 'total')");
+  if (blobs->is_null()) throw type_error("Cannot read properties of null (reading 'total')");
+  const Json* total = nullptr;
+  const Json* bytes = nullptr;
+  const Json* referenced = nullptr;
+  const Json* removed = nullptr;
+  const Json* removed_bytes = nullptr;
+  if (blobs->is_object()) {
+    for (const auto& [name, value] : blobs->as_object()) {
+      if (name.empty()) continue;
+      if (name[0] == 't' && name == "total") total = &value;
+      else if (name[0] == 'b' && name == "bytes") bytes = &value;
+      else if (name[0] == 'r' && name == "referenced") referenced = &value;
+      else if (name[0] == 'r' && name == "removed") removed = &value;
+      else if (name[0] == 'r' && name == "removedBytes") removed_bytes = &value;
+    }
+  }
+  storage.append("\nBlobs: ");
+  append_value_text(storage, total);
+  storage.append(" (");
+  append_value_text(storage, bytes);
+  storage.append(" B) · referenced ");
+  append_value_text(storage, referenced);
+  storage.append(" · removed ");
+  append_value_text(storage, removed);
+  storage.append(" (");
+  append_value_text(storage, removed_bytes);
+  storage.append(" B)");
+  if (cleanup != nullptr) {
+    storage.append("\nBlob cleanup skipped: ");
+    append_value_text(storage, cleanup);
+  }
+  return storage;
+}
 }  // namespace maintenance

@@ -133,4 +133,39 @@ using cppan::Json;
   }
   return cppan::Json::array(std::move(rows));
 }
+[[nodiscard]] const cppan::Json* teamRowsFast(bool enabled, const cppan::Json& tasks) {
+  if (enabled && tasks.is_array() && tasks.as_array().empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = teamRows(true, cppan::Json::array());
+      return built.has_value() ? *built : cppan::Json::array();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = teamRows(enabled, tasks);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* balanceRowsFast(const cppan::Json& state, const cppan::Json& wallets,
+                                                  const cppan::Json& bonus, const cppan::Json& note) {
+  if (state.is_object() && wallets.is_array() && wallets.as_array().empty() &&
+      bonus.is_array() && bonus.as_array().empty() && note.is_string() && note.as_string().empty()) {
+    const cppan::Json* status = field(&state, "status");
+    if (status != nullptr && status->is_string() && status->as_string() == "credential-stored") {
+      static const cppan::Json value = []() {
+        const cppan::Result<cppan::Json> built = balanceRows(
+            cppan::Json::object({{"status", cppan::Json::string("credential-stored")}}),
+            cppan::Json::array(), cppan::Json::array(), cppan::Json::string(""));
+        return built.has_value() ? *built : cppan::Json::array();
+      }();
+      return &value;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = balanceRows(state, wallets, bonus, note);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace team_account

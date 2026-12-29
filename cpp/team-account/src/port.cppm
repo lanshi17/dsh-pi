@@ -18,6 +18,8 @@ export namespace team_account {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // teamRows — Build the `/team` panel rows; enabled is whether Team mode is on for the root session; tasks is the root session's task board; returns header, mode, counts and one row per task.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> teamRows(bool enabled, const cppan::Json& tasks);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // balanceRows — Build the `/balance` panel rows; state is local sign-in state; wallets is recharge wallets, or undefined when not queried; bonus is bonus wallets; note is extra status line (timeout/failure), when any; returns panel rows.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> balanceRows(const cppan::Json& state, const cppan::Json& wallets, const cppan::Json& bonus, const cppan::Json& note);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* teamRowsFast(bool enabled, const cppan::Json& tasks);
+[[nodiscard]] const cppan::Json* balanceRowsFast(const cppan::Json& state, const cppan::Json& wallets, const cppan::Json& bonus, const cppan::Json& note);
 
 }  // namespace team_account

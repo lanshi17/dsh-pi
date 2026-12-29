@@ -18,8 +18,13 @@ export namespace ocr {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // readOcrSettings — Read current OCR and provider-media settings from a resolved config.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> readOcrSettings(const cppan::Json& config);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* readOcrSettingsFast(const cppan::Json& config);
 
 }  // namespace ocr

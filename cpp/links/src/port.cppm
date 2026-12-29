@@ -18,6 +18,17 @@ export namespace links {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct OpenerFast {
+  const char* command;
+  const char* prefix_arg;
+  std::string_view url;
+};
+struct UrlOpenerFast {
+  bool function;
+};
+
+
 // extractLinks — Every openable URL in one text, in reading order; text is untrusted transcript text; returns absolute http(s) URLs within the length cap.
 [[nodiscard]] cppan::Result<std::vector<std::string>> extractLinks(std::string_view text);
 
@@ -35,5 +46,12 @@ using cppan::PortError;
 // createUrlOpener — The production opener: the platform command, bounded by a timeout, with the browser's own output discarded; returns the opener used by `/open`.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createUrlOpener();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const std::vector<std::string>* extractLinksFast(std::string_view text);
+[[nodiscard]] bool isOpenableUrlFast(std::string_view value);
+[[nodiscard]] const cppan::Json* lastSessionLinkFast(const cppan::Json& events);
+[[nodiscard]] OpenerFast openerCommandForFast(const cppan::Json& platform, std::string_view url);
+[[nodiscard]] UrlOpenerFast createUrlOpenerFast();
 
 }  // namespace links

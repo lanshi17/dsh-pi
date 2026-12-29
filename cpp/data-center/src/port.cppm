@@ -19,10 +19,21 @@ export namespace data_center {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ModelListFast {
+  const cppan::Json* models;
+  double skip_index;
+};
+
+
 [[nodiscard]] cppan::Result<std::string> formatBytes(double size);
 
 // updateModels — Keep provider-specific fields (e.g. costs and modalities) through a model edit.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> updateModels(const cppan::Json& profile, std::string_view id, const cppan::Json& patch);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view formatBytesFast(double size);
+[[nodiscard]] ModelListFast updateModelsFast(const cppan::Json& profile, std::string_view id, const cppan::Json& patch);
 
 }  // namespace data_center

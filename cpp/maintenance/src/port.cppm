@@ -18,7 +18,12 @@ export namespace maintenance {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // formatMaintenance — Human-readable one-block summary for terminal surfaces.
 [[nodiscard]] cppan::Result<std::string> formatMaintenance(const cppan::Json& report);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view formatMaintenanceFast(const cppan::Json& report);
 
 }  // namespace maintenance

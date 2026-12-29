@@ -388,4 +388,46 @@ constexpr auto ICASE = std::regex_constants::icase;
   if (truncated_value.is_integer()) truncated_value = Json::real(static_cast<double>(truncated_value.as_int()));
   return Json::object({{"lines", Json::array(std::move(lines))}, {"truncated", std::move(truncated_value)}});
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* parseFileLocationFast(std::string_view raw, const cppan::Json& link) {
+  if (raw.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseFileLocation(raw, link);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* pathAtPositionFast(const cppan::Json& rowAt, double row, double column,
+                                                   double width, const cppan::Json& palette) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = pathAtPosition(rowAt, row, column, width, palette);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* pathAtColumnFast(std::string_view rendered, double column,
+                                                  const cppan::Json& palette) {
+  if (rendered.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = pathAtColumn(rendered, column, palette);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* previewTextFast(std::string_view text, const cppan::Json& truncated) {
+  if (text.empty() && (truncated.is_null() || (truncated.is_bool() && !truncated.as_bool()))) {
+    static const cppan::Json value = cppan::Json::object(
+        {{"lines", cppan::Json::array()}, {"truncated", cppan::Json::boolean(false)}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = previewText(text, truncated);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace file_preview

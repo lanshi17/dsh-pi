@@ -171,4 +171,40 @@ void spread_into(Json::Object& object, const Json& source) {
   Json result = Json::array(std::move(out));
   return js_numbers(std::move(result));
 }
+[[nodiscard]] std::string_view formatBytesFast(double size) {
+  if (size == 0.0) return "0 B";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatBytes(size);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] ModelListFast updateModelsFast(const cppan::Json& profile, std::string_view id,
+                                            const cppan::Json& patch) {
+  if (!js_truthy(patch) && !profile.is_null()) {
+    const Json* models_field = field(profile, "models");
+    if (models_field != nullptr && models_field->is_array()) {
+      double index = -1.0;
+      std::size_t position = 0;
+      for (const Json& entry : models_field->as_array()) {
+        if (entry.is_null()) throw type_error("Cannot read properties of null (reading 'id')");
+        const Json* entry_id = field(entry, "id");
+        if (entry_id != nullptr && entry_id->is_string() && entry_id->as_string() == id) {
+          index = static_cast<double>(position);
+          break;
+        }
+        ++position;
+      }
+      if (index >= 0.0) {
+        if (models_field->as_array().size() == 1) throw plain_error("Remove the provider to delete its last model.");
+        return ModelListFast{models_field, index};
+      }
+    }
+  }
+  static thread_local Json storage;
+  const cppan::Result<cppan::Json> built = updateModels(profile, id, patch);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return ModelListFast{&storage, -1.0};
+}
 }  // namespace data_center

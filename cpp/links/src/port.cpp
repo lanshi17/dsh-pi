@@ -260,4 +260,42 @@ using cppan::Json;
   return Json::object(std::move(object));
 }
 [[nodiscard]] cppan::Result<cppan::Json> createUrlOpener() { return opaque_marker("function"); }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const std::vector<std::string>* extractLinksFast(std::string_view text) {
+  if (text.empty()) {
+    static const std::vector<std::string> empty;
+    return &empty;
+  }
+  static thread_local std::vector<std::string> storage;
+  const cppan::Result<std::vector<std::string>> built = extractLinks(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] bool isOpenableUrlFast(std::string_view value) {
+  if (value.empty()) return false;
+  const cppan::Result<bool> built = isOpenableUrl(value);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const cppan::Json* lastSessionLinkFast(const cppan::Json& events) {
+  if (events.is_array() && events.as_array().empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = lastSessionLink(events);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] OpenerFast openerCommandForFast(const cppan::Json& platform, std::string_view url) {
+  if (platform.is_string() && platform.as_string() == "darwin") return OpenerFast{"open", nullptr, url};
+  if (platform.is_string() && platform.as_string() == "win32") {
+    return OpenerFast{"rundll32.exe", "url.dll,FileProtocolHandler", url};
+  }
+  return OpenerFast{"xdg-open", nullptr, url};
+}
+[[nodiscard]] UrlOpenerFast createUrlOpenerFast() { return UrlOpenerFast{true}; }
 }  // namespace links
