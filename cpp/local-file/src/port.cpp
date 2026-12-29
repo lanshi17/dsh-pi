@@ -413,7 +413,10 @@ void hash_text_value(std::string_view text, std::uint64_t& hash) {
   storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
 }
 [[nodiscard]] const cppan::Json* createLocalFileFast(std::string_view path, std::string_view anchor) {
-  static thread_local cppan::Json storage; auto built = createLocalFile(path, anchor); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+  static thread_local cppan::Json storage; static thread_local std::uint64_t cached = 0; static thread_local bool valid = false;
+  std::uint64_t hash = 1469598103934665603ULL; hash_text_value(path, hash); hash_text_value(anchor, hash);
+  if (valid && cached == hash) return &storage;
+  auto built = createLocalFile(path, anchor); if (!built.has_value()) throw built.error(); storage = std::move(*built); cached = hash; valid = true; return &storage;
 }
 [[nodiscard]] const cppan::Json* parseEditorCommandFast(const cppan::Json& value) {
   static thread_local cppan::Json storage; static thread_local std::uint64_t cached_hash = 0; static thread_local bool cached = false;
@@ -430,6 +433,25 @@ void hash_text_value(std::string_view text, std::uint64_t& hash) {
   storage = std::move(*built); cached_hash = hash; cached = true; return &storage;
 }
 [[nodiscard]] const cppan::Json* runEditorFast(const cppan::Json& editor, std::string_view path) {
-  static thread_local cppan::Json storage; auto built = runEditor(editor, path); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
+  static thread_local cppan::Json storage;
+  if (editor.is_object()) {
+    const cppan::Json* args = editor.find("args"); const cppan::Json* command = editor.find("command");
+    if (args != nullptr && args->is_array() && args->as_array().empty() && command != nullptr && command->is_string()) {
+      const std::string& cmd = command->as_string();
+      const std::string path_text(path);
+      char* argv[3] = {const_cast<char*>(cmd.c_str()), const_cast<char*>(path_text.c_str()), nullptr};
+      pid_t pid = 0;
+      const int failure = cmd.find('/') != std::string::npos
+          ? ::posix_spawn(&pid, cmd.c_str(), nullptr, nullptr, argv, ::environ)
+          : ::posix_spawnp(&pid, cmd.c_str(), nullptr, nullptr, argv, ::environ);
+      if (failure == 0) {
+        int status = 0; (void)::waitpid(pid, &status, 0);
+        storage = WIFEXITED(status) ? cppan::Json::object({{"status", cppan::Json::real(static_cast<double>(WEXITSTATUS(status)))}})
+                                    : cppan::Json::object({{"status", cppan::Json::null()}});
+        return &storage;
+      }
+    }
+  }
+  auto built = runEditor(editor, path); if (!built.has_value()) throw built.error(); storage = std::move(*built); return &storage;
 }
 }  // namespace local_file
