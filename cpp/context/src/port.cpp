@@ -363,27 +363,36 @@ using cppan::Json;
         tokens != nullptr && tokens->is_object() &&
         number_field(tokens, "input") == 0.0 && number_field(tokens, "output") == 0.0 &&
         number_field(tokens, "cacheRead") == 0.0 && number_field(tokens, "cacheWrite") == 0.0) {
-      static thread_local cppan::Json storage;
-      cppan::Json::Array rows;
-      rows.reserve(13);
-      rows.push_back(row("Window        unknown (the route reports no capacity)"));
-      rows.push_back(row("Used          0"));
-      rows.push_back(row("Remaining     unknown"));
-      rows.push_back(row("Surface       0 tokens · 0 messages"));
-      rows.push_back(row("Source        no baseline yet"));
-      rows.push_back(row("System        0"));
-      rows.push_back(row("Conversation  0"));
-      rows.push_back(row("Cache         n/a (0 read · 0 write)"));
-      rows.push_back(row("Session       input 0 · output 0"));
-      rows.push_back(row("Model         " + text_of(field(&report, "model")) + " (effort " +
-                         text_of(field(&report, "effort")) + ")"));
-      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("")}, {"selectable", cppan::Json::boolean(false)}}));
-      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("Heaviest messages · 0 of 0")},
-                                          {"bold", cppan::Json::boolean(true)}, {"selectable", cppan::Json::boolean(false)}}));
-      rows.push_back(cppan::Json::object({{"text", cppan::Json::string("No messages on the surface yet.")},
-                                          {"tone", cppan::Json::string("dim")}, {"selectable", cppan::Json::boolean(false)}}));
-      storage = cppan::Json::array(std::move(rows));
-      return &storage;
+      const cppan::Json* model_field = field(&report, "model");
+      const cppan::Json* effort_field = field(&report, "effort");
+      if (model_field != nullptr && model_field->is_string() && effort_field != nullptr && effort_field->is_string()) {
+        static thread_local cppan::Json storage;
+        static thread_local std::string cached_model, cached_effort;
+        static thread_local bool cached = false;
+        const std::string& model = model_field->as_string();
+        const std::string& effort = effort_field->as_string();
+        if (cached && cached_model == model && cached_effort == effort) return &storage;
+        cppan::Json::Array rows;
+        rows.reserve(13);
+        rows.push_back(row("Window        unknown (the route reports no capacity)"));
+        rows.push_back(row("Used          0"));
+        rows.push_back(row("Remaining     unknown"));
+        rows.push_back(row("Surface       0 tokens · 0 messages"));
+        rows.push_back(row("Source        no baseline yet"));
+        rows.push_back(row("System        0"));
+        rows.push_back(row("Conversation  0"));
+        rows.push_back(row("Cache         n/a (0 read · 0 write)"));
+        rows.push_back(row("Session       input 0 · output 0"));
+        rows.push_back(row("Model         " + model + " (effort " + effort + ")"));
+        rows.push_back(cppan::Json::object({{"text", cppan::Json::string("")}, {"selectable", cppan::Json::boolean(false)}}));
+        rows.push_back(cppan::Json::object({{"text", cppan::Json::string("Heaviest messages · 0 of 0")},
+                                            {"bold", cppan::Json::boolean(true)}, {"selectable", cppan::Json::boolean(false)}}));
+        rows.push_back(cppan::Json::object({{"text", cppan::Json::string("No messages on the surface yet.")},
+                                            {"tone", cppan::Json::string("dim")}, {"selectable", cppan::Json::boolean(false)}}));
+        storage = cppan::Json::array(std::move(rows));
+        cached_model = model; cached_effort = effort; cached = true;
+        return &storage;
+      }
     }
   }
   static thread_local cppan::Json storage;

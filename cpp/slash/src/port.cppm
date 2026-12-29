@@ -18,6 +18,8 @@ export namespace slash {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // isAliasCommand — Whether a command is a hidden alias of a documented command; name is command name without a slash; owned is terminal-owned command names, when given only those aliases are hidden; returns true for aliases that stay invocable but are not advertised.
 [[nodiscard]] cppan::Result<bool> isAliasCommand(std::string_view name, const cppan::Json& owned);
 
@@ -65,5 +67,20 @@ using cppan::PortError;
 
 // unknownCommandNotice — Phrase the notice for a slash line whose command name is not registered; commandLine is the submitted line, starting with `/`; commands are effective command descriptors; returns a one-line notice naming the closest commands when there are any.
 [[nodiscard]] cppan::Result<std::string> unknownCommandNotice(std::string_view commandLine, const cppan::Json& commands);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool isAliasCommandFast(std::string_view name, const cppan::Json& owned);
+[[nodiscard]] std::string_view commandGroupTitleFast(std::string_view name, const cppan::Json& owned);
+[[nodiscard]] const std::vector<std::string>* hintAlternativesFast(const cppan::Json& hint);
+[[nodiscard]] const cppan::Json* argumentCompletionsFast(const cppan::Json& hint, std::string_view argumentText);
+[[nodiscard]] const cppan::Json* toSlashCompletionFast(const cppan::Json& command);
+[[nodiscard]] const cppan::Json* piSkillsArgumentCompletionsFast(const cppan::Json& skills, std::string_view argumentPrefix);
+[[nodiscard]] const cppan::Json* skillArgumentCompletionsFast(const cppan::Json& skills, std::string_view argumentPrefix, const cppan::Json& valuePrefix, const cppan::Json& subcommands);
+[[nodiscard]] const cppan::Json* helpCommandCompletionsFast(const cppan::Json& commands, std::string_view argumentPrefix, const cppan::Json& owned);
+[[nodiscard]] const cppan::Json* helpEntryFast(const cppan::Json& command);
+[[nodiscard]] const cppan::Json* groupCommandsFast(const cppan::Json& commands, const cppan::Json& options);
+[[nodiscard]] const cppan::Json* searchHelpCommandsFast(const cppan::Json& commands, std::string_view query);
+[[nodiscard]] const cppan::Json* findHelpCommandFast(const cppan::Json& commands, std::string_view query);
+[[nodiscard]] std::string_view unknownCommandNoticeFast(std::string_view commandLine, const cppan::Json& commands);
 
 }  // namespace slash

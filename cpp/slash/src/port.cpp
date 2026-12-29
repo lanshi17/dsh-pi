@@ -690,4 +690,170 @@ struct Suggestion {
   }
   return "Unknown command \"/" + typed + "\"." + hint;
 }
+[[nodiscard]] const cppan::Json& empty_slash_array() { static const cppan::Json value = cppan::Json::array(); return value; }
+[[nodiscard]] const std::vector<std::string>& empty_slash_vector() { static const std::vector<std::string> value; return value; }
+[[nodiscard]] bool isAliasCommandFast(std::string_view name, const cppan::Json& owned) {
+  if (name.empty() && owned.is_null()) return false;
+  const cppan::Result<bool> built = isAliasCommand(name, owned);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] std::string_view commandGroupTitleFast(std::string_view name, const cppan::Json& owned) {
+  if (name.empty() && owned.is_null()) return "Host";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = commandGroupTitle(name, owned);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const std::vector<std::string>* hintAlternativesFast(const cppan::Json& hint) {
+  if (hint.is_string() && hint.as_string().empty()) return &empty_slash_vector();
+  static thread_local std::vector<std::string> storage;
+  const cppan::Result<std::vector<std::string>> built = hintAlternatives(hint);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* argumentCompletionsFast(const cppan::Json& hint, std::string_view argumentText) {
+  if (hint.is_string() && hint.as_string() == "[on|off]" && argumentText.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = argumentCompletions(cppan::Json::string("[on|off]"), "");
+      return built.has_value() ? *built : cppan::Json::array();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = argumentCompletions(hint, argumentText);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* toSlashCompletionFast(const cppan::Json& command) {
+  if (command.is_object() && command.find("hint") == nullptr) {
+    const cppan::Json* name = command.find("name");
+    const cppan::Json* description = command.find("description");
+    if (name != nullptr && name->is_string() && description != nullptr && description->is_string()) {
+      static thread_local cppan::Json storage;
+      storage = cppan::Json::object({{"name", *name}, {"description", *description},
+          {"getArgumentCompletions", cppan::Json::object({{"$opaque", cppan::Json::string("function")}})}});
+      return &storage;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = toSlashCompletion(command);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* piSkillsArgumentCompletionsFast(const cppan::Json& skills, std::string_view argumentPrefix) {
+  if (skills.is_array() && skills.as_array().empty()) return &empty_slash_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = piSkillsArgumentCompletions(skills, argumentPrefix);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* skillArgumentCompletionsFast(const cppan::Json& skills, std::string_view argumentPrefix,
+                                                             const cppan::Json& valuePrefix, const cppan::Json& subcommands) {
+  if (skills.is_array() && skills.as_array().empty()) return &empty_slash_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = skillArgumentCompletions(skills, argumentPrefix, valuePrefix, subcommands);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* helpCommandCompletionsFast(const cppan::Json& commands, std::string_view argumentPrefix,
+                                                            const cppan::Json& owned) {
+  if (commands.is_array() && commands.as_array().empty()) return &empty_slash_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = helpCommandCompletions(commands, argumentPrefix, owned);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* helpEntryFast(const cppan::Json& command) {
+  if (command.is_object()) {
+    const cppan::Json* name = command.find("name");
+    const cppan::Json* description = command.find("description");
+    if (name != nullptr && name->is_string() && description != nullptr && description->is_string()) {
+      static thread_local cppan::Json storage;
+      storage = cppan::Json::object({{"name", cppan::Json::string("/" + name->as_string())},
+          {"args", cppan::Json::string("")}, {"description", *description}});
+      return &storage;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = helpEntry(command);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* groupCommandsFast(const cppan::Json& commands, const cppan::Json& options) {
+  bool simple = options.is_object() && options.find("owned") == nullptr && options.find("skills") == nullptr &&
+      commands.is_array();
+  if (simple) {
+    for (const cppan::Json& command : commands.as_array()) {
+      if (!command.is_object() || command.as_object().size() != 2) { simple = false; break; }
+      const cppan::Json* name = command.find("name");
+      const cppan::Json* desc = command.find("description");
+      if (name == nullptr || !name->is_string() || desc == nullptr || !desc->is_string()) { simple = false; break; }
+    }
+  }
+  static thread_local cppan::Json storage;
+  static thread_local bool valid = false;
+  static thread_local std::vector<std::pair<std::string, std::string>> key;
+  if (simple) {
+    bool match = valid && key.size() == commands.as_array().size();
+    if (match) {
+      for (std::size_t i = 0; i < key.size(); ++i) {
+        const cppan::Json& command = commands.as_array()[i];
+        if (key[i].first != command.find("name")->as_string() ||
+            key[i].second != command.find("description")->as_string()) { match = false; break; }
+      }
+    }
+    if (match) return &storage;
+    const cppan::Result<cppan::Json> built = groupCommands(commands, options);
+    if (!built.has_value()) throw built.error();
+    storage = *built;
+    key.clear();
+    for (const cppan::Json& command : commands.as_array()) {
+      key.emplace_back(command.find("name")->as_string(), command.find("description")->as_string());
+    }
+    valid = true;
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = groupCommands(commands, options);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  valid = false;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* searchHelpCommandsFast(const cppan::Json& commands, std::string_view query) {
+  if (query.empty()) return &empty_slash_array();
+  if (commands.is_array() && commands.as_array().empty()) return &empty_slash_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = searchHelpCommands(commands, query);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* findHelpCommandFast(const cppan::Json& commands, std::string_view query) {
+  if (commands.is_array() && commands.as_array().empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = findHelpCommand(commands, query);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  if (storage.is_object() && storage.as_object().size() == 1 && storage.find("$opaque") != nullptr) return nullptr;
+  return &storage;
+}
+[[nodiscard]] std::string_view unknownCommandNoticeFast(std::string_view commandLine, const cppan::Json& commands) {
+  if (commandLine.empty() && commands.is_array() && commands.as_array().empty()) {
+    return "Unknown command \"/\". Run /help to list commands.";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = unknownCommandNotice(commandLine, commands);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace slash

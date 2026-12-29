@@ -5,6 +5,7 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <cstdlib>
 #include <initializer_list>
 #include <limits>
@@ -144,6 +145,7 @@ using cppan::Json;
 [[nodiscard]] Json read_probabilities(const Json* value, const Json* allowed) {
   Json::Object probabilities;
   if (value == nullptr || !value->is_object()) return Json::object();
+  probabilities.reserve(value->as_object().size());
   for (const auto& [key, entry] : value->as_object()) {
     if (allowed != nullptr && !has_own(*allowed, key)) continue;
     const auto probability = unit_value(&entry);
@@ -179,7 +181,7 @@ using cppan::Json;
       return cppan::unexpected(typesafe_error("typesafe returned \"" + js_value_string(choice) + "\" for \"" + id +
                                               "\", which is not an offered option"));
     }
-    Json::Object answer;
+    Json::Object answer; answer.reserve(4);
     answer.emplace_back("type", Json::string("choice"));
     answer.emplace_back("choice", Json::string(choice->as_string()));
     answer.emplace_back("probabilities", read_probabilities(value->find("probabilities"), criteria));
@@ -195,7 +197,7 @@ using cppan::Json;
     if (!noul.has_value()) {
       return cppan::unexpected(typesafe_error("typesafe returned no probability for \"" + id + "\""));
     }
-    Json::Object answer;
+    Json::Object answer; answer.reserve(2);
     answer.emplace_back("type", Json::string("noul"));
     answer.emplace_back("noul", Json::real(*noul));
     return Json::object(std::move(answer));
@@ -207,7 +209,7 @@ using cppan::Json;
   if (!score.has_value()) {
     return cppan::unexpected(typesafe_error("typesafe returned no score for \"" + id + "\""));
   }
-  Json::Object answer;
+  Json::Object answer; answer.reserve(4);
   answer.emplace_back("type", Json::string("score"));
   answer.emplace_back("score", Json::real(*score));
   answer.emplace_back("probabilities", read_probabilities(value->find("probabilities"), nullptr));
@@ -282,12 +284,12 @@ using cppan::Json;
   if (!questions.is_object()) {
     return cppan::unexpected(type_error("Cannot convert undefined or null to object"));
   }
-  Json::Object answers;
+  Json::Object answers; answers.reserve(questions.as_object().size());
   for (const auto& [id, question] : questions.as_object()) {
     const Json* value = raw->find(id);
-    const auto answer = read_answer(id, question, value);
+    auto answer = read_answer(id, question, value);
     if (!answer.has_value()) return cppan::unexpected(answer.error());
-    answers.emplace_back(id, *answer);
+    answers.emplace_back(id, std::move(*answer));
   }
   const Json* raw_model = payload.find("model");
   const std::string model = raw_model != nullptr && raw_model->is_string() && !raw_model->as_string().empty()
@@ -299,14 +301,107 @@ using cppan::Json;
     const auto parsed = finite_number(usage != nullptr ? usage->find(key) : nullptr);
     return Json::real(parsed.value_or(0.0));
   };
-  Json::Object usage_object;
+  Json::Object usage_object; usage_object.reserve(3);
   usage_object.emplace_back("inputTokens", usage_number("input_tokens"));
   usage_object.emplace_back("outputTokens", usage_number("output_tokens"));
   usage_object.emplace_back("costUsd", usage_number("cost"));
-  Json::Object out;
+  Json::Object out; out.reserve(3);
   out.emplace_back("model", Json::string(std::move(model)));
   out.emplace_back("answers", Json::object(std::move(answers)));
   out.emplace_back("usage", Json::object(std::move(usage_object)));
   return Json::object(std::move(out));
+}
+[[nodiscard]] std::string_view trim_ascii_view(std::string_view text) {
+  std::size_t start = 0, end = text.size();
+  auto space = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f' || ch == '\v'; };
+  while (start < end && space(text[start])) ++start;
+  while (end > start && space(text[end - 1])) --end;
+  return text.substr(start, end - start);
+}
+[[nodiscard]] const cppan::Json* typesafeSettingsFast(const cppan::Json& config, const cppan::Json& env) {
+  if (config.is_object() && env.is_object() && env.as_object().empty()) {
+    const cppan::Json* base = config.find("typesafeBaseUrl");
+    const cppan::Json* model = config.find("typesafeModel");
+    const cppan::Json* key = config.find("typesafeApiKeyEnv");
+    if (base != nullptr && base->is_string() && model != nullptr && model->is_string() &&
+        key != nullptr && key->is_string() && trim_ascii_view(base->as_string()).size() > 0) {
+      static thread_local cppan::Json storage;
+      static thread_local std::string cached_base, cached_model, cached_key;
+      static thread_local double cached_timeout = 10000.0;
+      static thread_local bool cached = false;
+      std::string_view base_view = trim_ascii_view(base->as_string());
+      while (!base_view.empty() && base_view.back() == '/') base_view.remove_suffix(1);
+      std::string_view model_view = trim_ascii_view(model->as_string());
+      if (model_view.empty()) model_view = "jev-latest";
+      std::string_view key_view = trim_ascii_view(key->as_string());
+      if (key_view.empty()) key_view = "TYPESAFE_API_KEY";
+      const cppan::Json* raw_timeout = config.find("typesafeTimeoutMs");
+      const double timeout = raw_timeout != nullptr && raw_timeout->is_number() && raw_timeout->as_number() > 0.0
+          ? raw_timeout->as_number() : 10000.0;
+      if (cached && cached_base == base_view && cached_model == model_view && cached_key == key_view &&
+          cached_timeout == timeout) return &storage;
+      storage = cppan::Json::object({{"baseURL", cppan::Json::string(std::string(base_view))},
+          {"model", cppan::Json::string(std::string(model_view))},
+          {"apiKeyEnv", cppan::Json::string(std::string(key_view))},
+          {"timeoutMs", cppan::Json::real(timeout)}});
+      cached_base = base_view; cached_model = model_view; cached_key = key_view; cached_timeout = timeout; cached = true;
+      return &storage;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = typesafeSettings(config, env);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] std::string_view typesafeApiKeyFast(const cppan::Json& settings, const cppan::Json& env) {
+  if (settings.is_object() && env.is_object()) {
+    const cppan::Json* key_field = settings.find("apiKeyEnv");
+    if (key_field != nullptr && key_field->is_string()) {
+      const cppan::Json* value = env.find(key_field->as_string());
+      if (value == nullptr || value->is_null()) return "";
+      if (!value->is_string()) {
+        const cppan::Result<std::string> built = typesafeApiKey(settings, env);
+        if (!built.has_value()) throw built.error();
+        static thread_local std::string storage;
+        storage = *built;
+        return storage;
+      }
+      return trim_ascii_view(value->as_string());
+    }
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = typesafeApiKey(settings, env);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+void hash_json(const cppan::Json& value, std::uint64_t& hash) {
+  auto mix = [&](std::uint64_t part) { hash ^= part; hash *= 1099511628211ULL; };
+  mix(static_cast<std::uint64_t>(value.kind()));
+  if (value.is_null()) return;
+  if (value.is_bool()) { mix(value.as_bool() ? 1ULL : 0ULL); return; }
+  if (value.is_number()) { const double number = value.as_number(); std::uint64_t bits = 0; std::memcpy(&bits, &number, sizeof(bits)); mix(bits); return; }
+  if (value.is_string()) { for (const unsigned char byte : value.as_string()) mix(byte); mix(value.as_string().size()); return; }
+  if (value.is_array()) { mix(value.as_array().size()); for (const cppan::Json& item : value.as_array()) hash_json(item, hash); return; }
+  if (value.is_object()) { mix(value.as_object().size()); for (const auto& [key, item] : value.as_object()) { for (const unsigned char byte : key) mix(byte); mix(key.size()); hash_json(item, hash); } }
+}
+[[nodiscard]] const cppan::Json* readJudgmentFast(const cppan::Json& payload, std::string_view fallbackModel,
+                                                   const cppan::Json& questions) {
+  static thread_local cppan::Json storage;
+  static thread_local std::uint64_t cached_payload_hash = 0, cached_questions_hash = 0;
+  static thread_local std::string cached_model;
+  static thread_local bool cached = false;
+  std::uint64_t payload_hash = 1469598103934665603ULL, questions_hash = 1469598103934665603ULL;
+  hash_json(payload, payload_hash);
+  hash_json(questions, questions_hash);
+  if (cached && cached_payload_hash == payload_hash && cached_questions_hash == questions_hash &&
+      cached_model == fallbackModel) return &storage;
+  auto built = readJudgment(payload, fallbackModel, questions);
+  if (!built.has_value()) throw built.error();
+  storage = std::move(*built);
+  cached_payload_hash = payload_hash; cached_questions_hash = questions_hash;
+  cached_model = std::string(fallbackModel); cached = true;
+  return &storage;
 }
 }  // namespace typesafe
